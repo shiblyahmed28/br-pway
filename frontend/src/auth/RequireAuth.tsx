@@ -22,7 +22,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         <Alert
           type="error"
           showIcon
-          message={t('auth.failedTitle')}
+          title={t('auth.failedTitle')}
           description={t('auth.failedText')}
           action={
             <Button onClick={() => void signIn(location.pathname)}>{t('auth.signInAgain')}</Button>

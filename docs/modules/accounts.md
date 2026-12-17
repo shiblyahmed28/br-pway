@@ -30,9 +30,13 @@ No document state machine in this module.
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Users list / form / detail | /admin/users | theme.html#stock (list pattern) | `/users/` |
-| Employees | /admin/employees | list pattern | `/employees/` |
-| My profile & preferences | /me | theme.html (header user menu) | `/me/`, `/me/preferences/` |
+| Users list (filters: status, role, search; sortable; column chooser) and create / edit form | /admin/users | theme.html#stock (list pattern) | `/users/`, `/roles/` (filter) |
+| User detail: Profile · Memberships · Roles (assignments with scope chips, assign, revoke) · Sessions (placeholder until 2.4); deactivate and reset password ask to type the username | /admin/users/:id | list + tabs | `/users/{id}/`, `/memberships/`, `/users/{id}/effective-access/`, `/role-assignments/` |
+| Employees (list, create, edit, deactivate) | /admin/employees | list pattern | `/employees/` |
+| My profile (read only) | /profile | header user menu | `/me/` |
+| Preferences: theme, language, density, primary colour with contrast check | /preferences | header user menu | `/me/preferences/` |
+
+**As built (1.5).** Screens are in `frontend/src/features/accounts/`; buttons are hidden with `useCan()` / `PermissionGate` (the API checks again). Create-user never shows or sends a password: the sign-in service e-mails the link (`send_invite`); if the e-mail fails the form says so and points to “Reset password”. Preferences are saved on the server (`/me/preferences/`) and applied on every browser: the first sign-in of a user on a browser sends what that browser already had (theme, language, colour) to the server, later sign-ins take the server's values (`layouts/PreferencesSync.tsx`). Density is stored and exposed as `data-density` on `<html>`; background and text colour are stored by the API but not yet offered (TBD). `GET /users/?role=<id>` filters by role.
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

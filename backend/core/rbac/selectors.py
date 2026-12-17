@@ -168,6 +168,13 @@ def active_assignments_of(user: User, organization: Organization | uuid.UUID) ->
     return assignments(organization).filter(user=user, is_active=True)
 
 
+def user_ids_with_role(
+    organization: Organization | uuid.UUID, role_id: uuid.UUID
+) -> QuerySet[RoleAssignment, uuid.UUID]:
+    """Ids of the users who hold the role (an active assignment) in the organization."""
+    return assignments(organization).filter(role_id=role_id, is_active=True).values_list("user_id", flat=True)
+
+
 def permission_payload(user: User, organization: Organization | uuid.UUID) -> list[dict[str, Any]]:
     """What the user may do in the organization, with the scope of each permission (for `/me/`, `useCan`, effective
     access screens). A super admin holds every registered permission everywhere."""

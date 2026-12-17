@@ -3,7 +3,7 @@
 
 The guards (D-008): nobody edits their own assignments; a granter must hold every permission of the role, in a scope
 that contains the scope being granted. A super admin is not bound by the second guard. Audit: domain events `rbac.*`
-after commit. FUTURE(2.1): the audit app subscribes. FUTURE(1.4): `rbac.*` permission codes decide who may call these.
+after commit. FUTURE(2.1): the audit app subscribes.
 """
 
 from __future__ import annotations

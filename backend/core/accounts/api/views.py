@@ -1,3 +1,4 @@
+import uuid
 from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema
@@ -8,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.common.api.permissions import IsAuthenticatedUser
+from core.common.exceptions import ValidationFailed
 from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.context import try_resolve_organization
 from core.organizations.models import Organization
@@ -113,7 +115,17 @@ class UserViewSet(
         return {"create": UserCreateSerializer, "partial_update": UserUpdateSerializer}.get(self.action, UserSerializer)
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        queryset = self.filter_queryset(self.get_queryset())
+        role = request.query_params.get("role")
+        if role:  # ?role=<role id>: only the users who hold that role here
+            try:
+                role_id = uuid.UUID(role)
+            except ValueError:
+                raise ValidationFailed(
+                    details=[{"field": "role", "code": "invalid", "message": "Invalid value."}]
+                ) from None
+            queryset = queryset.filter(pk__in=rbac_selectors.user_ids_with_role(self.organization(), role_id))
+        page = self.paginate_queryset(queryset)
         return self.get_paginated_response([UserSerializer(user_payload(u)).data for u in page or []])
 
     def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:

@@ -1,17 +1,21 @@
 import { App as AntApp, Dropdown } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { errorText } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
+import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { Icon } from './icons';
 import { LanguageToggle } from './LanguageToggle';
 import { NAV } from './nav';
+import { OrgSwitcher } from './OrgSwitcher';
+import { PreferencesSync } from './PreferencesSync';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import './shell.css';
+import './features.css';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,6 +30,8 @@ export function AppShell() {
   const { notification } = AntApp.useApp();
   const { signOut, user } = useAuth();
   const me = useMe();
+  const can = useCan();
+  const navigate = useNavigate();
   const [navOpen, setNavOpen] = useState(false);
 
   useEffect(() => {
@@ -40,6 +46,7 @@ export function AppShell() {
 
   return (
     <div className={`shell${navOpen ? ' nav-open' : ''}`}>
+      <PreferencesSync />
       <a className="skip-link" href="#content">
         {t('shell.skipToContent')}
       </a>
@@ -51,25 +58,30 @@ export function AppShell() {
           </div>
         </div>
         <nav className="nav">
-          {NAV.map((group) => (
-            <div key={group.groupKey ?? 'top'}>
-              {group.groupKey && (
-                <div className="nav-group">{t(`menu:group.${group.groupKey}`)}</div>
-              )}
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.id}
-                  to={item.path}
-                  end={item.path === '/'}
-                  data-nav={item.id}
-                  onClick={() => setNavOpen(false)}
-                >
-                  <Icon name={item.icon} />
-                  {t(`menu:item.${item.labelKey}`)}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+          {NAV.map((group) => ({
+            ...group,
+            items: group.items.filter((i) => !i.anyOf || i.anyOf.some((code) => can(code))),
+          }))
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <div key={group.groupKey ?? 'top'}>
+                {group.groupKey && (
+                  <div className="nav-group">{t(`menu:group.${group.groupKey}`)}</div>
+                )}
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.id}
+                    to={item.path}
+                    end={item.path === '/'}
+                    data-nav={item.id}
+                    onClick={() => setNavOpen(false)}
+                  >
+                    <Icon name={item.icon} />
+                    {t(`menu:item.${item.labelKey}`)}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
         </nav>
         <ThemeSwitcher />
       </aside>
@@ -86,19 +98,7 @@ export function AppShell() {
           >
             <Icon name="menu" />
           </button>
-          {/* FUTURE(1.5): organization switcher with real memberships */}
-          <button
-            type="button"
-            className="org"
-            title={t('shell.switchOrganization')}
-            aria-disabled="true"
-          >
-            <span className="badge">{t('shell.organization')}</span>
-            <span className="full">
-              <b>{t('shell.organizationPlaceholder')}</b>
-            </span>
-            <Icon name="chevron" size={14} />
-          </button>
+          <OrgSwitcher />
           {/* FUTURE(8.6): global search */}
           <div className="search">
             <Icon name="search" />
@@ -120,8 +120,15 @@ export function AppShell() {
           <Dropdown
             trigger={['click']}
             menu={{
-              items: [{ key: 'signout', label: t('shell.signOut'), icon: <Icon name="logout" /> }],
+              items: [
+                { key: 'profile', label: t('shell.profile') },
+                { key: 'preferences', label: t('shell.preferences') },
+                { type: 'divider' },
+                { key: 'signout', label: t('shell.signOut'), icon: <Icon name="logout" /> },
+              ],
               onClick: ({ key }) => {
+                if (key === 'profile') void navigate('/profile');
+                if (key === 'preferences') void navigate('/preferences');
                 if (key === 'signout') void signOut();
               },
             }}
@@ -135,8 +142,7 @@ export function AppShell() {
               <span className="avatar">{initials(name)}</span>
               <div>
                 <b>{name}</b>
-                {/* FUTURE(1.5): role and warehouse scope of the signed-in user replace this note. */}
-                <small>{t('shell.userNote')}</small>
+                <small>{me.data?.profile.designation || t('shell.userNote')}</small>
               </div>
             </button>
           </Dropdown>

@@ -1,8 +1,14 @@
+import bnAccounts from './bn/accounts.json';
 import bnCommon from './bn/common.json';
+import bnOrganizations from './bn/organizations.json';
+import bnRbac from './bn/rbac.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
 import { groupBangladeshi, localizeDigits, toBanglaDigits } from './digits';
+import enAccounts from './en/accounts.json';
 import enCommon from './en/common.json';
+import enOrganizations from './en/organizations.json';
+import enRbac from './en/rbac.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
 
@@ -18,6 +24,9 @@ describe('i18n parity', () => {
     ['common', enCommon, bnCommon],
     ['menu', enMenu, bnMenu],
     ['errors', enErrors, bnErrors],
+    ['organizations', enOrganizations, bnOrganizations],
+    ['accounts', enAccounts, bnAccounts],
+    ['rbac', enRbac, bnRbac],
   ])('%s has the same keys in en and bn', (_ns, en, bn) => {
     expect(flatten(bn).sort()).toEqual(flatten(en).sort());
   });

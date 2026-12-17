@@ -14,8 +14,20 @@ const me = {
   is_active: true,
   is_super_admin: false,
   last_login_at: null,
+  profile: { designation: '', phone: '', photo_path: '', org_unit: null },
+  preferences: {
+    language: 'en',
+    theme: 'classic',
+    primary_color: '',
+    background_color: '',
+    text_color: '',
+    density: 'comfortable',
+    saved_filters: {},
+    dashboard_layout_id: '',
+  },
   organizations: [],
   permissions: [],
+  permissions_organization: null,
 };
 
 describe('Dashboard placeholder', () => {

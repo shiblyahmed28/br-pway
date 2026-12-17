@@ -304,3 +304,17 @@ def test_me_of_a_super_admin_lists_every_registered_permission(two_orgs):
     body = client_for(two_orgs.super_admin, two_orgs.a.organization).get(reverse("me")).json()
     assert {p["code"] for p in body["permissions"]} == set(registry.codes())
     assert all(p["everything"] for p in body["permissions"])
+
+
+# ---- users filtered by role ---------------------------------------------------------------------------------------
+def test_users_can_be_filtered_by_the_role_they_hold(two_orgs, admin, org):
+    keeper = role(org, "KEEPER", [VIEW])
+    holder, other = two_orgs.new_user(username="holder1"), two_orgs.new_user(username="other1")
+    for user in (holder, other):
+        make_member(user, org)
+    RoleAssignment.objects.create(organization=org, user=holder, role=keeper)
+    res = admin.get(reverse("user-list") + f"?role={keeper.pk}")
+    assert res.status_code == 200 and [u["username"] for u in res.json()["results"]] == ["holder1"]
+    assert admin.get(reverse("user-list") + "?role=not-a-uuid").status_code == 400
+    foreign = role(two_orgs.b.organization, "KEEPER", [VIEW])  # another organization's role matches nobody here
+    assert admin.get(reverse("user-list") + f"?role={foreign.pk}").json()["count"] == 0

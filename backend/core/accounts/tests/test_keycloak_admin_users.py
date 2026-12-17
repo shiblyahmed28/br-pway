@@ -15,6 +15,7 @@ class Admin(BaseHTTPRequestHandler):
     tokens = 0
     fail: list[int] = []  # statuses to answer with before behaving, one per request to /admin
     expire_first_token = False
+    forwarded: list[dict[str, str | None]] = []
 
     def _reply(self, status, payload=None, headers=None):
         self.send_response(status)
@@ -35,6 +36,9 @@ class Admin(BaseHTTPRequestHandler):
         if Admin.expire_first_token and token == "Bearer t1":
             return self._reply(401, {})
         body = json.loads(raw) if raw else None
+        Admin.forwarded.append(
+            {k: self.headers.get(k) for k in ("X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Port")}
+        )
         Admin.requests.append((method, self.path, body))
         if Admin.fail:
             return self._reply(Admin.fail.pop(0), {"errorMessage": "User exists with same username"})
@@ -55,7 +59,7 @@ class Admin(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def adapter(settings):
-    Admin.requests, Admin.tokens, Admin.fail, Admin.expire_first_token = [], 0, [], False
+    Admin.requests, Admin.tokens, Admin.fail, Admin.expire_first_token, Admin.forwarded = [], 0, [], False, []
     server = HTTPServer(("127.0.0.1", 0), Admin)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     settings.KEYCLOAK_URL = f"http://127.0.0.1:{server.server_port}/auth"
@@ -128,3 +132,20 @@ def test_giving_up_after_the_retries(adapter):
 def test_deleting_an_unknown_user_is_false(adapter):
     Admin.fail = [404]
     assert adapter.delete_user_by_id("gone") is False
+
+
+def test_calls_carry_the_public_address_so_e_mail_links_do_not_point_to_the_internal_host(adapter, settings):
+    settings.KEYCLOAK_PUBLIC_URL = "http://localhost:18080/auth"
+    adapter.set_enabled("a1b2", False)
+    assert Admin.forwarded[-1] == {
+        "X-Forwarded-Proto": "http",
+        "X-Forwarded-Host": "localhost:18080",
+        "X-Forwarded-Port": "18080",
+    }
+    settings.KEYCLOAK_PUBLIC_URL = "https://inventory.example.test/auth"  # default port: no ":443" in the host
+    adapter.set_enabled("a1b2", False)
+    assert Admin.forwarded[-1] == {
+        "X-Forwarded-Proto": "https",
+        "X-Forwarded-Host": "inventory.example.test",
+        "X-Forwarded-Port": "443",
+    }

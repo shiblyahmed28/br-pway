@@ -14,7 +14,7 @@
     "closeMenu": "Close menu",
     "organization": "Organization",
     "organizationPlaceholder": "No organization yet",
-    "switchOrganization": "Switch organization (available after setup)",
+    "switchOrganization": "Switch organization",
     "searchPlaceholder": "Search items, OID, documents, locations…",
     "search": "Search",
     "notifications": "Notifications",
@@ -22,7 +22,9 @@
     "user": "Signed-in user",
     "userNote": "Access is set up in a later phase",
     "signOut": "Sign out",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "profile": "My profile",
+    "preferences": "Preferences"
   },
   "theme": {
     "label": "Theme",
@@ -75,5 +77,40 @@
   "error": {
     "title": "Something went wrong",
     "text": "An unexpected error occurred. You can try again or go back to the dashboard."
+  },
+  "create": "Create",
+  "edit": "Edit",
+  "confirm": "Confirm",
+  "deactivate": "Deactivate",
+  "reactivate": "Reactivate",
+  "active": "Active",
+  "inactive": "Inactive",
+  "yes": "Yes",
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "warning": "Warning",
+    "danger": "Problem",
+    "info": "Info"
+  },
+  "table": {
+    "search": "Search…",
+    "resetFilters": "Reset filters",
+    "columns": "Columns",
+    "total": "{{count}} rows",
+    "errorTitle": "Could not load the list",
+    "errorText": "The server did not answer. Check your connection and try again."
+  },
+  "form": {
+    "required": "This field is required.",
+    "email": "Enter a valid e-mail address.",
+    "hex": "Use a colour like #1F4E79.",
+    "contrast": "Too light: the contrast against white must be at least {{min}}:1."
+  },
+  "confirmDangerous": {
+    "prompt": "Type {{word}} to confirm."
+  },
+  "unitSelect": {
+    "placeholder": "Choose a unit"
   }
 }

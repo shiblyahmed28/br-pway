@@ -5,7 +5,7 @@ type TokenProvider = () => string | null;
 type OrganizationProvider = () => string | null;
 
 let tokenProvider: TokenProvider = () => null;
-// FUTURE(1.5): the organization switcher sets this; until then no X-Organization-Id header is sent.
+// Set by api/organization.ts (the organization switcher); without it the server uses the default membership.
 let organizationProvider: OrganizationProvider = () => null;
 
 export function setTokenProvider(provider: TokenProvider): void {

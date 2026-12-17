@@ -6,6 +6,8 @@ export interface NavItem {
   icon: IconName;
   /** Key in the `menu` namespace under `item.` */
   labelKey: string;
+  /** Shown only to users who hold one of these permissions (convenience: the API checks again). */
+  anyOf?: string[];
 }
 export interface NavGroup {
   /** Key in the `menu` namespace under `group.`; null = ungrouped (top). */
@@ -13,7 +15,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// Same structure as the mockup. FUTURE(1.4): the menu is filtered by permission and built from /me/.
+// Same structure as the mockup. Items with `anyOf` are filtered by the user's permissions from /me/.
 export const NAV: NavGroup[] = [
   {
     groupKey: null,
@@ -47,7 +49,34 @@ export const NAV: NavGroup[] = [
   {
     groupKey: 'admin',
     items: [
-      { id: 'roles', path: '/admin/roles', icon: 'roles', labelKey: 'roles' },
+      {
+        id: 'users',
+        path: '/admin/users',
+        icon: 'users',
+        labelKey: 'users',
+        anyOf: ['users.user.view'],
+      },
+      {
+        id: 'employees',
+        path: '/admin/employees',
+        icon: 'users',
+        labelKey: 'employees',
+        anyOf: ['users.employee.view'],
+      },
+      {
+        id: 'roles',
+        path: '/admin/roles',
+        icon: 'roles',
+        labelKey: 'roles',
+        anyOf: ['rbac.role.view'],
+      },
+      { id: 'org-units', path: '/admin/org-units', icon: 'warehouse', labelKey: 'orgUnits' },
+      {
+        id: 'organization',
+        path: '/admin/organization',
+        icon: 'settings',
+        labelKey: 'organization',
+      },
       { id: 'settings', path: '/admin/settings', icon: 'settings', labelKey: 'masterSettings' },
     ],
   },

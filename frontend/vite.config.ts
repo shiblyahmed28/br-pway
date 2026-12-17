@@ -19,5 +19,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     exclude: ['e2e/**', 'node_modules/**'],
     css: false,
+    testTimeout: 20_000, // form tests type character by character through antd
   },
 });

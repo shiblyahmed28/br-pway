@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from './client';
+import { useActiveOrganizationId } from './organization';
 
 export interface MeOrganization {
   id: string;
@@ -58,5 +59,6 @@ export const fetchMe = () => apiFetch<Me>('/api/v1/me/');
 
 /** The signed-in user's own record. Pages show their own error state, so no global toast. */
 export function useMe() {
-  return useQuery({ queryKey: ['me'], queryFn: fetchMe, meta: { silent: true } });
+  const organization = useActiveOrganizationId(); // permissions are per organization, so the record is too
+  return useQuery({ queryKey: ['me', organization], queryFn: fetchMe, meta: { silent: true } });
 }

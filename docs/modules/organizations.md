@@ -32,7 +32,9 @@ No document state machine in this module.
 |---|---|---|---|
 | Organization profile & branding | /admin/organization | theme.html#settings (pattern) | `/organizations/` |
 | Org unit tree | /admin/org-units | theme.html#warehouse (tree pattern) | `/org-units/` |
-| Org switcher (header) | all pages | theme.html header | `/me/`, `/memberships/` |
+| Org switcher (header) | all pages | theme.html header | `/me/` |
+
+**As built (1.5).** `frontend/src/features/organizations/` and `layouts/OrgSwitcher.tsx`. The switcher lists the user's organizations (from `/me/`), stores the choice in this browser (`si-org`), sends it as `X-Organization-Id` on every call and refreshes the data on screen; a remembered organization the user no longer belongs to is dropped. The profile page is read-only without `orgs.organization.manage`; the brand colour is checked for 4.5:1 contrast against white while typing. Logo upload waits for the files module (`FUTURE(2.1)`); applying the organization brand colour to everyone's theme is TBD. The unit tree page creates, renames, moves (never under itself) and deactivates units for holders of `orgs.unit.manage`.
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

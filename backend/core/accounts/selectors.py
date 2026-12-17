@@ -17,10 +17,7 @@ def get_user_by_sub(sub: str) -> User | None:
 
 
 def me_payload(user: User) -> dict[str, Any]:
-    """The `/me/` response.
-
-    FUTURE(1.4): effective permissions per scope.
-    """
+    """The `/me/` response (the view adds the effective permissions of the active organization)."""
     return {
         "id": user.pk,
         "username": user.username,

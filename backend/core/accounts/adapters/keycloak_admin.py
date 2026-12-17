@@ -22,6 +22,19 @@ from django.conf import settings
 from core.common.adapters import Adapter, registry
 
 
+def _forwarded_headers() -> dict[str, str]:
+    """Tell Keycloak which public address the browser uses, so the links in its e-mails (set password, verify) point to
+    `KEYCLOAK_PUBLIC_URL` and not to the internal `keycloak:8080` the backend calls. Keycloak runs with
+    `KC_PROXY_HEADERS=xforwarded`, so it builds links from these headers."""
+    public = urllib.parse.urlparse(settings.KEYCLOAK_PUBLIC_URL)
+    if not public.hostname:
+        return {}
+    default_port = 443 if public.scheme == "https" else 80
+    port = public.port or default_port
+    host = public.hostname if port == default_port else f"{public.hostname}:{port}"
+    return {"X-Forwarded-Proto": public.scheme, "X-Forwarded-Host": host, "X-Forwarded-Port": str(port)}
+
+
 class KeycloakAdminError(RuntimeError):
     """The Admin API refused or could not be reached. The message never contains a secret."""
 
@@ -223,6 +236,7 @@ class HttpKeycloakAdmin(KeycloakAdminAdapter):
             headers["Content-Type"] = "application/json"
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
+        headers.update(_forwarded_headers())
         request = urllib.request.Request(url, data=data, headers=headers, method=method)  # noqa: S310  (configured URL)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310

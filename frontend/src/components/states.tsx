@@ -39,7 +39,7 @@ export function ErrorState({
     <Alert
       type="error"
       showIcon
-      message={title}
+      title={title}
       description={text}
       action={onRetry ? <Button onClick={onRetry}>{t('retry')}</Button> : undefined}
     />

@@ -17,7 +17,11 @@ export function createQueryClient(): QueryClient {
         if (query.meta?.silent !== true) notifier(error);
       },
     }),
-    mutationCache: new MutationCache({ onError: (error) => notifier(error) }),
+    mutationCache: new MutationCache({
+      onError: (error, _vars, _ctx, mutation) => {
+        if (mutation.meta?.silent !== true) notifier(error);
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

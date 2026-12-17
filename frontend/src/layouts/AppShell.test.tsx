@@ -23,12 +23,29 @@ const me = {
   is_active: true,
   is_super_admin: false,
   last_login_at: null,
+  profile: { designation: '', phone: '', photo_path: '', org_unit: null },
+  preferences: {
+    language: 'en',
+    theme: 'classic',
+    primary_color: '',
+    background_color: '',
+    text_color: '',
+    density: 'comfortable',
+    saved_filters: {},
+    dashboard_layout_id: '',
+  },
   organizations: [],
   permissions: [],
+  permissions_organization: null,
 };
 
 function shell() {
-  server.use(http.get('*/api/v1/me/', () => HttpResponse.json(me)));
+  server.use(
+    http.get('*/api/v1/me/', () => HttpResponse.json(me)),
+    http.patch('*/api/v1/me/preferences/', async ({ request }) =>
+      HttpResponse.json({ ...me.preferences, ...((await request.json()) as object) }),
+    ),
+  );
   return renderApp(
     <Routes>
       <Route element={<AppShell />}>

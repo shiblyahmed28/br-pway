@@ -16,6 +16,10 @@
     "warehouses": "গুদাম",
     "reports": "রিপোর্ট",
     "roles": "ভূমিকা",
-    "masterSettings": "মাস্টার সেটিংস"
+    "masterSettings": "মাস্টার সেটিংস",
+    "users": "ব্যবহারকারী",
+    "employees": "কর্মচারী",
+    "orgUnits": "সাংগঠনিক ইউনিট",
+    "organization": "প্রতিষ্ঠান"
   }
 }

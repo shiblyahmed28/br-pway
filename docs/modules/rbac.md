@@ -31,8 +31,10 @@ No document state machine in this module.
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Roles list / editor | /admin/roles | theme.html#roles | `/roles/`, `/permissions/` |
-| User → Roles tab (assignments) | /admin/users/:id | theme.html#roles (assignments card) | `/role-assignments/`, `/users/{id}/effective-access/` |
+| Roles list (left) and role editor (right): names, permissions grouped by module with SENSITIVE marks and a filter, assignments card, new role, deactivate / reactivate | /admin/roles | theme.html#roles | `/roles/`, `/roles/{id}/permissions/`, `/permissions/`, `/role-assignments/` |
+| User → Roles tab (assignments with scope chips; assign and revoke) | /admin/users/:id | theme.html#roles (assignments card) | `/role-assignments/`, `/users/{id}/effective-access/` |
+
+**As built (1.5).** `frontend/src/features/rbac/`. The editor is read-only without `rbac.role.edit`; saving sends the names (`PATCH`) and the permission list (`PUT`). A refused save (for example `cannot_grant`) shows the server's message in the language the user reads now. The assign dialog offers the scopes Whole organization and Organization unit (and below); warehouse chips arrive with 4.3 (`FUTURE(4.3)`).
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

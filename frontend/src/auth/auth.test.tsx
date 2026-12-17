@@ -93,7 +93,7 @@ describe('can / useCan', () => {
   it('useCan reads the permissions from the cached /me/ record', () => {
     const client = new QueryClient();
     client.setQueryData(
-      ['me'],
+      ['me', null],
       me({ permissions: [perm('rbac.role.view', { everything: true })] }),
     );
     const wrapper = ({ children }: { children: ReactNode }) => (

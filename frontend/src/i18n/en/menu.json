@@ -16,6 +16,10 @@
     "warehouses": "Warehouses",
     "reports": "Reports",
     "roles": "Roles",
-    "masterSettings": "Master Settings"
+    "masterSettings": "Master Settings",
+    "users": "Users",
+    "employees": "Employees",
+    "orgUnits": "Organization units",
+    "organization": "Organization"
   }
 }
