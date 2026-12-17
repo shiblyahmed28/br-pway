@@ -23,6 +23,13 @@
 
 URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025 unless `MAILPIT_HOST_PORT` in `.env` moves it). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Their scopes and roles (the Scope column) come with the organizations and RBAC seeders in 1.x.
 
+## Super admin bootstrap (empty database)
+1. `make up && make migrate` (Keycloak and the database must be running).
+2. `docker compose --profile dev exec backend python manage.py create_super_admin --email <real address> --username <name> --name "<Full Name>"` (on a server: `docker compose exec backend python manage.py create_super_admin ...`).
+3. The command prints a one-time temporary password **once**. Sign in with it; Keycloak forces a new password immediately. Nothing stores it, and the command cannot show it again (run it with another username if it is lost, or use Keycloak's "forgot password").
+4. As super admin, create the organization (`POST /api/v1/organizations/`), add yourself or others as members, then create users (`POST /api/v1/users/` with `X-Organization-Id`): each new user gets an e-mail link to choose a password (in dev: Mailpit).
+5. Demo users (`make seed`) are separate: `seed_demo` creates them with the published demo password and does not need this command.
+
 ## Demo script (client walkthrough)
 Follows the demo story in `REQUIREMENTS.md` §2. Run `seed_demo --reset` before every client demo. Filled in fully
 in sub-phase 8.7; each phase's last sub-phase adds its steps.

@@ -17,7 +17,7 @@ class PagePagination(PageNumberPagination):
         return Response(
             OrderedDict(
                 [
-                    ("count", self.page.paginator.count if self.page else None),
+                    ("count", self.page.paginator.count if self.page is not None else None),
                     ("next", self.get_next_link()),
                     ("previous", self.get_previous_link()),
                     ("results", data),

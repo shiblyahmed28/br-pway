@@ -48,8 +48,19 @@ No document state machine in this module.
 - Not built yet (later sub-phases): user management API and screens (1.2/1.5), user administration through the Keycloak admin adapter (1.2; the adapter itself exists since 0.5), login history and force logout (2.1).
 
 ## Open points
-- none
+- none (the audit entries of 1.2 are domain events `accounts.*` until the audit app exists, 2.1)
 
 ## As built (0.5)
 - `adapters/keycloak_admin.py`: `KeycloakAdminAdapter` (`ensure_user`, `delete_user`) with `MockKeycloakAdmin` (in memory) and `HttpKeycloakAdmin` (Admin API, `si-admin` client credentials, secret from `.env`, never logged). Chosen by `ADAPTERS["keycloak_admin"]` (`KEYCLOAK_ADMIN_ADAPTER`).
 - `seed.py`: the 12 demo users of `docs/MANUALS.md`, created once and never modified; `--reset` leaves them alone: deleting a Keycloak user gives the next one a new id, and the local row of someone who already signed in would then clash (D-029); use `make down v=-v` to start from nothing. Local `accounts_user` rows still appear on first login (D-029).
+
+## As built (1.2)
+- **Models** (`models.py`): `UserProfile`, `Employee` (organization-owned, soft delete; the user link is `Employee.user`), `UserPreferences`. Migration `accounts/0002`.
+- **Keycloak admin adapter** (`adapters/keycloak_admin.py`): `create_user` (returns the Keycloak id = token `sub`), `update_user`, `set_enabled`, `send_actions_email`, `require_totp`, `list_sessions`, `logout_user`, `delete_user_by_id`, plus the 0.5 seeding calls. `HttpKeycloakAdmin` caches the service-account token until shortly before it expires, renews it once on a 401, and retries unreachable/502/503/504 twice (never a 4xx). `MockKeycloakAdmin` records every call (`calls`, `accounts`, `fail_next`) so tests can assert on them. Chosen by `KEYCLOAK_ADMIN_ADAPTER` (`mock` default, `http` in the dev stack).
+- **Services** (`services.py`): `create_user` (Keycloak first, then profile, preferences, membership, optional employee link in one DB transaction; on a local failure `delete_user_by_id` compensates), `update_user` (Keycloak call inside the transaction: a refusal rolls the local edit back), `deactivate_user` (disable + end sessions + `is_active=False`, all or nothing; not yourself), `reactivate_user`, `send_reset_password` (Keycloak e-mail, never a password), employees, `update_preferences`, `create_super_admin`. Adapter errors become 409 `identity_conflict` or 503.
+- **Invitation:** a new user gets Keycloak's UPDATE_PASSWORD e-mail link. If the mail cannot be sent the account is kept and the answer says `invite_sent: false`; an admin sends it again with `reset-password`.
+- **Deactivation is global:** `User.is_active` belongs to the person, so deactivating a user who is a member of two organizations ends their access to both. Per-organization removal is "deactivate the membership" (`/memberships/`).
+- **`manage.py create_super_admin --email <e> --username <u> [--name <n>]`:** creates the Keycloak user with a random 16-character temporary password (UPDATE_PASSWORD forced) and the local row with `is_super_admin`, no membership. The password is printed once and never stored or logged.
+- **Seeder `employees`** (order 30): an employee for each demo user except `superadmin` (number `EMP-00nn`, e-mail `<username>@demo.invalid`, organization unit from MANUALS) and 20 receivers without logins (`EMP-0101…0120`). It links `employee.user` when the local user row exists, so run `make seed` again after the first sign-ins.
+- **Audit:** each write publishes `accounts.user.created|updated|deactivated|reactivated|password_reset_sent` and `accounts.employee.*` after commit. FUTURE(2.1): the audit app subscribes.
+- **Not built (later):** role assignments (1.3), permission codes (1.4, writes are super-admin only until then), screens (1.5), force logout and login history (2.1), HR sync (13.2).

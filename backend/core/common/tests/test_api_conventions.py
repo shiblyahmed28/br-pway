@@ -66,3 +66,8 @@ def test_boolean_filters_accept_true_false_in_any_case(api, widgets):
     assert api.get("/widgets/?is_active=FALSE").json()["count"] == 1
     assert api.get("/widgets/?is_active=1").json()["count"] == 6
     assert api.get("/widgets/?is_active=maybe").status_code == 400
+
+
+def test_an_empty_list_still_reports_count_zero(api):
+    body = api.get("/widgets/").json()  # no widgets exist: `count` must be 0, not null
+    assert body["count"] == 0 and body["results"] == []

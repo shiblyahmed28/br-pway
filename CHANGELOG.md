@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 1.2 users, employees, preferences, Keycloak admin adapter (2026-12-18): `/users/` (+deactivate, reactivate, reset-password), `/employees/`, `/me/preferences/`, `/me/` profile and preferences; `UserProfile`, `Employee`, `UserPreferences` (accounts 0002); `KeycloakAdminAdapter` user administration (HTTP with token cache, retry and renewal; mock that records calls); create with compensation, deactivate = disable + end sessions; `manage.py create_super_admin`; `employees` seeder (11 demo + 20 receivers); fixed `count: null` for empty paginated lists; D-033.
 - 1.1 organizations backend (2026-12-18): `core/organizations` (Organization, OrgUnit tree, CostCentre, FiscalYear, OrganizationMembership), `X-Organization-Id` resolution (403 non-member, default membership, super-admin bypass), `OrgOwnedModel.organization` as a real FK with `for_org()`, endpoints `/organizations/`, `/org-units/` (+tree, move), `/cost-centres/`, `/fiscal-years/`, `/memberships/`, `/me/` organizations, `fiscal_year_for`, brand-colour contrast rule, `organizations` seeder, organization isolation harness (`backend/tests/isolation/`), D-032.
 
 ## v0.1.0 (2026-12-17): Phase 0 Foundation closed

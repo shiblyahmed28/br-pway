@@ -70,3 +70,109 @@ def seed_users(ctx: SeedContext) -> SeedResult:
     password = demo_password()
     created = sum(1 for username, role in DEMO_USERS if adapter.ensure_user(_spec(username, role, password)))
     return SeedResult(created=created, existing=len(DEMO_USERS) - created)
+
+
+# ---------------------------------------------------------------- employees
+RECEIVERS = (
+    ("Md. Rafiqul Islam", "মোঃ রফিকুল ইসলাম", "Assistant Engineer"),
+    ("Shahana Parvin", "শাহানা পারভীন", "Senior Officer"),
+    ("Abdur Rahman", "আব্দুর রহমান", "Technician"),
+    ("Nasrin Akter", "নাসরীন আক্তার", "Accounts Officer"),
+    ("Kamal Uddin", "কামাল উদ্দিন", "Driver"),
+    ("Farhana Yesmin", "ফারহানা ইয়াসমিন", "Office Assistant"),
+    ("Jahangir Alam", "জাহাঙ্গীর আলম", "Foreman"),
+    ("Sultana Razia", "সুলতানা রাজিয়া", "Data Entry Operator"),
+    ("Mizanur Rahman", "মিজানুর রহমান", "Electrician"),
+    ("Taslima Begum", "তাসলিমা বেগম", "Junior Officer"),
+    ("Anwar Hossain", "আনোয়ার হোসেন", "Mechanic"),
+    ("Rokeya Khatun", "রোকেয়া খাতুন", "Cleaner"),
+    ("Shafiqul Karim", "শফিকুল করিম", "Assistant Manager"),
+    ("Moushumi Das", "মৌসুমী দাস", "Programmer"),
+    ("Delwar Hossain", "দেলোয়ার হোসেন", "Security Guard"),
+    ("Salma Khanam", "সালমা খানম", "Store Assistant"),
+    ("Habibur Rahman", "হাবিবুর রহমান", "Surveyor"),
+    ("Lutfun Nahar", "লুৎফুন নাহার", "Nurse"),
+    ("Imran Hasan", "ইমরান হাসান", "Network Engineer"),
+    ("Pushpita Roy", "পুষ্পিতা রায়", "Research Officer"),
+)
+DEMO_BN = {
+    "superadmin": "সুপার অ্যাডমিন",
+    "orgadmin": "প্রতিষ্ঠান অ্যাডমিন",
+    "nazrul": "নজরুল ইসলাম",
+    "abul": "আবুল কালাম",
+    "moinal": "মইনাল হোসেন",
+    "hossain": "হোসেন আহমেদ",
+    "kamrul": "কামরুল হাসান",
+    "sumi": "সুমি আক্তার",
+    "rahima": "রহিমা খাতুন",
+    "mgmt": "ব্যবস্থাপনা কর্মকর্তা",
+    "guard": "গেট গার্ড",
+    "demo2admin": "দ্বিতীয় প্রতিষ্ঠান অ্যাডমিন",
+}
+DEMO_UNIT = {"orgadmin": "HO", "nazrul": "ACC", "abul": "ACC", "moinal": "ACC", "hossain": "ACC", "kamrul": "ACC",
+             "sumi": "ICT", "rahima": "ICT", "mgmt": "HO", "guard": "CTG"}  # fmt: skip
+
+
+@seeder("employees", order=30)
+def seed_employees(ctx: SeedContext) -> SeedResult:
+    """One employee per demo user (superadmin excluded: not an employee) plus 20 receivers without logins.
+
+    The local user row of a demo user only exists after their first sign-in, so the link `employee.user` is made
+    when the seeder runs after that (it is idempotent: run `make seed` again).
+    """
+    from core.organizations.models import Organization, OrgUnit
+
+    from .models import Employee, User
+
+    created = existing = 0
+
+    def ensure(
+        organization: Organization,
+        number: str,
+        name_en: str,
+        name_bn: str,
+        designation: str,
+        unit_code: str | None,
+        email: str = "",
+    ) -> None:
+        nonlocal created, existing
+        unit = OrgUnit.objects.for_org(organization).filter(code=unit_code).first() if unit_code else None
+        employee, was_created = Employee.objects.get_or_create(
+            organization=organization,
+            employee_no=number,
+            defaults={
+                "name_en": name_en,
+                "name_bn": name_bn,
+                "designation": designation,
+                "org_unit": unit,
+                "email": email,
+            },
+        )
+        created, existing = created + was_created, existing + (not was_created)
+        username = email.partition("@")[0]
+        if employee.user_id is None and username:
+            user = User.objects.filter(username=username).first()
+            if user is not None:
+                employee.user = user
+                employee.save()
+
+    spectrum = Organization.objects.filter(code="SPECTRUM-DEMO").first()
+    demo2 = Organization.objects.filter(code="DEMO-2").first()
+    if spectrum is None or demo2 is None:
+        raise CommandError("The organizations seeder must run first (it does, by order); is it missing?")
+    for number, (username, role) in enumerate(DEMO_USERS, start=1):
+        if username == "superadmin":
+            continue
+        organization = demo2 if username == "demo2admin" else spectrum
+        ensure(
+            organization,
+            f"EMP-{number:04d}",
+            username.title(),
+            DEMO_BN[username],
+            role,
+            "HO" if username == "demo2admin" else DEMO_UNIT.get(username),
+            email=f"{username}@demo.invalid",
+        )
+    for index, (name_en, name_bn, designation) in enumerate(RECEIVERS, start=101):
+        ensure(spectrum, f"EMP-{index:04d}", name_en, name_bn, designation, ("ACC", "ICT", "CTG", "HO")[index % 4])
+    return SeedResult(created=created, existing=existing)

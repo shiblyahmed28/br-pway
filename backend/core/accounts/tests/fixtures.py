@@ -54,3 +54,25 @@ def user_factory(db: None) -> Callable[..., User]:
         return User.objects.create(**{**defaults, **fields})
 
     return build
+
+
+@pytest.fixture(autouse=True)
+def keycloak_mock(settings: Any) -> Any:
+    """Every test talks to the in-memory Keycloak admin adapter, and starts with it empty."""
+    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
+
+    settings.ADAPTERS = {**settings.ADAPTERS, "keycloak_admin": "mock"}
+    MockKeycloakAdmin.clear()
+    yield MockKeycloakAdmin
+    MockKeycloakAdmin.clear()
+
+
+def register_in_keycloak(user: User) -> User:
+    """Give a locally created test user a matching (mock) Keycloak account, so admin calls on it succeed."""
+    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
+
+    MockKeycloakAdmin.accounts[user.keycloak_sub] = {
+        "username": user.username, "email": user.email, "first_name": "", "last_name": "",
+        "enabled": True, "temporary": False, "sessions": 2,
+    }  # fmt: skip
+    return user

@@ -22,6 +22,15 @@ METHODS = ["get", "post", "put", "patch", "delete"]
 # 403 = the endpoint needs an organization context (header or default membership) and this user has none.
 EXPECTED: dict[str, int] = {
     "api/v1/me/": 200,
+    "api/v1/me/preferences/": 200,  # the caller's own preferences
+    "api/v1/users/": 403,
+    "api/v1/users/<uuid:pk>/": 403,
+    "api/v1/users/<uuid:pk>/deactivate/": 403,
+    "api/v1/users/<uuid:pk>/reactivate/": 403,
+    "api/v1/users/<uuid:pk>/reset-password/": 403,
+    "api/v1/employees/": 403,
+    "api/v1/employees/<uuid:pk>/": 403,
+    "api/v1/employees/<uuid:pk>/reactivate/": 403,
     "api/v1/organizations/": 200,  # lists only the caller's own organizations (none)
     "api/v1/organizations/<uuid:pk>/": 404,  # an organization the caller cannot see is not revealed
     "api/v1/organizations/<uuid:pk>/reactivate/": 405,  # GET on a POST-only action; super admin check applies to POST

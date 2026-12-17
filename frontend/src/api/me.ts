@@ -10,6 +10,24 @@ export interface MeOrganization {
   is_default: boolean;
 }
 
+export interface MePreferences {
+  language: 'en' | 'bn';
+  theme: 'classic' | 'light' | 'dark' | 'green';
+  primary_color: string;
+  background_color: string;
+  text_color: string;
+  density: 'comfortable' | 'compact';
+  saved_filters: Record<string, unknown>;
+  dashboard_layout_id: string;
+}
+
+export interface MeProfile {
+  designation: string;
+  phone: string;
+  photo_path: string;
+  org_unit: string | null;
+}
+
 export interface Me {
   id: string;
   username: string;
@@ -18,6 +36,8 @@ export interface Me {
   is_active: boolean;
   is_super_admin: boolean;
   last_login_at: string | null;
+  profile: MeProfile;
+  preferences: MePreferences;
   organizations: MeOrganization[];
   permissions: unknown[];
 }

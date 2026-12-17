@@ -148,6 +148,156 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostCentre'
           description: ''
+  /api/v1/employees/:
+    get:
+      operationId: v1_employees_list
+      parameters:
+      - name: employee_no
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmployeeList'
+          description: ''
+    post:
+      operationId: v1_employees_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/employees/{id}/:
+    get:
+      operationId: v1_employees_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+    patch:
+      operationId: v1_employees_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeUpdate'
+          description: ''
+    delete:
+      operationId: v1_employees_destroy
+      description: Deactivates (masters are never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/employees/{id}/reactivate/:
+    post:
+      operationId: v1_employees_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
   /api/v1/fiscal-years/:
     get:
       operationId: v1_fiscal_years_list
@@ -244,6 +394,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/me/preferences/:
+    get:
+      operationId: me_preferences_retrieve
+      description: 'The caller''s own preferences: any signed-in user, only their
+        own.'
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+    patch:
+      operationId: me_preferences_update
+      description: 'The caller''s own preferences: any signed-in user, only their
+        own.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPreferencesRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
           description: ''
   /api/v1/memberships/:
     get:
@@ -747,6 +929,184 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/v1/users/:
+    get:
+      operationId: v1_users_list
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: username
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: v1_users_create
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCreateResult'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: v1_users_retrieve
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: v1_users_partial_update
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/deactivate/:
+    post:
+      operationId: v1_users_deactivate_create
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/reactivate/:
+    post:
+      operationId: v1_users_reactivate_create
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/reset-password/:
+    post:
+      operationId: v1_users_reset_password_create
+      description: 'Users of the active organization. There is no DELETE: users are
+        deactivated, never deleted (invariant 14).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     CostCentre:
@@ -836,6 +1196,142 @@ components:
       description: |-
         * `en` - English
         * `bn` - বাংলা
+    DensityEnum:
+      enum:
+      - comfortable
+      - compact
+      type: string
+      description: |-
+        * `comfortable` - Comfortable
+        * `compact` - Compact
+    Employee:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_no:
+          type: string
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_./-]{0,29}$
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          maxLength: 254
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - employee_no
+      - id
+      - is_active
+      - name_en
+    EmployeeRequest:
+      type: object
+      properties:
+        employee_no:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_./-]{0,29}$
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          maxLength: 254
+        user:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - employee_no
+      - name_en
+    EmployeeUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        employee_no:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          maxLength: 254
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - employee_no
+      - id
+      - is_active
+      - name_en
     FiscalYear:
       type: object
       properties:
@@ -878,6 +1374,14 @@ components:
       - code
       - end_date
       - start_date
+    LanguageEnum:
+      enum:
+      - en
+      - bn
+      type: string
+      description: |-
+        * `en` - English
+        * `bn` - বাংলা
     Me:
       type: object
       properties:
@@ -898,6 +1402,14 @@ components:
           type: string
           format: date-time
           nullable: true
+        profile:
+          type: object
+          additionalProperties: {}
+          description: designation, phone, photo_path, org_unit.
+        preferences:
+          type: object
+          additionalProperties: {}
+          description: Own preferences; PATCH /me/preferences/ changes them.
         organizations:
           type: array
           items:
@@ -919,6 +1431,8 @@ components:
       - last_login_at
       - organizations
       - permissions
+      - preferences
+      - profile
       - username
     Membership:
       type: object
@@ -1306,6 +1820,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CostCentre'
+    PaginatedEmployeeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
     PaginatedFiscalYearList:
       type: object
       required:
@@ -1398,6 +1935,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organization'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
     PatchedCostCentreUpdateRequest:
       type: object
       properties:
@@ -1409,6 +1969,33 @@ components:
           type: string
           maxLength: 200
         org_unit:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedEmployeeUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          maxLength: 254
+        user:
           type: string
           format: uuid
           nullable: true
@@ -1473,6 +2060,95 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+    PatchedPreferencesRequest:
+      type: object
+      description: The caller's own preferences. Every field is optional on PATCH.
+      properties:
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
+        primary_color:
+          type: string
+          maxLength: 7
+        background_color:
+          type: string
+          maxLength: 7
+        text_color:
+          type: string
+          maxLength: 7
+        density:
+          $ref: '#/components/schemas/DensityEnum'
+        saved_filters:
+          type: object
+          additionalProperties: {}
+        dashboard_layout_id:
+          type: string
+          maxLength: 64
+    PatchedUserUpdateRequest:
+      type: object
+      description: '`username` never changes (it is the sign-in name and the audit
+        identity).'
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+    Preferences:
+      type: object
+      description: The caller's own preferences. Every field is optional on PATCH.
+      properties:
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
+        primary_color:
+          type: string
+          maxLength: 7
+        background_color:
+          type: string
+          maxLength: 7
+        text_color:
+          type: string
+          maxLength: 7
+        density:
+          $ref: '#/components/schemas/DensityEnum'
+        saved_filters:
+          type: object
+          additionalProperties: {}
+        dashboard_layout_id:
+          type: string
+          maxLength: 64
+    ThemeEnum:
+      enum:
+      - classic
+      - light
+      - dark
+      - green
+      type: string
+      description: |-
+        * `classic` - Classic
+        * `light` - Light
+        * `dark` - Dark
+        * `green` - Green
     TypeEnum:
       enum:
       - HQ
@@ -1491,6 +2167,147 @@ components:
         * `WORKSHOP` - Workshop
         * `DEPOT` - Depot
         * `OFFICE` - Office
+    User:
+      type: object
+      description: A user as an administrator sees them (read only; see the input
+        serializers below).
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        is_active:
+          type: boolean
+        is_super_admin:
+          type: boolean
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        designation:
+          type: string
+        phone:
+          type: string
+        photo_path:
+          type: string
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+          description: The user's employee record in the active organization.
+      required:
+      - designation
+      - display_name
+      - email
+      - employee
+      - id
+      - is_active
+      - is_super_admin
+      - last_login_at
+      - org_unit
+      - phone
+      - photo_path
+      - username
+    UserCreateRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        designation:
+          type: string
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+        send_invite:
+          type: boolean
+          default: true
+          description: E-mail a link to set the first password.
+      required:
+      - display_name
+      - email
+      - username
+    UserCreateResult:
+      type: object
+      description: A user as an administrator sees them (read only; see the input
+        serializers below).
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        is_active:
+          type: boolean
+        is_super_admin:
+          type: boolean
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        designation:
+          type: string
+        phone:
+          type: string
+        photo_path:
+          type: string
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+          description: The user's employee record in the active organization.
+        invite_sent:
+          type: boolean
+          description: 'False: the account exists but the e-mail could not be sent.'
+      required:
+      - designation
+      - display_name
+      - email
+      - employee
+      - id
+      - invite_sent
+      - is_active
+      - is_super_admin
+      - last_login_at
+      - org_unit
+      - phone
+      - photo_path
+      - username
     ValuationMethodEnum:
       enum:
       - WEIGHTED_AVERAGE

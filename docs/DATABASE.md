@@ -68,10 +68,10 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | cost_centres (**built in 1.1**) | org, code, name, org_unit_id | 1.1 |
 | fiscal_years (**built in 1.1**) | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
 | users (**built in 0.3**, table `accounts_user`) | id UUIDv7, keycloak_sub UNIQUE (varchar 64), username UNIQUE, email, display_name, is_active, is_super_admin, last_login_at, created_at/updated_at, created_by/updated_by (self FK, PROTECT). No password column (Keycloak owns passwords). `deactivated_at` is not stored: users are deactivated with `is_active`; the audit log (2.1) records when. | 0.3/1.2 |
-| user_profiles | user, designation, phone, photo, employee_id, org_unit_id | 1.2 |
-| employees | org, employee_no, name_en/bn, designation, org_unit, phone, email, user_id NULL, external_ref, is_active | 1.2 |
+| user_profiles (**built in 1.2**) | user (1:1, CASCADE), designation, phone, photo_path (plain path until the files app, 2.1), org_unit_id. The employee link lives on `employees.user_id` (a user may be an employee of several organizations), so the profile has no `employee_id`. | 1.2 |
+| employees (**built in 1.2**) | org, employee_no, name_en/bn, designation, org_unit (PROTECT), phone, email, user_id NULL (FK PROTECT), is_active + soft-delete columns. UNIQUE(org, employee_no); UNIQUE(org, user) where user is not null. `external_ref` comes with the HR sync (13.2). | 1.2 |
 | organization_memberships (**built in 1.1**) | user, org, is_default, joined_at, is_active. UNIQUE(user, org); **partial unique index** one `is_default` per user | 1.1 |
-| user_preferences | user, language, theme, primary/background/text colors, density, dashboard_layout_id, saved filters JSONB | 1.2 |
+| user_preferences (**built in 1.2**) | user (1:1, CASCADE), language (en/bn), theme (classic/light/dark/green), primary/background/text colour (hex or empty), density, dashboard_layout_id, saved_filters JSONB. Defaults are returned when no row exists; the row is created by the first PATCH. | 1.2 |
 | permissions | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, is_sensitive | 1.3 |
 | roles | org, code, name_en/bn, description, is_system, is_active | 1.3 |
 | role_permissions | role, permission. UNIQUE | 1.3 |

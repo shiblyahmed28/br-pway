@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Prefetch, QuerySet
+
+from core.organizations.models import Organization
 from core.organizations.selectors import me_organizations
 
-from .models import User
+from .models import Employee, User, UserPreferences, UserProfile
 
 
 def get_user_by_sub(sub: str) -> User | None:
@@ -16,7 +19,7 @@ def get_user_by_sub(sub: str) -> User | None:
 def me_payload(user: User) -> dict[str, Any]:
     """The `/me/` response.
 
-    FUTURE(1.2): preferences. FUTURE(1.4): effective permissions per scope.
+    FUTURE(1.4): effective permissions per scope.
     """
     return {
         "id": user.pk,
@@ -26,6 +29,61 @@ def me_payload(user: User) -> dict[str, Any]:
         "is_active": user.is_active,
         "is_super_admin": user.is_super_admin,
         "last_login_at": user.last_login_at,
+        "profile": profile_payload(user),
+        "preferences": preferences_payload(get_preferences(user)),
         "organizations": me_organizations(user),
         "permissions": [],
+    }
+
+
+def users_of(organization: Organization) -> QuerySet[User]:
+    """Users with an active membership of the organization (invariant 11: users are reached through membership)."""
+    return (
+        User.objects.filter(memberships__organization=organization, memberships__is_active=True)
+        .select_related("profile")
+        .prefetch_related(
+            Prefetch(
+                "employees",
+                queryset=Employee.objects.filter(organization=organization),
+                to_attr="org_employees",
+            )
+        )
+        .distinct()
+    )
+
+
+def employees_of(organization: Organization) -> QuerySet[Employee]:
+    return Employee.objects.for_org(organization).select_related("org_unit", "user")
+
+
+def get_profile(user: User) -> UserProfile:
+    """The user's profile, or an unsaved empty one (just-in-time users have none until they or an admin set it)."""
+    return getattr(user, "profile", None) or UserProfile(user=user)
+
+
+def profile_payload(user: User) -> dict[str, Any]:
+    profile = get_profile(user)
+    return {
+        "designation": profile.designation,
+        "phone": profile.phone,
+        "photo_path": profile.photo_path,
+        "org_unit": profile.org_unit_id,
+    }
+
+
+def get_preferences(user: User) -> UserPreferences:
+    """The user's preferences, or the defaults (not saved until the first PATCH)."""
+    return getattr(user, "preferences", None) or UserPreferences(user=user)
+
+
+def preferences_payload(preferences: UserPreferences) -> dict[str, Any]:
+    return {
+        "language": preferences.language,
+        "theme": preferences.theme,
+        "primary_color": preferences.primary_color,
+        "background_color": preferences.background_color,
+        "text_color": preferences.text_color,
+        "density": preferences.density,
+        "saved_filters": preferences.saved_filters,
+        "dashboard_layout_id": preferences.dashboard_layout_id,
     }
