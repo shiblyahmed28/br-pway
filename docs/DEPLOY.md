@@ -1,0 +1,142 @@
+# Deployment: Smart Inventory
+
+Development happens on the developer desktop in Docker, then deploys to a VM with Docker Compose behind Nginx.
+Built up in sub-phases 0.1 (dev stack), 8.7 (demo VM), 14.3 (operations) and 14.4 (client production).
+
+## Environments
+| Env | Where | Email | Keycloak | Data |
+|---|---|---|---|---|
+| dev | Developer desktop (Docker Desktop + WSL2, or Linux) | Mailpit catches all mail | container, dev realm imported from `deploy/keycloak/` | `seed_demo` |
+| demo | Spectrum demo VM behind its existing Nginx, own sub-domain — TBD (Q1) | real SMTP (app password only in the VM's `.env`) | container, demo realm | `seed_demo` |
+| prod | Client server/VM (may be air-gapped) | client SMTP | container or client Keycloak, optional AD/LDAP | client data |
+
+## A. Localhost
+
+### Prerequisites
+Docker + Docker Compose, Git, `make`. Optional for running tools outside Docker: Python 3.13, Node 26 LTS, pnpm.
+
+### Steps
+```bash
+git clone <repo-url> smart-inventory && cd smart-inventory
+cp .env.example .env            # fill FIELD_ENCRYPTION_KEY, KC_BOOTSTRAP_ADMIN_PASSWORD, KEYCLOAK_ADMIN_CLIENT_SECRET
+make up                         # docker compose up -d --build
+make migrate
+make seed                       # python manage.py seed_demo
+```
+| Service | URL |
+|---------|-----|
+| App (nginx: frontend + /api + /auth) | http://localhost:8080 |
+| API docs (dev only) | http://localhost:8080/api/docs/ |
+| Django admin (read-mostly) | http://localhost:8080/admin/ |
+| Keycloak admin console (dev only) | http://localhost:8081 |
+| Mailpit | http://localhost:8025 |
+| Vite dev server (hot reload, optional) | http://localhost:5173 |
+
+Ports bound to `127.0.0.1` only. Postgres 5432 is not published except in dev (`127.0.0.1:5432`).
+
+### Reset demo data (local only)
+```bash
+docker compose exec backend python manage.py seed_demo --reset
+```
+
+## Compose services
+`postgres` (18, volume `pgdata`) · `redis` (7) · `keycloak` (26.x, own database `keycloak` on the same server,
+realm imported on first start; prod `start --optimized`) · `backend` (gunicorn) · `worker` (celery) · `beat` ·
+`frontend` (build stage → static files) · `nginx` · `mailpit` (profile `dev`) · `clamav` (profile `scan`, optional,
+14.2) · `ollama` (profile `ai`, phase 15) · Image tags pinned; no `latest`.
+
+## B. VM (demo and production)
+
+### Target
+| Item | Value |
+|------|-------|
+| VM | TBD (Q1) — demo VM already runs Nginx for the Spectrum demo site |
+| OS | Ubuntu 24.04 LTS |
+| Domain | TBD (Q1), e.g. `inventory.<demo-domain>` |
+| Path | `/opt/smart-inventory` |
+| Bound port | app nginx on `127.0.0.1:8088` (host Nginx proxies to it) |
+| Sizing (prod, 5 years at 5M movements/year) | 8 vCPU, 32 GB RAM, 500 GB SSD incl. backups |
+
+### First deploy
+```bash
+ssh <user>@<vm>
+sudo mkdir -p /opt/smart-inventory && sudo chown $USER /opt/smart-inventory
+git clone <repo-url> /opt/smart-inventory && cd /opt/smart-inventory
+git checkout v1.0.0
+cp .env.example .env    # DJANGO_SETTINGS_MODULE=config.settings.prod, DJANGO_DEBUG=false, generated secrets, ALLOWED_HOSTS, real SMTP
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py collectstatic --noinput
+docker compose exec backend python manage.py seed_demo          # demo only; never on client production
+./deploy/scripts/smoke.sh https://<domain>
+```
+
+### Host Nginx (reverse proxy to the app's own nginx)
+```nginx
+server {
+    listen 80;
+    server_name <domain>;
+    client_max_body_size 25m;
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+`sudo nginx -t && sudo systemctl reload nginx`, then `sudo certbot --nginx -d <domain>`. Keycloak is served under
+`/auth/` on the same host name (no CORS, cookies same-site).
+
+### Update an existing deploy
+```bash
+cd /opt/smart-inventory
+./deploy/scripts/backup.sh                    # ALWAYS before migrating (pg_dump + files + realm export)
+git fetch --tags && git checkout <tag>
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose exec backend python manage.py migrate
+./deploy/scripts/smoke.sh https://<domain>
+```
+From 14.3 this is wrapped in `make upgrade` (backup → images → migrate → smoke → rollback instructions).
+
+### Roll back
+Check out the previous tag and rebuild. If a migration broke data, restore the latest backup with
+`./deploy/scripts/restore.sh <file>`.
+
+### Backups (14.3)
+Nightly `pg_dump -Fc` + files volume + Keycloak realm export, encrypted, retention 14 daily / 8 weekly / 12 monthly,
+copied off-host. Restore drill documented and timed.
+
+### Air-gapped servers (14.3)
+`deploy/scripts/offline-bundle.sh` saves all images with checksums; the server loads them with `docker load`.
+
+## Environment variables
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| DJANGO_SETTINGS_MODULE | settings module | `config.settings.dev` / `config.settings.prod` |
+| DJANGO_SECRET_KEY | Django secret | random 50+ chars |
+| DJANGO_DEBUG | debug flag | `false` in prod |
+| ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS | host names | `inventory.example.com` |
+| TIME_ZONE | display/business time zone | `Asia/Dhaka` |
+| FIELD_ENCRYPTION_KEY | Fernet key(s) for DB secrets | generated; comma list for rotation |
+| POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD, DATABASE_URL | database | see `.env.example` |
+| REDIS_URL | broker + cache | `redis://redis:6379/0` |
+| KEYCLOAK_URL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_REALM | identity server | `http://keycloak:8080`, `https://<domain>/auth`, `smart-inventory` |
+| KEYCLOAK_FRONTEND_CLIENT_ID / KEYCLOAK_API_AUDIENCE | SPA client / token audience | `si-web` / `si-api` |
+| KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `si-admin` / generated |
+| KC_BOOTSTRAP_ADMIN_USERNAME / _PASSWORD, KC_DB_PASSWORD | Keycloak bootstrap | generated |
+| EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL | SMTP fallback (Master Settings value wins) | Mailpit in dev; app password only in `.env` |
+| ADMIN_NOTIFICATION_EMAIL | BCC on system notifications | set locally by the owner |
+| FILE_STORAGE, MAX_UPLOAD_MB | file storage | `local`, `20` |
+| SENTRY_DSN | optional error tracking | empty for air-gapped |
+| SMS_ADAPTER | `mock` or a gateway adapter | `mock` |
+| OLLAMA_URL, AI_MODEL | phase 15 only | `http://ollama:11434` |
+
+## Troubleshooting
+| Symptom | Fix |
+|---------|-----|
+| Login loops back to Keycloak | `KEYCLOAK_PUBLIC_URL` must match the browser URL; check redirect URIs in the realm |
+| 401 on every API call | clock skew between containers, or wrong `KEYCLOAK_API_AUDIENCE` |
+| Bangla shows as boxes in PDFs | fonts missing from the backend image (`fonts-noto-core` / bundled Noto Sans Bengali) |
+| Emails not arriving in dev | open Mailpit at :8025; check worker logs (`make logs s=worker`) |
+| "No space left on device" | prune old images: `docker image prune -a` (never delete volumes) |

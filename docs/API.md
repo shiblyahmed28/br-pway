@@ -1,0 +1,87 @@
+# API: Smart Inventory
+
+Base URL: `/api/v1/` · Auth: Keycloak bearer token (OIDC PKCE in the SPA; client-credentials for integrations) · Format: JSON · Interactive docs: `/api/docs/` (dev)
+
+The React app and every external client use the same REST API (CONCEPT §94 API-first). The OpenAPI schema
+(drf-spectacular) at `/api/schema/` is generated and committed as `docs/openapi.yaml` at each phase close; the
+frontend generates its TypeScript types from it.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Base path | `/api/v1/`. Breaking changes → `/api/v2/` (never break v1 silently). |
+| Auth | `Authorization: Bearer <Keycloak access token>`. Service accounts (sub-phase 13.1) use client-credentials tokens. |
+| Organization | `X-Organization-Id: <uuid>` header (set by the org switcher). Must be a membership of the caller, else 403. |
+| Language | `Accept-Language: bn` / `en` for messages and `name` fallback fields. |
+| IDs | UUID in paths. Business numbers are filters (`?number=REQ-2026-000001`). |
+| Naming | Plural kebab-case resources: `/items/`, `/stock-transfers/`. JSON fields snake_case. |
+| Decimals | Quantities and money are **strings** in JSON (`"12.500000"`) to avoid float loss. |
+| Dates | ISO 8601 with offset; server returns UTC (`Z`); client renders Asia/Dhaka. |
+| Pagination | Cursor pagination for ledgers/audit/history; page-number (max 200) for masters. `{"results": [...], "next": ..., "previous": ..., "count": n|null}` |
+| Filtering | `?field=`, `?field__in=a,b`, `?search=`, `?ordering=-created_at`. Only whitelisted fields. |
+| Idempotency | All POSTs that post stock, approve, issue, receive, or create documents require `Idempotency-Key` (UUID). Replay → same response; same key, different body → 409 `idempotency_conflict`. |
+| Concurrency | Editable documents return `ETag: "<version>"`; PATCH/PUT/actions require `If-Match`; mismatch → 412. |
+| Actions | State changes are explicit action endpoints: `POST /requisitions/{id}/submit/`, `/approve/`, `/reject/`, `/cancel/`. Never PATCH a `status` field. |
+| Soft delete | `DELETE` on master data = deactivate (returns 200 with the object). `POST /{id}/reactivate/`. Ledger/document deletes do not exist. |
+| Secrets | Secret fields are write-only (`password`, `api_key`) and come back as `"********"` or `has_password: true`. |
+| Files | Upload `multipart/form-data` to `/attachments/`; download via `GET /attachments/{id}/download-url/` → short-lived signed URL. |
+| Exports | `POST /reports/{code}/run/` with `format` = json/pdf/xlsx/csv; small → 200 file stream; large → 202 + execution id; poll `/report-executions/{id}/`. |
+| Rate limits | DRF throttles: login-adjacent and export endpoints stricter; 429 with `Retry-After`. |
+
+## 2. Error envelope
+
+```json
+{
+  "error": {
+    "code": "insufficient_stock",
+    "message": "Only 4.000000 PCS available in WH-A / A-03-R2.",
+    "message_bn": "WH-A / A-03-R2-এ মাত্র ৪ পিস আছে।",
+    "details": [{"field": "lines[2].qty", "code": "max_value", "message": "..."}],
+    "request_id": "01JF…"
+  }
+}
+```
+
+Standard codes: `validation_error` (400), `not_authenticated` (401), `permission_denied` (403), `not_found` (404 —
+also used for **out-of-scope** objects so scope is not leaked), `conflict` / `idempotency_conflict` /
+`invalid_state` (409), `precondition_failed` (412), `insufficient_stock` / `reservation_exceeds_on_hand` /
+`negative_stock_not_allowed` / `item_locked` (422), `rate_limited` (429), `server_error` (500).
+
+## 3. Permission check order (every endpoint)
+
+1. Authenticated and active user (or service account) → else 401.
+2. Organization header is a membership → else 403.
+3. Permission code granted in **some** scope → else 403.
+4. Object/warehouse within the scope for that permission → else 404.
+5. Validation → 400/422. Business state → 409.
+
+## 4. Endpoint index (grows per sub-phase — the agent replaces each row with the real endpoints and permission codes when built)
+
+| Area | Endpoints | Sub-phase | Used by (frontend) |
+|---|---|---|---|
+| Health | `GET /health/live`, `/health/ready` (db, redis, keycloak) | 0.2 | nginx / monitoring |
+| Me | `GET /me/` (user, orgs, effective permissions per scope, preferences), `PATCH /me/preferences/` | 0.3/1.2 | `layouts/AppShell`, `auth/` |
+| Organizations | `/organizations/`, `/org-units/`, `/cost-centres/`, `/fiscal-years/`, `/memberships/` | 1.1 | `features/organizations` |
+| Users | `/users/` + actions `deactivate`, `reactivate`, `reset-password` (Keycloak email), `force-logout`, `sessions`; `/employees/` | 1.2 | `features/accounts` |
+| RBAC | `/permissions/` (read), `/roles/`, `/roles/{id}/permissions/`, `/role-assignments/`, `/users/{id}/effective-access/` | 1.3 | `features/rbac` |
+| Audit | `/audit-logs/` (read), `/login-events/`, `/sessions/` + `force-logout`, `/attachments/` | 2.1 | `features/audit`, `components/AttachmentList` |
+| Settings | `/settings/` (resolved view per level), `/settings/{key}/` PUT at level, `/feature-flags/`, `/number-series/`, `/terminology/`, `/email-config/` + `test`, `/notification-rules/`, `/notifications/` (mine, mark read), `/event-types/` | 2.2–2.3 | `features/settings_registry`, `features/notifications` |
+| Master data | `/uoms/`, `/uom-conversions/`, `/categories/` (tree), `/item-types/`, `/brands/`, `/manufacturers/`, `/items/`, `/custom-fields/`, `/suppliers/`, `/parties/` | 3.1–3.3 | `features/masterdata` |
+| Warehouses | `/warehouses/`, `/warehouses/{id}/locations/` (tree), `/locations/`, `/warehouses/{id}/team/`, `/item-warehouse-policies/` | 4.1–4.2 | `features/warehouses` |
+| Imports | `/import-jobs/` (upload, dry-run, commit, errors.xlsx), `/import-templates/{entity}/` | 3.5 | `features/imports` |
+| Inventory | `/stock/` (enquiry: by item/warehouse/location/lot/status), `/stock/available/`, `/movements/` (ledger), `/items/{id}/bin-card/`, `/transactions/` (+ `post`, `reverse`), `/opening-stock/`, `/stock-in/`, `/stock-out/`, `/returns/`, `/adjustments/`, `/status-changes/`, `/lots/`, `/units/` (+ children), `/reservations/`, `/stock-transfers/` (+ `approve`, `dispatch`, `receive`, `resolve-discrepancy`), `/reorder-events/` | 5.x–6.x | `features/inventory` |
+| Identification | `/identifiers/`, `/labels/print/` (PDF/ZPL), `/label-templates/`, `/scan/resolve/` (value → item/lot/unit/location), `/identification-policies/`, `/mass-stock-in/`, `/mass-stock-out/` (scan sessions) | 7.x | `features/identification` |
+| Analytics | `/dashboards/`, `/dashboard-widgets/{code}/data/`, `/reports/` (definitions allowed to me), `/reports/{code}/run/`, `/report-executions/`, `/saved-reports/`, `/snapshots/`, `/search/` | 8.x | `features/analytics`, header search |
+| Workflow | `/approval-workflows/`, `/approvals/inbox/`, `/approvals/{id}/act/`, `/requisitions/` (+ `submit`, `cancel`, `issue`, `print`), `/entitlements/`, `/collection-slots/`, `/custody/` (+ `return`) | 9.x | `features/workflow` |
+| Procurement | `/purchase-requisitions/`, `/purchase-orders/` (+ `approve`, `revise`, `close`), `/goods-receipts/` (+ `inspect`, `post`), `/supplier-returns/` | 10.x | `features/procurement` |
+| Outbound | `/dispatch-orders/` (+ `pick`, `pack`, `dispatch`, `deliver`), `/delivery-challans/` | 11.1 | `features/outbound` |
+| Ops | `/putaway-rules/`, `/putaway/suggest/`, `/stock-audits/` (+ `start`, `count`, `submit`, `approve`), `/condemnations/`, `/disposals/`, `/gate-passes/` (+ `verify`) | 12.x | `features/warehouse_ops` |
+| Integration | `/ext/v1/items/`, `/ext/v1/stock/`, `/external-mappings/`, `/webhooks/`, `/accounting-exports/`, `/print-templates/`, `/industry-profiles/` (+ `apply`), `/sms-config/` | 13.x | `features/integration`, external clients |
+| AI | `/ai/forecasts/`, `/ai/suggestions/reorder/`, `/ai/anomalies/`, `/ai/ask/` | 15.x | `features/ai` |
+| Hardware | `/devices/`, `/hardware-events/` (ingest, idempotent), `/location-mismatches/` | 16.x | `features/hardware`, devices |
+
+## 5. Versioning and deprecation
+
+Additive changes are fine in v1. Removing/renaming a field: mark deprecated in schema for one minor release,
+add to `CHANGELOG.md` "Deprecated", then remove in the next major.

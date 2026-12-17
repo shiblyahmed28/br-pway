@@ -1,0 +1,20 @@
+# Changelog: Smart Inventory
+
+Format: newest first. Each phase close is a `phase-<n>` tag; milestones get release tags (`v0.1.0`, `v1.0.0`, `v1.4.0`,
+`v1.5.0`, `v1.6.0`, `v1.7.0`, `v2.0.0`). Agents add their entries under **Unreleased** (Added / Changed / Fixed / Security).
+
+## Unreleased
+### Added
+- Documentation and prompt pack in the poc-builder structure (2026-12-16): AGENTS.md, CLAUDE.md, README, TODO, docs set
+  (REQUIREMENTS, STRUCTURE, DATABASE, API, DEPLOY, MANUALS, DECISIONS, 18 module specs, CONCEPT, TRACEABILITY),
+  HTML mockup with four themes and Bangla/English (`docs/mockup/theme.html`), 94 self-contained build prompts,
+  Claude Code commands and review agents, pointer files for Copilot, Kilo Code and Antigravity.
+### Changed
+- Replaces the earlier prompt pack (P0.1–P13.1) and the earlier Codex-built system, which is kept only as a read-only reference (D-025).
+### Fixed
+
+<!--
+## v0.1.0 (YYYY-MM-DD)
+### Added
+- ...
+-->

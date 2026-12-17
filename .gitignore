@@ -1,0 +1,42 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+celerybeat-schedule*
+
+# node / build output (never commit build output)
+node_modules/
+dist/
+frontend/coverage/
+playwright-report/
+test-results/
+
+# django runtime
+backend/staticfiles/
+backend/media/
+
+# backups and dumps
+backups/*
+!backups/.gitkeep
+*.sql
+*.dump
+
+# reference copy of the old system (read-only, outside git)
+smart-inventory-legacy/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

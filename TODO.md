@@ -1,0 +1,176 @@
+# TODO: Smart Inventory
+
+Status board. Update it at the end of every task (see the AGENTS.md doc-update matrix).
+IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
+
+## In progress
+- [ ] none — next is 0.1 (`docs/prompts/phase-00-01-scaffold-docker.md`)
+
+## Next
+
+### Phase 0 — Foundation · milestone `v0.1.0`
+- [ ] 0.1 Repo scaffold, Docker Compose, Makefile, CI
+- [ ] 0.2 Backend skeleton and shared core
+- [ ] 0.3 Keycloak identity: realm as code, JWT, JIT users
+- [ ] 0.4 Frontend shell from the mockup, login, themes, i18n
+- [ ] 0.5 Celery, seed_demo framework, email smoke test, tooling
+- [ ] Phase 0 close: audit + tag `phase-0`
+
+### Phase 1 — Organizations, users and RBAC
+- [ ] 1.1 Organizations, org units, fiscal years, memberships (backend)
+- [ ] 1.2 Users, profiles, employees, preferences, Keycloak admin adapter
+- [ ] 1.3 RBAC engine: permission registry, roles, scoped assignments
+- [ ] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix
+- [ ] 1.5 Screens: organization, users, employees, roles, preferences
+- [ ] 1.6 Phase 1 manual tests and docs check
+- [ ] Phase 1 close: audit + tag `phase-1`
+
+### Phase 2 — Audit, settings and notifications
+- [ ] 2.1 Audit log, login history, sessions, force logout, attachments (backend)
+- [ ] 2.2 Master Settings registry, module flags, terminology, number series
+- [ ] 2.3 Notification engine and email configuration
+- [ ] 2.4 Screens: audit, sessions, Master Settings, notifications
+- [ ] 2.5 Phase 2 manual tests and docs check
+- [ ] Phase 2 close: audit + tag `phase-2`
+
+### Phase 3 — Master data
+- [ ] 3.1 UOM, conversions, categories, item types, brands, manufacturers
+- [ ] 3.2 Items / SKU and custom fields (backend)
+- [ ] 3.3 Suppliers and receiver parties (backend)
+- [ ] 3.4 Screens: master data and setup checklist
+- [ ] 3.5 Excel import / export with dry-run
+- [ ] 3.6 Phase 3 manual tests and docs check
+- [ ] Phase 3 close: audit + tag `phase-3`
+
+### Phase 4 — Warehouses
+- [ ] 4.1 Warehouses, location levels, location tree, capacity (backend)
+- [ ] 4.2 Warehouse scope completion, team, item-warehouse policies
+- [ ] 4.3 Screens: warehouses, location tree, team, policies
+- [ ] 4.4 Phase 4 manual tests and docs check
+- [ ] Phase 4 close: audit + tag `phase-4`
+
+### Phase 5 — Inventory engine
+- [ ] 5.1 Ledger models, statuses, triggers and constraints
+- [ ] 5.2 Posting service: atomic, locked, idempotent, reversible
+- [ ] 5.3 Valuation: weighted average, FIFO, specific identification
+- [ ] 5.4 Lots, serialized units with OIDs, identifier abstraction
+- [ ] 5.5 Stock enquiry, ledger, bin card and reverse APIs
+- [ ] 5.6 Screens: stock enquiry, ledger viewer, item stock tab
+- [ ] 5.7 Phase 5 manual tests and docs check
+- [ ] Phase 5 close: audit + tag `phase-5`
+
+### Phase 6 — Stock documents and transfers
+- [ ] 6.1 Opening stock (manual and Excel)
+- [ ] 6.2 Stock in and stock out documents (backend)
+- [ ] 6.3 Returns with inspection, adjustments, status changes (backend)
+- [ ] 6.4 Screens: stock in, stock out, return, adjustment, status change
+- [ ] 6.5 Reservations and transfers with in-transit (backend)
+- [ ] 6.6 Screens: transfers and in-transit
+- [ ] 6.7 Reorder events, expiry alerts, low-stock notifications
+- [ ] 6.8 Phase 6 manual tests and docs check
+- [ ] Phase 6 close: audit + tag `phase-6`
+
+### Phase 7 — Barcode, QR and scanning
+- [ ] 7.1 Barcode/QR generation and label printing
+- [ ] 7.2 Scan input, camera scanner and scan resolve
+- [ ] 7.3 Identification policies (Disabled / Optional / Required)
+- [ ] 7.4 Mass stock in / out sessions and PWA scan screens
+- [ ] 7.5 Phase 7 manual tests and docs check
+- [ ] Phase 7 close: audit + tag `phase-7`
+
+### Phase 8 — Dashboards, reports and v1.0 release · milestone `v1.0.0`
+- [ ] 8.1 Dashboard engine (backend)
+- [ ] 8.2 Screens: dashboards
+- [ ] 8.3 Report engine: formats, column selection, access, background runs
+- [ ] 8.4 Screens: report list and runner
+- [ ] 8.5 Standard report pack
+- [ ] 8.6 Monthly snapshots, monthly email, global search
+- [ ] 8.7 v1.0.0: demo data, demo script, VM deployment
+- [ ] 8.8 Phase 8 manual tests and docs check
+- [ ] Phase 8 close: audit + tag `phase-8`
+
+### Phase 9 — Approvals, requisitions and custody
+- [ ] 9.1 Generic approval engine (backend)
+- [ ] 9.2 Screens: approvals inbox, timeline, chain designer
+- [ ] 9.3 Requisitions and entitlements (backend)
+- [ ] 9.4 Reserve on approval, issue against requisition, collection, handover
+- [ ] 9.5 Screens: requisitions, store queue, collection
+- [ ] 9.6 Custody of returnable items
+- [ ] 9.7 Phase 9 manual tests and docs check
+- [ ] Phase 9 close: audit + tag `phase-9`
+
+### Phase 10 — Procurement-lite
+- [ ] 10.1 Purchase requisitions
+- [ ] 10.2 Purchase orders with revisions
+- [ ] 10.3 Goods receipt against PO, inspection, supplier returns (backend)
+- [ ] 10.4 Screens: goods receipt, inspection, supplier returns
+- [ ] 10.5 Phase 10 manual tests and docs check
+- [ ] Phase 10 close: audit + tag `phase-10`
+
+### Phase 11 — Outbound dispatch
+- [ ] 11.1 Dispatch orders, picking, packing, challan, proof of delivery (backend)
+- [ ] 11.2 Screens: dispatch, pick/pack on phone, challan, POD
+- [ ] 11.3 Phase 11 manual tests and docs check
+- [ ] Phase 11 close: audit + tag `phase-11`
+
+### Phase 12 — Warehouse operations
+- [ ] 12.1 Putaway rules and suggestions
+- [ ] 12.2 Physical audit / stock verification and cycle counts (backend)
+- [ ] 12.3 Screens: audit planning, counting on phone, variance review
+- [ ] 12.4 Damage, quarantine, condemnation and disposal
+- [ ] 12.5 Gate pass with scan verification
+- [ ] 12.6 Phase 12 manual tests and docs check
+- [ ] Phase 12 close: audit + tag `phase-12`
+
+### Phase 13 — Integration and customization · milestone `v1.4.0`
+- [ ] 13.1 External REST API, ID mappings, webhooks
+- [ ] 13.2 Accounting journal export and employee sync
+- [ ] 13.3 Print templates and numbering administration
+- [ ] 13.4 Industry profiles, advanced search, report subscriptions, group reports
+- [ ] 13.5 SMS channel and SMS one-time codes
+- [ ] 13.6 Phase 13 manual tests and docs check
+- [ ] Phase 13 close: audit + tag `phase-13`
+
+### Phase 14 — Production hardening and pilot · milestone `v1.5.0`
+- [ ] 14.1 Performance at target scale
+- [ ] 14.2 Security review (OWASP ASVS L2)
+- [ ] 14.3 Operations: backups, monitoring, upgrades, offline bundle
+- [ ] 14.4 Pilot deployment, UAT, manuals, v1.5.0
+- [ ] 14.5 Upgrade to Django 6.2 LTS *(optional)*
+- [ ] Phase 14 close: audit + tag `phase-14`
+
+### Phase 15 — AI and intelligence · milestone `v1.6.0`
+- [ ] 15.1 Statistical forecasting, reorder suggestions, anomalies (backend)
+- [ ] 15.2 Screens: AI insights
+- [ ] 15.3 Local LLM assistant with read-only tools
+- [ ] 15.4 AI evaluation set and model choice
+- [ ] Phase 15 close: audit + tag `phase-15`
+
+### Phase 16 — Hardware: RFID and BLE (optional) · milestone `v1.7.0`
+- [ ] 16.1 Hardware adapter layer and simulators *(optional)*
+- [ ] 16.2 RFID zone tracking and location mismatch *(optional)*
+- [ ] 16.3 BLE asset tracking *(optional)*
+- [ ] Phase 16 close: audit + tag `phase-16`
+
+### Phase 17 — Platform extraction (optional) · milestone `v2.0.0`
+- [ ] 17.1 Reusable platform core packages *(optional)*
+- [ ] Phase 17 close: audit + tag `phase-17`
+
+## Backlog / later phases
+- [ ] Bangladesh Railway edition — separate project after this product is complete (D-021)
+- [ ] Flutter mobile app on the same API (D-018)
+- [ ] Offline scanning queue for the PWA (FUTURE in 7.4)
+- [ ] Landed cost / revaluation procedure (FUTURE in 5.3)
+
+## Bugs
+| ID | Title | Steps / expected / actual | Status |
+|----|-------|---------------------------|--------|
+| — | | | |
+
+## Change requests
+| ID | Title | Requested by / date | Status | Doc |
+|----|-------|---------------------|--------|-----|
+| — | | | | |
+
+## Done
+- [x] Docs, mockup and prompt pack created (2026-12-16)

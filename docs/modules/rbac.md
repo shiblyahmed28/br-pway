@@ -1,0 +1,67 @@
+# Module: RBAC (roles, permissions, warehouse scope)
+
+Backend app: `backend/core/rbac/` · Frontend: `frontend/src/features/rbac/` · Built in: 1.3–1.4, 4.2 · Status: see TODO.md
+
+## Purpose
+The one authorization engine of the system. Permissions are registered in code; administrators build roles from them; roles are assigned to users with a warehouse scope. `effective_scope(user, org, permission)` answers every access question for the API, reports, dashboards, exports, search, notifications, jobs and AI tools.
+
+## Users and permissions
+| Role / permission | Can |
+|---|---|
+| `rbac.role.view/create/edit` | manage roles |
+| `rbac.assignment.manage` | assign roles inside own scope |
+| Super Admin | everything, every organization |
+
+## Entities
+Permission (code `module.resource.action`, bn/en name, sensitive flag, concept alias e.g. STOCK_IN), Role (org, names, default scope), RolePermission, RoleWarehouseScope (role default warehouses), RoleAssignment (user, role, scope_mode INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES, validity dates), RoleAssignmentWarehouse.
+(Full columns: `docs/DATABASE.md`.)
+
+## Workflow
+No document state machine in this module.
+
+## Business rules
+1. Backend enforces everything; React only hides. Out-of-scope objects return 404, missing permission 403.
+2. Effective access = union of all active assignments whose role has the permission.
+3. Nobody grants a permission or a warehouse they do not hold themselves; nobody edits their own assignments.
+4. Changes take effect on the very next request (cache version bump).
+5. No hard-coded `incharge_user` fields anywhere: warehouse teams are derived from assignments.
+6. `DASHBOARD_VIEW` and `MANAGEMENT_DASHBOARD_VIEW` stay separate permissions.
+7. Every view declares its permission; a startup check fails otherwise. An authorization-matrix test covers every URL.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Roles list / editor | /admin/roles | theme.html#roles | `/roles/`, `/permissions/` |
+| User → Roles tab (assignments) | /admin/users/:id | theme.html#roles (assignments card) | `/role-assignments/`, `/users/{id}/effective-access/` |
+
+## Integrations / adapters
+| Adapter | Interface | Demo | Real (later) |
+|---|---|---|---|
+| — | | | |
+
+## Permission catalogue (starter — each app registers its own codes in `permissions.py`; keep this table current)
+| Module | Permissions (concept alias in brackets) |
+|---|---|
+| platform | `users.user.view/create/edit/deactivate` [USER_*], `users.user.reset_password`, `users.session.force_logout`, `rbac.role.view/create/edit` [ROLE_*], `rbac.assignment.manage`, `orgs.organization.manage`, `orgs.unit.manage`, `audit.log.view`, `audit.login.view`, `settings.view` [SETTINGS_VIEW], `settings.manage` [SETTINGS_MANAGE], `settings.email.manage`, `notifications.rule.manage`, `files.attachment.upload` |
+| masterdata | `masterdata.item.view/create/edit` [ITEM_*], `masterdata.category.manage`, `masterdata.uom.manage`, `masterdata.supplier.view/manage`, `masterdata.party.manage`, `masterdata.customfield.manage`, `imports.job.run` |
+| warehouses | `warehouses.warehouse.view/create/edit` [WAREHOUSE_*], `warehouses.location.manage`, `warehouses.policy.manage` |
+| inventory | `inventory.stock.view` [STOCK_VIEW], `inventory.stock.view_value`, `inventory.opening.post`, `inventory.stock_in.post` [STOCK_IN], `inventory.stock_out.post` [STOCK_OUT], `inventory.return.post`, `inventory.adjustment.post` [STOCK_ADJUST], `inventory.status.change`, `inventory.transaction.reverse`, `inventory.reservation.manage`, `inventory.transfer.create/approve/dispatch/receive` [TRANSFER_*] |
+| identification | `identification.label.print`, `identification.identifier.manage`, `identification.policy.manage`, `inventory.mass_stock_in.post`, `inventory.mass_stock_out.post` |
+| analytics | `analytics.dashboard.view` [DASHBOARD_VIEW], `analytics.dashboard.management_view` [MANAGEMENT_DASHBOARD_VIEW], `analytics.report.view` [REPORT_VIEW], `analytics.report.export` [REPORT_EXPORT], `analytics.report.manage`, `analytics.snapshot.view` |
+| workflow | `workflow.requisition.create/view/approve` [REQUISITION_*], `workflow.requisition.issue`, `workflow.requisition.view_all`, `workflow.approval.manage`, `workflow.entitlement.manage`, `workflow.custody.manage` |
+| procurement / outbound | `procurement.pr.create/approve`, `procurement.po.create/approve`, `procurement.grn.post`, `procurement.inspection.perform`, `outbound.dispatch.create/pick/dispatch/deliver` |
+| warehouse_ops | `ops.audit.create` [AUDIT_CREATE], `ops.audit.perform` [AUDIT_PERFORM], `ops.audit.approve` [AUDIT_APPROVE], `ops.putaway.manage`, `ops.condemnation.manage/approve`, `ops.disposal.post`, `ops.gatepass.create/approve/verify` |
+| integration | `integration.api_client.manage`, `integration.webhook.manage`, `integration.accounting_export.run`, `printing.template.manage`, `profiles.profile.apply` |
+| ai / hardware | `ai.assistant.use`, `ai.forecast.view`, `hardware.device.manage`, `hardware.event.view` |
+
+Sensitive (highlighted in the editor, grants notified to admins): opening stock, adjustment, reverse, settings.manage, role/assignment management, stock value, accounting export.
+
+## Reference scenario (automated test from 1.4/4.2; manual TC-SCOPE in MANUALS.md)
+Warehouses A, B, C. Abul and Moinal: Store Keeper @A. Hossain and Kamrul: Store Keeper @B. Sumi: Supervisor @A+B. Org admin: whole organization.
+- Abul cannot see B or C (lists exclude them; detail → 404).
+- Sumi's stock report for Pen shows A = 100, B = 200, total 300; C never appears; her dashboard KPIs equal A + B.
+- Abul cannot assign himself Supervisor; Sumi cannot grant scope C.
+- Removing Moinal's assignment takes effect on his next request.
+
+## Open points
+- none

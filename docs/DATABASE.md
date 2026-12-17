@@ -1,0 +1,194 @@
+# Database: Smart Inventory
+
+PostgreSQL 18. The source of truth is the Django models plus migrations; keep this file in line with them (AGENTS.md matrix).
+This is the **target** logical model; each sub-phase creates only its own tables and marks them "built in <id>" here. Conceptual domains follow CONCEPT §100. The agent may refine column details
+but must keep the responsibilities, constraints and invariants below. Any structural change to a built table → D-entry in DECISIONS.md. The column "Phase" is the sub-phase that builds the table.
+
+## ERD (core of the model)
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ ORG_UNIT : has
+  ORGANIZATION ||--o{ MEMBERSHIP : has
+  USER ||--o{ MEMBERSHIP : belongs
+  USER ||--o{ ROLE_ASSIGNMENT : holds
+  ROLE ||--o{ ROLE_ASSIGNMENT : granted_as
+  ROLE ||--o{ ROLE_PERMISSION : has
+  ROLE_ASSIGNMENT ||--o{ ASSIGNMENT_WAREHOUSE : scoped_to
+  ORGANIZATION ||--o{ WAREHOUSE : owns
+  WAREHOUSE ||--o{ LOCATION : contains
+  LOCATION ||--o{ LOCATION : parent_of
+  CATEGORY ||--o{ ITEM : classifies
+  ITEM_TYPE ||--o{ ITEM : templates
+  ITEM ||--o{ INVENTORY_LOT : has
+  ITEM ||--o{ INVENTORY_UNIT : has
+  INVENTORY_UNIT ||--o{ INVENTORY_UNIT : contains
+  INVENTORY_UNIT ||--o{ INVENTORY_IDENTIFIER : identified_by
+  INVENTORY_TRANSACTION ||--|{ TRANSACTION_LINE : has
+  TRANSACTION_LINE ||--|{ INVENTORY_MOVEMENT : produces
+  INVENTORY_MOVEMENT }o--|| INVENTORY_BALANCE : updates
+  INVENTORY_BALANCE }o--|| ITEM : of
+  INVENTORY_BALANCE }o--|| LOCATION : at
+  INVENTORY_RESERVATION }o--|| INVENTORY_BALANCE : holds
+  REQUISITION ||--|{ REQUISITION_LINE : has
+  REQUISITION ||--o| APPROVAL_INSTANCE : approved_by
+  STOCK_TRANSFER ||--|{ STOCK_TRANSFER_LINE : has
+  PURCHASE_ORDER ||--o{ GOODS_RECEIPT : received_by
+```
+
+## Seed / fixture data
+Command: `python manage.py seed_demo` (`--reset` locally only). It creates the organizations, users and records listed in
+`docs/MANUALS.md`. Code-defined catalogues (permissions, statuses, event types, setting definitions) are synced by
+idempotent seeders, not fixtures with fixed UUIDs.
+
+## 1. Conventions
+
+| Item | Rule |
+|---|---|
+| Primary key | `id UUID DEFAULT uuidv7()` (time-ordered). Never expose sequential integers. |
+| Business IDs | Separate columns: `code`, `sku`, `oid`, `number`. Unique per organization. From `number_series`. |
+| Organization | `organization_id UUID NOT NULL` on every business table; first column of most composite indexes. |
+| Timestamps | `created_at`, `updated_at TIMESTAMPTZ` (UTC); `created_by`, `updated_by` → users. |
+| Soft delete | Master data: `is_active` + `deactivated_at/by`. No soft delete on ledger. Never hard-delete users. |
+| Quantities | `NUMERIC(18,6)`. Money/cost: `NUMERIC(20,6)`. Percent: `NUMERIC(9,4)`. |
+| Names | `name_en VARCHAR NOT NULL`, `name_bn VARCHAR NULL` on user-facing masters. |
+| Enums | `VARCHAR` + CHECK (Django `TextChoices`), not Postgres enum types (easier migrations). |
+| JSON | `JSONB` only for: custom field values, settings values, report filters, event payloads, raw hardware payload. Never for data that must be queried relationally. |
+| Optimistic lock | `version INTEGER` on editable documents (requisition, PO, transfer, audit); API requires `If-Match`. |
+| Table names | `<app>_<model>` Django default (e.g. `inventory_inventorymovement`); names below are logical. |
+
+## 2. Platform tables
+
+| Table | Key columns / notes | Phase |
+|---|---|---|
+| organizations | code, name_en/bn, legal_name, logo, brand_color, default_language, timezone, fiscal_year_start_month (7), base_currency (BDT), valuation_method (locked), industry_profile, is_active | 1.1 |
+| org_units | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
+| cost_centres | org, code, name, org_unit_id | 1.1 |
+| fiscal_years | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
+| users | keycloak_sub UNIQUE, username, email, display_name, is_active, is_super_admin, last_login_at, deactivated_at | 0.3/1.2 |
+| user_profiles | user, designation, phone, photo, employee_id, org_unit_id | 1.2 |
+| employees | org, employee_no, name_en/bn, designation, org_unit, phone, email, user_id NULL, external_ref, is_active | 1.2 |
+| organization_memberships | user, org, is_default, joined_at, is_active. UNIQUE(user, org) | 1.1 |
+| user_preferences | user, language, theme, primary/background/text colors, density, dashboard_layout_id, saved filters JSONB | 1.2 |
+| permissions | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, is_sensitive | 1.3 |
+| roles | org, code, name_en/bn, description, is_system, is_active | 1.3 |
+| role_permissions | role, permission. UNIQUE | 1.3 |
+| roles (scope) | + default_scope_type (ORGANIZATION/ORG_UNIT/WAREHOUSES/NONE), default_org_unit_id NULL | 1.3 |
+| role_warehouse_scopes | role, warehouse. UNIQUE — the role's default warehouse list (CONCEPT §13) | 1.3 (warehouse FK 4.1–4.2) |
+| role_assignments (user_role_assignments) | org, user, role, scope_mode (INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES), org_unit_id NULL, valid_from, valid_to, granted_by, reason | 1.3 |
+| role_assignment_warehouses | assignment, warehouse. UNIQUE — override list when scope_mode=WAREHOUSES | 1.3 (warehouse FK 4.1–4.2) |
+| audit_logs | org NULL, actor_id, actor_type (USER/SYSTEM/API_CLIENT), action, object_type, object_id, object_repr, changes JSONB (before/after, secrets masked), ip, user_agent, request_id, at. **Append-only trigger.** | 2.1 |
+| login_events | user NULL, username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, ip, user_agent, browser, os, device, geo_country/city NULL, at | 2.1 |
+| api_sessions | user, keycloak_session_id, started_at, last_seen_at, ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED) | 2.1 |
+| attachments | org, owner_type, owner_id, file, original_name, content_type, size, sha256, uploaded_by, is_active | 2.1 |
+| setting_definitions | key UNIQUE, module, type, default JSONB, allowed_levels (SYSTEM/ORG/WAREHOUSE/ITEM), is_secret, validation JSONB | 2.2–2.3 |
+| setting_values | definition, level, org NULL, warehouse NULL, item NULL, value JSONB (secret → encrypted text), updated_by. UNIQUE(definition, level, org, warehouse, item) | 2.2–2.3 |
+| feature_flags | key, org NULL, enabled, rollout_note | 2.2–2.3 |
+| number_series | org, doc_type, fiscal_year_id NULL, prefix, pattern, next_value, padding. UNIQUE(org, doc_type, fiscal_year) | 2.2–2.3 |
+| terminology_overrides | org, key, text_en, text_bn | 2.2–2.3 |
+| email_configurations | org NULL, host, port, security (TLS/SSL/NONE), username, password_encrypted, from_email, from_name, reply_to, admin_bcc, timeout, is_active, last_test_at/status | 2.2–2.3 |
+| event_types | code UNIQUE (e.g. `inventory.low_stock`), module, name_en/bn, payload_schema | 2.2–2.3 |
+| notification_rules | org, event_type, is_active, channels[] (IN_APP/EMAIL/SMS), recipients JSONB (roles in scope / users / warehouse roles / lists / extra emails), template_id, throttle_minutes | 2.2–2.3 |
+| notification_templates | org NULL, event_type, channel, language, subject, body (Django template, sandboxed) | 2.2–2.3 |
+| notifications | org, user, event_type, title, body, link, payload JSONB, read_at, created_at | 2.2–2.3 |
+| notification_deliveries | notification NULL, channel, recipient, status (QUEUED/SENT/FAILED/SKIPPED), attempts, provider_message_id, error, sent_at | 2.2–2.3 |
+| idempotency_keys | org, key, user, method, path, request_hash, response_status, response_body JSONB, created_at (TTL 7 d). UNIQUE(org, user, key) | 0.2 |
+
+## 3. Master data and warehouse tables
+
+| Table | Key columns / notes | Phase |
+|---|---|---|
+| units_of_measure | org, code, name_en/bn, symbol, uom_class (COUNT/WEIGHT/LENGTH/VOLUME/AREA/TIME/OTHER), decimals_allowed | 3.1 |
+| uom_conversions | org, from_uom, to_uom, factor NUMERIC(24,12), item_id NULL (item-specific overrides generic). UNIQUE(org, from, to, item) | 3.1 |
+| categories | org, parent_id (tree, max depth setting), code, name_en/bn, path (materialized), is_active | 3.1 |
+| item_types | org, code, name_en/bn, default_tracking_mode, default_uom, identification policy refs, custom field set | 3.1 |
+| brands / manufacturers | org, code, name_en/bn, country, is_active | 3.1 |
+| items | org, sku (UNIQUE per org), name_en/bn, description, category, item_type, brand, manufacturer, base_uom (locked after first movement), purchase_uom, issue_uom, tracking_mode BULK/LOT/SERIALIZED (locked), is_returnable, shelf_life_days, standard_cost, legacy_code (e.g. BR PL number), hs_code, is_active, has_movements | 3.2 |
+| custom_field_definitions | org, entity (ITEM/ITEM_TYPE/SUPPLIER/WAREHOUSE/LOT/UNIT), item_type NULL, code, label_en/bn, data_type (TEXT/NUMBER/DATE/BOOL/CHOICE/MULTI/REF), choices JSONB, required, unique, searchable, order | 3.2 |
+| custom_field_values | definition, entity_id, value JSONB, value_text (indexed for search) | 3.2 |
+| suppliers | org, code, name_en/bn, contact, phone, email, address, tin/bin, rating, is_active | 3.3 |
+| parties | org, party_type (USER/EMPLOYEE/DEPARTMENT/OFFICE/EXTERNAL_PERSON/CONTRACTOR/ORGANIZATION/CUSTOMER/OTHER), ref_id NULL, name_en/bn, phone, address — receivers / customers | 3.3 |
+| warehouses | org, org_unit, code, name_en/bn, type (CENTRAL/REGIONAL/DEPOT/WARD/SITE/VIRTUAL_TRANSIT/QUARANTINE), address, geo, status (ACTIVE/INACTIVE/MAINTENANCE/BLOCKED), allow_negative_stock(setting mirror) | 4.1–4.2 |
+| location_levels | org, warehouse NULL, depth, name_en/bn (Zone/Aisle/Rack/Shelf/Bin — configurable) | 4.1–4.2 |
+| locations | org, warehouse, parent_id, level, code, full_code (e.g. `A-03-R2-S4`), name, status, capacity_qty/weight/volume NULL + uom, is_pickable, is_receivable, barcode | 4.1–4.2 |
+| item_warehouse_policies | org, item, warehouse, is_allowed, reorder_point, reorder_qty, min, max, lead_time_days, default_location, abc_class | 4.1–4.2 / 6.7 |
+| item_type_warehouse_rules | org, item_type, warehouse, allowed | 4.1–4.2 |
+
+## 4. Inventory tables
+
+| Table | Key columns / notes | Phase |
+|---|---|---|
+| inventory_statuses | org, code (AVAILABLE, RESERVED*, IN_TRANSIT, DAMAGED, QUARANTINED, LOST, EXPIRED, RETURNED, DISPOSED), counts_as_stock, available_for_issue, is_system | 5.1 |
+| inventory_transactions | org, number, txn_type (OPENING/RECEIPT/ISSUE/TRANSFER_DISPATCH/TRANSFER_RECEIVE/RETURN/ADJUSTMENT/AUDIT_ADJUSTMENT/STATUS_CHANGE/DISPOSAL/REVERSAL), state (DRAFT/POSTED/REVERSED), source_doc_type/id, warehouse, counterparty party_id, reason_code, remarks, posted_at, posted_by, reverses_id NULL, reversed_by_id NULL, idempotency_key. **Posted rows immutable (trigger).** | 5.1 |
+| inventory_transaction_lines | txn, line_no, item, lot NULL, unit NULL, from_location NULL, to_location NULL, from_status, to_status, qty (entered UOM), uom, base_qty, unit_cost, remarks | 5.1 |
+| inventory_movements | org, txn, line, item, warehouse, location, lot, unit, status, qty_delta (signed base UOM), value_delta, unit_cost, balance_after, posted_at, posted_by. **Append-only trigger; no UPDATE/DELETE ever.** | 5.1 |
+| inventory_balances | org, warehouse, location, item, lot NULL, unit NULL, status, on_hand, reserved, value, last_movement_at, version. UNIQUE NULLS NOT DISTINCT (org, warehouse, location, item, lot, unit, status). CHECK on_hand ≥ 0 (when negative disabled — implemented as a deferred check via posting + constraint `on_hand >= 0 OR allow_negative`), reserved ≥ 0, reserved ≤ on_hand | 5.1 |
+| item_valuations | org, item, warehouse NULL (per setting: org-wide or per warehouse average), method, qty, value, avg_cost | 5.3 |
+| cost_layers | org, item, warehouse, lot NULL, receipt_movement, qty_original, qty_remaining, unit_cost (FIFO) | 5.3 |
+| inventory_lots | org, item, lot_no, mfg_date, expiry_date, supplier, received_txn, attributes JSONB. UNIQUE(org, item, lot_no) | 5.4 |
+| inventory_units | org, oid UNIQUE, item, lot NULL, serial_no, parent_unit_id NULL, status, current_warehouse, current_location (official), last_detected_location/at/source/confidence, custodian_party NULL, acquired_cost | 5.4 |
+| inventory_identifiers | org, target_type (ITEM/LOT/UNIT/LOCATION), target_id, technology (BARCODE/QR/RFID/BLUETOOTH/OTHER), value, symbology, is_primary, is_internal, is_active. UNIQUE(org, technology, value) WHERE is_active | 5.4 |
+| inventory_reservations | org, item, warehouse, location NULL, lot NULL, unit NULL, qty, consumed_qty, released_qty, source_doc_type/id, state (ACTIVE/CONSUMED/RELEASED/EXPIRED), expires_at | 6.5 |
+| stock_transfers / stock_transfer_lines | org, number, from_wh, to_wh, state (DRAFT/APPROVED/DISPATCHED/PARTIALLY_RECEIVED/RECEIVED/CLOSED/CANCELLED), dispatched/received qtys, discrepancy, carrier, vehicle | 6.5 |
+| inventory_in_transit | view or table: transfer line, qty_dispatched − qty_received − qty_written_off | 6.5 |
+| reorder_events | org, item, warehouse, available_at_trigger, reorder_point, state (OPEN/ACKNOWLEDGED/RESOLVED), resolved_by_doc. Partial UNIQUE (org, item, warehouse) WHERE state='OPEN' (dedup) | 6.7 |
+
+## 5. Workflow, procurement, outbound, operations
+
+| Table | Phase |
+|---|---|
+| approval_workflows, approval_steps (mode ANY_ONE/ALL_REQUIRED/MIN_N, n, order, conditions JSONB e.g. value > X), approval_step_roles, approval_step_users, approval_instances, approval_actions (APPROVE/REJECT/RETURN/DELEGATE, comment, at) | 9.1 |
+| requisitions, requisition_lines (requested/approved/issued/returned qty), entitlement_rules (role/designation/org_unit × item/category × qty per period) | 9.3 |
+| requisition_issues (link txn ↔ requisition line), collection_slots, handover_confirmations (OTP/PIN/signature attachment) | 9.4 |
+| custody_records (unit or qty with party, issued_txn, due_date, returned_txn, state) | 9.6 |
+| purchase_requisitions(+lines), purchase_orders(+lines, version, egp_reference, contract_no), po_revisions | 10.1–10.2 |
+| goods_receipts(+lines: ordered/received/accepted/rejected qty, inspection result), inspection_records, supplier_returns | 10.3 |
+| dispatch_orders(+lines), pick_lists, packages, delivery_challans, proof_of_delivery | 11.1 |
+| putaway_rules (priority, criteria JSONB, target location/level, capacity check), putaway_decisions (suggested, actual, override_reason) | 12.1 |
+| stock_audits, stock_audit_assignments (auditors), stock_audit_lines (expected, counted, variance, recount, approved), cycle_count_plans | 12.2 |
+| condemnation_boards, condemnation_items, disposal_lots, disposals (auction/scrap/transfer, proceeds) | 12.4 |
+| gate_passes(+lines), gate_pass_scans (driver, vehicle, guard, verified_at) | 12.5 |
+
+## 6. Analytics, integration, AI, hardware
+
+| Table | Phase |
+|---|---|
+| dashboards, dashboard_widgets, saved_dashboard_layouts | 8.1 |
+| report_definitions, report_columns, report_role_access (VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), saved_reports, report_executions (params, row_count, file, status, duration) | 8.3 |
+| inventory_monthly_snapshots, inventory_monthly_snapshot_lines (opening, in, out, closing qty & value per item/warehouse/status) — immutable | 8.6 |
+| report_subscriptions | 13.4 |
+| integration_systems (client_id → Keycloak client), external_id_mappings, import_jobs, import_job_rows, webhook_endpoints, webhook_deliveries | 3.5 / 13.1 |
+| gl_account_mappings, accounting_export_batches | 13.2 |
+| print_templates (doc_type, language, html, css, version, is_default) | 13.3 |
+| industry_profiles (code, version, applied_at) | 13.4 |
+| sms_configurations, sms_deliveries | 13.5 |
+| ai_forecasts, ai_anomalies, ai_conversations, ai_tool_calls, ai_eval_runs | 15.x |
+| hardware_devices, hardware_adapters, hardware_events (raw, tag, reader, antenna, rssi, received_at, idempotency hash), location_mismatches | 16.x |
+
+## 7. Triggers and constraints (must exist, tested)
+
+- `prevent_mutation()` trigger: BEFORE UPDATE OR DELETE on `inventory_movements`, `audit_logs`,
+  `inventory_monthly_snapshot_lines`, `hardware_events`; and on `inventory_transactions` when `OLD.state='POSTED'`
+  except the single allowed transition POSTED→REVERSED setting `reversed_by_id` (checked column-by-column).
+- CHECKs on `inventory_balances` (see above), on quantities > 0 in lines, on valid status/type values.
+- Partial unique indexes: open reorder events, active identifiers, one default membership per user, one active
+  valuation method per org.
+- Every FK `ON DELETE PROTECT/RESTRICT` (no cascade deletes of business data).
+
+## 8. Indexes (minimum)
+
+- Every FK; every `(organization_id, code|sku|number)` unique.
+- `inventory_movements (organization_id, item_id, warehouse_id, posted_at)`, BRIN on `posted_at`.
+- `inventory_balances (organization_id, warehouse_id, item_id)`; partial index `WHERE on_hand > 0`.
+- Trigram (`pg_trgm`) GIN on items `name_en`, `name_bn`, `sku`, `legacy_code`; custom_field_values `value_text`.
+- `audit_logs (organization_id, object_type, object_id, at)`, `(actor_id, at)`.
+
+## 9. Migration strategy
+
+Django migrations only. Raw SQL (triggers, BRIN, trigram) through `migrations.RunSQL` with reverse SQL.
+Seed data (permissions, statuses, event types, setting definitions) is idempotent code run by `make seed` and
+post-migrate signals — not fixtures with fixed UUIDs. Every migration is tested by `make migrate-check`
+(migrate up from zero on an empty DB in CI).
+
+## 10. Migration log (notable ones only)
+| Migration | What / why |
+|-----------|------------|

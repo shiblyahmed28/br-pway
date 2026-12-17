@@ -1,0 +1,138 @@
+# Decisions: Smart Inventory
+
+Why things are the way they are. Add a new entry for any choice of library, pattern or trade-off, or any departure
+from the standard or from `docs/CONCEPT.md`. Never delete an entry. Mark it superseded instead.
+
+## Template
+```
+### D-NNN: <title>  (YYYY-MM-DD) · Status: accepted | superseded by D-NNN
+Context: <what problem or choice>
+Decision: <what we chose>
+Why: <reasons, alternatives rejected>
+Consequences: <what this means for later work>
+```
+
+---
+
+### D-001: Standard stack and structure  (2026-12-16) · Status: accepted
+Context: The product must grow phase by phase without a rebuild, and must be workable by Claude Code, other AI agents and human developers.
+Decision: Django + DRF, React (Vite, TypeScript), PostgreSQL, Docker Compose, VM + Nginx. Modular apps, a service layer, mock adapters for external systems, and AGENTS.md as the single source of rules (Spectrum poc-builder standard).
+Why: A consistent structure across all Spectrum systems; the team's main stack; easy for AI agents to follow.
+Consequences: Any departure needs a new D-entry.
+
+### D-002: One installation per client, several organizations inside  (2026-12-15) · Status: accepted
+Decision: Each client (e.g. a government body or a group of companies) gets its own installation on its own server. One installation can hold several **organizations** (companies of a group, or zones/divisions of a large body if they choose). Every business table has `organization_id`; users belong to organizations through `organization_memberships`; the UI has an organization switcher (1.1). Data never crosses organizations except in reports explicitly authorised for group-level roles. CONCEPT §6 ("one org now, multi-org later") is satisfied early because the cost is low at the start and very high later. Concept "Phase 10 — Multi-Organization" becomes cross-organization features (consolidated reports, shared catalogue), not the data model.
+
+### D-003: Stack versions (verified Dec 2026)  (2026-12-15) · Status: accepted
+Decision: Python 3.13, Django 6.1 (6.2 LTS due April 2027 → upgrade sub-phase 14.5), DRF, PostgreSQL 18 (UUIDv7 native; PG 19 not adopted until it has a minor release and our deps support it), Redis 7, Celery 5, Node 26 LTS for builds, React 19.x, Vite 8, Ant Design 6, TanStack Query 5, Keycloak 26.x.
+
+### D-004: Keycloak for authentication, the app for authorization  (2026-12-15) · Status: accepted
+Decision: Keycloak handles login (username **or** email), password policy, reset, brute-force lockout, MFA (TOTP, recovery codes, passkeys; email OTP via the pinned community extension `for-keycloak/email-otp-authenticator`, reviewed and version-pinned), sessions, optional AD/LDAP federation. The SPA uses OIDC Authorization Code + PKCE. DRF validates JWT access tokens against Keycloak JWKS (issuer, audience, expiry). Users are provisioned just-in-time on first login and linked by Keycloak `sub`. Roles, permissions and warehouse scope live in **our** database — Keycloak roles are not used for business authorization. User create/disable/reset/force-logout from our admin UI calls the Keycloak Admin API through a service account. Login history comes from Keycloak events (pulled by a Celery task) plus our own API session records.
+
+### D-005: Ledger-driven inventory with a single posting path  (2026-12-15) · Status: accepted
+Decision: `InventoryTransaction` (document header) → `InventoryMovement` (immutable ledger lines) → `InventoryBalance` (projection: on_hand, reserved per org/warehouse/location/item/lot/unit/status) → `ItemValuation` / cost layers. Only `post_transaction()` writes these tables. Postgres trigger `prevent_mutation()` blocks UPDATE/DELETE on movements and posted transactions. CHECK constraints: `on_hand >= 0` (unless the negative-stock setting is on for that warehouse — then a separate code path, still audited), `reserved >= 0`, `reserved <= on_hand`.
+
+### D-006: Concurrency and idempotency  (2026-12-15) · Status: accepted
+Decision: Posting locks balance rows with `SELECT … FOR UPDATE` in a deterministic order (warehouse, location, item, lot, unit, status) to prevent deadlocks; creates missing balance rows with `INSERT … ON CONFLICT DO NOTHING` first. Every mutating inventory/workflow endpoint requires an `Idempotency-Key` header; the key + request hash is stored for 7 days; replay returns the original response; same key + different body → 409.
+
+### D-007: Valuation  (2026-12-15) · Status: accepted
+Decision: Methods: **Weighted Average** (default; equals the railway "book average rate"), **FIFO**, and **Specific Identification** (serialized/lot items only). One method per organization, chosen at setup, locked after the first posting (changing it later requires a documented re-valuation procedure, out of scope). Values NUMERIC(20,6); unit cost recomputed on every receipt; issues valued at current average (WA) or consumed layers (FIFO).
+
+### D-008: Authorization model  (2026-12-15) · Status: accepted
+Decision: Permission catalogue (code-defined, seeded) → Roles (org-defined, editable) carrying permissions **and a default warehouse scope** (CONCEPT §13–§14: "Role → Warehouse Scope" is the main mechanism, table `role_warehouse_scopes`) → **Role assignments** that either `INHERIT` the role's scope or override it with `ORGANIZATION` (all warehouses), `ORG_UNIT` (warehouses under a unit), or `WAREHOUSES` (explicit list) — this is the "user-specific override" extension the concept anticipates, and it lets one generic role "Store Keeper" be given to Abul for WH-A and to Hossain for WH-B. A user may hold several roles, several in the same warehouse. Effective access = union. One function `rbac.selectors.effective_scope(user, permission)` feeds API querysets, reports, dashboards, exports, search and Celery jobs. Users can never grant permissions or scopes they do not hold. No hard-coded "incharge" fields: warehouse teams are derived from role assignments.
+
+### D-009: Configuration-only customization  (2026-12-15) · Status: accepted
+Decision: Per-client variation only through: settings registry (System → Organization → Warehouse → Item hierarchy), custom field definitions, terminology overrides (bn/en), approval chain definitions, number series, print templates, module/feature flags, industry profiles (generic company, government office). No per-client code, no plugins in v1. See `docs/modules/settings_registry.md` (customization mechanisms).
+
+### D-010: UI kit and themes  (2026-12-15) · Status: accepted
+Decision: Ant Design 6 in CSS-variables mode with a token layer. Built-in themes: **Classic** (Spectrum brand, default), **Light**, **Dark**, **Green**. Organization may set a brand primary colour and logo; users may pick theme, primary, background and text colours (contrast checked ≥ 4.5:1, otherwise rejected with a message). Switcher at the bottom of the sidebar. Resolves CONCEPT §65 naming (Spectrum/Default/Light/Dark) with the owner's choice (Classic/Light/Dark/Green): "Classic" = the concept's "Spectrum" theme.
+
+### D-011: Background jobs  (2026-12-15) · Status: accepted
+Decision: Celery for: emails, notification fan-out, report generation (> 5,000 rows or any PDF > 20 pages), imports, monthly snapshots, Keycloak event sync, reorder scans, webhook delivery. Beat for schedules. Every job is idempotent and scope-aware (runs "as" the requesting user or as a system principal with an explicit scope).
+
+### D-012: Files  (2026-12-15) · Status: accepted
+Decision: Local Docker volume by default, S3-compatible (MinIO) optional through Django storages. Downloads through signed, short-lived, scope-checked URLs only. Allowed types and max size are settings. Virus scanning hook (ClamAV) optional in 14.2.
+
+### D-013: PDF and Excel  (2026-12-15) · Status: accepted
+Decision: WeasyPrint with bundled fonts (Noto Sans Bengali / Noto Serif Bengali / Noto Sans) — no web fonts from the internet. openpyxl for XLSX. CSV is UTF-8 with BOM (Excel-friendly Bangla). Column selection drives all three.
+
+### D-014: Email  (2026-12-15) · Status: accepted
+Decision: SMTP settings in Master Settings (encrypted, write-only password), env fallback. Dev uses Mailpit. Demo/default sender `admin.support.0000@gmail.com` (Gmail app password in `.env` only); administrator copy the owner's address from `ADMIN_NOTIFICATION_EMAIL` (set by the human in `.env`, not in the repo) added as BCC to system-level notifications by default (setting, can be changed). "Send test email" button in settings.
+
+### D-015: Numbering  (2026-12-15) · Status: accepted
+Decision: Business numbers (`REQ-2026-000123`, `GRN-…`, OID `INV-2026-000001`) from a `number_series` table per organization + document type + fiscal year, allocated inside the posting transaction with a row lock (gap-free for posted documents; drafts use a temporary number). Format template is a setting.
+
+### D-016: Hardware later, abstraction early  (2026-12-15) · Status: accepted
+Decision: `InventoryIdentifier` (BARCODE/QR/RFID/BLUETOOTH/OTHER) exists from 5.4. Device → adapter → hardware event → business event layering arrives in 16.x with mock adapters; nothing before 16.x depends on hardware.
+
+### D-017: AI  (2026-12-15) · Status: accepted
+Decision: phase 15 only. Step 1 statistics (moving averages, Croston for intermittent demand, ABC/XYZ, z-score anomalies). Step 2 optional local LLM through Ollama (small Qwen, CPU, step up to ~8–9B only if eval needs it) that answers questions using whitelisted, scope-filtered read-only tools. Behind a feature flag; never writes.
+
+### D-018: Scanning clients  (2026-12-15) · Status: accepted
+Decision: Mobile-friendly PWA screens. USB/Bluetooth scanners in keyboard (HID) mode; phone camera via `BarcodeDetector` with `@zxing/browser` fallback. Native Flutter app is a later product, not in this plan.
+
+### D-019: Git policy during and after the build  (2026-12-16) · Status: accepted
+Context: The DSCC method uses master-only commits; the poc-builder standard uses a branch per task.
+Decision: During the build (phases 0–8, up to v1.0.0) commit to `master` only, one commit per sub-phase (`feat(<module>): <id> …`, footer `Refs: <id>`), tag `phase-<n>` at each phase close and release tags at milestones. After v1.0.0, change requests use `cr/NNN-<slug>` and bugs use `fix/NNN-<slug>`, merged into `master` when tests pass; phase sub-phases continue on `master`.
+Why: Linear history is easiest for an AI agent to resume during the build; branches isolate client changes once real users exist.
+Consequences: `/start-task` commits to master; `/change-request` and `/fix-bug` create branches. No force push, no history rewrite, no tag deletion.
+
+### D-020: Procurement-lite, outbound, custody, accounting export  (2026-12-15) · Status: accepted
+Decision: In scope: purchase requisition, purchase order (with versions), goods receipt against PO with inspection, supplier returns; outbound dispatch orders with pick/pack/challan/proof of delivery (no invoicing); custody of returnable items issued to people; accounting **export only** (journal file for Tally / iBAS++). Out of scope: tendering (e-GP handles it for public bodies — we store the e-GP reference), invoicing, payments, general ledger, HR, payroll.
+
+### D-021: Bangladesh Railway is a separate project  (2026-12-16) · Status: accepted
+Context: Bangladesh Railway is a likely client, but no BR documents are available and the owner wants the generic product finished first.
+Decision: This repository builds the generic product only. A Bangladesh Railway edition will be a separate development later, starting from this product (its industry-profile mechanism, `legacy_code` for price-list numbers, condemnation, Requisition & Issue Note-style templates).
+Why: Keeps the product generic and avoids guessing BR rules.
+Consequences: No BR-specific profile, terminology or reports in this pack; the generic `government_office` profile covers government-style procedures.
+
+### D-022: Ledger table size  (2026-12-15) · Status: accepted
+Decision: No partitioning in v1. BRIN index on `posted_at`, B-tree on (org, item, warehouse, posted_at). Re-evaluate in 14.1 with 5M+ seeded rows; partition by year only if p95 targets fail.
+
+### D-023: Repository layout and documentation set  (2026-12-16) · Status: accepted
+Context: The first prompt pack used root-level docs and DSCC naming; the owner's poc-builder standard defines the doc set and layout.
+Decision: poc-builder layout. Platform apps in `backend/core/<app>/` (organizations, accounts, rbac, audit, files, settings_registry, notifications, common); business apps in `backend/apps/<app>/`; one frontend feature folder per app with the same name. Docs: REQUIREMENTS, STRUCTURE, DATABASE, API, DEPLOY, MANUALS, DECISIONS, modules/, change-requests/, prompts/, mockup/, images/, plus `CONCEPT.md` (original concept) and `TRACEABILITY.md` (concept section → sub-phase). CONCEPT §108's suggested `odc/` tree is covered by this set (allowed by §108).
+Why: Same structure as every Spectrum PoC; `core/` can be extracted for reuse (phase 17).
+Consequences: Prompts are named `docs/prompts/phase-XX-YY-<slug>.md` and are self-contained.
+
+### D-024: Multi-tool compatibility  (2026-12-16) · Status: accepted
+Decision: AGENTS.md is the only rule file. CLAUDE.md imports it (`@AGENTS.md`). One-line pointer files: `.github/copilot-instructions.md`, `.kilocode/rules/agents.md`, `.agent/rules/agents.md` (Antigravity). Codex reads AGENTS.md natively.
+Consequences: Never copy rules into pointer files.
+
+### D-025: Lessons from the earlier build  (2026-12-16) · Status: accepted
+Context: The earlier Codex/free-model build ("smart-inventory-complete-sso") had 99 models in one app, a single-file UI, committed secrets, a borrowed Keycloak with password grant and `*` origins, committed build output, and thin per-phase tests.
+Decision: Rebuild from scratch. Enforce: one module = one app = one feature folder (import-linter), views stay thin, gitleaks in CI and pre-commit, own Keycloak realm with PKCE only and explicit origins, `.gitignore` for build output and caches, evidence per acceptance criterion. The old code stays outside git as `smart-inventory-legacy/`, read-only reference.
+Why: The breadth was fine; the shape made changes risky.
+Consequences: Agents may read legacy code for ideas (table list, QA plans, AI action-proposal pattern) but never copy files wholesale.
+
+---
+
+## Resolved ambiguities in the concept (CONCEPT §113 step 2)
+
+
+| # | Concept says | Resolution |
+|---|---|---|
+| B1 | §6 one organization in Phase 1, multi-org later (Phase 10) | Multi-organization data model from 1.1 (D-002); Phase-10 features become cross-org reporting/shared catalogue in 13.4/17.1. |
+| B2 | §7–§9 the app handles login, password reset, sessions | Keycloak does it (D-004). App shows login history, active sessions, force logout via Keycloak Admin API + its own session table. |
+| B3 | §65 themes "Spectrum/Default/Light/Dark" vs owner's "Classic/Light/Green" | Four themes: Classic (= Spectrum), Light, Dark, Green (D-010). |
+| B4 | §104 phase numbering 0, 1A–1E, 2–12 | Renumbered to phases 0–17 with sub-phases; mapping table in `docs/prompts/README.md`. |
+| B5 | §107 release tags (v1.1 per phase) | Release tags at milestones only (D-019); every phase gets `phase-<n>`. |
+| B6 | §108 suggests an `odc/` documentation tree | poc-builder doc set instead (D-023). |
+| B7 | §41 valuation methods listed without default | Weighted Average default, locked after first posting (D-007). |
+| B8 | §40 "negative stock prohibited by default" — can it be allowed? | Warehouse-level setting `inventory.allow_negative_stock` default false; when false, DB CHECK enforces; when true, posting writes a `NEGATIVE_STOCK` audit warning. Never allowed for serialized items. |
+| B9 | §51 reservation timing | Reserve on final approval of a requisition (or on manual reservation); release on cancel/expiry/reject; consume on issue. Reservation expiry is a setting (default 7 days after collection date). |
+| B10 | §52 requisition statuses vs partial issue | Statuses: DRAFT, SUBMITTED, PENDING_APPROVAL, APPROVED, PARTIALLY_ISSUED, COMPLETED, REJECTED, CANCELLED, EXPIRED. SUBMITTED is transient (enters PENDING_APPROVAL when a chain exists, APPROVED when no approval is required). |
+| B11 | §53 approval types | ANY_ONE, ALL_REQUIRED, MINIMUM_N_OF_M per step; approvers by role (in scope), by named user, or by requester's org-unit head; self-approval blocked unless setting allows. |
+| B12 | §54 transfer receive with discrepancy | Shortage stays IN_TRANSIT until resolved by "write-off as lost" (ADJUSTMENT with reason) or "return to source". Excess requires a separate receipt with reason. |
+| B13 | §55–§56 physical audit adjustments | Variances post as AUDIT_ADJUSTMENT only after approval; counting freezes nothing by default (setting `audit.freeze_locations` optional). |
+| B14 | §27 tracking mode changes | Tracking mode and base UOM are locked after the first movement of the item. |
+| B15 | §29 OID format | `INV-<YYYY>-<6 digits>` per organization (setting for prefix); OID is the human ID, UUID is the key. |
+| B16 | §61–§63 SMS | SMS is an adapter (13.5) with mock + Bangladeshi gateway adapters; email and in-app first. |
+| B17 | §78 monthly snapshot timing | Celery beat at 00:30 Asia/Dhaka on the 1st; snapshot is immutable; re-run creates a new version only if the period was never snapshotted. |
+| B18 | §83–§88 RFID/BLE in early phases? | Only the identifier abstraction and location fields arrive early (5.4); devices/events in 16.x (optional). |
+| B19 | §89 external API scope | 13.1: item/master data read + write via client-credentials tokens, scoped; stock reads; no stock writes from outside except through documented document endpoints. |
+| B20 | Concept has no procurement/outbound/custody/accounting | Added per owner decision (D-020) as phase 10–11 and 9.6/13.2. |
+| B21 | Concept AI phase unspecific | D-017. |
+| B23 | §13–§14 scope on the role vs per-user assignments (owner's examples) | Both: role has a default scope; assignment inherits or overrides (D-008). |
+| B24 | §11 permission names like `STOCK_IN` | Stored as dotted codes (`inventory.stock_in.post`); the concept names are kept as aliases in the catalogue seed and shown in the UI. `DASHBOARD_VIEW` and `MANAGEMENT_DASHBOARD_VIEW` stay distinct. |
+| B22 | Railway terminology and forms | Out of this product; separate BR edition later (D-021). Generic terminology overrides and print templates make it possible without code. |
