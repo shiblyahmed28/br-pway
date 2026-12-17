@@ -286,6 +286,47 @@ describe('EmployeesPage', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 
+  it('creates an employee from the form and shows a server error under the field', async () => {
+    serveMe(
+      meFixture({ permissions: [perm('users.employee.view'), perm('users.employee.manage')] }),
+    );
+    quiet();
+    const bodies: { employee_no: string; name_en: string }[] = [];
+    server.use(
+      http.get('*/api/v1/employees/', () => HttpResponse.json(page([]))),
+      http.post('*/api/v1/employees/', async ({ request }) => {
+        const body = (await request.json()) as { employee_no: string; name_en: string };
+        bodies.push(body);
+        if (body.employee_no === 'E-1')
+          return HttpResponse.json(
+            {
+              error: {
+                code: 'validation_error',
+                message: 'bad',
+                message_en: 'bad',
+                details: [{ field: 'employee_no', code: 'duplicate', message: 'Number in use.' }],
+              },
+            },
+            { status: 400 },
+          );
+        return HttpResponse.json({ id: 'e2', ...body }, { status: 201 });
+      }),
+    );
+    const u = userEvent.setup();
+    renderApp(<EmployeesPage />);
+    await u.click(await screen.findByRole('button', { name: 'New employee' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByLabelText('Employee no.'), 'E-1');
+    await u.type(within(dialog).getByLabelText('Name (English)'), 'Rina Akter');
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText('Number in use.')).toBeInTheDocument();
+    await u.clear(within(dialog).getByLabelText('Employee no.'));
+    await u.type(within(dialog).getByLabelText('Employee no.'), 'E-2');
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(bodies[1]).toMatchObject({ employee_no: 'E-2', name_en: 'Rina Akter' });
+  });
+
   it('shows the empty state to a manager with a hint', async () => {
     serveMe(
       meFixture({ permissions: [perm('users.employee.view'), perm('users.employee.manage')] }),

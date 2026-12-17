@@ -68,4 +68,4 @@ No document state machine in this module.
 - **Seeder `accounts` (1.3):** also creates the local rows of the demo users with their real Keycloak id (so memberships, roles and employee links can be seeded; first sign-in finds the row).
 - **Seeder `employees`** (order 30): an employee for each demo user except `superadmin` (number `EMP-00nn`, e-mail `<username>@demo.invalid`, organization unit from MANUALS) and 20 receivers without logins (`EMP-0101…0120`). It links `employee.user` when the local user row exists, so run `make seed` again after the first sign-ins.
 - **Audit:** each write publishes `accounts.user.created|updated|deactivated|reactivated|password_reset_sent` and `accounts.employee.*` after commit. FUTURE(2.1): the audit app subscribes.
-- **Not built (later):** role assignments (1.3), permission codes (1.4, writes are super-admin only until then), screens (1.5), force logout and login history (2.1), HR sync (13.2).
+- **Built after 1.2:** role assignments (1.3), permission codes (1.4), screens (1.5). **Not built (later):** force logout and login history (2.1), HR sync (13.2).

@@ -77,7 +77,7 @@ Warehouses A, B, C. Abul and Moinal: Store Keeper @A. Hossain and Kamrul: Store 
 - **Audit:** `rbac.role.*` and `rbac.assignment.*` domain events after commit. FUTURE(2.1): the audit app subscribes.
 - **Default roles** (`default_roles.py`): the ten standard roles of REQUIREMENTS §4 per organization, as editable `is_system` copies; permission codes not registered yet are added by a later `seed_demo` while the role is not customized.
 - **Demo data** (`seed.py`, order 40): roles for SPECTRUM-DEMO and DEMO-2, memberships and the assignments of MANUALS (orgadmin ORGANIZATION; nazrul ORG_UNIT Head Office; abul, moinal, hossain, kamrul, sumi, guard WAREHOUSES; rahima ORG_UNIT Accounts; mgmt ORGANIZATION; demo2admin in DEMO-2). `superadmin` is the `is_super_admin` flag, not a role. FUTURE(4.2): the WH-A/WH-B/WH-C lists.
-- **Not built (later):** DRF permission classes and endpoints for roles, assignments and effective access (1.4), screens (1.5), warehouse lists (4.2), approval roles (9.1).
+- **Built after 1.3:** DRF permission classes and endpoints (1.4), screens (1.5). **Not built (later):** warehouse lists (4.2), approval roles (9.1).
 
 ## As built (1.4, enforcement)
 - **DRF layer** (`core/rbac/api/permissions.py`): a view sets `permission_classes = [RequiresPermission]` and `required_permission` (one code, or a dict by action / HTTP method; `ANY_MEMBER` = membership only). The class resolves the organization (403 `organization_forbidden`), calls `effective_scope()`, answers 403 `permission_denied` when the permission is not held, and leaves the `Scope` on `request.scope`. An action missing from the dict is denied (fail closed). `HasPermission(code)` builds the class for a single code.

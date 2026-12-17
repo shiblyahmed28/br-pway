@@ -66,6 +66,8 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-ORG-03 | As `orgadmin`, open Organization → change the brand colour to a pale yellow | Message "Too light", Save refused; a dark green saves | PASS (vitest `organizations.test.tsx`) |
 | TC-ORG-04 | As `orgadmin`, open Organization units, select a unit, add a child, move it under another unit, then under itself | Child appears; move works; move under itself is refused | PASS (vitest + API tests; cycle = 400) |
 | TC-ORG-05 | Open the header organization switcher as a user of two organizations | Both listed; choosing one changes the data shown and is remembered after reload | PASS (vitest `orgPrefs.test.tsx`; no seeded user belongs to two organizations) |
+| TC-ORG-06 | As `orgadmin`, create a cost centre and a fiscal year overlapping an existing one | Cost centre created; overlapping year refused (409) | PASS (API tests `test_cost_centre_lifecycle`, `test_fiscal_year_create_list_and_validation`) |
+| TC-ORG-07 | Add a second membership for a user and mark it default | Only one default per user; deactivating the default promotes another | PASS (API/service tests) |
 
 ### Users (sub-phases 1.2, 1.5)
 | ID | Steps | Expected | Result |
@@ -77,6 +79,9 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-USR-05 | Change theme to Green in Preferences, sign in from another browser | Green theme there too | PASS (automated; found BUG-002) |
 | TC-USR-06 | Switch to বাংলা, open Users | Bangla headings and buttons | PASS (automated) |
 | TC-USR-07 | Open the app at 360 px on Users, Employees, Roles, Units, Preferences in all four themes | No sideways scroll | PASS (`users-roles.spec.ts`) |
+| TC-USR-08 | Open My profile (user menu) | Username, name, e-mail, organizations and permission count shown; no password field | PASS (vitest `accounts.test.tsx`) |
+| TC-USR-09 | As `orgadmin`, Employees: create, edit, deactivate an employee | Row appears, changes, shows Inactive; employee number cannot be edited | PASS (vitest + API tests `test_employees_api.py`) |
+| TC-USR-10 | Open a user, Reset password (type the username) | "The reset e-mail was sent"; Mailpit has the link; the app never shows a password | PASS (vitest + `users-roles.spec.ts` e-mail flow) |
 
 ### Roles and scope (sub-phases 1.3, 1.4, 1.5)
 | ID | Steps | Expected | Result |
@@ -87,10 +92,12 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-RBAC-04 | As `nazrul` (Head Office scope), open Users | Only users of Head Office and below; no "New user" button | PASS after BUG-003 |
 | TC-RBAC-05 | As an editor without a permission, add it to a role | 403 `cannot_grant`, message in the current language | PASS (vitest + API tests) |
 | TC-RBAC-06 | Assign yourself a role | Refused (`self_assignment`) | PASS (API tests) |
+| TC-RBAC-07 | Assign a role with a valid-until date in the past, then in the future | Past date refused (400); future date accepted, ignored after it passes | PASS (API tests `test_validity_dates_are_inclusive...`) |
+| TC-RBAC-08 | Open a user, tab Roles | Assignments with scope chips and the permission count (effective access) | PASS (vitest `accounts.test.tsx`) |
 
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
-| 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 17 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |
+| 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 18 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |

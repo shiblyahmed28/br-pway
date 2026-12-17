@@ -4,7 +4,7 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 1.5 done (commit `21e3ea8`). **Due: 1.6** (`docs/prompts/phase-01-06-phase1-manual-tests.md`), then `/audit-phase 1` and `/phase-done 1`. Start a fresh session and run `/where`
+- [ ] none — phase 1 audited (CLEAN, `docs/reports/audit-phase-1.md`). **Due: `/phase-done 1`**. Start a fresh session and run `/where`
 
 ## Due now
 - `/audit-phase 1` → `/phase-done 1` (tag `phase-1`)
@@ -14,7 +14,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
 
 ### Phase 1 — Organizations, users and RBAC
-- [ ] 1.6 Phase 1 manual tests and docs check
 - [ ] Phase 1 close: audit + tag `phase-1`
 
 ### Phase 2 — Audit, settings and notifications
@@ -157,7 +156,9 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Bugs
 | ID | Title | Steps / expected / actual | Status |
 |----|-------|---------------------------|--------|
-| — | | | |
+| BUG-001 | No "not allowed" page on an admin URL | A user without the permission opened `/admin/roles`: expected a not-allowed page, got an API error state | FIXED 1.6 (`RequirePermission`) |
+| BUG-002 | New browser ignored server preferences | First sign-in on an empty browser kept the default theme/language | FIXED 1.6 (`PreferencesSync`) |
+| BUG-003 | Demo profiles had no organization unit after re-seed | `nazrul` saw no users | FIXED 1.6 (accounts seeder) |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
