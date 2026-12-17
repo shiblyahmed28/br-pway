@@ -4,7 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 0 closed (tags `phase-0`, `v0.1.0`): next is 1.1 (`docs/prompts/phase-01-01-organizations-backend.md`); start a fresh session and run `/where`
+- [ ] none — 1.5 done (commit `21e3ea8`). **Due: 1.6** (`docs/prompts/phase-01-06-phase1-manual-tests.md`), then `/audit-phase 1` and `/phase-done 1`. Start a fresh session and run `/where`
+
+## Due now
+- **1.6** Phase 1 manual tests and docs check → `/audit-phase 1` → `/phase-done 1` (tag `phase-1`)
 
 ## Next
 
