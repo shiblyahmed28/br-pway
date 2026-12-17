@@ -4,7 +4,7 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 0 is built: next is `/audit-phase 0`, then `/phase-done 0`
+- [ ] none — phase 0 audited (docs/reports/audit-phase-0.md): next is `/phase-done 0`
 
 ## Next
 
