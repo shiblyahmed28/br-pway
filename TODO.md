@@ -7,7 +7,28 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [ ] none — phase 1 closed (tag `phase-1`). Next: **2.1** (`docs/prompts/phase-02-01-*.md`). Start a fresh session and run `/where`
 
 ## Due now
-- `/start-task 2.1` (phase 2 begins). Human first: add 3 vars to `.env.example` (see STATUS.md)
+- `/start-task 2.1` (phase 2 begins). Human first: add the 3 variables to `.env.example` (table above)
+
+## Status, gaps and fixes (end of phase 1, 2026-12-18)
+**Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
+
+**Fixed in phase 1 (all with tests):**
+- BUG-001 no not-allowed page · BUG-002 new browser ignored server preferences · BUG-003 re-seed left profiles without a unit.
+- Review B1 role edits bypassed the can't-grant guard · B2 one organization's admin could take over a person shared with another · S1–S9 unit scope on cost centres/memberships/assignments, unit head must be a member, only a super admin deactivates an organization, `organizations.*` events, a deactivated membership grants nothing, production refuses the mock Keycloak adapter, TC-RBAC-07 corrected · re-review S1–S6 (inactive memberships elsewhere, membership deactivate/reactivate guards, tests, docs). See D-037, D-038 and `docs/reports/`.
+
+**Open gaps (who and when):**
+| Gap | Owner | When |
+|---|---|---|
+| `.env.example` lacks `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (agents may not read or edit `.env*`) | human | before 2.1 |
+| CI never ran on a remote; nothing pushed | human | before the first client demo |
+| Browser login has no MFA (D-029) | build | 14.x |
+| Warehouse scope in role edits and grants (`FUTURE(4.2)`) | build | 4.2 |
+| Organization logo upload | build | 2.1 |
+| Background/text colour and density styling in Preferences | owner decides | on client request |
+| `UserProfile.org_unit` is one value per person (`FUTURE(13.2)`) | build | 13.2 |
+| Audit app subscribes to `accounts.*`, `rbac.*`, `organizations.*` events; more `organizations.*` events (unit update, default membership) | build | 2.1 |
+| Only a super admin edits a role every holder of which is org-wide (e.g. `ORG_ADMIN`) | note | docs/modules/rbac.md |
+| No DB unique constraint for duplicate assignments; `apply_scope` fails open if no scope; no seeded user in two organizations | build | 2.x |
 
 ## Next
 
