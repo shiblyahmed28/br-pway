@@ -38,14 +38,14 @@ TEMPLATES: tuple[RoleTemplate, ...] = (
             "masterdata.item.view", "analytics.dashboard.view", "analytics.report.view", "analytics.report.export",
             "workflow.requisition.view", "workflow.requisition.approve", "workflow.requisition.issue",
             "ops.audit.create", "ops.audit.approve", "ops.gatepass.approve", "ops.gatepass.verify",
-            "users.user.view",
+            "users.user.view", "users.employee.view",
         ),
     ),
     RoleTemplate(
         "STORE_KEEPER", "Store Keeper", "স্টোর কিপার", ScopeType.WAREHOUSES,
         (
             *_STOCK_OPS, "warehouses.warehouse.view", "masterdata.item.view", "analytics.dashboard.view",
-            "workflow.requisition.view", "workflow.requisition.issue",
+            "workflow.requisition.view", "workflow.requisition.issue", "users.employee.view",
         ),
     ),
     RoleTemplate(
@@ -60,7 +60,7 @@ TEMPLATES: tuple[RoleTemplate, ...] = (
         (
             "inventory.stock.view", "warehouses.warehouse.view", "masterdata.item.view", "analytics.dashboard.view",
             "analytics.report.view", "analytics.report.export", "workflow.requisition.view",
-            "workflow.requisition.view_all", "workflow.requisition.approve",
+            "workflow.requisition.view_all", "workflow.requisition.approve", "users.employee.view",
         ),
     ),
     RoleTemplate(

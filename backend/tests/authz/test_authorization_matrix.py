@@ -1,4 +1,6 @@
-"""Authorization matrix over every URL (cross-app suite).
+"""Authorization matrix over every URL, for a signed-in user with no permissions (cross-app suite).
+
+`test_role_matrix.py` next to this file does the same for the seeded roles.
 
 For each route under /api/v1/: it declares explicit permission classes (never the deny-all default), an
 anonymous caller gets 401 on every method, and a signed-in user without permissions gets the documented result.
@@ -47,6 +49,14 @@ EXPECTED: dict[str, int] = {
     "api/v1/memberships/": 403,
     "api/v1/memberships/<uuid:pk>/": 403,
     "api/v1/memberships/<uuid:pk>/reactivate/": 403,
+    "api/v1/permissions/": 403,
+    "api/v1/roles/": 403,
+    "api/v1/roles/<uuid:pk>/": 403,
+    "api/v1/roles/<uuid:pk>/reactivate/": 403,
+    "api/v1/roles/<uuid:pk>/permissions/": 403,
+    "api/v1/role-assignments/": 403,
+    "api/v1/role-assignments/<uuid:pk>/": 403,
+    "api/v1/users/<uuid:pk>/effective-access/": 403,
 }
 
 

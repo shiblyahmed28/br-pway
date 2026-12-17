@@ -1,0 +1,219 @@
+"""Authorization matrix across the seeded demo roles: every API route and method x every demo user.
+
+`REQUIRES` is the expected table (hand written, not derived from the code under test): the permission each route needs.
+`HELD` says what each demo user holds (docs/MANUALS.md roles; only permissions that exist yet). A user who lacks the
+code gets exactly 403 `permission_denied`; a user who holds it gets anything but 401/403/5xx (400/404/409 for the empty
+or unknown objects used here). A new route fails `test_every_route_is_in_the_table` until it is added.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from io import StringIO
+
+import pytest
+from django.core.management import call_command
+from django.urls import URLPattern, URLResolver, get_resolver
+
+from core.accounts.models import User
+from core.organizations.models import Organization
+from core.organizations.tests.fixtures import client_for
+from core.rbac import registry
+
+pytestmark = pytest.mark.django_db
+
+AUTH, MEMBER, SUPER = "auth", "member", "super"  # signed in / any member of the organization / super admin only
+UNIT, ORG = "orgs.unit.manage", "orgs.organization.manage"
+UV, UC, UE, UD, UR = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate", "reset_password"))
+EV, EM = "users.employee.view", "users.employee.manage"
+RV, RC, RE, RA = "rbac.role.view", "rbac.role.create", "rbac.role.edit", "rbac.assignment.manage"
+
+REQUIRES: dict[tuple[str, str], str] = {
+    ("api/v1/me/", "get"): AUTH,
+    ("api/v1/me/preferences/", "get"): AUTH,
+    ("api/v1/me/preferences/", "patch"): AUTH,
+    ("api/v1/organizations/", "get"): AUTH,
+    ("api/v1/organizations/", "post"): SUPER,
+    ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,
+    ("api/v1/organizations/<uuid:pk>/", "patch"): AUTH,  # the object decides (404 for an unseen one)
+    ("api/v1/organizations/<uuid:pk>/", "delete"): AUTH,
+    ("api/v1/organizations/<uuid:pk>/reactivate/", "post"): AUTH,  # the object decides (404 for an unseen one)
+    ("api/v1/org-units/tree/", "get"): MEMBER,
+    ("api/v1/org-units/", "get"): MEMBER,
+    ("api/v1/org-units/", "post"): UNIT,
+    ("api/v1/org-units/<uuid:pk>/", "get"): MEMBER,
+    ("api/v1/org-units/<uuid:pk>/", "patch"): UNIT,
+    ("api/v1/org-units/<uuid:pk>/", "delete"): UNIT,
+    ("api/v1/org-units/<uuid:pk>/move/", "post"): UNIT,
+    ("api/v1/org-units/<uuid:pk>/reactivate/", "post"): UNIT,
+    ("api/v1/cost-centres/", "get"): MEMBER,
+    ("api/v1/cost-centres/", "post"): UNIT,
+    ("api/v1/cost-centres/<uuid:pk>/", "get"): MEMBER,
+    ("api/v1/cost-centres/<uuid:pk>/", "patch"): UNIT,
+    ("api/v1/cost-centres/<uuid:pk>/", "delete"): UNIT,
+    ("api/v1/cost-centres/<uuid:pk>/reactivate/", "post"): UNIT,
+    ("api/v1/fiscal-years/", "get"): MEMBER,
+    ("api/v1/fiscal-years/", "post"): ORG,
+    ("api/v1/fiscal-years/<uuid:pk>/", "get"): MEMBER,
+    ("api/v1/memberships/", "get"): UV,
+    ("api/v1/memberships/", "post"): UE,
+    ("api/v1/memberships/<uuid:pk>/", "get"): UV,
+    ("api/v1/memberships/<uuid:pk>/", "patch"): UE,
+    ("api/v1/memberships/<uuid:pk>/", "delete"): UE,
+    ("api/v1/memberships/<uuid:pk>/reactivate/", "post"): UE,
+    ("api/v1/users/", "get"): UV,
+    ("api/v1/users/", "post"): UC,
+    ("api/v1/users/<uuid:pk>/", "get"): UV,
+    ("api/v1/users/<uuid:pk>/", "patch"): UE,
+    ("api/v1/users/<uuid:pk>/effective-access/", "get"): UV,
+    ("api/v1/users/<uuid:pk>/deactivate/", "post"): UD,
+    ("api/v1/users/<uuid:pk>/reactivate/", "post"): UD,
+    ("api/v1/users/<uuid:pk>/reset-password/", "post"): UR,
+    ("api/v1/employees/", "get"): EV,
+    ("api/v1/employees/", "post"): EM,
+    ("api/v1/employees/<uuid:pk>/", "get"): EV,
+    ("api/v1/employees/<uuid:pk>/", "patch"): EM,
+    ("api/v1/employees/<uuid:pk>/", "delete"): EM,
+    ("api/v1/employees/<uuid:pk>/reactivate/", "post"): EM,
+    ("api/v1/permissions/", "get"): RV,
+    ("api/v1/roles/", "get"): RV,
+    ("api/v1/roles/", "post"): RC,
+    ("api/v1/roles/<uuid:pk>/", "get"): RV,
+    ("api/v1/roles/<uuid:pk>/", "patch"): RE,
+    ("api/v1/roles/<uuid:pk>/", "delete"): RE,
+    ("api/v1/roles/<uuid:pk>/reactivate/", "post"): RE,
+    ("api/v1/roles/<uuid:pk>/permissions/", "get"): RV,
+    ("api/v1/roles/<uuid:pk>/permissions/", "put"): RE,
+    ("api/v1/role-assignments/", "get"): RV,
+    ("api/v1/role-assignments/", "post"): RA,
+    ("api/v1/role-assignments/<uuid:pk>/", "get"): RV,
+    ("api/v1/role-assignments/<uuid:pk>/", "patch"): RA,
+    ("api/v1/role-assignments/<uuid:pk>/", "delete"): RA,
+}  # fmt: skip
+
+EVERY = "every permission"
+# username -> (organization, permissions held there). Warehouse roles hold their codes with an empty scope until 4.2.
+HELD: dict[str, tuple[str, set[str] | str]] = {
+    "orgadmin": ("SPECTRUM-DEMO", EVERY),
+    "demo2admin": ("DEMO-2", EVERY),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV}),
+    "abul": ("SPECTRUM-DEMO", {EV}),
+    "moinal": ("SPECTRUM-DEMO", {EV}),
+    "hossain": ("SPECTRUM-DEMO", {EV}),
+    "kamrul": ("SPECTRUM-DEMO", {EV}),
+    "sumi": ("SPECTRUM-DEMO", {EV}),
+    "rahima": ("SPECTRUM-DEMO", set()),
+    "mgmt": ("SPECTRUM-DEMO", set()),
+    "guard": ("SPECTRUM-DEMO", set()),
+}
+
+
+def _routes(patterns, prefix=""):
+    for pattern in patterns:
+        route = prefix + str(pattern.pattern)
+        if isinstance(pattern, URLResolver):
+            yield from _routes(pattern.url_patterns, route)
+        elif isinstance(pattern, URLPattern):
+            yield route, pattern.callback
+
+
+def api_routes() -> dict[str, object]:
+    return {r: cb for r, cb in _routes(get_resolver().url_patterns) if r.startswith("api/v1/")}
+
+
+def concrete(route: str) -> str:
+    return "/" + re.sub(r"<[^>]+>", str(uuid.uuid4()), route)
+
+
+def test_every_route_is_in_the_table():
+    in_table = {route for route, _ in REQUIRES}
+    assert in_table == set(api_routes()), "add the new route (and its methods) to REQUIRES"
+    for route, callback in api_routes().items():
+        view_class = callback.cls  # type: ignore[attr-defined]
+        actions = getattr(callback, "actions", None)
+        served = set(actions) if actions else {m for m in view_class.http_method_names if hasattr(view_class, m)}
+        served -= {"head", "options"}
+        listed = {m for r, m in REQUIRES if r == route}
+        assert listed == served, f"{route}: the table lists {sorted(listed)}, the view serves {sorted(served)}"
+
+
+@pytest.fixture
+def seeded(monkeypatch):
+    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
+
+    monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
+    MockKeycloakAdmin.clear()
+    call_command("seed_demo", stdout=StringIO())
+
+
+def test_every_demo_role_gets_exactly_what_it_holds(seeded):
+    problems: list[str] = []
+    for username, (org_code, held) in HELD.items():
+        org = Organization.objects.get(code=org_code)
+        client = client_for(User.objects.get(username=username), org)
+        allowed = set(registry.codes()) if held == EVERY else held
+        for (route, method), needs in REQUIRES.items():
+            res = getattr(client, method)(concrete(route), {}, format="json")
+            if needs in (AUTH, MEMBER):
+                ok = True
+            elif needs == SUPER:
+                ok = False
+            else:
+                ok = needs in allowed
+            if (ok and res.status_code in (401, 403)) or res.status_code >= 500:
+                problems.append(
+                    f"{username} {method.upper()} /{route} -> {res.status_code}, expected it to pass the gate"
+                )
+            elif not ok and (res.status_code != 403 or res.json()["error"]["code"] != "permission_denied"):
+                problems.append(
+                    f"{username} {method.upper()} /{route} -> {res.status_code}, expected 403 permission_denied"
+                )
+    assert not problems, "\n".join(problems)
+
+
+def test_super_admin_passes_every_gate(seeded):
+    spectrum = Organization.objects.get(code="SPECTRUM-DEMO")
+    client = client_for(User.objects.get(username="superadmin"), spectrum)
+    for (route, method), _needs in REQUIRES.items():
+        res = getattr(client, method)(concrete(route), {}, format="json")
+        assert (
+            res.status_code not in (401, 403) and res.status_code < 500
+        ), f"{method.upper()} /{route} -> {res.status_code}"
+
+
+def test_naming_an_organization_you_do_not_belong_to_is_403_everywhere(seeded):
+    other = Organization.objects.get(code="DEMO-2")
+    client = client_for(User.objects.get(username="orgadmin"), other)
+    for (route, method), needs in REQUIRES.items():
+        if needs in (AUTH, SUPER) and not route.endswith(("tree/", "fiscal-years/")):
+            continue  # not organization-scoped endpoints
+        if route.startswith(("api/v1/me/", "api/v1/organizations/")):
+            continue
+        res = getattr(client, method)(concrete(route), {}, format="json")
+        assert res.status_code == 403 and res.json()["error"]["code"] == "organization_forbidden", f"{method} {route}"
+
+
+def test_me_permissions_match_effective_scope_for_every_demo_user(seeded):
+    from core.rbac import selectors
+
+    for username, (org_code, _held) in HELD.items():
+        user, org = User.objects.get(username=username), Organization.objects.get(code=org_code)
+        body = client_for(user, org).get("/api/v1/me/").json()
+        listed = {p["code"]: p for p in body["permissions"]}
+        for code in registry.codes():
+            scope = selectors.effective_scope(user, org, code)
+            assert (code in listed) == scope.granted, f"{username} {code}"
+            if scope.granted:
+                assert listed[code]["everything"] == scope.everything
+                assert set(listed[code]["org_unit_ids"]) == {str(i) for i in scope.org_unit_ids}
+
+
+def test_a_store_in_charge_sees_the_users_of_their_unit_and_nobody_else(seeded):
+    spectrum = Organization.objects.get(code="SPECTRUM-DEMO")
+    names = {
+        r["username"]
+        for r in client_for(User.objects.get(username="nazrul"), spectrum).get("/api/v1/users/").json()["results"]
+    }
+    assert {"nazrul", "abul", "sumi"} <= names and "superadmin" not in names  # Head Office + Accounts + ICT
+    assert "guard" not in names  # Chattogram Region is not under Head Office

@@ -28,6 +28,17 @@ export interface MeProfile {
   org_unit: string | null;
 }
 
+/** One permission the user holds in `permissions_organization`, with its scope (what `effective_scope` returns). */
+export interface MePermission {
+  code: string;
+  name_en: string;
+  name_bn: string;
+  is_sensitive: boolean;
+  everything: boolean;
+  org_unit_ids: string[];
+  warehouse_ids: string[];
+}
+
 export interface Me {
   id: string;
   username: string;
@@ -39,7 +50,8 @@ export interface Me {
   profile: MeProfile;
   preferences: MePreferences;
   organizations: MeOrganization[];
-  permissions: unknown[];
+  permissions: MePermission[];
+  permissions_organization: string | null;
 }
 
 export const fetchMe = () => apiFetch<Me>('/api/v1/me/');

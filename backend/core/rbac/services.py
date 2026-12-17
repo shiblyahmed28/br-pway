@@ -92,6 +92,20 @@ def _role_permissions(codes: list[str]) -> list[Permission]:
     return [found[code] for code in codes]
 
 
+def _guard_role_permissions(actor: User | None, organization: Organization, permissions: list[Permission]) -> None:
+    """An editor cannot put a permission into a role that they do not hold themselves (anywhere in the organization).
+    The system (seeders) and super admins are not bound."""
+    if actor is None or actor.is_super_admin:
+        return
+    for permission in permissions:
+        if not selectors.effective_scope(actor, organization, permission.code).granted:
+            raise PermissionDeniedError(
+                f"You cannot give {permission.code} to a role: you do not hold it yourself.",
+                message_bn=f"আপনি {permission.code} কোনো ভূমিকায় দিতে পারবেন না: এটি আপনার নিজের নেই।",
+                code="cannot_grant",
+            )
+
+
 def _validate_scope(
     organization: Organization, scope_type: str, unit_id: uuid.UUID | None, field: str
 ) -> OrgUnit | None:
@@ -119,6 +133,7 @@ def create_role(
     scope_type = data.get("default_scope_type", ScopeType.NONE)
     unit = _validate_scope(organization, scope_type, data.get("default_org_unit"), "default_scope_type")
     permissions = _role_permissions(list(data.get("permissions", [])))
+    _guard_role_permissions(actor, organization, permissions)
     role = Role.objects.create(
         organization=organization,
         code=code,
@@ -154,6 +169,7 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
         wanted = _role_permissions(list(data["permissions"]))
         current = {rp.permission_id: rp for rp in RolePermission.objects.filter(role=role)}
         keep = {p.pk for p in wanted}
+        _guard_role_permissions(actor, role.organization, [p for p in wanted if p.pk not in current])
         RolePermission.objects.filter(role=role).exclude(permission_id__in=keep).delete()
         RolePermission.objects.bulk_create(
             [RolePermission(role=role, permission=p, created_by=actor) for p in wanted if p.pk not in current]

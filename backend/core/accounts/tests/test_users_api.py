@@ -47,7 +47,8 @@ def test_super_admin_creates_a_user_and_lists_and_reads_it(two_orgs, admin):
 
 
 def test_members_may_read_but_not_write(two_orgs):
-    member = two_orgs.a.client
+    member = two_orgs.with_permissions(two_orgs.a.organization, ["users.user.view"])
+    assert two_orgs.nobody(two_orgs.a.organization).get(reverse("user-list")).status_code == 403
     user = make_user(two_orgs)
     assert member.get(reverse("user-detail", kwargs={"pk": user.pk})).status_code == 200
     for res in (

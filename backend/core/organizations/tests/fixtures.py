@@ -29,9 +29,33 @@ def client_for(user: User, organization: Organization | str | None = None) -> AP
     return client
 
 
+def grant(
+    user: User, organization: Organization, codes: list[str] | None, scope: str = "ORGANIZATION", **extra: Any
+) -> Any:
+    """Give `user` a role holding `codes` (None: every registered permission) in `organization`, bypassing the guards.
+    A member of the organization is created if needed."""
+    from core.organizations.models import OrganizationMembership
+    from core.rbac import registry
+    from core.rbac.models import Role, RoleAssignment
+    from core.rbac.services import create_role
+
+    from .factories import make_member
+
+    if not OrganizationMembership.objects.filter(user=user, organization=organization, is_active=True).exists():
+        make_member(
+            user, organization, default=not OrganizationMembership.objects.filter(user=user, is_default=True).exists()
+        )
+    wanted = sorted(registry.codes()) if codes is None else codes
+    code = f"T{len(Role.objects.for_org(organization)) + 1}"
+    role = create_role(
+        None, organization, {"code": code, "name_en": code, "permissions": wanted, "default_scope_type": scope, **extra}
+    )
+    return RoleAssignment.objects.create(organization=organization, user=user, role=role, scope_mode="INHERIT")
+
+
 @dataclass
 class Tenant:
-    """An organization with one member user and a client acting in it."""
+    """An organization with one member (who holds every permission in it) and a client acting in it."""
 
     organization: Organization
     user: User
@@ -43,6 +67,19 @@ class TwoOrgs:
     a: Tenant
     b: Tenant
     super_admin: User
+    new_user: Callable[..., User]
+
+    def nobody(self, organization: Organization) -> APIClient:
+        """A member of `organization` who holds no permission at all."""
+        user = self.new_user()
+        make_member(user, organization)
+        return client_for(user, organization)
+
+    def with_permissions(self, organization: Organization, codes: list[str], scope: str = "ORGANIZATION") -> APIClient:
+        """A member of `organization` holding exactly `codes`."""
+        user = self.new_user()
+        grant(user, organization, codes, scope)
+        return client_for(user, organization)
 
     def super_client(self, organization: Organization | None = None) -> APIClient:
         return client_for(self.super_admin, organization)
@@ -53,7 +90,7 @@ def tenant_factory(user_factory: Callable[..., User]) -> Callable[..., Tenant]:
     def build(code: str, **user_fields: Any) -> Tenant:
         organization = make_org(code)
         user = user_factory(**user_fields)
-        make_member(user, organization)
+        grant(user, organization, None)
         return Tenant(organization, user, client_for(user, organization))
 
     return build
@@ -66,4 +103,5 @@ def two_orgs(tenant_factory: Callable[..., Tenant], user_factory: Callable[..., 
         a=tenant_factory("ORG-A", username="member_a"),
         b=tenant_factory("ORG-B", username="member_b"),
         super_admin=user_factory(username="root", is_super_admin=True),
+        new_user=user_factory,
     )

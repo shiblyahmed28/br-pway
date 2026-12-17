@@ -1,7 +1,10 @@
 import { screen } from '@testing-library/react';
 import { InMemoryWebStorage } from 'oidc-client-ts';
 import { oidcSettings } from './oidc';
-import { useCan } from './useCan';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { Me, MePermission } from '../api/me';
+import { can, useCan } from './useCan';
 import { renderHook } from '@testing-library/react';
 
 describe('OIDC configuration', () => {
@@ -27,10 +30,78 @@ describe('OIDC configuration', () => {
   });
 });
 
-describe('useCan', () => {
-  it('permits nothing until permissions exist (1.4)', () => {
-    const { result } = renderHook(() => useCan());
-    expect(result.current('inventory.stock.view')).toBe(false);
+describe('can / useCan', () => {
+  const perm = (code: string, over: Partial<MePermission> = {}): MePermission => ({
+    code,
+    name_en: code,
+    name_bn: code,
+    is_sensitive: false,
+    everything: false,
+    org_unit_ids: [],
+    warehouse_ids: [],
+    ...over,
+  });
+  const me = (over: Partial<Me> = {}): Me => ({
+    id: 'u1',
+    username: 'abul',
+    email: '',
+    display_name: 'Abul',
+    is_active: true,
+    is_super_admin: false,
+    last_login_at: null,
+    profile: { designation: '', phone: '', photo_path: '', org_unit: null },
+    preferences: {
+      language: 'en',
+      theme: 'classic',
+      primary_color: '',
+      background_color: '',
+      text_color: '',
+      density: 'comfortable',
+      saved_filters: {},
+      dashboard_layout_id: '',
+    },
+    organizations: [],
+    permissions: [],
+    permissions_organization: 'o1',
+    ...over,
+  });
+
+  it('permits nothing without a user or without the permission', () => {
+    expect(can(undefined, 'users.user.view')).toBe(false);
+    expect(can(me(), 'users.user.view')).toBe(false);
+  });
+
+  it('honours the scope of a permission', () => {
+    const user = me({
+      permissions: [
+        perm('users.user.view', { everything: true }),
+        perm('users.employee.view', { org_unit_ids: ['unit-a'], warehouse_ids: ['wh-a'] }),
+      ],
+    });
+    expect(can(user, 'users.user.view')).toBe(true);
+    expect(can(user, 'users.user.view', 'anything')).toBe(true);
+    expect(can(user, 'users.employee.view')).toBe(true);
+    expect(can(user, 'users.employee.view', 'wh-a')).toBe(true);
+    expect(can(user, 'users.employee.view', 'unit-a')).toBe(true);
+    expect(can(user, 'users.employee.view', 'wh-b')).toBe(false);
+  });
+
+  it('a super admin can do everything', () => {
+    expect(can(me({ is_super_admin: true }), 'anything.at.all', 'x')).toBe(true);
+  });
+
+  it('useCan reads the permissions from the cached /me/ record', () => {
+    const client = new QueryClient();
+    client.setQueryData(
+      ['me'],
+      me({ permissions: [perm('rbac.role.view', { everything: true })] }),
+    );
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useCan(), { wrapper });
+    expect(result.current('rbac.role.view')).toBe(true);
+    expect(result.current('rbac.role.edit')).toBe(false);
   });
 });
 

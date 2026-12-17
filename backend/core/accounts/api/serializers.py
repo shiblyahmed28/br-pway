@@ -17,8 +17,11 @@ class MeSerializer(serializers.Serializer):
     preferences = serializers.DictField(help_text="Own preferences; PATCH /me/preferences/ changes them.")
     organizations = serializers.ListField(child=serializers.DictField(), help_text="Memberships (1.1).")
     permissions = serializers.ListField(
-        child=serializers.DictField(), help_text="Effective permissions per scope (1.4)."
+        child=serializers.DictField(),
+        help_text="Effective permissions in `permissions_organization`: code, names, is_sensitive, everything, "
+        "org_unit_ids, warehouse_ids (the scope).",
     )
+    permissions_organization = serializers.UUIDField(allow_null=True)
 
 
 class PreferencesSerializer(serializers.Serializer):
@@ -104,3 +107,11 @@ class EmployeeSerializer(serializers.ModelSerializer[Employee]):
 
 class EmployeeUpdateSerializer(EmployeeSerializer):
     employee_no = serializers.CharField(read_only=True)  # type: ignore[assignment]
+
+
+class EffectiveAccessSerializer(serializers.Serializer):
+    user = serializers.UUIDField()
+    organization = serializers.UUIDField()
+    is_super_admin = serializers.BooleanField()
+    assignments = serializers.ListField(child=serializers.DictField())
+    permissions = serializers.ListField(child=serializers.DictField())

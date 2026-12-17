@@ -11,7 +11,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
 
 ### Phase 1 — Organizations, users and RBAC
-- [ ] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix
 - [ ] 1.5 Screens: organization, users, employees, roles, preferences
 - [ ] 1.6 Phase 1 manual tests and docs check
 - [ ] Phase 1 close: audit + tag `phase-1`
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 1.1 Organizations, org units, fiscal years, memberships (backend) (2026-12-18). Left TBD: memberships of the demo users are not seeded yet (FUTURE(1.3), needs the local user rows); permissions are super-admin-only writes until 1.4; `.env.example` still needs the 3 optional vars from 0.5
 - [x] 1.2 Users, profiles, employees, preferences, Keycloak admin adapter (2026-12-18). Left TBD: demo-user memberships and `employee.user` links wait for first sign-in (re-run `make seed`; roles in 1.3); invitation/reset mails depend on the realm SMTP (Mailpit in dev); `.env.example` still needs `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL`
 - [x] 1.3 RBAC engine: permission registry, roles, scoped assignments (2026-12-18). Left TBD: warehouse lists and the warehouse part of the can't-grant guard (4.2); no API or DRF classes yet (1.4); only codes of existing apps are registered, default roles are topped up as later apps register theirs
+- [x] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix (2026-12-18). Left TBD: warehouse-owned scope (`warehouse_field`) with 4.2; screens use `useCan()` from 1.5; only codes of existing apps exist

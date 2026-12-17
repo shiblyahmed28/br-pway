@@ -37,7 +37,7 @@ def test_super_admin_creates_updates_deactivates_and_reactivates_an_organization
 
 
 def test_a_member_may_read_but_not_write_organizations(two_orgs):
-    member = two_orgs.a.client
+    member = two_orgs.nobody(two_orgs.a.organization)
     pk = two_orgs.a.organization.pk
     assert member.get(reverse("organization-detail", kwargs={"pk": pk})).status_code == 200
     for res in (
@@ -132,7 +132,7 @@ def test_org_unit_input_errors_and_permissions(two_orgs):
         {"code": "Y", "name_en": "orphan", "parent": "00000000-0000-0000-0000-000000000000"},
     ):
         assert post(admin, "org-unit-list", body).status_code == 400, body
-    member = two_orgs.a.client
+    member = two_orgs.nobody(two_orgs.a.organization)
     assert post(member, "org-unit-list", {"code": "Z", "name_en": "z"}).status_code == 403
     assert member.get(reverse("org-unit-list")).status_code == 200
 
@@ -160,7 +160,10 @@ def test_cost_centre_lifecycle(two_orgs):
     assert CostCentre.objects.get(code="CC-1").organization == two_orgs.a.organization
     assert post(admin, "cost-centre-list", {"code": "CC-1", "name_en": "dup"}).status_code == 400
     assert post(admin, "cost-centre-list", {"name_en": "no code"}).status_code == 400
-    assert post(two_orgs.a.client, "cost-centre-list", {"code": "Q", "name_en": "q"}).status_code == 403
+    assert (
+        post(two_orgs.nobody(two_orgs.a.organization), "cost-centre-list", {"code": "Q", "name_en": "q"}).status_code
+        == 403
+    )
 
 
 # ------------------------------------------------------------------------------------------ fiscal years
@@ -169,14 +172,14 @@ def test_fiscal_year_create_list_and_validation(two_orgs):
     body = {"code": "2026-27", "start_date": "2026-07-01", "end_date": "2027-06-30"}
     res = post(admin, "fiscal-year-list", body)
     assert res.status_code == 201 and res.json()["is_closed"] is False
-    assert two_orgs.a.client.get(reverse("fiscal-year-list")).json()["count"] == 1
+    assert two_orgs.nobody(two_orgs.a.organization).get(reverse("fiscal-year-list")).json()["count"] == 1
     assert two_orgs.a.client.get(reverse("fiscal-year-detail", kwargs={"pk": res.json()["id"]})).status_code == 200
     overlap = post(admin, "fiscal-year-list", {"code": "O", "start_date": "2027-01-01", "end_date": "2027-12-31"})
     assert overlap.status_code == 409
     inverted = post(admin, "fiscal-year-list", {"code": "I", "start_date": "2030-01-02", "end_date": "2030-01-01"})
     assert inverted.status_code == 400
     assert post(admin, "fiscal-year-list", {"code": "M"}).status_code == 400
-    assert post(two_orgs.a.client, "fiscal-year-list", body).status_code == 403
+    assert post(two_orgs.nobody(two_orgs.a.organization), "fiscal-year-list", body).status_code == 403
     assert (
         admin.delete(reverse("fiscal-year-detail", kwargs={"pk": res.json()["id"]})).status_code == 405
     )  # never deleted
@@ -217,8 +220,12 @@ def test_membership_input_errors_and_permissions(two_orgs, user_factory):
     assert post(admin, "membership-list", {}).status_code == 400
     assert post(admin, "membership-list", {"user": "00000000-0000-0000-0000-000000000000"}).status_code == 400
     assert post(admin, "membership-list", {"user": "not-a-uuid"}).status_code == 400
-    assert post(two_orgs.a.client, "membership-list", {"user": str(user_factory().pk)}).status_code == 403
-    assert two_orgs.a.client.get(reverse("membership-list")).status_code == 200
+    nobody = two_orgs.nobody(two_orgs.a.organization)
+    assert post(nobody, "membership-list", {"user": str(user_factory().pk)}).status_code == 403
+    assert nobody.get(reverse("membership-list")).status_code == 403
+    viewer = two_orgs.with_permissions(two_orgs.a.organization, ["users.user.view"])
+    assert viewer.get(reverse("membership-list")).status_code == 200
+    assert post(viewer, "membership-list", {"user": str(user_factory().pk)}).status_code == 403
 
 
 # ------------------------------------------------------------------------------------------ /me/

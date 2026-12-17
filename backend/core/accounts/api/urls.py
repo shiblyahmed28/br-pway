@@ -13,6 +13,11 @@ urlpatterns = [
     path("me/preferences/", MePreferencesView.as_view(), name="me-preferences"),
     path("users/", UserViewSet.as_view(LIST_CREATE), name="user-list"),
     path("users/<uuid:pk>/", UserViewSet.as_view(USER_DETAIL), name="user-detail"),
+    path(
+        "users/<uuid:pk>/effective-access/",
+        UserViewSet.as_view({"get": "effective_access"}),
+        name="user-effective-access",
+    ),
     path("users/<uuid:pk>/deactivate/", UserViewSet.as_view({"post": "deactivate"}), name="user-deactivate"),
     path("users/<uuid:pk>/reactivate/", UserViewSet.as_view({"post": "reactivate"}), name="user-reactivate"),
     path(

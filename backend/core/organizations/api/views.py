@@ -15,11 +15,12 @@ from rest_framework.viewsets import GenericViewSet
 
 from core.accounts.models import User
 from core.common.exceptions import ValidationFailed
+from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission, ScopedQuerysetMixin
 
 from .. import selectors, services
 from ..context import current_organization
 from ..models import CostCentre, FiscalYear, Organization, OrganizationMembership, OrgUnit
-from ..permissions import AuthenticatedReadSuperAdminWrite, MemberReadSuperAdminWrite
+from ..permissions import MANAGE_ORGANIZATION, MANAGE_UNIT, OrganizationAccess
 from . import serializers as s
 
 
@@ -41,7 +42,7 @@ class OrganizationViewSet(
 ):
     """Organizations the caller can see. Reading needs no organization header: the organization is the object."""
 
-    permission_classes = [AuthenticatedReadSuperAdminWrite]
+    permission_classes = [OrganizationAccess]
     serializer_class = s.OrganizationSerializer
     queryset = Organization.objects.none()
     filter_fields = ("code", "is_active")
@@ -80,10 +81,11 @@ class OrganizationViewSet(
         return Response(s.OrganizationSerializer(organization).data)
 
 
-class OrgScopedViewSet(GenericViewSet):
-    """Base for tables owned by the active organization: the queryset always starts from `request.organization`."""
+class OrgScopedViewSet(ScopedQuerysetMixin, GenericViewSet):
+    """Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+    narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies)."""
 
-    permission_classes = [MemberReadSuperAdminWrite]
+    permission_classes = [RequiresPermission]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def organization(self) -> Organization:
@@ -95,7 +97,7 @@ class OrgScopedViewSet(GenericViewSet):
     def get_queryset(self) -> Any:
         if getattr(self, "swagger_fake_view", False):
             return self.queryset.none() if self.queryset is not None else []
-        return self.scoped_queryset(self.organization())
+        return self.apply_scope(self.scoped_queryset(self.organization()))
 
 
 class OrgUnitViewSet(
@@ -106,6 +108,12 @@ class OrgUnitViewSet(
     filter_fields = ("code", "type", "parent", "is_active")
     search_fields = ("code", "name_en", "name_bn")
     ordering_fields = ("code", "name_en")
+    # Reading the structure is for every member (pickers everywhere); changing it needs the permission, inside scope.
+    required_permission = {
+        "list": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": MANAGE_UNIT, "partial_update": MANAGE_UNIT,
+        "destroy": MANAGE_UNIT, "reactivate": MANAGE_UNIT, "move": MANAGE_UNIT,
+    }  # fmt: skip
+    scope_field = "id"
 
     def scoped_queryset(self, organization: Organization) -> Any:
         return selectors.org_units(organization)
@@ -114,7 +122,9 @@ class OrgUnitViewSet(
         return s.OrgUnitUpdateSerializer if self.action in ("partial_update", "update") else s.OrgUnitSerializer
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        unit = services.create_org_unit(_actor(request), self.organization(), _validated(s.OrgUnitSerializer, request))
+        data = _validated(s.OrgUnitSerializer, request)
+        self.ensure_unit_in_scope(data.get("parent"), "parent")  # a new unit goes under a unit the caller reaches
+        unit = services.create_org_unit(_actor(request), self.organization(), data)
         return Response(s.OrgUnitSerializer(unit).data, status=status.HTTP_201_CREATED)
 
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -135,6 +145,7 @@ class OrgUnitViewSet(
     @action(detail=True, methods=["post"])
     def move(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = _validated(s.OrgUnitMoveSerializer, request)
+        self.ensure_unit_in_scope(data["parent"], "parent")
         unit = services.move_org_unit(_actor(request), self.get_object(), data["parent"])
         return Response(s.OrgUnitSerializer(unit).data)
 
@@ -142,7 +153,8 @@ class OrgUnitViewSet(
 class OrgUnitTreeView(GenericAPIView):
     """The whole unit tree of the active organization (nested `children`)."""
 
-    permission_classes = [MemberReadSuperAdminWrite]
+    permission_classes = [RequiresPermission]
+    required_permission = ANY_MEMBER
     serializer_class = s.OrgUnitNodeSerializer
     pagination_class = None
 
@@ -160,6 +172,10 @@ class CostCentreViewSet(
     filter_fields = ("code", "org_unit", "is_active")
     search_fields = ("code", "name_en", "name_bn")
     ordering_fields = ("code", "name_en")
+    required_permission = {
+        "list": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": MANAGE_UNIT, "partial_update": MANAGE_UNIT,
+        "destroy": MANAGE_UNIT, "reactivate": MANAGE_UNIT,
+    }  # fmt: skip
 
     def scoped_queryset(self, organization: Organization) -> Any:
         return selectors.cost_centres(organization)
@@ -197,6 +213,7 @@ class FiscalYearViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins
     queryset = FiscalYear.objects.none()
     filter_fields = ("code", "is_closed")
     ordering_fields = ("start_date", "code")
+    required_permission = {"list": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": MANAGE_ORGANIZATION}
     http_method_names = ["get", "post", "head", "options"]
 
     def scoped_queryset(self, organization: Organization) -> Any:
@@ -218,6 +235,10 @@ class MembershipViewSet(
     queryset = OrganizationMembership.objects.none()
     filter_fields = ("user", "is_default", "is_active")
     ordering_fields = ("joined_at",)
+    required_permission = {
+        "list": "users.user.view", "retrieve": "users.user.view", "create": "users.user.edit",
+        "partial_update": "users.user.edit", "destroy": "users.user.edit", "reactivate": "users.user.edit",
+    }  # fmt: skip
 
     def scoped_queryset(self, organization: Organization) -> Any:
         return selectors.memberships(organization)

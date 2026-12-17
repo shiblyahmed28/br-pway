@@ -9,11 +9,15 @@ from rest_framework.views import APIView
 
 from core.common.api.permissions import IsAuthenticatedUser
 from core.organizations.api.views import OrgScopedViewSet
+from core.organizations.context import try_resolve_organization
 from core.organizations.models import Organization
+from core.rbac import selectors as rbac_selectors
+from core.rbac.api import serializers as rbac_serializers
 
 from .. import selectors, services
 from ..models import Employee, User
 from .serializers import (
+    EffectiveAccessSerializer,
     EmployeeSerializer,
     EmployeeUpdateSerializer,
     MeSerializer,
@@ -43,7 +47,12 @@ class MeView(APIView):
 
     @extend_schema(responses=MeSerializer, operation_id="me_retrieve")
     def get(self, request: Request) -> Response:
-        return Response(MeSerializer(selectors.me_payload(_actor(request))).data)
+        user = _actor(request)
+        payload = selectors.me_payload(user)
+        organization = try_resolve_organization(request)  # the header, else the default; none: no permissions to list
+        payload["permissions_organization"] = organization.pk if organization else None
+        payload["permissions"] = rbac_selectors.permission_payload(user, organization) if organization else []
+        return Response(MeSerializer(payload).data)
 
 
 class MePreferencesView(APIView):
@@ -89,6 +98,12 @@ class UserViewSet(
     filter_fields = ("username", "email", "is_active")
     search_fields = ("username", "email", "display_name")
     ordering_fields = ("username", "display_name", "last_login_at")
+    required_permission = {
+        "list": "users.user.view", "retrieve": "users.user.view", "effective_access": "users.user.view",
+        "create": "users.user.create", "partial_update": "users.user.edit", "deactivate": "users.user.deactivate",
+        "reactivate": "users.user.deactivate", "reset_password": "users.user.reset_password",
+    }  # fmt: skip
+    scope_field = "profile__org_unit_id"  # a user is "in" the unit of their profile
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def scoped_queryset(self, organization: Organization) -> Any:
@@ -107,9 +122,9 @@ class UserViewSet(
     @extend_schema(request=UserCreateSerializer, responses={201: UserCreateResultSerializer})
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         organization = self.organization()
-        user, invite_sent = services.create_user(
-            _actor(request), organization, _validated(UserCreateSerializer, request)
-        )
+        data = _validated(UserCreateSerializer, request)
+        self.ensure_unit_in_scope(data.get("org_unit"), "org_unit")
+        user, invite_sent = services.create_user(_actor(request), organization, data)
         created = selectors.users_of(organization).get(pk=user.pk)
         return Response(
             UserCreateResultSerializer({**user_payload(created), "invite_sent": invite_sent}).data,
@@ -119,13 +134,34 @@ class UserViewSet(
     @extend_schema(request=UserUpdateSerializer, responses=UserSerializer)
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         organization = self.organization()
-        user = services.update_user(
-            _actor(request), organization, self.get_object(), _validated(UserUpdateSerializer, request, partial=True)
-        )
+        target = self.get_object()  # 404 first for a user outside the scope
+        data = _validated(UserUpdateSerializer, request, partial=True)
+        if "org_unit" in data:
+            self.ensure_unit_in_scope(data["org_unit"], "org_unit")
+        user = services.update_user(_actor(request), organization, target, data)
         return Response(UserSerializer(user_payload(selectors.users_of(organization).get(pk=user.pk))).data)
 
     def _reload(self, user: User) -> Response:
         return Response(UserSerializer(user_payload(selectors.users_of(self.organization()).get(pk=user.pk))).data)
+
+    @extend_schema(request=None, responses=EffectiveAccessSerializer)
+    @action(detail=True, methods=["get"], url_path="effective-access")
+    def effective_access(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """What the user may do in the active organization, and which assignments give it."""
+        user = self.get_object()
+        organization = self.organization()
+        assignments = rbac_selectors.active_assignments_of(user, organization)
+        return Response(
+            EffectiveAccessSerializer(
+                {
+                    "user": user.pk,
+                    "organization": organization.pk,
+                    "is_super_admin": user.is_super_admin,
+                    "assignments": [rbac_serializers.assignment_payload(a) for a in assignments],
+                    "permissions": rbac_selectors.permission_payload(user, organization),
+                }
+            ).data
+        )
 
     @extend_schema(request=None, responses=UserSerializer)
     @action(detail=True, methods=["post"])
@@ -152,6 +188,12 @@ class EmployeeViewSet(
     filter_fields = ("employee_no", "org_unit", "user", "is_active")
     search_fields = ("employee_no", "name_en", "name_bn", "email", "phone")
     ordering_fields = ("employee_no", "name_en")
+    required_permission = {
+        "list": "users.employee.view", "retrieve": "users.employee.view", "create": "users.employee.manage",
+        "partial_update": "users.employee.manage", "destroy": "users.employee.manage",
+        "reactivate": "users.employee.manage",
+    }  # fmt: skip
+    scope_field = "org_unit_id"
 
     def scoped_queryset(self, organization: Organization) -> Any:
         return selectors.employees_of(organization)
@@ -160,14 +202,17 @@ class EmployeeViewSet(
         return EmployeeUpdateSerializer if self.action in ("partial_update", "update") else EmployeeSerializer
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        employee = services.create_employee(
-            _actor(request), self.organization(), _validated(EmployeeSerializer, request)
-        )
+        data = _validated(EmployeeSerializer, request)
+        self.ensure_unit_in_scope(data.get("org_unit"), "org_unit")
+        employee = services.create_employee(_actor(request), self.organization(), data)
         return Response(EmployeeSerializer(employee).data, status=status.HTTP_201_CREATED)
 
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        target = self.get_object()
         data = _validated(EmployeeUpdateSerializer, request, partial=True)
-        employee = services.update_employee(_actor(request), self.organization(), self.get_object(), data)
+        if "org_unit" in data:
+            self.ensure_unit_in_scope(data["org_unit"], "org_unit")
+        employee = services.update_employee(_actor(request), self.organization(), target, data)
         return Response(EmployeeSerializer(employee).data)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:

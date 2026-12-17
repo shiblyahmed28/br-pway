@@ -10,7 +10,7 @@ class RbacConfig(AppConfig):
     def ready(self) -> None:
         from core.common import events
 
-        from . import handlers
+        from . import checks, handlers  # noqa: F401  (importing registers the system check)
 
         autodiscover_modules("permissions")  # every app registers its permission codes in `<app>/permissions.py`
         events.subscribe("organizations.org_unit.changed", handlers.on_org_unit_changed)

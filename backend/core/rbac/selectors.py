@@ -11,6 +11,7 @@ from __future__ import annotations
 import uuid
 from contextvars import ContextVar
 from datetime import date
+from typing import Any
 
 from django.core.cache import cache
 from django.db.models import Q, QuerySet
@@ -165,3 +166,27 @@ def assignments(organization: Organization | uuid.UUID) -> QuerySet[RoleAssignme
 
 def active_assignments_of(user: User, organization: Organization | uuid.UUID) -> QuerySet[RoleAssignment]:
     return assignments(organization).filter(user=user, is_active=True)
+
+
+def permission_payload(user: User, organization: Organization | uuid.UUID) -> list[dict[str, Any]]:
+    """What the user may do in the organization, with the scope of each permission (for `/me/`, `useCan`, effective
+    access screens). A super admin holds every registered permission everywhere."""
+    from . import registry
+
+    if user.is_active and user.is_super_admin:
+        held = dict.fromkeys(registry.codes(), EVERYTHING)
+    else:
+        held = {code: scope for code, scope in permission_map(user, organization).items() if scope.granted}
+    names = {p.code: p for p in Permission.objects.filter(code__in=held)}
+    return [
+        {
+            "code": code,
+            "name_en": names[code].name_en if code in names else "",
+            "name_bn": names[code].name_bn if code in names else "",
+            "is_sensitive": names[code].is_sensitive if code in names else False,
+            "everything": scope.everything,
+            "org_unit_ids": sorted(scope.org_unit_ids, key=str),
+            "warehouse_ids": sorted(scope.warehouse_ids, key=str),
+        }
+        for code, scope in sorted(held.items())
+    ]

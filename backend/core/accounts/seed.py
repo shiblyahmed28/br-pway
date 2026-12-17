@@ -148,7 +148,7 @@ def seed_employees(ctx: SeedContext) -> SeedResult:
     """
     from core.organizations.models import Organization, OrgUnit
 
-    from .models import Employee, User
+    from .models import Employee, User, UserProfile
 
     created = existing = 0
 
@@ -181,6 +181,11 @@ def seed_employees(ctx: SeedContext) -> SeedResult:
             if user is not None:
                 employee.user = user
                 employee.save()
+                profile = UserProfile.objects.filter(user=user, org_unit__isnull=True).first()
+                if profile is not None and unit is not None:  # a user sits in the unit of their employee record
+                    profile.org_unit = unit
+                    profile.designation = profile.designation or designation
+                    profile.save()
 
     spectrum = Organization.objects.filter(code="SPECTRUM-DEMO").first()
     demo2 = Organization.objects.filter(code="DEMO-2").first()

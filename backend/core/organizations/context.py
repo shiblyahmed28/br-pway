@@ -12,7 +12,7 @@ from typing import Any, cast
 from rest_framework.request import Request
 
 from core.accounts.models import User
-from core.common.exceptions import PermissionDeniedError, ValidationFailed
+from core.common.exceptions import ApiError, PermissionDeniedError, ValidationFailed
 
 from . import selectors
 from .models import Organization, OrganizationMembership
@@ -65,3 +65,12 @@ def attach_organization(request: Request) -> Organization:
 def current_organization(request: Any) -> Organization:
     """The organization the permission class resolved. Views call this, never the header."""
     return request.organization
+
+
+def try_resolve_organization(request: Request) -> Organization | None:
+    """The organization the request names (header, else the default), or None when there is none to use. For
+    endpoints that must work without an organization context (`/me/`)."""
+    try:
+        return attach_organization(request)
+    except ApiError:
+        return None

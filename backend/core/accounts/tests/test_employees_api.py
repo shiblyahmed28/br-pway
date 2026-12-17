@@ -74,7 +74,10 @@ def test_a_user_links_to_one_employee_per_organization(two_orgs, admin):
 
 def test_members_read_but_cannot_write_employees(two_orgs, admin):
     emp = post(admin, "employee-list", {"employee_no": "E1", "name_en": "One"}).json()
-    member = two_orgs.a.client
+    org = two_orgs.a.organization
+    member = two_orgs.with_permissions(org, ["users.employee.view"])
+    nobody = two_orgs.nobody(org)
+    assert nobody.get(reverse("employee-list")).status_code == 403
     assert member.get(reverse("employee-list")).status_code == 200
     assert post(member, "employee-list", {"employee_no": "E9", "name_en": "x"}).status_code == 403
     url = reverse("employee-detail", kwargs={"pk": emp["id"]})
