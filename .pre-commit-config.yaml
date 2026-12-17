@@ -12,11 +12,13 @@ repos:
         entry: bash -c 'cd backend && uv run ruff check --fix "${@/#backend\//}"' --
         language: system
         files: ^backend/.*\.py$
+        exclude: /migrations/  # never edit an existing migration (AGENTS.md)
       - id: black
         name: black (backend)
         entry: bash -c 'cd backend && uv run black "${@/#backend\//}"' --
         language: system
         files: ^backend/.*\.py$
+        exclude: /migrations/  # never edit an existing migration (AGENTS.md)
       - id: prettier
         name: prettier (frontend)
         entry: bash -c 'cd frontend && pnpm exec prettier --write --ignore-unknown "${@/#frontend\//}"' --
