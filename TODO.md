@@ -4,12 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 0 audited (docs/reports/audit-phase-0.md): next is `/phase-done 0`
+- [ ] none — phase 0 closed (tags `phase-0`, `v0.1.0`): next is 1.1 (`docs/prompts/phase-01-01-organizations-backend.md`); start a fresh session and run `/where`
 
 ## Next
 
-### Phase 0 — Foundation · milestone `v0.1.0`
-- [ ] Phase 0 close: audit + tag `phase-0`
+### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
 
 ### Phase 1 — Organizations, users and RBAC
 - [ ] 1.1 Organizations, org units, fiscal years, memberships (backend)
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 0.3 Keycloak identity: realm as code, JWT, JIT users (2026-12-17). Left TBD: email-OTP not wired into the browser flow (D-029); realm redirect URIs for the demo/production host (8.7); `deploy/scripts/kc-dev-user.sh` is dev-only
 - [x] 0.4 Frontend shell from the mockup, login, themes, i18n (2026-12-17). Left TBD: JetBrains Mono not bundled (no screen needs it yet); Light primary contrast 3.98:1 is a mockup value; e2e test user comes from kc-dev-user.sh until seed_demo (0.5)
 - [x] 0.5 Celery, seed_demo framework, email smoke test, tooling (2026-12-17). Left TBD: CI never ran on a remote; pre-commit not installed here (hook commands tested by hand); `.env.example` could not be edited by the agent: add KEYCLOAK_ADMIN_ADAPTER / SEED_DEMO_PASSWORD / MAILPIT_API_URL lines (all optional); Django `EMAIL_*` → `MAILERS` in 2.3
+- [x] Phase 0 closed (2026-12-17): audit CLEAN, review PASS (docs/reports/). Carried to later: CI never ran on a remote; add 3 optional vars to `.env.example` (human); realm per-environment URIs, compose hardening and `make check` + migrate-check/openapi drift in 8.7; MFA wiring (D-029)

@@ -4,6 +4,15 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 `v1.5.0`, `v1.6.0`, `v1.7.0`, `v2.0.0`). Agents add their entries under **Unreleased** (Added / Changed / Fixed / Security).
 
 ## Unreleased
+
+(nothing yet)
+
+## v0.1.0 (2026-12-17): Phase 0 Foundation closed
+
+Known gap against the milestone text: email-OTP/MFA is installed in Keycloak but not yet wired into the browser login (D-029); demo users sign in with username and password.
+
+### Fixed (phase 0 audit and review)
+- Stale idempotency claims are taken over after 5 minutes; the request hash uses the parsed body; filter errors are 400; sign-in attempts no longer touch deactivated accounts; sign-out no longer races the sign-in redirect; the password grant is off for the built-in `admin-cli` client; `seed_demo --reset` keeps demo identities; CI compose and backend jobs fixed; pre-commit installed and skips migrations.
 ### Added
 - Documentation and prompt pack in the poc-builder structure (2026-12-16): AGENTS.md, CLAUDE.md, README, TODO, docs set
   (REQUIREMENTS, STRUCTURE, DATABASE, API, DEPLOY, MANUALS, DECISIONS, 18 module specs, CONCEPT, TRACEABILITY),

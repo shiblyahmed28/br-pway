@@ -56,11 +56,11 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 
 | Phase | Sub-phase | Prompt file | Status |
 |-------|-----------|-------------|--------|
-| 0 Foundation | 0.1 Repo scaffold, Docker Compose, Makefile, CI | `phase-00-01-scaffold-docker.md` | ☐ |
-|   | 0.2 Backend skeleton and shared core | `phase-00-02-backend-core.md` | ☐ |
-|   | 0.3 Keycloak identity: realm as code, JWT, JIT users | `phase-00-03-keycloak-identity.md` | ☐ |
-|   | 0.4 Frontend shell from the mockup, login, themes, i18n | `phase-00-04-frontend-shell.md` | ☐ |
-|   | 0.5 Celery, seed_demo framework, email smoke test, tooling | `phase-00-05-quality-seed-celery.md` | ☐ |
+| 0 Foundation | 0.1 Repo scaffold, Docker Compose, Makefile, CI | `phase-00-01-scaffold-docker.md` | ☑ |
+|   | 0.2 Backend skeleton and shared core | `phase-00-02-backend-core.md` | ☑ |
+|   | 0.3 Keycloak identity: realm as code, JWT, JIT users | `phase-00-03-keycloak-identity.md` | ☑ |
+|   | 0.4 Frontend shell from the mockup, login, themes, i18n | `phase-00-04-frontend-shell.md` | ☑ |
+|   | 0.5 Celery, seed_demo framework, email smoke test, tooling | `phase-00-05-quality-seed-celery.md` | ☑ |
 | | phase close | `/audit-phase 0` + `/phase-done 0` (or checklist above) | ☐ |
 | 1 Organizations, users and RBAC | 1.1 Organizations, org units, fiscal years, memberships (backend) | `phase-01-01-organizations-backend.md` | ☐ |
 |   | 1.2 Users, profiles, employees, preferences, Keycloak admin adapter | `phase-01-02-users-keycloak-admin.md` | ☐ |
