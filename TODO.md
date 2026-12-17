@@ -4,13 +4,16 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 2 audited CLEAN (`docs/reports/audit-phase-2.md`). Next: `/phase-done 2`, then push and start phase 3 (continuous build)
+- [ ] none — phase 2 closed (tag `phase-2`). Next: push, then `/start-task 3.1` (continuous build)
 
 ## Due now
-- `/phase-done 2` (review, CHANGELOG, tag `phase-2`).
-- Human: add the new optional variables to `.env.example` (list in `docs/reports/audit-phase-2.md`).
+- `/start-task 3.1`.
+- Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
-## Status, gaps and fixes (end of phase 1, 2026-12-18)
+## Status, gaps and fixes (end of phase 2, 2026-12-18)
+**Phase 2 closed** (tag `phase-2`): audit CLEAN, review PASS WITH FIXES (fixed, D-043). Details below are from the phase 1 close and still apply.
+
+### Phase 1 close
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
 
 **Fixed in phase 1 (all with tests):**
@@ -30,6 +33,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 **Closed after the phase 1 close (2026-12-18):** `.env.example` variables (added by the owner); DB unique constraint for duplicate active assignments (`rbac.0002`); events `organizations.org_unit.updated` and `organizations.membership.default_changed`; `orgadmin` seeded as a member of two organizations (TC-ORG-05 by hand, shared-user rules); `apply_scope` with no scope is by design for `ANY_MEMBER` reads (cost centres), documented. Still open: the audit app subscribes to the events (2.1); `AGENTS`-level items in the table above.
 
+**Open from the phase 2 review (`docs/reports/review-phase-2.md`):**
+| Item | Owner | When |
+|---|---|---|
+| `.env.example` lacks `EMAIL_ADAPTER`, `ADMIN_NOTIFICATION_EMAIL`, `KEYCLOAK_EVENTS_ADAPTER`, `FILE_STORAGE_ADAPTER`, `ATTACHMENTS_ROOT`, `GEOIP_DB_PATH` (all in DEPLOY.md) | human | before tag use |
+| N1 block `TRUNCATE` on append-only tables by database privilege, not a trigger (D-043) | build | 5.1 |
+| N3 SMTP call holds a row lock; an unexpected exception leaves a delivery `QUEUED` with no retry cap | build | 13.x |
+| N4 failed sign-ins with an unknown user name are visible to nobody (super-admin view of user-less events) | build | 14.x |
+| N5 download link is relative; prefix the API base if a separate API origin is introduced | build | when needed |
+| N7 number-series prefix can collide across document types | build | 13.3 |
+
 ## Next
 
 ### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
@@ -38,7 +51,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 1 close: audit + review + tag `phase-1` (2026-12-18)
 
 ### Phase 2 — Audit, settings and notifications
-- [ ] Phase 2 close: audit + tag `phase-2`
+- [x] Phase 2 close: audit + review + tag `phase-2` (2026-12-18)
 
 ### Phase 3 — Master data
 - [ ] 3.1 UOM, conversions, categories, item types, brands, manufacturers
