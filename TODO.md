@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 2.5 done. Next: `/audit-phase 2`, then `/phase-done 2`, then push and start phase 3 (continuous build)
+- [ ] none — phase 2 audited CLEAN (`docs/reports/audit-phase-2.md`). Next: `/phase-done 2`, then push and start phase 3 (continuous build)
 
 ## Due now
-- `/audit-phase 2` (all of phase 2's sub-phases are built).
+- `/phase-done 2` (review, CHANGELOG, tag `phase-2`).
+- Human: add the new optional variables to `.env.example` (list in `docs/reports/audit-phase-2.md`).
 
 ## Status, gaps and fixes (end of phase 1, 2026-12-18)
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
