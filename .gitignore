@@ -42,3 +42,4 @@ smart-inventory-legacy/
 .vscode/*
 !.vscode/extensions.json
 .venv/
+frontend/tsconfig.tsbuildinfo
