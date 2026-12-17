@@ -7,7 +7,7 @@ s ?=
 .PHONY: help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
 
 help: ## List the targets
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
 
 up: ## Build and start every service (docker compose up -d --build)
 	$(COMPOSE) up -d --build --wait --wait-timeout 180
@@ -60,7 +60,7 @@ test: ## Backend + frontend unit tests only
 	$(COMPOSE) run --rm --build -T backend pytest
 	cd frontend && pnpm test
 
-e2e: ## Playwright against the running stack. Needs E2E_USER and E2E_PASSWORD (Keycloak test user); E2E_BASE_URL defaults to :8080
+e2e: ## Playwright against the seeded, running stack (make seed first). E2E_BASE_URL defaults to :8080; E2E_USER+E2E_PASSWORD override the demo users
 	cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright test
 
 fmt: ## Format code

@@ -33,7 +33,7 @@ make seed                       # python manage.py seed_demo
 | Vite dev server (hot reload, optional) | http://localhost:5173 |
 
 Ports bound to `127.0.0.1` only. Postgres 5432 is not published except in dev (`127.0.0.1:5432`).
-If a port is already taken on your machine, set `NGINX_HOST_PORT`, `KEYCLOAK_HOST_PORT`, `MAILPIT_HOST_PORT` or `POSTGRES_HOST_PORT` in `.env` (D-026). Compose refuses to start until `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` are set. `make up` waits for every service to be healthy (about 90 s).
+If a port is already taken on your machine, set `NGINX_HOST_PORT`, `KEYCLOAK_HOST_PORT`, `MAILPIT_HOST_PORT` or `POSTGRES_HOST_PORT` in `.env` (D-026). Compose refuses to start until `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD` and `KEYCLOAK_ADMIN_CLIENT_SECRET` are set. To delete the volumes use `make down v=-v` (`make down -v` is read by make itself and does nothing). `make up` waits for every service to be healthy (about 90 s).
 
 ### Demo data: seed and reset (built in 0.5)
 ```bash
