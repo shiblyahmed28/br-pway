@@ -141,6 +141,13 @@ export function cssVariables(tokens: ThemeTokens): Record<string, string> {
     vars[`--chart-${i + 1}`] = c;
   });
   vars['--color-on-primary'] = '#FFFFFF'; // text on primary / danger fills; white in all four themes (mockup)
+  // Neutral overlays and shadows from the mockup CSS (same in every theme: they tint whatever is underneath).
+  vars['--shade-soft'] = 'rgba(127, 127, 127, 0.12)';
+  vars['--shade-faint'] = 'rgba(127, 127, 127, 0.1)';
+  vars['--shade-line'] = 'rgba(127, 127, 127, 0.2)';
+  vars['--on-primary-line'] = 'rgba(255, 255, 255, 0.4)';
+  vars['--shadow-card'] = '0 1px 2px rgba(16, 24, 40, 0.06)';
+  vars['--scrim'] = 'rgba(0, 0, 0, 0.35)';
   vars['--font-sans'] = FONT_SANS;
   vars['--font-mono'] = FONT_MONO;
   return vars;

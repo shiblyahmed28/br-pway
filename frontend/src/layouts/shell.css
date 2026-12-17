@@ -139,7 +139,7 @@ input {
   font-size: 14px;
 }
 .nav a:hover {
-  background: rgba(127, 127, 127, 0.12);
+  background: var(--shade-soft);
 }
 .nav a.active {
   background: var(--color-sidebar-active-bg);
@@ -147,7 +147,7 @@ input {
   font-weight: 500;
 }
 .theme-box {
-  border-top: 1px solid rgba(127, 127, 127, 0.2);
+  border-top: 1px solid var(--shade-line);
   padding: 12px 14px;
 }
 .theme-box .label {
@@ -166,7 +166,7 @@ input {
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
   padding: 6px 0 4px;
-  background: rgba(127, 127, 127, 0.1);
+  background: var(--shade-faint);
   cursor: pointer;
   color: inherit;
   font-size: 11px;
@@ -181,7 +181,7 @@ input {
   height: 18px;
   border-radius: 50%;
   display: block;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--on-primary-line);
 }
 .swatch[aria-pressed='true'] {
   border-color: var(--color-sidebar-active);
@@ -368,7 +368,7 @@ input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  box-shadow: var(--shadow-card);
 }
 .grid-4 {
   display: grid;
@@ -396,7 +396,7 @@ input {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--scrim);
     z-index: 15;
   }
   .main {

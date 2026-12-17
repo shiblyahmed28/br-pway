@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react';
 import { InMemoryWebStorage } from 'oidc-client-ts';
 import { oidcSettings } from './oidc';
 import { useCan } from './useCan';
@@ -30,5 +31,38 @@ describe('useCan', () => {
   it('permits nothing until permissions exist (1.4)', () => {
     const { result } = renderHook(() => useCan());
     expect(result.current('inventory.stock.view')).toBe(false);
+  });
+});
+
+describe('RequireAuth', () => {
+  const signIn = vi.fn();
+  afterEach(() => signIn.mockClear());
+
+  async function renderGuard(status: string) {
+    vi.resetModules();
+    vi.doMock('./AuthProvider', () => ({ useAuth: () => ({ status, signIn }) }));
+    const { RequireAuth } = await import('./RequireAuth');
+    const { renderApp } = await import('@/test/render');
+    renderApp(
+      <RequireAuth>
+        <p>secret page</p>
+      </RequireAuth>,
+    );
+  }
+
+  it('sends a signed-out visitor to Keycloak', async () => {
+    await renderGuard('unauthenticated');
+    expect(signIn).toHaveBeenCalledWith('/');
+  });
+
+  it('does not start a new sign-in while the user is signing out', async () => {
+    await renderGuard('signing-out');
+    expect(signIn).not.toHaveBeenCalled();
+    expect(screen.queryByText('secret page')).not.toBeInTheDocument();
+  });
+
+  it('shows the page only when authenticated', async () => {
+    await renderGuard('authenticated');
+    expect(screen.getByText('secret page')).toBeInTheDocument();
   });
 });

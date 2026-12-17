@@ -19,6 +19,22 @@ for (const username of ['orgadmin', 'abul', 'demo2admin']) {
   });
 }
 
+test('the password grant is off for every client, including the built-in admin-cli', async ({
+  request,
+}) => {
+  for (const clientId of ['si-web', 'admin-cli']) {
+    const { user, password } = demoCredentials('orgadmin');
+    const response = await request.post(
+      '/auth/realms/smart-inventory/protocol/openid-connect/token',
+      {
+        form: { grant_type: 'password', client_id: clientId, username: user, password },
+      },
+    );
+    expect(response.status(), clientId).toBe(400);
+    expect((await response.json()).error).toBe('unauthorized_client');
+  }
+});
+
 test('a wrong password is refused', async ({ page }) => {
   await page.goto('/');
   await page.waitForURL(/\/auth\/realms\/smart-inventory\//);

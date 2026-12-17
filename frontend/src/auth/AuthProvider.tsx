@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { setTokenProvider } from '@/api/client';
 import { getUserManager } from './oidc';
 
-export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'signing-out' | 'error';
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -29,7 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
 
+  const signingOut = useRef(false);
+
   const apply = useCallback((next: User | null) => {
+    if (signingOut.current) return; // leaving through Keycloak: do not let the guard start a new sign-in meanwhile
     userRef.current = next;
     setUser(next);
     setStatus(next && !next.expired ? 'authenticated' : 'unauthenticated');
@@ -64,15 +67,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const manager = getUserManager();
     const idToken = userRef.current?.id_token;
-    apply(null);
-    await manager.signoutRedirect(idToken ? { id_token_hint: idToken } : {});
-  }, [apply]);
+    signingOut.current = true;
+    setStatus('signing-out');
+    try {
+      await manager.signoutRedirect(idToken ? { id_token_hint: idToken } : {});
+    } catch {
+      signingOut.current = false;
+      setStatus('error');
+    }
+  }, []);
 
   const completeSignIn = useCallback(async () => {
     const signedIn = await getUserManager().signinCallback();
     apply(signedIn ?? null);
     const state = signedIn?.state as { returnTo?: string } | undefined;
-    return state?.returnTo && state.returnTo.startsWith('/') ? state.returnTo : '/';
+    const target = state?.returnTo;
+    // Same-site paths only: `//host` would be read by the browser as another origin.
+    return target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
   }, [apply]);
 
   const value = useMemo(

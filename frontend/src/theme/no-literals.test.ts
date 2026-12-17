@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 // AGENTS.md: theme values live only in frontend/src/theme/. Components and stylesheets use CSS variables.
 const SRC = join(process.cwd(), 'src');
-const HEX = /#[0-9a-fA-F]{3,8}\b/;
+const HEX = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -13,7 +13,7 @@ function files(dir: string): string[] {
 }
 
 describe('theme values', () => {
-  it('no hex colour literal outside src/theme (tests excluded)', () => {
+  it('no hex, rgb() or hsl() colour literal outside src/theme (tests excluded)', () => {
     const offenders = files(SRC)
       .filter(
         (f) =>
