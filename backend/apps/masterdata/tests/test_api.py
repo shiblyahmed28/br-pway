@@ -162,7 +162,7 @@ class TestConversionsEndpoint:
         created = client.post(url("uom-conversions"), self.body(box, pcs), format="json")
         assert created.status_code == 201, created.content
         row = created.json()
-        assert (row["from_code"], row["to_code"], row["factor"], row["item_id"]) == (
+        assert (row["from_code"], row["to_code"], row["factor"], row["item"]) == (
             "BOX",
             "PCS",
             "12.000000000000",

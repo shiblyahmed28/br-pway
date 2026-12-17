@@ -74,20 +74,19 @@ class TestConvert:
         with pytest.raises(ValidationFailed):
             md.convert(Decimal("1"), units["BOX"], dozen)
 
-    def test_a_rule_for_one_item_wins_and_is_the_only_way_across_classes(self, org, actor, units):
-        item = "11111111-1111-1111-1111-111111111111"
-        # FUTURE(3.2): the item is a plain id until items exist
-        UOMConversion.objects.create(
-            organization=org, from_uom=units["BOX"], to_uom=units["KG"], factor=Decimal("30"), item_id=item
-        )
-        UOMConversion.objects.create(
-            organization=org, from_uom=units["BOX"], to_uom=units["PCS"], factor=Decimal("10"), item_id=item
-        )
+    def test_a_rule_for_one_item_wins_and_is_the_only_way_across_classes(self, org, actor, units, make_item):
+        item = make_item("Cable roll")
+        other = make_item("Other")
+        for factor, target in (("30", "KG"), ("10", "PCS")):
+            rule(actor, org, units["BOX"], units[target], factor, item=item.pk)
         assert md.convert(Decimal("2"), units["BOX"], units["KG"], item=item) == Decimal("60.000000")
         assert md.convert(Decimal("2"), units["BOX"], units["PCS"], item=item) == Decimal("20.000000")  # not 24
         assert md.convert(Decimal("2"), units["BOX"], units["PCS"]) == Decimal("24.000000")  # generic for the rest
+        assert md.convert(Decimal("2"), units["BOX"], units["PCS"], item=other) == Decimal("24.000000")
         with pytest.raises(ValidationFailed):
             md.convert(Decimal("2"), units["BOX"], units["KG"])  # the rule belongs to that item only
+        with pytest.raises(ValidationFailed):
+            md.convert(Decimal("2"), units["BOX"], units["KG"], item=other)
 
     def test_a_deactivated_rule_is_not_used(self, actor, org, units):
         generic = UOMConversion.objects.get(from_uom=units["BOX"])

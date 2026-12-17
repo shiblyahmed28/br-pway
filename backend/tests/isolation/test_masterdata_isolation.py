@@ -21,6 +21,14 @@ def _units(two_orgs, org):
     )
 
 
+def _an_item(two_orgs, org):
+    owner = _owner(two_orgs, org)
+    unit = md.create_uom(owner, org, {"code": "PCS", "name_en": "Piece", "uom_class": "COUNT"})
+    category = md.create_category(owner, org, {"code": "A", "name_en": "A"})
+    kind = md.create_item_type(owner, org, {"code": "A", "name_en": "A", "default_uom": unit.pk})
+    return md.create_item(owner, org, {"name_en": "Laptop", "category": category.pk, "item_type": kind.pk})
+
+
 MAKERS = {
     "uom": lambda two_orgs, org: _units(two_orgs, org)[0],
     "uom-conversion": lambda two_orgs, org: md.create_conversion(
@@ -33,6 +41,10 @@ MAKERS = {
     "brand": lambda two_orgs, org: md.create_brand(_owner(two_orgs, org), org, {"code": "A", "name_en": "A"}),
     "manufacturer": lambda two_orgs, org: md.create_manufacturer(
         _owner(two_orgs, org), org, {"code": "A", "name_en": "A"}
+    ),
+    "item": lambda two_orgs, org: _an_item(two_orgs, org),
+    "custom-field": lambda two_orgs, org: md.create_custom_field(
+        _owner(two_orgs, org), org, {"entity": "ITEM", "code": "ram", "label_en": "RAM", "data_type": "TEXT"}
     ),
 }
 
@@ -53,3 +65,10 @@ def test_masters_are_isolated(two_orgs, name):
         detail_url=lambda obj: reverse(f"{name}-detail", kwargs={"pk": obj.pk}),
         list_url=reverse(f"{name}-list"),
     )
+
+
+def test_an_item_search_never_crosses_organizations(two_orgs):
+    mine, theirs = _an_item(two_orgs, two_orgs.a.organization), _an_item(two_orgs, two_orgs.b.organization)
+    for term in ("Laptop", mine.code, "ELE", "ITM"):
+        found = two_orgs.a.client.get(reverse("item-list"), {"search": term}).json()["results"]
+        assert {row["id"] for row in found} <= {str(mine.pk)} and str(theirs.pk) not in {row["id"] for row in found}

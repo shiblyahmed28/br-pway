@@ -30,6 +30,7 @@ CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
+    "django.contrib.postgres",  # trigram GIN indexes for item search (3.2, D-045)
     "rest_framework",
     "drf_spectacular",
     "drf_spectacular_sidecar",  # serves Swagger UI assets locally (no CDN; air-gapped installs)

@@ -33,6 +33,7 @@ FV, FU = "files.attachment.view", "files.attachment.upload"
 SV, SM = "settings.config.view", "settings.config.manage"
 NR, SE = "notifications.rule.manage", "settings.email.manage"
 MV, MU, MC = "masterdata.item.view", "masterdata.uom.manage", "masterdata.category.manage"
+IC, IE, CF = "masterdata.item.create", "masterdata.item.edit", "masterdata.customfield.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -127,6 +128,18 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/manufacturers/<uuid:pk>/", "patch"): MC,
     ("api/v1/manufacturers/<uuid:pk>/", "delete"): MC,
     ("api/v1/manufacturers/<uuid:pk>/reactivate/", "post"): MC,
+    ("api/v1/items/", "get"): MV,
+    ("api/v1/items/", "post"): IC,
+    ("api/v1/items/<uuid:pk>/", "get"): MV,
+    ("api/v1/items/<uuid:pk>/", "patch"): IE,
+    ("api/v1/items/<uuid:pk>/", "delete"): IE,
+    ("api/v1/items/<uuid:pk>/reactivate/", "post"): IE,
+    ("api/v1/custom-fields/", "get"): MV,
+    ("api/v1/custom-fields/", "post"): CF,
+    ("api/v1/custom-fields/<uuid:pk>/", "get"): MV,
+    ("api/v1/custom-fields/<uuid:pk>/", "patch"): CF,
+    ("api/v1/custom-fields/<uuid:pk>/", "delete"): CF,
+    ("api/v1/custom-fields/<uuid:pk>/reactivate/", "post"): CF,
     ("api/v1/categories/tree/", "get"): MV,
     ("api/v1/categories/<uuid:pk>/move/", "post"): MC,
     ("api/v1/organizations/", "get"): AUTH,

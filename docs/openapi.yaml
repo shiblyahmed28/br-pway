@@ -706,6 +706,176 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostCentre'
           description: ''
+  /api/v1/custom-fields/:
+    get:
+      operationId: v1_custom_fields_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: data_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: entity
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: item_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustomFieldList'
+          description: ''
+    post:
+      operationId: v1_custom_fields_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/custom-fields/{id}/:
+    get:
+      operationId: v1_custom_fields_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomField'
+          description: ''
+    patch:
+      operationId: v1_custom_fields_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomFieldUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_custom_fields_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/custom-fields/{id}/reactivate/:
+    post:
+      operationId: v1_custom_fields_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
   /api/v1/display-settings/:
     get:
       operationId: display_settings_retrieve
@@ -1208,6 +1378,186 @@ paths:
       description: |-
         List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
         serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/items/:
+    get:
+      operationId: v1_items_list
+      description: |-
+        Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+        `?sku=`, `?cf.<code>=`, and the plain filters below.
+      parameters:
+      - name: brand
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_returnable
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: item_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: legacy_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: manufacturer
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: tracking_mode
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedItemList'
+          description: ''
+    post:
+      operationId: v1_items_create
+      description: |-
+        Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+        `?sku=`, `?cf.<code>=`, and the plain filters below.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/items/{id}/:
+    get:
+      operationId: v1_items_retrieve
+      description: |-
+        Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+        `?sku=`, `?cf.<code>=`, and the plain filters below.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+          description: ''
+    patch:
+      operationId: v1_items_partial_update
+      description: |-
+        Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+        `?sku=`, `?cf.<code>=`, and the plain filters below.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedItemUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_items_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/items/{id}/reactivate/:
+    post:
+      operationId: v1_items_reactivate_create
+      description: |-
+        Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+        `?sku=`, `?cf.<code>=`, and the plain filters below.
       parameters:
       - in: path
         name: id
@@ -3235,6 +3585,11 @@ paths:
         required: false
         schema:
           type: string
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
       - name: ordering
         required: false
         in: query
@@ -4021,6 +4376,9 @@ components:
         depth:
           type: integer
           readOnly: true
+        sku_prefix:
+          type: string
+          readOnly: true
       required:
       - code
       - created_at
@@ -4031,6 +4389,7 @@ components:
       - name_en
       - parent
       - path
+      - sku_prefix
       - updated_at
     CategoryMoveRequest:
       type: object
@@ -4118,7 +4477,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,12})?$
           readOnly: true
-        item_id:
+        item:
           type: string
           format: uuid
           readOnly: true
@@ -4132,7 +4491,7 @@ components:
       - from_uom
       - id
       - is_active
-      - item_id
+      - item
       - to_code
       - to_uom
     CostCentre:
@@ -4214,6 +4573,99 @@ components:
       - id
       - is_active
       - name_en
+    CustomField:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        entity:
+          allOf:
+          - $ref: '#/components/schemas/EntityEnum'
+          readOnly: true
+        item_type:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        code:
+          type: string
+          readOnly: true
+        label_en:
+          type: string
+          readOnly: true
+        label_bn:
+          type: string
+          readOnly: true
+        data_type:
+          allOf:
+          - $ref: '#/components/schemas/DataTypeEnum'
+          readOnly: true
+        choices:
+          readOnly: true
+        ref_entity:
+          allOf:
+          - $ref: '#/components/schemas/RefEntityEnum'
+          readOnly: true
+        is_required:
+          type: boolean
+          readOnly: true
+        is_unique:
+          type: boolean
+          readOnly: true
+        is_searchable:
+          type: boolean
+          readOnly: true
+        sort_order:
+          type: integer
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - choices
+      - code
+      - created_at
+      - data_type
+      - entity
+      - id
+      - is_active
+      - is_required
+      - is_searchable
+      - is_unique
+      - item_type
+      - label_bn
+      - label_en
+      - ref_entity
+      - sort_order
+      - updated_at
+    DataTypeEnum:
+      enum:
+      - TEXT
+      - NUMBER
+      - DATE
+      - BOOL
+      - CHOICE
+      - MULTI
+      - REF
+      type: string
+      description: |-
+        * `TEXT` - Text
+        * `NUMBER` - Number
+        * `DATE` - Date
+        * `BOOL` - Yes / no
+        * `CHOICE` - One of a list
+        * `MULTI` - Several of a list
+        * `REF` - Reference to a record
     DefaultLanguageEnum:
       enum:
       - en
@@ -4579,6 +5031,22 @@ components:
         * `LOGOUT` - Signed out
         * `FORCED` - Ended by force logout
         * `EXPIRED` - Expired
+    EntityEnum:
+      enum:
+      - ITEM
+      - ITEM_TYPE
+      - SUPPLIER
+      - WAREHOUSE
+      - LOT
+      - UNIT
+      type: string
+      description: |-
+        * `ITEM` - Item
+        * `ITEM_TYPE` - Item type
+        * `SUPPLIER` - Supplier
+        * `WAREHOUSE` - Warehouse
+        * `LOT` - Lot
+        * `UNIT` - Organization unit
     EventType:
       type: object
       properties:
@@ -4680,6 +5148,120 @@ components:
       - code
       - end_date
       - start_date
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          format: uuid
+          readOnly: true
+        item_type:
+          type: string
+          format: uuid
+          readOnly: true
+        brand:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        manufacturer:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        base_uom:
+          type: string
+          format: uuid
+          readOnly: true
+        purchase_uom:
+          type: string
+          format: uuid
+          readOnly: true
+        issue_uom:
+          type: string
+          format: uuid
+          readOnly: true
+        tracking_mode:
+          allOf:
+          - $ref: '#/components/schemas/TrackingModeEnum'
+          readOnly: true
+        is_returnable:
+          type: boolean
+          readOnly: true
+        shelf_life_days:
+          type: integer
+          readOnly: true
+          nullable: true
+        standard_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        legacy_code:
+          type: string
+          readOnly: true
+          nullable: true
+        hs_code:
+          type: string
+          readOnly: true
+        has_movements:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        custom_fields:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_uom
+      - brand
+      - category
+      - created_at
+      - custom_fields
+      - description
+      - has_movements
+      - hs_code
+      - id
+      - is_active
+      - is_returnable
+      - issue_uom
+      - item_type
+      - legacy_code
+      - manufacturer
+      - name_bn
+      - name_en
+      - purchase_uom
+      - shelf_life_days
+      - sku
+      - standard_cost
+      - tracking_mode
+      - updated_at
     ItemType:
       type: object
       properties:
@@ -4724,6 +5306,9 @@ components:
         is_returnable_default:
           type: boolean
           readOnly: true
+        sku_prefix:
+          type: string
+          readOnly: true
       required:
       - code
       - created_at
@@ -4735,6 +5320,7 @@ components:
       - is_returnable_default
       - name_bn
       - name_en
+      - sku_prefix
       - updated_at
     Language2a0Enum:
       enum:
@@ -5526,6 +6112,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CostCentre'
+    PaginatedCustomFieldList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomField'
     PaginatedDeliveryList:
       type: object
       required:
@@ -5595,6 +6204,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalYear'
+    PaginatedItemList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
     PaginatedItemTypeList:
       type: object
       required:
@@ -5923,6 +6555,9 @@ components:
         name_bn:
           type: string
           maxLength: 200
+        sku_prefix:
+          type: string
+          maxLength: 20
     PatchedConversionUpdateRequest:
       type: object
       properties:
@@ -5944,6 +6579,30 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedCustomFieldUpdateRequest:
+      type: object
+      properties:
+        label_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        label_bn:
+          type: string
+          maxLength: 200
+        choices:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        is_required:
+          type: boolean
+        is_unique:
+          type: boolean
+        is_searchable:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
     PatchedEmployeeUpdateRequest:
       type: object
       properties:
@@ -5993,6 +6652,70 @@ components:
           nullable: true
         is_returnable_default:
           type: boolean
+        sku_prefix:
+          type: string
+          maxLength: 20
+    PatchedItemUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        category:
+          type: string
+          format: uuid
+        item_type:
+          type: string
+          format: uuid
+        brand:
+          type: string
+          format: uuid
+          nullable: true
+        manufacturer:
+          type: string
+          format: uuid
+          nullable: true
+        base_uom:
+          type: string
+          format: uuid
+          nullable: true
+        purchase_uom:
+          type: string
+          format: uuid
+          nullable: true
+        issue_uom:
+          type: string
+          format: uuid
+          nullable: true
+        tracking_mode:
+          $ref: '#/components/schemas/TrackingModeEnum'
+        is_returnable:
+          type: boolean
+        shelf_life_days:
+          type: integer
+          minimum: 1
+          nullable: true
+        standard_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
+        legacy_code:
+          type: string
+          nullable: true
+          maxLength: 60
+        hs_code:
+          type: string
+          maxLength: 20
+        custom_fields:
+          type: object
+          additionalProperties: {}
     PatchedMembershipUpdateRequest:
       type: object
       properties:
@@ -6283,6 +7006,18 @@ components:
         dashboard_layout_id:
           type: string
           maxLength: 64
+    RefEntityEnum:
+      enum:
+      - ITEM
+      - CATEGORY
+      - BRAND
+      - MANUFACTURER
+      type: string
+      description: |-
+        * `ITEM` - Item
+        * `CATEGORY` - Category
+        * `BRAND` - Brand
+        * `MANUFACTURER` - Manufacturer
     RenderedTemplate:
       type: object
       properties:
@@ -6833,6 +7568,16 @@ components:
         * `light` - Light
         * `dark` - Dark
         * `green` - Green
+    TrackingModeEnum:
+      enum:
+      - BULK
+      - LOT
+      - SERIALIZED
+      type: string
+      description: |-
+        * `BULK` - Bulk (quantity only)
+        * `LOT` - Lot or batch
+        * `SERIALIZED` - Serialized
     TypeEnum:
       enum:
       - HQ

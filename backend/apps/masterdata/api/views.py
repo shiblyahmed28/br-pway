@@ -117,7 +117,7 @@ class ConversionViewSet(MasterViewSet):
     serializer_class = s.ConversionSerializer
     queryset = selectors.UOMConversion.objects.none()
     required_permission = MasterViewSet.permissions_for(MANAGE_UOM)
-    filter_fields = ("is_active", "from_uom", "to_uom")
+    filter_fields = ("is_active", "from_uom", "to_uom", "item")
     search_fields = ()
     ordering_fields = ("created_at",)
     input_serializer = s.ConversionInputSerializer
@@ -198,3 +198,49 @@ class CategoryTreeView(GenericAPIView):
     def get(self, request: Request) -> Response:
         include_inactive = request.query_params.get("include_inactive") in ("1", "true")
         return Response(selectors.category_tree(current_organization(request), include_inactive=include_inactive))
+
+
+class ItemViewSet(MasterViewSet):
+    """Items. `?search=` (names, SKU, legacy code, searchable custom fields), `?category=` (with its sub-categories),
+    `?sku=`, `?cf.<code>=`, and the plain filters below."""
+
+    serializer_class = s.ItemSerializer
+    queryset = selectors.Item.objects.none()
+    required_permission = {
+        "list": VIEW, "retrieve": VIEW, "create": services.ITEM_CREATE, "partial_update": services.ITEM_EDIT,
+        "destroy": services.ITEM_EDIT, "reactivate": services.ITEM_EDIT,
+    }  # fmt: skip
+    filter_fields = ("item_type", "brand", "manufacturer", "tracking_mode", "is_active", "is_returnable", "legacy_code")
+    search_fields = ()
+    ordering_fields = ("code", "name_en", "created_at")
+    input_serializer = s.ItemInputSerializer
+    update_serializer = s.ItemUpdateSerializer
+    create_service = staticmethod(services.create_item)
+    update_service = staticmethod(services.update_item)
+    active_service = staticmethod(services.set_item_active)
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        rows = selectors.items(organization).select_related("organization")
+        return selectors.filter_items(organization, rows, self.request.query_params)
+
+    @extend_schema(responses=s.ItemSerializer(many=True))
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        rows = list(page) if page is not None else list(self.filter_queryset(self.get_queryset()))
+        context = {**self.get_serializer_context(), "custom_values": selectors.custom_values_for(rows)}
+        data = s.ItemSerializer(rows, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
+
+
+class CustomFieldViewSet(MasterViewSet):
+    serializer_class = s.CustomFieldSerializer
+    queryset = selectors.CustomFieldDefinition.objects.none()
+    required_permission = {**MasterViewSet.permissions_for(services.MANAGE_FIELD)}
+    filter_fields = ("entity", "item_type", "data_type", "code", "is_active")
+    ordering_fields = ("sort_order", "code", "created_at")
+    input_serializer = s.CustomFieldInputSerializer
+    update_serializer = s.CustomFieldUpdateSerializer
+    selector = staticmethod(selectors.custom_fields)
+    create_service = staticmethod(services.create_custom_field)
+    update_service = staticmethod(services.update_custom_field)
+    active_service = staticmethod(services.set_custom_field_active)

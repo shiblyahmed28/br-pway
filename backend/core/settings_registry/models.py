@@ -21,7 +21,8 @@ class SettingValue(BaseModel):
         "organizations.Organization", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     warehouse_id = models.UUIDField(null=True, blank=True)  # FUTURE(4.1): becomes a FK to warehouses
-    item_id = models.UUIDField(null=True, blank=True)  # FUTURE(3.2): becomes a FK to items
+    # A plain id: core never imports apps (import-linter). The ITEM level is FUTURE(4.2).
+    item_id = models.UUIDField(null=True, blank=True)
     value = models.JSONField(null=True, blank=True)
     secret_value = EncryptedTextField(null=True, blank=True)  # only for definitions with secret=True
 

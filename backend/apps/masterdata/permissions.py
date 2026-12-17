@@ -1,5 +1,6 @@
 """Permission codes of the master data app (3.1). `masterdata.item.view` is also the right to read units, categories,
-types, brands and manufacturers: whoever may see items needs them for display. Item create/edit codes come with 3.2."""
+types, brands and manufacturers: whoever may see items needs them for display. Items and custom fields are written
+with the codes below (3.2)."""
 
 from core.rbac.registry import PermissionDef, register
 
@@ -16,4 +17,9 @@ register(
         "Manage categories, item types, brands and manufacturers",
         "ক্যাটাগরি, পণ্যের ধরন, ব্র্যান্ড ও প্রস্তুতকারক ব্যবস্থাপনা",
     ),
+    PermissionDef("masterdata.item.create", "Create items", "পণ্য তৈরি", alias="ITEM_CREATE"),
+    PermissionDef(
+        "masterdata.item.edit", "Edit and deactivate items", "পণ্য সম্পাদনা ও নিষ্ক্রিয়করণ", alias="ITEM_EDIT"
+    ),
+    PermissionDef("masterdata.customfield.manage", "Manage custom field definitions", "কাস্টম ফিল্ড ব্যবস্থাপনা"),
 )

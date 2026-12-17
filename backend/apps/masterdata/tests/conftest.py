@@ -26,3 +26,24 @@ def make_uom(actor, org):
         )
 
     return build
+
+
+@pytest.fixture
+def category(actor, org):
+    return md.create_category(actor, org, {"code": "ELECTRICAL", "name_en": "Electrical", "sku_prefix": "ELE"})
+
+
+@pytest.fixture
+def item_type(actor, org, make_uom):
+    return md.create_item_type(
+        actor, org, {"code": "CONSUMABLE", "name_en": "Consumable", "default_uom": make_uom("EACH").pk}
+    )
+
+
+@pytest.fixture
+def make_item(actor, org, category, item_type):
+    def build(name: str = "Laptop", organization=None, owner=None, **extra):
+        body = {"name_en": name, "category": category.pk, "item_type": item_type.pk, **extra}
+        return md.create_item(owner or actor, organization or org, body)
+
+    return build

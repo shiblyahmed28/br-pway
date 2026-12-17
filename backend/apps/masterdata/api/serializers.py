@@ -5,7 +5,21 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from ..models import UOM, Brand, Category, ItemType, Manufacturer, Tracking, UomClass, UOMConversion
+from ..models import (
+    UOM,
+    Brand,
+    Category,
+    CustomEntity,
+    CustomFieldDefinition,
+    FieldType,
+    Item,
+    ItemType,
+    Manufacturer,
+    RefEntity,
+    Tracking,
+    UomClass,
+    UOMConversion,
+)
 
 _MASTER = ["id", "code", "name_en", "name_bn", "is_active", "created_at", "updated_at"]
 
@@ -43,7 +57,7 @@ class ConversionSerializer(serializers.ModelSerializer[UOMConversion]):
 
     class Meta:
         model = UOMConversion
-        fields = ["id", "from_uom", "from_code", "to_uom", "to_code", "factor", "item_id", "is_active"]
+        fields = ["id", "from_uom", "from_code", "to_uom", "to_code", "factor", "item", "is_active"]
         read_only_fields = fields
 
 
@@ -51,7 +65,7 @@ class ConversionInputSerializer(serializers.Serializer[None]):
     from_uom = serializers.UUIDField()
     to_uom = serializers.UUIDField()
     factor = serializers.DecimalField(max_digits=24, decimal_places=12, min_value=0)
-    # FUTURE(3.2): `item` (a rule for one item, the only way to join units of different classes)
+    item = serializers.UUIDField(required=False, allow_null=True)  # a rule for one item: may join any two units
 
 
 class ConversionUpdateSerializer(serializers.Serializer[None]):
@@ -63,17 +77,19 @@ class CategorySerializer(serializers.ModelSerializer[Category]):
 
     class Meta:
         model = Category
-        fields = [*_MASTER, "parent", "path", "depth"]
+        fields = [*_MASTER, "parent", "path", "depth", "sku_prefix"]
         read_only_fields = fields
 
 
 class CategoryInputSerializer(_Names):
     code = serializers.CharField(max_length=40)
+    sku_prefix = serializers.CharField(max_length=20, required=False, allow_blank=True)
     parent = serializers.UUIDField(required=False, allow_null=True)  # type: ignore[assignment]
 
 
 class CategoryUpdateSerializer(_Names):
     name_en = serializers.CharField(max_length=200, required=False)
+    sku_prefix = serializers.CharField(max_length=20, required=False, allow_blank=True)
 
 
 class CategoryMoveSerializer(serializers.Serializer[None]):
@@ -96,6 +112,7 @@ class ItemTypeSerializer(serializers.ModelSerializer[ItemType]):
         model = ItemType
         fields = [
             *_MASTER, "default_tracking_mode", "default_uom", "default_category", "is_returnable_default",
+            "sku_prefix",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -106,6 +123,7 @@ class ItemTypeInputSerializer(_Names):
     default_uom = serializers.UUIDField(required=False, allow_null=True)
     default_category = serializers.UUIDField(required=False, allow_null=True)
     is_returnable_default = serializers.BooleanField(required=False)
+    sku_prefix = serializers.CharField(max_length=20, required=False, allow_blank=True)
 
 
 class ItemTypeUpdateSerializer(ItemTypeInputSerializer):
@@ -139,3 +157,89 @@ class PartnerInputSerializer(_Names):
 class PartnerUpdateSerializer(_Names):
     name_en = serializers.CharField(max_length=200, required=False)
     country = serializers.CharField(max_length=80, required=False, allow_blank=True)
+
+
+class ItemSerializer(serializers.ModelSerializer[Item]):
+    sku = serializers.CharField(source="code", read_only=True)
+    custom_fields = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Item
+        fields = [
+            "id", "sku", "name_en", "name_bn", "description", "category", "item_type", "brand", "manufacturer",
+            "base_uom", "purchase_uom", "issue_uom", "tracking_mode", "is_returnable", "shelf_life_days",
+            "standard_cost", "legacy_code", "hs_code", "has_movements", "is_active", "custom_fields", "created_at",
+            "updated_at",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+    def get_custom_fields(self, obj: Item) -> dict[str, object]:
+        values = self.context.get("custom_values")
+        if values is None:
+            from .. import selectors
+
+            values = selectors.custom_values_for([obj])
+        return dict(values.get(obj.pk, {}))
+
+
+class ItemInputSerializer(serializers.Serializer[None]):
+    sku = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    name_en = serializers.CharField(max_length=200)
+    name_bn = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    description = serializers.CharField(required=False, allow_blank=True)
+    category = serializers.UUIDField()
+    item_type = serializers.UUIDField()
+    brand = serializers.UUIDField(required=False, allow_null=True)
+    manufacturer = serializers.UUIDField(required=False, allow_null=True)
+    base_uom = serializers.UUIDField(required=False, allow_null=True)
+    purchase_uom = serializers.UUIDField(required=False, allow_null=True)
+    issue_uom = serializers.UUIDField(required=False, allow_null=True)
+    tracking_mode = serializers.ChoiceField(choices=Tracking.choices, required=False)
+    is_returnable = serializers.BooleanField(required=False)
+    shelf_life_days = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    standard_cost = serializers.DecimalField(
+        max_digits=20, decimal_places=6, min_value=0, required=False, allow_null=True
+    )
+    legacy_code = serializers.CharField(max_length=60, required=False, allow_blank=True, allow_null=True)
+    hs_code = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    custom_fields = serializers.DictField(required=False)
+
+
+class ItemUpdateSerializer(ItemInputSerializer):
+    def get_fields(self) -> dict[str, serializers.Field]:  # the SKU never changes; everything else is optional
+        fields = super().get_fields()
+        fields.pop("sku")
+        return fields
+
+
+class CustomFieldSerializer(serializers.ModelSerializer[CustomFieldDefinition]):
+    class Meta:
+        model = CustomFieldDefinition
+        fields = [
+            "id", "entity", "item_type", "code", "label_en", "label_bn", "data_type", "choices", "ref_entity",
+            "is_required", "is_unique", "is_searchable", "sort_order", "is_active", "created_at", "updated_at",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+
+class CustomFieldInputSerializer(serializers.Serializer[None]):
+    entity = serializers.ChoiceField(choices=CustomEntity.choices)
+    item_type = serializers.UUIDField(required=False, allow_null=True)
+    code = serializers.CharField(max_length=40)
+    label_en = serializers.CharField(max_length=200)
+    label_bn = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    data_type = serializers.ChoiceField(choices=FieldType.choices)
+    choices = serializers.ListField(child=serializers.DictField(), required=False)
+    ref_entity = serializers.ChoiceField(choices=RefEntity.choices, required=False, allow_blank=True)
+    is_required = serializers.BooleanField(required=False)
+    is_unique = serializers.BooleanField(required=False)
+    is_searchable = serializers.BooleanField(required=False)
+    sort_order = serializers.IntegerField(min_value=0, required=False)
+
+
+class CustomFieldUpdateSerializer(CustomFieldInputSerializer):
+    def get_fields(self) -> dict[str, serializers.Field]:  # what a field is never changes
+        fields = super().get_fields()
+        for name in ("entity", "item_type", "code", "data_type", "ref_entity"):
+            fields.pop(name)
+        return fields
