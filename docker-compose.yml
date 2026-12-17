@@ -3,8 +3,16 @@
 name: smart-inventory
 
 x-backend: &backend
-  build: ./backend
+  build:
+    context: ./backend
+    target: dev  # FUTURE(8.7): docker-compose.prod.yml selects target `prod` and drops the bind mount
   env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_inventory}
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - ./backend:/app
   restart: unless-stopped
   networks: [internal]
 

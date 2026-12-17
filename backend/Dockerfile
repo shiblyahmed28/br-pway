@@ -1,9 +1,25 @@
-# FUTURE(0.2): replace the placeholder with the real Django image (uv sync, gunicorn).
-FROM python:3.13-slim
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-RUN useradd --create-home --uid 10001 app
+# Backend image. Targets: `dev` (compose; source is bind-mounted, includes test tools) and `prod` (8.7).
+FROM python:3.13-slim AS base
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_COMPILE_BYTECODE=0 \
+    PATH=/opt/venv/bin:$PATH
+RUN pip install --no-cache-dir uv==0.13.9
+# Same uid as the usual host developer so the bind-mounted source stays writable.
+ARG UID=1000
+RUN useradd --create-home --uid ${UID} app
 WORKDIR /app
-COPY placeholder_server.py /app/placeholder_server.py
+COPY pyproject.toml uv.lock ./
+
+FROM base AS dev
+RUN uv sync --frozen --no-install-project
+COPY . /app
 USER app
 EXPOSE 8000
-CMD ["python", "placeholder_server.py", "serve"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--reload", "--access-logfile", "-"]
+
+FROM base AS prod
+RUN uv sync --frozen --no-install-project --no-dev
+COPY . /app
+USER app
+EXPOSE 8000
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]

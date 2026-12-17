@@ -29,6 +29,8 @@ frontend generates its TypeScript types from it.
 | Exports | `POST /reports/{code}/run/` with `format` = json/pdf/xlsx/csv; small → 200 file stream; large → 202 + execution id; poll `/report-executions/{id}/`. |
 | Rate limits | DRF throttles: login-adjacent and export endpoints stricter; 429 with `Retry-After`. |
 
+**Implemented in 0.2 (`core/common/api`):** default permission is deny-all (a view must declare its own permission classes); page pagination `{count,next,previous,results}` with `page_size` capped at 200 and cursor pagination with `count: null`; filtering only on a view's `filter_fields` (`?field=`, `?field__in=a,b`; anything else is ignored) plus `?search=` and `?ordering=`; `QuantityField` / `MoneyField` render decimals as 6-place strings; `@idempotent` on POST actions (header must be a UUID, replay sends `Idempotent-Replayed: true`, a failed request releases the key); every response carries `X-Request-Id`. Swagger UI (`/api/docs/`) and `/api/schema/` exist only when `API_DOCS_ENABLED` (dev/test).
+
 ## 2. Error envelope
 
 ```json
@@ -36,6 +38,7 @@ frontend generates its TypeScript types from it.
   "error": {
     "code": "insufficient_stock",
     "message": "Only 4.000000 PCS available in WH-A / A-03-R2.",
+    "message_en": "Only 4.000000 PCS available in WH-A / A-03-R2.",
     "message_bn": "WH-A / A-03-R2-এ মাত্র ৪ পিস আছে।",
     "details": [{"field": "lines[2].qty", "code": "max_value", "message": "..."}],
     "request_id": "01JF…"
@@ -43,7 +46,9 @@ frontend generates its TypeScript types from it.
 }
 ```
 
-Standard codes: `validation_error` (400), `not_authenticated` (401), `permission_denied` (403), `not_found` (404 —
+`message` is in the request language (`Accept-Language`); `message_en` and `message_bn` are always present. `details[].field` uses `lines[2].qty` paths. Unhandled exceptions return the generic `server_error` envelope (no traceback). Unknown `/api/` URLs return a `not_found` envelope when `DEBUG` is off.
+
+Standard codes: `validation_error` (400, also `idempotency_key_required`), `not_authenticated` (401), `permission_denied` (403), `not_found` (404 —
 also used for **out-of-scope** objects so scope is not leaked), `conflict` / `idempotency_conflict` /
 `invalid_state` (409), `precondition_failed` (412), `insufficient_stock` / `reservation_exceeds_on_hand` /
 `negative_stock_not_allowed` / `item_locked` (422), `rate_limited` (429), `server_error` (500).
@@ -60,7 +65,7 @@ also used for **out-of-scope** objects so scope is not leaked), `conflict` / `id
 
 | Area | Endpoints | Sub-phase | Used by (frontend) |
 |---|---|---|---|
-| Health | `GET /health/live`, `/health/ready` (db, redis, keycloak) | 0.2 | nginx / monitoring |
+| Health | **built in 0.2:** `GET /api/health/live` (always 200), `GET /api/health/ready` (database + redis; 503 and `checks` when one fails; Keycloak joins in 0.3). Unversioned, no authentication. | 0.2 | nginx / monitoring |
 | Me | `GET /me/` (user, orgs, effective permissions per scope, preferences), `PATCH /me/preferences/` | 0.3/1.2 | `layouts/AppShell`, `auth/` |
 | Organizations | `/organizations/`, `/org-units/`, `/cost-centres/`, `/fiscal-years/`, `/memberships/` | 1.1 | `features/organizations` |
 | Users | `/users/` + actions `deactivate`, `reactivate`, `reset-password` (Keycloak email), `force-logout`, `sessions`; `/employees/` | 1.2 | `features/accounts` |

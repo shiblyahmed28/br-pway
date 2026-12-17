@@ -1,0 +1,30 @@
+from django.conf import settings
+from django.urls import path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.permissions import AllowAny
+
+from core.common.api import health
+from core.common.api.exceptions import json_404, json_500
+
+urlpatterns = [
+    path("api/health/live", health.live, name="health-live"),
+    path("api/health/ready", health.ready, name="health-ready"),
+    # FUTURE(0.3+): path("api/v1/", include("config.api_v1")) once the first real endpoints exist.
+]
+
+if settings.API_DOCS_ENABLED:  # dev/test only
+    urlpatterns += [
+        path(
+            "api/schema/",
+            SpectacularAPIView.as_view(permission_classes=[AllowAny], authentication_classes=[]),
+            name="schema",
+        ),
+        path(
+            "api/docs/",
+            SpectacularSwaggerView.as_view(url_name="schema", permission_classes=[AllowAny], authentication_classes=[]),
+            name="docs",
+        ),
+    ]
+
+handler404 = json_404
+handler500 = json_500

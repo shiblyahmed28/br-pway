@@ -1,0 +1,7 @@
+openapi: 3.0.3
+info:
+  title: Smart Inventory API
+  version: 0.1.0
+  description: 'Ledger-driven inventory and warehouse management. Conventions: docs/API.md.'
+paths: {}
+components: {}

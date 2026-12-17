@@ -10,6 +10,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
   HTML mockup with four themes and Bangla/English (`docs/mockup/theme.html`), 94 self-contained build prompts,
   Claude Code commands and review agents, pointer files for Copilot, Kilo Code and Antigravity.
 - 0.1 repo scaffold (2026-12-17): `docker-compose.yml` (postgres 18, redis, keycloak 26.8.2, backend/worker/beat placeholders, frontend, nginx, mailpit), `Makefile`, `deploy/nginx/dev.conf`, `deploy/postgres/`, GitHub Actions CI with gitleaks, pre-commit gitleaks, `docs/DEPENDENCIES.md`, D-026.
+- 0.2 backend skeleton (2026-12-17): Django 6.1 project (`config/`), `core/common` (UUIDv7 base models, error envelope, pagination, whitelist filters, decimal fields, idempotency, events, Fernet field, adapter registry, request id, JSON logging, health endpoints), drf-spectacular + `docs/openapi.yaml`, import-linter contract, gunicorn backend image, `make check` runs ruff/black/mypy/import-linter/pytest, D-027, D-028.
 ### Changed
 - Replaces the earlier prompt pack (P0.1–P13.1) and the earlier Codex-built system, which is kept only as a read-only reference (D-025).
 ### Fixed

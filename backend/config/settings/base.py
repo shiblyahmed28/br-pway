@@ -1,0 +1,135 @@
+"""Base settings. Infrastructure comes from environment variables (.env); business behaviour from Master Settings."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env()
+
+
+def env_str(name: str, default: str = "") -> str:
+    """Env var as string; an empty value in .env counts as unset."""
+    return env.str(name, default=default) or default
+
+
+def env_list(name: str, default: list[str] | None = None) -> list[str]:
+    raw = env_str(name)
+    items = [part.strip() for part in raw.split(",") if part.strip()]
+    return items or list(default or [])
+
+
+DEBUG = env_str("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
+SECRET_KEY = env_str("DJANGO_SECRET_KEY")  # dev/test settings generate a throwaway one; prod must set it
+
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "backend", *env_list("ALLOWED_HOSTS")]
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "rest_framework",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # serves Swagger UI assets locally (no CDN; air-gapped installs)
+    "core.common",
+    # FUTURE(0.3): accounts (custom user, JIT provisioning); FUTURE(1.1): organizations.
+]
+
+MIDDLEWARE = [
+    "core.common.middleware.RequestIdMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,  # Swagger UI (dev only) and DRF templates
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    }
+]
+
+# Database: DATABASE_URL (compose sets it from POSTGRES_*), else the POSTGRES_* variables.
+_db_url = env_str("DATABASE_URL")
+if _db_url:
+    DATABASES = {"default": env.db_url_config(_db_url)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env_str("POSTGRES_DB", "smart_inventory"),
+            "USER": env_str("POSTGRES_USER"),
+            "PASSWORD": env_str("POSTGRES_PASSWORD"),
+            "HOST": env_str("POSTGRES_HOST", "postgres"),
+            "PORT": env_str("POSTGRES_PORT", "5432"),
+        }
+    }
+DATABASES["default"]["CONN_MAX_AGE"] = 60
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"  # business models use UUIDv7 (core.common.models)
+
+REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+
+# Time and language (AGENTS.md: store UTC, show Asia/Dhaka)
+TIME_ZONE = env_str("TIME_ZONE", "Asia/Dhaka")
+USE_TZ = True
+USE_I18N = True
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("bn", "বাংলা")]
+
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Secrets stored in the DB (comma list: first key encrypts, all keys decrypt; for rotation)
+FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEY")
+
+# Adapters: which implementation each external system uses (AGENTS.md; the demo runs with everything mocked)
+ADAPTERS = {"email": "mock", "sms": env_str("SMS_ADAPTER", "mock")}
+
+IDEMPOTENCY_TTL = timedelta(days=7)
+API_DOCS_ENABLED = False
+
+REST_FRAMEWORK = {
+    # Deny by default; every view must opt in with explicit permission classes (AGENTS.md invariant 12/13).
+    "DEFAULT_PERMISSION_CLASSES": ["core.common.api.permissions.DenyAll"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [],  # FUTURE(0.3): Keycloak JWT authentication
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PAGINATION_CLASS": "core.common.api.pagination.PagePagination",
+    "DEFAULT_FILTER_BACKENDS": [
+        "core.common.api.filters.WhitelistFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    "EXCEPTION_HANDLER": "core.common.api.exceptions.exception_handler",
+    "COERCE_DECIMAL_TO_STRING": True,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "UNAUTHENTICATED_USER": None,
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Smart Inventory API",
+    "DESCRIPTION": "Ledger-driven inventory and warehouse management. Conventions: docs/API.md.",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "core.common.logging.RequestIdFilter"}},
+    "formatters": {"json": {"()": "core.common.logging.JsonFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json", "filters": ["request_id"]}},
+    "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO")},
+    "loggers": {"django.server": {"level": "WARNING"}},
+}

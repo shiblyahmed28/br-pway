@@ -40,6 +40,9 @@ Command: `python manage.py seed_demo` (`--reset` locally only). It creates the o
 `docs/MANUALS.md`. Code-defined catalogues (permissions, statuses, event types, setting definitions) are synced by
 idempotent seeders, not fixtures with fixed UUIDs.
 
+## 0. Built in 0.2 (`core/common`)
+Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_default uuidv7()`, `created_at`/`updated_at` `db_default now()`, `created_by`/`updated_by` UUID, FK to the user model from 0.3), `OrgOwnedModel` (`organization_id` UUID indexed, FK from 1.1), `SoftDeleteModel` (`is_active`, `deactivated_at/by`), `VersionedModel` (`version`, ETag/If-Match). One concrete table: `common_idempotencykey` (see Platform tables). Tests use a throwaway `commontests_widget` table that exists only in the test database.
+
 ## 1. Conventions
 
 | Item | Rule |
@@ -91,7 +94,7 @@ idempotent seeders, not fixtures with fixed UUIDs.
 | notification_templates | org NULL, event_type, channel, language, subject, body (Django template, sandboxed) | 2.2–2.3 |
 | notifications | org, user, event_type, title, body, link, payload JSONB, read_at, created_at | 2.2–2.3 |
 | notification_deliveries | notification NULL, channel, recipient, status (QUEUED/SENT/FAILED/SKIPPED), attempts, provider_message_id, error, sent_at | 2.2–2.3 |
-| idempotency_keys | org, key, user, method, path, request_hash, response_status, response_body JSONB, created_at (TTL 7 d). UNIQUE(org, user, key) | 0.2 |
+| idempotency_keys (**built in 0.2**, table `common_idempotencykey`) | id UUIDv7, owner (user id, `anonymous` until 0.3), key, method, path, request_hash (sha256 of method+path+body), response_status NULL while processing, response_body JSONB, created_at, expires_at (TTL 7 d). UNIQUE(owner, key); index on expires_at. `organization_id` is added when organizations exist (1.1) and the unique key becomes (org, owner, key). | 0.2 |
 
 ## 3. Master data and warehouse tables
 

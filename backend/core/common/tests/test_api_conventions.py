@@ -1,0 +1,52 @@
+import uuid
+from decimal import Decimal
+
+import pytest
+
+from core.common.tests.testapp.models import Widget
+
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("urls")]
+ORG = uuid.uuid4()
+
+
+def test_decimals_are_strings_with_six_places(api):
+    data = api.get("/numbers/").json()
+    assert data == {"qty": "12.500000", "cost": "3.000000"}
+    assert isinstance(data["qty"], str)
+    assert Decimal(data["qty"]) == Decimal("12.5")
+
+
+@pytest.fixture
+def widgets():
+    for i in range(7):
+        Widget.objects.create(name=f"w{i}", organization_id=ORG if i % 2 == 0 else uuid.uuid4())
+
+
+def test_page_pagination_shape_and_max_size(api, widgets):
+    body = api.get("/widgets/?page_size=3").json()
+    assert set(body) == {"count", "next", "previous", "results"}
+    assert body["count"] == 7 and len(body["results"]) == 3 and body["next"]
+    assert api.get("/widgets/?page_size=9999").json()["count"] == 7  # capped at 200, not an error
+
+
+def test_cursor_pagination_has_null_count(api, widgets):
+    body = api.get("/widgets-cursor/?page_size=3").json()
+    assert body["count"] is None and len(body["results"]) == 3 and body["next"]
+    nxt = api.get(body["next"]).json()
+    first_ids = {r["id"] for r in body["results"]}
+    assert not first_ids & {r["id"] for r in nxt["results"]}
+
+
+def test_filters_are_whitelisted(api, widgets):
+    assert api.get("/widgets/?name=w2").json()["count"] == 1
+    assert api.get("/widgets/?name__in=w1,w2").json()["count"] == 2
+    assert api.get(f"/widgets/?organization_id={ORG}").json()["count"] == 4
+    # not whitelisted -> ignored, never reaches the ORM (no 500, no data probing)
+    assert api.get("/widgets/?qty=999").json()["count"] == 7
+    assert api.get("/widgets/?name__regex=.*").json()["count"] == 7
+
+
+def test_search_and_ordering(api, widgets):
+    assert api.get("/widgets/?search=w3").json()["count"] == 1
+    names = [r["name"] for r in api.get("/widgets/?ordering=-name").json()["results"]]
+    assert names == sorted(names, reverse=True)

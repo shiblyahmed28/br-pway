@@ -111,6 +111,17 @@ Decision: **uv** for Python and **pnpm** for JavaScript (pnpm installed with `np
 Why: One tool per language keeps lockfiles and CI simple; configurable ports avoid clashes on shared dev machines without editing tracked files.
 Consequences: Real Django/Celery/Vite replace the placeholders in 0.2, 0.5 and 0.4. Dependencies are listed in `docs/DEPENDENCIES.md`.
 
+### D-027: Backend dependencies and test/runtime layout  (2026-12-17) · Status: accepted
+Context: 0.2 adds the Django project; AGENTS.md requires a D-entry for every dependency.
+Decision: Runtime: Django 6.1, DRF, drf-spectacular (+ `drf-spectacular-sidecar` so Swagger UI needs no CDN), django-environ, psycopg 3, redis, celery, cryptography (Fernet), gunicorn. Dev: pytest, pytest-django, factory-boy, ruff, black, mypy + django-stubs + djangorestframework-stubs, import-linter. Line length 120. Lint/type/import checks run on the host with `uv run`; **pytest runs in the backend container** (`make test`, `make check`) because it needs the compose Postgres and Redis; the source is bind-mounted in dev so no rebuild is needed. The Dockerfile has a `dev` target (compose) and a `prod` target (used from 8.7). pytest is forced to `config.settings.test` with `--ds` because the container sets `DJANGO_SETTINGS_MODULE`.
+Why: One database (real PostgreSQL 18, needed for `uuidv7()`), identical to production; no SQLite shortcuts.
+Consequences: `make check` starts postgres and redis. psycopg is LGPL (dynamically linked, unmodified).
+
+### D-028: Shared-core shape in 0.2  (2026-12-17) · Status: accepted
+Decision: (1) `created_by`, `updated_by`, `deactivated_by` and `organization_id` are plain UUID columns now; they become ForeignKeys when the user model (0.3) and `Organization` (1.1) exist. No business table exists before then, so no data migration is needed (`FUTURE(0.3)` / `FUTURE(1.1)` comments mark the spots). (2) `django.contrib.auth`, `admin` and `sessions` are not installed yet; the custom user arrives in 0.3 so `AUTH_USER_MODEL` is never swapped after a migration. (3) Idempotency keys are unique per (owner, key) with `owner = "anonymous"` until authentication exists; the organization joins the key in 1.1. Only 2xx responses are stored; any other outcome releases the key so the client can retry. (4) Error envelope adds `message_en` next to `message` and `message_bn`: `message` follows `Accept-Language`. (5) Health URLs are `/api/health/live` and `/api/health/ready` (unversioned, as in the acceptance criteria). (6) Events dispatch through `transaction.on_commit`, handlers must not raise, failures are logged. (7) Test-only models live in `core/common/tests/testapp` (installed only by `config.settings.test`, no migrations).
+Why: Keeps 0.2 inside its "Do not touch" list (auth 0.3, organizations 1.1) without creating migrations that 0.3/1.1 would have to rewrite.
+Consequences: 0.3 and 1.1 convert the placeholders; the contract tests in `core/common/tests` stay valid.
+
 ---
 
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)

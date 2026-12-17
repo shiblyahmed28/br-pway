@@ -35,7 +35,9 @@ smart-inventory/
 ├── backend/
 │   ├── config/         settings/base.py dev.py test.py prod.py · urls.py · celery.py · asgi/wsgi
 │   ├── core/           PLATFORM apps (reusable by other Spectrum products)
-│   │   ├── common/          base models (UUIDv7, timestamps, OrgOwned, SoftDelete, Versioned), API conventions,
+│   │   ├── common/          (built in 0.2: models.py, idempotency.py, events.py, crypto.py, adapters.py, middleware.py,
+│   │   │                    logging.py, exceptions.py, api/{exceptions,pagination,filters,fields,permissions,health}.py)
+│   │   │                    base models (UUIDv7, timestamps, OrgOwned, SoftDelete, Versioned), API conventions,
 │   │   │                    error envelope, pagination, idempotency, events bus, encryption, adapters base, seed framework
 │   │   ├── organizations/   Organization, OrgUnit, CostCentre, FiscalYear, Membership, branding
 │   │   ├── accounts/        User (keycloak_sub), Profile, Employee, Preferences; adapters/keycloak_admin
