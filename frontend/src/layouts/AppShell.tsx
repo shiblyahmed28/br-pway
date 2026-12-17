@@ -135,6 +135,7 @@ export function AppShell() {
               <span className="avatar">{initials(name)}</span>
               <div>
                 <b>{name}</b>
+                {/* FUTURE(1.5): role and warehouse scope of the signed-in user replace this note. */}
                 <small>{t('shell.userNote')}</small>
               </div>
             </button>

@@ -140,6 +140,7 @@ export function cssVariables(tokens: ThemeTokens): Record<string, string> {
   tokens.chart.forEach((c, i) => {
     vars[`--chart-${i + 1}`] = c;
   });
+  vars['--color-on-primary'] = '#FFFFFF'; // text on primary / danger fills; white in all four themes (mockup)
   vars['--font-sans'] = FONT_SANS;
   vars['--font-mono'] = FONT_MONO;
   return vars;

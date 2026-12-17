@@ -112,7 +112,7 @@ input {
   background: var(--color-primary);
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--color-on-primary);
   font-size: 13px;
   font-weight: 800;
   flex: none;
@@ -291,7 +291,7 @@ input {
   top: -4px;
   right: -4px;
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-on-primary);
   font-size: 10px;
   border-radius: 10px;
   padding: 0 5px;
@@ -312,7 +312,7 @@ input {
 }
 .lang button[aria-pressed='true'] {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 .user {
   display: flex;

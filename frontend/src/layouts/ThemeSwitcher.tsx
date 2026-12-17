@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localizeDigits } from '@/i18n/digits';
 import { contrastRatio, isAcceptableBrand, normalizeHex } from '@/theme/contrast';
-import { SWATCH, THEME_IDS } from '@/theme/tokens';
+import { SWATCH, THEMES, THEME_IDS } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Pinned at the bottom of the sidebar (docs/mockup/README.md). */
@@ -71,7 +71,7 @@ export function ThemeSwitcher() {
           <input
             id="brand-colour"
             type="color"
-            value={hex ?? '#1f4e79'}
+            value={hex ?? THEMES.classic.primary.toLowerCase()}
             onChange={(e) => setDraft(e.target.value)}
             aria-label={t('customize.primary')}
           />
