@@ -1,5 +1,8 @@
 """Serializer fields for quantities and money. JSON decimals are strings, never floats (AGENTS.md invariant 15)."""
 
+import zoneinfo
+from datetime import tzinfo
+
 from rest_framework import serializers
 
 
@@ -19,3 +22,10 @@ class MoneyField(serializers.DecimalField):
         kwargs.setdefault("max_digits", 20)
         kwargs.setdefault("decimal_places", 6)
         super().__init__(**kwargs)  # type: ignore[arg-type]
+
+
+class UTCDateTimeField(serializers.DateTimeField):
+    """Timestamps leave the API in UTC (`...Z`); the client renders Asia/Dhaka (docs/API.md §1)."""
+
+    def default_timezone(self) -> tzinfo | None:
+        return zoneinfo.ZoneInfo("UTC")

@@ -134,9 +134,19 @@ copied off-host. Restore drill documented and timed.
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` |
 | OLLAMA_URL, AI_MODEL | phase 15 only | `http://ollama:11434` |
 
+## Keycloak (built in 0.3)
+- Image: `deploy/keycloak/Dockerfile` (Keycloak 26.8.2 + the pinned email-OTP jar, SHA-256 verified at build + the `spectrum` login theme). Served under `/auth/` through nginx.
+- Realm `smart-inventory` is imported from `deploy/keycloak/realm-export.json` on the **first start of an empty Keycloak database** (`--import-realm`, strategy IGNORE_EXISTING). Changing the file later does nothing for an existing realm: edit it in the console and re-export, or `make down v=-v` in dev.
+- `${...}` placeholders in the export are filled from the container environment: `KEYCLOAK_ADMIN_CLIENT_SECRET` (secret of the `si-admin` service account) and `APP_PUBLIC_URL` (the public base URL of the app; default `http://localhost:8080`, compose sets it from `NGINX_HOST_PORT`). Redirect URIs and web origins are explicit; add the production host before 8.7.
+- Clients: `si-web` (public, Authorization Code + PKCE S256, direct access grants off), `si-api` (audience only), `si-admin` (service account for the Admin API: manage-users, view-users, query-users, view-events, manage-events).
+- The backend reaches Keycloak at `KEYCLOAK_URL` (container network) and expects tokens whose `iss` is `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`. Compose sets both for the backend, from `NGINX_HOST_PORT`.
+- Dev login user: `KC_DEV_PASSWORD='<password>' deploy/scripts/kc-dev-user.sh <username> <email>` (dev only; the password never goes into a file).
+- Email OTP: the extension is installed and its `email-otp-form` authenticator is available; it is not wired into the browser flow yet (D-029). MFA through TOTP, WebAuthn and recovery codes (feature `recovery-codes`) can be enabled per user.
+
 ## Troubleshooting
 | Symptom | Fix |
 |---------|-----|
+| `/api/v1/me/` returns 401 with a fresh token | `iss` of the token differs from `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`: open the app through the same URL the backend was configured with (`NGINX_HOST_PORT`) |
 | Login loops back to Keycloak | `KEYCLOAK_PUBLIC_URL` must match the browser URL; check redirect URIs in the realm |
 | 401 on every API call | clock skew between containers, or wrong `KEYCLOAK_API_AUDIENCE` |
 | Bangla shows as boxes in PDFs | fonts missing from the backend image (`fonts-noto-core` / bundled Noto Sans Bengali) |

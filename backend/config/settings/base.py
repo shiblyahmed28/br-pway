@@ -33,7 +33,8 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "drf_spectacular_sidecar",  # serves Swagger UI assets locally (no CDN; air-gapped installs)
     "core.common",
-    # FUTURE(0.3): accounts (custom user, JIT provisioning); FUTURE(1.1): organizations.
+    "core.accounts",
+    # FUTURE(1.1): organizations.
 ]
 
 MIDDLEWARE = [
@@ -42,6 +43,8 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -92,13 +95,24 @@ FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEY")
 # Adapters: which implementation each external system uses (AGENTS.md; the demo runs with everything mocked)
 ADAPTERS = {"email": "mock", "sms": env_str("SMS_ADAPTER", "mock")}
 
+# Keycloak (identity only; roles/permissions/scope live in our database). KEYCLOAK_URL is how the backend reaches
+# Keycloak (JWKS); KEYCLOAK_PUBLIC_URL is the browser-facing URL that appears as `iss` in tokens.
+KEYCLOAK_URL = env_str("KEYCLOAK_URL", "http://keycloak:8080/auth").rstrip("/")
+KEYCLOAK_PUBLIC_URL = env_str("KEYCLOAK_PUBLIC_URL", "http://localhost:8080/auth").rstrip("/")
+KEYCLOAK_REALM = env_str("KEYCLOAK_REALM", "smart-inventory")
+KEYCLOAK_API_AUDIENCE = env_str("KEYCLOAK_API_AUDIENCE", "si-api")
+KEYCLOAK_ISSUER = f"{KEYCLOAK_PUBLIC_URL}/realms/{KEYCLOAK_REALM}"
+KEYCLOAK_JWKS_URL = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+JWT_LEEWAY_SECONDS = 30
+JWKS_CACHE_SECONDS = 600
+
 IDEMPOTENCY_TTL = timedelta(days=7)
 API_DOCS_ENABLED = False
 
 REST_FRAMEWORK = {
     # Deny by default; every view must opt in with explicit permission classes (AGENTS.md invariant 12/13).
     "DEFAULT_PERMISSION_CLASSES": ["core.common.api.permissions.DenyAll"],
-    "DEFAULT_AUTHENTICATION_CLASSES": [],  # FUTURE(0.3): Keycloak JWT authentication
+    "DEFAULT_AUTHENTICATION_CLASSES": ["core.accounts.authentication.KeycloakJWTAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "core.common.api.pagination.PagePagination",

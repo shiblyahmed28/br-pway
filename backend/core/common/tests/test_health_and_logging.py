@@ -14,19 +14,36 @@ def test_live_needs_nothing():
 
 
 @pytest.mark.django_db
-def test_ready_ok_with_db_and_redis():
-    with mock.patch.object(health, "_check_redis", return_value=True):
+def test_ready_ok_with_db_redis_and_keycloak():
+    with (
+        mock.patch.object(health, "_check_redis", return_value=True),
+        mock.patch.object(health, "_check_keycloak", return_value=True),
+    ):
         res = Client().get("/api/health/ready")
     assert res.status_code == 200
-    assert res.json()["checks"] == {"database": "ok", "redis": "ok"}
+    assert res.json()["checks"] == {"database": "ok", "redis": "ok", "keycloak": "ok"}
+
+
+@pytest.mark.django_db
+def test_ready_is_503_when_keycloak_is_down():
+    with (
+        mock.patch.object(health, "_check_redis", return_value=True),
+        mock.patch.object(health, "_check_keycloak", return_value=False),
+    ):
+        res = Client().get("/api/health/ready")
+    assert res.status_code == 503
+    assert res.json()["checks"]["keycloak"] == "fail"
 
 
 @pytest.mark.django_db
 def test_ready_is_503_when_redis_is_down():
-    with mock.patch.object(health.redis.Redis, "from_url", side_effect=ConnectionError("down")):
+    with (
+        mock.patch.object(health.redis.Redis, "from_url", side_effect=ConnectionError("down")),
+        mock.patch.object(health, "_check_keycloak", return_value=True),
+    ):
         res = Client().get("/api/health/ready")
     assert res.status_code == 503
-    assert res.json()["checks"] == {"database": "ok", "redis": "fail"}
+    assert res.json()["checks"] == {"database": "ok", "redis": "fail", "keycloak": "ok"}
 
 
 def test_ready_is_503_when_database_is_down():

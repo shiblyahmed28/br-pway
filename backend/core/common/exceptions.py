@@ -76,3 +76,12 @@ class ValidationFailed(ApiError):
     code = "validation_error"
     default_message = "The request is invalid."
     default_message_bn = "অনুরোধটি সঠিক নয়।"
+
+
+class ServiceUnavailable(ApiError):
+    """A dependency (database, Keycloak, Redis) cannot be reached."""
+
+    status_code = 503
+    code = "service_unavailable"
+    default_message = "A required service is temporarily unavailable. Try again shortly."
+    default_message_bn = "প্রয়োজনীয় একটি সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।"

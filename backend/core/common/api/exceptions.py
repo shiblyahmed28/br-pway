@@ -32,6 +32,11 @@ CATALOGUE: dict[str, tuple[int, str, str]] = {
     "not_acceptable": (406, "The requested format is not available.", "অনুরোধকৃত ফরম্যাট পাওয়া যায়নি।"),
     "unsupported_media_type": (415, "Unsupported media type.", "সমর্থিত নয় এমন মিডিয়া টাইপ।"),
     "rate_limited": (429, "Too many requests. Try again later.", "অনেক বেশি অনুরোধ। পরে আবার চেষ্টা করুন।"),
+    "service_unavailable": (
+        503,
+        "A required service is temporarily unavailable.",
+        "প্রয়োজনীয় একটি সেবা সাময়িকভাবে পাওয়া যাচ্ছে না।",
+    ),
     "server_error": (500, "Something went wrong on our side.", "আমাদের দিকে একটি সমস্যা হয়েছে।"),
 }
 
@@ -135,6 +140,9 @@ def _build(exc: Exception, language: str) -> tuple[int, dict[str, Any], dict[str
         wait = getattr(exc, "wait", None)
         if isinstance(exc, drf.Throttled) and wait is not None:
             headers["Retry-After"] = str(int(wait))
+        auth_header = getattr(exc, "auth_header", None)
+        if status == 401 and auth_header:
+            headers["WWW-Authenticate"] = auth_header
         if isinstance(exc, drf.APIException) and not isinstance(exc, drf.ValidationError):
             text = str(exc.detail)
             # Keep DRF's own message only when it is specific (not the generic default of its class).

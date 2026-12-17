@@ -41,7 +41,7 @@ Command: `python manage.py seed_demo` (`--reset` locally only). It creates the o
 idempotent seeders, not fixtures with fixed UUIDs.
 
 ## 0. Built in 0.2 (`core/common`)
-Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_default uuidv7()`, `created_at`/`updated_at` `db_default now()`, `created_by`/`updated_by` UUID, FK to the user model from 0.3), `OrgOwnedModel` (`organization_id` UUID indexed, FK from 1.1), `SoftDeleteModel` (`is_active`, `deactivated_at/by`), `VersionedModel` (`version`, ETag/If-Match). One concrete table: `common_idempotencykey` (see Platform tables). Tests use a throwaway `commontests_widget` table that exists only in the test database.
+Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_default uuidv7()`, `created_at`/`updated_at` `db_default now()`, `created_by`/`updated_by` FK to `accounts.User`, PROTECT, `related_name='+'`), `OrgOwnedModel` (`organization_id` UUID indexed, FK from 1.1), `SoftDeleteModel` (`is_active`, `deactivated_at`, `deactivated_by` FK), `VersionedModel` (`version`, ETag/If-Match). One concrete table: `common_idempotencykey` (see Platform tables). Tests use a throwaway `commontests_widget` table that exists only in the test database.
 
 ## 1. Conventions
 
@@ -67,7 +67,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | org_units | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
 | cost_centres | org, code, name, org_unit_id | 1.1 |
 | fiscal_years | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
-| users | keycloak_sub UNIQUE, username, email, display_name, is_active, is_super_admin, last_login_at, deactivated_at | 0.3/1.2 |
+| users (**built in 0.3**, table `accounts_user`) | id UUIDv7, keycloak_sub UNIQUE (varchar 64), username UNIQUE, email, display_name, is_active, is_super_admin, last_login_at, created_at/updated_at, created_by/updated_by (self FK, PROTECT). No password column (Keycloak owns passwords). `deactivated_at` is not stored: users are deactivated with `is_active`; the audit log (2.1) records when. | 0.3/1.2 |
 | user_profiles | user, designation, phone, photo, employee_id, org_unit_id | 1.2 |
 | employees | org, employee_no, name_en/bn, designation, org_unit, phone, email, user_id NULL, external_ref, is_active | 1.2 |
 | organization_memberships | user, org, is_default, joined_at, is_active. UNIQUE(user, org) | 1.1 |

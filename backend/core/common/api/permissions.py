@@ -12,3 +12,11 @@ class DenyAll(BasePermission):
 
     def has_permission(self, request: Request, view: "APIView") -> bool:
         return False
+
+
+class IsAuthenticatedUser(BasePermission):
+    """Any signed-in, active user. Use only for endpoints that need no business permission (e.g. `/me/`)."""
+
+    def has_permission(self, request: Request, view: "APIView") -> bool:
+        user = request.user
+        return user is not None and bool(user.is_authenticated)

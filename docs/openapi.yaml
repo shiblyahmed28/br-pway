@@ -3,5 +3,62 @@ info:
   title: Smart Inventory API
   version: 0.1.0
   description: 'Ledger-driven inventory and warehouse management. Conventions: docs/API.md.'
-paths: {}
-components: {}
+paths:
+  /api/v1/me/:
+    get:
+      operationId: me_retrieve
+      description: The signed-in user. Needs authentication only; it exposes nothing
+        but the caller's own record.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+components:
+  schemas:
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        is_active:
+          type: boolean
+        is_super_admin:
+          type: boolean
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        organizations:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Memberships (1.1).
+        permissions:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Effective permissions per scope (1.4).
+      required:
+      - display_name
+      - email
+      - id
+      - is_active
+      - is_super_admin
+      - last_login_at
+      - organizations
+      - permissions
+      - username

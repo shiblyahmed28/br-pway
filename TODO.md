@@ -4,12 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — next is 0.3 (`docs/prompts/phase-00-03-keycloak-identity.md`)
+- [ ] none — next is 0.4 (`docs/prompts/phase-00-04-frontend-shell.md`)
 
 ## Next
 
 ### Phase 0 — Foundation · milestone `v0.1.0`
-- [ ] 0.3 Keycloak identity: realm as code, JWT, JIT users
 - [ ] 0.4 Frontend shell from the mockup, login, themes, i18n
 - [ ] 0.5 Celery, seed_demo framework, email smoke test, tooling
 - [ ] Phase 0 close: audit + tag `phase-0`
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Docs, mockup and prompt pack created (2026-12-16)
 - [x] 0.1 Repo scaffold, Docker Compose, Makefile, CI (2026-12-17). Left TBD: CI run on a real remote (no remote yet); host ports are configurable because 8080/8081/8025 can clash (D-026)
 - [x] 0.2 Backend skeleton and shared core (2026-12-17). Left TBD: `FIELD_ENCRYPTION_KEY` is empty in `.env` (needed from 0.5/2.3; `openssl`/Fernet key); worker/beat still placeholders until 0.5; `docs/openapi.yaml` is nearly empty until endpoints exist
+- [x] 0.3 Keycloak identity: realm as code, JWT, JIT users (2026-12-17). Left TBD: email-OTP not wired into the browser flow (D-029); realm redirect URIs for the demo/production host (8.7); `deploy/scripts/kc-dev-user.sh` is dev-only

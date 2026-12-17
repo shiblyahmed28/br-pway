@@ -29,6 +29,8 @@ frontend generates its TypeScript types from it.
 | Exports | `POST /reports/{code}/run/` with `format` = json/pdf/xlsx/csv; small → 200 file stream; large → 202 + execution id; poll `/report-executions/{id}/`. |
 | Rate limits | DRF throttles: login-adjacent and export endpoints stricter; 429 with `Retry-After`. |
 
+**Authentication (0.3):** `Authorization: Bearer <Keycloak access token>`; RS256 only; signature via the realm JWKS (cached 10 min, refetched on an unknown `kid`); `iss` must equal `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`, `aud` must contain `si-api`, `exp`/`nbf` with 30 s skew. Any failure, a deactivated user, or a username owned by another identity is `401 not_authenticated` with `WWW-Authenticate: Bearer`. Keycloak unreachable is `503 service_unavailable` (never 401, so users are not logged out by an outage). The first valid token creates the local user (one row per `sub`, even under concurrency). Timestamps leave the API in UTC (`UTCDateTimeField`).
+
 **Implemented in 0.2 (`core/common/api`):** default permission is deny-all (a view must declare its own permission classes); page pagination `{count,next,previous,results}` with `page_size` capped at 200 and cursor pagination with `count: null`; filtering only on a view's `filter_fields` (`?field=`, `?field__in=a,b`; anything else is ignored) plus `?search=` and `?ordering=`; `QuantityField` / `MoneyField` render decimals as 6-place strings; `@idempotent` on POST actions (header must be a UUID, replay sends `Idempotent-Replayed: true`, a failed request releases the key); every response carries `X-Request-Id`. Swagger UI (`/api/docs/`) and `/api/schema/` exist only when `API_DOCS_ENABLED` (dev/test).
 
 ## 2. Error envelope
@@ -48,7 +50,7 @@ frontend generates its TypeScript types from it.
 
 `message` is in the request language (`Accept-Language`); `message_en` and `message_bn` are always present. `details[].field` uses `lines[2].qty` paths. Unhandled exceptions return the generic `server_error` envelope (no traceback). Unknown `/api/` URLs return a `not_found` envelope when `DEBUG` is off.
 
-Standard codes: `validation_error` (400, also `idempotency_key_required`), `not_authenticated` (401), `permission_denied` (403), `not_found` (404 —
+Standard codes: `validation_error` (400, also `idempotency_key_required`), `service_unavailable` (503), `not_authenticated` (401), `permission_denied` (403), `not_found` (404 —
 also used for **out-of-scope** objects so scope is not leaked), `conflict` / `idempotency_conflict` /
 `invalid_state` (409), `precondition_failed` (412), `insufficient_stock` / `reservation_exceeds_on_hand` /
 `negative_stock_not_allowed` / `item_locked` (422), `rate_limited` (429), `server_error` (500).
@@ -65,8 +67,8 @@ also used for **out-of-scope** objects so scope is not leaked), `conflict` / `id
 
 | Area | Endpoints | Sub-phase | Used by (frontend) |
 |---|---|---|---|
-| Health | **built in 0.2:** `GET /api/health/live` (always 200), `GET /api/health/ready` (database + redis; 503 and `checks` when one fails; Keycloak joins in 0.3). Unversioned, no authentication. | 0.2 | nginx / monitoring |
-| Me | `GET /me/` (user, orgs, effective permissions per scope, preferences), `PATCH /me/preferences/` | 0.3/1.2 | `layouts/AppShell`, `auth/` |
+| Health | **built in 0.2:** `GET /api/health/live` (always 200), `GET /api/health/ready` (database + redis + keycloak JWKS; 503 and `checks` when one fails). Unversioned, no authentication. | 0.2 | nginx / monitoring |
+| Me | **built in 0.3:** `GET /api/v1/me/` (id, username, email, display_name, is_active, is_super_admin, last_login_at in UTC, `organizations: []` until 1.1, `permissions: []` until 1.4). Permission: authentication only (`IsAuthenticatedUser`); 401 without a valid token. Later: `PATCH /me/preferences/` (1.2). | 0.3/1.2 | `layouts/AppShell`, `auth/` (0.4) |
 | Organizations | `/organizations/`, `/org-units/`, `/cost-centres/`, `/fiscal-years/`, `/memberships/` | 1.1 | `features/organizations` |
 | Users | `/users/` + actions `deactivate`, `reactivate`, `reset-password` (Keycloak email), `force-logout`, `sessions`; `/employees/` | 1.2 | `features/accounts` |
 | RBAC | `/permissions/` (read), `/roles/`, `/roles/{id}/permissions/`, `/role-assignments/`, `/users/{id}/effective-access/` | 1.3 | `features/rbac` |

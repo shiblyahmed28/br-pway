@@ -9,6 +9,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Self
 
+from django.conf import settings
 from django.db import models
 from django.db.models.functions import Now
 from django.utils import timezone
@@ -24,17 +25,17 @@ class UUIDv7(models.Func):
 
 
 class BaseModel(models.Model):
-    """UUIDv7 primary key, timestamps and actor columns.
-
-    FUTURE(0.3): `created_by` / `updated_by` become ForeignKeys to the user model once it exists. They are plain
-    UUID columns until then; no concrete business table exists before that point, so no data migration is needed.
-    """
+    """UUIDv7 primary key, timestamps and actor columns (FKs to the user model, `core.accounts.User`)."""
 
     id = models.UUIDField(primary_key=True, db_default=UUIDv7(), editable=False)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
     updated_at = models.DateTimeField(db_default=Now(), editable=False)
-    created_by = models.UUIDField(null=True, blank=True, editable=False)
-    updated_by = models.UUIDField(null=True, blank=True, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False, on_delete=models.PROTECT, related_name="+"
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False, on_delete=models.PROTECT, related_name="+"
+    )
 
     class Meta:
         abstract = True
@@ -70,15 +71,17 @@ class SoftDeleteModel(models.Model):
 
     is_active = models.BooleanField(default=True)
     deactivated_at = models.DateTimeField(null=True, blank=True, editable=False)
-    deactivated_by = models.UUIDField(null=True, blank=True, editable=False)
+    deactivated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False, on_delete=models.PROTECT, related_name="+"
+    )
 
     class Meta:
         abstract = True
 
-    def deactivate(self, actor_id: uuid.UUID | None = None) -> None:
+    def deactivate(self, actor: Any = None) -> None:
         self.is_active = False
         self.deactivated_at = timezone.now()
-        self.deactivated_by = actor_id
+        self.deactivated_by = actor
         self.save()
 
     def reactivate(self) -> None:

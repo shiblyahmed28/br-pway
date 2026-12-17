@@ -11,6 +11,8 @@ x-backend: &backend
     DJANGO_SETTINGS_MODULE: config.settings.dev
     DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_inventory}
     REDIS_URL: redis://redis:6379/0
+    KEYCLOAK_URL: http://keycloak:8080/auth
+    KEYCLOAK_PUBLIC_URL: http://localhost:${NGINX_HOST_PORT:-8080}/auth
   volumes:
     - ./backend:/app
   restart: unless-stopped
@@ -51,10 +53,15 @@ services:
     networks: [internal]
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
+    build: ./deploy/keycloak
+    image: smart-inventory-keycloak:26.8.2
     restart: unless-stopped
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./deploy/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     environment:
+      APP_PUBLIC_URL: http://localhost:${NGINX_HOST_PORT:-8080}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set in .env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set in .env}
       KC_DB: postgres

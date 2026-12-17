@@ -39,5 +39,13 @@ No document state machine in this module.
 |---|---|---|---|
 | KeycloakAdminAdapter | create/update/enable/disable user, reset email, sessions, logout | MockKeycloakAdmin (recorded responses) in tests; real container in dev | client Keycloak / AD-LDAP federation |
 
+## As built (0.3)
+- `core/accounts/models.py` `User`: `keycloak_sub` (unique), `username` (unique), `email`, `display_name`, `is_active`, `is_super_admin`, `last_login_at`. No password field. `AUTH_USER_MODEL = accounts.User`; `django.contrib.auth` is not installed (D-028).
+- `authentication.KeycloakJWTAuthentication` validates the token (see `docs/API.md` Authentication); `services.provision_user` creates or updates the row from claims (profile follows Keycloak; `is_active` and `is_super_admin` never come from a token; `last_login_at` refreshed at most every 5 minutes).
+- `GET /api/v1/me/`: the caller's own basics. `organizations` and `permissions` are empty until 1.1 / 1.4.
+- Test helpers for every later test: `core/accounts/tests/jwt_helpers.py` (local RSA key, `FakeJWKSClient`, `make_token`) and `fixtures.py` (autouse `fake_jwks`, `token_factory`, `auth_client`, `user_factory`), registered in `backend/conftest.py`.
+- Cross-app `backend/tests/test_authorization_matrix.py` lists every `/api/v1/` route with its expected result for a signed-in user without permissions; a new route fails the suite until it is added.
+- Not built yet (later sub-phases): user management API and screens (1.2/1.5), Keycloak admin adapter (1.2), login history and force logout (2.1).
+
 ## Open points
 - none

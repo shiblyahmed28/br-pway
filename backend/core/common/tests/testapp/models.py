@@ -1,4 +1,4 @@
-"""Throwaway models used only by the core.common tests (installed by config.settings.test, no migrations)."""
+"""Throwaway models used only by the core.common tests (installed by config.settings.test only)."""
 
 from django.db import models
 

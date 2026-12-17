@@ -38,9 +38,9 @@ def test_organization_filter():
     assert [w.name for w in Widget.for_organization(other)] == ["b"]
 
 
-def test_soft_delete_round_trip():
+def test_soft_delete_round_trip(user_factory):
     w = make()
-    actor = uuid.uuid4()
+    actor = user_factory()
     w.deactivate(actor)
     w.refresh_from_db()
     assert (w.is_active, w.deactivated_by) == (False, actor) and w.deactivated_at

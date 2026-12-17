@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.urls import path
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
@@ -9,7 +9,8 @@ from core.common.api.exceptions import json_404, json_500
 urlpatterns = [
     path("api/health/live", health.live, name="health-live"),
     path("api/health/ready", health.ready, name="health-ready"),
-    # FUTURE(0.3+): path("api/v1/", include("config.api_v1")) once the first real endpoints exist.
+    path("api/v1/", include("core.accounts.api.urls")),
+    # FUTURE(1.1+): every module adds its `api/urls.py` here.
 ]
 
 if settings.API_DOCS_ENABLED:  # dev/test only

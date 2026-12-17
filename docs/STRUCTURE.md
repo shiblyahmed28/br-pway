@@ -30,7 +30,7 @@ smart-inventory/
 ├── .claude/ commands/ agents/ settings.json       .github/ .kilocode/ .agent/  (one-line pointers to AGENTS.md)
 ├── deploy/
 │   ├── nginx/          dev.conf, prod.conf, security headers
-│   ├── keycloak/       realm-export.json (no secrets), themes/spectrum, providers/ (pinned jars + SHA256)
+│   ├── keycloak/       Dockerfile (built in 0.3), realm-export.json (no secrets; `${...}` placeholders), themes/spectrum, providers/ (pinned jar + SHA256SUMS)
 │   └── scripts/        backup.sh, restore.sh, smoke.sh, offline-bundle.sh
 ├── backend/
 │   ├── config/         settings/base.py dev.py test.py prod.py · urls.py · celery.py · asgi/wsgi
@@ -41,6 +41,8 @@ smart-inventory/
 │   │   │                    error envelope, pagination, idempotency, events bus, encryption, adapters base, seed framework
 │   │   ├── organizations/   Organization, OrgUnit, CostCentre, FiscalYear, Membership, branding
 │   │   ├── accounts/        User (keycloak_sub), Profile, Employee, Preferences; adapters/keycloak_admin
+│   │   │                    (built in 0.3: models.py User, authentication.py JWT, services.py JIT provisioning, selectors.py,
+│   │   │                    api/ /me/, tests/ jwt_helpers + fixtures used by every later test)
 │   │   ├── rbac/            Permission registry, Role, RoleAssignment(scope), effective_scope()
 │   │   ├── audit/           AuditLog (append-only), LoginEvent, ApiSession, force logout
 │   │   ├── files/           Attachment, signed URLs
