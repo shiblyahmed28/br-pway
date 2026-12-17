@@ -1,0 +1,12 @@
+{
+  "name": "smart-inventory-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build-placeholder.mjs",
+    "lint": "echo 'FUTURE(0.4): eslint'",
+    "typecheck": "echo 'FUTURE(0.4): tsc'",
+    "test": "echo 'FUTURE(0.4): vitest'"
+  }
+}

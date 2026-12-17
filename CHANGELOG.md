@@ -9,6 +9,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
   (REQUIREMENTS, STRUCTURE, DATABASE, API, DEPLOY, MANUALS, DECISIONS, 18 module specs, CONCEPT, TRACEABILITY),
   HTML mockup with four themes and Bangla/English (`docs/mockup/theme.html`), 94 self-contained build prompts,
   Claude Code commands and review agents, pointer files for Copilot, Kilo Code and Antigravity.
+- 0.1 repo scaffold (2026-12-17): `docker-compose.yml` (postgres 18, redis, keycloak 26.8.2, backend/worker/beat placeholders, frontend, nginx, mailpit), `Makefile`, `deploy/nginx/dev.conf`, `deploy/postgres/`, GitHub Actions CI with gitleaks, pre-commit gitleaks, `docs/DEPENDENCIES.md`, D-026.
 ### Changed
 - Replaces the earlier prompt pack (P0.1–P13.1) and the earlier Codex-built system, which is kept only as a read-only reference (D-025).
 ### Fixed

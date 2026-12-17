@@ -4,12 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — next is 0.1 (`docs/prompts/phase-00-01-scaffold-docker.md`)
+- [ ] none — next is 0.2 (`docs/prompts/phase-00-02-backend-core.md`)
 
 ## Next
 
 ### Phase 0 — Foundation · milestone `v0.1.0`
-- [ ] 0.1 Repo scaffold, Docker Compose, Makefile, CI
 - [ ] 0.2 Backend skeleton and shared core
 - [ ] 0.3 Keycloak identity: realm as code, JWT, JIT users
 - [ ] 0.4 Frontend shell from the mockup, login, themes, i18n
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## Done
 - [x] Docs, mockup and prompt pack created (2026-12-16)
+- [x] 0.1 Repo scaffold, Docker Compose, Makefile, CI (2026-12-17). Left TBD: CI run on a real remote (no remote yet); host ports are configurable because 8080/8081/8025 can clash (D-026)

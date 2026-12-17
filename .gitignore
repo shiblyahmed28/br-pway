@@ -30,6 +30,7 @@ backend/media/
 backups/*
 !backups/.gitkeep
 *.sql
+!deploy/postgres/init.sql
 *.dump
 
 # reference copy of the old system (read-only, outside git)

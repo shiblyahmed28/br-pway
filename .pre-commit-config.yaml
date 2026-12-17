@@ -1,0 +1,6 @@
+# FUTURE(0.2): ruff + black.  FUTURE(0.4): prettier + eslint.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks

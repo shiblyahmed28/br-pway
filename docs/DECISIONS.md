@@ -105,6 +105,12 @@ Decision: Rebuild from scratch. Enforce: one module = one app = one feature fold
 Why: The breadth was fine; the shape made changes risky.
 Consequences: Agents may read legacy code for ideas (table list, QA plans, AI action-proposal pattern) but never copy files wholesale.
 
+### D-026: Package tools and dev-stack choices from 0.1  (2026-12-17) · Status: accepted
+Context: Sub-phase 0.1 needs a package manager per language and concrete scaffold choices.
+Decision: **uv** for Python and **pnpm** for JavaScript (pnpm installed with `npm i -g pnpm`; corepack needs root on some hosts). Images are pinned: `postgres:18`, `redis:7.4-alpine`, `quay.io/keycloak/keycloak:26.8.2`, `nginx:1.28-alpine`, `axllent/mailpit:v1.34.0`, `python:3.13-slim`, `node:26-alpine`. Host ports are bound to `127.0.0.1` and default to 8080 (app), 8081 (Keycloak), 8025 (Mailpit), 5432 (Postgres). They can be moved with `NGINX_HOST_PORT`, `KEYCLOAK_HOST_PORT`, `MAILPIT_HOST_PORT`, `POSTGRES_HOST_PORT` in `.env` when a developer machine already uses them. Compose has no password defaults: it fails fast if `.env` lacks them. Postgres creates a separate `keycloak` role and database from `deploy/postgres/init.sql` (via `00-init.sh`). `backend`, `worker`, `beat` are placeholder processes until 0.2/0.5; `frontend` serves a placeholder page until 0.4.
+Why: One tool per language keeps lockfiles and CI simple; configurable ports avoid clashes on shared dev machines without editing tracked files.
+Consequences: Real Django/Celery/Vite replace the placeholders in 0.2, 0.5 and 0.4. Dependencies are listed in `docs/DEPENDENCIES.md`.
+
 ---
 
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
