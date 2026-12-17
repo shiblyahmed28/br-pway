@@ -16,6 +16,7 @@ from django.http import Http404, HttpRequest, JsonResponse
 from django.utils import translation
 from rest_framework import exceptions as drf
 from rest_framework.response import Response
+from rest_framework.views import set_rollback
 
 from core.common.context import get_request_id
 from core.common.exceptions import ApiError
@@ -174,6 +175,7 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     status, body, headers = _build(exc, language)
     if status >= 500:
         logger.error("unhandled exception", exc_info=exc)
+    set_rollback()  # with ATOMIC_REQUESTS a handled error must not commit partial writes
     with translation.override(language):
         return Response(body, status=status, headers=headers)
 

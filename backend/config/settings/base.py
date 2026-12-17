@@ -140,6 +140,7 @@ JWT_LEEWAY_SECONDS = 30
 JWKS_CACHE_SECONDS = 600
 
 IDEMPOTENCY_TTL = timedelta(days=7)
+IDEMPOTENCY_STALE_AFTER = timedelta(minutes=5)  # an unfinished claim older than this is taken over (killed worker)
 API_DOCS_ENABLED = False
 
 REST_FRAMEWORK = {

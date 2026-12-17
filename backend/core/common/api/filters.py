@@ -5,9 +5,12 @@ Anything not listed is ignored (never turned into an ORM lookup), so clients can
 
 from typing import Any
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import QuerySet
 from rest_framework.filters import BaseFilterBackend
 from rest_framework.request import Request
+
+from core.common.exceptions import ValidationFailed
 
 
 class WhitelistFilterBackend(BaseFilterBackend):
@@ -19,10 +22,18 @@ class WhitelistFilterBackend(BaseFilterBackend):
             field, _, lookup = param.partition("__")
             if field not in allowed or lookup not in ("", "in"):
                 continue
-            if lookup == "in":
-                filters[param] = [part for part in raw.split(",") if part != ""]
-            else:
-                filters[field] = raw
+            model_field = queryset.model._meta.get_field(field)
+            try:
+                if lookup == "in":
+                    filters[param] = [model_field.to_python(part) for part in raw.split(",") if part != ""]
+                else:
+                    filters[field] = model_field.to_python(raw)
+            except DjangoValidationError:
+                raise ValidationFailed(
+                    f"'{raw}' is not a valid value for {field}.",
+                    message_bn=f"'{raw}' {field}-এর জন্য বৈধ মান নয়।",
+                    details=[{"field": param, "code": "invalid", "message": "Invalid value."}],
+                ) from None
         return queryset.filter(**filters) if filters else queryset
 
     def get_schema_operation_parameters(self, view: Any) -> list[dict[str, Any]]:

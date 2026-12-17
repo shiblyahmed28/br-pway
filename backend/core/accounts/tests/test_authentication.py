@@ -233,3 +233,11 @@ def test_me_never_exposes_credentials_or_token(auth_client):
 def test_timestamps_are_utc(auth_client):
     stamp = auth_client(sub="kc-sub-utc").get(ME).json()["last_login_at"]
     assert stamp.endswith("Z") and "+" not in stamp
+
+
+def test_sign_in_attempts_do_not_touch_a_deactivated_account(auth_client, user_factory):
+    user = user_factory(keycloak_sub="kc-sub-9", username="erin", is_active=False, display_name="Old Name")
+    res = auth_client(sub="kc-sub-9", username="erin", name="New Name").get(ME)
+    assert res.status_code == 401
+    user.refresh_from_db()
+    assert user.display_name == "Old Name" and user.last_login_at is None

@@ -50,3 +50,10 @@ def test_search_and_ordering(api, widgets):
     assert api.get("/widgets/?search=w3").json()["count"] == 1
     names = [r["name"] for r in api.get("/widgets/?ordering=-name").json()["results"]]
     assert names == sorted(names, reverse=True)
+
+
+def test_filter_with_a_malformed_value_is_400_not_500(api, urls):
+    res = api.get("/widgets/?organization_id=not-a-uuid")
+    assert res.status_code == 400
+    assert res.json()["error"]["details"][0]["field"] == "organization_id"
+    assert api.get("/widgets/?organization_id__in=not-a-uuid").status_code == 400

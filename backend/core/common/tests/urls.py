@@ -101,6 +101,7 @@ urlpatterns = [
     path("boom/<str:kind>/", Boom.as_view()),
     path("denied/", Denied.as_view()),
     path("create/", Create.as_view()),
+    path("create-other/", Create.as_view()),
     path("numbers/", Numbers.as_view()),
     path("widgets/", WidgetList.as_view()),
     path("widgets-cursor/", WidgetCursor.as_view()),

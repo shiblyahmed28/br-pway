@@ -43,7 +43,9 @@ def test_same_key_different_body_is_409(api):
 def test_same_key_other_path_is_409(api):
     key = str(uuid.uuid4())
     post(api, key, {})
-    assert post(api, key, {}, path="/create/?x=1").status_code in (201, 409)  # query string is not part of path
+    res = post(api, key, {}, path="/create-other/")
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "idempotency_conflict"
     assert len(test_urls.CALLS) == 1
 
 
@@ -96,3 +98,59 @@ def test_purge_expired(api):
     )
     assert purge_expired() == 1
     assert IdempotencyKey.objects.count() == 1
+
+
+def test_stale_unfinished_claim_is_taken_over(api, settings):
+    """A worker killed mid-request leaves a claim without a response; after the stale window the retry runs."""
+    key = str(uuid.uuid4())
+    post(api, key, {"a": 1})
+    IdempotencyKey.objects.update(
+        response_status=None, response_body=None, created_at=timezone.now() - settings.IDEMPOTENCY_STALE_AFTER * 2
+    )
+    res = post(api, key, {"a": 1})
+    assert res.status_code == 201
+    assert len(test_urls.CALLS) == 2
+    assert IdempotencyKey.objects.get().response_status == 201
+    assert post(api, key, {"a": 1})["Idempotent-Replayed"] == "true"  # and now it replays
+
+
+def test_fresh_unfinished_claim_is_not_taken_over(api):
+    key = str(uuid.uuid4())
+    post(api, key, {"a": 1})
+    IdempotencyKey.objects.update(response_status=None, response_body=None)
+    assert post(api, key, {"a": 1}).status_code == 409
+    assert len(test_urls.CALLS) == 1
+
+
+def test_body_hash_ignores_key_order_and_whitespace(api):
+    key = str(uuid.uuid4())
+    first = api.post("/create/", '{"a": 1, "b": 2}', content_type="application/json", headers={"Idempotency-Key": key})
+    second = api.post("/create/", '{"b":2,"a":1}', content_type="application/json", headers={"Idempotency-Key": key})
+    assert first.status_code == 201 and second.status_code == 201
+    assert second["Idempotent-Replayed"] == "true"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_simultaneous_requests_with_one_key_run_the_view_once(urls):
+    import threading
+
+    from django.db import connection
+    from rest_framework.test import APIClient
+
+    key = str(uuid.uuid4())
+    barrier = threading.Barrier(2)
+    codes: list[int] = []
+
+    def go() -> None:
+        client = APIClient(raise_request_exception=False)
+        barrier.wait()
+        codes.append(client.post("/create/", {"a": 1}, format="json", headers={"Idempotency-Key": key}).status_code)
+        connection.close()
+
+    threads = [threading.Thread(target=go) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(test_urls.CALLS) == 1
+    assert sorted(codes)[0] == 201 and sorted(codes)[1] in (201, 409)

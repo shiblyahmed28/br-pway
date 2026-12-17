@@ -45,7 +45,9 @@ def _request_hash(request: Any) -> str:
     digest.update(b"\0")
     digest.update(request.path.encode())
     digest.update(b"\0")
-    digest.update(request.body)
+    # Hash the parsed body (canonical JSON), not the raw stream: a permission class or serializer that already read
+    # `request.data` would make `request.body` raise. FUTURE(1.1): fold in X-Organization-Id.
+    digest.update(json.dumps(request.data, sort_keys=True, default=str, separators=(",", ":")).encode())
     return digest.hexdigest()
 
 
@@ -73,6 +75,19 @@ def _claim(owner: str, key: str, request: Any, request_hash: str) -> Idempotency
         return None
 
 
+def _take_over_stale(existing: IdempotencyKey) -> bool:
+    """A claim with no response older than `IDEMPOTENCY_STALE_AFTER` belongs to a worker that was killed.
+
+    Exactly one concurrent request wins the take-over (compare-and-set on `created_at`)."""
+    now = timezone.now()
+    if existing.created_at > now - settings.IDEMPOTENCY_STALE_AFTER:
+        return False
+    won = IdempotencyKey.objects.filter(
+        pk=existing.pk, response_status__isnull=True, created_at=existing.created_at
+    ).update(created_at=now)
+    return bool(won)
+
+
 def idempotent[F: Callable[..., Any]](view_method: F) -> F:
     @functools.wraps(view_method)
     def wrapper(self: Any, request: Any, *args: Any, **kwargs: Any) -> Any:
@@ -97,14 +112,17 @@ def idempotent[F: Callable[..., Any]](view_method: F) -> F:
                 raise ConflictError("Please retry the request.", message_bn="অনুরোধটি আবার পাঠান।")
             if existing.request_hash != request_hash:
                 raise IdempotencyConflict()
-            if existing.response_status is None:
+            if existing.response_status is None and _take_over_stale(existing):
+                claim = existing  # the first attempt died without releasing the key: this request runs instead
+            elif existing.response_status is None:
                 raise ConflictError(
                     "The first request with this key is still being processed.",
                     message_bn="এই কী দিয়ে প্রথম অনুরোধটি এখনও প্রক্রিয়াধীন।",
                 )
-            replay = Response(existing.response_body, status=existing.response_status)
-            replay[REPLAY_HEADER] = "true"
-            return replay
+            else:
+                replay = Response(existing.response_body, status=existing.response_status)
+                replay[REPLAY_HEADER] = "true"
+                return replay
 
         try:
             response = view_method(self, request, *args, **kwargs)

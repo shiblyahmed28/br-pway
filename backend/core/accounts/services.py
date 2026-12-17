@@ -58,6 +58,9 @@ def provision_user(claims: Mapping[str, Any]) -> User:
                 )
                 raise ProvisioningError() from None
 
+    if not user.is_active:
+        return user  # authentication rejects it; a deactivated account is not touched by sign-in attempts
+
     changed = [name for name, value in profile.items() if getattr(user, name) != value]
     stale = user.last_login_at is None or now - user.last_login_at > LAST_LOGIN_REFRESH
     if changed or stale:

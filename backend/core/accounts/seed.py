@@ -61,12 +61,10 @@ def _spec(username: str, role: str, password: str) -> KeycloakUserSpec:
     )
 
 
-def reset_users(ctx: SeedContext) -> int:
-    adapter = _adapter()
-    return sum(1 for username, _ in DEMO_USERS if adapter.delete_user(username))
-
-
-@seeder("accounts", order=10, reset=reset_users)
+# No reset: the demo users are identities, and deleting them in Keycloak would give them new ids, so the local rows
+# created at their first sign-in (D-029) would no longer match and they could not sign in again. `--reset` therefore
+# leaves them alone; `make down v=-v` starts from nothing. FUTURE(1.1): reset clears the seeded business data.
+@seeder("accounts", order=10)
 def seed_users(ctx: SeedContext) -> SeedResult:
     adapter = _adapter()
     password = demo_password()
