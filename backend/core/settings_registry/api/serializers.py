@@ -73,3 +73,8 @@ class NumberSeriesSerializer(serializers.ModelSerializer[NumberSeries]):
 class NumberSeriesUpdateSerializer(NumberSeriesSerializer):
     class Meta(NumberSeriesSerializer.Meta):
         read_only_fields = ["id", "next_value", "doc_type"]
+
+
+class DisplaySettingsSerializer(serializers.Serializer[Any]):
+    date_format = serializers.CharField()
+    bangla_digits = serializers.BooleanField()

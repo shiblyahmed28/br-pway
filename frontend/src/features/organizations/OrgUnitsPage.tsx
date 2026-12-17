@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ORG_UNIT_TYPES, useOrgUnitActions, useOrgUnitTree } from '@/api/organizations';
 import type { OrgUnitNode } from '@/api/organizations';
 import { useCan } from '@/auth/useCan';
+import { AttachmentList } from '@/components/AttachmentList';
+import { AuditTrail } from '@/components/AuditTrail';
 import { applyServerErrors, required } from '@/components/formHelpers';
 import { PageHead } from '@/components/PageHead';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
@@ -197,6 +199,10 @@ export default function OrgUnitsPage() {
                   )}
                 </Space>
               )}
+              <div className="stack detail-extras" key={node.id}>
+                <AttachmentList ownerType="organizations.orgunit" ownerId={node.id} />
+                <AuditTrail objectType="organizations.orgunit" objectId={node.id} />
+              </div>
             </>
           ) : (
             <EmptyState title={t('units.pickTitle')} text={t('units.pickText')} />

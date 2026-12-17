@@ -65,6 +65,27 @@ class SettingViewSet(OrgScopedViewSet):
         return self._describe(key)
 
 
+class DisplaySettingsViewSet(OrgScopedViewSet):
+    """How the interface shows dates and digits in the active organization. Every member reads it; nothing else of
+    the registry is exposed here."""
+
+    serializer_class = s.DisplaySettingsSerializer
+    pagination_class = None
+    filter_backends = []
+    required_permission = {"list": ANY_MEMBER}
+    http_method_names = ["get", "head", "options"]
+
+    @extend_schema(responses=s.DisplaySettingsSerializer, operation_id="display_settings_retrieve")
+    def list(self, request: Request) -> Response:
+        organization = self.organization()
+        return Response(
+            {
+                "date_format": selectors.get("org.date_format", org=organization),
+                "bangla_digits": selectors.get("org.bangla_digits", org=organization),
+            }
+        )
+
+
 class FeatureFlagViewSet(OrgScopedViewSet):
     """Which modules are on for the active organization. Every member may read it (menus depend on it)."""
 

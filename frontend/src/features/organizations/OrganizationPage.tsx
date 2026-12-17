@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useMe } from '@/api/me';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
 import { useCan } from '@/auth/useCan';
+import { AttachmentList } from '@/components/AttachmentList';
+import { AuditTrail } from '@/components/AuditTrail';
+import { LogoCard } from './LogoCard';
 import { applyServerErrors, hexRule, contrastRule, required } from '@/components/formHelpers';
 import { useTheme } from '@/theme/ThemeProvider';
 import { PageHead } from '@/components/PageHead';
@@ -142,7 +145,23 @@ export default function OrganizationPage() {
   return (
     <>
       <PageHead title={t('title')} note={t('note')} />
-      <div className="card">{body}</div>
+      <div className="stack">
+        <div className="card">{body}</div>
+        {organization.data && (
+          <>
+            <LogoCard organizationId={organization.data.id} />
+            <div className="card">
+              <AttachmentList
+                ownerType="organizations.organization"
+                ownerId={organization.data.id}
+              />
+            </div>
+            <div className="card">
+              <AuditTrail objectType="organizations.organization" objectId={organization.data.id} />
+            </div>
+          </>
+        )}
+      </div>
     </>
   );
 }

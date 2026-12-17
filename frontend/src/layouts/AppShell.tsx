@@ -7,7 +7,9 @@ import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
-import { localizeDigits } from '@/i18n/digits';
+import { useOrganizationLogo } from '@/api/branding';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
 import { Icon } from './icons';
 import { LanguageToggle } from './LanguageToggle';
 import { NAV } from './nav';
@@ -16,6 +18,7 @@ import { PreferencesSync } from './PreferencesSync';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import './shell.css';
 import './features.css';
+import { useDisplaySettings } from './useDisplaySettings';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -26,13 +29,15 @@ function initials(name: string): string {
 
 /** Sidebar + header + content, same structure as docs/mockup/theme.html. */
 export function AppShell() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { notification } = AntApp.useApp();
   const { signOut, user } = useAuth();
   const me = useMe();
   const can = useCan();
   const navigate = useNavigate();
   const [navOpen, setNavOpen] = useState(false);
+  const displayKey = useDisplaySettings();
+  const logo = useOrganizationLogo();
 
   useEffect(() => {
     setErrorNotifier((error) =>
@@ -42,17 +47,21 @@ export function AppShell() {
 
   const name =
     me.data?.display_name || me.data?.username || (user?.profile.name as string | undefined) || '';
-  const notificationCount = 0; // FUTURE(2.3): unread count from the notification engine
 
   return (
     <div className={`shell${navOpen ? ' nav-open' : ''}`}>
       <PreferencesSync />
+      <TerminologyOverlay />
       <a className="skip-link" href="#content">
         {t('shell.skipToContent')}
       </a>
       <aside className="sidebar" aria-label={t('shell.mainNavigation')}>
         <div className="brand">
-          <div className="logo">{t('logoMark')}</div>
+          {logo ? (
+            <img className="logo logo-image" src={logo} alt="" data-testid="shell-logo" />
+          ) : (
+            <div className="logo">{t('logoMark')}</div>
+          )}
           <div>
             <span>{t('app')}</span>
           </div>
@@ -110,25 +119,23 @@ export function AppShell() {
           </div>
           <div className="spacer" />
           <LanguageToggle />
-          {/* FUTURE(2.3): notification dropdown */}
-          <button type="button" className="icon-btn" aria-label={t('shell.notifications')}>
-            <Icon name="bell" />
-            {notificationCount > 0 && (
-              <span className="dot">{localizeDigits(notificationCount, i18n.language)}</span>
-            )}
-          </button>
+          <NotificationBell />
           <Dropdown
             trigger={['click']}
             menu={{
               items: [
                 { key: 'profile', label: t('shell.profile') },
                 { key: 'preferences', label: t('shell.preferences') },
+                { key: 'sessions', label: t('shell.mySessions') },
+                { key: 'logins', label: t('shell.myLogins') },
                 { type: 'divider' },
                 { key: 'signout', label: t('shell.signOut'), icon: <Icon name="logout" /> },
               ],
               onClick: ({ key }) => {
                 if (key === 'profile') void navigate('/profile');
                 if (key === 'preferences') void navigate('/preferences');
+                if (key === 'sessions') void navigate('/me/sessions');
+                if (key === 'logins') void navigate('/me/logins');
                 if (key === 'signout') void signOut();
               },
             }}
@@ -147,7 +154,7 @@ export function AppShell() {
             </button>
           </Dropdown>
         </header>
-        <main className="content" id="content">
+        <main className="content" id="content" key={displayKey}>
           <Outlet />
         </main>
       </div>

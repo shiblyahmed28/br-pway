@@ -67,6 +67,8 @@ EXPECTED: dict[str, int] = {
     "api/v1/me/sessions/<uuid:pk>/end/": 405,  # GET on a POST-only action
     "api/v1/me/login-events/": 200,  # the caller's own history
     "api/v1/attachments/": 403,
+    "api/v1/organization-logo/": 403,
+    "api/v1/display-settings/": 403,
     "api/v1/attachments/<uuid:pk>/": 403,
     "api/v1/attachments/<uuid:pk>/download-url/": 403,
     "api/v1/settings/": 403,
@@ -87,6 +89,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/notification-rules/<uuid:pk>/reactivate/": 403,
     "api/v1/notification-templates/": 403,
     "api/v1/notification-templates/<uuid:pk>/": 403,
+    "api/v1/notification-templates/preview/": 403,
     "api/v1/notification-deliveries/": 403,
     "api/v1/notification-deliveries/<uuid:pk>/": 403,
     "api/v1/email-config/": 403,

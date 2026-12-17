@@ -7,7 +7,10 @@ import type { UserRow } from '@/api/accounts';
 import { ApiError } from '@/api/errors';
 import { useAssignmentActions } from '@/api/rbac';
 import { useCan } from '@/auth/useCan';
+import { AuditTrail } from '@/components/AuditTrail';
 import { ConfirmDangerous } from '@/components/ConfirmDangerous';
+import { LoginsTable } from '@/features/audit/LoginsTable';
+import { SessionsTable } from '@/features/audit/SessionsTable';
 import { PageHead } from '@/components/PageHead';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
@@ -96,14 +99,33 @@ export default function UserDetailPage() {
               children: <MembershipsTab id={u.id} />,
             },
             { key: 'roles', label: t('detail.tabs.roles'), children: <RolesTab user={u} /> },
-            {
-              key: 'sessions',
-              label: t('detail.tabs.sessions'),
-              // FUTURE(2.4): sessions and login history screens.
-              children: (
-                <EmptyState title={t('detail.sessionsTitle')} text={t('detail.sessionsText')} />
-              ),
-            },
+            ...(can('users.session.force_logout')
+              ? [
+                  {
+                    key: 'sessions',
+                    label: t('detail.tabs.sessions'),
+                    children: <SessionsTable mode="admin" userId={u.id} />,
+                  },
+                ]
+              : []),
+            ...(can('audit.login.view')
+              ? [
+                  {
+                    key: 'logins',
+                    label: t('detail.tabs.logins'),
+                    children: <LoginsTable mode="admin" userId={u.id} />,
+                  },
+                ]
+              : []),
+            ...(can('audit.log.view')
+              ? [
+                  {
+                    key: 'history',
+                    label: t('detail.tabs.history'),
+                    children: <AuditTrail objectType="accounts.user" objectId={u.id} />,
+                  },
+                ]
+              : []),
           ]}
         />
       </div>

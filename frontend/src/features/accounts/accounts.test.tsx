@@ -223,8 +223,55 @@ describe('UserDetailPage', () => {
     expect(screen.getByText('Whole organization')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Revoke' }));
     await waitFor(() => expect(revoked).toBe(true));
-    await u.click(screen.getByRole('tab', { name: 'Sessions' }));
-    expect(await screen.findByText(/arrive in a later phase/)).toBeInTheDocument();
+    // without the permissions the phase 2 tabs are not offered
+    expect(screen.queryByRole('tab', { name: 'Sessions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'History' })).not.toBeInTheDocument();
+  });
+
+  it("the sessions tab lists the person's sessions and force-logs one out after confirmation", async () => {
+    let ended = '';
+    let filteredBy: string | null = null;
+    detail([
+      http.get('*/api/v1/users/u2/', () => HttpResponse.json(user())),
+      http.get('*/api/v1/sessions/', ({ request }) => {
+        filteredBy = new URL(request.url).searchParams.get('user');
+        return HttpResponse.json({
+          next: null,
+          results: [
+            {
+              id: 's1',
+              user: 'u2',
+              username: 'abul',
+              started_at: '2026-12-18T04:00:00Z',
+              last_seen_at: '2026-12-18T05:00:00Z',
+              ip: '10.0.0.7',
+              user_agent: 'Firefox',
+            },
+          ],
+        });
+      }),
+      http.post('*/api/v1/sessions/s1/force-logout/', () => {
+        ended = 's1';
+        return new HttpResponse(null, { status: 204 });
+      }),
+    ]);
+    serveMe(
+      meFixture({
+        permissions: ['users.user.view', 'users.session.force_logout'].map((c) => perm(c)),
+      }),
+    );
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('tab', { name: 'Sessions' }));
+    expect(await screen.findByText('10.0.0.7')).toBeInTheDocument();
+    expect(filteredBy).toBe('u2');
+    await u.click(screen.getByRole('button', { name: 'Force logout' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Force logout' });
+    expect(confirm).toBeDisabled();
+    expect(ended).toBe('');
+    await u.type(within(dialog).getByRole('textbox'), 'abul');
+    await u.click(confirm);
+    await waitFor(() => expect(ended).toBe('s1'));
   });
 
   it('deactivating needs the username to be typed', async () => {

@@ -7,6 +7,7 @@ import type { UserRow } from '@/api/accounts';
 import { usePagedList, useAllRows } from '@/api/paged';
 import type { Role } from '@/api/rbac';
 import { DataTable } from '@/components/DataTable';
+import { formatDateTime } from '@/components/datetime';
 import { FilterBar } from '@/components/FilterBar';
 import { PageHead } from '@/components/PageHead';
 import { PermissionGate } from '@/components/PermissionGate';
@@ -39,12 +40,7 @@ export default function UsersPage() {
       dataIndex: 'last_login_at',
       key: 'last_login_at',
       sorter: true,
-      render: (v: string | null) =>
-        v
-          ? new Date(v).toLocaleString(i18n.language === 'bn' ? 'bn-BD' : 'en-GB', {
-              timeZone: 'Asia/Dhaka',
-            })
-          : '—',
+      render: (v: string | null) => formatDateTime(v, i18n.language),
     },
   ];
 

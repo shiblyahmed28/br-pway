@@ -335,6 +335,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostCentre'
           description: ''
+  /api/v1/display-settings/:
+    get:
+      operationId: display_settings_retrieve
+      description: |-
+        How the interface shows dates and digits in the active organization. Every member reads it; nothing else of
+        the registry is exposed here.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisplaySettings'
+          description: ''
   /api/v1/email-config/:
     get:
       operationId: v1_email_config_retrieve
@@ -1321,6 +1338,24 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/notification-templates/preview/:
+    post:
+      operationId: v1_notification_templates_preview_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplatePreviewRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderedTemplate'
+          description: ''
   /api/v1/notifications/:
     get:
       operationId: v1_notifications_list
@@ -1713,6 +1748,47 @@ paths:
                 items:
                   $ref: '#/components/schemas/OrgUnitNode'
           description: ''
+  /api/v1/organization-logo/:
+    get:
+      operationId: v1_organization_logo_retrieve
+      description: The active organization's logo. Every member may see it; `orgs.organization.manage`
+        chooses it.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '204':
+          description: No response body
+    put:
+      operationId: v1_organization_logo_update
+      description: The active organization's logo. Every member may see it; `orgs.organization.manage`
+        chooses it.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: v1_organization_logo_destroy
+      description: The active organization's logo. Every member may see it; `orgs.organization.manage`
+        chooses it.
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/organizations/:
     get:
       operationId: v1_organizations_list
@@ -3035,6 +3111,16 @@ components:
       description: |-
         * `comfortable` - Comfortable
         * `compact` - Compact
+    DisplaySettings:
+      type: object
+      properties:
+        date_format:
+          type: string
+        bangla_digits:
+          type: boolean
+      required:
+      - bangla_digits
+      - date_format
     DownloadUrl:
       type: object
       properties:
@@ -3490,6 +3576,14 @@ components:
       - user
       - user_agent
       - username_attempted
+    LogoRequest:
+      type: object
+      properties:
+        attachment:
+          type: string
+          format: uuid
+      required:
+      - attachment
     Me:
       type: object
       properties:
@@ -4698,6 +4792,16 @@ components:
         dashboard_layout_id:
           type: string
           maxLength: 64
+    RenderedTemplate:
+      type: object
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - subject
     Role:
       type: object
       properties:
@@ -5128,6 +5232,25 @@ components:
       - event_type
       - id
       - language
+      - subject
+    TemplatePreviewRequest:
+      type: object
+      properties:
+        event_type:
+          type: string
+          minLength: 1
+          maxLength: 120
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 300
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+      - body
+      - event_type
       - subject
     TemplateRequest:
       type: object

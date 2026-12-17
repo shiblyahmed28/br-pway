@@ -344,3 +344,71 @@ def test_local_storage_refuses_a_key_that_escapes_its_directory(settings, tmp_pa
     settings.ATTACHMENTS_ROOT = str(tmp_path / "root")
     with pytest.raises(ValueError, match="escapes"):
         LocalFileStorage().save("../outside", PDF)
+
+
+class TestOrganizationLogo:
+    URL = "/api/v1/organization-logo/"
+    OWNER = "organizations.organization"
+
+    def image(self, side, data=PNG, name="logo.png"):
+        response = post(side.client, side.organization, data, name, owner_type=self.OWNER)
+        assert response.status_code == 201, response.content
+        return response.json()["id"]
+
+    def choose(self, client, attachment_id):
+        return client.put(self.URL, {"attachment": attachment_id}, format="json")
+
+    def test_no_logo_is_204(self, two_orgs):
+        assert two_orgs.a.client.get(self.URL).status_code == 204
+
+    def test_a_chosen_image_is_served_to_every_member(self, two_orgs, user_factory):
+        assert self.choose(two_orgs.a.client, self.image(two_orgs.a)).status_code == 204
+        member = user_factory()
+        grant(member, two_orgs.a.organization, [], "ORGANIZATION")
+        response = client_for(member, two_orgs.a.organization).get(self.URL)
+        assert response.status_code == 200
+        assert response["Content-Type"] == "image/png"
+        assert response["X-Content-Type-Options"] == "nosniff"
+        assert b"".join(response.streaming_content) == PNG  # type: ignore[attr-defined]
+
+    def test_the_change_is_audited(self, two_orgs):
+        attachment_id = self.image(two_orgs.a)
+        self.choose(two_orgs.a.client, attachment_id)
+        entry = AuditLog.objects.filter(action__endswith="organization.updated").latest("at")
+        assert entry.changes["after"]["logo_path"] == attachment_id
+
+    def test_removing_it(self, two_orgs):
+        self.choose(two_orgs.a.client, self.image(two_orgs.a))
+        assert two_orgs.a.client.delete(self.URL).status_code == 204
+        assert two_orgs.a.client.get(self.URL).status_code == 204
+
+    def test_a_pdf_is_not_a_logo(self, two_orgs):
+        attachment_id = self.image(two_orgs.a, PDF, "challan.pdf")
+        response = self.choose(two_orgs.a.client, attachment_id)
+        assert response.status_code == 400
+        assert response.json()["error"]["details"][0]["code"] == "not_an_image"
+
+    def test_a_file_of_another_record_is_404(self, two_orgs, employee):
+        other = post(two_orgs.a.client, employee, PNG, "face.png").json()["id"]
+        assert self.choose(two_orgs.a.client, other).status_code == 404
+
+    def test_another_organizations_image_is_404(self, two_orgs):
+        assert self.choose(two_orgs.a.client, self.image(two_orgs.b)).status_code == 404
+
+    def test_a_path_pointing_outside_the_organization_serves_nothing(self, two_orgs):
+        organization = two_orgs.a.organization
+        organization.logo_path = self.image(two_orgs.b)
+        organization.save(update_fields=["logo_path"])
+        assert two_orgs.a.client.get(self.URL).status_code == 204
+
+    def test_invalid_input_is_400(self, two_orgs):
+        assert self.choose(two_orgs.a.client, "not-a-uuid").status_code == 400
+
+    def test_no_permission_is_403(self, two_orgs):
+        client = two_orgs.nobody(two_orgs.a.organization)
+        assert self.choose(client, str(uuid.uuid4())).status_code == 403
+        assert client.delete(self.URL).status_code == 403
+
+    def test_a_unit_scoped_manager_is_403(self, two_orgs, units, user_factory):
+        client = scoped_client(two_orgs.a.organization, user_factory, ["orgs.organization.manage"], units[0])
+        assert client.delete(self.URL).status_code == 403

@@ -59,6 +59,23 @@ def get_attachment(user: User, organization: Organization, pk: uuid.UUID) -> Att
     return attachment
 
 
+LOGO_OWNER = "organizations.organization"
+LOGO_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"})  # no SVG: it can carry script
+
+
+def organization_logo(organization: Organization) -> Attachment | None:
+    """The image `logo_path` points at, if it is still a usable image attached to this organization."""
+    try:
+        pk = uuid.UUID(organization.logo_path)
+    except ValueError:
+        return None
+    return (
+        Attachment.objects.for_org(organization)
+        .filter(pk=pk, owner_type=LOGO_OWNER, owner_id=organization.pk, is_active=True, content_type__in=LOGO_TYPES)
+        .first()
+    )
+
+
 def open_file(attachment: Attachment) -> BinaryIO:
     try:
         return storage().open(attachment.file)

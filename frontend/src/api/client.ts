@@ -5,11 +5,16 @@ type TokenProvider = () => string | null;
 type OrganizationProvider = () => string | null;
 
 let tokenProvider: TokenProvider = () => null;
+// Set by the AuthProvider: the API no longer accepts our token (the session was ended elsewhere).
+let unauthorizedHandler: () => void = () => undefined;
 // Set by api/organization.ts (the organization switcher); without it the server uses the default membership.
 let organizationProvider: OrganizationProvider = () => null;
 
 export function setTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
+}
+export function setUnauthorizedHandler(handler: () => void): void {
+  unauthorizedHandler = handler;
 }
 export function setOrganizationProvider(provider: OrganizationProvider): void {
   organizationProvider = provider;
@@ -67,9 +72,45 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw networkError();
   }
+  return finish<T>(response);
+}
+
+async function finish<T>(response: Response): Promise<T> {
   const payload = await readJson(response);
-  if (!response.ok) throw parseErrorResponse(response.status, payload);
+  if (!response.ok) {
+    if (response.status === 401 && tokenProvider()) unauthorizedHandler();
+    throw parseErrorResponse(response.status, payload);
+  }
   return payload as T;
+}
+
+/** A binary GET with the bearer token (e.g. the organization logo); null when the server answers 204. */
+export async function apiBlob(path: string): Promise<Blob | null> {
+  let response: Response;
+  try {
+    response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
+      headers: buildHeaders({}),
+    });
+  } catch {
+    throw networkError();
+  }
+  if (!response.ok) return finish<null>(response);
+  return response.status === 204 ? null : response.blob();
+}
+
+/** A `multipart/form-data` POST (file uploads); the browser sets the content type with its boundary. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
+      method: 'POST',
+      headers: buildHeaders({}),
+      body: form,
+    });
+  } catch {
+    throw networkError();
+  }
+  return finish<T>(response);
 }
 
 export { ApiError };

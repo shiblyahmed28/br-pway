@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { setTokenProvider } from '@/api/client';
+import { setTokenProvider, setUnauthorizedHandler } from '@/api/client';
 import { getUserManager } from './oidc';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'signing-out' | 'error';
@@ -23,6 +23,10 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const REJECTED_KEY = 'si-token-rejected-at';
+// A second rejection this soon after signing in again is not an ended session; redirecting again would loop.
+const REJECTED_LOOP_MS = 15_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -41,6 +45,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const manager = getUserManager();
     setTokenProvider(() => userRef.current?.access_token ?? null);
+    setUnauthorizedHandler(() => {
+      if (!userRef.current || signingOut.current) return;
+      const last = Number(window.sessionStorage.getItem(REJECTED_KEY) ?? 0);
+      window.sessionStorage.setItem(REJECTED_KEY, String(Date.now()));
+      userRef.current = null;
+      if (Date.now() - last < REJECTED_LOOP_MS) {
+        setUser(null);
+        setStatus('error');
+        return;
+      }
+      apply(null);
+      void manager.removeUser();
+    });
     const onLoaded = (u: User) => apply(u);
     const onUnloaded = () => apply(null);
     manager.events.addUserLoaded(onLoaded);

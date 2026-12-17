@@ -33,10 +33,11 @@ No document state machine in this module.
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
 | Audit log viewer (filters, before/after diff) | /admin/audit | list pattern | `/audit-logs/` |
-| Login history | /me/logins, /admin/logins | list pattern | `/login-events/` |
-| Active sessions + Force logout | /me/sessions, /admin/sessions | list pattern | `/sessions/` |
-| Attachments tab (every document) | detail pages | theme.html#item tabs | `/attachments/` |
+| Login history | /me/logins, /admin/logins | list pattern | `/login-events/`, `/me/login-events/` |
+| Active sessions + Force logout | /me/sessions, /admin/sessions | list pattern | `/sessions/`, `/me/sessions/` |
+| History and Attachments (reusable `AuditTrail`, `AttachmentList`) | organization, org unit, user detail | theme.html#item tabs | `/audit-logs/`, `/attachments/` |
 
+**As built (2.4).** `frontend/src/features/audit/` (`AuditLogPage`, `LoginHistoryPage`, `SessionsPage`, `MySessionsPage`, `MyLoginsPage`, and the tables `SessionsTable` / `LoginsTable` that the user detail tabs reuse) and `components/` (`AuditTrail`, `AttachmentList`, `ChangesDiff`, `CursorTable`). Lists are cursor paginated, so they have "Load more" instead of page numbers. The menu entries and the user detail tabs (Sessions, Sign-in history, History) appear only for holders of `users.session.force_logout`, `audit.login.view` and `audit.log.view`; "My sessions" and "My sign-ins" are in the user menu. Ending a session (own: End session; someone else's: Force logout) asks the person to type the user name. A browser whose session was ended gets 401 on its next call; `AuthProvider` then drops its token and goes to the Keycloak sign-in (a second 401 within 15 s of signing in shows the error page instead of looping). `AuditTrail` and `AttachmentList` render nothing without `audit.log.view` / `files.attachment.view`; they are on the organization page and the unit panel of the org-unit page, and a module adds them to its detail pages by passing its owner type (`docs/modules/audit.md` owner registry).
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
 |---|---|---|---|
@@ -52,5 +53,5 @@ No document state machine in this module.
 - **Attachments:** owner types are registered in `core/files/owners.py`; a new module registers its documents there. Allowed: PDF, PNG, JPEG, WebP, DOCX, XLSX (no macros), CSV, TXT, up to 10 MB (Django settings until 2.2). Bytes are behind the `file_storage` adapter (`local` under `backend/var/attachments`, `mock` in tests).
 
 ## Open points
-- Organization logo: a logo can be uploaded as an attachment of the organization; wiring it to `logo_path` and the shell is for 2.4.
+- Organization logo (2.4): an image attached to the organization can be chosen as its logo (`PUT /organization-logo/`); the shell shows it to every member. The bytes are served through the API with the bearer token (no signed link), so a member without `files.attachment.view` still sees it.
 - Virus scanning: 14.2. S3/MinIO storage: 14.3.

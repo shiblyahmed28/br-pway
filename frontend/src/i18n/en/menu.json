@@ -20,6 +20,10 @@
     "users": "Users",
     "employees": "Employees",
     "orgUnits": "Organization units",
-    "organization": "Organization"
+    "organization": "Organization",
+    "auditLog": "Audit log",
+    "loginHistory": "Sign-in history",
+    "sessions": "Sessions",
+    "notificationRules": "Notification rules"
   }
 }

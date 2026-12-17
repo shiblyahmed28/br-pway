@@ -67,6 +67,17 @@ class TemplateUpdateSerializer(TemplateSerializer):
         read_only_fields = ["id", "event_type", "channel", "language"]
 
 
+class TemplatePreviewSerializer(serializers.Serializer[Any]):
+    event_type = serializers.CharField(max_length=120)
+    subject = serializers.CharField(max_length=300)
+    body = serializers.CharField(max_length=10000, trim_whitespace=False)
+
+
+class RenderedTemplateSerializer(serializers.Serializer[Any]):
+    subject = serializers.CharField()
+    body = serializers.CharField()
+
+
 class DeliverySerializer(serializers.ModelSerializer[NotificationDelivery]):
     class Meta:
         model = NotificationDelivery

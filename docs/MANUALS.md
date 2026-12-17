@@ -99,28 +99,37 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
 
-### Audit, sessions and attachments (sub-phase 2.1, API only until the 2.4 screens)
+### Audit, sessions and attachments (sub-phases 2.1, 2.4)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-AUD-01 | As `orgadmin`, change anything (e.g. an employee's designation), then `GET /api/v1/audit-logs/` | The newest entry names you, the action, and only the changed fields with before/after | PASS (`test_service_coverage.py`, `test_api.py`) |
 | TC-AUD-02 | Sign in as `abul`, wait 5 minutes (or run the task `audit.sync_login_events`), `GET /api/v1/me/login-events/` | A `LOGIN` row with time and IP; running the task again adds nothing | PASS (dev stack 2026-12-18, `test_login_events.py`) |
 | TC-AUD-03 | Sign in as `abul` in one browser; as `orgadmin` `POST /api/v1/users/<abul id>/force-logout/`; reload as `abul` | 204; `abul`'s next request is 401 and they must sign in again; signing in again works | PASS (dev stack 2026-12-18, `test_sessions.py`) |
 | TC-AUD-04 | As `orgadmin`, `POST /api/v1/attachments/` with a PDF on the organization, then `GET …/download-url/` and open the URL | The file downloads; the same URL is 404 after 5 minutes | PASS (dev stack 2026-12-18; expiry: `test_the_link_expires_after_five_minutes`) |
+| TC-AUD-05 | As `orgadmin`, open Administration › Audit log, filter by record type "User" | Entries newest first with the changed fields as before → after; "Load more" adds older ones | PASS (`audit.test.tsx`, Playwright `admin-phase2.spec.ts`) |
+| TC-AUD-06 | Sign in as `abul` in a second browser; as `orgadmin` open Sessions, press Force logout on `abul`'s newest row and type `abul` | Without reloading, `abul` presses the bell and lands on the sign-in form; `orgadmin` stays signed in | PASS (Playwright, two browser contexts) |
+| TC-AUD-07 | As `orgadmin`, Organization › Logo › Upload a PNG | The sidebar shows it on every page; Remove brings the "SI" mark back | PASS (Playwright `admin-phase2.spec.ts`, `test_attachments.py::TestOrganizationLogo`) |
 
-### Settings, modules, terminology, numbering (sub-phase 2.2, API only until the 2.4 screens)
+### Settings, modules, terminology, numbering (sub-phases 2.2, 2.4)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-SET-01 | As `orgadmin`, `PUT /api/v1/settings/org.date_format/` with `{"value": "YYYY-MM-DD"}`, then with `{"value": null}` | First the value with source `ORGANIZATION`, then the default with source `DEFAULT`; DEMO-2 is unaffected | PASS (`TestSettings`) |
 | TC-SET-02 | As `orgadmin`, `PUT /api/v1/feature-flags/rfid/` with `{"enabled": true}` | On for this organization only; a module that is off answers 404 on its endpoints | PASS (`TestFeatureFlags`, `test_modules.py`) |
 | TC-SET-03 | As `orgadmin`, `POST /api/v1/terminology/` with `{"key": "menu:warehouses", "text_en": "Stores"}` | 201; every member gets it from `GET /api/v1/terminology/`; the screens use it from 2.4 | PASS (`TestTerminology`) |
 | TC-SET-04 | 20 documents take a number at the same moment, 5 more fail after taking one | Numbers 1 to 20, no gap and no duplicate | PASS (`test_gap_free_under_20_concurrent_allocations`) |
+| TC-SET-05 | As `orgadmin`, Master Settings › Date format › YYYY-MM-DD › Save; open Audit log; then Reset to inherited | The row says "Set at Organization", every date on screen reads `2026-12-18 10:30`; after the reset it says "Product default" and dates read `18/12/2026 10:30` | PASS (Playwright) |
+| TC-SET-06 | As `orgadmin`, Terminology › Change a label: `menu:item.warehouses` → "Stores" | The sidebar says "Stores" at once (and after a reload); removing the override brings "Warehouses" back | PASS (`settings.test.tsx` `applyTerminology`) |
 
-### Notifications and e-mail (sub-phase 2.3, API only until the 2.4 screens)
+### Notifications and e-mail (sub-phases 2.3, 2.4)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-NTF-01 | As `orgadmin`, `POST /api/v1/users/<abul id>/reset-password/`; open Mailpit; as `abul`, `GET /api/v1/notifications/` | Within seconds: the e-mail in Mailpit, an in-app notification for `abul`, a `SENT` row in `GET /api/v1/notification-deliveries/` | PASS (dev stack 2026-12-18, `test_fan_out.py`) |
 | TC-NTF-02 | As `orgadmin`, `POST /api/v1/email-config/test/` with `ADMIN_NOTIFICATION_EMAIL` set | `{"sent": true}` and the message in Mailpit with that address as BCC | PASS (`test_the_test_email_reaches_mailpit_with_the_admin_bcc`) |
 | TC-NTF-03 | Stop Mailpit, trigger TC-NTF-01 again | The delivery is retried and ends as `FAILED` with a short reason | PASS (`test_a_failed_delivery_is_retried_then_logged_as_failed`) |
+| TC-NTF-04 | As `orgadmin`, Master Settings › E-mail › type an address › Send test email | "The test e-mail was sent." and the message is in Mailpit (http://localhost:18025) for that address | PASS (Playwright) |
+| TC-NTF-05 | As `orgadmin`, Notification rules › Wording › pick "Role given" › Preview | The text shows each variable as `[name]`; nothing is saved until Save | PASS (`notifications.test.tsx`, `test_api.py::TestTemplatePreview`) |
+| TC-NTF-06 | As `abul`, with an unread notification, press the bell | The count shows, the drawer lists it in bold, opening it marks it read and the count drops | PASS (`notifications.test.tsx`) |
+| TC-UI-01 | Open every phase 2 screen at 360 px in Classic, Light, Dark, Green, in English and Bangla | No sideways scrolling, headings readable | PASS (Playwright, 13 screens × 4 themes + Bangla) |
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |

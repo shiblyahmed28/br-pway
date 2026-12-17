@@ -1,3 +1,5 @@
+from typing import Any
+
 from rest_framework import serializers
 
 from ..models import Attachment
@@ -25,3 +27,7 @@ class AttachmentUploadSerializer(OwnerQuerySerializer):
 class DownloadUrlSerializer(serializers.Serializer[None]):
     url = serializers.CharField()
     expires_in = serializers.IntegerField()
+
+
+class LogoSerializer(serializers.Serializer[Any]):
+    attachment = serializers.UUIDField()

@@ -14,7 +14,6 @@ const PLACEHOLDER_PATHS = [
   'items',
   'warehouses',
   'reports',
-  'admin/settings',
 ];
 
 export const routes = [
@@ -51,6 +50,67 @@ export const routes = [
         element: <RequirePermission anyOf={['rbac.role.view']} />,
         children: [{ path: 'admin/roles', lazy: () => import('@/features/rbac/RolesPage') }],
       },
+      {
+        element: <RequirePermission anyOf={['audit.log.view']} />,
+        children: [{ path: 'admin/audit', lazy: () => import('@/features/audit/AuditLogPage') }],
+      },
+      {
+        element: <RequirePermission anyOf={['audit.login.view']} />,
+        children: [
+          { path: 'admin/logins', lazy: () => import('@/features/audit/LoginHistoryPage') },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['users.session.force_logout']} />,
+        children: [{ path: 'admin/sessions', lazy: () => import('@/features/audit/SessionsPage') }],
+      },
+      {
+        lazy: () => import('@/features/settings_registry/SettingsLayout'),
+        children: [
+          {
+            element: <RequirePermission anyOf={['settings.config.view']} />,
+            children: [
+              {
+                path: 'admin/settings',
+                lazy: () => import('@/features/settings_registry/MasterSettingsPage'),
+              },
+              {
+                path: 'admin/settings/modules',
+                lazy: () => import('@/features/settings_registry/ModulesPage'),
+              },
+              {
+                path: 'admin/settings/numbering',
+                lazy: () => import('@/features/settings_registry/NumberSeriesPage'),
+              },
+              {
+                path: 'admin/settings/terminology',
+                lazy: () => import('@/features/settings_registry/TerminologyPage'),
+              },
+            ],
+          },
+          {
+            element: <RequirePermission anyOf={['settings.email.manage']} />,
+            children: [
+              {
+                path: 'admin/settings/email',
+                lazy: () => import('@/features/notifications/EmailSettingsPage'),
+              },
+            ],
+          },
+          {
+            element: <RequirePermission anyOf={['notifications.rule.manage']} />,
+            children: [
+              {
+                path: 'admin/notifications/rules',
+                lazy: () => import('@/features/notifications/RulesPage'),
+              },
+            ],
+          },
+        ],
+      },
+      { path: 'notifications', lazy: () => import('@/features/notifications/NotificationsPage') },
+      { path: 'me/sessions', lazy: () => import('@/features/audit/MySessionsPage') },
+      { path: 'me/logins', lazy: () => import('@/features/audit/MyLoginsPage') },
       { path: 'profile', lazy: () => import('@/features/accounts/ProfilePage') },
       { path: 'preferences', lazy: () => import('@/features/accounts/PreferencesPage') },
       ...PLACEHOLDER_PATHS.map((path) => ({ path, lazy: placeholder })),

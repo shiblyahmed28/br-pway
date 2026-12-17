@@ -35,7 +35,7 @@ No document state machine in this module.
 | Org unit tree | /admin/org-units | theme.html#warehouse (tree pattern) | `/org-units/` |
 | Org switcher (header) | all pages | theme.html header | `/me/` |
 
-**As built (1.5).** `frontend/src/features/organizations/` and `layouts/OrgSwitcher.tsx`. The switcher lists the user's organizations (from `/me/`), stores the choice in this browser (`si-org`), sends it as `X-Organization-Id` on every call and refreshes the data on screen; a remembered organization the user no longer belongs to is dropped. The profile page is read-only without `orgs.organization.manage`; the brand colour is checked for 4.5:1 contrast against white while typing. Logo upload waits for the files module (`FUTURE(2.1)`); applying the organization brand colour to everyone's theme is TBD. The unit tree page creates, renames, moves (never under itself) and deactivates units for holders of `orgs.unit.manage`.
+**As built (1.5).** `frontend/src/features/organizations/` and `layouts/OrgSwitcher.tsx`. The switcher lists the user's organizations (from `/me/`), stores the choice in this browser (`si-org`), sends it as `X-Organization-Id` on every call and refreshes the data on screen; a remembered organization the user no longer belongs to is dropped. The profile page is read-only without `orgs.organization.manage`; the brand colour is checked for 4.5:1 contrast against white while typing. Applying the organization brand colour to everyone's theme is TBD. **Logo (2.4):** the organization page has a Logo card (upload a PNG, JPEG or WebP, or remove it; `orgs.organization.manage` and `files.attachment.upload`), and the sidebar shows it for every member in place of the product mark; the page also carries the Attachments and History panels of the record. The unit tree page creates, renames, moves (never under itself) and deactivates units for holders of `orgs.unit.manage`.
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
@@ -55,5 +55,5 @@ No document state machine in this module.
 - Memberships: one default per user (partial unique index); deactivating the default promotes another active membership.
 - Seeder `organizations` (order 20): `SPECTRUM-DEMO` (Head Office, Accounts Section, ICT Division, Chattogram Region) and `DEMO-2` (Head Office), plus the current fiscal year. Demo memberships and role assignments are seeded by the `rbac` seeder (1.3).
 - Isolation harness: `backend/tests/isolation/harness.py` (`assert_isolated`) with the fixtures `two_orgs`, `tenant_factory`, `client_for` (`core/organizations/tests/fixtures.py`). Every later organization-owned endpoint adds a test with it.
-- Built later: screens (1.5) and permission codes (1.4). Not built yet: valuation-method lock (5.1), logo upload (2.1), cross-organization reports (13.4).
+- Built later: screens (1.5) and permission codes (1.4). Not built yet: valuation-method lock (5.1), cross-organization reports (13.4). Logo: built in 2.4 (`logo_path` holds the id of an attachment of the organization).
 

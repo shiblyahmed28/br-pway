@@ -20,6 +20,10 @@
     "users": "ব্যবহারকারী",
     "employees": "কর্মচারী",
     "orgUnits": "সাংগঠনিক ইউনিট",
-    "organization": "প্রতিষ্ঠান"
+    "organization": "প্রতিষ্ঠান",
+    "auditLog": "অডিট লগ",
+    "loginHistory": "সাইন-ইনের ইতিহাস",
+    "sessions": "সেশন",
+    "notificationRules": "বিজ্ঞপ্তির নিয়ম"
   }
 }

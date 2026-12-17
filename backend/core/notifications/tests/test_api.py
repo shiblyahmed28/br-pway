@@ -252,6 +252,32 @@ class TestTemplates:
         assert two_orgs.b.client.delete(url).status_code == 404
 
 
+class TestTemplatePreview:
+    URL = f"{API}/notification-templates/preview/"
+    BODY = {
+        "event_type": "rbac.assignment.created",
+        "subject": "Hi {{ user_name }}",
+        "body": "Role: {{ role_name_en }}",
+    }
+
+    def test_variables_are_shown_by_name_and_nothing_is_saved(self, two_orgs):
+        response = two_orgs.a.client.post(self.URL, self.BODY, format="json")
+        assert response.json() == {"subject": "Hi [user_name]", "body": "Role: [role_name_en]"}
+        assert not two_orgs.a.client.get(f"{API}/notification-templates/").json()["results"]
+
+    @pytest.mark.parametrize(
+        "change", [{"body": "{% load static %}"}, {"event_type": "no.such.event"}, {"subject": ""}]
+    )
+    def test_invalid_input_is_400(self, two_orgs, change):
+        assert two_orgs.a.client.post(self.URL, {**self.BODY, **change}, format="json").status_code == 400
+
+    def test_no_permission_is_403(self, two_orgs):
+        assert two_orgs.nobody(two_orgs.a.organization).post(self.URL, self.BODY, format="json").status_code == 403
+
+    def test_unit_scope_is_403(self, unit_admin):
+        assert unit_admin.post(self.URL, self.BODY, format="json").status_code == 403
+
+
 # ---------------------------------------------------------------- /notification-deliveries/
 class TestDeliveries:
     URL = f"{API}/notification-deliveries/"

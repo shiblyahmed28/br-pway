@@ -248,6 +248,16 @@ def update_template(actor: User, template: NotificationTemplate, data: Mapping[s
     return template
 
 
+def preview_template(actor: User, organization: Organization, data: Mapping[str, Any]) -> dict[str, str]:
+    """How this wording would read, with every variable shown as `[its_name]`. Nothing is stored or sent."""
+    ensure_organization_wide(actor, organization, RULES)
+    definition = _definition(data["event_type"])
+    _check_wording(data)
+    sample: dict[str, Any] = {name: f"[{name}]" for name in definition.variables}
+    subject, body, _ = _render(registry.Text(data["subject"], data["body"]), sample)
+    return {"subject": subject, "body": body}
+
+
 @transaction.atomic
 def remove_template(actor: User, template: NotificationTemplate) -> None:
     ensure_organization_wide(actor, template.organization, RULES)

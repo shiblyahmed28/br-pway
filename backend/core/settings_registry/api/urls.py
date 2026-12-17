@@ -11,6 +11,7 @@ urlpatterns = [
     path(
         "settings/<str:key>/", views.SettingViewSet.as_view({"get": "retrieve", "put": "update"}), name="setting-detail"
     ),
+    path("display-settings/", views.DisplaySettingsViewSet.as_view({"get": "list"}), name="display-settings"),
     path("feature-flags/", views.FeatureFlagViewSet.as_view({"get": "list"}), name="feature-flag-list"),
     path("feature-flags/<str:key>/", views.FeatureFlagViewSet.as_view({"put": "update"}), name="feature-flag-detail"),
     path("terminology/", views.TerminologyViewSet.as_view({"get": "list", "post": "create"}), name="terminology-list"),

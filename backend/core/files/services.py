@@ -16,8 +16,10 @@ from django.utils import timezone
 
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import NotFoundError, ValidationFailed
+from core.common.exceptions import NotFoundError, PermissionDeniedError, ValidationFailed
+from core.organizations import services as organization_services
 from core.organizations.models import Organization
+from core.rbac import selectors as rbac_selectors
 from core.settings_registry import selectors as settings_registry
 
 from . import selectors, sniff
@@ -83,6 +85,31 @@ def upload(
         storage.delete(key)  # no row points at it
         raise
     return attachment
+
+
+@transaction.atomic
+def set_organization_logo(actor: User, organization: Organization, attachment_id: uuid.UUID | None) -> None:
+    """Show an image already attached to the organization as its logo, or (with `None`) show no logo."""
+    scope = rbac_selectors.effective_scope(actor, organization, "orgs.organization.manage")
+    if not scope.includes_unit(None):
+        raise PermissionDeniedError()
+    path = ""
+    if attachment_id is not None:
+        attachment = (
+            Attachment.objects.for_org(organization)
+            .filter(pk=attachment_id, owner_type=selectors.LOGO_OWNER, owner_id=organization.pk, is_active=True)
+            .first()
+        )
+        if attachment is None:
+            raise NotFoundError()
+        if attachment.content_type not in selectors.LOGO_TYPES:
+            raise _invalid(
+                "not_an_image",
+                "A logo must be a PNG, JPEG or WebP image.",
+                "লোগো অবশ্যই PNG, JPEG বা WebP ছবি হতে হবে।",
+            )
+        path = str(attachment.pk)
+    organization_services.update_organization(actor, organization, {"logo_path": path})
 
 
 def issue_download_url(actor: User, organization: Organization, attachment: Attachment) -> str:

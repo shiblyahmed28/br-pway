@@ -63,7 +63,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Key columns / notes | Phase |
 |---|---|---|
-| organizations (**built in 1.1**, table `organizations_organization`) | code, name_en/bn, legal_name, logo, brand_color, default_language, timezone, fiscal_year_start_month (7), base_currency (BDT), valuation_method (locked), industry_profile, is_active. UNIQUE(code); CHECK start month 1–12. `logo_path` is a plain path until the files app (2.1). | 1.1 |
+| organizations (**built in 1.1**, table `organizations_organization`) | code, name_en/bn, legal_name, logo, brand_color, default_language, timezone, fiscal_year_start_month (7), base_currency (BDT), valuation_method (locked), industry_profile, is_active. UNIQUE(code); CHECK start month 1–12. `logo_path` is empty or the id of an image attachment of the organization (2.4; no migration, the column is the same). | 1.1 |
 | org_units (**built in 1.1**) | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
 | cost_centres (**built in 1.1**) | org, code, name, org_unit_id | 1.1 |
 | fiscal_years (**built in 1.1**) | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |

@@ -38,10 +38,10 @@
       "profile": "Profile",
       "memberships": "Memberships",
       "roles": "Roles",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "logins": "Sign-in history",
+      "history": "History"
     },
-    "sessionsTitle": "Sessions",
-    "sessionsText": "Sign-in history and active sessions arrive in a later phase.",
     "resetPassword": "Reset password",
     "resetTitle": "Send a password reset link",
     "resetText": "The user receives an e-mail from the sign-in service to choose a new password.",

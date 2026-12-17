@@ -41,6 +41,10 @@ flowchart LR
 | Bell + notification list | header, /notifications | theme.html header bell | `/notifications/` |
 | Notification rules | /admin/notifications/rules | theme.html#settings | `/notification-rules/`, `/event-types/` |
 | Email settings + Send test | /admin/settings/email | theme.html#settings | `/email-config/`, `/email-config/test/` |
+| Wording (template editor with preview) | /admin/notifications/rules, tab Wording | theme.html#settings | `/notification-templates/`, `/notification-templates/preview/` |
+| E-mail log | /admin/notifications/rules, tab E-mail log | list pattern | `/notification-deliveries/` |
+
+**As built (2.4).** `frontend/src/features/notifications/`. The bell (`NotificationBell`, header) polls `/notifications/unread-count/` every minute, shows the count (99+ above 99) and opens a drawer with the newest ten; opening one marks it read and follows its link when it is a path inside the app; "Mark all read" and "View all" (`/notifications`) are in the drawer. **Rules** (tab Rules): list with an on/off switch, an editor for event, channels, recipients (the person it is about, roles, roles at the warehouse of the event, named people, other addresses) and throttle; for a private event only "the person it is about" is offered. **Wording**: pick event, channel and language; the fields start from the product's wording or the organization's own; Preview calls `/notification-templates/preview/` and shows each variable as `[name]`; Save creates or updates; "Back to the standard wording" removes the organization's text. **E-mail settings** has the server form (the password field is never filled in and is left out of the request when untouched) and **Send test email** (to a typed address, or to the user's own), which shows "sent" or a plain reason; the message appears in Mailpit in dev.
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

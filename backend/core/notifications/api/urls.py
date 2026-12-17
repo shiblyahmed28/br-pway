@@ -30,6 +30,11 @@ urlpatterns = [
     ),
     path("notification-templates/", views.TemplateViewSet.as_view(COLLECTION), name="notification-template-list"),
     path(
+        "notification-templates/preview/",
+        views.TemplateViewSet.as_view({"post": "preview"}),
+        name="notification-template-preview",
+    ),
+    path(
         "notification-templates/<uuid:pk>/",
         views.TemplateViewSet.as_view(RULE_DETAIL),
         name="notification-template-detail",

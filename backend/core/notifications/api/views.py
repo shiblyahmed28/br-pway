@@ -129,10 +129,17 @@ class TemplateViewSet(_AdminViewSet):
     queryset = NotificationTemplate.objects.none()
     filter_fields = ("event_type", "channel", "language")
     ordering_fields = ("event_type", "created_at")
-    required_permission = dict.fromkeys(("list", "retrieve", "create", "partial_update", "destroy"), services.RULES)
+    required_permission = dict.fromkeys(
+        ("list", "retrieve", "create", "partial_update", "destroy", "preview"), services.RULES
+    )
 
     def rows(self, organization: Organization) -> Any:
         return selectors.templates(organization)
+
+    @extend_schema(request=s.TemplatePreviewSerializer, responses=s.RenderedTemplateSerializer)
+    def preview(self, request: Request) -> Response:
+        data = _validated(s.TemplatePreviewSerializer, request)
+        return Response(services.preview_template(_actor(request), self.organization(), data))
 
     @extend_schema(request=s.TemplateSerializer, responses={201: s.TemplateSerializer})
     def create(self, request: Request) -> Response:

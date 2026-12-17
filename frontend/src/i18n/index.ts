@@ -4,12 +4,18 @@ import { PREF, readPref, writePref } from '@/prefs/storage';
 import bnOrganizations from './bn/organizations.json';
 import bnAccounts from './bn/accounts.json';
 import bnRbac from './bn/rbac.json';
+import bnAudit from './bn/audit.json';
+import bnNotifications from './bn/notifications.json';
+import bnSettings from './bn/settings.json';
 import bnCommon from './bn/common.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
 import enOrganizations from './en/organizations.json';
 import enAccounts from './en/accounts.json';
 import enRbac from './en/rbac.json';
+import enAudit from './en/audit.json';
+import enNotifications from './en/notifications.json';
+import enSettings from './en/settings.json';
 import enCommon from './en/common.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
@@ -23,6 +29,9 @@ export const NAMESPACES = [
   'organizations',
   'accounts',
   'rbac',
+  'audit',
+  'settings',
+  'notifications',
 ] as const;
 
 function initialLanguage(): Language {
@@ -48,6 +57,9 @@ void i18n.use(initReactI18next).init({
       organizations: enOrganizations,
       accounts: enAccounts,
       rbac: enRbac,
+      audit: enAudit,
+      settings: enSettings,
+      notifications: enNotifications,
     },
     bn: {
       common: bnCommon,
@@ -56,9 +68,13 @@ void i18n.use(initReactI18next).init({
       organizations: bnOrganizations,
       accounts: bnAccounts,
       rbac: bnRbac,
+      audit: bnAudit,
+      settings: bnSettings,
+      notifications: bnNotifications,
     },
   },
   interpolation: { escapeValue: false },
+  react: { bindI18nStore: 'added' }, // re-render when the organization's terminology is merged in
   returnNull: false,
 });
 

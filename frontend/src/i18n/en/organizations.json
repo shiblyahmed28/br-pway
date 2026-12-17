@@ -10,7 +10,14 @@
   "fiscalStart": "Fiscal year starts in month",
   "timezone": "Time zone",
   "branding": "Branding",
-  "logo": "Logo",
+  "logo": {
+    "title": "Logo",
+    "alt": "Organization logo",
+    "none": "No logo yet. The product mark is shown.",
+    "choose": "Upload a logo",
+    "remove": "Remove logo",
+    "hint": "PNG, JPEG or WebP. A square image looks best in the sidebar."
+  },
   "logoNote": "Logo upload arrives with the files module.",
   "brandColor": "Brand colour",
   "brandHint": "Replaces the primary colour for everyone. It needs a contrast of at least 4.5:1 against white.",

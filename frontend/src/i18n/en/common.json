@@ -24,7 +24,9 @@
     "signOut": "Sign out",
     "skipToContent": "Skip to content",
     "profile": "My profile",
-    "preferences": "Preferences"
+    "preferences": "Preferences",
+    "mySessions": "My sessions",
+    "myLogins": "My sign-ins"
   },
   "theme": {
     "label": "Theme",
@@ -99,7 +101,8 @@
     "columns": "Columns",
     "total": "{{count}} rows",
     "errorTitle": "Could not load the list",
-    "errorText": "The server did not answer. Check your connection and try again."
+    "errorText": "The server did not answer. Check your connection and try again.",
+    "loadMore": "Load more"
   },
   "form": {
     "required": "This field is required.",
