@@ -154,6 +154,17 @@ class TestTerminology:
         assert nobody.get(self.URL).json() == [term]
         assert nobody.get(f"{self.URL}{term['id']}/").status_code == 200
 
+    def test_create_and_remove_are_audited(self, two_orgs, term):
+        created = AuditLog.objects.get(action="settings.terminology.created")
+        assert created.actor_id == two_orgs.a.user.pk
+        assert created.object_id == uuid.UUID(term["id"])
+        assert created.organization_id == two_orgs.a.organization.pk
+        assert two_orgs.a.client.delete(f"{self.URL}{term['id']}/").status_code == 204
+        removed = AuditLog.objects.get(action="settings.terminology.deactivated")
+        assert removed.object_id == uuid.UUID(term["id"])
+        assert removed.changes["before"]["is_active"] is True
+        assert removed.changes["after"]["is_active"] is False
+
     def test_update(self, two_orgs, term):
         response = two_orgs.a.client.patch(f"{self.URL}{term['id']}/", {"text_en": "Depots"}, format="json")
         assert response.status_code == 200
@@ -216,6 +227,12 @@ class TestNumberSeries:
         assert series["pattern"] == "{PREFIX}-{YYYY}-{SEQ:6}"
         assert series["next_value"] == 1
         assert series["fiscal_year"]
+
+    def test_create_is_audited(self, two_orgs, series):
+        entry = AuditLog.objects.get(action="settings.number_series.created")
+        assert entry.actor_id == two_orgs.a.user.pk
+        assert entry.object_id == uuid.UUID(series["id"])
+        assert entry.organization_id == two_orgs.a.organization.pk
 
     def test_list_and_retrieve(self, two_orgs, series):
         client = viewer(two_orgs)
