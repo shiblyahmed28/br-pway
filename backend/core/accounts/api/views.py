@@ -178,17 +178,21 @@ class UserViewSet(
     @extend_schema(request=None, responses=UserSerializer)
     @action(detail=True, methods=["post"])
     def deactivate(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self._reload(services.deactivate_user(_actor(request), self.get_object()))
+        return self._reload(
+            services.deactivate_user(_actor(request), self.get_object(), organization=self.organization())
+        )
 
     @extend_schema(request=None, responses=UserSerializer)
     @action(detail=True, methods=["post"])
     def reactivate(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self._reload(services.reactivate_user(_actor(request), self.get_object()))
+        return self._reload(
+            services.reactivate_user(_actor(request), self.get_object(), organization=self.organization())
+        )
 
     @extend_schema(request=None, responses={204: None})
     @action(detail=True, methods=["post"], url_path="reset-password")
     def reset_password(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        services.send_reset_password(_actor(request), self.get_object())
+        services.send_reset_password(_actor(request), self.get_object(), organization=self.organization())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

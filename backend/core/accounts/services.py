@@ -271,10 +271,29 @@ def _compensate(adapter: KeycloakAdminAdapter, keycloak_id: str) -> None:
         )
 
 
+def _guard_identity_write(actor: User, organization: Organization | None, user: User) -> None:
+    """Phase 1 review B2. Users are global: only a super admin writes the identity of a person who also belongs to
+    another organization, and nobody rewrites a colleague who holds more than they could grant."""
+    if actor.is_super_admin or actor.pk == user.pk:
+        return
+    if organization is None:
+        raise PermissionDeniedError()
+    if org_selectors.has_membership_elsewhere(user, organization):
+        raise PermissionDeniedError(
+            "This person also belongs to another organization: only a super admin can change them.",
+            message_bn="এই ব্যক্তি অন্য প্রতিষ্ঠানেরও সদস্য: শুধু সুপার অ্যাডমিন পরিবর্তন করতে পারেন।",
+            code="shared_user",
+        )
+    from core.rbac import services as rbac_services  # lazy: rbac imports accounts models
+
+    rbac_services.guard_manage_user(actor, organization, user)
+
+
 @transaction.atomic
 def update_user(actor: User, organization: Organization, user: User, data: dict[str, Any]) -> User:
     if user.is_super_admin and not actor.is_super_admin:
         raise PermissionDeniedError()
+    _guard_identity_write(actor, organization, user)
     changed_identity = False
     if "email" in data:
         email = _check_email(str(data["email"]), required=True)
@@ -307,7 +326,7 @@ def update_user(actor: User, organization: Organization, user: User, data: dict[
 
 
 @transaction.atomic
-def deactivate_user(actor: User, user: User) -> User:
+def deactivate_user(actor: User, user: User, *, organization: Organization | None = None) -> User:
     """Disable in Keycloak, end every session, then mark inactive locally. Users are never deleted."""
     if user.pk == actor.pk:
         raise ConflictError(
@@ -317,6 +336,7 @@ def deactivate_user(actor: User, user: User) -> User:
         )
     if user.is_super_admin and not actor.is_super_admin:
         raise PermissionDeniedError()
+    _guard_identity_write(actor, organization, user)
     if not user.is_active:
         return user
     user.is_active = False
@@ -331,7 +351,8 @@ def deactivate_user(actor: User, user: User) -> User:
 
 
 @transaction.atomic
-def reactivate_user(actor: User, user: User) -> User:
+def reactivate_user(actor: User, user: User, *, organization: Organization | None = None) -> User:
+    _guard_identity_write(actor, organization, user)
     if user.is_active:
         return user
     user.is_active = True
@@ -343,8 +364,9 @@ def reactivate_user(actor: User, user: User) -> User:
     return user
 
 
-def send_reset_password(actor: User, user: User) -> None:
+def send_reset_password(actor: User, user: User, *, organization: Organization | None = None) -> None:
     """Keycloak e-mails the user a link to choose a new password. An administrator never sees or sets one."""
+    _guard_identity_write(actor, organization, user)
     if not user.is_active:
         raise ConflictError("The user is deactivated.", message_bn="ব্যবহারকারী নিষ্ক্রিয়।", code="user_inactive")
     if not user.email:

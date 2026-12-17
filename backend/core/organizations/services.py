@@ -13,7 +13,7 @@ from django.db import transaction
 from core.accounts.models import User
 from core.common import events
 from core.common.colors import MIN_BRAND_CONTRAST, contrast_ratio, normalize_hex
-from core.common.exceptions import ConflictError, ValidationFailed
+from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
 
 from . import selectors
 from .models import CostCentre, FiscalYear, Organization, OrganizationMembership, OrgUnit
@@ -300,6 +300,12 @@ def add_membership(
     membership = OrganizationMembership.objects.filter(user=user, organization=organization).first()
     if membership is not None and membership.is_active:
         raise ConflictError("The user is already a member.", message_bn="ব্যবহারকারী ইতিমধ্যে সদস্য।")
+    if actor is not None and not actor.is_super_admin and selectors.has_membership_elsewhere(user, organization):
+        raise PermissionDeniedError(
+            "This person already belongs to another organization: only a super admin can add them here.",
+            message_bn="এই ব্যক্তি অন্য প্রতিষ্ঠানের সদস্য: শুধু সুপার অ্যাডমিন যুক্ত করতে পারেন।",
+            code="shared_user",
+        )
     if membership is None:
         membership = OrganizationMembership(user=user, organization=organization, created_by=actor)
     membership.is_active = True
@@ -307,12 +313,23 @@ def add_membership(
     membership.save()
     has_default = OrganizationMembership.objects.filter(user=user, is_default=True, is_active=True).exists()
     if is_default or (is_default is None and not has_default):
-        set_default_membership(actor, membership)
+        _make_default(actor, membership)
     return membership
 
 
 @transaction.atomic
 def set_default_membership(actor: User | None, membership: OrganizationMembership) -> OrganizationMembership:
+    """Choose the user's default organization. For a person in several organizations only a super admin may."""
+    if (
+        actor is not None
+        and not actor.is_super_admin
+        and selectors.has_membership_elsewhere(membership.user, membership.organization)
+    ):
+        raise PermissionDeniedError(code="shared_user")
+    return _make_default(actor, membership)
+
+
+def _make_default(actor: User | None, membership: OrganizationMembership) -> OrganizationMembership:
     """Make this the user's one default membership (the others are cleared first: partial unique index)."""
     if not membership.is_active:
         raise _invalid(
@@ -339,7 +356,7 @@ def deactivate_membership(actor: User, membership: OrganizationMembership) -> Or
         .first()
     )
     if replacement is not None:  # the user keeps a default so the header still resolves
-        set_default_membership(actor, replacement)
+        _make_default(actor, replacement)
     return membership
 
 
@@ -349,5 +366,5 @@ def reactivate_membership(actor: User, membership: OrganizationMembership) -> Or
     membership.updated_by = actor
     membership.save()
     if not OrganizationMembership.objects.filter(user=membership.user, is_default=True, is_active=True).exists():
-        set_default_membership(actor, membership)
+        _make_default(actor, membership)
     return membership

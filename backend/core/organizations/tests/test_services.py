@@ -151,7 +151,7 @@ def test_a_unit_with_active_children_cannot_be_deactivated(user_factory):
 
 # ---- memberships ----------------------------------------------------------------------------------------------
 def test_the_first_membership_becomes_the_default_and_there_is_only_one(user_factory):
-    user, actor = user_factory(), user_factory()
+    user, actor = user_factory(), user_factory(is_super_admin=True)  # B2: super admin only
     a, b = make_org("MA"), make_org("MB")
     first = services.add_membership(actor, a, user.pk, None)
     second = services.add_membership(actor, b, user.pk, None)
@@ -170,7 +170,7 @@ def test_database_refuses_two_default_memberships_for_one_user(user_factory):
 
 
 def test_deactivating_the_default_membership_promotes_another(user_factory):
-    user, actor = user_factory(), user_factory()
+    user, actor = user_factory(), user_factory(is_super_admin=True)  # B2: super admin only
     a, b = make_org("PA"), make_org("PB")
     first = services.add_membership(actor, a, user.pk, None)
     second = services.add_membership(actor, b, user.pk, None)

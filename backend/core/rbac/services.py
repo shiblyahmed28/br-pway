@@ -106,6 +106,34 @@ def _guard_role_permissions(actor: User | None, organization: Organization, perm
             )
 
 
+def _guard_role_reach(actor: User | None, role: Role, codes: list[str], *, existing: bool = True) -> None:
+    """Phase 1 review B1. Editing a role changes what everybody who holds it can do, so the editor needs the same
+    standing as a granter: every permission of the resulting role, in a scope containing everything the role reaches
+    (its default and each active assignment). Nobody edits a role they hold themselves."""
+    if actor is None or actor.is_super_admin:
+        return
+    organization = role.organization
+    assignments = (
+        list(RoleAssignment.objects.for_org(organization).filter(role=role, is_active=True)) if existing else []
+    )
+    if any(a.user_id == actor.pk for a in assignments):
+        raise PermissionDeniedError(
+            "You cannot change a role you hold yourself.",
+            message_bn="নিজের ভূমিকা পরিবর্তন করা যাবে না।",
+            code="self_assignment",
+        )
+    reach = [selectors.scope_of_assignment(organization.pk, ScopeMode.INHERIT, None, role)]
+    reach += [selectors.scope_of_assignment(organization.pk, a.scope_mode, a.org_unit_id, role) for a in assignments]
+    for code in codes:
+        held = selectors.effective_scope(actor, organization, code)
+        if not all(held.contains(target) for target in reach):
+            raise PermissionDeniedError(
+                f"You cannot change this role: you do not hold {code} in every scope the role reaches.",
+                message_bn=f"আপনি এই ভূমিকা পরিবর্তন করতে পারবেন না: ভূমিকার সব পরিসরে {code} আপনার নেই।",
+                code="cannot_grant",
+            )
+
+
 def _validate_scope(
     organization: Organization, scope_type: str, unit_id: uuid.UUID | None, field: str
 ) -> OrgUnit | None:
@@ -134,6 +162,8 @@ def create_role(
     unit = _validate_scope(organization, scope_type, data.get("default_org_unit"), "default_scope_type")
     permissions = _role_permissions(list(data.get("permissions", [])))
     _guard_role_permissions(actor, organization, permissions)
+    draft = Role(organization=organization, default_scope_type=scope_type, default_org_unit=unit)
+    _guard_role_reach(actor, draft, [p.code for p in permissions], existing=False)
     role = Role.objects.create(
         organization=organization,
         code=code,
@@ -154,6 +184,8 @@ def create_role(
 @transaction.atomic
 def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
     """Edit names, scope and permissions. The code never changes. Editing permissions marks a seeded role customized."""
+    before = selectors.role_permission_codes(role)
+    _guard_role_reach(actor, role, before)  # what the role reaches today
     for name in ("name_en", "name_bn", "description"):
         if name in data:
             setattr(role, name, str(data[name]).strip())
@@ -175,6 +207,7 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
             [RolePermission(role=role, permission=p, created_by=actor) for p in wanted if p.pk not in current]
         )
         role.is_customized = True
+    _guard_role_reach(actor, role, selectors.role_permission_codes(role))  # and what it will reach afterwards
     role.updated_by = actor
     role.save()
     _changed("rbac.role.updated", actor, role.organization_id, role_id=role.pk)
@@ -184,6 +217,7 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
 @transaction.atomic
 def set_role_active(actor: User, role: Role, active: bool) -> Role:
     """Roles are deactivated, never deleted. A deactivated role grants nothing to the users who hold it."""
+    _guard_role_reach(actor, role, selectors.role_permission_codes(role))
     role.is_active = active
     role.updated_by = actor
     role.save()
@@ -229,6 +263,18 @@ def _guard_grant(actor: User, organization: Organization, role: Role, target: Sc
                 message_bn=f"আপনি এই পরিসরে {code} প্রদান করতে পারবেন না: এটি আপনার নিজের নেই।",
                 code="cannot_grant",
             )
+
+
+def guard_manage_user(actor: User, organization: Organization, target: User) -> None:
+    """Phase 1 review B2. Rewriting a person (e-mail, reset, deactivation) is a way to become them, so the actor
+    must be able to grant everything the person holds in this organization."""
+    if actor.is_super_admin or actor.pk == target.pk:
+        return
+    for assignment in selectors.active_assignments_of(target, organization):
+        target_scope = selectors.scope_of_assignment(
+            organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role
+        )
+        _guard_grant(actor, organization, assignment.role, target_scope)
 
 
 def _guard_not_self(actor: User, target_user: User) -> None:

@@ -102,3 +102,8 @@ def me_organizations(user: User) -> list[dict[str, Any]]:
         }
         for org in organizations_visible_to(user).filter(is_active=True).order_by("code")
     ]
+
+
+def has_membership_elsewhere(user: User, organization: Organization) -> bool:
+    """True when the user is an active member of any organization other than this one (users are global)."""
+    return OrganizationMembership.objects.filter(user=user, is_active=True).exclude(organization=organization).exists()
