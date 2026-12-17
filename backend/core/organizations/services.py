@@ -14,6 +14,7 @@ from core.accounts.models import User
 from core.common import events
 from core.common.colors import MIN_BRAND_CONTRAST, contrast_ratio, normalize_hex
 from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
+from core.rbac import selectors as rbac_selectors
 
 from . import selectors
 from .models import CostCentre, FiscalYear, Organization, OrganizationMembership, OrgUnit
@@ -81,6 +82,7 @@ def create_organization(actor: User | None, data: dict[str, Any]) -> Organizatio
     organization = Organization(code=code, created_by=actor, updated_by=actor)
     _assign(organization, data, ORG_FIELDS)
     organization.save()
+    _event("organization.created", actor, organization.pk)
     return organization
 
 
@@ -91,6 +93,7 @@ def update_organization(actor: User, organization: Organization, data: dict[str,
     _assign(organization, data, ORG_FIELDS)
     organization.updated_by = actor
     organization.save()
+    _event("organization.updated", actor, organization.pk)
     return organization
 
 
@@ -98,7 +101,21 @@ def update_organization(actor: User, organization: Organization, data: dict[str,
 def set_organization_active(actor: User, organization: Organization, active: bool) -> Organization:
     organization.updated_by = actor
     organization.deactivate(actor) if not active else organization.reactivate()
+    _event("organization.activated" if active else "organization.deactivated", actor, organization.pk)
     return organization
+
+
+def _rbac_changed(organization_id: uuid.UUID) -> None:
+    """Membership decides whether assignments count, so cached scopes are dropped (now, and after commit)."""
+    rbac_selectors.bump_rbac_version(organization_id)
+    transaction.on_commit(lambda: rbac_selectors.bump_rbac_version(organization_id))
+
+
+def _event(name: str, actor: User | None, organization_id: uuid.UUID, **payload: Any) -> None:
+    """Tell the rest of the system (FUTURE(2.1): the audit app subscribes to `organizations.*`)."""
+    events.publish(
+        f"organizations.{name}", actor_id=getattr(actor, "pk", None), organization_id=organization_id, **payload
+    )
 
 
 # ---------------------------------------------------------------- org units
@@ -119,10 +136,19 @@ def _unit_parent(organization: Organization, parent_id: uuid.UUID | None) -> Org
     return parent
 
 
-def _head_user(head_user_id: uuid.UUID | None) -> User | None:
+def _head_user(organization: Organization, head_user_id: uuid.UUID | None) -> User | None:
     if head_user_id is None:
         return None
-    user = User.objects.filter(pk=head_user_id, is_active=True).first()
+    user = (  # the head is a member of this organization (users are global; another organization's user is not found)
+        User.objects.filter(
+            pk=head_user_id,
+            is_active=True,
+            memberships__organization=organization,
+            memberships__is_active=True,
+        )
+        .distinct()
+        .first()
+    )
     if user is None:
         raise _invalid("head_user", "User not found.", "ব্যবহারকারী পাওয়া যায়নি।", "not_found")
     return user
@@ -136,7 +162,7 @@ def create_org_unit(actor: User | None, organization: Organization, data: dict[s
     unit = OrgUnit(organization=organization, code=code, created_by=actor, updated_by=actor)
     _assign(unit, data, UNIT_FIELDS)
     unit.parent = _unit_parent(organization, data.get("parent"))
-    unit.head_user = _head_user(data.get("head_user"))
+    unit.head_user = _head_user(organization, data.get("head_user"))
     unit.save()
     _unit_tree_changed(unit)
     return unit
@@ -147,7 +173,7 @@ def update_org_unit(actor: User, unit: OrgUnit, data: dict[str, Any]) -> OrgUnit
     """Name, type and head. The parent changes only through `move_org_unit` (cycle-safe)."""
     _assign(unit, data, UNIT_FIELDS)
     if "head_user" in data:
-        unit.head_user = _head_user(data["head_user"])
+        unit.head_user = _head_user(unit.organization, data["head_user"])
     unit.updated_by = actor
     unit.save()
     return unit
@@ -202,6 +228,7 @@ def create_cost_centre(actor: User, organization: Organization, data: dict[str, 
     _assign(centre, data, ("name_en", "name_bn"))
     centre.org_unit = _unit_parent_for_centre(organization, data.get("org_unit"))
     centre.save()
+    _event("cost_centre.created", actor, organization.pk, cost_centre_id=centre.pk)
     return centre
 
 
@@ -221,6 +248,7 @@ def update_cost_centre(actor: User, centre: CostCentre, data: dict[str, Any]) ->
         centre.org_unit = _unit_parent_for_centre(centre.organization, data["org_unit"])
     centre.updated_by = actor
     centre.save()
+    _event("cost_centre.updated", actor, centre.organization_id, cost_centre_id=centre.pk)
     return centre
 
 
@@ -228,6 +256,8 @@ def update_cost_centre(actor: User, centre: CostCentre, data: dict[str, Any]) ->
 def set_cost_centre_active(actor: User, centre: CostCentre, active: bool) -> CostCentre:
     centre.updated_by = actor
     centre.deactivate(actor) if not active else centre.reactivate()
+    _event("cost_centre.activated" if active else "cost_centre.deactivated", actor, centre.organization_id,
+           cost_centre_id=centre.pk)  # fmt: skip
     return centre
 
 
@@ -278,7 +308,7 @@ def create_fiscal_year(actor: User, organization: Organization, data: dict[str, 
         raise _invalid(
             "code", "This fiscal year code is already used.", "এই অর্থবছর কোডটি ইতিমধ্যে ব্যবহৃত।", "duplicate"
         )
-    return FiscalYear.objects.create(
+    year = FiscalYear.objects.create(
         organization=organization,
         code=data["code"],
         start_date=start,
@@ -287,6 +317,8 @@ def create_fiscal_year(actor: User, organization: Organization, data: dict[str, 
         created_by=actor,
         updated_by=actor,
     )
+    _event("fiscal_year.created", actor, organization.pk, fiscal_year_id=year.pk)
+    return year
 
 
 # ---------------------------------------------------------------- memberships
@@ -314,6 +346,8 @@ def add_membership(
     has_default = OrganizationMembership.objects.filter(user=user, is_default=True, is_active=True).exists()
     if is_default or (is_default is None and not has_default):
         _make_default(actor, membership)
+    _rbac_changed(organization.pk)
+    _event("membership.created", actor, organization.pk, membership_id=membership.pk, user_id=user.pk)
     return membership
 
 
@@ -357,6 +391,8 @@ def deactivate_membership(actor: User, membership: OrganizationMembership) -> Or
     )
     if replacement is not None:  # the user keeps a default so the header still resolves
         _make_default(actor, replacement)
+    _rbac_changed(membership.organization_id)
+    _event("membership.deactivated", actor, membership.organization_id, user_id=membership.user_id)
     return membership
 
 
@@ -367,4 +403,6 @@ def reactivate_membership(actor: User, membership: OrganizationMembership) -> Or
     membership.save()
     if not OrganizationMembership.objects.filter(user=membership.user, is_default=True, is_active=True).exists():
         _make_default(actor, membership)
+    _rbac_changed(membership.organization_id)
+    _event("membership.reactivated", actor, membership.organization_id, user_id=membership.user_id)
     return membership

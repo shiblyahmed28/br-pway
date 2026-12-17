@@ -30,8 +30,9 @@ MANAGE_UNIT = "orgs.unit.manage"
 
 
 class OrganizationAccess(BasePermission):
-    """Read: any signed-in user (the queryset shows only their organizations). Create: super admin. Change: the
-    permission in that organization (checked on the object, which is also what makes other organizations a 404)."""
+    """Read: any signed-in user (the queryset shows only their organizations). Create, deactivate, reactivate: super
+    admin. Change: the permission in that organization (checked on the object, which is also what makes other
+    organizations a 404)."""
 
     def has_permission(self, request: Request, view: APIView) -> bool:
         user = request.user
@@ -44,4 +45,9 @@ class OrganizationAccess(BasePermission):
     def has_object_permission(self, request: Request, view: APIView, obj: Any) -> bool:
         if request.method in SAFE_METHODS:
             return True
+        if getattr(view, "action", None) in (
+            "destroy",
+            "reactivate",
+        ):  # switching an organization off locks everyone out
+            return bool(getattr(request.user, "is_super_admin", False))
         return rbac_selectors.effective_scope(request.user, obj, MANAGE_ORGANIZATION).granted  # type: ignore[arg-type]

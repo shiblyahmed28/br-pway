@@ -8,9 +8,10 @@ Top-level data owner. One installation holds one or more organizations (companie
 ## Users and permissions
 | Role / permission | Can |
 |---|---|
-| Super Admin | create/deactivate organizations, manage any membership |
+| Super Admin | create/deactivate/reactivate organizations, add a person who belongs to another organization, manage their identity (D-038) |
 | `orgs.organization.manage` | edit own organization profile and branding |
-| `orgs.unit.manage` | manage org units, cost centres, fiscal years |
+| `orgs.unit.manage` | manage org units and cost centres (inside own unit scope) |
+| `orgs.organization.manage` (also) | create fiscal years |
 | any member | read own organizations, switch active organization |
 
 ## Entities

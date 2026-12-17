@@ -172,6 +172,7 @@ class CostCentreViewSet(
     filter_fields = ("code", "org_unit", "is_active")
     search_fields = ("code", "name_en", "name_bn")
     ordering_fields = ("code", "name_en")
+    scope_field = "org_unit_id"  # writes stay inside the caller's units (reads are for every member: no scope applies)
     required_permission = {
         "list": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": MANAGE_UNIT, "partial_update": MANAGE_UNIT,
         "destroy": MANAGE_UNIT, "reactivate": MANAGE_UNIT,
@@ -184,6 +185,7 @@ class CostCentreViewSet(
         return s.CostCentreUpdateSerializer if self.action in ("partial_update", "update") else s.CostCentreSerializer
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        self.ensure_unit_in_scope(_validated(s.CostCentreSerializer, request).get("org_unit"), "org_unit")
         centre = services.create_cost_centre(
             _actor(request), self.organization(), _validated(s.CostCentreSerializer, request)
         )
@@ -191,9 +193,10 @@ class CostCentreViewSet(
 
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = _validated(s.CostCentreUpdateSerializer, request, partial=True)
-        return Response(
-            s.CostCentreSerializer(services.update_cost_centre(_actor(request), self.get_object(), data)).data
-        )
+        centre = self.get_object()
+        if "org_unit" in data:
+            self.ensure_unit_in_scope(data["org_unit"], "org_unit")
+        return Response(s.CostCentreSerializer(services.update_cost_centre(_actor(request), centre, data)).data)
 
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return Response(
@@ -235,6 +238,7 @@ class MembershipViewSet(
     queryset = OrganizationMembership.objects.none()
     filter_fields = ("user", "is_default", "is_active")
     ordering_fields = ("joined_at",)
+    scope_field = "user__profile__org_unit_id"  # like /users/: a unit-scoped viewer sees the members of their units
     required_permission = {
         "list": "users.user.view", "retrieve": "users.user.view", "create": "users.user.edit",
         "partial_update": "users.user.edit", "destroy": "users.user.edit", "reactivate": "users.user.edit",

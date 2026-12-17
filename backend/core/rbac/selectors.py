@@ -18,7 +18,7 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from core.accounts.models import User
-from core.organizations.models import Organization, OrgUnit
+from core.organizations.models import Organization, OrganizationMembership, OrgUnit
 
 from .models import Permission, Role, RoleAssignment, RolePermission, ScopeMode, ScopeType
 from .scope import EVERYTHING, NO_ACCESS, Scope
@@ -94,6 +94,9 @@ def scope_of_assignment(
 
 
 def _compute_map(user: User, organization_id: uuid.UUID, today: date) -> dict[str, Scope]:
+    # A deactivated membership grants nothing, in a request or in a job (reactivating it brings the assignments back).
+    if not OrganizationMembership.objects.filter(user=user, organization_id=organization_id, is_active=True).exists():
+        return {}
     assignments = (
         RoleAssignment.objects.filter(organization_id=organization_id, user=user, is_active=True, role__is_active=True)
         .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))

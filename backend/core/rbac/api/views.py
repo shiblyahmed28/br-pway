@@ -107,6 +107,7 @@ class RoleAssignmentViewSet(
     queryset = RoleAssignment.objects.none()
     filter_fields = ("user", "role", "scope_mode", "is_active")
     ordering_fields = ("created_at", "valid_to")
+    scope_field = "user__profile__org_unit_id"  # a unit-scoped viewer sees the assignments of the people in their units
     required_permission = {
         "list": "rbac.role.view", "retrieve": "rbac.role.view", "create": "rbac.assignment.manage",
         "partial_update": "rbac.assignment.manage", "destroy": "rbac.assignment.manage",

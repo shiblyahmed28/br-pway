@@ -81,6 +81,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-USR-07 | Open the app at 360 px on Users, Employees, Roles, Units, Preferences in all four themes | No sideways scroll | PASS (`users-roles.spec.ts`) |
 | TC-USR-08 | Open My profile (user menu) | Username, name, e-mail, organizations and permission count shown; no password field | PASS (vitest `accounts.test.tsx`) |
 | TC-USR-09 | As `orgadmin`, Employees: create, edit, deactivate an employee | Row appears, changes, shows Inactive; employee number cannot be edited | PASS (vitest + API tests `test_employees_api.py`) |
+| TC-USR-11 | As an admin of one organization, change the e-mail of, reset, or deactivate a user who also belongs to another organization; also add such a user as a member | Refused 403 `shared_user`; a super admin may | PASS (`test_identity_guards.py`) |
 | TC-USR-10 | Open a user, Reset password (type the username) | "The reset e-mail was sent"; Mailpit has the link; the app never shows a password | PASS (vitest + `users-roles.spec.ts` e-mail flow) |
 
 ### Roles and scope (sub-phases 1.3, 1.4, 1.5)
@@ -92,7 +93,8 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-RBAC-04 | As `nazrul` (Head Office scope), open Users | Only users of Head Office and below; no "New user" button | PASS after BUG-003 |
 | TC-RBAC-05 | As an editor without a permission, add it to a role | 403 `cannot_grant`, message in the current language | PASS (vitest + API tests) |
 | TC-RBAC-06 | Assign yourself a role | Refused (`self_assignment`) | PASS (API tests) |
-| TC-RBAC-07 | Assign a role with a valid-until date in the past, then in the future | Past date refused (400); future date accepted, ignored after it passes | PASS (API tests `test_validity_dates_are_inclusive...`) |
+| TC-RBAC-07 | Assign a role with a valid-until date before the valid-from date, then with a sensible range | End before start refused (400 `range`); a sensible range accepted, and the assignment grants nothing before its start or after its end | PASS (`test_invalid_input`, `test_validity_dates_are_inclusive_and_future_assignments_wait`) |
+| TC-RBAC-09 | As a unit-scoped role editor, widen a role's scope, add a permission you hold only in your unit to an organization-wide role, deactivate it, or edit a role you hold yourself | Refused 403 (`cannot_grant` / `self_assignment`) | PASS (`test_role_edit_guards.py`) |
 | TC-RBAC-08 | Open a user, tab Roles | Assignments with scope chips and the permission count (effective access) | PASS (vitest `accounts.test.tsx`) |
 
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
