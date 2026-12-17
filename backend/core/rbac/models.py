@@ -103,6 +103,12 @@ class RoleAssignment(BaseModel, OrgOwnedModel):
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["organization", "user", "is_active"], name="idx_assignment_user_org")]
         constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "user", "role", "scope_mode", "org_unit", "valid_from", "valid_to"],
+                condition=models.Q(is_active=True),
+                nulls_distinct=False,
+                name="uniq_active_assignment",
+            ),
             models.CheckConstraint(
                 condition=~Q(scope_mode="ORG_UNIT") | Q(org_unit__isnull=False), name="assignment_org_unit_needs_unit"
             ),

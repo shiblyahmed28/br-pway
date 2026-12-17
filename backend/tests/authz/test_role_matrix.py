@@ -184,7 +184,7 @@ def test_super_admin_passes_every_gate(seeded):
 
 def test_naming_an_organization_you_do_not_belong_to_is_403_everywhere(seeded):
     other = Organization.objects.get(code="DEMO-2")
-    client = client_for(User.objects.get(username="orgadmin"), other)
+    client = client_for(User.objects.get(username="mgmt"), other)
     for (route, method), needs in REQUIRES.items():
         if needs in (AUTH, SUPER) and not route.endswith(("tree/", "fiscal-years/")):
             continue  # not organization-scoped endpoints

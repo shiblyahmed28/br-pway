@@ -115,3 +115,12 @@ def test_seed_creates_the_permission_table():
     from core.rbac.models import Permission
 
     assert Permission.objects.filter(code="rbac.assignment.manage", is_sensitive=True).exists()
+
+
+def test_the_demo_has_one_person_in_two_organizations_for_the_switcher_and_the_shared_user_rules():
+    from core.organizations.models import OrganizationMembership
+
+    call_command("seed_demo", stdout=StringIO())
+    memberships = OrganizationMembership.objects.filter(user__username="orgadmin", is_active=True)
+    assert sorted(m.organization.code for m in memberships) == ["DEMO-2", "SPECTRUM-DEMO"]
+    assert memberships.filter(is_default=True).count() == 1

@@ -17,10 +17,9 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 1. `/start-task 2.1` (start a fresh session, run `/where` first)
 
 ## Last check results (phase 1 close)
-`make check` OK (480 backend, 94 frontend tests) · `make e2e` 15 passed · `make migrate-check` OK.
+`make check` OK (483 backend, 94 frontend tests) · `make e2e` 15 passed · `make migrate-check` OK.
 
 ## Open items for the human
-- `.env.example` is missing `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (agents cannot edit it).
 - CI has never run on a remote; nothing is pushed.
 - Browser login has no MFA yet (D-029).
 

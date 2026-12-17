@@ -223,3 +223,19 @@ def test_a_role_without_default_unit_needs_the_unit_on_each_assignment(people, o
         assign(people["root"], org, people["abul"], requisitioner)
     given = assign(people["root"], org, people["abul"], requisitioner, scope_mode="ORG_UNIT", org_unit=a.pk)
     assert selectors.effective_scope(people["abul"], org, VIEW).org_unit_ids == {a.pk} and given.org_unit == a
+
+
+def test_the_database_refuses_a_duplicate_active_assignment(people, org):
+    from django.db import IntegrityError, transaction
+
+    r = role(org, "DUP", [VIEW])
+    first = assign(people["root"], org, people["abul"], r)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        RoleAssignment.objects.create(
+            organization=org, user=people["abul"], role=r, scope_mode=first.scope_mode, org_unit=first.org_unit
+        )
+    first.is_active = False  # a revoked assignment does not block a new one
+    first.save()
+    RoleAssignment.objects.create(
+        organization=org, user=people["abul"], role=r, scope_mode=first.scope_mode, org_unit=first.org_unit
+    )

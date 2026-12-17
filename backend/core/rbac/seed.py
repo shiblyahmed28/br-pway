@@ -32,6 +32,10 @@ DEMO_ASSIGNMENTS = {
 }
 
 
+# username -> an extra organization (membership only, no role there, never the default)
+SHARED_MEMBERSHIPS = {"orgadmin": "DEMO-2"}
+
+
 def _codes_for(template_codes: tuple[str, ...]) -> list[str]:
     registered = registry.codes()
     return sorted(registered if "*" in template_codes else registered & set(template_codes))
@@ -102,6 +106,18 @@ def seed_rbac(ctx: SeedContext) -> SeedResult:
             },
         )
         created += 1
+    for (
+        username,
+        org_code,
+    ) in SHARED_MEMBERSHIPS.items():  # one person in two organizations (switcher, shared-user rules)
+        user = User.objects.filter(username=username).first()
+        other = Organization.objects.filter(code=org_code).first()
+        if user is not None and other is not None:
+            if not OrganizationMembership.objects.filter(user=user, organization=other).exists():
+                org_services.add_membership(None, other, user.pk, False)
+                created += 1
+            else:
+                existing += 1
     return SeedResult(created=created, existing=existing)
 
 

@@ -100,3 +100,23 @@ def test_s9_a_deactivated_membership_grants_nothing_even_outside_a_request(two_o
     assert not rbac_selectors.effective_scope(user, org, "users.user.view").granted
     services.reactivate_membership(two_orgs.super_admin, membership)
     assert rbac_selectors.effective_scope(user, org, "users.user.view").granted
+
+
+def test_more_organization_events_unit_update_and_default_membership(two_orgs, django_capture_on_commit_callbacks):
+    org = two_orgs.a.organization
+    seen: list[str] = []
+    names = ["organizations.org_unit.updated", "organizations.membership.default_changed"]
+    for name in names:
+        events.subscribe(name, lambda _n=name, **kw: seen.append(_n))
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            u = services.create_org_unit(None, org, {"code": "EV", "name_en": "Ev"})
+            services.update_org_unit(two_orgs.super_admin, u, {"name_en": "Ev2"})
+            m = OrganizationMembership.objects.get(user=two_orgs.a.user, organization=org)
+            services.set_default_membership(two_orgs.super_admin, m)
+    finally:
+        events.clear_subscribers()
+        events.subscribe(
+            "organizations.org_unit.changed", __import__("core.rbac.handlers", fromlist=["x"]).on_org_unit_changed
+        )
+    assert sorted(set(seen)) == sorted(names)

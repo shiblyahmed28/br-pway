@@ -176,6 +176,7 @@ def update_org_unit(actor: User, unit: OrgUnit, data: dict[str, Any]) -> OrgUnit
         unit.head_user = _head_user(unit.organization, data["head_user"])
     unit.updated_by = actor
     unit.save()
+    _event("org_unit.updated", actor, unit.organization_id, unit_id=unit.pk)
     return unit
 
 
@@ -379,6 +380,7 @@ def _make_default(actor: User | None, membership: OrganizationMembership) -> Org
     membership.is_default = True
     membership.updated_by = actor
     membership.save()
+    _event("membership.default_changed", actor, membership.organization_id, user_id=membership.user_id)
     return membership
 
 

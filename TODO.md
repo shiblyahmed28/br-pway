@@ -7,7 +7,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [ ] none — phase 1 closed (tag `phase-1`). Next: **2.1** (`docs/prompts/phase-02-01-*.md`). Start a fresh session and run `/where`
 
 ## Due now
-- `/start-task 2.1` (phase 2 begins). Human first: add the 3 variables to `.env.example` (table above)
+- `/start-task 2.1` (phase 2 begins).
 
 ## Status, gaps and fixes (end of phase 1, 2026-12-18)
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
@@ -19,16 +19,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 **Open gaps (who and when):**
 | Gap | Owner | When |
 |---|---|---|
-| `.env.example` lacks `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (agents may not read or edit `.env*`) | human | before 2.1 |
 | CI never ran on a remote; nothing pushed | human | before the first client demo |
 | Browser login has no MFA (D-029) | build | 14.x |
 | Warehouse scope in role edits and grants (`FUTURE(4.2)`) | build | 4.2 |
 | Organization logo upload | build | 2.1 |
 | Background/text colour and density styling in Preferences | owner decides | on client request |
 | `UserProfile.org_unit` is one value per person (`FUTURE(13.2)`) | build | 13.2 |
-| Audit app subscribes to `accounts.*`, `rbac.*`, `organizations.*` events; more `organizations.*` events (unit update, default membership) | build | 2.1 |
+| Audit app subscribes to the `accounts.*`, `rbac.*`, `organizations.*` events | build | 2.1 |
 | Only a super admin edits a role every holder of which is org-wide (e.g. `ORG_ADMIN`) | note | docs/modules/rbac.md |
-| No DB unique constraint for duplicate assignments; `apply_scope` fails open if no scope; no seeded user in two organizations | build | 2.x |
+
+**Closed after the phase 1 close (2026-12-18):** `.env.example` variables (added by the owner); DB unique constraint for duplicate active assignments (`rbac.0002`); events `organizations.org_unit.updated` and `organizations.membership.default_changed`; `orgadmin` seeded as a member of two organizations (TC-ORG-05 by hand, shared-user rules); `apply_scope` with no scope is by design for `ANY_MEMBER` reads (cost centres), documented. Still open: the audit app subscribes to the events (2.1); `AGENTS`-level items in the table above.
 
 ## Next
 
