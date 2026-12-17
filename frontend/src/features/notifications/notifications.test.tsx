@@ -146,6 +146,66 @@ describe('RulesPage', () => {
     );
   });
 
+  it('creates a rule for an event with the chosen channels and recipients', async () => {
+    rules();
+    let sent: unknown = null;
+    server.use(
+      http.post('*/api/v1/notification-rules/', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    renderApp(<RulesPage />);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'New rule' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.click(within(dialog).getByRole('combobox', { name: 'Event' }));
+    await u.click(await screen.findByTitle('Role given'));
+    await u.type(within(dialog).getByLabelText('Name'), 'Tell the admins');
+    await u.click(within(dialog).getByRole('checkbox', { name: 'E-mail' }));
+    await u.click(within(dialog).getByRole('checkbox', { name: 'The person it is about' }));
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        event_type: 'rbac.assignment.created',
+        name: 'Tell the admins',
+        channels: ['IN_APP', 'EMAIL'],
+        recipients: { event_user: true },
+      }),
+    );
+  });
+
+  it('the e-mail log tab shows each delivery with its status and filters by status', async () => {
+    rules();
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/notification-deliveries/', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('status'));
+        return HttpResponse.json(
+          page([
+            {
+              id: 'd1',
+              event_type: 'rbac.assignment.created',
+              channel: 'EMAIL',
+              recipient: 'abul@demo.invalid',
+              subject: 'Hello',
+              status: 'FAILED',
+              attempts: 4,
+              error: 'connection_failed',
+              created_at: '2026-12-18T05:00:00Z',
+            },
+          ]),
+        );
+      }),
+    );
+    renderApp(<RulesPage />);
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'E-mail log' }));
+    expect(await screen.findByText('abul@demo.invalid')).toBeInTheDocument();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(screen.getByText('connection_failed')).toBeInTheDocument();
+    expect(asked[0]).toBeNull();
+  });
+
   it('the wording tab starts from the standard text, previews it and saves the organization’s own', async () => {
     rules();
     let created: unknown = null;

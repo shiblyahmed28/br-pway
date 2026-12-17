@@ -9,6 +9,7 @@ import { server } from '@/test/server';
 import { meFixture, perm, serveMe } from '@/test/fixtures';
 import AuditLogPage from './AuditLogPage';
 import LoginHistoryPage from './LoginHistoryPage';
+import MyLoginsPage from './MyLoginsPage';
 import MySessionsPage from './MySessionsPage';
 
 const entry = (id: string, over = {}) => ({
@@ -101,6 +102,48 @@ describe('LoginHistoryPage', () => {
     renderApp(<LoginHistoryPage />);
     expect(await screen.findByText('Failed attempt')).toBeInTheDocument();
     expect(screen.getByText('Firefox · Linux · desktop')).toBeInTheDocument();
+  });
+});
+
+describe('MyLoginsPage', () => {
+  it('reads my own history from the own-history endpoint and filters it by event', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/me/login-events/', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('event_type'));
+        return HttpResponse.json({
+          next: null,
+          results: [
+            {
+              id: 'e1',
+              user: 'u1',
+              username_attempted: 'alice',
+              event_type: 'LOGIN',
+              ip: '10.0.0.2',
+              browser: 'Chrome',
+              os: 'Linux',
+              device: 'desktop',
+              geo_country: 'BD',
+              geo_city: 'Dhaka',
+              at: '2026-12-18T05:00:00Z',
+            },
+          ],
+        });
+      }),
+    );
+    renderApp(<MyLoginsPage />);
+    expect(await screen.findByText('Signed in')).toBeInTheDocument();
+    expect(screen.getByText('Dhaka, BD')).toBeInTheDocument();
+    expect(screen.queryByText('alice')).not.toBeInTheDocument(); // my own history needs no user column
+    expect(asked[0]).toBeNull();
+  });
+
+  it('shows the empty state', async () => {
+    server.use(
+      http.get('*/api/v1/me/login-events/', () => HttpResponse.json({ next: null, results: [] })),
+    );
+    renderApp(<MyLoginsPage />);
+    expect(await screen.findByText('No sign-ins recorded')).toBeInTheDocument();
   });
 });
 

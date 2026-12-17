@@ -114,6 +114,9 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-AUD-10 | As a reader whose scope is one unit, open the audit log, sign-in history and sessions | Only entries and people of that unit; another unit's object is 404 | PASS (`test_a_unit_scoped_reader_sees_only_their_units`, `test_login_events_follow_the_unit_scope`, `test_outside_the_unit_scope_is_404`) |
 | TC-AUD-11 | As `orgadmin` upload `run.exe` renamed to `.pdf`, then an 11 MB PDF | 400 `type_not_allowed`, then 400 `too_large`; nothing stored | PASS (dev stack 2026-12-18, live calls) |
 | TC-AUD-12 | Change something with a password-like field (SMTP password, a secret setting); read the audit log | The value is masked (`***`) at any depth; the text of the secret appears nowhere | PASS (`test_record.py` masking tests, `test_the_audit_log_never_holds_the_password`; live: the 50 newest entries hold no secret text) |
+| TC-AUD-13 | As `orgadmin`, open Administration › Sign-in history; filter by "Failed attempt" | Newest first, each row with time, user, event, IP, device and place; the filter is sent to the server; an empty list says so | PASS (`audit.test.tsx` "names the event and the device") |
+| TC-AUD-14 | As any user open the user menu › My sessions and › My sign-ins | Only my own rows (no user column on sign-ins); "End session" asks me to type my user name; an empty list says so | PASS (`audit.test.tsx` `MySessionsPage`, `MyLoginsPage`) |
+| TC-AUD-15 | As `orgadmin`, open the Organization page, an organization unit and a user (History tab) | A History panel with the entries of that record only, and an Attachments panel on the first two; without `audit.log.view` / `files.attachment.view` the panels are absent | PASS for the components (`audit.test.tsx` `AuditTrail`, `AttachmentList`); their placement on the three pages is checked by hand only (no page-level test) |
 
 ### Master Settings (sub-phases 2.2, 2.4; includes modules, terminology, numbering)
 | ID | Steps | Expected | Result |
@@ -128,6 +131,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SET-08 | In Master Settings open a secret setting | The field is a password input, empty, saying only that a value is saved; the API never returns it | PASS (`settings.test.tsx` "a secret is write-only", `test_secrets.py`) |
 | TC-SET-09 | As `orgadmin` set a value at level SYSTEM; set `files.max_upload_mb` to 500 | 403; 400 (the limit is 100); the Master Settings level switch is shown to a super admin only | PASS (dev stack 2026-12-18, live calls; `test_system_level_is_for_a_super_admin`) |
 | TC-SET-10 | As a member with no permission, `GET /api/v1/display-settings/` and `/feature-flags/`; try `GET /settings/` | The first two answer, the last is 403 | PASS (`test_display_settings.py`, role matrix) |
+| TC-SET-11 | As `orgadmin`, open Master Settings › Modules and switch a module on, then Reset | The switch changes at once; the source says "Set at Organization" and goes back to the default after Reset; a member without the manage permission sees the switches disabled | PASS (`settings.test.tsx` "turns a module off for the organization") |
 
 ### Notifications (sub-phases 2.3, 2.4; includes e-mail settings)
 | ID | Steps | Expected | Result |
@@ -142,10 +146,14 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-NTF-08 | Make a rule for a private event (password reset) naming other people | Only the person the event is about is notified | PASS (`test_a_private_event_reaches_only_its_person_whatever_the_rule_says`) |
 | TC-NTF-09 | As `orgadmin`, E-mail settings › enter a password › Save; reload the page and the API | The field is empty and the answer says `has_password`; changing the host asks for the password again; without `FIELD_ENCRYPTION_KEY` on the server the save is 503 with a clear message | PASS (`TestEmailConfig` tests, `notifications.test.tsx`; live on the dev stack the 503 was seen because the dev `.env` has no key) |
 | TC-NTF-10 | As `demo2admin`, open a notification rule, template or delivery of Spectrum Demo | 404 | PASS (`test_other_organization_is_404` for each) |
-| TC-UI-01 | Open every phase 2 screen at 360 px in Classic, Light, Dark, Green, in English and Bangla | No sideways scrolling, headings readable | PASS (Playwright, 13 screens × 4 themes + Bangla) |
+| TC-NTF-11 | As `abul`, open the user's notification list (bell › View all notifications) and press Mark all read | Newest first, unread in bold; the count in the bell drops to 0; an empty list says so | PASS (`notifications.test.tsx` `NotificationsPage`) |
+| TC-NTF-12 | As `orgadmin`, Notification rules › New rule: pick an event, tick E-mail and "The person it is about", Save; then edit its name and switch it off | The rule is listed with its channels and recipients; a private event offers only "the person it is about" | PASS (`notifications.test.tsx` "creates a rule…", "edits a rule", "lists rules and turns one off") |
+| TC-NTF-13 | As `orgadmin`, Notification rules › E-mail log | Each delivery with time, event, address, status and a short reason when it failed; filter by status | PASS (`notifications.test.tsx` "the e-mail log tab…") |
+| TC-UI-01 (every phase 2 screen) | Open every phase 2 screen at 360 px in Classic, Light, Dark, Green, in English and Bangla | No sideways scrolling, headings readable | PASS (Playwright, 13 screens × 4 themes + Bangla) |
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
 | 2026-12-18 | 2.5 (master) | Claude (live calls on the dev stack, Playwright, pytest, vitest) | 33 passed / 0 failed after fixes (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01) | BUG-004 (stale Logo field and a clashing translation key on the Organization page; fixed with a test). Not run live: TC-AUD-09 on the dev database (automated test only), TC-NTF-09 saving a password (the dev `.env` has no `FIELD_ENCRYPTION_KEY`; set it, see DEPLOY.md). |
+| 2026-12-18 | Phase 2 audit | Claude (pytest, vitest) | 40 passed / 0 failed (adds TC-AUD-13..15, TC-SET-11, TC-NTF-11..13) | Gaps found by the audit: screens without a functional case, audit rows of terminology/number series not asserted; fixed with tests |
 | 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 18 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |
