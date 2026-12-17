@@ -72,13 +72,13 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | employees (**built in 1.2**) | org, employee_no, name_en/bn, designation, org_unit (PROTECT), phone, email, user_id NULL (FK PROTECT), is_active + soft-delete columns. UNIQUE(org, employee_no); UNIQUE(org, user) where user is not null. `external_ref` comes with the HR sync (13.2). | 1.2 |
 | organization_memberships (**built in 1.1**) | user, org, is_default, joined_at, is_active. UNIQUE(user, org); **partial unique index** one `is_default` per user | 1.1 |
 | user_preferences (**built in 1.2**) | user (1:1, CASCADE), language (en/bn), theme (classic/light/dark/green), primary/background/text colour (hex or empty), density, dashboard_layout_id, saved_filters JSONB. Defaults are returned when no row exists; the row is created by the first PATCH. | 1.2 |
-| permissions | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, is_sensitive | 1.3 |
-| roles | org, code, name_en/bn, description, is_system, is_active | 1.3 |
-| role_permissions | role, permission. UNIQUE | 1.3 |
-| roles (scope) | + default_scope_type (ORGANIZATION/ORG_UNIT/WAREHOUSES/NONE), default_org_unit_id NULL | 1.3 |
-| role_warehouse_scopes | role, warehouse. UNIQUE — the role's default warehouse list (CONCEPT §13) | 1.3 (warehouse FK 4.1–4.2) |
-| role_assignments (user_role_assignments) | org, user, role, scope_mode (INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES), org_unit_id NULL, valid_from, valid_to, granted_by, reason | 1.3 |
-| role_assignment_warehouses | assignment, warehouse. UNIQUE — override list when scope_mode=WAREHOUSES | 1.3 (warehouse FK 4.1–4.2) |
+| permissions (**built in 1.3**, table `rbac_permission`) | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, alias (concept name), is_sensitive, is_active. Rows mirror the code registry (`sync_permissions`); removed codes are deactivated, never deleted. | 1.3 |
+| roles (**built in 1.3**, `rbac_role`) | org, code, name_en/bn, description, is_system, is_customized (permissions edited by an admin: the seeder stops topping it up), is_active, default_scope_type (NONE/ORGANIZATION/ORG_UNIT/WAREHOUSES), default_org_unit_id NULL (an ORG_UNIT role without a unit takes it per assignment). UNIQUE(org, code). | 1.3 |
+| role_permissions (**built in 1.3**, `rbac_rolepermission`) | role, permission. UNIQUE | 1.3 |
+| roles (scope) | merged into `roles` above | 1.3 |
+| role_warehouse_scopes | role, warehouse. UNIQUE — the role's default warehouse list (CONCEPT §13) | 4.2 (table created when warehouses exist; `# FUTURE(4.2)` in `rbac/models.py`) |
+| role_assignments (**built in 1.3**, `rbac_roleassignment`) | org, user, role, scope_mode (INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES), org_unit_id NULL, valid_from/valid_to (inclusive dates), granted_by, reason, is_active (False = revoked), revoked_at/by. CHECK ORG_UNIT needs a unit; CHECK valid_to ≥ valid_from. Index (org, user, is_active). Revoked, never deleted. | 1.3 |
+| role_assignment_warehouses | assignment, warehouse. UNIQUE — override list when scope_mode=WAREHOUSES | 4.2 (created with warehouses) |
 | audit_logs | org NULL, actor_id, actor_type (USER/SYSTEM/API_CLIENT), action, object_type, object_id, object_repr, changes JSONB (before/after, secrets masked), ip, user_agent, request_id, at. **Append-only trigger.** | 2.1 |
 | login_events | user NULL, username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, ip, user_agent, browser, os, device, geo_country/city NULL, at | 2.1 |
 | api_sessions | user, keycloak_session_id, started_at, last_seen_at, ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED) | 2.1 |

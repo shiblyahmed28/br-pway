@@ -1,7 +1,7 @@
 """Demo users in Keycloak (docs/MANUALS.md "Demo credentials"). Passwords are demo-only and live in Keycloak, not here.
 
-Local `accounts_user` rows are created on first login (just-in-time, D-029). FUTURE(1.1+): organization membership,
-roles and warehouse scope for these users are seeded by the seeders of `organizations` and `rbac`.
+The local `accounts_user` rows are created here too (with the real Keycloak id), so membership, role and employee
+seeders can point at them; first sign-in then finds the row (D-029 still covers every other user: just-in-time).
 """
 
 from __future__ import annotations
@@ -69,7 +69,33 @@ def seed_users(ctx: SeedContext) -> SeedResult:
     adapter = _adapter()
     password = demo_password()
     created = sum(1 for username, role in DEMO_USERS if adapter.ensure_user(_spec(username, role, password)))
+    for username, _role in DEMO_USERS:
+        _ensure_local_user(adapter, username)
     return SeedResult(created=created, existing=len(DEMO_USERS) - created)
+
+
+def _ensure_local_user(adapter: KeycloakAdminAdapter, username: str) -> None:
+    """The local row with the real Keycloak id, so the roles and memberships of the other seeders can point at it and
+    the first sign-in finds it (`provision_user` looks up by `sub`). If Keycloak was recreated, the id is refreshed."""
+    from .models import User, UserPreferences, UserProfile
+
+    sub = adapter.find_user_id(username)
+    if sub is None:
+        return
+    user = User.objects.filter(username=username).first()
+    if user is None:
+        user = User.objects.create(
+            keycloak_sub=sub,
+            username=username,
+            email=f"{username}@demo.invalid",
+            display_name=username.title(),
+            is_super_admin=username == "superadmin",
+        )
+    elif user.keycloak_sub != sub:
+        user.keycloak_sub = sub
+        user.save(update_fields=["keycloak_sub"])
+    UserProfile.objects.get_or_create(user=user)
+    UserPreferences.objects.get_or_create(user=user)
 
 
 # ---------------------------------------------------------------- employees
@@ -117,8 +143,8 @@ DEMO_UNIT = {"orgadmin": "HO", "nazrul": "ACC", "abul": "ACC", "moinal": "ACC", 
 def seed_employees(ctx: SeedContext) -> SeedResult:
     """One employee per demo user (superadmin excluded: not an employee) plus 20 receivers without logins.
 
-    The local user row of a demo user only exists after their first sign-in, so the link `employee.user` is made
-    when the seeder runs after that (it is idempotent: run `make seed` again).
+    The local user rows exist (the accounts seeder creates them), so `employee.user` is linked; a user created
+    later is linked the next time the seeder runs (it is idempotent).
     """
     from core.organizations.models import Organization, OrgUnit
 

@@ -102,6 +102,10 @@ class KeycloakAdminAdapter(Adapter):
         raise NotImplementedError
 
     # ---- seeding
+    def find_user_id(self, username: str) -> str | None:
+        """The Keycloak id (= token `sub`) of an existing user, or None."""
+        raise NotImplementedError
+
     def ensure_user(self, spec: KeycloakUserSpec) -> bool:
         """Create the user (with the password) if missing; an existing user is left as it is. True when created."""
         raise NotImplementedError
@@ -131,6 +135,9 @@ class MockKeycloakAdmin(KeycloakAdminAdapter):
         error = self.fail_next.pop(method, None)
         if error is not None:
             raise error
+
+    def find_user_id(self, username: str) -> str | None:
+        return f"mock-{username}" if username in self.users else None
 
     def create_user(self, user: KeycloakNewUser) -> str:
         self._record("create_user", user.username)
@@ -339,6 +346,10 @@ class HttpKeycloakAdmin(KeycloakAdminAdapter):
 
     def logout_user(self, user_id: str) -> None:
         self._request("POST", f"/users/{user_id}/logout")
+
+    def find_user_id(self, username: str) -> str | None:
+        self._login()
+        return self._find(username)
 
     def delete_user_by_id(self, user_id: str) -> bool:
         try:

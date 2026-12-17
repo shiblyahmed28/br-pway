@@ -11,7 +11,15 @@ from typing import TYPE_CHECKING
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 
+from core.rbac.registry import PermissionDef, register
+
 from .context import attach_organization
+
+register(
+    "organizations",
+    PermissionDef("orgs.organization.manage", "Manage organizations", "প্রতিষ্ঠান ব্যবস্থাপনা", sensitive=True),
+    PermissionDef("orgs.unit.manage", "Manage organization units and cost centres", "সাংগঠনিক ইউনিট ব্যবস্থাপনা"),
+)
 
 if TYPE_CHECKING:
     from rest_framework.views import APIView

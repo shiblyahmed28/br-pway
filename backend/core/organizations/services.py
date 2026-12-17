@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.db import transaction
 
 from core.accounts.models import User
+from core.common import events
 from core.common.colors import MIN_BRAND_CONTRAST, contrast_ratio, normalize_hex
 from core.common.exceptions import ConflictError, ValidationFailed
 
@@ -101,6 +102,11 @@ def set_organization_active(actor: User, organization: Organization, active: boo
 
 
 # ---------------------------------------------------------------- org units
+def _unit_tree_changed(unit: OrgUnit) -> None:
+    """RBAC scopes of kind ORG_UNIT depend on the tree: tell it (core.rbac drops its cached scopes)."""
+    events.publish("organizations.org_unit.changed", organization_id=unit.organization_id, unit_id=unit.pk)
+
+
 UNIT_FIELDS = ("name_en", "name_bn", "type")
 
 
@@ -132,6 +138,7 @@ def create_org_unit(actor: User | None, organization: Organization, data: dict[s
     unit.parent = _unit_parent(organization, data.get("parent"))
     unit.head_user = _head_user(data.get("head_user"))
     unit.save()
+    _unit_tree_changed(unit)
     return unit
 
 
@@ -167,6 +174,7 @@ def move_org_unit(actor: User, unit: OrgUnit, new_parent_id: uuid.UUID | None) -
     unit.parent = parent
     unit.updated_by = actor
     unit.save()
+    _unit_tree_changed(unit)
     return unit
 
 
@@ -178,6 +186,7 @@ def set_org_unit_active(actor: User, unit: OrgUnit, active: bool) -> OrgUnit:
         )
     unit.updated_by = actor
     unit.deactivate(actor) if not active else unit.reactivate()
+    _unit_tree_changed(unit)
     return unit
 
 
@@ -283,7 +292,7 @@ def create_fiscal_year(actor: User, organization: Organization, data: dict[str, 
 # ---------------------------------------------------------------- memberships
 @transaction.atomic
 def add_membership(
-    actor: User, organization: Organization, user_id: uuid.UUID, is_default: bool | None
+    actor: User | None, organization: Organization, user_id: uuid.UUID, is_default: bool | None
 ) -> OrganizationMembership:
     user = User.objects.filter(pk=user_id, is_active=True).first()
     if user is None:
@@ -303,7 +312,7 @@ def add_membership(
 
 
 @transaction.atomic
-def set_default_membership(actor: User, membership: OrganizationMembership) -> OrganizationMembership:
+def set_default_membership(actor: User | None, membership: OrganizationMembership) -> OrganizationMembership:
     """Make this the user's one default membership (the others are cleared first: partial unique index)."""
     if not membership.is_active:
         raise _invalid(

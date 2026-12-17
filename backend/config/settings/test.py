@@ -13,3 +13,5 @@ INSTALLED_APPS = [*INSTALLED_APPS, "core.common.tests.testapp"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 # Tests run against the compose Postgres (make check starts it); Redis is only touched by the health tests.
 REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
+# The scope cache runs in-process under test (no state shared between tests or with a developer's Redis).
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

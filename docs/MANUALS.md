@@ -21,7 +21,7 @@
 | Gate Guard | guard | guard@demo.invalid | Demo@12345 | WH-A | verify gate passes |
 | (second org) Org Admin | demo2admin | demo2admin@demo.invalid | Demo@12345 | DEMO-2 org only | used to prove organization isolation |
 
-URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025 unless `MAILPIT_HOST_PORT` in `.env` moves it). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Their scopes and roles (the Scope column) come with the organizations and RBAC seeders in 1.x.
+URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025 unless `MAILPIT_HOST_PORT` in `.env` moves it). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Since 1.3 `make seed` also creates their local user rows, their organization membership and role assignment (the Scope column; the warehouse parts WH-A/B/C arrive with 4.2), the standard roles of both organizations and the 20 + 11 employees. To check one: `docker compose exec backend python manage.py shell` then `selectors.effective_scope(user, org, "users.user.view")` from `core.rbac`.
 
 ## Super admin bootstrap (empty database)
 1. `make up && make migrate` (Keycloak and the database must be running).

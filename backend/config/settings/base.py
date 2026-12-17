@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "core.common",
     "core.accounts",
     "core.organizations",
+    "core.rbac",
 ]
 
 MIDDLEWARE = [
@@ -43,6 +44,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "core.rbac.middleware.RbacRequestCacheMiddleware",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -77,6 +79,11 @@ DATABASES["default"]["CONN_MAX_AGE"] = 60
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"  # business models use UUIDv7 (core.common.models)
 
 REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
+# Shared by every worker: the RBAC scope cache and its version (core/rbac/selectors.py) live here, so a role change
+# made through one process is seen by all of them on the next request.
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL, "KEY_PREFIX": "si"},
+}
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TASK_SERIALIZER = "json"
