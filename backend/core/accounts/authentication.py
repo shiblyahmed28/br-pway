@@ -18,6 +18,7 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 
+from core.audit.services import sessions
 from core.common.exceptions import ServiceUnavailable
 
 from . import services
@@ -85,6 +86,7 @@ class KeycloakJWTAuthentication(BaseAuthentication):
             raise AuthenticationFailed(exc.message) from exc
         if not user.is_active:
             raise AuthenticationFailed("This account is deactivated.")
+        sessions.admit(user, claims, request)  # 401 for a force-logged-out session; tracks last activity
         return user, claims
 
     def authenticate_header(self, request: Request) -> str:

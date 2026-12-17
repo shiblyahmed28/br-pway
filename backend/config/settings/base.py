@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     "core.accounts",
     "core.organizations",
     "core.rbac",
+    "core.audit",
+    "core.files",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +47,7 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "core.rbac.middleware.RbacRequestCacheMiddleware",
+    "core.audit.middleware.AuditContextMiddleware",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -104,6 +107,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "common.purge_idempotency_keys",
         "schedule": crontab(hour=3, minute=15),  # every night at 03:15 Asia/Dhaka
     },
+    "sync-login-events": {
+        "task": "audit.sync_login_events",
+        "schedule": crontab(minute="*/5"),
+    },
     # FUTURE(2.3+): each module adds its own entries (snapshots, reorder scan, notification digests).
 }
 USE_I18N = True
@@ -131,7 +138,30 @@ ADAPTERS = {
     "email": "mock",
     "sms": env_str("SMS_ADAPTER", "mock"),
     "keycloak_admin": env_str("KEYCLOAK_ADMIN_ADAPTER", "mock"),  # `http` in the dev stack (compose) so seed_demo works
+    "keycloak_events": env_str("KEYCLOAK_EVENTS_ADAPTER", env_str("KEYCLOAK_ADMIN_ADAPTER", "mock")),
+    "file_storage": env_str("FILE_STORAGE_ADAPTER", "local"),
 }
+
+# Sessions (2.1): how long a force-logged-out session stays on the deny list. Not shorter than the realm's
+# `ssoSessionMaxLifespan`, or a token of the ended session could come back.
+SESSION_DENY_SECONDS = 36000
+# Login history: a GeoLite2 City/Country .mmdb file. Country and city stay empty when the file is not there.
+GEOIP_DB_PATH = env_str("GEOIP_DB_PATH", str(BASE_DIR / "var" / "geoip" / "GeoLite2-City.mmdb"))
+
+# Attachments (2.1). FUTURE(2.2): size and allowed types move to Master Settings; these become the defaults.
+ATTACHMENTS_ROOT = env_str("ATTACHMENTS_ROOT", str(BASE_DIR / "var" / "attachments"))
+ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+ATTACHMENT_ALLOWED_TYPES = [
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/csv",
+    "text/plain",
+]
+ATTACHMENT_URL_SECONDS = 300
 
 # Keycloak (identity only; roles/permissions/scope live in our database). KEYCLOAK_URL is how the backend reaches
 # Keycloak (JWKS); KEYCLOAK_PUBLIC_URL is the browser-facing URL that appears as `iss` in tokens.

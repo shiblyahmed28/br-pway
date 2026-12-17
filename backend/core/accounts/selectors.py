@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from django.db.models import Prefetch, QuerySet
@@ -14,6 +15,11 @@ from .models import Employee, User, UserPreferences, UserProfile
 
 def get_user_by_sub(sub: str) -> User | None:
     return User.objects.filter(keycloak_sub=sub).first()
+
+
+def user_ids_by_sub(subs: Collection[str]) -> dict[str, Any]:
+    """Keycloak id (token `sub`) -> local user id, for the ones that exist here."""
+    return dict(User.objects.filter(keycloak_sub__in=subs).values_list("keycloak_sub", "id"))
 
 
 def me_payload(user: User) -> dict[str, Any]:

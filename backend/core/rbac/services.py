@@ -2,8 +2,8 @@
 `effective_scope` call sees it.
 
 The guards (D-008): nobody edits their own assignments; a granter must hold every permission of the role, in a scope
-that contains the scope being granted. A super admin is not bound by the second guard. Audit: domain events `rbac.*`
-after commit. FUTURE(2.1): the audit app subscribes.
+that contains the scope being granted. A super admin is not bound by the second guard. Audit: `core.audit` in the same
+transaction as the change; domain events `rbac.*` after commit.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.accounts.models import User
+from core.audit import services as audit
 from core.common import events
 from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization, OrganizationMembership, OrgUnit
@@ -25,6 +26,23 @@ from .models import Permission, Role, RoleAssignment, RolePermission, ScopeMode,
 from .scope import Scope
 
 ROLE_CODE_MAX = 50
+ROLE_AUDITED = ("code", "name_en", "name_bn", "description", "default_scope_type", "default_org_unit", "is_active")
+ASSIGNMENT_AUDITED = ("user", "role", "scope_mode", "org_unit", "valid_from", "valid_to", "reason", "is_active")
+
+
+def _role_state(role: Role) -> dict[str, Any]:
+    return {**audit.snapshot(role, ROLE_AUDITED), "permissions": selectors.role_permission_codes(role)}
+
+
+def _audit_assignment(actor: User, action: str, assignment: RoleAssignment, before: dict[str, Any]) -> None:
+    profile = getattr(assignment.user, "profile", None)
+    audit.record(
+        actor,
+        f"rbac.assignment.{action}",
+        assignment,
+        audit.diff(before, audit.snapshot(assignment, ASSIGNMENT_AUDITED)),
+        org_unit_id=profile.org_unit_id if profile else None,
+    )
 
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -177,6 +195,7 @@ def create_role(
         updated_by=actor,
     )
     RolePermission.objects.bulk_create([RolePermission(role=role, permission=p, created_by=actor) for p in permissions])
+    audit.record(actor, "rbac.role.created", role, audit.diff({}, _role_state(role)))
     _changed("rbac.role.created", actor, organization.pk, role_id=role.pk)
     return role
 
@@ -184,6 +203,7 @@ def create_role(
 @transaction.atomic
 def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
     """Edit names, scope and permissions. The code never changes. Editing permissions marks a seeded role customized."""
+    state_before = _role_state(role)
     before = selectors.role_permission_codes(role)
     _guard_role_reach(actor, role, before)  # what the role reaches today
     for name in ("name_en", "name_bn", "description"):
@@ -210,6 +230,7 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
     _guard_role_reach(actor, role, selectors.role_permission_codes(role))  # and what it will reach afterwards
     role.updated_by = actor
     role.save()
+    audit.record(actor, "rbac.role.updated", role, audit.diff(state_before, _role_state(role)))
     _changed("rbac.role.updated", actor, role.organization_id, role_id=role.pk)
     return role
 
@@ -218,9 +239,12 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
 def set_role_active(actor: User, role: Role, active: bool) -> Role:
     """Roles are deactivated, never deleted. A deactivated role grants nothing to the users who hold it."""
     _guard_role_reach(actor, role, selectors.role_permission_codes(role))
+    before = {"is_active": role.is_active}
     role.is_active = active
     role.updated_by = actor
     role.save()
+    action = "rbac.role.activated" if active else "rbac.role.deactivated"
+    audit.record(actor, action, role, audit.diff(before, {"is_active": active}))
     _changed("rbac.role.activated" if active else "rbac.role.deactivated", actor, role.organization_id, role_id=role.pk)
     return role
 
@@ -326,6 +350,7 @@ def assign_role(actor: User, organization: Organization, data: dict[str, Any]) -
         created_by=actor,
         updated_by=actor,
     )
+    _audit_assignment(actor, "created", assignment, {})
     _changed("rbac.assignment.created", actor, organization.pk, assignment_id=assignment.pk, user_id=user.pk)
     return assignment
 
@@ -337,6 +362,7 @@ def update_assignment(actor: User, assignment: RoleAssignment, data: dict[str, A
     if not assignment.is_active:
         raise ConflictError("The assignment was revoked.", message_bn="প্রদানটি প্রত্যাহার করা হয়েছে।", code="revoked")
     organization = assignment.organization
+    before = audit.snapshot(assignment, ASSIGNMENT_AUDITED)
     if "scope_mode" in data or "org_unit" in data:
         mode, unit = _resolve_target(
             organization,
@@ -359,6 +385,7 @@ def update_assignment(actor: User, assignment: RoleAssignment, data: dict[str, A
     _guard_grant(actor, organization, assignment.role, target)
     assignment.updated_by = actor
     assignment.save()
+    _audit_assignment(actor, "updated", assignment, before)
     _changed("rbac.assignment.updated", actor, organization.pk, assignment_id=assignment.pk, user_id=assignment.user_id)
     return assignment
 
@@ -373,10 +400,12 @@ def revoke_assignment(actor: User, assignment: RoleAssignment) -> RoleAssignment
         organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role
     )
     _guard_grant(actor, organization, assignment.role, target)  # you can only take away what you could give
+    before = audit.snapshot(assignment, ASSIGNMENT_AUDITED)
     assignment.is_active = False
     assignment.revoked_at = timezone.now()
     assignment.revoked_by = actor
     assignment.updated_by = actor
     assignment.save()
+    _audit_assignment(actor, "revoked", assignment, before)
     _changed("rbac.assignment.revoked", actor, organization.pk, assignment_id=assignment.pk, user_id=assignment.user_id)
     return assignment

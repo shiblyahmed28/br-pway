@@ -9,9 +9,10 @@ Traceability: an append-only audit log of business actions, login history pulled
 | Role / permission | Can |
 |---|---|
 | `audit.log.view` | read audit log (scope-filtered by object) |
-| `audit.login.view` | read everyone's login history |
-| `users.session.force_logout` | end sessions |
-| `files.attachment.upload` | attach files |
+| `audit.login.view` | read the login history of the members their scope reaches |
+| `users.session.force_logout` | see open sessions and end them |
+| `files.attachment.view` | see and download attachments of records they can see |
+| `files.attachment.upload` | attach files to records they can see |
 | every user | own login history and sessions |
 
 ## Entities
@@ -42,5 +43,14 @@ No document state machine in this module.
 | KeycloakEventsAdapter | fetch login/admin events since a cursor | fake events in tests | Keycloak Admin API |
 | FileStorage | save/open/sign | local volume | S3/MinIO (optional) |
 
+## As built (2.1, backend; screens in 2.4)
+- **Writing entries:** services call `core.audit.services.record(actor, action, obj, changes)` inside their own transaction, so the entry and the change commit or roll back together. `snapshot()` + `diff()` build `changes`; keys that look like secrets are masked at any depth. IP and user agent come from the request context (`AuditContextMiddleware`), the request id from `X-Request-Id`.
+- **Audited now:** organizations, org units, cost centres, fiscal years, memberships; users (create, update, deactivate, reactivate, reset e-mail, just-in-time provisioning), employees, preferences; roles and role assignments; force logout; attachment uploads and issued download links. Postings are audited from 5.2.
+- **Login history:** `audit.sync_login_events` runs every 5 minutes, re-reads the last 15 minutes and dedups on the Keycloak event id. Keycloak's stored events have no User-Agent; it is filled from the `ApiSession` with the same `sid` once that session has called the API. Country and city need a GeoLite2 file at `GEOIP_DB_PATH`.
+- **Sessions:** a row per Keycloak `sid`, created by the first API call of the session. Force logout writes a deny entry to Redis first (per `sid`; for "all sessions" also "tokens issued until now"), then calls Keycloak. An ended row is refused even if Redis was flushed.
+- **Who sees whose sessions and sign-ins:** members of the active organization within the caller's unit scope, minus super admins and minus people with a membership in another organization (those are for a super admin).
+- **Attachments:** owner types are registered in `core/files/owners.py`; a new module registers its documents there. Allowed: PDF, PNG, JPEG, WebP, DOCX, XLSX (no macros), CSV, TXT, up to 10 MB (Django settings until 2.2). Bytes are behind the `file_storage` adapter (`local` under `backend/var/attachments`, `mock` in tests).
+
 ## Open points
-- none
+- Organization logo: a logo can be uploaded as an attachment of the organization; wiring it to `logo_path` and the shell is for 2.4.
+- Virus scanning: 14.2. S3/MinIO storage: 14.3.

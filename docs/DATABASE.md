@@ -79,10 +79,10 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | role_warehouse_scopes | role, warehouse. UNIQUE — the role's default warehouse list (CONCEPT §13) | 4.2 (table created when warehouses exist; `# FUTURE(4.2)` in `rbac/models.py`) |
 | role_assignments (**built in 1.3**, `rbac_roleassignment`) | org, user, role, scope_mode (INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES), org_unit_id NULL, valid_from/valid_to (inclusive dates), granted_by, reason, is_active (False = revoked), revoked_at/by. CHECK ORG_UNIT needs a unit; CHECK valid_to ≥ valid_from. Index (org, user, is_active). Revoked, never deleted. UNIQUE (org, user, role, scope_mode, org_unit, valid_from, valid_to) where `is_active` (NULLs equal; migration `rbac.0002`). | 1.3 |
 | role_assignment_warehouses | assignment, warehouse. UNIQUE — override list when scope_mode=WAREHOUSES | 4.2 (created with warehouses) |
-| audit_logs | org NULL, actor_id, actor_type (USER/SYSTEM/API_CLIENT), action, object_type, object_id, object_repr, changes JSONB (before/after, secrets masked), ip, user_agent, request_id, at. **Append-only trigger.** | 2.1 |
-| login_events | user NULL, username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, ip, user_agent, browser, os, device, geo_country/city NULL, at | 2.1 |
-| api_sessions | user, keycloak_session_id, started_at, last_seen_at, ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED) | 2.1 |
-| attachments | org, owner_type, owner_id, file, original_name, content_type, size, sha256, uploaded_by, is_active | 2.1 |
+| audit_logs (**built in 2.1**, table `audit_auditlog`) | org NULL, org_unit_id NULL (unit of the object when written; unit-scoped reads), actor_id NULL, actor_type (USER/SYSTEM/API_CLIENT), action, object_type, object_id, object_repr, changes JSONB (before/after, secrets masked), ip, user_agent, request_id, at. **Append-only trigger.** `org` and `actor` have no DB constraint (the rows can never be updated to follow them). Indexes (org, object_type, object_id, at), (org, id), (actor, at). | 2.1 |
+| login_events (**built in 2.1**, `audit_loginevent`) | user NULL (PROTECT), username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, keycloak_session_id, ip, user_agent, browser, os, device, geo_country/city NULL, at. Belongs to a person, so no `organization_id`: read through memberships. Index (user, at). | 2.1 |
+| api_sessions (**built in 2.1**, `audit_apisession`) | user (PROTECT), keycloak_session_id UNIQUE (token `sid`), started_at, last_seen_at (written at most once a minute), ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED). No `organization_id`, as above. Index (user, last_seen_at). | 2.1 |
+| attachments (**built in 2.1**, `files_attachment`) | org, owner_type, owner_id, file UNIQUE (storage key), original_name, content_type (sniffed), size, sha256, uploaded_by (PROTECT), is_active + soft-delete columns. Index (org, owner_type, owner_id). | 2.1 |
 | setting_definitions | key UNIQUE, module, type, default JSONB, allowed_levels (SYSTEM/ORG/WAREHOUSE/ITEM), is_secret, validation JSONB | 2.2–2.3 |
 | setting_values | definition, level, org NULL, warehouse NULL, item NULL, value JSONB (secret → encrypted text), updated_by. UNIQUE(definition, level, org, warehouse, item) | 2.2–2.3 |
 | feature_flags | key, org NULL, enabled, rollout_note | 2.2–2.3 |
@@ -195,6 +195,7 @@ post-migrate signals — not fixtures with fixed UUIDs. Every migration is teste
 ## 10. Migration log (notable ones only)
 | Migration | What / why |
 |-----------|------------|
+| `audit.0002_audit_logs_append_only` | Creates the shared `prevent_mutation()` function and its trigger on `audit_auditlog` (reversible). 5.1 attaches the same function to the ledger tables. |
 
 ### Built in 1.1 (`core/organizations`)
 `OrgOwnedModel.organization` is a NOT NULL FK to `organizations_organization` (column `organization_id`, PROTECT) with `OrgOwnedQuerySet.for_org()`. org_units: UNIQUE(organization, code), parent self-FK (PROTECT, tree checked in the service). cost_centres: UNIQUE(organization, code). fiscal_years: UNIQUE(organization, code), CHECK start < end. Organization ids and all keys are UUIDv7.

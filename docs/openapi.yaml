@@ -4,6 +4,193 @@ info:
   version: 0.1.0
   description: 'Ledger-driven inventory and warehouse management. Conventions: docs/API.md.'
 paths:
+  /api/files/download/{token}/:
+    get:
+      operationId: files_download_retrieve
+      description: |-
+        Serves the file behind a signed link. Public on purpose: a browser link carries no bearer token. The signature
+        is the credential, and `services.redeem` re-checks the issuer's access on every use.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - files
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/attachments/:
+    get:
+      operationId: v1_attachments_list
+      description: Files attached to one record. Reach follows the owner record (selectors.owner_record).
+      parameters:
+      - in: query
+        name: owner_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: owner_type
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAttachmentList'
+          description: ''
+    post:
+      operationId: v1_attachments_create
+      description: Files attached to one record. Reach follows the owner record (selectors.owner_record).
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/v1/attachments/{id}/:
+    get:
+      operationId: v1_attachments_retrieve
+      description: Files attached to one record. Reach follows the owner record (selectors.owner_record).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/v1/attachments/{id}/download-url/:
+    get:
+      operationId: v1_attachments_download_url_retrieve
+      description: Files attached to one record. Reach follows the owner record (selectors.owner_record).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadUrl'
+          description: ''
+  /api/v1/audit-logs/:
+    get:
+      operationId: v1_audit_logs_list
+      description: The active organization's audit entries. A unit-scoped reader sees
+        the entries about their units.
+      parameters:
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: actor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: object_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: object_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
+  /api/v1/audit-logs/{id}/:
+    get:
+      operationId: v1_audit_logs_retrieve
+      description: The active organization's audit entries. A unit-scoped reader sees
+        the entries about their units.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLog'
+          description: ''
   /api/v1/cost-centres/:
     get:
       operationId: v1_cost_centres_list
@@ -381,6 +568,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalYear'
           description: ''
+  /api/v1/login-events/:
+    get:
+      operationId: v1_login_events_list
+      description: Sign-ins, failures and sign-outs of the people the caller's scope
+        reaches.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLoginEventList'
+          description: ''
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -394,6 +618,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/me/login-events/:
+    get:
+      operationId: v1_me_login_events_list
+      description: The caller's own login history.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLoginEventList'
           description: ''
   /api/v1/me/preferences/:
     get:
@@ -427,6 +682,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/Preferences'
           description: ''
+  /api/v1/me/sessions/:
+    get:
+      operationId: v1_me_sessions_list
+      description: The caller's own open sessions. Any signed-in user; only their
+        own rows exist here.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApiSessionList'
+          description: ''
+  /api/v1/me/sessions/{id}/end/:
+    post:
+      operationId: v1_me_sessions_end_create
+      description: The caller's own open sessions. Any signed-in user; only their
+        own rows exist here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/memberships/:
     get:
       operationId: v1_memberships_list
@@ -1297,6 +1596,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Role'
           description: ''
+  /api/v1/sessions/:
+    get:
+      operationId: v1_sessions_list
+      description: Open API sessions of the people the caller's scope reaches, and
+        ending one of them.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApiSessionList'
+          description: ''
+  /api/v1/sessions/{id}/force-logout/:
+    post:
+      operationId: v1_sessions_force_logout_create
+      description: Open API sessions of the people the caller's scope reaches, and
+        ending one of them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/:
     get:
       operationId: v1_users_list
@@ -1458,6 +1806,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/EffectiveAccess'
           description: ''
+  /api/v1/users/{id}/force-logout/:
+    post:
+      operationId: users_force_logout_create
+      description: '`POST /users/{id}/force-logout/`: end every session of one person.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/{id}/reactivate/:
     post:
       operationId: v1_users_reactivate_create
@@ -1498,6 +1862,195 @@ paths:
           description: No response body
 components:
   schemas:
+    ActorTypeEnum:
+      enum:
+      - USER
+      - SYSTEM
+      - API_CLIENT
+      type: string
+      description: |-
+        * `USER` - User
+        * `SYSTEM` - System
+        * `API_CLIENT` - API client
+    ApiSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/EndReasonEnum'
+          readOnly: true
+      required:
+      - end_reason
+      - ended_at
+      - id
+      - ip
+      - last_seen_at
+      - started_at
+      - user
+      - user_agent
+      - username
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_type:
+          type: string
+          readOnly: true
+        owner_id:
+          type: string
+          format: uuid
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        uploaded_by:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - id
+      - original_name
+      - owner_id
+      - owner_type
+      - sha256
+      - size
+      - uploaded_by
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        owner_type:
+          type: string
+          minLength: 1
+          maxLength: 100
+        owner_id:
+          type: string
+          format: uuid
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+      - owner_id
+      - owner_type
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        org_unit_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        actor:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        actor_type:
+          allOf:
+          - $ref: '#/components/schemas/ActorTypeEnum'
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        object_type:
+          type: string
+          readOnly: true
+        object_id:
+          type: string
+          format: uuid
+          readOnly: true
+        object_repr:
+          type: string
+          readOnly: true
+        changes:
+          readOnly: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        request_id:
+          type: string
+          readOnly: true
+        at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor
+      - actor_type
+      - at
+      - changes
+      - id
+      - ip
+      - object_id
+      - object_repr
+      - object_type
+      - org_unit_id
+      - organization
+      - request_id
+      - user_agent
     CostCentre:
       type: object
       properties:
@@ -1605,6 +2158,16 @@ components:
       description: |-
         * `comfortable` - Comfortable
         * `compact` - Compact
+    DownloadUrl:
+      type: object
+      properties:
+        url:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - expires_in
+      - url
     EffectiveAccess:
       type: object
       properties:
@@ -1760,6 +2323,16 @@ components:
       - id
       - is_active
       - name_en
+    EndReasonEnum:
+      enum:
+      - LOGOUT
+      - FORCED
+      - EXPIRED
+      type: string
+      description: |-
+        * `LOGOUT` - Signed out
+        * `FORCED` - Ended by force logout
+        * `EXPIRED` - Expired
     FiscalYear:
       type: object
       properties:
@@ -1810,6 +2383,65 @@ components:
       description: |-
         * `en` - English
         * `bn` - বাংলা
+    LoginEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        username_attempted:
+          type: string
+          readOnly: true
+        event_type:
+          type: string
+          readOnly: true
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+        user_agent:
+          type: string
+          readOnly: true
+        browser:
+          type: string
+          readOnly: true
+        os:
+          type: string
+          readOnly: true
+        device:
+          type: string
+          readOnly: true
+        geo_country:
+          type: string
+          readOnly: true
+          nullable: true
+        geo_city:
+          type: string
+          readOnly: true
+          nullable: true
+        at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - at
+      - browser
+      - device
+      - event_type
+      - geo_city
+      - geo_country
+      - id
+      - ip
+      - os
+      - user
+      - user_agent
+      - username_attempted
     Me:
       type: object
       properties:
@@ -2231,6 +2863,67 @@ components:
       - is_active
       - name_en
       - updated_at
+    PaginatedApiSessionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiSession'
+    PaginatedAttachmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
     PaginatedCostCentreList:
       type: object
       required:
@@ -2300,6 +2993,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalYear'
+    PaginatedLoginEventList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoginEvent'
     PaginatedMembershipList:
       type: object
       required:

@@ -99,6 +99,14 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
 
+### Audit, sessions and attachments (sub-phase 2.1, API only until the 2.4 screens)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-AUD-01 | As `orgadmin`, change anything (e.g. an employee's designation), then `GET /api/v1/audit-logs/` | The newest entry names you, the action, and only the changed fields with before/after | PASS (`test_service_coverage.py`, `test_api.py`) |
+| TC-AUD-02 | Sign in as `abul`, wait 5 minutes (or run the task `audit.sync_login_events`), `GET /api/v1/me/login-events/` | A `LOGIN` row with time and IP; running the task again adds nothing | PASS (dev stack 2026-12-18, `test_login_events.py`) |
+| TC-AUD-03 | Sign in as `abul` in one browser; as `orgadmin` `POST /api/v1/users/<abul id>/force-logout/`; reload as `abul` | 204; `abul`'s next request is 401 and they must sign in again; signing in again works | PASS (dev stack 2026-12-18, `test_sessions.py`) |
+| TC-AUD-04 | As `orgadmin`, `POST /api/v1/attachments/` with a PDF on the organization, then `GET …/download-url/` and open the URL | The file downloads; the same URL is 404 after 5 minutes | PASS (dev stack 2026-12-18; expiry: `test_the_link_expires_after_five_minutes`) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

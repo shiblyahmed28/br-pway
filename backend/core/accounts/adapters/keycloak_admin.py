@@ -110,6 +110,10 @@ class KeycloakAdminAdapter(Adapter):
         """End every session of the user."""
         raise NotImplementedError
 
+    def logout_session(self, session_id: str) -> None:
+        """End one session (`sid`). A session that no longer exists is not an error."""
+        raise NotImplementedError
+
     def delete_user_by_id(self, user_id: str) -> bool:
         """Compensation when the local insert fails after the Keycloak user was created."""
         raise NotImplementedError
@@ -199,6 +203,9 @@ class MockKeycloakAdmin(KeycloakAdminAdapter):
     def logout_user(self, user_id: str) -> None:
         self._record("logout_user", user_id)
         self._account(user_id)["sessions"] = 0
+
+    def logout_session(self, session_id: str) -> None:
+        self._record("logout_session", session_id)
 
     def delete_user_by_id(self, user_id: str) -> bool:
         self._record("delete_user_by_id", user_id)
@@ -360,6 +367,13 @@ class HttpKeycloakAdmin(KeycloakAdminAdapter):
 
     def logout_user(self, user_id: str) -> None:
         self._request("POST", f"/users/{user_id}/logout")
+
+    def logout_session(self, session_id: str) -> None:
+        try:
+            self._request("DELETE", f"/sessions/{urllib.parse.quote(session_id, safe='')}")
+        except KeycloakAdminError as exc:
+            if exc.status != 404:
+                raise
 
     def find_user_id(self, username: str) -> str | None:
         self._login()

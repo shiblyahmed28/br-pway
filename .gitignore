@@ -25,6 +25,7 @@ test-results/
 # django runtime
 backend/staticfiles/
 backend/media/
+backend/var/
 
 # backups and dumps
 backups/*

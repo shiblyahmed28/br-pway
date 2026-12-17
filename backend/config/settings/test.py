@@ -15,3 +15,5 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
 # The scope cache runs in-process under test (no state shared between tests or with a developer's Redis).
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# Attachment bytes stay in memory under test.
+ADAPTERS = {**ADAPTERS, "file_storage": "mock", "keycloak_events": "mock"}  # noqa: F405

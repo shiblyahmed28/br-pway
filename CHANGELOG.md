@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 2.1 audit, sessions and attachments, backend (2026-12-18): `core/audit` (append-only `AuditLog` with a Postgres trigger, audit entries from every organizations/accounts/rbac write, login history synced from Keycloak every 5 minutes, API sessions with force logout by session or by user) and `core/files` (attachments with content sniffing, sha256 and 5-minute signed download links); endpoints `/audit-logs/`, `/login-events/`, `/sessions/`, `/users/{id}/force-logout/`, `/me/sessions/`, `/me/login-events/`, `/attachments/`; new dependency `maxminddb`; D-039.
 - After phase 1: unique constraint for active assignments (migration `rbac.0002`), more `organizations.*` events, `orgadmin` also a member of DEMO-2.
 - Phase 1 closed (2026-12-18): organizations, users, RBAC and their screens; audit CLEAN, review fixes B1/B2/S1-S9 (D-038).
 - Phase 1 review fixes (2026-12-18, D-038): role edits follow the can't-grant rules (B1); people in several organizations are managed by a super admin only (B2); unit-scoped cost centres, memberships and assignments; head of unit must be a member; only a super admin deactivates an organization; `organizations.*` events; a deactivated membership grants nothing; production refuses the mock Keycloak admin adapter.

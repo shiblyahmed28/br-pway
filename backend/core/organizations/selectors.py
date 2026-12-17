@@ -104,6 +104,11 @@ def me_organizations(user: User) -> list[dict[str, Any]]:
     ]
 
 
+def user_ids_with_membership_elsewhere(organization: Organization) -> QuerySet[OrganizationMembership, uuid.UUID]:
+    """The users `has_membership_elsewhere` is true for, as a subquery for list filters."""
+    return OrganizationMembership.objects.exclude(organization=organization).values_list("user_id", flat=True)
+
+
 def has_membership_elsewhere(user: User, organization: Organization) -> bool:
     """True when the user has (or had) a membership in any organization other than this one: users are global, and an
     inactive membership can be reactivated, so it counts too."""

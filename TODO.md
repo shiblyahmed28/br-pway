@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 1 closed (tag `phase-1`). Next: **2.1** (`docs/prompts/phase-02-01-*.md`). Start a fresh session and run `/where`
+- [ ] none — 2.1 done. Next: **2.2** (`docs/prompts/phase-02-02-settings-registry.md`). Continuous build: sub-phases run back to back, then `/audit-phase 2`, `/phase-done 2`, push
 
 ## Due now
-- `/start-task 2.1` (phase 2 begins).
+- `/start-task 2.2` (Master Settings registry, module flags, terminology, number series).
 
 ## Status, gaps and fixes (end of phase 1, 2026-12-18)
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
@@ -19,13 +19,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 **Open gaps (who and when):**
 | Gap | Owner | When |
 |---|---|---|
-| CI never ran on a remote; nothing pushed | human | before the first client demo |
+| CI has not been confirmed green on the remote (`origin` exists; pushes from each phase close) | human | before the first client demo |
 | Browser login has no MFA (D-029) | build | 14.x |
 | Warehouse scope in role edits and grants (`FUTURE(4.2)`) | build | 4.2 |
-| Organization logo upload | build | 2.1 |
+| Organization logo: wire an uploaded attachment to `logo_path` and the shell (backend upload exists since 2.1) | build | 2.4 |
 | Background/text colour and density styling in Preferences | owner decides | on client request |
 | `UserProfile.org_unit` is one value per person (`FUTURE(13.2)`) | build | 13.2 |
-| Audit app subscribes to the `accounts.*`, `rbac.*`, `organizations.*` events | build | 2.1 |
 | Only a super admin edits a role every holder of which is org-wide (e.g. `ORG_ADMIN`) | note | docs/modules/rbac.md |
 
 **Closed after the phase 1 close (2026-12-18):** `.env.example` variables (added by the owner); DB unique constraint for duplicate active assignments (`rbac.0002`); events `organizations.org_unit.updated` and `organizations.membership.default_changed`; `orgadmin` seeded as a member of two organizations (TC-ORG-05 by hand, shared-user rules); `apply_scope` with no scope is by design for `ANY_MEMBER` reads (cost centres), documented. Still open: the audit app subscribes to the events (2.1); `AGENTS`-level items in the table above.
@@ -38,7 +37,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 1 close: audit + review + tag `phase-1` (2026-12-18)
 
 ### Phase 2 — Audit, settings and notifications
-- [ ] 2.1 Audit log, login history, sessions, force logout, attachments (backend)
 - [ ] 2.2 Master Settings registry, module flags, terminology, number series
 - [ ] 2.3 Notification engine and email configuration
 - [ ] 2.4 Screens: audit, sessions, Master Settings, notifications
@@ -188,6 +186,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## Done
 - [x] Docs, mockup and prompt pack created (2026-12-16)
+- [x] 2.1 Audit log, login history, sessions, force logout, attachments (backend) (2026-12-18, D-039). Left TBD: screens (2.4); logo wiring to `logo_path` (2.4); attachment size/types move to Master Settings (2.2); virus scan (14.2); S3 storage (14.3); posting audit (5.2); `.env.example` could list the 4 new optional variables from DEPLOY.md (human)
 - [x] 0.1 Repo scaffold, Docker Compose, Makefile, CI (2026-12-17). Left TBD: CI run on a real remote (no remote yet); host ports are configurable because 8080/8081/8025 can clash (D-026)
 - [x] 0.2 Backend skeleton and shared core (2026-12-17). Left TBD: `FIELD_ENCRYPTION_KEY` is empty in `.env` (needed from 0.5/2.3; `openssl`/Fernet key); worker/beat still placeholders until 0.5; `docs/openapi.yaml` is nearly empty until endpoints exist
 - [x] 0.3 Keycloak identity: realm as code, JWT, JIT users (2026-12-17). Left TBD: email-OTP not wired into the browser flow (D-029); realm redirect URIs for the demo/production host (8.7); `deploy/scripts/kc-dev-user.sh` is dev-only

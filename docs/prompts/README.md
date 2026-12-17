@@ -69,7 +69,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 1.5 Screens: organization, users, employees, roles, preferences | `phase-01-05-org-users-roles-ui.md` | ☑ |
 |   | 1.6 Phase 1 manual tests and docs check | `phase-01-06-phase1-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 1` + `/phase-done 1` (or checklist above) | ☐ |
-| 2 Audit, settings and notifications | 2.1 Audit log, login history, sessions, force logout, attachments (backend) | `phase-02-01-audit-sessions-files.md` | ☐ |
+| 2 Audit, settings and notifications | 2.1 Audit log, login history, sessions, force logout, attachments (backend) | `phase-02-01-audit-sessions-files.md` | ☑ |
 |   | 2.2 Master Settings registry, module flags, terminology, number series | `phase-02-02-settings-registry.md` | ☐ |
 |   | 2.3 Notification engine and email configuration | `phase-02-03-notifications-email.md` | ☐ |
 |   | 2.4 Screens: audit, sessions, Master Settings, notifications | `phase-02-04-admin-screens.md` | ☐ |

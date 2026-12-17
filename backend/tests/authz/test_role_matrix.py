@@ -28,11 +28,26 @@ UNIT, ORG = "orgs.unit.manage", "orgs.organization.manage"
 UV, UC, UE, UD, UR = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate", "reset_password"))
 EV, EM = "users.employee.view", "users.employee.manage"
 RV, RC, RE, RA = "rbac.role.view", "rbac.role.create", "rbac.role.edit", "rbac.assignment.manage"
+AL, LH, FL = "audit.log.view", "audit.login.view", "users.session.force_logout"
+FV, FU = "files.attachment.view", "files.attachment.upload"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
     ("api/v1/me/preferences/", "get"): AUTH,
     ("api/v1/me/preferences/", "patch"): AUTH,
+    ("api/v1/me/sessions/", "get"): AUTH,
+    ("api/v1/me/sessions/<uuid:pk>/end/", "post"): AUTH,
+    ("api/v1/me/login-events/", "get"): AUTH,
+    ("api/v1/audit-logs/", "get"): AL,
+    ("api/v1/audit-logs/<uuid:pk>/", "get"): AL,
+    ("api/v1/login-events/", "get"): LH,
+    ("api/v1/sessions/", "get"): FL,
+    ("api/v1/sessions/<uuid:pk>/force-logout/", "post"): FL,
+    ("api/v1/users/<uuid:pk>/force-logout/", "post"): FL,
+    ("api/v1/attachments/", "get"): FV,
+    ("api/v1/attachments/", "post"): FU,
+    ("api/v1/attachments/<uuid:pk>/", "get"): FV,
+    ("api/v1/attachments/<uuid:pk>/download-url/", "get"): FV,
     ("api/v1/organizations/", "get"): AUTH,
     ("api/v1/organizations/", "post"): SUPER,
     ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,

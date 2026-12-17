@@ -44,8 +44,8 @@ smart-inventory/
 │   │   │                    (built in 0.3: models.py User, authentication.py JWT, services.py JIT provisioning, selectors.py,
 │   │   │                    api/ /me/, tests/ jwt_helpers + fixtures used by every later test)
 │   │   ├── rbac/            Permission registry, Role, RoleAssignment(scope), effective_scope()
-│   │   ├── audit/           AuditLog (append-only), LoginEvent, ApiSession, force logout
-│   │   ├── files/           Attachment, signed URLs
+│   │   ├── audit/           AuditLog (append-only), LoginEvent, ApiSession, force logout (built in 2.1: services/, selectors.py, adapters/keycloak_events, tasks.py, api/)
+│   │   ├── files/           Attachment, signed URLs (built in 2.1: owners.py = owner-type registry, sniff.py, adapters/storage: local + mock)
 │   │   ├── settings_registry/ SettingDefinition/Value, FeatureFlag, NumberSeries, Terminology
 │   │   └── notifications/   EventType, Rule, Template, Notification, Delivery, EmailConfiguration; adapters/email, sms
 │   ├── apps/           BUSINESS apps

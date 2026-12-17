@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.db import transaction
 
 from core.accounts.models import User
+from core.audit import services as audit
 from core.common import events
 from core.common.colors import MIN_BRAND_CONTRAST, contrast_ratio, normalize_hex
 from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
@@ -30,6 +31,19 @@ def _assign(instance: Any, data: dict[str, Any], fields: tuple[str, ...]) -> Non
     for name in fields:
         if name in data:
             setattr(instance, name, data[name])
+
+
+def _audit_created(actor: User | None, action: str, obj: Any, fields: tuple[str, ...], **where: Any) -> None:
+    audit.record(actor, f"organizations.{action}", obj, audit.diff({}, audit.snapshot(obj, fields)), **where)
+
+
+def _audit_changed(actor: User | None, action: str, obj: Any, before: dict[str, Any], **where: Any) -> None:
+    audit.record(actor, f"organizations.{action}", obj, audit.diff(before, audit.snapshot(obj, tuple(before))), **where)
+
+
+def _unit_of(user: User) -> uuid.UUID | None:
+    profile = getattr(user, "profile", None)
+    return profile.org_unit_id if profile else None
 
 
 # ---------------------------------------------------------------- organizations
@@ -82,6 +96,7 @@ def create_organization(actor: User | None, data: dict[str, Any]) -> Organizatio
     organization = Organization(code=code, created_by=actor, updated_by=actor)
     _assign(organization, data, ORG_FIELDS)
     organization.save()
+    _audit_created(actor, "organization.created", organization, ("code", *ORG_FIELDS), organization=organization)
     _event("organization.created", actor, organization.pk)
     return organization
 
@@ -90,17 +105,22 @@ def create_organization(actor: User | None, data: dict[str, Any]) -> Organizatio
 def update_organization(actor: User, organization: Organization, data: dict[str, Any]) -> Organization:
     data = dict(data)
     _validate_organization(data)
+    before = audit.snapshot(organization, ORG_FIELDS)
     _assign(organization, data, ORG_FIELDS)
     organization.updated_by = actor
     organization.save()
+    _audit_changed(actor, "organization.updated", organization, before, organization=organization)
     _event("organization.updated", actor, organization.pk)
     return organization
 
 
 @transaction.atomic
 def set_organization_active(actor: User, organization: Organization, active: bool) -> Organization:
+    before = audit.snapshot(organization, ("is_active",))
     organization.updated_by = actor
     organization.deactivate(actor) if not active else organization.reactivate()
+    action = "organization.activated" if active else "organization.deactivated"
+    _audit_changed(actor, action, organization, before, organization=organization)
     _event("organization.activated" if active else "organization.deactivated", actor, organization.pk)
     return organization
 
@@ -112,7 +132,7 @@ def _rbac_changed(organization_id: uuid.UUID) -> None:
 
 
 def _event(name: str, actor: User | None, organization_id: uuid.UUID, **payload: Any) -> None:
-    """Tell the rest of the system (FUTURE(2.1): the audit app subscribes to `organizations.*`)."""
+    """Tell the rest of the system. The audit entry is not a subscriber: it is written in the same transaction."""
     events.publish(
         f"organizations.{name}", actor_id=getattr(actor, "pk", None), organization_id=organization_id, **payload
     )
@@ -164,6 +184,7 @@ def create_org_unit(actor: User | None, organization: Organization, data: dict[s
     unit.parent = _unit_parent(organization, data.get("parent"))
     unit.head_user = _head_user(organization, data.get("head_user"))
     unit.save()
+    _audit_created(actor, "org_unit.created", unit, ("code", "parent", "head_user", *UNIT_FIELDS), org_unit_id=unit.pk)
     _unit_tree_changed(unit)
     return unit
 
@@ -171,11 +192,13 @@ def create_org_unit(actor: User | None, organization: Organization, data: dict[s
 @transaction.atomic
 def update_org_unit(actor: User, unit: OrgUnit, data: dict[str, Any]) -> OrgUnit:
     """Name, type and head. The parent changes only through `move_org_unit` (cycle-safe)."""
+    before = audit.snapshot(unit, ("head_user", *UNIT_FIELDS))
     _assign(unit, data, UNIT_FIELDS)
     if "head_user" in data:
         unit.head_user = _head_user(unit.organization, data["head_user"])
     unit.updated_by = actor
     unit.save()
+    _audit_changed(actor, "org_unit.updated", unit, before, org_unit_id=unit.pk)
     _event("org_unit.updated", actor, unit.organization_id, unit_id=unit.pk)
     return unit
 
@@ -198,9 +221,11 @@ def move_org_unit(actor: User, unit: OrgUnit, new_parent_id: uuid.UUID | None) -
         if depth > MAX_TREE_DEPTH:
             raise _invalid("parent", "The unit tree would be too deep.", "ইউনিট ট্রি অতিরিক্ত গভীর হবে।", "too_deep")
         cursor = cursor.parent
+    before = audit.snapshot(unit, ("parent",))
     unit.parent = parent
     unit.updated_by = actor
     unit.save()
+    _audit_changed(actor, "org_unit.moved", unit, before, org_unit_id=unit.pk)
     _unit_tree_changed(unit)
     return unit
 
@@ -211,8 +236,10 @@ def set_org_unit_active(actor: User, unit: OrgUnit, active: bool) -> OrgUnit:
         raise ConflictError(
             "Deactivate or move the sub-units first.", message_bn="আগে অধীন ইউনিটগুলো নিষ্ক্রিয় বা সরিয়ে নিন।"
         )
+    before = audit.snapshot(unit, ("is_active",))
     unit.updated_by = actor
     unit.deactivate(actor) if not active else unit.reactivate()
+    _audit_changed(actor, "org_unit.activated" if active else "org_unit.deactivated", unit, before, org_unit_id=unit.pk)
     _unit_tree_changed(unit)
     return unit
 
@@ -229,6 +256,8 @@ def create_cost_centre(actor: User, organization: Organization, data: dict[str, 
     _assign(centre, data, ("name_en", "name_bn"))
     centre.org_unit = _unit_parent_for_centre(organization, data.get("org_unit"))
     centre.save()
+    fields = ("code", "name_en", "name_bn", "org_unit")
+    _audit_created(actor, "cost_centre.created", centre, fields, org_unit_id=centre.org_unit_id)
     _event("cost_centre.created", actor, organization.pk, cost_centre_id=centre.pk)
     return centre
 
@@ -244,19 +273,24 @@ def _unit_parent_for_centre(organization: Organization, unit_id: uuid.UUID | Non
 
 @transaction.atomic
 def update_cost_centre(actor: User, centre: CostCentre, data: dict[str, Any]) -> CostCentre:
+    before = audit.snapshot(centre, ("name_en", "name_bn", "org_unit"))
     _assign(centre, data, ("name_en", "name_bn"))
     if "org_unit" in data:
         centre.org_unit = _unit_parent_for_centre(centre.organization, data["org_unit"])
     centre.updated_by = actor
     centre.save()
+    _audit_changed(actor, "cost_centre.updated", centre, before, org_unit_id=centre.org_unit_id)
     _event("cost_centre.updated", actor, centre.organization_id, cost_centre_id=centre.pk)
     return centre
 
 
 @transaction.atomic
 def set_cost_centre_active(actor: User, centre: CostCentre, active: bool) -> CostCentre:
+    before = audit.snapshot(centre, ("is_active",))
     centre.updated_by = actor
     centre.deactivate(actor) if not active else centre.reactivate()
+    action = "cost_centre.activated" if active else "cost_centre.deactivated"
+    _audit_changed(actor, action, centre, before, org_unit_id=centre.org_unit_id)
     _event("cost_centre.activated" if active else "cost_centre.deactivated", actor, centre.organization_id,
            cost_centre_id=centre.pk)  # fmt: skip
     return centre
@@ -286,11 +320,13 @@ def fiscal_year_for(day: date, organization: Organization) -> FiscalYearSpan:
 @transaction.atomic
 def get_or_create_fiscal_year(actor: User | None, organization: Organization, day: date) -> FiscalYear:
     span = fiscal_year_for(day, organization)
-    year, _ = FiscalYear.objects.get_or_create(
+    year, created = FiscalYear.objects.get_or_create(
         organization=organization,
         code=span.code,
         defaults={"start_date": span.start_date, "end_date": span.end_date, "created_by": actor, "updated_by": actor},
     )
+    if created:
+        _audit_created(actor, "fiscal_year.created", year, ("code", "start_date", "end_date", "is_closed"))
     return year
 
 
@@ -318,6 +354,7 @@ def create_fiscal_year(actor: User, organization: Organization, data: dict[str, 
         created_by=actor,
         updated_by=actor,
     )
+    _audit_created(actor, "fiscal_year.created", year, ("code", "start_date", "end_date", "is_closed"))
     _event("fiscal_year.created", actor, organization.pk, fiscal_year_id=year.pk)
     return year
 
@@ -345,6 +382,7 @@ def add_membership(
     membership.updated_by = actor
     membership.save()
     has_default = OrganizationMembership.objects.filter(user=user, is_default=True, is_active=True).exists()
+    _audit_created(actor, "membership.created", membership, ("user", "is_active"), org_unit_id=_unit_of(user))
     if is_default or (is_default is None and not has_default):
         _make_default(actor, membership)
     _rbac_changed(organization.pk)
@@ -377,9 +415,17 @@ def _make_default(actor: User | None, membership: OrganizationMembership) -> Org
     OrganizationMembership.objects.filter(user=membership.user, is_default=True).exclude(pk=membership.pk).update(
         is_default=False
     )
+    was_default = membership.is_default
     membership.is_default = True
     membership.updated_by = actor
     membership.save()
+    if not was_default:
+        before = {"is_default": False}
+        unit_id = _unit_of(membership.user)
+        _audit_changed(
+            actor, "membership.default_changed", membership, before,
+            organization=membership.organization_id, org_unit_id=unit_id,
+        )  # fmt: skip
     _event("membership.default_changed", actor, membership.organization_id, user_id=membership.user_id)
     return membership
 
@@ -408,10 +454,12 @@ def _guard_membership_change(actor: User, membership: OrganizationMembership) ->
 @transaction.atomic
 def deactivate_membership(actor: User, membership: OrganizationMembership) -> OrganizationMembership:
     _guard_membership_change(actor, membership)
+    before = audit.snapshot(membership, ("is_active", "is_default"))
     membership.is_active = False
     membership.is_default = False
     membership.updated_by = actor
     membership.save()
+    _audit_changed(actor, "membership.deactivated", membership, before, org_unit_id=_unit_of(membership.user))
     replacement = (
         OrganizationMembership.objects.filter(user=membership.user, is_active=True, organization__is_active=True)
         .order_by("joined_at")
@@ -427,9 +475,11 @@ def deactivate_membership(actor: User, membership: OrganizationMembership) -> Or
 @transaction.atomic
 def reactivate_membership(actor: User, membership: OrganizationMembership) -> OrganizationMembership:
     _guard_membership_change(actor, membership)
+    before = audit.snapshot(membership, ("is_active",))
     membership.is_active = True
     membership.updated_by = actor
     membership.save()
+    _audit_changed(actor, "membership.reactivated", membership, before, org_unit_id=_unit_of(membership.user))
     if not OrganizationMembership.objects.filter(user=membership.user, is_default=True, is_active=True).exists():
         _make_default(actor, membership)
     _rbac_changed(membership.organization_id)

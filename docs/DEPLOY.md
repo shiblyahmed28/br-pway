@@ -146,6 +146,10 @@ copied off-host. Restore drill documented and timed.
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` (production refuses it: set `http`) |
 | KEYCLOAK_ADMIN_ADAPTER | `mock` or `http` (Admin API; compose sets `http` in dev) | `mock` |
 | SEED_DEMO_PASSWORD | password of demo users when `DEBUG` is off (required then) | unset |
+| KEYCLOAK_EVENTS_ADAPTER | `mock` or `http`: where login history is read from (2.1) | value of `KEYCLOAK_ADMIN_ADAPTER` |
+| FILE_STORAGE_ADAPTER | `local` or `mock` (in memory, tests): where attachment bytes live (2.1) | `local` |
+| ATTACHMENTS_ROOT | directory of the `local` attachment storage; must be on a persistent volume in production (2.1) | `backend/var/attachments` |
+| GEOIP_DB_PATH | optional GeoLite2 City `.mmdb` file for country/city in the login history (2.1) | `backend/var/geoip/GeoLite2-City.mmdb` |
 | EMAIL_BACKEND, MAILPIT_API_URL | optional: other mail backend; Mailpit API for the email test | SMTP; `http://mailpit:8025` |
 | OLLAMA_URL, AI_MODEL | phase 15 only | `http://ollama:11434` |
 
