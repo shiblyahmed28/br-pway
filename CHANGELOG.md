@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 1 closed (2026-12-18): organizations, users, RBAC and their screens; audit CLEAN, review fixes B1/B2/S1-S9 (D-038).
 - Phase 1 review fixes (2026-12-18, D-038): role edits follow the can't-grant rules (B1); people in several organizations are managed by a super admin only (B2); unit-scoped cost centres, memberships and assignments; head of unit must be a member; only a super admin deactivates an organization; `organizations.*` events; a deactivated membership grants nothing; production refuses the mock Keycloak admin adapter.
 - 1.6 (2026-12-18): manual test cases TC-ORG/TC-USR/TC-RBAC with run log, Playwright spec `phase1-cases.spec.ts`; fixes: not-allowed page for admin URLs (BUG-001), server preferences adopted on a new browser (BUG-002), demo profiles get their unit on re-seed (BUG-003).
 - 1.5 screens (2026-12-18): organization profile and branding, organization unit tree, users (list, form, detail with Profile / Memberships / Roles / Sessions), employees, roles and role editor, my profile, preferences synced to the server and migrated from the browser; organization switcher in the header; menu filtered by permission; shared `DataTable`, `FilterBar`, `StatusTag`, `PermissionGate`, `ConfirmDangerous`, form helpers; `GET /users/?role=`; Keycloak admin calls send the public address so e-mail links work from a browser; Playwright spec for create user -> e-mail -> password -> sign-in -> assign role -> menu changes; D-036.

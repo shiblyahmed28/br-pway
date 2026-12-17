@@ -62,12 +62,12 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 0.4 Frontend shell from the mockup, login, themes, i18n | `phase-00-04-frontend-shell.md` | ☑ |
 |   | 0.5 Celery, seed_demo framework, email smoke test, tooling | `phase-00-05-quality-seed-celery.md` | ☑ |
 | | phase close | `/audit-phase 0` + `/phase-done 0` (or checklist above) | ☐ |
-| 1 Organizations, users and RBAC | 1.1 Organizations, org units, fiscal years, memberships (backend) | `phase-01-01-organizations-backend.md` | ☐ |
-|   | 1.2 Users, profiles, employees, preferences, Keycloak admin adapter | `phase-01-02-users-keycloak-admin.md` | ☐ |
-|   | 1.3 RBAC engine: permission registry, roles, scoped assignments | `phase-01-03-rbac-engine.md` | ☐ |
-|   | 1.4 Enforce permissions everywhere, /me permissions, authorization matrix | `phase-01-04-rbac-enforcement.md` | ☐ |
-|   | 1.5 Screens: organization, users, employees, roles, preferences | `phase-01-05-org-users-roles-ui.md` | ☐ |
-|   | 1.6 Phase 1 manual tests and docs check | `phase-01-06-phase1-manual-tests.md` | ☐ |
+| 1 Organizations, users and RBAC | 1.1 Organizations, org units, fiscal years, memberships (backend) | `phase-01-01-organizations-backend.md` | ☑ |
+|   | 1.2 Users, profiles, employees, preferences, Keycloak admin adapter | `phase-01-02-users-keycloak-admin.md` | ☑ |
+|   | 1.3 RBAC engine: permission registry, roles, scoped assignments | `phase-01-03-rbac-engine.md` | ☑ |
+|   | 1.4 Enforce permissions everywhere, /me permissions, authorization matrix | `phase-01-04-rbac-enforcement.md` | ☑ |
+|   | 1.5 Screens: organization, users, employees, roles, preferences | `phase-01-05-org-users-roles-ui.md` | ☑ |
+|   | 1.6 Phase 1 manual tests and docs check | `phase-01-06-phase1-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 1` + `/phase-done 1` (or checklist above) | ☐ |
 | 2 Audit, settings and notifications | 2.1 Audit log, login history, sessions, force logout, attachments (backend) | `phase-02-01-audit-sessions-files.md` | ☐ |
 |   | 2.2 Master Settings registry, module flags, terminology, number series | `phase-02-02-settings-registry.md` | ☐ |

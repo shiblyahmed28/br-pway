@@ -4,17 +4,17 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 1 audited (CLEAN, `docs/reports/audit-phase-1.md`). **Due: `/phase-done 1`**. Start a fresh session and run `/where`
+- [ ] none — phase 1 closed (tag `phase-1`). Next: **2.1** (`docs/prompts/phase-02-01-*.md`). Start a fresh session and run `/where`
 
 ## Due now
-- `/audit-phase 1` → `/phase-done 1` (tag `phase-1`)
+- `/start-task 2.1` (phase 2 begins). Human first: add 3 vars to `.env.example` (see STATUS.md)
 
 ## Next
 
 ### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
 
 ### Phase 1 — Organizations, users and RBAC
-- [ ] Phase 1 close: audit + tag `phase-1`
+- [x] Phase 1 close: audit + review + tag `phase-1` (2026-12-18)
 
 ### Phase 2 — Audit, settings and notifications
 - [ ] 2.1 Audit log, login history, sessions, force logout, attachments (backend)
@@ -179,3 +179,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix (2026-12-18). Left TBD: warehouse-owned scope (`warehouse_field`) with 4.2; screens use `useCan()` from 1.5; only codes of existing apps exist
 - [x] 1.5 Screens: organization, users, employees, roles, preferences (2026-12-18). Left TBD: background/text colours in Preferences, applying the organization brand colour to all themes, logo upload (2.1), density styling, warehouse scope chips (4.3), sessions tab (2.4)
 - [x] 1.6 Phase 1 manual tests and docs check (2026-12-18). Fixed BUG-001 (no not-allowed page), BUG-002 (new browser ignored server preferences), BUG-003 (seeder left profiles without a unit). Left TBD: TC-ORG-05 only by vitest (no seeded multi-organization user)
+- [x] Phase 1 closed (2026-12-18): audit CLEAN, review PASS WITH FIXES then fixed (B1, B2, S1-S9, re-review S1-S6; D-037, D-038). Carried to later: warehouse-scope containment in role edits/grants (4.2); org logo upload (2.1); bg/text colour and density styling (owner decides); `UserProfile.org_unit` per membership (FUTURE 13.2); `.env.example` needs `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (human); audit app subscribes to `accounts.*`, `rbac.*`, `organizations.*` events (2.1); no seeded user in two organizations

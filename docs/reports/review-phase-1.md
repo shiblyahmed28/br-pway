@@ -14,3 +14,6 @@ N1 duplicate-assignment check has no DB unique constraint · N2 `apply_scope` fa
 
 ## Verified OK
 No inventory writes or floats; migrations new and untouched, constraints present; organization context, `effective_scope` (union, dates, cache and version bump), assignment guards, fail-closed enforcement with system check, route × role matrix and isolation harness; no password stored or logged; no skipped tests; no new colours, fonts or dependencies; docs and D-032..D-037 present.
+
+## Outcome (2026-12-18)
+B1, B2 and S1-S9 fixed with failing tests first (commits aad890f, 0fcad85, 945ae16; D-038). Re-review: PASS WITH FIXES (no blockers), its S1-S6 fixed too. Final verdict: **PASS**. Carried over: N2 (only a super admin edits a role all of whose holders are org-wide), N3 (warehouse reach, 4.2), N4 (more `organizations.*` events), N6, N7 (duplicate-assignment DB constraint, `apply_scope` fail-open note, seed a shared user).
