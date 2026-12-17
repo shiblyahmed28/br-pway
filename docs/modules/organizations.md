@@ -41,3 +41,16 @@ No document state machine in this module.
 
 ## Open points
 - Cross-organization consolidated reports for group roles arrive in 13.4.
+
+## As built (1.1, backend)
+- Models: `Organization`, `OrgUnit`, `CostCentre`, `FiscalYear`, `OrganizationMembership` (`core/organizations/models.py`); logic in `services.py`, reads in `selectors.py`, HTTP in `api/`.
+- **Organization context** (`context.py`, `permissions.py`): `X-Organization-Id` must be an active membership of an active organization (a super admin may name any active organization); no header uses the default membership; otherwise 403 `organization_forbidden`; a malformed header is 400. The permission class `IsOrganizationMember` sets `request.organization`; views call `current_organization(request)`. Out-of-organization objects are 404 because every queryset starts from `for_org()`.
+- Until 1.4 only a super admin writes (`MemberReadSuperAdminWrite`, `# FUTURE(1.4)`).
+- `fiscal_year_for(date, organization)` is a pure function of the organization's start month (July default: 2026-06-30 is 2025-26, 2026-07-01 is 2026-27; a January start gives calendar years); `get_or_create_fiscal_year` stores it.
+- Brand colour: normalised to `#RRGGBB`, contrast on white at least 4.5:1 (`core/common/colors.py`, same rule as the frontend).
+- Org unit moves are cycle-safe (400 `cycle`) and limited to depth 12; deactivating a unit with active children is 409.
+- Memberships: one default per user (partial unique index); deactivating the default promotes another active membership.
+- Seeder `organizations` (order 20): `SPECTRUM-DEMO` (Head Office, Accounts Section, ICT Division, Chattogram Region) and `DEMO-2` (Head Office), plus the current fiscal year. **Not seeded yet:** memberships of the demo users (needs the local user rows; with 1.2/1.3, `FUTURE(1.3)`).
+- Isolation harness: `backend/tests/isolation/harness.py` (`assert_isolated`) with the fixtures `two_orgs`, `tenant_factory`, `client_for` (`core/organizations/tests/fixtures.py`). Every later organization-owned endpoint adds a test with it.
+- Not built (later): screens (1.5), RBAC permission codes (1.4), valuation-method lock (5.1), logo upload (2.1), cross-organization reports (13.4).
+

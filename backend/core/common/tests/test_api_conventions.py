@@ -1,12 +1,11 @@
-import uuid
 from decimal import Decimal
 
 import pytest
 
 from core.common.tests.testapp.models import Widget
+from core.organizations.tests.factories import make_org
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("urls")]
-ORG = uuid.uuid4()
 
 
 def test_decimals_are_strings_with_six_places(api):
@@ -19,7 +18,7 @@ def test_decimals_are_strings_with_six_places(api):
 @pytest.fixture
 def widgets():
     for i in range(7):
-        Widget.objects.create(name=f"w{i}", organization_id=ORG if i % 2 == 0 else uuid.uuid4())
+        Widget.objects.create(name=f"w{i}", organization=make_org("ORG-A" if i % 2 == 0 else f"ORG-{i}"))
 
 
 def test_page_pagination_shape_and_max_size(api, widgets):
@@ -40,7 +39,7 @@ def test_cursor_pagination_has_null_count(api, widgets):
 def test_filters_are_whitelisted(api, widgets):
     assert api.get("/widgets/?name=w2").json()["count"] == 1
     assert api.get("/widgets/?name__in=w1,w2").json()["count"] == 2
-    assert api.get(f"/widgets/?organization_id={ORG}").json()["count"] == 4
+    assert api.get(f"/widgets/?organization_id={make_org('ORG-A').pk}").json()["count"] == 4
     # not whitelisted -> ignored, never reaches the ORM (no 500, no data probing)
     assert api.get("/widgets/?qty=999").json()["count"] == 7
     assert api.get("/widgets/?name__regex=.*").json()["count"] == 7
@@ -57,3 +56,13 @@ def test_filter_with_a_malformed_value_is_400_not_500(api, urls):
     assert res.status_code == 400
     assert res.json()["error"]["details"][0]["field"] == "organization_id"
     assert api.get("/widgets/?organization_id__in=not-a-uuid").status_code == 400
+
+
+def test_boolean_filters_accept_true_false_in_any_case(api, widgets):
+    from core.common.tests.testapp.models import Widget
+
+    Widget.objects.filter(name="w0").update(is_active=False)
+    assert api.get("/widgets/?is_active=false").json()["count"] == 1
+    assert api.get("/widgets/?is_active=FALSE").json()["count"] == 1
+    assert api.get("/widgets/?is_active=1").json()["count"] == 6
+    assert api.get("/widgets/?is_active=maybe").status_code == 400

@@ -35,7 +35,7 @@ INSTALLED_APPS = [
     "drf_spectacular_sidecar",  # serves Swagger UI assets locally (no CDN; air-gapped installs)
     "core.common",
     "core.accounts",
-    # FUTURE(1.1): organizations.
+    "core.organizations",
 ]
 
 MIDDLEWARE = [

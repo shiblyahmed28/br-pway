@@ -6,13 +6,13 @@ from django.db import connection
 
 from core.common.exceptions import PreconditionFailed
 from core.common.tests.testapp.models import Widget
+from core.organizations.tests.factories import make_org
 
-ORG = uuid.uuid4()
 pytestmark = pytest.mark.django_db
 
 
 def make(name="w", **kw):
-    return Widget.objects.create(name=name, organization_id=kw.pop("organization_id", ORG), **kw)
+    return Widget.objects.create(name=name, organization=kw.pop("organization", None) or make_org("ORG-A"), **kw)
 
 
 def test_pk_is_uuidv7_generated_by_postgres():
@@ -32,10 +32,12 @@ def test_uuidv7_keys_sort_by_creation_time():
 
 
 def test_organization_filter():
-    other = uuid.uuid4()
+    other = make_org("ORG-B")
     make("a")
-    make("b", organization_id=other)
-    assert [w.name for w in Widget.for_organization(other)] == ["b"]
+    make("b", organization=other)
+    assert [w.name for w in Widget.for_organization(other.pk)] == ["b"]
+    assert [w.name for w in Widget.objects.for_org(other)] == ["b"]  # queryset method, instance or id
+    assert [w.name for w in Widget.objects.for_org(other.pk)] == ["b"]
 
 
 def test_soft_delete_round_trip(user_factory):

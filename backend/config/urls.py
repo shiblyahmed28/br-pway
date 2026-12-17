@@ -10,7 +10,8 @@ urlpatterns = [
     path("api/health/live", health.live, name="health-live"),
     path("api/health/ready", health.ready, name="health-ready"),
     path("api/v1/", include("core.accounts.api.urls")),
-    # FUTURE(1.1+): every module adds its `api/urls.py` here.
+    path("api/v1/", include("core.organizations.api.urls")),
+    # FUTURE(1.2+): every module adds its `api/urls.py` here.
 ]
 
 if settings.API_DOCS_ENABLED:  # dev/test only

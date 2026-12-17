@@ -5,7 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
-(nothing yet)
+- 1.1 organizations backend (2026-12-18): `core/organizations` (Organization, OrgUnit tree, CostCentre, FiscalYear, OrganizationMembership), `X-Organization-Id` resolution (403 non-member, default membership, super-admin bypass), `OrgOwnedModel.organization` as a real FK with `for_org()`, endpoints `/organizations/`, `/org-units/` (+tree, move), `/cost-centres/`, `/fiscal-years/`, `/memberships/`, `/me/` organizations, `fiscal_year_for`, brand-colour contrast rule, `organizations` seeder, organization isolation harness (`backend/tests/isolation/`), D-032.
 
 ## v0.1.0 (2026-12-17): Phase 0 Foundation closed
 

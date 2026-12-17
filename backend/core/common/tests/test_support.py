@@ -6,6 +6,7 @@ from django.db import transaction
 
 from core.common import adapters, crypto, events
 from core.common.tests.testapp.models import Widget
+from core.organizations.tests.factories import make_org
 
 
 # ---- events ---------------------------------------------------------------------------------------------
@@ -48,7 +49,7 @@ def test_failing_handler_does_not_stop_others(caplog):
 def test_encrypted_field_stores_ciphertext():
     from django.db import connection
 
-    w = Widget.objects.create(name="s", organization_id="00000000-0000-0000-0000-000000000001", secret="hunter2")
+    w = Widget.objects.create(name="s", organization=make_org("ORG-A"), secret="hunter2")
     with connection.cursor() as cur:
         cur.execute("SELECT secret FROM commontests_widget WHERE id = %s", [w.id])
         raw = cur.fetchone()[0]

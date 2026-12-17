@@ -19,8 +19,25 @@ pytestmark = pytest.mark.django_db
 METHODS = ["get", "post", "put", "patch", "delete"]
 
 # route -> status for an authenticated user holding NO permissions. 200 = needs authentication only.
+# 403 = the endpoint needs an organization context (header or default membership) and this user has none.
 EXPECTED: dict[str, int] = {
     "api/v1/me/": 200,
+    "api/v1/organizations/": 200,  # lists only the caller's own organizations (none)
+    "api/v1/organizations/<uuid:pk>/": 404,  # an organization the caller cannot see is not revealed
+    "api/v1/organizations/<uuid:pk>/reactivate/": 405,  # GET on a POST-only action; super admin check applies to POST
+    "api/v1/org-units/tree/": 403,
+    "api/v1/org-units/": 403,
+    "api/v1/org-units/<uuid:pk>/": 403,
+    "api/v1/org-units/<uuid:pk>/move/": 403,
+    "api/v1/org-units/<uuid:pk>/reactivate/": 403,
+    "api/v1/cost-centres/": 403,
+    "api/v1/cost-centres/<uuid:pk>/": 403,
+    "api/v1/cost-centres/<uuid:pk>/reactivate/": 403,
+    "api/v1/fiscal-years/": 403,
+    "api/v1/fiscal-years/<uuid:pk>/": 403,
+    "api/v1/memberships/": 403,
+    "api/v1/memberships/<uuid:pk>/": 403,
+    "api/v1/memberships/<uuid:pk>/reactivate/": 403,
 }
 
 

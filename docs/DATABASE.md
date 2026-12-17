@@ -63,14 +63,14 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Key columns / notes | Phase |
 |---|---|---|
-| organizations | code, name_en/bn, legal_name, logo, brand_color, default_language, timezone, fiscal_year_start_month (7), base_currency (BDT), valuation_method (locked), industry_profile, is_active | 1.1 |
-| org_units | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
-| cost_centres | org, code, name, org_unit_id | 1.1 |
-| fiscal_years | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
+| organizations (**built in 1.1**, table `organizations_organization`) | code, name_en/bn, legal_name, logo, brand_color, default_language, timezone, fiscal_year_start_month (7), base_currency (BDT), valuation_method (locked), industry_profile, is_active. UNIQUE(code); CHECK start month 1–12. `logo_path` is a plain path until the files app (2.1). | 1.1 |
+| org_units (**built in 1.1**) | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
+| cost_centres (**built in 1.1**) | org, code, name, org_unit_id | 1.1 |
+| fiscal_years (**built in 1.1**) | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
 | users (**built in 0.3**, table `accounts_user`) | id UUIDv7, keycloak_sub UNIQUE (varchar 64), username UNIQUE, email, display_name, is_active, is_super_admin, last_login_at, created_at/updated_at, created_by/updated_by (self FK, PROTECT). No password column (Keycloak owns passwords). `deactivated_at` is not stored: users are deactivated with `is_active`; the audit log (2.1) records when. | 0.3/1.2 |
 | user_profiles | user, designation, phone, photo, employee_id, org_unit_id | 1.2 |
 | employees | org, employee_no, name_en/bn, designation, org_unit, phone, email, user_id NULL, external_ref, is_active | 1.2 |
-| organization_memberships | user, org, is_default, joined_at, is_active. UNIQUE(user, org) | 1.1 |
+| organization_memberships (**built in 1.1**) | user, org, is_default, joined_at, is_active. UNIQUE(user, org); **partial unique index** one `is_default` per user | 1.1 |
 | user_preferences | user, language, theme, primary/background/text colors, density, dashboard_layout_id, saved filters JSONB | 1.2 |
 | permissions | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, is_sensitive | 1.3 |
 | roles | org, code, name_en/bn, description, is_system, is_active | 1.3 |
@@ -94,7 +94,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | notification_templates | org NULL, event_type, channel, language, subject, body (Django template, sandboxed) | 2.2–2.3 |
 | notifications | org, user, event_type, title, body, link, payload JSONB, read_at, created_at | 2.2–2.3 |
 | notification_deliveries | notification NULL, channel, recipient, status (QUEUED/SENT/FAILED/SKIPPED), attempts, provider_message_id, error, sent_at | 2.2–2.3 |
-| idempotency_keys (**built in 0.2**, table `common_idempotencykey`) | id UUIDv7, owner (user id, `anonymous` until 0.3), key, method, path, request_hash (sha256 of method+path+body), response_status NULL while processing, response_body JSONB, created_at, expires_at (TTL 7 d). UNIQUE(owner, key); index on expires_at. `organization_id` is added when organizations exist (1.1) and the unique key becomes (org, owner, key). | 0.2 |
+| idempotency_keys (**built in 0.2**, table `common_idempotencykey`) | id UUIDv7, owner (user id, `anonymous` until 0.3), key, method, path, request_hash (sha256 of method+path+body), response_status NULL while processing, response_body JSONB, created_at, expires_at (TTL 7 d). UNIQUE(owner, key); index on expires_at. The active organization (`X-Organization-Id`) is part of the request hash since 1.1, so the same key for another organization is a 409 conflict; the unique key stays (owner, key) because the owner is a single user. | 0.2 |
 
 ## 3. Master data and warehouse tables
 
@@ -195,3 +195,6 @@ post-migrate signals — not fixtures with fixed UUIDs. Every migration is teste
 ## 10. Migration log (notable ones only)
 | Migration | What / why |
 |-----------|------------|
+
+### Built in 1.1 (`core/organizations`)
+`OrgOwnedModel.organization` is a NOT NULL FK to `organizations_organization` (column `organization_id`, PROTECT) with `OrgOwnedQuerySet.for_org()`. org_units: UNIQUE(organization, code), parent self-FK (PROTECT, tree checked in the service). cost_centres: UNIQUE(organization, code). fiscal_years: UNIQUE(organization, code), CHECK start < end. Organization ids and all keys are UUIDv7.

@@ -11,7 +11,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 0 — Foundation · milestone `v0.1.0` — CLOSED 2026-12-17
 
 ### Phase 1 — Organizations, users and RBAC
-- [ ] 1.1 Organizations, org units, fiscal years, memberships (backend)
 - [ ] 1.2 Users, profiles, employees, preferences, Keycloak admin adapter
 - [ ] 1.3 RBAC engine: permission registry, roles, scoped assignments
 - [ ] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 0.4 Frontend shell from the mockup, login, themes, i18n (2026-12-17). Left TBD: JetBrains Mono not bundled (no screen needs it yet); Light primary contrast 3.98:1 is a mockup value; e2e test user comes from kc-dev-user.sh until seed_demo (0.5)
 - [x] 0.5 Celery, seed_demo framework, email smoke test, tooling (2026-12-17). Left TBD: CI never ran on a remote; pre-commit not installed here (hook commands tested by hand); `.env.example` could not be edited by the agent: add KEYCLOAK_ADMIN_ADAPTER / SEED_DEMO_PASSWORD / MAILPIT_API_URL lines (all optional); Django `EMAIL_*` → `MAILERS` in 2.3
 - [x] Phase 0 closed (2026-12-17): audit CLEAN, review PASS (docs/reports/). Carried to later: CI never ran on a remote; add 3 optional vars to `.env.example` (human); realm per-environment URIs, compose hardening and `make check` + migrate-check/openapi drift in 8.7; MFA wiring (D-029)
+- [x] 1.1 Organizations, org units, fiscal years, memberships (backend) (2026-12-18). Left TBD: memberships of the demo users are not seeded yet (FUTURE(1.3), needs the local user rows); permissions are super-admin-only writes until 1.4; `.env.example` still needs the 3 optional vars from 0.5

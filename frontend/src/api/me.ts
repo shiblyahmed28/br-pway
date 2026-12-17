@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from './client';
 
+export interface MeOrganization {
+  id: string;
+  code: string;
+  name_en: string;
+  name_bn: string;
+  brand_color: string;
+  is_default: boolean;
+}
+
 export interface Me {
   id: string;
   username: string;
@@ -9,7 +18,7 @@ export interface Me {
   is_active: boolean;
   is_super_admin: boolean;
   last_login_at: string | null;
-  organizations: unknown[];
+  organizations: MeOrganization[];
   permissions: unknown[];
 }
 

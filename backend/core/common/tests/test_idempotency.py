@@ -154,3 +154,13 @@ def test_two_simultaneous_requests_with_one_key_run_the_view_once(urls):
         t.join()
     assert len(test_urls.CALLS) == 1
     assert sorted(codes)[0] == 201 and sorted(codes)[1] in (201, 409)
+
+
+def test_same_key_for_another_organization_is_a_conflict_not_a_replay(api):
+    key = str(uuid.uuid4())
+    headers = {"Idempotency-Key": key}
+    first = api.post("/create/", {"a": 1}, format="json", headers={**headers, "X-Organization-Id": str(uuid.uuid4())})
+    other = api.post("/create/", {"a": 1}, format="json", headers={**headers, "X-Organization-Id": str(uuid.uuid4())})
+    assert first.status_code == 201 and other.status_code == 409
+    assert other.json()["error"]["code"] == "idempotency_conflict"
+    assert len(test_urls.CALLS) == 1

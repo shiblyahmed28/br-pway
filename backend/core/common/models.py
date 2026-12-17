@@ -49,13 +49,19 @@ class BaseModel(models.Model):
         super().save(*args, **kwargs)
 
 
+class OrgOwnedQuerySet[M: models.Model](models.QuerySet[M]):
+    def for_org(self, organization: Any) -> Self:
+        """Rows of one organization (an `Organization` or its id). Selectors start here (invariant 11)."""
+        return self.filter(organization_id=getattr(organization, "pk", organization))
+
+
 class OrgOwnedModel(models.Model):
-    """Every business table belongs to one organization (AGENTS.md invariant 11).
+    """Every business table belongs to one organization (AGENTS.md invariant 11): `organization` is a NOT NULL FK, the
+    column is `organization_id`."""
 
-    FUTURE(1.1): `organization_id` becomes a ForeignKey to organizations.Organization (same column name).
-    """
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="+")
 
-    organization_id = models.UUIDField(db_index=True)
+    objects = OrgOwnedQuerySet.as_manager()
 
     class Meta:
         abstract = True
@@ -63,7 +69,7 @@ class OrgOwnedModel(models.Model):
     @classmethod
     def for_organization(cls, organization_id: uuid.UUID | str) -> models.QuerySet[Self]:
         """Organization-filtered queryset. Selectors start from this, never from `objects.all()`."""
-        return cls._default_manager.filter(organization_id=organization_id)
+        return cls._default_manager.filter(organization_id=organization_id)  # type: ignore[return-value]
 
 
 class SoftDeleteModel(models.Model):

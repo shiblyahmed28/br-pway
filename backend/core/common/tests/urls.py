@@ -88,7 +88,7 @@ class WidgetList(ListAPIView):
     permission_classes = [AllowAny]
     queryset = Widget.objects.order_by("id")
     serializer_class = WidgetSerializer
-    filter_fields = ("name", "organization_id")
+    filter_fields = ("name", "organization_id", "is_active")
     search_fields = ("name",)
     ordering_fields = ("name", "created_at")
 

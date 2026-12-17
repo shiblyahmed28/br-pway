@@ -39,7 +39,7 @@ smart-inventory/
 │   │   │                    logging.py, exceptions.py, api/{exceptions,pagination,filters,fields,permissions,health}.py)
 │   │   │                    base models (UUIDv7, timestamps, OrgOwned, SoftDelete, Versioned), API conventions,
 │   │   │                    error envelope, pagination, idempotency, events bus, encryption, adapters base, seed framework
-│   │   ├── organizations/   Organization, OrgUnit, CostCentre, FiscalYear, Membership, branding
+│   │   ├── organizations/   Organization, OrgUnit, CostCentre, FiscalYear, Membership, branding (built in 1.1: models, services, selectors, context.py, permissions.py, api/, seed.py)
 │   │   ├── accounts/        User (keycloak_sub), Profile, Employee, Preferences; adapters/keycloak_admin (built in 0.5: mock + http); seed.py = demo users
 │   │   │                    (built in 0.3: models.py User, authentication.py JWT, services.py JIT provisioning, selectors.py,
 │   │   │                    api/ /me/, tests/ jwt_helpers + fixtures used by every later test)

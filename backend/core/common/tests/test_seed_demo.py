@@ -7,6 +7,8 @@ from core.accounts.seed import DEMO_USERS
 from core.common import seeding
 from core.common.seeding import SeedContext, SeedResult
 
+pytestmark = pytest.mark.django_db  # the organizations seeder writes to the database
+
 
 @pytest.fixture(autouse=True)
 def _mock_keycloak(settings):

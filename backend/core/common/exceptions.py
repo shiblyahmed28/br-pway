@@ -27,6 +27,13 @@ class ApiError(Exception):
         super().__init__(self.message)
 
 
+class PermissionDeniedError(ApiError):
+    status_code = 403
+    code = "permission_denied"
+    default_message = "You do not have permission to do this."
+    default_message_bn = "এই কাজটি করার অনুমতি আপনার নেই।"
+
+
 class ConflictError(ApiError):
     status_code = 409
     code = "conflict"

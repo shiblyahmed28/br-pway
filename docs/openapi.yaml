@@ -4,6 +4,233 @@ info:
   version: 0.1.0
   description: 'Ledger-driven inventory and warehouse management. Conventions: docs/API.md.'
 paths:
+  /api/v1/cost-centres/:
+    get:
+      operationId: v1_cost_centres_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCostCentreList'
+          description: ''
+    post:
+      operationId: v1_cost_centres_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostCentreRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCentre'
+          description: ''
+  /api/v1/cost-centres/{id}/:
+    get:
+      operationId: v1_cost_centres_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCentre'
+          description: ''
+    patch:
+      operationId: v1_cost_centres_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCentreUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCentreUpdate'
+          description: ''
+    delete:
+      operationId: v1_cost_centres_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/cost-centres/{id}/reactivate/:
+    post:
+      operationId: v1_cost_centres_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCentre'
+          description: ''
+  /api/v1/fiscal-years/:
+    get:
+      operationId: v1_fiscal_years_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_closed
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFiscalYearList'
+          description: ''
+    post:
+      operationId: v1_fiscal_years_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FiscalYearRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalYear'
+          description: ''
+  /api/v1/fiscal-years/{id}/:
+    get:
+      operationId: v1_fiscal_years_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalYear'
+          description: ''
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -18,8 +245,639 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/memberships/:
+    get:
+      operationId: v1_memberships_list
+      description: Who belongs to the active organization.
+      parameters:
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_default
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMembershipList'
+          description: ''
+    post:
+      operationId: v1_memberships_create
+      description: Who belongs to the active organization.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/memberships/{id}/:
+    get:
+      operationId: v1_memberships_retrieve
+      description: Who belongs to the active organization.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+    patch:
+      operationId: v1_memberships_partial_update
+      description: Who belongs to the active organization.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMembershipUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipUpdate'
+          description: ''
+    delete:
+      operationId: v1_memberships_destroy
+      description: Who belongs to the active organization.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/memberships/{id}/reactivate/:
+    post:
+      operationId: v1_memberships_reactivate_create
+      description: Who belongs to the active organization.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/org-units/:
+    get:
+      operationId: v1_org_units_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: parent
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrgUnitList'
+          description: ''
+    post:
+      operationId: v1_org_units_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgUnitRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+  /api/v1/org-units/{id}/:
+    get:
+      operationId: v1_org_units_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+    patch:
+      operationId: v1_org_units_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrgUnitUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnitUpdate'
+          description: ''
+    delete:
+      operationId: v1_org_units_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/org-units/{id}/move/:
+    post:
+      operationId: v1_org_units_move_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgUnitMoveRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+  /api/v1/org-units/{id}/reactivate/:
+    post:
+      operationId: v1_org_units_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgUnit'
+          description: ''
+  /api/v1/org-units/tree/:
+    get:
+      operationId: v1_org_units_tree_list
+      description: The whole unit tree of the active organization (nested `children`).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrgUnitNode'
+          description: ''
+  /api/v1/organizations/:
+    get:
+      operationId: v1_organizations_list
+      description: 'Organizations the caller can see. Reading needs no organization
+        header: the organization is the object.'
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrganizationList'
+          description: ''
+    post:
+      operationId: v1_organizations_create
+      description: 'Organizations the caller can see. Reading needs no organization
+        header: the organization is the object.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/v1/organizations/{id}/:
+    get:
+      operationId: v1_organizations_retrieve
+      description: 'Organizations the caller can see. Reading needs no organization
+        header: the organization is the object.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+    patch:
+      operationId: v1_organizations_partial_update
+      description: 'Organizations the caller can see. Reading needs no organization
+        header: the organization is the object.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationUpdate'
+          description: ''
+    delete:
+      operationId: v1_organizations_destroy
+      description: Deactivates (masters are never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/organizations/{id}/reactivate/:
+    post:
+      operationId: v1_organizations_reactivate_create
+      description: 'Organizations the caller can see. Reading needs no organization
+        header: the organization is the object.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
 components:
   schemas:
+    CostCentre:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - id
+      - is_active
+      - name_en
+    CostCentreRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - code
+      - name_en
+    CostCentreUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - id
+      - is_active
+      - name_en
+    DefaultLanguageEnum:
+      enum:
+      - en
+      - bn
+      type: string
+      description: |-
+        * `en` - English
+        * `bn` - বাংলা
+    FiscalYear:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 9
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_closed:
+          type: boolean
+      required:
+      - code
+      - end_date
+      - id
+      - start_date
+    FiscalYearRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 9
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_closed:
+          type: boolean
+      required:
+      - code
+      - end_date
+      - start_date
     Me:
       type: object
       properties:
@@ -62,3 +920,584 @@ components:
       - organizations
       - permissions
       - username
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+          readOnly: true
+        joined_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - is_active
+      - joined_at
+      - user
+      - username
+    MembershipRequest:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+        is_default:
+          type: boolean
+      required:
+      - user
+    MembershipUpdate:
+      type: object
+      properties:
+        is_default:
+          type: boolean
+    OrgUnit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        head_user:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name_en
+    OrgUnitMoveRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - parent
+    OrgUnitNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        type:
+          type: string
+        is_active:
+          type: boolean
+        children:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Same shape, recursively.
+      required:
+      - children
+      - code
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - type
+    OrgUnitRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,29}$
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        head_user:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - code
+      - name_en
+    OrgUnitUpdate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        parent:
+          type: string
+          format: uuid
+          readOnly: true
+        head_user:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name_en
+      - parent
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        legal_name:
+          type: string
+          maxLength: 300
+        logo_path:
+          type: string
+          maxLength: 300
+        brand_color:
+          type: string
+          maxLength: 7
+        default_language:
+          $ref: '#/components/schemas/DefaultLanguageEnum'
+        timezone:
+          type: string
+          maxLength: 64
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        base_currency:
+          type: string
+          maxLength: 3
+        valuation_method:
+          $ref: '#/components/schemas/ValuationMethodEnum'
+        industry_profile:
+          type: string
+          maxLength: 40
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name_en
+      - updated_at
+    OrganizationRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        legal_name:
+          type: string
+          maxLength: 300
+        logo_path:
+          type: string
+          maxLength: 300
+        brand_color:
+          type: string
+          maxLength: 7
+        default_language:
+          $ref: '#/components/schemas/DefaultLanguageEnum'
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        base_currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        valuation_method:
+          $ref: '#/components/schemas/ValuationMethodEnum'
+        industry_profile:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - code
+      - name_en
+    OrganizationUpdate:
+      type: object
+      description: '`code` is fixed after creation (it appears in numbers and integrations).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        legal_name:
+          type: string
+          maxLength: 300
+        logo_path:
+          type: string
+          maxLength: 300
+        brand_color:
+          type: string
+          maxLength: 7
+        default_language:
+          $ref: '#/components/schemas/DefaultLanguageEnum'
+        timezone:
+          type: string
+          maxLength: 64
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        base_currency:
+          type: string
+          maxLength: 3
+        valuation_method:
+          $ref: '#/components/schemas/ValuationMethodEnum'
+        industry_profile:
+          type: string
+          maxLength: 40
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name_en
+      - updated_at
+    PaginatedCostCentreList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostCentre'
+    PaginatedFiscalYearList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiscalYear'
+    PaginatedMembershipList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+    PaginatedOrgUnitList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgUnit'
+    PaginatedOrganizationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Organization'
+    PatchedCostCentreUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedMembershipUpdateRequest:
+      type: object
+      properties:
+        is_default:
+          type: boolean
+    PatchedOrgUnitUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        head_user:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedOrganizationUpdateRequest:
+      type: object
+      description: '`code` is fixed after creation (it appears in numbers and integrations).'
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        legal_name:
+          type: string
+          maxLength: 300
+        logo_path:
+          type: string
+          maxLength: 300
+        brand_color:
+          type: string
+          maxLength: 7
+        default_language:
+          $ref: '#/components/schemas/DefaultLanguageEnum'
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+        base_currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        valuation_method:
+          $ref: '#/components/schemas/ValuationMethodEnum'
+        industry_profile:
+          type: string
+          minLength: 1
+          maxLength: 40
+    TypeEnum:
+      enum:
+      - HQ
+      - DIVISION
+      - DEPARTMENT
+      - ZONE
+      - WORKSHOP
+      - DEPOT
+      - OFFICE
+      type: string
+      description: |-
+        * `HQ` - Head office
+        * `DIVISION` - Division
+        * `DEPARTMENT` - Department
+        * `ZONE` - Zone / region
+        * `WORKSHOP` - Workshop
+        * `DEPOT` - Depot
+        * `OFFICE` - Office
+    ValuationMethodEnum:
+      enum:
+      - WEIGHTED_AVERAGE
+      - FIFO
+      - SPECIFIC
+      type: string
+      description: |-
+        * `WEIGHTED_AVERAGE` - Weighted average
+        * `FIFO` - FIFO
+        * `SPECIFIC` - Specific identification

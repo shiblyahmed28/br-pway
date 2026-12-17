@@ -46,7 +46,9 @@ def _request_hash(request: Any) -> str:
     digest.update(request.path.encode())
     digest.update(b"\0")
     # Hash the parsed body (canonical JSON), not the raw stream: a permission class or serializer that already read
-    # `request.data` would make `request.body` raise. FUTURE(1.1): fold in X-Organization-Id.
+    # `request.data` would make `request.body` raise. The active organization is part of the request (1.1).
+    digest.update(request.headers.get("X-Organization-Id", "").lower().encode())
+    digest.update(b"\0")
     digest.update(json.dumps(request.data, sort_keys=True, default=str, separators=(",", ":")).encode())
     return digest.hexdigest()
 
