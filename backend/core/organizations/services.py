@@ -359,7 +359,11 @@ def set_default_membership(actor: User | None, membership: OrganizationMembershi
         and not actor.is_super_admin
         and selectors.has_membership_elsewhere(membership.user, membership.organization)
     ):
-        raise PermissionDeniedError(code="shared_user")
+        raise PermissionDeniedError(
+            "This person also belongs to another organization: only a super admin can change them.",
+            message_bn="এই ব্যক্তি অন্য প্রতিষ্ঠানেরও সদস্য: শুধু সুপার অ্যাডমিন পরিবর্তন করতে পারেন।",
+            code="shared_user",
+        )
     return _make_default(actor, membership)
 
 
@@ -378,8 +382,30 @@ def _make_default(actor: User | None, membership: OrganizationMembership) -> Org
     return membership
 
 
+def _guard_membership_change(actor: User, membership: OrganizationMembership) -> None:
+    """Switching a person off (or on) in an organization is managing that person: same rules as the user itself."""
+    if actor.is_super_admin:
+        return
+    if actor.pk == membership.user_id:
+        raise PermissionDeniedError(
+            "You cannot change your own membership.",
+            message_bn="নিজের সদস্যপদ পরিবর্তন করা যাবে না।",
+            code="self_membership",
+        )
+    if selectors.has_membership_elsewhere(membership.user, membership.organization):
+        raise PermissionDeniedError(
+            "This person also belongs to another organization: only a super admin can change them.",
+            message_bn="এই ব্যক্তি অন্য প্রতিষ্ঠানেরও সদস্য: শুধু সুপার অ্যাডমিন পরিবর্তন করতে পারেন।",
+            code="shared_user",
+        )
+    from core.rbac import services as rbac_services
+
+    rbac_services.guard_manage_user(actor, membership.organization, membership.user)
+
+
 @transaction.atomic
 def deactivate_membership(actor: User, membership: OrganizationMembership) -> OrganizationMembership:
+    _guard_membership_change(actor, membership)
     membership.is_active = False
     membership.is_default = False
     membership.updated_by = actor
@@ -398,6 +424,7 @@ def deactivate_membership(actor: User, membership: OrganizationMembership) -> Or
 
 @transaction.atomic
 def reactivate_membership(actor: User, membership: OrganizationMembership) -> OrganizationMembership:
+    _guard_membership_change(actor, membership)
     membership.is_active = True
     membership.updated_by = actor
     membership.save()

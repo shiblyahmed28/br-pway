@@ -143,7 +143,7 @@ copied off-host. Restore drill documented and timed.
 | FILE_STORAGE, MAX_UPLOAD_MB | file storage | `local`, `20` |
 | NGINX_HOST_PORT, KEYCLOAK_HOST_PORT, MAILPIT_HOST_PORT, POSTGRES_HOST_PORT | optional host port overrides (dev) | `8080`, `8081`, `8025`, `5432` |
 | SENTRY_DSN | optional error tracking | empty for air-gapped |
-| SMS_ADAPTER | `mock` or a gateway adapter | `mock` |
+| SMS_ADAPTER | `mock` or a gateway adapter | `mock` (production refuses it: set `http`) |
 | KEYCLOAK_ADMIN_ADAPTER | `mock` or `http` (Admin API; compose sets `http` in dev) | `mock` |
 | SEED_DEMO_PASSWORD | password of demo users when `DEBUG` is off (required then) | unset |
 | EMAIL_BACKEND, MAILPIT_API_URL | optional: other mail backend; Mailpit API for the email test | SMTP; `http://mailpit:8025` |

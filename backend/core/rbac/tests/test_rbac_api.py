@@ -318,3 +318,22 @@ def test_users_can_be_filtered_by_the_role_they_hold(two_orgs, admin, org):
     assert admin.get(reverse("user-list") + "?role=not-a-uuid").status_code == 400
     foreign = role(two_orgs.b.organization, "KEEPER", [VIEW])  # another organization's role matches nobody here
     assert admin.get(reverse("user-list") + f"?role={foreign.pk}").json()["count"] == 0
+
+
+def test_assignments_are_limited_to_the_people_in_a_unit_scoped_viewers_reach(two_orgs, org):
+    from core.accounts.models import UserProfile
+    from core.rbac.tests.helpers import give, unit
+
+    mine, other = unit(org, "MINE"), unit(org, "OTHER")
+    viewer = two_orgs.new_user(username="viewer")
+    grant(viewer, org, ["rbac.role.view"], "ORG_UNIT", default_org_unit=mine.pk)
+    client = client_for(viewer, org)
+    seen = {}
+    for name, u in (("insider", mine), ("outsider", other)):
+        person = two_orgs.new_user(username=name)
+        make_member(person, org)
+        UserProfile.objects.update_or_create(user=person, defaults={"org_unit": u})
+        seen[name] = give(person, org, role(org, f"R-{name}", [VIEW]))
+    ids = {r["id"] for r in call(client, "get", "role-assignment-list").json()["results"]}
+    assert str(seen["insider"].pk) in ids and str(seen["outsider"].pk) not in ids
+    assert call(client, "get", "role-assignment-detail", pk=seen["outsider"].pk).status_code == 404

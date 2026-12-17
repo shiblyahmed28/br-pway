@@ -90,3 +90,17 @@ def test_an_organization_wide_editor_may_edit_roles_they_do_not_hold(people, org
     services.set_role_active(people["boss"], setup["wide"], False)
     setup["wide"].refresh_from_db()
     assert not setup["wide"].is_active
+
+
+def test_widening_is_refused_even_when_the_role_is_inside_the_editors_own_unit(people, setup):
+    mine = role_in(setup)
+    with _raises("cannot_grant"):
+        services.update_role(people["sumi"], mine, {"default_scope_type": "ORGANIZATION"})
+    mine.refresh_from_db()
+    assert mine.default_scope_type == "ORG_UNIT"
+
+
+def role_in(setup):
+    from core.rbac.tests.helpers import role as make_role
+
+    return make_role(setup["a"].organization, "INA", [VIEW], "ORG_UNIT", default_org_unit=setup["a"].pk)

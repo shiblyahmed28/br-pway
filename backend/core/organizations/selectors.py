@@ -105,5 +105,6 @@ def me_organizations(user: User) -> list[dict[str, Any]]:
 
 
 def has_membership_elsewhere(user: User, organization: Organization) -> bool:
-    """True when the user is an active member of any organization other than this one (users are global)."""
-    return OrganizationMembership.objects.filter(user=user, is_active=True).exclude(organization=organization).exists()
+    """True when the user has (or had) a membership in any organization other than this one: users are global, and an
+    inactive membership can be reactivated, so it counts too."""
+    return OrganizationMembership.objects.filter(user=user).exclude(organization=organization).exists()

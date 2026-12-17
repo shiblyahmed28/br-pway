@@ -87,3 +87,37 @@ def test_a_unit_scoped_user_editor_cannot_take_over_a_colleague_who_holds_more(w
     assert error.value.code == "cannot_grant"
     with pytest.raises(PermissionDeniedError):
         services.send_reset_password(sumi, boss, organization=w["a"])
+
+
+# ---- re-review S1/S2 -----------------------------------------------------------------------------------------
+def test_a_membership_that_is_inactive_elsewhere_still_makes_a_user_shared(world):
+    w = world
+    OrganizationMembership.objects.filter(user=w["shared"], organization=w["b"]).update(is_active=False)
+    with pytest.raises(PermissionDeniedError) as error:
+        services.update_user(w["admin"], w["a"], w["shared"], {"email": "me@evil.test"})
+    assert error.value.code == "shared_user"
+
+
+def test_a_normal_admin_cannot_reactivate_a_membership_of_a_shared_user(world):
+    w = world
+    membership = OrganizationMembership.objects.get(user=w["shared"], organization=w["a"])
+    org_services.deactivate_membership(w["root"], membership)
+    with pytest.raises(PermissionDeniedError):
+        org_services.reactivate_membership(w["admin"], membership)
+
+
+def test_deactivating_a_membership_follows_the_same_guards_as_deactivating_the_user(world, user_factory):
+    w = world
+    a1 = unit(w["a"], "U1")
+    sumi = user_factory(username="sumi")
+    give(sumi, w["a"], role(w["a"], "UNITADM", [VIEW, EDIT], "ORG_UNIT", default_org_unit=a1.pk))
+    boss = register_in_keycloak(user_factory(username="bigboss", email="big@x.test"))
+    give(boss, w["a"], role(w["a"], "BIG", [VIEW, EDIT], "ORGANIZATION"))
+    boss_membership = OrganizationMembership.objects.get(user=boss, organization=w["a"])
+    with pytest.raises(PermissionDeniedError):
+        org_services.deactivate_membership(sumi, boss_membership)
+    own = OrganizationMembership.objects.get(user=sumi, organization=w["a"])
+    with pytest.raises(PermissionDeniedError):
+        org_services.deactivate_membership(sumi, own)
+    local_membership = OrganizationMembership.objects.get(user=w["local"], organization=w["a"])
+    org_services.deactivate_membership(w["admin"], local_membership)  # an ordinary local member: allowed

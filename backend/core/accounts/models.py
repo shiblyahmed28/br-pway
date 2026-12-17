@@ -45,6 +45,7 @@ class UserProfile(BaseModel):
     designation = models.CharField(max_length=150, blank=True, default="")
     phone = models.CharField(max_length=30, blank=True, default="")
     photo_path = models.CharField(max_length=300, blank=True, default="")  # FUTURE(2.1): file id from the files app
+    # FUTURE(13.2): one global unit per person; a person in several organizations needs it on the membership (D-038).
     org_unit = models.ForeignKey(
         "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
