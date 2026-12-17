@@ -17,6 +17,7 @@ from core.files.adapters.storage import LocalFileStorage, MockFileStorage
 from core.files.models import Attachment
 from core.organizations import services as org_services
 from core.organizations.tests.fixtures import client_for, grant
+from core.settings_registry.services import set_value
 
 pytestmark = pytest.mark.django_db
 
@@ -112,15 +113,15 @@ def test_refused_content_is_400_and_nothing_is_stored(two_orgs, employee, data, 
     assert not Attachment.objects.exists() and not MockFileStorage.files
 
 
-def test_a_file_over_the_limit_is_400(two_orgs, employee, settings):
-    settings.ATTACHMENT_MAX_BYTES = 10
-    response = post(two_orgs.a.client, employee)
+def test_a_file_over_the_limit_is_400(two_orgs, employee):
+    set_value(None, "files.max_upload_mb", 1, organization=two_orgs.a.organization)
+    response = post(two_orgs.a.client, employee, data=PDF + b" " * (1024 * 1024))
     assert response.status_code == 400
     assert response.json()["error"]["details"][0]["code"] == "too_large"
 
 
-def test_the_allowed_types_are_a_setting(two_orgs, employee, settings):
-    settings.ATTACHMENT_ALLOWED_TYPES = ["image/png"]
+def test_the_allowed_types_are_a_setting(two_orgs, employee):
+    set_value(None, "files.allowed_types", ["image/png"], organization=two_orgs.a.organization)
     assert post(two_orgs.a.client, employee).status_code == 400
 
 

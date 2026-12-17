@@ -83,11 +83,11 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | login_events (**built in 2.1**, `audit_loginevent`) | user NULL (PROTECT), username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, keycloak_session_id, ip, user_agent, browser, os, device, geo_country/city NULL, at. Belongs to a person, so no `organization_id`: read through memberships. Index (user, at). | 2.1 |
 | api_sessions (**built in 2.1**, `audit_apisession`) | user (PROTECT), keycloak_session_id UNIQUE (token `sid`), started_at, last_seen_at (written at most once a minute), ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED). No `organization_id`, as above. Index (user, last_seen_at). | 2.1 |
 | attachments (**built in 2.1**, `files_attachment`) | org, owner_type, owner_id, file UNIQUE (storage key), original_name, content_type (sniffed), size, sha256, uploaded_by (PROTECT), is_active + soft-delete columns. Index (org, owner_type, owner_id). | 2.1 |
-| setting_definitions | key UNIQUE, module, type, default JSONB, allowed_levels (SYSTEM/ORG/WAREHOUSE/ITEM), is_secret, validation JSONB | 2.2–2.3 |
-| setting_values | definition, level, org NULL, warehouse NULL, item NULL, value JSONB (secret → encrypted text), updated_by. UNIQUE(definition, level, org, warehouse, item) | 2.2–2.3 |
-| feature_flags | key, org NULL, enabled, rollout_note | 2.2–2.3 |
-| number_series | org, doc_type, fiscal_year_id NULL, prefix, pattern, next_value, padding. UNIQUE(org, doc_type, fiscal_year) | 2.2–2.3 |
-| terminology_overrides | org, key, text_en, text_bn | 2.2–2.3 |
+| setting_definitions | **No table** (D-040): definitions are code, in each app's `settings_defs.py`. | 2.2 |
+| setting_values (**built in 2.2**, `settings_registry_settingvalue`) | key, level (SYSTEM/ORGANIZATION/WAREHOUSE/ITEM), org NULL (PROTECT), warehouse_id NULL (FK from 4.1), item_id NULL (FK from 3.2), value JSONB, secret_value (Fernet ciphertext, only for secret definitions). UNIQUE(key, level, org, warehouse_id, item_id) NULLS NOT DISTINCT; CHECK the target columns match the level. | 2.2 |
+| feature_flags (**built in 2.2**, `settings_registry_featureflag`) | key, org NULL (NULL = system-wide), enabled, rollout_note. UNIQUE(key, org) NULLS NOT DISTINCT | 2.2 |
+| number_series (**built in 2.2**, `settings_registry_numberseries`) | org, doc_type, fiscal_year_id (PROTECT), prefix, pattern (padding is part of it: `{SEQ:6}`), next_value. UNIQUE(org, doc_type, fiscal_year); CHECK next_value ≥ 1 | 2.2 |
+| terminology_overrides (**built in 2.2**, `settings_registry_terminologyoverride`) | org, key, text_en, text_bn, is_active + soft-delete columns. UNIQUE(org, key) | 2.2 |
 | email_configurations | org NULL, host, port, security (TLS/SSL/NONE), username, password_encrypted, from_email, from_name, reply_to, admin_bcc, timeout, is_active, last_test_at/status | 2.2–2.3 |
 | event_types | code UNIQUE (e.g. `inventory.low_stock`), module, name_en/bn, payload_schema | 2.2–2.3 |
 | notification_rules | org, event_type, is_active, channels[] (IN_APP/EMAIL/SMS), recipients JSONB (roles in scope / users / warehouse roles / lists / extra emails), template_id, throttle_minutes | 2.2–2.3 |

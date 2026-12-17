@@ -18,6 +18,7 @@ from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.models import Organization
+from core.settings_registry import selectors as settings_registry
 
 from . import selectors, sniff
 from .models import Attachment
@@ -42,10 +43,10 @@ def upload(
     owner = selectors.owner_record(actor, organization, owner_type, owner_id)
     selectors.owner_record(actor, organization, owner_type, owner_id, selectors.UPLOAD)
 
-    limit = settings.ATTACHMENT_MAX_BYTES
+    megabytes = settings_registry.get("files.max_upload_mb", org=organization)
+    limit = megabytes * 1024 * 1024
     data: bytes = upload_file.read(limit + 1)
     if len(data) > limit:
-        megabytes = limit // (1024 * 1024)
         raise _invalid(
             "too_large", f"The file is larger than {megabytes} MB.", f"ফাইলটি {megabytes} মেগাবাইটের চেয়ে বড়।"
         )
@@ -53,7 +54,7 @@ def upload(
         raise _invalid("empty", "The file is empty.", "ফাইলটি খালি।")
     name = _clean_name(str(upload_file.name or ""))
     content_type = sniff.content_type_of(data, name)
-    if content_type is None or content_type not in settings.ATTACHMENT_ALLOWED_TYPES:
+    if content_type is None or content_type not in settings_registry.get("files.allowed_types", org=organization):
         raise _invalid("type_not_allowed", "This type of file is not allowed.", "এই ধরনের ফাইল অনুমোদিত নয়।")
 
     # FUTURE(14.2): virus scan here, before anything is stored.

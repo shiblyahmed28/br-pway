@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "core.rbac",
     "core.audit",
     "core.files",
+    "core.settings_registry",
 ]
 
 MIDDLEWARE = [
@@ -148,19 +149,8 @@ SESSION_DENY_SECONDS = 36000
 # Login history: a GeoLite2 City/Country .mmdb file. Country and city stay empty when the file is not there.
 GEOIP_DB_PATH = env_str("GEOIP_DB_PATH", str(BASE_DIR / "var" / "geoip" / "GeoLite2-City.mmdb"))
 
-# Attachments (2.1). FUTURE(2.2): size and allowed types move to Master Settings; these become the defaults.
+# Attachments (2.1). Size and allowed types are Master Settings (`files.max_upload_mb`, `files.allowed_types`).
 ATTACHMENTS_ROOT = env_str("ATTACHMENTS_ROOT", str(BASE_DIR / "var" / "attachments"))
-ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
-ATTACHMENT_ALLOWED_TYPES = [
-    "application/pdf",
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "text/csv",
-    "text/plain",
-]
 ATTACHMENT_URL_SECONDS = 300
 
 # Keycloak (identity only; roles/permissions/scope live in our database). KEYCLOAK_URL is how the backend reaches

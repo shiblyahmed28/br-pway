@@ -30,6 +30,7 @@ EV, EM = "users.employee.view", "users.employee.manage"
 RV, RC, RE, RA = "rbac.role.view", "rbac.role.create", "rbac.role.edit", "rbac.assignment.manage"
 AL, LH, FL = "audit.log.view", "audit.login.view", "users.session.force_logout"
 FV, FU = "files.attachment.view", "files.attachment.upload"
+SV, SM = "settings.config.view", "settings.config.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -48,6 +49,20 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/attachments/", "post"): FU,
     ("api/v1/attachments/<uuid:pk>/", "get"): FV,
     ("api/v1/attachments/<uuid:pk>/download-url/", "get"): FV,
+    ("api/v1/settings/", "get"): SV,
+    ("api/v1/settings/<str:key>/", "get"): SV,
+    ("api/v1/settings/<str:key>/", "put"): SM,
+    ("api/v1/feature-flags/", "get"): MEMBER,
+    ("api/v1/feature-flags/<str:key>/", "put"): SM,
+    ("api/v1/terminology/", "get"): MEMBER,
+    ("api/v1/terminology/", "post"): SM,
+    ("api/v1/terminology/<uuid:pk>/", "get"): MEMBER,
+    ("api/v1/terminology/<uuid:pk>/", "patch"): SM,
+    ("api/v1/terminology/<uuid:pk>/", "delete"): SM,
+    ("api/v1/number-series/", "get"): SV,
+    ("api/v1/number-series/", "post"): SM,
+    ("api/v1/number-series/<uuid:pk>/", "get"): SV,
+    ("api/v1/number-series/<uuid:pk>/", "patch"): SM,
     ("api/v1/organizations/", "get"): AUTH,
     ("api/v1/organizations/", "post"): SUPER,
     ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,

@@ -8,8 +8,8 @@ Everything a client can change without code. Each app registers setting definiti
 ## Users and permissions
 | Role / permission | Can |
 |---|---|
-| `settings.view` | see effective settings |
-| `settings.manage` | change settings at allowed levels |
+| `settings.config.view` | see effective settings and number series |
+| `settings.config.manage` | change the organization's settings, module flags, terminology and number series (needs an organization-wide role) |
 | Super Admin | system level |
 
 ## Entities
@@ -60,11 +60,22 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 ## Setting definitions (agents add rows as they register settings)
 | Key | Type | Default | Levels | Sub-phase |
 |---|---|---|---|---|
+| `org.date_format` | choice DD/MM/YYYY, DD-MM-YYYY, DD MMM YYYY, YYYY-MM-DD | DD/MM/YYYY | system, org | 2.2 (built) |
+| `org.bangla_digits` | bool | true | system, org | 2.2 (built) |
+| `files.max_upload_mb` | int 1–25 | 10 | system, org | 2.2 (built) |
+| `files.allowed_types` | multi choice of the sniffable types | all of them | system, org | 2.2 (built) |
 | `inventory.allow_negative_stock` | bool | false | org, warehouse | 5.2 |
 | `inventory.capacity_check` | choice soft/hard | soft | org, warehouse | 4.1 |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |
 | `notifications.admin_bcc` | email | from `ADMIN_NOTIFICATION_EMAIL` | system, org | 2.3 |
 
+## As built (2.2, backend; screens in 2.4)
+- **Add a setting:** declare a `SettingDef` in your app's `settings_defs.py` (discovered at startup, no migration) and read it with `core.settings_registry.selectors.get(key, org=..., warehouse=..., item=...)`. Write it from code with `services.set_value`.
+- **Cache:** non-secret values are cached in Redis per organization under a version that every change replaces. Secret values are never cached.
+- **Gate a module's endpoints:** `permission_classes = [require_module("rfid"), RequiresPermission]` (`core.settings_registry.api.permissions`). All module flags are off by default.
+- **Take a number:** `services.next_number(organization, "requisition", day, default_prefix="REQ")`, inside the `transaction.atomic()` that stores the document. The series row stays locked until that transaction ends, so a rollback returns the number.
+- **Pattern tokens:** `{PREFIX}`, `{FY}` (fiscal year code, `2026-27`), `{YYYY}` (the year the fiscal year starts in), `{SEQ:n}`. Exactly one `{SEQ:n}` and at least one of `{FY}`/`{YYYY}`. A new fiscal year starts at 1 with the previous year's prefix and pattern.
+
 ## Open points
-- none
+- Warehouse and item overrides resolve already, but cannot be set through the API until those tables exist (3.2, 4.2).

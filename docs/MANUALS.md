@@ -107,6 +107,14 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-AUD-03 | Sign in as `abul` in one browser; as `orgadmin` `POST /api/v1/users/<abul id>/force-logout/`; reload as `abul` | 204; `abul`'s next request is 401 and they must sign in again; signing in again works | PASS (dev stack 2026-12-18, `test_sessions.py`) |
 | TC-AUD-04 | As `orgadmin`, `POST /api/v1/attachments/` with a PDF on the organization, then `GET …/download-url/` and open the URL | The file downloads; the same URL is 404 after 5 minutes | PASS (dev stack 2026-12-18; expiry: `test_the_link_expires_after_five_minutes`) |
 
+### Settings, modules, terminology, numbering (sub-phase 2.2, API only until the 2.4 screens)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-SET-01 | As `orgadmin`, `PUT /api/v1/settings/org.date_format/` with `{"value": "YYYY-MM-DD"}`, then with `{"value": null}` | First the value with source `ORGANIZATION`, then the default with source `DEFAULT`; DEMO-2 is unaffected | PASS (`TestSettings`) |
+| TC-SET-02 | As `orgadmin`, `PUT /api/v1/feature-flags/rfid/` with `{"enabled": true}` | On for this organization only; a module that is off answers 404 on its endpoints | PASS (`TestFeatureFlags`, `test_modules.py`) |
+| TC-SET-03 | As `orgadmin`, `POST /api/v1/terminology/` with `{"key": "menu:warehouses", "text_en": "Stores"}` | 201; every member gets it from `GET /api/v1/terminology/`; the screens use it from 2.4 | PASS (`TestTerminology`) |
+| TC-SET-04 | 20 documents take a number at the same moment, 5 more fail after taking one | Numbers 1 to 20, no gap and no duplicate | PASS (`test_gap_free_under_20_concurrent_allocations`) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 2.1 done. Next: **2.2** (`docs/prompts/phase-02-02-settings-registry.md`). Continuous build: sub-phases run back to back, then `/audit-phase 2`, `/phase-done 2`, push
+- [ ] none — 2.2 done. Next: **2.3** (`docs/prompts/phase-02-03-notifications-email.md`). Continuous build: sub-phases run back to back, then `/audit-phase 2`, `/phase-done 2`, push
 
 ## Due now
-- `/start-task 2.2` (Master Settings registry, module flags, terminology, number series).
+- `/start-task 2.3` (notifications and e-mail).
 
 ## Status, gaps and fixes (end of phase 1, 2026-12-18)
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
@@ -37,7 +37,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 1 close: audit + review + tag `phase-1` (2026-12-18)
 
 ### Phase 2 — Audit, settings and notifications
-- [ ] 2.2 Master Settings registry, module flags, terminology, number series
 - [ ] 2.3 Notification engine and email configuration
 - [ ] 2.4 Screens: audit, sessions, Master Settings, notifications
 - [ ] 2.5 Phase 2 manual tests and docs check
@@ -186,6 +185,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## Done
 - [x] Docs, mockup and prompt pack created (2026-12-16)
+- [x] 2.2 Master Settings registry, module flags, terminology, number series (2026-12-18, D-040). Left TBD: screens and reading `org.date_format` / `org.bangla_digits` / terminology in the UI (2.4); warehouse and item overrides through the API (3.2, 4.2); numbering administration (13.3)
 - [x] 2.1 Audit log, login history, sessions, force logout, attachments (backend) (2026-12-18, D-039). Left TBD: screens (2.4); logo wiring to `logo_path` (2.4); attachment size/types move to Master Settings (2.2); virus scan (14.2); S3 storage (14.3); posting audit (5.2); `.env.example` could list the 4 new optional variables from DEPLOY.md (human)
 - [x] 0.1 Repo scaffold, Docker Compose, Makefile, CI (2026-12-17). Left TBD: CI run on a real remote (no remote yet); host ports are configurable because 8080/8081/8025 can clash (D-026)
 - [x] 0.2 Backend skeleton and shared core (2026-12-17). Left TBD: `FIELD_ENCRYPTION_KEY` is empty in `.env` (needed from 0.5/2.3; `openssl`/Fernet key); worker/beat still placeholders until 0.5; `docs/openapi.yaml` is nearly empty until endpoints exist

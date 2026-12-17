@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/v1/", include("core.rbac.api.urls")),
     path("api/v1/", include("core.audit.api.urls")),
     path("api/v1/", include("core.files.api.urls")),
+    path("api/v1/", include("core.settings_registry.api.urls")),
     # Outside /api/v1/: public, and only serves what a short-lived signed token names.
     path("api/files/download/<str:token>/", AttachmentDownloadView.as_view(), name="attachment-download"),
     # FUTURE(1.2+): every module adds its `api/urls.py` here.

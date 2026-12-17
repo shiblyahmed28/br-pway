@@ -485,6 +485,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Employee'
           description: ''
+  /api/v1/feature-flags/:
+    get:
+      operationId: v1_feature_flags_list
+      description: Which modules are on for the active organization. Every member
+        may read it (menus depend on it).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeatureFlag'
+          description: ''
+  /api/v1/feature-flags/{key}/:
+    put:
+      operationId: v1_feature_flags_update
+      description: Which modules are on for the active organization. Every member
+        may read it (menus depend on it).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureFlagChangeRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+          description: ''
   /api/v1/fiscal-years/:
     get:
       operationId: v1_fiscal_years_list
@@ -875,6 +917,107 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/number-series/:
+    get:
+      operationId: v1_number_series_list
+      parameters:
+      - name: doc_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNumberSeriesList'
+          description: ''
+    post:
+      operationId: v1_number_series_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NumberSeriesRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberSeries'
+          description: ''
+  /api/v1/number-series/{id}/:
+    get:
+      operationId: v1_number_series_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberSeries'
+          description: ''
+    patch:
+      operationId: v1_number_series_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNumberSeriesUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberSeries'
           description: ''
   /api/v1/org-units/:
     get:
@@ -1645,6 +1788,182 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/settings/:
+    get:
+      operationId: v1_settings_list
+      description: Every setting as it resolves for the active organization, and changing
+        one.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Setting'
+          description: ''
+  /api/v1/settings/{key}/:
+    get:
+      operationId: settings_retrieve_by_key
+      description: Every setting as it resolves for the active organization, and changing
+        one.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setting'
+          description: ''
+    put:
+      operationId: v1_settings_update
+      description: Every setting as it resolves for the active organization, and changing
+        one.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingChangeRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setting'
+          description: ''
+  /api/v1/terminology/:
+    get:
+      operationId: v1_terminology_list
+      description: The organization's own wording of UI labels. Every member reads
+        it (it is the i18n overlay).
+      parameters:
+      - name: key
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Terminology'
+          description: ''
+    post:
+      operationId: v1_terminology_create
+      description: The organization's own wording of UI labels. Every member reads
+        it (it is the i18n overlay).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TerminologyRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Terminology'
+          description: ''
+  /api/v1/terminology/{id}/:
+    get:
+      operationId: v1_terminology_retrieve
+      description: The organization's own wording of UI labels. Every member reads
+        it (it is the i18n overlay).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Terminology'
+          description: ''
+    patch:
+      operationId: v1_terminology_partial_update
+      description: The organization's own wording of UI labels. Every member reads
+        it (it is the i18n overlay).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTerminologyUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Terminology'
+          description: ''
+    delete:
+      operationId: v1_terminology_destroy
+      description: Removes the override (the row is deactivated); the label goes back
+        to the product's wording.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/users/:
     get:
       operationId: v1_users_list
@@ -2333,6 +2652,37 @@ components:
         * `LOGOUT` - Signed out
         * `FORCED` - Ended by force logout
         * `EXPIRED` - Expired
+    FeatureFlag:
+      type: object
+      properties:
+        key:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        enabled:
+          type: boolean
+        source:
+          type: string
+      required:
+      - enabled
+      - key
+      - name_bn
+      - name_en
+      - source
+    FeatureFlagChangeRequest:
+      type: object
+      properties:
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          default: ORGANIZATION
+        enabled:
+          type: boolean
+          nullable: true
+      required:
+      - enabled
     FiscalYear:
       type: object
       properties:
@@ -2383,6 +2733,18 @@ components:
       description: |-
         * `en` - English
         * `bn` - বাংলা
+    LevelEnum:
+      enum:
+      - SYSTEM
+      - ORGANIZATION
+      - WAREHOUSE
+      - ITEM
+      type: string
+      description: |-
+        * `SYSTEM` - SYSTEM
+        * `ORGANIZATION` - ORGANIZATION
+        * `WAREHOUSE` - WAREHOUSE
+        * `ITEM` - ITEM
     LoginEvent:
       type: object
       properties:
@@ -2547,6 +2909,52 @@ components:
       properties:
         is_default:
           type: boolean
+    NumberSeries:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        doc_type:
+          type: string
+          maxLength: 60
+        fiscal_year:
+          type: string
+          readOnly: true
+        prefix:
+          type: string
+          maxLength: 20
+        pattern:
+          type: string
+          maxLength: 100
+        next_value:
+          type: integer
+          readOnly: true
+      required:
+      - doc_type
+      - fiscal_year
+      - id
+      - next_value
+      - prefix
+    NumberSeriesRequest:
+      type: object
+      properties:
+        doc_type:
+          type: string
+          minLength: 1
+          maxLength: 60
+        prefix:
+          type: string
+          minLength: 1
+          maxLength: 20
+        pattern:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - doc_type
+      - prefix
     OrgUnit:
       type: object
       properties:
@@ -3035,6 +3443,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Membership'
+    PaginatedNumberSeriesList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NumberSeries'
     PaginatedOrgUnitList:
       type: object
       required:
@@ -3196,6 +3627,17 @@ components:
       properties:
         is_default:
           type: boolean
+    PatchedNumberSeriesUpdateRequest:
+      type: object
+      properties:
+        prefix:
+          type: string
+          minLength: 1
+          maxLength: 20
+        pattern:
+          type: string
+          minLength: 1
+          maxLength: 100
     PatchedOrgUnitUpdateRequest:
       type: object
       properties:
@@ -3321,6 +3763,15 @@ components:
             type: string
             minLength: 1
             maxLength: 100
+    PatchedTerminologyUpdateRequest:
+      type: object
+      properties:
+        text_en:
+          type: string
+          maxLength: 300
+        text_bn:
+          type: string
+          maxLength: 300
     PatchedUserUpdateRequest:
       type: object
       description: '`username` never changes (it is the sign-in name and the audit
@@ -3652,6 +4103,109 @@ components:
         * `ORGANIZATION` - Whole organization
         * `ORG_UNIT` - Organization unit
         * `WAREHOUSES` - Warehouses
+    Setting:
+      type: object
+      properties:
+        key:
+          type: string
+        module:
+          type: string
+        type:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        help_en:
+          type: string
+        help_bn:
+          type: string
+        levels:
+          type: array
+          items:
+            type: string
+        choices:
+          type: array
+          items:
+            type: string
+        minimum:
+          type: integer
+          nullable: true
+        maximum:
+          type: integer
+          nullable: true
+        is_secret:
+          type: boolean
+        has_value:
+          type: boolean
+        value:
+          nullable: true
+        default:
+          nullable: true
+        source:
+          type: string
+      required:
+      - choices
+      - default
+      - has_value
+      - help_bn
+      - help_en
+      - is_secret
+      - key
+      - levels
+      - maximum
+      - minimum
+      - module
+      - name_bn
+      - name_en
+      - source
+      - type
+      - value
+    SettingChangeRequest:
+      type: object
+      properties:
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LevelEnum'
+          default: ORGANIZATION
+        value:
+          nullable: true
+      required:
+      - value
+    Terminology:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          type: string
+          maxLength: 200
+        text_en:
+          type: string
+          maxLength: 300
+        text_bn:
+          type: string
+          maxLength: 300
+      required:
+      - id
+      - key
+    TerminologyRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 200
+        text_en:
+          type: string
+          maxLength: 300
+        text_bn:
+          type: string
+          maxLength: 300
+      required:
+      - key
     ThemeEnum:
       enum:
       - classic
