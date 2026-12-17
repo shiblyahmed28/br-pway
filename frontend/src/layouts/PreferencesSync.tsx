@@ -39,26 +39,32 @@ export function PreferencesSync() {
     if (!userId || !server || applied.current === userId) return;
     applied.current = userId;
     const flag = `${PREF.synced}:${userId}`;
-    if (readPref(flag) === null) {
-      writePref(flag, '1');
-      const local: Partial<MePreferences> = {
-        theme: THEME_IDS.find((id) => id === readPref(PREF.theme)) ?? server.theme,
-        language:
-          readPref(PREF.language) === 'bn'
-            ? 'bn'
-            : readPref(PREF.language) === 'en'
-              ? 'en'
-              : server.language,
-        primary_color: normalizeHex(readPref(PREF.brand) ?? '') ?? server.primary_color,
-        density: server.density,
-      };
-      save.mutate(local);
-      return;
+    const first = readPref(flag) === null;
+    if (first) writePref(flag, '1');
+    // First sign-in of this user here: what this browser already stores wins (and goes up to the server); anything
+    // it does not store (a brand-new browser) is taken from the server. Later sign-ins: the server wins.
+    const localLanguage = readPref(PREF.language);
+    const merged: MePreferences = first
+      ? {
+          ...server,
+          theme: THEME_IDS.find((id) => id === readPref(PREF.theme)) ?? server.theme,
+          language:
+            localLanguage === 'bn' || localLanguage === 'en' ? localLanguage : server.language,
+          primary_color: normalizeHex(readPref(PREF.brand) ?? '') ?? server.primary_color,
+        }
+      : server;
+    if (first) {
+      const changes: Partial<MePreferences> = {};
+      if (merged.theme !== server.theme) changes.theme = merged.theme;
+      if (merged.language !== server.language) changes.language = merged.language;
+      if (merged.primary_color !== server.primary_color)
+        changes.primary_color = merged.primary_color;
+      if (Object.keys(changes).length) save.mutate(changes);
     }
-    setThemeId(server.theme);
-    if (server.language !== i18n.language) setLanguage(server.language);
-    setBrand(server.primary_color || null);
-    applyDensity(server.density);
+    setThemeId(merged.theme);
+    if (merged.language !== i18n.language) setLanguage(merged.language);
+    setBrand(merged.primary_color || null);
+    applyDensity(merged.density);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, server]);
 

@@ -112,5 +112,9 @@
   },
   "unitSelect": {
     "placeholder": "Choose a unit"
+  },
+  "forbidden": {
+    "title": "You are not allowed to open this page",
+    "text": "Your role does not include this screen. Ask an administrator if you need access."
   }
 }

@@ -58,8 +58,39 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SCOPE-03 | As `sumi`, stock report for "Ball pen, blue" | WH-A 100 + WH-B 200 = 300; WH-C absent | ☐ |
 | TC-SCOPE-04 | As `demo2admin`, search for a Spectrum Demo item SKU | Nothing found | ☐ |
 
+### Organizations (sub-phases 1.1, 1.5)
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| TC-ORG-01 | Sign in as `demo2admin`; look at the header and open Users | Header shows DEMO-2; only DEMO-2 users listed, none of Spectrum's | PASS (`phase1-cases.spec.ts`) |
+| TC-ORG-02 | As `demo2admin`, open Organization units | No Spectrum "Head Office" unit | PASS (automated) |
+| TC-ORG-03 | As `orgadmin`, open Organization → change the brand colour to a pale yellow | Message "Too light", Save refused; a dark green saves | PASS (vitest `organizations.test.tsx`) |
+| TC-ORG-04 | As `orgadmin`, open Organization units, select a unit, add a child, move it under another unit, then under itself | Child appears; move works; move under itself is refused | PASS (vitest + API tests; cycle = 400) |
+| TC-ORG-05 | Open the header organization switcher as a user of two organizations | Both listed; choosing one changes the data shown and is remembered after reload | PASS (vitest `orgPrefs.test.tsx`; no seeded user belongs to two organizations) |
+
+### Users (sub-phases 1.2, 1.5)
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| TC-USR-01 | As `orgadmin`, open Users | 10+ users, `abul` and `nazrul` listed, `demo2admin` not | PASS (automated) |
+| TC-USR-02 | Create a user; open Mailpit | E-mail with a set-password link; the user sets a password and signs in | PASS (`users-roles.spec.ts`) |
+| TC-USR-03 | Open a user, tab Roles, assign "Store In-Charge"; the user reloads | The user's menu gains "Users" | PASS (`users-roles.spec.ts`) |
+| TC-USR-04 | Deactivate a user (type the username to confirm) | User shows Inactive and cannot sign in; history kept; Reactivate works | PASS (vitest `accounts.test.tsx`, API tests) |
+| TC-USR-05 | Change theme to Green in Preferences, sign in from another browser | Green theme there too | PASS (automated; found BUG-002) |
+| TC-USR-06 | Switch to বাংলা, open Users | Bangla headings and buttons | PASS (automated) |
+| TC-USR-07 | Open the app at 360 px on Users, Employees, Roles, Units, Preferences in all four themes | No sideways scroll | PASS (`users-roles.spec.ts`) |
+
+### Roles and scope (sub-phases 1.3, 1.4, 1.5)
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| TC-RBAC-01 | As `abul`, look at the menu | No Users or Roles link | PASS (automated) |
+| TC-RBAC-02 | As `abul`, open `/admin/roles` and `/admin/users` by URL | "You are not allowed to open this page"; API returns 403 | PASS after BUG-001 |
+| TC-RBAC-03 | As `orgadmin`, open Roles, pick Store Keeper | Permissions grouped by module with Sensitive marks; assignments card lists `abul` | PASS (automated) |
+| TC-RBAC-04 | As `nazrul` (Head Office scope), open Users | Only users of Head Office and below; no "New user" button | PASS after BUG-003 |
+| TC-RBAC-05 | As an editor without a permission, add it to a role | 403 `cannot_grant`, message in the current language | PASS (vitest + API tests) |
+| TC-RBAC-06 | Assign yourself a role | Refused (`self_assignment`) | PASS (API tests) |
+
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
+| 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 17 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |

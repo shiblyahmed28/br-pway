@@ -176,16 +176,16 @@ def seed_employees(ctx: SeedContext) -> SeedResult:
         )
         created, existing = created + was_created, existing + (not was_created)
         username = email.partition("@")[0]
-        if employee.user_id is None and username:
-            user = User.objects.filter(username=username).first()
-            if user is not None:
+        user = User.objects.filter(username=username).first() if username else None
+        if user is not None:
+            if employee.user_id is None:
                 employee.user = user
                 employee.save()
-                profile = UserProfile.objects.filter(user=user, org_unit__isnull=True).first()
-                if profile is not None and unit is not None:  # a user sits in the unit of their employee record
-                    profile.org_unit = unit
-                    profile.designation = profile.designation or designation
-                    profile.save()
+            profile = UserProfile.objects.filter(user=user, org_unit__isnull=True).first()
+            if profile is not None and unit is not None:  # a user sits in the unit of their employee record
+                profile.org_unit = unit
+                profile.designation = profile.designation or designation
+                profile.save()
 
     spectrum = Organization.objects.filter(code="SPECTRUM-DEMO").first()
     demo2 = Organization.objects.filter(code="DEMO-2").first()

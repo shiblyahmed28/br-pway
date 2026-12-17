@@ -38,3 +38,16 @@ def test_demo_users_are_linked_on_the_first_run_and_a_later_user_on_the_next(use
     seed()
     assert Employee.objects.count() == before
     assert User.objects.filter(username="abul").count() == 1
+
+
+# BUG-003: a database seeded before profiles got their unit stayed without one on every later `make seed`.
+def test_a_user_profile_gets_the_unit_of_their_employee_record_on_a_later_run():
+    from core.accounts.models import UserProfile
+
+    seed()
+    nazrul = User.objects.get(username="nazrul")
+    assert UserProfile.objects.get(user=nazrul).org_unit_id is not None
+    UserProfile.objects.filter(user=nazrul).update(org_unit=None)  # as in a database seeded by an older version
+    seed()
+    employee = Employee.objects.get(email="nazrul@demo.invalid")
+    assert UserProfile.objects.get(user=nazrul).org_unit_id == employee.org_unit_id

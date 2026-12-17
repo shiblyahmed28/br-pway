@@ -7,7 +7,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [ ] none — 1.5 done (commit `21e3ea8`). **Due: 1.6** (`docs/prompts/phase-01-06-phase1-manual-tests.md`), then `/audit-phase 1` and `/phase-done 1`. Start a fresh session and run `/where`
 
 ## Due now
-- **1.6** Phase 1 manual tests and docs check → `/audit-phase 1` → `/phase-done 1` (tag `phase-1`)
+- `/audit-phase 1` → `/phase-done 1` (tag `phase-1`)
 
 ## Next
 
@@ -177,3 +177,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 1.3 RBAC engine: permission registry, roles, scoped assignments (2026-12-18). Left TBD: warehouse lists and the warehouse part of the can't-grant guard (4.2); no API or DRF classes yet (1.4); only codes of existing apps are registered, default roles are topped up as later apps register theirs
 - [x] 1.4 Enforce permissions everywhere, /me permissions, authorization matrix (2026-12-18). Left TBD: warehouse-owned scope (`warehouse_field`) with 4.2; screens use `useCan()` from 1.5; only codes of existing apps exist
 - [x] 1.5 Screens: organization, users, employees, roles, preferences (2026-12-18). Left TBD: background/text colours in Preferences, applying the organization brand colour to all themes, logo upload (2.1), density styling, warehouse scope chips (4.3), sessions tab (2.4)
+- [x] 1.6 Phase 1 manual tests and docs check (2026-12-18). Fixed BUG-001 (no not-allowed page), BUG-002 (new browser ignored server preferences), BUG-003 (seeder left profiles without a unit). Left TBD: TC-ORG-05 only by vitest (no seeded multi-organization user)

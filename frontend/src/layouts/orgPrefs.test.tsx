@@ -133,6 +133,18 @@ describe('preferences follow the user', () => {
     await waitFor(() => expect(document.documentElement.lang).toBe('bn'));
   });
 
+  // BUG-002: a brand-new browser (nothing stored) signing in for the first time kept the default theme.
+  it('a brand-new browser with nothing stored adopts the server’s preferences on first sign-in', async () => {
+    window.localStorage.clear();
+    serveMe(
+      meFixture({ preferences: { ...meFixture().preferences, theme: 'green', language: 'bn' } }),
+    );
+    server.use(http.get('*/api/v1/org-units/tree/', () => HttpResponse.json([])));
+    shell();
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('green'));
+    await waitFor(() => expect(document.documentElement.lang).toBe('bn'));
+  });
+
   it('saves a theme change made in this browser', async () => {
     const saved: object[] = [];
     const me = meFixture();
