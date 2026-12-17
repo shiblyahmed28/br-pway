@@ -66,6 +66,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `org.bangla_digits` | bool | true | system, org | 2.2 (built) |
 | `files.max_upload_mb` | int 1–25 | 10 | system, org | 2.2 (built) |
 | `files.allowed_types` | multi choice of the sniffable types | all of them | system, org | 2.2 (built) |
+| `masterdata.category_max_depth` | int 1–10 | 6 | system, org | 3.1 (built) |
 | `inventory.allow_negative_stock` | bool | false | org, warehouse | 5.2 |
 | `inventory.capacity_check` | choice soft/hard | soft | org, warehouse | 4.1 |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |

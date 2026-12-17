@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "core.files",
     "core.settings_registry",
     "core.notifications",
+    "apps.masterdata",
 ]
 
 MIDDLEWARE = [

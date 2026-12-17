@@ -98,7 +98,7 @@ smart-inventory/
 | Audit + files | `core/audit`, `core/files` | `features/audit` | rbac | `modules/audit.md` |
 | Settings | `core/settings_registry` | `features/settings_registry` | rbac | `modules/settings_registry.md` |
 | Notifications | `core/notifications` | `features/notifications` | settings_registry, rbac | `modules/notifications.md` |
-| Master data | `apps/masterdata` | `features/masterdata` | core | `modules/masterdata.md` |
+| Master data | `apps/masterdata` | `features/masterdata` | core | `modules/masterdata.md` (backend built in 3.1: units, conversions, categories, item types, brands, manufacturers) |
 | Warehouses | `apps/warehouses` | `features/warehouses` | masterdata, rbac | `modules/warehouses.md` |
 | Imports | `apps/imports` | `features/imports` | masterdata, warehouses | `modules/integration.md` |
 | Inventory | `apps/inventory` | `features/inventory` | masterdata, warehouses | `modules/inventory.md` |

@@ -100,11 +100,11 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Key columns / notes | Phase |
 |---|---|---|
-| units_of_measure | org, code, name_en/bn, symbol, uom_class (COUNT/WEIGHT/LENGTH/VOLUME/AREA/TIME/OTHER), decimals_allowed | 3.1 |
-| uom_conversions | org, from_uom, to_uom, factor NUMERIC(24,12), item_id NULL (item-specific overrides generic). UNIQUE(org, from, to, item) | 3.1 |
-| categories | org, parent_id (tree, max depth setting), code, name_en/bn, path (materialized), is_active | 3.1 |
-| item_types | org, code, name_en/bn, default_tracking_mode, default_uom, identification policy refs, custom field set | 3.1 |
-| brands / manufacturers | org, code, name_en/bn, country, is_active | 3.1 |
+| units_of_measure (**built in 3.1**, `masterdata_uom`) | org, code, name_en/bn, symbol, uom_class (COUNT/WEIGHT/LENGTH/VOLUME/AREA/TIME/OTHER), decimals_allowed, soft-delete columns. UNIQUE(org, code) | 3.1 |
+| uom_conversions (**built in 3.1**, `masterdata_uomconversion`) | org, from_uom, to_uom (PROTECT), factor NUMERIC(24,12), item_id NULL (UUID until 3.2 makes it a FK; an item-specific rule overrides the generic one), soft-delete columns. UNIQUE(org, from, to, item_id) NULLS NOT DISTINCT; CHECK factor > 0; CHECK from <> to | 3.1 |
+| categories (**built in 3.1**, `masterdata_category`) | org, parent_id (PROTECT), code, name_en/bn, path (materialized: `/<id>/<id>/`, depth = number of ids; max depth is the setting `masterdata.category_max_depth`), soft-delete columns. UNIQUE(org, code); INDEX(org, path) | 3.1 |
+| item_types (**built in 3.1**, `masterdata_itemtype`) | org, code, name_en/bn, default_tracking_mode (BULK/LOT/SERIALIZED), default_uom (NULL), default_category (NULL; added in 3.1, D-044), is_returnable_default, soft-delete columns. UNIQUE(org, code). Identification policy refs (7.3) and custom field set (3.2) come later | 3.1 |
+| brands / manufacturers (**built in 3.1**, `masterdata_brand`, `masterdata_manufacturer`) | org, code, name_en/bn, country, soft-delete columns. UNIQUE(org, code) in each | 3.1 |
 | items | org, sku (UNIQUE per org), name_en/bn, description, category, item_type, brand, manufacturer, base_uom (locked after first movement), purchase_uom, issue_uom, tracking_mode BULK/LOT/SERIALIZED (locked), is_returnable, shelf_life_days, standard_cost, legacy_code (e.g. BR PL number), hs_code, is_active, has_movements | 3.2 |
 | custom_field_definitions | org, entity (ITEM/ITEM_TYPE/SUPPLIER/WAREHOUSE/LOT/UNIT), item_type NULL, code, label_en/bn, data_type (TEXT/NUMBER/DATE/BOOL/CHOICE/MULTI/REF), choices JSONB, required, unique, searchable, order | 3.2 |
 | custom_field_values | definition, entity_id, value JSONB, value_text (indexed for search) | 3.2 |

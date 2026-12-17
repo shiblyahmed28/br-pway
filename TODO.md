@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 2 closed (tag `phase-2`). Next: push, then `/start-task 3.1` (continuous build)
+- [ ] none — 3.1 done. Next: `/start-task 3.2` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
 
 ## Due now
-- `/start-task 3.1`.
+- `/start-task 3.2`.
+- Human: `git push origin master phase-2` (the shell has no GitHub credentials).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
 ## Status, gaps and fixes (end of phase 2, 2026-12-18)
@@ -54,7 +55,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 2 close: audit + review + tag `phase-2` (2026-12-18)
 
 ### Phase 3 — Master data
-- [ ] 3.1 UOM, conversions, categories, item types, brands, manufacturers
 - [ ] 3.2 Items / SKU and custom fields (backend)
 - [ ] 3.3 Suppliers and receiver parties (backend)
 - [ ] 3.4 Screens: master data and setup checklist
@@ -196,6 +196,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 3.1 UOM, conversions, categories, item types, brands, manufacturers (2026-12-18, D-044). Left TBD: item-specific conversion rules and the item permissions (3.2); screens (3.4); `decimals_allowed` is enforced when stock is posted (5.2).
 - [x] Docs, mockup and prompt pack created (2026-12-16)
 - [x] 2.5 Phase 2 manual tests and docs check (2026-12-18). 33 cases run (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01); BUG-004 fixed; stale `FUTURE(2.x)` markers and docs corrected. Left TBD: TC-AUD-09 not run as SQL on the dev database (automated only); saving an SMTP password live needs `FIELD_ENCRYPTION_KEY` in the dev `.env` (human)
 - [x] 2.4 Screens: audit, sessions, Master Settings, notifications (2026-12-18, D-042). Left TBD: numbering preview and history (13.3); SMS settings (13.5); the organization brand colour is not yet applied to everyone's theme (owner decides); attachment and history panels on the detail pages of later modules (each module adds them)

@@ -191,6 +191,377 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditLog'
           description: ''
+  /api/v1/brands/:
+    get:
+      operationId: v1_brands_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBrandList'
+          description: ''
+    post:
+      operationId: v1_brands_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/brands/{id}/:
+    get:
+      operationId: v1_brands_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+    patch:
+      operationId: v1_brands_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPartnerUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_brands_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/brands/{id}/reactivate/:
+    post:
+      operationId: v1_brands_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/categories/:
+    get:
+      operationId: v1_categories_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: parent
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+    post:
+      operationId: v1_categories_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/categories/{id}/:
+    get:
+      operationId: v1_categories_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    patch:
+      operationId: v1_categories_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_categories_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/categories/{id}/move/:
+    post:
+      operationId: v1_categories_move_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryMoveRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/categories/{id}/reactivate/:
+    post:
+      operationId: v1_categories_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/categories/tree/:
+    get:
+      operationId: v1_categories_tree_list
+      description: The whole category tree of the active organization (nested `children`).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryNode'
+          description: ''
   /api/v1/cost-centres/:
     get:
       operationId: v1_cost_centres_list
@@ -693,6 +1064,166 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalYear'
           description: ''
+  /api/v1/item-types/:
+    get:
+      operationId: v1_item_types_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: default_tracking_mode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedItemTypeList'
+          description: ''
+    post:
+      operationId: v1_item_types_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/item-types/{id}/:
+    get:
+      operationId: v1_item_types_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemType'
+          description: ''
+    patch:
+      operationId: v1_item_types_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedItemTypeUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_item_types_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/item-types/{id}/reactivate/:
+    post:
+      operationId: v1_item_types_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
   /api/v1/login-events/:
     get:
       operationId: v1_login_events_list
@@ -729,6 +1260,161 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedLoginEventList'
+          description: ''
+  /api/v1/manufacturers/:
+    get:
+      operationId: v1_manufacturers_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedManufacturerList'
+          description: ''
+    post:
+      operationId: v1_manufacturers_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/manufacturers/{id}/:
+    get:
+      operationId: v1_manufacturers_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Manufacturer'
+          description: ''
+    patch:
+      operationId: v1_manufacturers_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPartnerUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_manufacturers_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/manufacturers/{id}/reactivate/:
+    post:
+      operationId: v1_manufacturers_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
           description: ''
   /api/v1/me/:
     get:
@@ -2532,6 +3218,326 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/uom-conversions/:
+    get:
+      operationId: v1_uom_conversions_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: from_uom
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: to_uom
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversionList'
+          description: ''
+    post:
+      operationId: v1_uom_conversions_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/uom-conversions/{id}/:
+    get:
+      operationId: v1_uom_conversions_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversion'
+          description: ''
+    patch:
+      operationId: v1_uom_conversions_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConversionUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_uom_conversions_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/uom-conversions/{id}/reactivate/:
+    post:
+      operationId: v1_uom_conversions_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/uoms/:
+    get:
+      operationId: v1_uoms_list
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: uom_class
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUOMList'
+          description: ''
+    post:
+      operationId: v1_uoms_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/uoms/{id}/:
+    get:
+      operationId: v1_uoms_retrieve
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    patch:
+      operationId: v1_uoms_partial_update
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUOMUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_uoms_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/uoms/{id}/reactivate/:
+    post:
+      operationId: v1_uoms_reactivate_create
+      description: |-
+        List, read, create, change, deactivate (DELETE) and reactivate one kind of master. Subclasses name the
+        serializers and the service functions; nothing else lives here.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
   /api/v1/users/:
     get:
       operationId: v1_users_list
@@ -2938,6 +3944,138 @@ components:
       - organization
       - request_id
       - user_agent
+    Brand:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        country:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - country
+      - created_at
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - updated_at
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        path:
+          type: string
+          readOnly: true
+        depth:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - depth
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - parent
+      - path
+      - updated_at
+    CategoryMoveRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - parent
+    CategoryNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        depth:
+          type: integer
+        is_active:
+          type: boolean
+        children:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Same shape, recursively.
+      required:
+      - children
+      - code
+      - depth
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - parent
     ChannelEnum:
       enum:
       - IN_APP
@@ -2954,6 +4092,49 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    Conversion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        from_uom:
+          type: string
+          format: uuid
+          readOnly: true
+        from_code:
+          type: string
+          readOnly: true
+        to_uom:
+          type: string
+          format: uuid
+          readOnly: true
+        to_code:
+          type: string
+          readOnly: true
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,12})?$
+          readOnly: true
+        item_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - factor
+      - from_code
+      - from_uom
+      - id
+      - is_active
+      - item_id
+      - to_code
+      - to_uom
     CostCentre:
       type: object
       properties:
@@ -3053,6 +4234,16 @@ components:
         * `ORGANIZATION` - Whole organization
         * `ORG_UNIT` - Organization unit
         * `WAREHOUSES` - Warehouses
+    DefaultTrackingModeEnum:
+      enum:
+      - BULK
+      - LOT
+      - SERIALIZED
+      type: string
+      description: |-
+        * `BULK` - Bulk (quantity only)
+        * `LOT` - Lot or batch
+        * `SERIALIZED` - Serialized
     Delivery:
       type: object
       properties:
@@ -3489,6 +4680,62 @@ components:
       - code
       - end_date
       - start_date
+    ItemType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        default_tracking_mode:
+          allOf:
+          - $ref: '#/components/schemas/DefaultTrackingModeEnum'
+          readOnly: true
+        default_uom:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        default_category:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        is_returnable_default:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - default_category
+      - default_tracking_mode
+      - default_uom
+      - id
+      - is_active
+      - is_returnable_default
+      - name_bn
+      - name_en
+      - updated_at
     Language2a0Enum:
       enum:
       - en
@@ -3584,6 +4831,45 @@ components:
           format: uuid
       required:
       - attachment
+    Manufacturer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        country:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - country
+      - created_at
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - updated_at
     Me:
       type: object
       properties:
@@ -4148,6 +5434,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedBrandList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Brand'
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedConversionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversion'
     PaginatedCostCentreList:
       type: object
       required:
@@ -4240,6 +5595,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalYear'
+    PaginatedItemTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemType'
     PaginatedLoginEventList:
       type: object
       required:
@@ -4259,6 +5637,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LoginEvent'
+    PaginatedManufacturerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Manufacturer'
     PaginatedMembershipList:
       type: object
       required:
@@ -4466,6 +5867,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Template'
+    PaginatedUOMList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UOM'
     PaginatedUserList:
       type: object
       required:
@@ -4489,6 +5913,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PatchedCategoryUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+    PatchedConversionUpdateRequest:
+      type: object
+      properties:
+        factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,12})?$
     PatchedCostCentreUpdateRequest:
       type: object
       properties:
@@ -4530,6 +5971,28 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedItemTypeUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        default_tracking_mode:
+          $ref: '#/components/schemas/DefaultTrackingModeEnum'
+        default_uom:
+          type: string
+          format: uuid
+          nullable: true
+        default_category:
+          type: string
+          format: uuid
+          nullable: true
+        is_returnable_default:
+          type: boolean
     PatchedMembershipUpdateRequest:
       type: object
       properties:
@@ -4602,6 +6065,19 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+    PatchedPartnerUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        country:
+          type: string
+          maxLength: 80
     PatchedPreferencesRequest:
       type: object
       description: The caller's own preferences. Every field is optional on PATCH.
@@ -4713,6 +6189,21 @@ components:
         text_bn:
           type: string
           maxLength: 300
+    PatchedUOMUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        symbol:
+          type: string
+          maxLength: 20
+        decimals_allowed:
+          type: boolean
     PatchedUserUpdateRequest:
       type: object
       description: '`username` never changes (it is the sign-in name and the audit
@@ -5360,6 +6851,79 @@ components:
         * `WORKSHOP` - Workshop
         * `DEPOT` - Depot
         * `OFFICE` - Office
+    UOM:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        symbol:
+          type: string
+          readOnly: true
+        uom_class:
+          allOf:
+          - $ref: '#/components/schemas/UomClassEnum'
+          readOnly: true
+        decimals_allowed:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - decimals_allowed
+      - id
+      - is_active
+      - name_bn
+      - name_en
+      - symbol
+      - uom_class
+      - updated_at
+    UOMInputRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        symbol:
+          type: string
+          maxLength: 20
+        uom_class:
+          $ref: '#/components/schemas/UomClassEnum'
+        decimals_allowed:
+          type: boolean
+      required:
+      - code
+      - name_en
+      - uom_class
     UnreadCount:
       type: object
       properties:
@@ -5367,6 +6931,24 @@ components:
           type: integer
       required:
       - count
+    UomClassEnum:
+      enum:
+      - COUNT
+      - WEIGHT
+      - LENGTH
+      - VOLUME
+      - AREA
+      - TIME
+      - OTHER
+      type: string
+      description: |-
+        * `COUNT` - Count
+        * `WEIGHT` - Weight
+        * `LENGTH` - Length
+        * `VOLUME` - Volume
+        * `AREA` - Area
+        * `TIME` - Time
+        * `OTHER` - Other
     User:
       type: object
       description: A user as an administrator sees them (read only; see the input
