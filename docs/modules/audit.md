@@ -25,7 +25,9 @@ No document state machine in this module.
 ## Business rules
 1. Audit rows can never be updated or deleted (Postgres trigger `prevent_mutation()`).
 2. Services write audit entries for master data, settings, roles/assignments, postings, approvals, exports and logins — not raw model signals.
-3. Force logout ends the Keycloak session(s) and puts the `sid` on a Redis deny list until the token expires.
+3. Force logout ends the Keycloak session(s) and puts the `sid` (and, for a whole person, an "issued until" mark) on a Redis deny list for `SESSION_DENY_SECONDS` (10 h, the realm's max session lifespan). If Keycloak cannot be reached the caller gets 503; tokens issued so far are already refused, but a Keycloak session the API never saw can still refresh until the call is repeated and succeeds.
+3a. A session unseen for `SESSION_IDLE_SECONDS` (1800) is no longer listed as open. Its row is not ended (a live session must never be refused by a guess); the next request lists it again.
+3b. Entries without an organization (system-level settings and module flags, provisioning, a person ending their own session) are read by a super admin with `GET /audit-logs/?scope=system`.
 4. Downloads only through 5-minute signed URLs after a scope check on the owner object; other organizations get 404.
 5. Allowed file types and maximum size are settings; content type is sniffed, not trusted.
 
@@ -42,7 +44,7 @@ No document state machine in this module.
 | Adapter | Interface | Demo | Real (later) |
 |---|---|---|---|
 | KeycloakEventsAdapter | fetch login/admin events since a cursor | fake events in tests | Keycloak Admin API |
-| FileStorage | save/open/sign | local volume | S3/MinIO (optional) |
+| FileStorage | save/open/delete | local volume | S3/MinIO (optional) |
 
 ## As built (2.1, backend; screens in 2.4)
 - **Writing entries:** services call `core.audit.services.record(actor, action, obj, changes)` inside their own transaction, so the entry and the change commit or roll back together. `snapshot()` + `diff()` build `changes`; keys that look like secrets are masked at any depth. IP and user agent come from the request context (`AuditContextMiddleware`), the request id from `X-Request-Id`.
@@ -50,7 +52,7 @@ No document state machine in this module.
 - **Login history:** `audit.sync_login_events` runs every 5 minutes, re-reads the last 15 minutes and dedups on the Keycloak event id. Keycloak's stored events have no User-Agent; it is filled from the `ApiSession` with the same `sid` once that session has called the API. Country and city need a GeoLite2 file at `GEOIP_DB_PATH`.
 - **Sessions:** a row per Keycloak `sid`, created by the first API call of the session. Force logout writes a deny entry to Redis first (per `sid`; for "all sessions" also "tokens issued until now"), then calls Keycloak. An ended row is refused even if Redis was flushed.
 - **Who sees whose sessions and sign-ins:** members of the active organization within the caller's unit scope, minus super admins and minus people with a membership in another organization (those are for a super admin).
-- **Attachments:** owner types are registered in `core/files/owners.py`; a new module registers its documents there. Allowed types and the size limit are Master Settings (`files.allowed_types`: PDF, PNG, JPEG, WebP, DOCX, XLSX without macros, CSV, TXT; `files.max_upload_mb`: 10, at most 100). Bytes are behind the `file_storage` adapter (`local` under `backend/var/attachments`, `mock` in tests).
+- **Attachments:** owner types are registered in `core/files/owners.py`; a new module registers its documents there. Allowed types and the size limit are Master Settings (`files.allowed_types`: PDF, PNG, JPEG, WebP, DOCX, XLSX without macros, CSV, TXT; `files.max_upload_mb`: 10, at most 25 = the proxy limit). Bytes are behind the `file_storage` adapter (`local` under `backend/var/attachments`, `mock` in tests).
 
 ## Open points
 - Organization logo (2.4): an image attached to the organization can be chosen as its logo (`PUT /organization-logo/`); the shell shows it to every member. The bytes are served through the API with the bearer token (no signed link), so a member without `files.attachment.view` still sees it.

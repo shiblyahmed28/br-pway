@@ -359,6 +359,11 @@ class TestEmailConfig:
         assert changes
         assert self.PASSWORD not in json.dumps(changes)
 
+    def test_the_audit_entry_says_a_new_password_was_stored_without_masking_the_fact(self, two_orgs, saved):
+        entry = AuditLog.objects.filter(action="notifications.email_config.saved").latest("at")
+        assert entry.changes["smtp_login_replaced"] is True
+        assert self.PASSWORD not in json.dumps(entry.changes)
+
     def test_leaving_the_password_out_keeps_it(self, two_orgs, saved):
         body = {k: v for k, v in self.BODY.items() if k != "password"}
         response = self.put(two_orgs.a.client, {**body, "from_name": "Central store"})

@@ -75,6 +75,24 @@ def test_entries_without_an_organization_are_not_served(two_orgs):
     assert two_orgs.a.client.get(f"/api/v1/audit-logs/{entry.pk}/").status_code == 404
 
 
+def test_a_super_admin_reads_the_entries_that_belong_to_no_organization(two_orgs):
+    entry = audit.record(two_orgs.a.user, "test.system_level", two_orgs.a.user)
+    assert entry.organization_id is None
+    root = two_orgs.super_client(two_orgs.a.organization)
+    rows = root.get("/api/v1/audit-logs/?scope=system").json()["results"]
+    assert str(entry.pk) in {row["id"] for row in rows}
+    assert {row["organization"] for row in rows} == {None}
+    assert "test.system_level" not in {r["action"] for r in root.get("/api/v1/audit-logs/").json()["results"]}
+
+
+def test_an_organization_admin_cannot_ask_for_the_system_entries(two_orgs):
+    audit.record(two_orgs.a.user, "test.system_level", two_orgs.a.user)
+    audit.record(two_orgs.b.user, "test.of_b", two_orgs.b.user, organization=two_orgs.b.organization)
+    rows = two_orgs.a.client.get("/api/v1/audit-logs/?scope=system").json()["results"]
+    assert "test.system_level" not in {row["action"] for row in rows}  # silently the organization's own entries
+    assert "test.of_b" not in {row["action"] for row in rows}
+
+
 def test_a_unit_scoped_reader_sees_only_their_units(two_orgs, units, user_factory):
     inside, outside = units
     client = scoped_client(two_orgs.a.organization, user_factory, ["audit.log.view"], inside)

@@ -62,7 +62,7 @@ flowchart LR
 
 ## As built (2.3, backend; screens in 2.4)
 - **Add an event:** publish the domain event with `organization_id` and describe it in your app's `events.py` with an `EventTypeDef` (context builder, default wording in en and bn, default rule). Nothing else: the handler, rules and templates pick it up.
-- **Scope:** the context builder reports the event's `warehouse_id` or `org_unit_id`. Role recipients are chosen with `rbac.selectors.user_ids_with_role_in_scope`; a named user must hold the event type's `permission` there. Warehouse lists in assignments arrive with 4.2.
+- **Scope:** the context builder reports the event's `warehouse_id` or `org_unit_id`. Role recipients are chosen with `rbac.selectors.user_ids_with_role_in_scope`; a named user must hold the event type's `permission` there. A role recipient is chosen by the rule's author and is **not** checked against the event type's `permission`: whoever holds that role in the event's scope receives the event (review N6, by design). Warehouse lists in assignments arrive with 4.2.
 - **Private events** (`subject_only`) go to the person they are about, whatever a rule says.
 - **Delivery:** one Celery task per event fans out, one per e-mail sends. A failed e-mail is tried 4 times with backoff and then logged as `FAILED`. A person matched by several rules gets one message per channel.
 - **Default rules** are created for every new organization and by `make seed`.

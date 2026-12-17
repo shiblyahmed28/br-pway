@@ -9,9 +9,12 @@ business; only a super admin sees them).
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from typing import Any
 
+from django.conf import settings
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from core.accounts import selectors as account_selectors
 from core.accounts.models import User
@@ -25,6 +28,12 @@ from .models import ApiSession, AuditLog, LoginEvent
 def audit_logs(organization: Organization) -> QuerySet[AuditLog]:
     """Entries of one organization. The view narrows them to the caller's units (`scope_field = "org_unit_id"`)."""
     return AuditLog.objects.for_org(organization)
+
+
+def system_audit_logs() -> QuerySet[AuditLog]:
+    """Entries that belong to no organization: system-level settings and module flags, the person-level session end,
+    account provisioning. Only a super admin may read them (the view checks)."""
+    return AuditLog.objects.filter(organization__isnull=True)
 
 
 def visible_person_ids(actor: User, organization: Organization, scope: Scope) -> QuerySet[User, uuid.UUID]:
@@ -47,7 +56,12 @@ def sessions(actor: User, organization: Organization, scope: Scope) -> QuerySet[
 
 
 def open_only(queryset: QuerySet[ApiSession]) -> QuerySet[ApiSession]:
-    return queryset.filter(ended_at__isnull=True)
+    """Sessions not ended and seen within the realm's idle timeout. A session that Keycloak let time out never calls
+    us again, so nothing ends its row; it is hidden here instead. The row is left alone on purpose: `admit()` refuses
+    any token whose row has `ended_at`, so ending it by a guess would sign a live person out. A later request of the
+    same session updates `last_seen_at` and it is listed again."""
+    cutoff = timezone.now() - timedelta(seconds=settings.SESSION_IDLE_SECONDS)
+    return queryset.filter(ended_at__isnull=True, last_seen_at__gte=cutoff)
 
 
 def own_sessions(user: User) -> QuerySet[ApiSession]:

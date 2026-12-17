@@ -159,6 +159,8 @@ ADAPTERS = {
 # Sessions (2.1): how long a force-logged-out session stays on the deny list. Not shorter than the realm's
 # `ssoSessionMaxLifespan`, or a token of the ended session could come back.
 SESSION_DENY_SECONDS = 36000
+# Keycloak's `ssoSessionIdleTimeout` (realm): a session unseen for this long is no longer listed as open.
+SESSION_IDLE_SECONDS = 1800
 # Login history: a GeoLite2 City/Country .mmdb file. Country and city stay empty when the file is not there.
 GEOIP_DB_PATH = env_str("GEOIP_DB_PATH", str(BASE_DIR / "var" / "geoip" / "GeoLite2-City.mmdb"))
 

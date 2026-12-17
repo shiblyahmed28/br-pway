@@ -379,7 +379,8 @@ def save_email_configuration(actor: User, organization: Organization, data: Mapp
         row.refresh_from_db(fields=list(EMAIL_FIELDS))
         changes = audit.diff(before, audit.snapshot(row, EMAIL_FIELDS))
     if password is not None:
-        changes = {**changes, "password_changed": True}
+        # not named "password…": the audit masks every such key, and the entry must say a new one was stored
+        changes = {**changes, "smtp_login_replaced": True}
     audit.record(actor, "notifications.email_config.saved", row, changes)
 
 

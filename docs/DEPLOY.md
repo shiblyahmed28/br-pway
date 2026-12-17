@@ -139,8 +139,6 @@ copied off-host. Restore drill documented and timed.
 | KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `si-admin` / generated |
 | KC_BOOTSTRAP_ADMIN_USERNAME / _PASSWORD, KC_DB_PASSWORD | Keycloak bootstrap | generated |
 | EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL | SMTP fallback (Master Settings value wins) | Mailpit in dev; app password only in `.env` |
-| ADMIN_NOTIFICATION_EMAIL | BCC on system notifications | set locally by the owner |
-| FILE_STORAGE, MAX_UPLOAD_MB | file storage | `local`, `20` |
 | NGINX_HOST_PORT, KEYCLOAK_HOST_PORT, MAILPIT_HOST_PORT, POSTGRES_HOST_PORT | optional host port overrides (dev) | `8080`, `8081`, `8025`, `5432` |
 | SENTRY_DSN | optional error tracking | empty for air-gapped |
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` (production refuses it: set `http`) |

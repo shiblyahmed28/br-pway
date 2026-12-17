@@ -2,10 +2,13 @@
 
 import time
 import uuid
+from datetime import timedelta
 from unittest import mock
 
 import pytest
+from django.conf import settings
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.accounts.adapters.keycloak_admin import HttpKeycloakAdmin, KeycloakAdminError
@@ -225,6 +228,19 @@ def test_the_admin_list_shows_open_sessions_of_the_organization_only(two_orgs, p
     assert "keycloak_session_id" not in body["results"][0]
     ApiSession.objects.filter(keycloak_session_id=sid).update(ended_at="2026-12-01T00:00:00Z")
     assert two_orgs.a.client.get("/api/v1/sessions/").json()["results"] == []
+
+
+def test_a_session_the_realm_let_time_out_is_not_listed_but_is_not_ended(two_orgs, person):
+    sid, client = sign_in(person)
+    old = timezone.now() - timedelta(seconds=settings.SESSION_IDLE_SECONDS + 60)
+    ApiSession.objects.filter(keycloak_session_id=sid).update(last_seen_at=old)
+    assert two_orgs.a.client.get("/api/v1/sessions/").json()["results"] == []
+    assert client.get("/api/v1/me/sessions/").json()["results"] == []
+    row = ApiSession.objects.get(keycloak_session_id=sid)
+    assert row.ended_at is None  # hiding is not ending: a live session of ours must never be refused by a guess
+    cache.delete(f"audit:seen_sid:{sid}")  # the next request after the throttle window
+    assert client.get("/api/v1/me/").status_code == 200
+    assert len(two_orgs.a.client.get("/api/v1/sessions/").json()["results"]) == 1
 
 
 # ---------------------------------------------------------------- my sessions

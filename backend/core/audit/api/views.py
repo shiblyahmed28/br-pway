@@ -57,6 +57,8 @@ class AuditLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScope
     http_method_names = ["get", "head", "options"]
 
     def scoped_queryset(self, organization: Organization) -> Any:
+        if self.request.query_params.get("scope") == "system" and _actor(self.request).is_super_admin:
+            return selectors.system_audit_logs()
         return selectors.audit_logs(organization)
 
 

@@ -2,7 +2,8 @@
 
 A Keycloak access token stays valid until it expires, whatever happens to the session behind it, so ending a session
 has two halves: a deny list in the shared cache (effective on the next request) and the Keycloak call (no new tokens).
-The deny list is written first: if Keycloak cannot be reached the caller gets 503 and the tokens are dead anyway.
+The deny list is written first: if Keycloak cannot be reached the caller gets 503 and every token issued so far is
+dead. A Keycloak session this API has never seen can still refresh until the call is repeated and succeeds.
 
 Two kinds of entry: one per `sid`, and one per user ("tokens issued up to this second are dead") for "sign out
 everywhere", which also covers sessions this API has never seen.
