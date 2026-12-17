@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { demoCredentials } from './demo-users';
 
-const USER = process.env.E2E_USER ?? '';
-const PASSWORD = process.env.E2E_PASSWORD ?? '';
+const { user: USER, password: PASSWORD } = demoCredentials('orgadmin');
 const THEMES = [
   { id: 'classic', label: 'Classic', primary: '#1f4e79' },
   { id: 'light', label: 'Light', primary: '#1677ff' },
@@ -32,8 +32,6 @@ async function signIn(page: Page) {
 }
 
 test.describe('app shell', () => {
-  test.skip(!USER || !PASSWORD, 'set E2E_USER and E2E_PASSWORD (a Keycloak test user)');
-
   test('login, shell, themes, language, storage, fonts, 360px, logout', async ({ page }, info) => {
     const base = new URL(info.project.use.baseURL ?? 'http://localhost:8080');
     const requested: { url: string; type: string }[] = [];

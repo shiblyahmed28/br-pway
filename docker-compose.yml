@@ -13,6 +13,10 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     KEYCLOAK_URL: http://keycloak:8080/auth
     KEYCLOAK_PUBLIC_URL: http://localhost:${NGINX_HOST_PORT:-8080}/auth
+    KEYCLOAK_ADMIN_ADAPTER: http  # seed_demo creates the demo users through the Keycloak Admin API
+    EMAIL_HOST: mailpit  # dev inbox (profile `dev`); production sets real SMTP in .env
+    EMAIL_PORT: "1025"
+    MAILPIT_API_URL: http://mailpit:8025
   volumes:
     - ./backend:/app
   restart: unless-stopped
@@ -105,23 +109,25 @@ services:
 
   worker:
     <<: *backend
-    command: ["python", "placeholder_server.py", "worker"]  # FUTURE(0.5): celery worker
+    command: ["celery", "-A", "config", "worker", "--loglevel", "INFO", "--concurrency", "2"]
     depends_on:
+      postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
-      test: ["CMD-SHELL", "test -n \"$(find /tmp/heartbeat -mmin -1 2>/dev/null)\""]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 15s
+      timeout: 10s
       retries: 10
-      start_period: 10s
+      start_period: 20s
 
   beat:
     <<: *backend
-    command: ["python", "placeholder_server.py", "beat"]  # FUTURE(0.5): celery beat
+    command: ["celery", "-A", "config", "beat", "--loglevel", "INFO", "--pidfile", "/tmp/celerybeat.pid", "--schedule", "/tmp/celerybeat-schedule"]
     depends_on:
       redis: {condition: service_healthy}
     healthcheck:
-      test: ["CMD-SHELL", "test -n \"$(find /tmp/heartbeat -mmin -1 2>/dev/null)\""]
+      # beat has no remote ping: healthy while its process is alive (pidfile points at a running process).
+      test: ["CMD-SHELL", "test -f /tmp/celerybeat.pid && kill -0 $$(cat /tmp/celerybeat.pid)"]
       interval: 10s
       timeout: 5s
       retries: 10

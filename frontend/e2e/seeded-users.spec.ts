@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { demoCredentials } from './demo-users';
+
+// Sub-phase 0.5: `make seed` puts the demo users of docs/MANUALS.md into Keycloak; each can sign in.
+// (Role-specific screens come with 1.x; here we only prove identity works for different people.)
+for (const username of ['orgadmin', 'abul', 'demo2admin']) {
+  test(`seeded demo user ${username} can sign in and out`, async ({ page }) => {
+    const { user, password } = demoCredentials(username);
+    await page.goto('/');
+    await page.waitForURL(/\/auth\/realms\/smart-inventory\//);
+    await page.locator('#username').fill(user);
+    await page.locator('#password').fill(password);
+    await page.locator('#kc-login').click();
+    await expect(page.getByRole('complementary')).toBeVisible();
+    await expect(page.getByText(new RegExp(`Signed in as ${user}`))).toBeVisible();
+    await page.getByTestId('user-menu').click();
+    await page.getByText('Sign out').click();
+    await page.waitForURL(/\/auth\/realms\/smart-inventory\//);
+  });
+}
+
+test('a wrong password is refused', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForURL(/\/auth\/realms\/smart-inventory\//);
+  await page.locator('#username').fill('orgadmin');
+  await page.locator('#password').fill('not-the-password');
+  await page.locator('#kc-login').click();
+  await expect(
+    page.locator('#input-error, .pf-v5-c-alert, [role="alert"], .kc-feedback-text').first(),
+  ).toBeVisible();
+  await expect(page.getByRole('complementary')).toHaveCount(0);
+});

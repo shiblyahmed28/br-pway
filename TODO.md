@@ -4,12 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — next is 0.5 (`docs/prompts/phase-00-05-quality-seed-celery.md`)
+- [ ] none — phase 0 is built: next is `/audit-phase 0`, then `/phase-done 0`
 
 ## Next
 
 ### Phase 0 — Foundation · milestone `v0.1.0`
-- [ ] 0.5 Celery, seed_demo framework, email smoke test, tooling
 - [ ] Phase 0 close: audit + tag `phase-0`
 
 ### Phase 1 — Organizations, users and RBAC
@@ -174,3 +173,4 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 0.2 Backend skeleton and shared core (2026-12-17). Left TBD: `FIELD_ENCRYPTION_KEY` is empty in `.env` (needed from 0.5/2.3; `openssl`/Fernet key); worker/beat still placeholders until 0.5; `docs/openapi.yaml` is nearly empty until endpoints exist
 - [x] 0.3 Keycloak identity: realm as code, JWT, JIT users (2026-12-17). Left TBD: email-OTP not wired into the browser flow (D-029); realm redirect URIs for the demo/production host (8.7); `deploy/scripts/kc-dev-user.sh` is dev-only
 - [x] 0.4 Frontend shell from the mockup, login, themes, i18n (2026-12-17). Left TBD: JetBrains Mono not bundled (no screen needs it yet); Light primary contrast 3.98:1 is a mockup value; e2e test user comes from kc-dev-user.sh until seed_demo (0.5)
+- [x] 0.5 Celery, seed_demo framework, email smoke test, tooling (2026-12-17). Left TBD: CI never ran on a remote; pre-commit not installed here (hook commands tested by hand); `.env.example` could not be edited by the agent: add KEYCLOAK_ADMIN_ADAPTER / SEED_DEMO_PASSWORD / MAILPIT_API_URL lines (all optional); Django `EMAIL_*` → `MAILERS` in 2.3

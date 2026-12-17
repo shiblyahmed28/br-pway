@@ -49,3 +49,7 @@ No document state machine in this module.
 
 ## Open points
 - none
+
+## As built (0.5)
+- `adapters/keycloak_admin.py`: `KeycloakAdminAdapter` (`ensure_user`, `delete_user`) with `MockKeycloakAdmin` (in memory) and `HttpKeycloakAdmin` (Admin API, `si-admin` client credentials, secret from `.env`, never logged). Chosen by `ADAPTERS["keycloak_admin"]` (`KEYCLOAK_ADMIN_ADAPTER`).
+- `seed.py`: the 12 demo users of `docs/MANUALS.md`, created once and never modified; `--reset` deletes exactly those users. Local `accounts_user` rows still appear on first login (D-029).

@@ -34,8 +34,8 @@ migrate-check: ## Fail on missing migrations; migrate a scratch database from ze
 	$(COMPOSE) up -d --wait postgres redis
 	$(COMPOSE) run --rm --build -T backend python manage.py migrate_check
 
-seed: ## Load demo data (seed_demo)
-	@if $(COMPOSE) exec -T backend python manage.py help seed_demo >/dev/null 2>&1; then $(COMPOSE) exec backend python manage.py seed_demo; else echo "FUTURE(0.5): seed_demo not built yet"; fi
+seed: ## Load demo data (seed_demo; idempotent). `make seed a="--reset"` resets first (dev only)
+	$(COMPOSE) exec backend python manage.py seed_demo $(a)
 
 shell: ## Django shell
 	$(COMPOSE) exec backend python manage.py shell
@@ -47,7 +47,7 @@ check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks,
 	@echo "== backend: lint, types, import contracts =="
 	cd backend && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
 	@echo "== backend: pytest (needs postgres + redis, started here) =="
-	$(COMPOSE) up -d --wait postgres redis
+	$(COMPOSE) up -d --wait postgres redis mailpit
 	$(COMPOSE) run --rm --build -T backend pytest
 	@echo "== frontend =="
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm i18n:check && pnpm test
@@ -56,7 +56,7 @@ check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks,
 	@echo "check: OK"
 
 test: ## Backend + frontend unit tests only
-	$(COMPOSE) up -d --wait postgres redis
+	$(COMPOSE) up -d --wait postgres redis mailpit
 	$(COMPOSE) run --rm --build -T backend pytest
 	cd frontend && pnpm test
 

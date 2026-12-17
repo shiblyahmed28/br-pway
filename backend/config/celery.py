@@ -1,4 +1,8 @@
-"""Celery app stub. FUTURE(0.5): tasks, beat schedule, SYSTEM actor wiring."""
+"""The Celery app (D-011). Worker: `celery -A config worker`; schedules: `celery -A config beat`.
+
+Settings come from `django.conf.settings` with the `CELERY_` prefix (see config/settings/base.py). Tasks live in each
+app's `tasks.py` and are discovered automatically.
+"""
 
 import os
 
@@ -8,4 +12,4 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
 
 app = Celery("smart_inventory")
 app.config_from_object("django.conf:settings", namespace="CELERY")
-# FUTURE(0.5): app.autodiscover_tasks()
+app.autodiscover_tasks()

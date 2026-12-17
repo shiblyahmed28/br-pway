@@ -35,10 +35,22 @@ make seed                       # python manage.py seed_demo
 Ports bound to `127.0.0.1` only. Postgres 5432 is not published except in dev (`127.0.0.1:5432`).
 If a port is already taken on your machine, set `NGINX_HOST_PORT`, `KEYCLOAK_HOST_PORT`, `MAILPIT_HOST_PORT` or `POSTGRES_HOST_PORT` in `.env` (D-026). Compose refuses to start until `POSTGRES_USER`, `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` are set. `make up` waits for every service to be healthy (about 90 s).
 
-### Reset demo data (local only)
+### Demo data: seed and reset (built in 0.5)
 ```bash
-docker compose exec backend python manage.py seed_demo --reset
+make seed                                   # = manage.py seed_demo (profile demo). Safe to repeat: nothing is duplicated.
+make seed a="--reset"                       # delete what the seeders created, then seed again (refused unless DEBUG is true)
+make seed a="--profile test|large"          # other profiles; --only <name> runs one seeder
+make down v=-v && make up migrate seed      # start from an empty database (also wipes the Keycloak realm; it re-imports)
 ```
+`seed_demo` creates the demo users in Keycloak through the Admin API (`si-admin` service account; adapter `keycloak_admin=http`
+in the dev compose file, `mock` elsewhere). Existing users are left as they are (the realm keeps a password history).
+Outside development (`DEBUG` off) the demo password must come from `SEED_DEMO_PASSWORD`; the published one is used only in dev.
+
+### Background jobs (built in 0.5)
+`worker` runs `celery -A config worker`; `beat` runs `celery -A config beat` with the schedule in `config/settings/base.py`
+(times in Asia/Dhaka: nightly 03:15 purge of expired idempotency keys). Health: worker = `celery inspect ping`, beat = its pid file.
+Code changes need `docker compose restart worker beat` (they do not auto-reload). Logs: `make logs s=worker`.
+Try a task: `docker compose exec backend celery -A config call common.purge_idempotency_keys`.
 
 ## Compose services
 `postgres` (18, volume `pgdata`) · `redis` (7) · `keycloak` (26.x, own database `keycloak` on the same server,
@@ -132,6 +144,9 @@ copied off-host. Restore drill documented and timed.
 | NGINX_HOST_PORT, KEYCLOAK_HOST_PORT, MAILPIT_HOST_PORT, POSTGRES_HOST_PORT | optional host port overrides (dev) | `8080`, `8081`, `8025`, `5432` |
 | SENTRY_DSN | optional error tracking | empty for air-gapped |
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` |
+| KEYCLOAK_ADMIN_ADAPTER | `mock` or `http` (Admin API; compose sets `http` in dev) | `mock` |
+| SEED_DEMO_PASSWORD | password of demo users when `DEBUG` is off (required then) | unset |
+| EMAIL_BACKEND, MAILPIT_API_URL | optional: other mail backend; Mailpit API for the email test | SMTP; `http://mailpit:8025` |
 | OLLAMA_URL, AI_MODEL | phase 15 only | `http://ollama:11434` |
 
 ## Frontend (built in 0.4)

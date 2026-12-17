@@ -35,12 +35,12 @@ smart-inventory/
 ├── backend/
 │   ├── config/         settings/base.py dev.py test.py prod.py · urls.py · celery.py · asgi/wsgi
 │   ├── core/           PLATFORM apps (reusable by other Spectrum products)
-│   │   ├── common/          (built in 0.2: models.py, idempotency.py, events.py, crypto.py, adapters.py, middleware.py,
+│   │   ├── common/          (0.5 added tasks.py = BaseTask + purge task, seeding.py + the `seed_demo` command; built in 0.2: models.py, idempotency.py, events.py, crypto.py, adapters.py, middleware.py,
 │   │   │                    logging.py, exceptions.py, api/{exceptions,pagination,filters,fields,permissions,health}.py)
 │   │   │                    base models (UUIDv7, timestamps, OrgOwned, SoftDelete, Versioned), API conventions,
 │   │   │                    error envelope, pagination, idempotency, events bus, encryption, adapters base, seed framework
 │   │   ├── organizations/   Organization, OrgUnit, CostCentre, FiscalYear, Membership, branding
-│   │   ├── accounts/        User (keycloak_sub), Profile, Employee, Preferences; adapters/keycloak_admin
+│   │   ├── accounts/        User (keycloak_sub), Profile, Employee, Preferences; adapters/keycloak_admin (built in 0.5: mock + http); seed.py = demo users
 │   │   │                    (built in 0.3: models.py User, authentication.py JWT, services.py JIT provisioning, selectors.py,
 │   │   │                    api/ /me/, tests/ jwt_helpers + fixtures used by every later test)
 │   │   ├── rbac/            Permission registry, Role, RoleAssignment(scope), effective_scope()

@@ -208,7 +208,9 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": true,
       "defaultClientScopes": [
-        "basic"
+        "basic",
+        "roles",
+        "kc-admin-api"
       ],
       "optionalClientScopes": []
     }

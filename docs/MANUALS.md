@@ -2,7 +2,8 @@
 
 > ⚠️ The credentials below are **demo/test only**. `seed_demo` creates them in the **dev/demo Keycloak realm**.
 > Never use them on a client production server, and never put real or production passwords in this file.
-> Real secrets live in `.env`. On first login Keycloak asks each demo user to set up TOTP (scan the QR with any authenticator app).
+> Real secrets live in `.env`.
+> In development the demo users sign in with username + password only: TOTP/email-OTP is not wired into the browser login yet (D-029, a later sub-phase makes it a per-organization choice). Run `make seed` once; it is safe to run again (users that exist are left as they are).
 
 ## Demo credentials (dev/demo realm only)
 | Role | Username | Email (fake) | Password | Scope | What they can do |
@@ -20,7 +21,7 @@
 | Gate Guard | guard | guard@demo.invalid | Demo@12345 | WH-A | verify gate passes |
 | (second org) Org Admin | demo2admin | demo2admin@demo.invalid | Demo@12345 | DEMO-2 org only | used to prove organization isolation |
 
-URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025).
+URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025; with `.env` ports 18080/18025 in this checkout). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Their scopes and roles (the Scope column) come with the organizations and RBAC seeders in 1.x.
 
 ## Demo script (client walkthrough)
 Follows the demo story in `REQUIREMENTS.md` §2. Run `seed_demo --reset` before every client demo. Filled in fully
@@ -34,7 +35,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 ### Core / Auth (sub-phases 0.3, 0.4)
 | ID | Steps | Expected | Result |
 |----|-------|----------|--------|
-| TC-AUTH-01 | Open the app, sign in as `orgadmin` with username, then TOTP | Dashboard opens; name, role and scope in the header | ☐ |
+| TC-AUTH-01 | Open the app, sign in as `orgadmin` with username and password (TOTP once it is enabled) | Dashboard opens; name, role and scope in the header | ☐ |
 | TC-AUTH-02 | Sign out, sign in with the email address instead of the username | Works the same | ☐ |
 | TC-AUTH-03 | Enter a wrong password 5 times | Keycloak locks the account temporarily | ☐ |
 | TC-AUTH-04 | As `abul`, paste the URL of an admin page (e.g. `/admin/roles`) | "Not allowed" page; the API call returns 403 | ☐ |

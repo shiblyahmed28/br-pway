@@ -4,6 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -78,10 +79,26 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"  # business models use UUID
 REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_RESULT_EXPIRES = 3600
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False  # keep our JSON logging in the worker
+CELERY_TASK_TRACK_STARTED = True
 
 # Time and language (AGENTS.md: store UTC, show Asia/Dhaka)
 TIME_ZONE = env_str("TIME_ZONE", "Asia/Dhaka")
 USE_TZ = True
+CELERY_TIMEZONE = TIME_ZONE  # beat reads crontab times in Asia/Dhaka; stored and exchanged times stay UTC
+CELERY_ENABLE_UTC = True
+CELERY_BEAT_SCHEDULE = {
+    "purge-idempotency-keys": {
+        "task": "common.purge_idempotency_keys",
+        "schedule": crontab(hour=3, minute=15),  # every night at 03:15 Asia/Dhaka
+    },
+    # FUTURE(2.3+): each module adds its own entries (snapshots, reorder scan, notification digests).
+}
 USE_I18N = True
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("bn", "বাংলা")]
@@ -92,8 +109,22 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Secrets stored in the DB (comma list: first key encrypts, all keys decrypt; for rotation)
 FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEY")
 
+# Email: SMTP from the environment (Mailpit in dev). FUTURE(2.3): Master Settings override with encrypted credentials.
+EMAIL_BACKEND = env_str("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = env_str("EMAIL_HOST", "localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=25)
+EMAIL_HOST_USER = env_str("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_str("EMAIL_USE_TLS", "false").lower() in {"1", "true", "yes"}
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "Smart Inventory <noreply@localhost>")
+
 # Adapters: which implementation each external system uses (AGENTS.md; the demo runs with everything mocked)
-ADAPTERS = {"email": "mock", "sms": env_str("SMS_ADAPTER", "mock")}
+ADAPTERS = {
+    "email": "mock",
+    "sms": env_str("SMS_ADAPTER", "mock"),
+    "keycloak_admin": env_str("KEYCLOAK_ADMIN_ADAPTER", "mock"),  # `http` in the dev stack (compose) so seed_demo works
+}
 
 # Keycloak (identity only; roles/permissions/scope live in our database). KEYCLOAK_URL is how the backend reaches
 # Keycloak (JWKS); KEYCLOAK_PUBLIC_URL is the browser-facing URL that appears as `iss` in tokens.
@@ -103,6 +134,8 @@ KEYCLOAK_REALM = env_str("KEYCLOAK_REALM", "smart-inventory")
 KEYCLOAK_API_AUDIENCE = env_str("KEYCLOAK_API_AUDIENCE", "si-api")
 KEYCLOAK_ISSUER = f"{KEYCLOAK_PUBLIC_URL}/realms/{KEYCLOAK_REALM}"
 KEYCLOAK_JWKS_URL = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
+KEYCLOAK_ADMIN_CLIENT_ID = env_str("KEYCLOAK_ADMIN_CLIENT_ID", "si-admin")
+KEYCLOAK_ADMIN_CLIENT_SECRET = env_str("KEYCLOAK_ADMIN_CLIENT_SECRET")  # write-only: never logged or returned
 JWT_LEEWAY_SECONDS = 30
 JWKS_CACHE_SECONDS = 600
 
