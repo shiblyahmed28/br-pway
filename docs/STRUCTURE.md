@@ -47,7 +47,7 @@ smart-inventory/
 │   │   ├── audit/           AuditLog (append-only), LoginEvent, ApiSession, force logout (built in 2.1: services/, selectors.py, adapters/keycloak_events, tasks.py, api/)
 │   │   ├── files/           Attachment, signed URLs (built in 2.1: owners.py = owner-type registry, sniff.py, adapters/storage: local + mock)
 │   │   ├── settings_registry/ SettingDefinition/Value, FeatureFlag, NumberSeries, Terminology (built in 2.2: registry.py, `<app>/settings_defs.py`, selectors.get, services.next_number, api/)
-│   │   └── notifications/   EventType, Rule, Template, Notification, Delivery, EmailConfiguration; adapters/email, sms
+│   │   └── notifications/   EventType, Rule, Template, Notification, Delivery, EmailConfiguration; adapters/email, sms (built in 2.3: registry.py + `<app>/events.py`, sandbox.py, adapters/email: smtp + mock, tasks.py)
 │   ├── apps/           BUSINESS apps
 │   │   ├── masterdata/ warehouses/ imports/ inventory/ identification/ analytics/ workflow/
 │   │   ├── procurement/ outbound/ warehouse_ops/ integration/ printing/ profiles/ ai/ hardware/

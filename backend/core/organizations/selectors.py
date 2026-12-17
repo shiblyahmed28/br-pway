@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from typing import Any
 
 from django.db.models import QuerySet
@@ -113,3 +114,22 @@ def has_membership_elsewhere(user: User, organization: Organization) -> bool:
     """True when the user has (or had) a membership in any organization other than this one: users are global, and an
     inactive membership can be reactivated, so it counts too."""
     return OrganizationMembership.objects.filter(user=user).exclude(organization=organization).exists()
+
+
+def organization_by_id(organization_id: uuid.UUID | str) -> Organization | None:
+    return Organization.objects.filter(pk=organization_id).first()
+
+
+def active_organizations() -> QuerySet[Organization]:
+    return Organization.objects.filter(is_active=True).order_by("code")
+
+
+def active_member_ids(organization_id: uuid.UUID, user_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """Those of `user_ids` who are active members of the organization."""
+    if not user_ids:
+        return set()
+    return set(
+        OrganizationMembership.objects.filter(
+            organization_id=organization_id, user_id__in=user_ids, is_active=True
+        ).values_list("user_id", flat=True)
+    )

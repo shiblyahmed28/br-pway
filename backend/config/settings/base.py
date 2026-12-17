@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "core.audit",
     "core.files",
     "core.settings_registry",
+    "core.notifications",
 ]
 
 MIDDLEWARE = [
@@ -112,7 +113,7 @@ CELERY_BEAT_SCHEDULE = {
         "task": "audit.sync_login_events",
         "schedule": crontab(minute="*/5"),
     },
-    # FUTURE(2.3+): each module adds its own entries (snapshots, reorder scan, notification digests).
+    # FUTURE(5.x+): each module adds its own entries (snapshots, reorder scan, notification digests).
 }
 USE_I18N = True
 LANGUAGE_CODE = "en"
@@ -133,10 +134,21 @@ EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_str("EMAIL_USE_TLS", "false").lower() in {"1", "true", "yes"}
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "Smart Inventory <noreply@localhost>")
+# Notification e-mails (2.3): used for every organization that has not saved its own SMTP settings.
+SMTP_FALLBACK = {
+    "host": EMAIL_HOST,
+    "port": EMAIL_PORT,
+    "security": "TLS" if EMAIL_USE_TLS else "NONE",
+    "username": EMAIL_HOST_USER,
+    "password": EMAIL_HOST_PASSWORD,
+    "from_email": DEFAULT_FROM_EMAIL,
+    "admin_bcc": env_str("ADMIN_NOTIFICATION_EMAIL"),
+    "timeout": EMAIL_TIMEOUT,
+}
 
 # Adapters: which implementation each external system uses (AGENTS.md; the demo runs with everything mocked)
 ADAPTERS = {
-    "email": "mock",
+    "email": env_str("EMAIL_ADAPTER", "smtp"),  # `mock` keeps messages in memory (tests)
     "sms": env_str("SMS_ADAPTER", "mock"),
     "keycloak_admin": env_str("KEYCLOAK_ADMIN_ADAPTER", "mock"),  # `http` in the dev stack (compose) so seed_demo works
     "keycloak_events": env_str("KEYCLOAK_EVENTS_ADAPTER", env_str("KEYCLOAK_ADMIN_ADAPTER", "mock")),

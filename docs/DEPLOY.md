@@ -146,6 +146,8 @@ copied off-host. Restore drill documented and timed.
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` (production refuses it: set `http`) |
 | KEYCLOAK_ADMIN_ADAPTER | `mock` or `http` (Admin API; compose sets `http` in dev) | `mock` |
 | SEED_DEMO_PASSWORD | password of demo users when `DEBUG` is off (required then) | unset |
+| EMAIL_ADAPTER | `smtp` or `mock` (in memory, tests): how notification e-mails leave (2.3) | `smtp` |
+| ADMIN_NOTIFICATION_EMAIL | address added as BCC to system notification e-mails; empty = no copy (2.3, D-014) | empty |
 | KEYCLOAK_EVENTS_ADAPTER | `mock` or `http`: where login history is read from (2.1) | value of `KEYCLOAK_ADMIN_ADAPTER` |
 | FILE_STORAGE_ADAPTER | `local` or `mock` (in memory, tests): where attachment bytes live (2.1) | `local` |
 | ATTACHMENTS_ROOT | directory of the `local` attachment storage; must be on a persistent volume in production (2.1) | `backend/var/attachments` |

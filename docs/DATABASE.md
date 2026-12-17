@@ -88,12 +88,12 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | feature_flags (**built in 2.2**, `settings_registry_featureflag`) | key, org NULL (NULL = system-wide), enabled, rollout_note. UNIQUE(key, org) NULLS NOT DISTINCT | 2.2 |
 | number_series (**built in 2.2**, `settings_registry_numberseries`) | org, doc_type, fiscal_year_id (PROTECT), prefix, pattern (padding is part of it: `{SEQ:6}`), next_value. UNIQUE(org, doc_type, fiscal_year); CHECK next_value ≥ 1 | 2.2 |
 | terminology_overrides (**built in 2.2**, `settings_registry_terminologyoverride`) | org, key, text_en, text_bn, is_active + soft-delete columns. UNIQUE(org, key) | 2.2 |
-| email_configurations | org NULL, host, port, security (TLS/SSL/NONE), username, password_encrypted, from_email, from_name, reply_to, admin_bcc, timeout, is_active, last_test_at/status | 2.2–2.3 |
-| event_types | code UNIQUE (e.g. `inventory.low_stock`), module, name_en/bn, payload_schema | 2.2–2.3 |
-| notification_rules | org, event_type, is_active, channels[] (IN_APP/EMAIL/SMS), recipients JSONB (roles in scope / users / warehouse roles / lists / extra emails), template_id, throttle_minutes | 2.2–2.3 |
-| notification_templates | org NULL, event_type, channel, language, subject, body (Django template, sandboxed) | 2.2–2.3 |
-| notifications | org, user, event_type, title, body, link, payload JSONB, read_at, created_at | 2.2–2.3 |
-| notification_deliveries | notification NULL, channel, recipient, status (QUEUED/SENT/FAILED/SKIPPED), attempts, provider_message_id, error, sent_at | 2.2–2.3 |
+| email_configurations (**built in 2.3**, `notifications_emailconfiguration`) | org UNIQUE, host, port, security (TLS/SSL/NONE), username, password (Fernet ciphertext), from_email, from_name, reply_to, admin_bcc, timeout, is_active, last_test_at/status. No row or inactive = the environment's SMTP settings. | 2.3 |
+| event_types | **No table** (D-041): event types are code, in each app's `events.py`. | 2.3 |
+| notification_rules (**built in 2.3**, `notifications_notificationrule`) | org, event_type, name, channels JSONB (IN_APP/EMAIL), recipients JSONB (event_user / roles / warehouse_roles / users / emails), throttle_minutes, is_active + soft-delete columns. Index (org, event_type). | 2.3 |
+| notification_templates (**built in 2.3**, `notifications_notificationtemplate`) | org, event_type, channel, language (en/bn), subject, body (Django template, sandboxed), is_active + soft-delete columns. UNIQUE(org, event_type, channel, language). Default wording lives in code. | 2.3 |
+| notifications (**built in 2.3**, `notifications_notification`) | org, user (PROTECT), rule NULL, event_type, event_id, title, body, link, read_at. UNIQUE(event_id, user). Index (org, user, created_at), partial index on unread. | 2.3 |
+| notification_deliveries (**built in 2.3**, `notifications_notificationdelivery`) | org, rule NULL, event_type, event_id, channel, recipient, subject, body_text, body_html, status (QUEUED/SENT/FAILED/SKIPPED), attempts, provider_message_id, error, sent_at. UNIQUE(event_id, channel, recipient). | 2.3 |
 | idempotency_keys (**built in 0.2**, table `common_idempotencykey`) | id UUIDv7, owner (user id, `anonymous` until 0.3), key, method, path, request_hash (sha256 of method+path+body), response_status NULL while processing, response_body JSONB, created_at, expires_at (TTL 7 d). UNIQUE(owner, key); index on expires_at. The active organization (`X-Organization-Id`) is part of the request hash since 1.1, so the same key for another organization is a 409 conflict; the unique key stays (owner, key) because the owner is a single user. | 0.2 |
 
 ## 3. Master data and warehouse tables

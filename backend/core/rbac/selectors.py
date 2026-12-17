@@ -9,6 +9,7 @@ change is visible on the very next call.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from contextvars import ContextVar
 from datetime import date
 from typing import Any
@@ -176,6 +177,46 @@ def user_ids_with_role(
 ) -> QuerySet[RoleAssignment, uuid.UUID]:
     """Ids of the users who hold the role (an active assignment) in the organization."""
     return assignments(organization).filter(role_id=role_id, is_active=True).values_list("user_id", flat=True)
+
+
+def user_ids_with_role_in_scope(
+    organization_id: uuid.UUID,
+    role_codes: Collection[str],
+    *,
+    org_unit_id: uuid.UUID | None = None,
+    warehouse_id: uuid.UUID | None = None,
+    warehouse_assignments_only: bool = False,
+) -> set[uuid.UUID]:
+    """Ids of the users who hold one of the roles today with a scope that reaches the given warehouse or unit (with
+    neither given: who hold one of the roles at all). Used to choose notification recipients.
+
+    `warehouse_assignments_only` leaves out organization-wide holders: only people assigned to the warehouse itself.
+    """
+    today = timezone.localdate()
+    held = (
+        RoleAssignment.objects.filter(
+            organization_id=organization_id,
+            is_active=True,
+            role__is_active=True,
+            role__code__in=role_codes,
+            user__is_active=True,
+        )
+        .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))
+        .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
+        .select_related("role")
+    )
+    found: set[uuid.UUID] = set()
+    for assignment in held:
+        scope = scope_of_assignment(organization_id, assignment.scope_mode, assignment.org_unit_id, assignment.role)
+        if warehouse_id is not None:
+            reaches = warehouse_id in scope.warehouse_ids or (scope.everything and not warehouse_assignments_only)
+        elif org_unit_id is not None:
+            reaches = scope.includes_unit(org_unit_id)
+        else:
+            reaches = True
+        if reaches:
+            found.add(assignment.user_id)
+    return found
 
 
 def permission_payload(user: User, organization: Organization | uuid.UUID) -> list[dict[str, Any]]:

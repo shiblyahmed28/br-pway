@@ -335,6 +335,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostCentre'
           description: ''
+  /api/v1/email-config/:
+    get:
+      operationId: v1_email_config_retrieve
+      description: The active organization's SMTP settings (one per organization).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailConfig'
+          description: ''
+    put:
+      operationId: v1_email_config_update
+      description: The active organization's SMTP settings (one per organization).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfigWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailConfig'
+          description: ''
+  /api/v1/email-config/test/:
+    post:
+      operationId: v1_email_config_test_create
+      description: The active organization's SMTP settings (one per organization).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestEmailRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestEmailResult'
+          description: ''
   /api/v1/employees/:
     get:
       operationId: v1_employees_list
@@ -484,6 +533,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/event-types/:
+    get:
+      operationId: v1_event_types_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
           description: ''
   /api/v1/feature-flags/:
     get:
@@ -917,6 +983,432 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/notification-deliveries/:
+    get:
+      operationId: v1_notification_deliveries_list
+      parameters:
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: rule
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryList'
+          description: ''
+  /api/v1/notification-deliveries/{id}/:
+    get:
+      operationId: v1_notification_deliveries_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/notification-rules/:
+    get:
+      operationId: v1_notification_rules_list
+      parameters:
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRuleList'
+          description: ''
+    post:
+      operationId: v1_notification_rules_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+  /api/v1/notification-rules/{id}/:
+    get:
+      operationId: v1_notification_rules_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+    patch:
+      operationId: v1_notification_rules_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRuleUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+    delete:
+      operationId: v1_notification_rules_destroy
+      description: Switches the rule off; it is kept.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notification-rules/{id}/reactivate/:
+    post:
+      operationId: v1_notification_rules_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          description: ''
+  /api/v1/notification-templates/:
+    get:
+      operationId: v1_notification_templates_list
+      parameters:
+      - name: channel
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: language
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTemplateList'
+          description: ''
+    post:
+      operationId: v1_notification_templates_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/notification-templates/{id}/:
+    get:
+      operationId: v1_notification_templates_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    patch:
+      operationId: v1_notification_templates_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTemplateUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    delete:
+      operationId: v1_notification_templates_destroy
+      description: Removes the override; the product's own wording is used again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_list
+      description: The caller's own notifications in the active organization. Somebody
+        else's notification is a 404.
+      parameters:
+      - name: event_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      description: The caller's own notifications in the active organization. Somebody
+        else's notification is a 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      description: The caller's own notifications in the active organization. Somebody
+        else's notification is a 404.
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/unread-count/:
+    get:
+      operationId: v1_notifications_unread_count_retrieve
+      description: The caller's own notifications in the active organization. Somebody
+        else's notification is a 404.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
           description: ''
   /api/v1/number-series/:
     get:
@@ -2370,6 +2862,22 @@ components:
       - organization
       - request_id
       - user_agent
+    ChannelEnum:
+      enum:
+      - IN_APP
+      - EMAIL
+      type: string
+      description: |-
+        * `IN_APP` - In App
+        * `EMAIL` - Email
+    ChannelsEnum:
+      enum:
+      - IN_APP
+      - EMAIL
+      type: string
+      description: |-
+        * `IN_APP` - In App
+        * `EMAIL` - Email
     CostCentre:
       type: object
       properties:
@@ -2469,6 +2977,56 @@ components:
         * `ORGANIZATION` - Whole organization
         * `ORG_UNIT` - Organization unit
         * `WAREHOUSES` - Warehouses
+    Delivery:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          readOnly: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          readOnly: true
+        recipient:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempts
+      - channel
+      - created_at
+      - error
+      - event_type
+      - id
+      - recipient
+      - sent_at
+      - status
+      - subject
     DensityEnum:
       enum:
       - comfortable
@@ -2514,6 +3072,98 @@ components:
       - organization
       - permissions
       - user
+    EmailConfig:
+      type: object
+      description: 'Response: the password is never part of it.'
+      properties:
+        configured:
+          type: boolean
+        has_password:
+          type: boolean
+        host:
+          type: string
+        port:
+          type: integer
+        security:
+          $ref: '#/components/schemas/SecurityEnum'
+        username:
+          type: string
+        from_email:
+          type: string
+        from_name:
+          type: string
+        reply_to:
+          type: string
+        admin_bcc:
+          type: string
+        timeout:
+          type: integer
+        is_active:
+          type: boolean
+        last_test_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_test_status:
+          type: string
+      required:
+      - configured
+      - has_password
+    EmailConfigWriteRequest:
+      type: object
+      properties:
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+          pattern: ^[A-Za-z0-9.:_-]+$
+        port:
+          type: integer
+          maximum: 65535
+          minimum: 1
+        security:
+          $ref: '#/components/schemas/SecurityEnum'
+        username:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 500
+        from_email:
+          type: string
+          format: email
+          minLength: 1
+        from_name:
+          oneOf:
+          - type: string
+            maxLength: 200
+            pattern: ^[^\r\n]*$
+          - type: string
+            maxLength: 0
+        reply_to:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        admin_bcc:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        timeout:
+          type: integer
+          maximum: 60
+          minimum: 1
+        is_active:
+          type: boolean
+      required:
+      - from_email
+      - host
+      - port
+      - security
     Employee:
       type: object
       properties:
@@ -2652,6 +3302,34 @@ components:
         * `LOGOUT` - Signed out
         * `FORCED` - Ended by force logout
         * `EXPIRED` - Expired
+    EventType:
+      type: object
+      properties:
+        code:
+          type: string
+        module:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        subject_only:
+          type: boolean
+        variables:
+          type: array
+          items:
+            type: string
+        templates:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - module
+      - name_bn
+      - name_en
+      - subject_only
+      - templates
+      - variables
     FeatureFlag:
       type: object
       properties:
@@ -2725,7 +3403,7 @@ components:
       - code
       - end_date
       - start_date
-    LanguageEnum:
+    Language2a0Enum:
       enum:
       - en
       - bn
@@ -2733,6 +3411,14 @@ components:
       description: |-
         * `en` - English
         * `bn` - বাংলা
+    Language958Enum:
+      enum:
+      - en
+      - bn
+      type: string
+      description: |-
+        * `en` - En
+        * `bn` - Bn
     LevelEnum:
       enum:
       - SYSTEM
@@ -2909,6 +3595,42 @@ components:
       properties:
         is_default:
           type: boolean
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - event_type
+      - id
+      - link
+      - read_at
+      - title
     NumberSeries:
       type: object
       properties:
@@ -3355,6 +4077,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CostCentre'
+    PaginatedDeliveryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
     PaginatedEmployeeList:
       type: object
       required:
@@ -3443,6 +4188,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Membership'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
     PaginatedNumberSeriesList:
       type: object
       required:
@@ -3558,6 +4326,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Role'
+    PaginatedRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+    PaginatedTemplateList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
     PaginatedUserList:
       type: object
       required:
@@ -3699,7 +4513,7 @@ components:
       description: The caller's own preferences. Every field is optional on PATCH.
       properties:
         language:
-          $ref: '#/components/schemas/LanguageEnum'
+          $ref: '#/components/schemas/Language2a0Enum'
         theme:
           $ref: '#/components/schemas/ThemeEnum'
         primary_color:
@@ -3763,6 +4577,39 @@ components:
             type: string
             minLength: 1
             maxLength: 100
+    PatchedRuleUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelsEnum'
+        recipients:
+          type: object
+          additionalProperties: {}
+        throttle_minutes:
+          type: integer
+          maximum: 43200
+          minimum: 0
+    PatchedTemplateUpdateRequest:
+      type: object
+      properties:
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        language:
+          $ref: '#/components/schemas/Language958Enum'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 300
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
     PatchedTerminologyUpdateRequest:
       type: object
       properties:
@@ -3831,7 +4678,7 @@ components:
       description: The caller's own preferences. Every field is optional on PATCH.
       properties:
         language:
-          $ref: '#/components/schemas/LanguageEnum'
+          $ref: '#/components/schemas/Language2a0Enum'
         theme:
           $ref: '#/components/schemas/ThemeEnum'
         primary_color:
@@ -4091,6 +4938,67 @@ components:
       - is_customized
       - is_system
       - name_en
+    Rule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          maxLength: 120
+        name:
+          type: string
+          maxLength: 200
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelsEnum'
+        recipients:
+          type: object
+          additionalProperties: {}
+        throttle_minutes:
+          type: integer
+          maximum: 43200
+          minimum: 0
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - channels
+      - event_type
+      - id
+      - is_active
+      - name
+      - recipients
+    RuleRequest:
+      type: object
+      properties:
+        event_type:
+          type: string
+          minLength: 1
+          maxLength: 120
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelsEnum'
+        recipients:
+          type: object
+          additionalProperties: {}
+        throttle_minutes:
+          type: integer
+          maximum: 43200
+          minimum: 0
+      required:
+      - channels
+      - event_type
+      - name
+      - recipients
     ScopeModeEnum:
       enum:
       - INHERIT
@@ -4103,6 +5011,16 @@ components:
         * `ORGANIZATION` - Whole organization
         * `ORG_UNIT` - Organization unit
         * `WAREHOUSES` - Warehouses
+    SecurityEnum:
+      enum:
+      - NONE
+      - TLS
+      - SSL
+      type: string
+      description: |-
+        * `NONE` - None
+        * `TLS` - Tls
+        * `SSL` - Ssl
     Setting:
       type: object
       properties:
@@ -4172,6 +5090,70 @@ components:
           nullable: true
       required:
       - value
+    StatusEnum:
+      enum:
+      - QUEUED
+      - SENT
+      - FAILED
+      - SKIPPED
+      type: string
+      description: |-
+        * `QUEUED` - Queued
+        * `SENT` - Sent
+        * `FAILED` - Failed
+        * `SKIPPED` - Skipped
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          maxLength: 120
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        language:
+          $ref: '#/components/schemas/Language958Enum'
+        subject:
+          type: string
+          maxLength: 300
+        body:
+          type: string
+          maxLength: 10000
+      required:
+      - body
+      - channel
+      - event_type
+      - id
+      - language
+      - subject
+    TemplateRequest:
+      type: object
+      properties:
+        event_type:
+          type: string
+          minLength: 1
+          maxLength: 120
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        language:
+          $ref: '#/components/schemas/Language958Enum'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 300
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+      - body
+      - channel
+      - event_type
+      - language
+      - subject
     Terminology:
       type: object
       properties:
@@ -4206,6 +5188,25 @@ components:
           maxLength: 300
       required:
       - key
+    TestEmailRequest:
+      type: object
+      properties:
+        to:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+    TestEmailResult:
+      type: object
+      properties:
+        sent:
+          type: boolean
+        error:
+          type: string
+      required:
+      - error
+      - sent
     ThemeEnum:
       enum:
       - classic
@@ -4236,6 +5237,13 @@ components:
         * `WORKSHOP` - Workshop
         * `DEPOT` - Depot
         * `OFFICE` - Office
+    UnreadCount:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
     User:
       type: object
       description: A user as an administrator sees them (read only; see the input

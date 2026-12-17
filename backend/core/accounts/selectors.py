@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Collection
 from typing import Any
 
@@ -90,3 +91,22 @@ def preferences_payload(preferences: UserPreferences) -> dict[str, Any]:
         "saved_filters": preferences.saved_filters,
         "dashboard_layout_id": preferences.dashboard_layout_id,
     }
+
+
+def user_by_id(user_id: uuid.UUID) -> User | None:
+    return User.objects.filter(pk=user_id).first()
+
+
+def active_users(user_ids: Collection[uuid.UUID]) -> QuerySet[User]:
+    return User.objects.filter(pk__in=user_ids, is_active=True)
+
+
+def unit_id_of(user: User) -> uuid.UUID | None:
+    """The organization unit of the person's profile, or None."""
+    unit_id: uuid.UUID | None = UserProfile.objects.filter(user=user).values_list("org_unit_id", flat=True).first()
+    return unit_id
+
+
+def languages_of(user_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The interface language each person chose; people who never saved preferences are absent."""
+    return dict(UserPreferences.objects.filter(user_id__in=user_ids).values_list("user_id", "language"))

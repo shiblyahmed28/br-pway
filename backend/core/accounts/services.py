@@ -416,7 +416,8 @@ def send_reset_password(actor: User, user: User, *, organization: Organization |
     with keycloak_errors():
         keycloak().send_actions_email(user.keycloak_sub, ["UPDATE_PASSWORD"])
     _audit_user(actor, "password_reset_sent", user, organization, {})
-    _event("accounts.user.password_reset_sent", actor, user_id=user.pk)
+    organization_id = organization.pk if organization else None
+    _event("accounts.user.password_reset_sent", actor, user_id=user.pk, organization_id=organization_id)
 
 
 def create_super_admin(username: str, email: str, display_name: str, temporary_password: str) -> User:

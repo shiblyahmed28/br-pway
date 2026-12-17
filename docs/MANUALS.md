@@ -115,6 +115,13 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SET-03 | As `orgadmin`, `POST /api/v1/terminology/` with `{"key": "menu:warehouses", "text_en": "Stores"}` | 201; every member gets it from `GET /api/v1/terminology/`; the screens use it from 2.4 | PASS (`TestTerminology`) |
 | TC-SET-04 | 20 documents take a number at the same moment, 5 more fail after taking one | Numbers 1 to 20, no gap and no duplicate | PASS (`test_gap_free_under_20_concurrent_allocations`) |
 
+### Notifications and e-mail (sub-phase 2.3, API only until the 2.4 screens)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-NTF-01 | As `orgadmin`, `POST /api/v1/users/<abul id>/reset-password/`; open Mailpit; as `abul`, `GET /api/v1/notifications/` | Within seconds: the e-mail in Mailpit, an in-app notification for `abul`, a `SENT` row in `GET /api/v1/notification-deliveries/` | PASS (dev stack 2026-12-18, `test_fan_out.py`) |
+| TC-NTF-02 | As `orgadmin`, `POST /api/v1/email-config/test/` with `ADMIN_NOTIFICATION_EMAIL` set | `{"sent": true}` and the message in Mailpit with that address as BCC | PASS (`test_the_test_email_reaches_mailpit_with_the_admin_bcc`) |
+| TC-NTF-03 | Stop Mailpit, trigger TC-NTF-01 again | The delivery is retried and ends as `FAILED` with a short reason | PASS (`test_a_failed_delivery_is_retried_then_logged_as_failed`) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

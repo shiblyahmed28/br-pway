@@ -23,9 +23,12 @@ from rest_framework.exceptions import AuthenticationFailed
 
 from core.accounts.adapters.keycloak_admin import KeycloakAdminError
 from core.accounts.models import User
+from core.common import events
 from core.common.exceptions import PermissionDeniedError, ServiceUnavailable
+from core.organizations import selectors as organization_selectors
 from core.organizations.models import Organization
 
+from .. import useragent
 from ..context import client_info
 from ..models import ApiSession, EndReason
 from .log import record
@@ -92,6 +95,7 @@ def admit(user: User, claims: Mapping[str, Any], request: Any) -> None:
         },
     )
     if created:
+        _announce_new_device(session)
         return
     if session.ended_at is not None:  # the deny entry was lost (cache flush): the row is the durable record
         deny_sessions([sid])
@@ -99,6 +103,32 @@ def admit(user: User, claims: Mapping[str, Any], request: Any) -> None:
         raise _ended()
     ApiSession.objects.filter(pk=session.pk, ended_at__isnull=True).update(
         last_seen_at=now, ip=client.ip, user_agent=client.user_agent
+    )
+
+
+def _announce_new_device(session: ApiSession) -> None:
+    """Publish `audit.login.new_device` when the person has signed in before, but never with this browser and system.
+    It is addressed to the person's default organization, whose rules decide how they are told."""
+    if not session.user_agent:
+        return
+    agent = useragent.parse(session.user_agent)
+    earlier = list(
+        ApiSession.objects.filter(user_id=session.user_id)
+        .exclude(pk=session.pk)
+        .exclude(user_agent="")
+        .values_list("user_agent", flat=True)
+        .distinct()[:200]
+    )
+    if not earlier or any(useragent.parse(value) == agent for value in earlier):
+        return
+    membership = organization_selectors.default_membership(session.user)
+    if membership is None:
+        return
+    events.publish(
+        "audit.login.new_device",
+        organization_id=membership.organization_id,
+        user_id=session.user_id,
+        session_id=session.pk,
     )
 
 

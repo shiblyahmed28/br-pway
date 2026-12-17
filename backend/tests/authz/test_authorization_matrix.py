@@ -77,6 +77,20 @@ EXPECTED: dict[str, int] = {
     "api/v1/terminology/<uuid:pk>/": 403,
     "api/v1/number-series/": 403,
     "api/v1/number-series/<uuid:pk>/": 403,
+    "api/v1/notifications/": 403,
+    "api/v1/notifications/unread-count/": 403,
+    "api/v1/notifications/read-all/": 403,
+    "api/v1/notifications/<uuid:pk>/read/": 403,
+    "api/v1/event-types/": 403,
+    "api/v1/notification-rules/": 403,
+    "api/v1/notification-rules/<uuid:pk>/": 403,
+    "api/v1/notification-rules/<uuid:pk>/reactivate/": 403,
+    "api/v1/notification-templates/": 403,
+    "api/v1/notification-templates/<uuid:pk>/": 403,
+    "api/v1/notification-deliveries/": 403,
+    "api/v1/notification-deliveries/<uuid:pk>/": 403,
+    "api/v1/email-config/": 403,
+    "api/v1/email-config/test/": 403,
 }
 
 

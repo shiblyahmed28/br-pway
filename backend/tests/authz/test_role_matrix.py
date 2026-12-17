@@ -31,6 +31,7 @@ RV, RC, RE, RA = "rbac.role.view", "rbac.role.create", "rbac.role.edit", "rbac.a
 AL, LH, FL = "audit.log.view", "audit.login.view", "users.session.force_logout"
 FV, FU = "files.attachment.view", "files.attachment.upload"
 SV, SM = "settings.config.view", "settings.config.manage"
+NR, SE = "notifications.rule.manage", "settings.email.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -63,6 +64,27 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/number-series/", "post"): SM,
     ("api/v1/number-series/<uuid:pk>/", "get"): SV,
     ("api/v1/number-series/<uuid:pk>/", "patch"): SM,
+    ("api/v1/notifications/", "get"): MEMBER,
+    ("api/v1/notifications/unread-count/", "get"): MEMBER,
+    ("api/v1/notifications/read-all/", "post"): MEMBER,
+    ("api/v1/notifications/<uuid:pk>/read/", "post"): MEMBER,
+    ("api/v1/event-types/", "get"): NR,
+    ("api/v1/notification-rules/", "get"): NR,
+    ("api/v1/notification-rules/", "post"): NR,
+    ("api/v1/notification-rules/<uuid:pk>/", "get"): NR,
+    ("api/v1/notification-rules/<uuid:pk>/", "patch"): NR,
+    ("api/v1/notification-rules/<uuid:pk>/", "delete"): NR,
+    ("api/v1/notification-rules/<uuid:pk>/reactivate/", "post"): NR,
+    ("api/v1/notification-templates/", "get"): NR,
+    ("api/v1/notification-templates/", "post"): NR,
+    ("api/v1/notification-templates/<uuid:pk>/", "get"): NR,
+    ("api/v1/notification-templates/<uuid:pk>/", "patch"): NR,
+    ("api/v1/notification-templates/<uuid:pk>/", "delete"): NR,
+    ("api/v1/notification-deliveries/", "get"): NR,
+    ("api/v1/notification-deliveries/<uuid:pk>/", "get"): NR,
+    ("api/v1/email-config/", "get"): SE,
+    ("api/v1/email-config/", "put"): SE,
+    ("api/v1/email-config/test/", "post"): SE,
     ("api/v1/organizations/", "get"): AUTH,
     ("api/v1/organizations/", "post"): SUPER,
     ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,
