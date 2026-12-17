@@ -50,7 +50,7 @@ check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks,
 	$(COMPOSE) up -d --wait postgres redis
 	$(COMPOSE) run --rm --build -T backend pytest
 	@echo "== frontend =="
-	cd frontend && pnpm lint && pnpm typecheck && pnpm test
+	cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm i18n:check && pnpm test
 	@echo "== compose =="
 	@docker compose config -q && echo "docker-compose.yml valid"
 	@echo "check: OK"
@@ -60,8 +60,8 @@ test: ## Backend + frontend unit tests only
 	$(COMPOSE) run --rm --build -T backend pytest
 	cd frontend && pnpm test
 
-e2e: ## Playwright against the running stack
-	@if [ -d frontend/e2e ]; then cd frontend && pnpm exec playwright test; else echo "FUTURE(0.4): no e2e specs yet"; fi
+e2e: ## Playwright against the running stack. Needs E2E_USER and E2E_PASSWORD (Keycloak test user); E2E_BASE_URL defaults to :8080
+	cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright test
 
 fmt: ## Format code
 	cd backend && uv run ruff check --fix . && uv run black .
@@ -69,7 +69,7 @@ fmt: ## Format code
 
 lint: ## Lint code
 	cd backend && uv run ruff check . && uv run black --check .
-	cd frontend && pnpm lint
+	cd frontend && pnpm lint && pnpm i18n:check
 
 schema: ## Regenerate docs/openapi.yaml (no database needed)
 	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run python manage.py spectacular --file ../docs/openapi.yaml --validate

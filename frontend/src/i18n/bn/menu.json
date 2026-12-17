@@ -1,0 +1,21 @@
+{
+  "group": {
+    "inventory": "ইনভেন্টরি",
+    "workflow": "কার্যপ্রবাহ",
+    "masterData": "মূল তথ্য",
+    "reports": "রিপোর্ট",
+    "admin": "প্রশাসন"
+  },
+  "item": {
+    "dashboard": "ড্যাশবোর্ড",
+    "stockEnquiry": "মজুদ অনুসন্ধান",
+    "stockOut": "মাল প্রদান",
+    "massOut": "একসাথে মাল প্রদান",
+    "requisitions": "চাহিদাপত্র",
+    "items": "পণ্য",
+    "warehouses": "গুদাম",
+    "reports": "রিপোর্ট",
+    "roles": "ভূমিকা",
+    "masterSettings": "মাস্টার সেটিংস"
+  }
+}

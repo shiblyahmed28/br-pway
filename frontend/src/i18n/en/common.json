@@ -1,0 +1,79 @@
+{
+  "app": "Smart Inventory",
+  "logoMark": "SI",
+  "home": "Home",
+  "loading": "Loading…",
+  "retry": "Try again",
+  "close": "Close",
+  "cancel": "Cancel",
+  "save": "Save",
+  "reset": "Reset",
+  "shell": {
+    "mainNavigation": "Main navigation",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "organization": "Organization",
+    "organizationPlaceholder": "No organization yet",
+    "switchOrganization": "Switch organization (available after setup)",
+    "searchPlaceholder": "Search items, OID, documents, locations…",
+    "search": "Search",
+    "notifications": "Notifications",
+    "language": "Language",
+    "user": "Signed-in user",
+    "userNote": "Access is set up in a later phase",
+    "signOut": "Sign out",
+    "skipToContent": "Skip to content"
+  },
+  "theme": {
+    "label": "Theme",
+    "customize": "Customize colours…",
+    "classic": "Classic",
+    "light": "Light",
+    "dark": "Dark",
+    "green": "Green"
+  },
+  "customize": {
+    "title": "Customize colours",
+    "primary": "Primary colour",
+    "hint": "The colour must have a contrast of at least 4.5:1 against white, so text stays readable.",
+    "invalid": "This colour is too light or not valid (contrast {{ratio}}:1, needs 4.5:1).",
+    "ratio": "Contrast against white: {{ratio}}:1",
+    "reset": "Use theme colour"
+  },
+  "lang": {
+    "en": "EN",
+    "bn": "বাং",
+    "switchTo": "Switch language"
+  },
+  "auth": {
+    "redirecting": "Taking you to sign in…",
+    "completing": "Completing sign in…",
+    "failedTitle": "Sign in did not complete",
+    "failedText": "Something went wrong while signing you in. Please try again.",
+    "signInAgain": "Sign in again",
+    "sessionEnded": "Your session ended. Please sign in again."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "scopeNote": "Dashboards and your warehouse scope appear here once warehouses and roles are set up.",
+    "welcome": "Welcome, {{name}}",
+    "signedInAs": "Signed in as {{username}}",
+    "emptyTitle": "Nothing to show yet",
+    "emptyText": "Stock, approvals and alerts will appear here in a later phase.",
+    "errorTitle": "Could not load your profile",
+    "errorText": "The server did not answer. Check your connection and try again."
+  },
+  "placeholder": {
+    "title": "Coming soon",
+    "text": "This screen is built in a later phase of the project."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or was moved.",
+    "back": "Back to the dashboard"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "text": "An unexpected error occurred. You can try again or go back to the dashboard."
+  }
+}

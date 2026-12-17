@@ -15,6 +15,20 @@ Application packages (Python, npm) are added from 0.2 / 0.4 onward.
 | Python | `python:3.13-slim` | PSF | backend base image |
 | Node | `node:26-alpine` | MIT | frontend build stage only |
 
+## Frontend packages (frontend/package.json, locked in `pnpm-lock.yaml`)
+| Package | Licence | Used for |
+|---|---|---|
+| react 19, react-dom | MIT | UI |
+| react-router 8 | MIT | routing (lazy routes) |
+| antd 6 | MIT | UI kit, CSS-variables mode (D-010) |
+| @tanstack/react-query 5 | MIT | server state |
+| i18next, react-i18next | MIT | Bangla / English |
+| oidc-client-ts | Apache-2.0 | Authorization Code + PKCE against Keycloak |
+| Dev: vite 8, @vitejs/plugin-react, typescript 6.0, eslint 10 + typescript-eslint + eslint-plugin-react-hooks + eslint-plugin-i18next, prettier | MIT / Apache-2.0 / BSD | build, lint, types, no literal strings in JSX |
+| Dev: vitest, jsdom, @testing-library/*, msw 3 | MIT | unit tests |
+| Dev: @playwright/test | Apache-2.0 | end-to-end tests |
+| Fonts (files copied to `public/fonts/`, packages kept as dev dependencies): @fontsource-variable/inter, @fontsource/noto-sans-bengali | SIL OFL 1.1 | bundled fonts, no network fonts |
+
 ## Tooling
 | Component | Version | Licence | Used for |
 |---|---|---|---|

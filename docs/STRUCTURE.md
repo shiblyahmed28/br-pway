@@ -56,12 +56,15 @@ smart-inventory/
     ├── public/         manifest.webmanifest, icons, fonts/ (Noto Sans Bengali, Inter — bundled)
     ├── e2e/            Playwright specs
     └── src/
-        ├── api/        generated OpenAPI types + client (token, org header, language, idempotency key)
-        ├── auth/       OIDC PKCE, token refresh, useCan()
-        ├── theme/      classic / light / dark / green tokens from docs/mockup/README.md, brand override, contrast check
-        ├── i18n/       en/*.json, bn/*.json, terminology overlay
-        ├── layouts/    AppShell (sidebar, header, theme switcher at sidebar bottom, org switcher)
-        ├── routes/     router, guards, lazy routes
+        ├── api/        client.ts (token, language, org header, idempotency key), errors.ts (envelope), queryClient.ts, me.ts   [built in 0.4]
+        │               FUTURE(0.5+): generated OpenAPI types
+        ├── auth/       oidc.ts (PKCE, tokens in memory), AuthProvider, RequireAuth, useCan() stub            [built in 0.4]
+        ├── theme/      tokens.ts (4 themes), antd.ts, ThemeProvider, contrast.ts, fonts.css                  [built in 0.4]
+        ├── prefs/      guarded localStorage (theme, language, brand colour)                                   [built in 0.4]
+        ├── i18n/       en|bn/{common,menu,errors}.json, digits.ts (Bangla digits, lakh/crore); `pnpm i18n:check` = key parity  [built in 0.4]
+        │               FUTURE(2.2): terminology overlay
+        ├── layouts/    AppShell, nav.ts, icons.tsx, ThemeSwitcher, LanguageToggle, shell.css (mockup structure)  [built in 0.4]
+        ├── routes/     router.tsx (lazy routes), DashboardPage, PlaceholderPage, NotFoundPage, ErrorPage, SignInCallback  [built in 0.4]
         ├── components/ DataTable, FilterBar, ColumnChooser, QtyInput, MoneyText, ItemPicker, PartyPicker,
         │               WarehousePicker, LocationTreeSelect, StatusTag, DocumentHeader, ApprovalTimeline,
         │               AttachmentList, AuditTrail, ScanInput, CameraScanner, PrintButton, ExportButton

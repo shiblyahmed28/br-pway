@@ -1,0 +1,21 @@
+{
+  "group": {
+    "inventory": "Inventory",
+    "workflow": "Workflow",
+    "masterData": "Master data",
+    "reports": "Reports",
+    "admin": "Administration"
+  },
+  "item": {
+    "dashboard": "Dashboard",
+    "stockEnquiry": "Stock enquiry",
+    "stockOut": "Stock out",
+    "massOut": "Mass stock out",
+    "requisitions": "Requisitions",
+    "items": "Items",
+    "warehouses": "Warehouses",
+    "reports": "Reports",
+    "roles": "Roles",
+    "masterSettings": "Master Settings"
+  }
+}

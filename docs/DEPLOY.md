@@ -134,6 +134,12 @@ copied off-host. Restore drill documented and timed.
 | SMS_ADAPTER | `mock` or a gateway adapter | `mock` |
 | OLLAMA_URL, AI_MODEL | phase 15 only | `http://ollama:11434` |
 
+## Frontend (built in 0.4)
+- Image: `frontend/Dockerfile` builds with Node 26 + pnpm and serves the static files with nginx; the app nginx sends `/` to it, `/api/` to the backend and `/auth/` to Keycloak, so the SPA is same-origin (no CORS).
+- Dev with hot reload: `cd frontend && pnpm dev` (http://localhost:5173, proxies `/api` and `/auth` to `VITE_DEV_PROXY`, default http://localhost:8080). The realm accepts `http://localhost:5173/*`.
+- End-to-end tests: create a Keycloak test user (`KC_DEV_PASSWORD=... deploy/scripts/kc-dev-user.sh <user> <email>`), then
+  `E2E_BASE_URL=http://localhost:<NGINX_HOST_PORT> E2E_USER=<user> E2E_PASSWORD=<password> make e2e`. Screenshots of the four themes in English and Bangla land in `frontend/test-results/`.
+
 ## Keycloak (built in 0.3)
 - Image: `deploy/keycloak/Dockerfile` (Keycloak 26.8.2 + the pinned email-OTP jar, SHA-256 verified at build + the `spectrum` login theme). Served under `/auth/` through nginx.
 - Realm `smart-inventory` is imported from `deploy/keycloak/realm-export.json` on the **first start of an empty Keycloak database** (`--import-realm`, strategy IGNORE_EXISTING). Changing the file later does nothing for an existing realm: edit it in the console and re-export, or `make down v=-v` in dev.
