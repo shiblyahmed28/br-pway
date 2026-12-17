@@ -99,7 +99,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 
 <!-- Each later phase appends: ### <Module> (sub-phase N.x) with TC-<MOD>-NN rows -->
 
-### Audit, sessions and attachments (sub-phases 2.1, 2.4)
+### Audit and sessions (sub-phases 2.1, 2.4; includes attachments and the logo)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-AUD-01 | As `orgadmin`, change anything (e.g. an employee's designation), then `GET /api/v1/audit-logs/` | The newest entry names you, the action, and only the changed fields with before/after | PASS (`test_service_coverage.py`, `test_api.py`) |
@@ -109,8 +109,13 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-AUD-05 | As `orgadmin`, open Administration › Audit log, filter by record type "User" | Entries newest first with the changed fields as before → after; "Load more" adds older ones | PASS (`audit.test.tsx`, Playwright `admin-phase2.spec.ts`) |
 | TC-AUD-06 | Sign in as `abul` in a second browser; as `orgadmin` open Sessions, press Force logout on `abul`'s newest row and type `abul` | Without reloading, `abul` presses the bell and lands on the sign-in form; `orgadmin` stays signed in | PASS (Playwright, two browser contexts) |
 | TC-AUD-07 | As `orgadmin`, Organization › Logo › Upload a PNG | The sidebar shows it on every page; Remove brings the "SI" mark back | PASS (Playwright `admin-phase2.spec.ts`, `test_attachments.py::TestOrganizationLogo`) |
+| TC-AUD-08 | As `orgadmin` upload a PDF on the organization; as `demo2admin` open that attachment, its download link, an `orgadmin` audit entry, and the audit and session lists | 404 for each; the lists hold nothing of Spectrum Demo | PASS (dev stack 2026-12-18, live calls; `test_api.py` isolation tests) |
+| TC-AUD-09 | Try to `UPDATE` or `DELETE` an audit row (SQL, ORM, `bulk_update`) | Refused by the Postgres trigger and by the Python guard | PASS (`test_append_only.py`; the live SQL attempt was not run on the dev database) |
+| TC-AUD-10 | As a reader whose scope is one unit, open the audit log, sign-in history and sessions | Only entries and people of that unit; another unit's object is 404 | PASS (`test_a_unit_scoped_reader_sees_only_their_units`, `test_login_events_follow_the_unit_scope`, `test_outside_the_unit_scope_is_404`) |
+| TC-AUD-11 | As `orgadmin` upload `run.exe` renamed to `.pdf`, then an 11 MB PDF | 400 `type_not_allowed`, then 400 `too_large`; nothing stored | PASS (dev stack 2026-12-18, live calls) |
+| TC-AUD-12 | Change something with a password-like field (SMTP password, a secret setting); read the audit log | The value is masked (`***`) at any depth; the text of the secret appears nowhere | PASS (`test_record.py` masking tests, `test_the_audit_log_never_holds_the_password`; live: the 50 newest entries hold no secret text) |
 
-### Settings, modules, terminology, numbering (sub-phases 2.2, 2.4)
+### Master Settings (sub-phases 2.2, 2.4; includes modules, terminology, numbering)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-SET-01 | As `orgadmin`, `PUT /api/v1/settings/org.date_format/` with `{"value": "YYYY-MM-DD"}`, then with `{"value": null}` | First the value with source `ORGANIZATION`, then the default with source `DEFAULT`; DEMO-2 is unaffected | PASS (`TestSettings`) |
@@ -119,8 +124,12 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SET-04 | 20 documents take a number at the same moment, 5 more fail after taking one | Numbers 1 to 20, no gap and no duplicate | PASS (`test_gap_free_under_20_concurrent_allocations`) |
 | TC-SET-05 | As `orgadmin`, Master Settings › Date format › YYYY-MM-DD › Save; open Audit log; then Reset to inherited | The row says "Set at Organization", every date on screen reads `2026-12-18 10:30`; after the reset it says "Product default" and dates read `18/12/2026 10:30` | PASS (Playwright) |
 | TC-SET-06 | As `orgadmin`, Terminology › Change a label: `menu:item.warehouses` → "Stores" | The sidebar says "Stores" at once (and after a reload); removing the override brings "Warehouses" back | PASS (`settings.test.tsx` `applyTerminology`) |
+| TC-SET-07 | As `orgadmin`, Numbering › New series: type `requisition`, prefix `REQ` › Save; edit the prefix | The series is listed with pattern `{PREFIX}-{YYYY}-{SEQ:6}` and next number 1; the counter itself cannot be edited | PASS (`settings.test.tsx` "creates a series", `test_api.py` number series) |
+| TC-SET-08 | In Master Settings open a secret setting | The field is a password input, empty, saying only that a value is saved; the API never returns it | PASS (`settings.test.tsx` "a secret is write-only", `test_secrets.py`) |
+| TC-SET-09 | As `orgadmin` set a value at level SYSTEM; set `files.max_upload_mb` to 500 | 403; 400 (the limit is 100); the Master Settings level switch is shown to a super admin only | PASS (dev stack 2026-12-18, live calls; `test_system_level_is_for_a_super_admin`) |
+| TC-SET-10 | As a member with no permission, `GET /api/v1/display-settings/` and `/feature-flags/`; try `GET /settings/` | The first two answer, the last is 403 | PASS (`test_display_settings.py`, role matrix) |
 
-### Notifications and e-mail (sub-phases 2.3, 2.4)
+### Notifications (sub-phases 2.3, 2.4; includes e-mail settings)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-NTF-01 | As `orgadmin`, `POST /api/v1/users/<abul id>/reset-password/`; open Mailpit; as `abul`, `GET /api/v1/notifications/` | Within seconds: the e-mail in Mailpit, an in-app notification for `abul`, a `SENT` row in `GET /api/v1/notification-deliveries/` | PASS (dev stack 2026-12-18, `test_fan_out.py`) |
@@ -129,9 +138,14 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-NTF-04 | As `orgadmin`, Master Settings › E-mail › type an address › Send test email | "The test e-mail was sent." and the message is in Mailpit (http://localhost:18025) for that address | PASS (Playwright) |
 | TC-NTF-05 | As `orgadmin`, Notification rules › Wording › pick "Role given" › Preview | The text shows each variable as `[name]`; nothing is saved until Save | PASS (`notifications.test.tsx`, `test_api.py::TestTemplatePreview`) |
 | TC-NTF-06 | As `abul`, with an unread notification, press the bell | The count shows, the drawer lists it in bold, opening it marks it read and the count drops | PASS (`notifications.test.tsx`) |
+| TC-NTF-07 | Trigger the same event twice inside a rule's throttle window | One message; the second is logged as `SKIPPED` | PASS (`test_throttling_skips_a_second_message_inside_the_window`) |
+| TC-NTF-08 | Make a rule for a private event (password reset) naming other people | Only the person the event is about is notified | PASS (`test_a_private_event_reaches_only_its_person_whatever_the_rule_says`) |
+| TC-NTF-09 | As `orgadmin`, E-mail settings › enter a password › Save; reload the page and the API | The field is empty and the answer says `has_password`; changing the host asks for the password again; without `FIELD_ENCRYPTION_KEY` on the server the save is 503 with a clear message | PASS (`TestEmailConfig` tests, `notifications.test.tsx`; live on the dev stack the 503 was seen because the dev `.env` has no key) |
+| TC-NTF-10 | As `demo2admin`, open a notification rule, template or delivery of Spectrum Demo | 404 | PASS (`test_other_organization_is_404` for each) |
 | TC-UI-01 | Open every phase 2 screen at 360 px in Classic, Light, Dark, Green, in English and Bangla | No sideways scrolling, headings readable | PASS (Playwright, 13 screens × 4 themes + Bangla) |
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
+| 2026-12-18 | 2.5 (master) | Claude (live calls on the dev stack, Playwright, pytest, vitest) | 33 passed / 0 failed after fixes (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01) | BUG-004 (stale Logo field and a clashing translation key on the Organization page; fixed with a test). Not run live: TC-AUD-09 on the dev database (automated test only), TC-NTF-09 saving a password (the dev `.env` has no `FIELD_ENCRYPTION_KEY`; set it, see DEPLOY.md). |
 | 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 18 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |

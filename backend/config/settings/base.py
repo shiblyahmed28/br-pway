@@ -125,7 +125,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Secrets stored in the DB (comma list: first key encrypts, all keys decrypt; for rotation)
 FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEY")
 
-# Email: SMTP from the environment (Mailpit in dev). FUTURE(2.3): Master Settings override with encrypted credentials.
+# Email: SMTP from the environment (Mailpit in dev).
+# An organization's own server (Master Settings > E-mail, encrypted) wins.
 EMAIL_BACKEND = env_str("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = env_str("EMAIL_HOST", "localhost")
 EMAIL_PORT = env.int("EMAIL_PORT", default=25)

@@ -21,7 +21,8 @@ class Organization(BaseModel, SoftDeleteModel):
     name_en = models.CharField(max_length=200)
     name_bn = models.CharField(max_length=200, blank=True, default="")
     legal_name = models.CharField(max_length=300, blank=True, default="")
-    logo_path = models.CharField(max_length=300, blank=True, default="")  # FUTURE(2.1): FileField via the files app
+    # Empty, or the id of an image attachment of this organization (2.4).
+    logo_path = models.CharField(max_length=300, blank=True, default="")
     brand_color = models.CharField(max_length=7, blank=True, default="")  # `#RRGGBB`, contrast >= 4.5 on white
     default_language = models.CharField(max_length=2, default="en", choices=[("en", "English"), ("bn", "বাংলা")])
     timezone = models.CharField(max_length=64, default="Asia/Dhaka")

@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 2.4 done. Next: **2.5** (`docs/prompts/phase-02-05-phase2-manual-tests.md`). Continuous build: sub-phases run back to back, then `/audit-phase 2`, `/phase-done 2`, push
+- [ ] none — 2.5 done. Next: `/audit-phase 2`, then `/phase-done 2`, then push and start phase 3 (continuous build)
 
 ## Due now
-- `/start-task 2.5` (phase 2 manual tests and docs check).
+- `/audit-phase 2` (all of phase 2's sub-phases are built).
 
 ## Status, gaps and fixes (end of phase 1, 2026-12-18)
 **Status:** phase 0 and phase 1 closed (tags `phase-0`, `v0.1.0`, `phase-1`). Checks green: `make check` (480 backend, 94 frontend), `make e2e` 15 passed, `make migrate-check`. Nothing pushed; CI has never run on a remote.
@@ -22,6 +22,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | CI has not been confirmed green on the remote (`origin` exists; pushes from each phase close) | human | before the first client demo |
 | Browser login has no MFA (D-029) | build | 14.x |
 | Warehouse scope in role edits and grants (`FUTURE(4.2)`) | build | 4.2 |
+| Profile photo upload (`UserProfile.photo_path` is unused) | owner decides | on client request |
 | Background/text colour and density styling in Preferences | owner decides | on client request |
 | `UserProfile.org_unit` is one value per person (`FUTURE(13.2)`) | build | 13.2 |
 | Only a super admin edits a role every holder of which is org-wide (e.g. `ORG_ADMIN`) | note | docs/modules/rbac.md |
@@ -36,7 +37,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 1 close: audit + review + tag `phase-1` (2026-12-18)
 
 ### Phase 2 — Audit, settings and notifications
-- [ ] 2.5 Phase 2 manual tests and docs check
 - [ ] Phase 2 close: audit + tag `phase-2`
 
 ### Phase 3 — Master data
@@ -174,6 +174,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | BUG-001 | No "not allowed" page on an admin URL | A user without the permission opened `/admin/roles`: expected a not-allowed page, got an API error state | FIXED 1.6 (`RequirePermission`) |
 | BUG-002 | New browser ignored server preferences | First sign-in on an empty browser kept the default theme/language | FIXED 1.6 (`PreferencesSync`) |
 | BUG-003 | Demo profiles had no organization unit after re-seed | `nazrul` saw no users | FIXED 1.6 (accounts seeder) |
+| BUG-004 | Organization page showed a stale disabled "Logo" field with the raw attachment id and "arrives with the files module" | 2.4 added a `logo` object to `organizations.json` over the old `logo` string and left the old field in place; found in 2.5 by reading the page | FIXED 2.5 (field and `logoNote` removed; `organizations.test.tsx` "OrganizationPage logo (BUG-004)") |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
@@ -182,6 +183,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## Done
 - [x] Docs, mockup and prompt pack created (2026-12-16)
+- [x] 2.5 Phase 2 manual tests and docs check (2026-12-18). 33 cases run (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01); BUG-004 fixed; stale `FUTURE(2.x)` markers and docs corrected. Left TBD: TC-AUD-09 not run as SQL on the dev database (automated only); saving an SMTP password live needs `FIELD_ENCRYPTION_KEY` in the dev `.env` (human)
 - [x] 2.4 Screens: audit, sessions, Master Settings, notifications (2026-12-18, D-042). Left TBD: numbering preview and history (13.3); SMS settings (13.5); the organization brand colour is not yet applied to everyone's theme (owner decides); attachment and history panels on the detail pages of later modules (each module adds them)
 - [x] 2.3 Notification engine and e-mail configuration (2026-12-18, D-041). Left TBD: screens and the bell (2.4); warehouse recipient lists (4.2); SMS (13.5); real Gmail sending needs the app password in the server's `.env` (human); `.env.example` could list `EMAIL_ADAPTER` and `ADMIN_NOTIFICATION_EMAIL` (human)
 - [x] 2.2 Master Settings registry, module flags, terminology, number series (2026-12-18, D-040). Left TBD: screens and reading `org.date_format` / `org.bangla_digits` / terminology in the UI (2.4); warehouse and item overrides through the API (3.2, 4.2); numbering administration (13.3)

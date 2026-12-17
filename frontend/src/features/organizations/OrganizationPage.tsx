@@ -98,10 +98,6 @@ export default function OrganizationPage() {
         </div>
         <h2 className="section-title">{t('branding')}</h2>
         <div className="form-grid">
-          <Form.Item label={t('logo')} extra={t('logoNote')}>
-            {/* FUTURE(2.1): logo upload through the files module (needs attachments). */}
-            <Input value={organization.data.logo_path} disabled aria-label={t('logo')} />
-          </Form.Item>
           <Form.Item
             name="brand_color"
             label={t('brandColor')}

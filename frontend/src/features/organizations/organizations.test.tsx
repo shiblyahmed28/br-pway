@@ -94,6 +94,76 @@ describe('OrganizationPage', () => {
   });
 });
 
+describe('OrganizationPage logo (BUG-004)', () => {
+  const withLogo = { ...organization, logo_path: '01a285c4-ef22-7f22-b33f-554d78aee8f5' };
+
+  it('has one Logo card; no stale "arrives with the files module" field showing the raw attachment id', async () => {
+    serveMe(
+      meFixture({
+        organizations: [ORG_A],
+        permissions: ['orgs.organization.manage', 'files.attachment.upload'].map((c) => perm(c)),
+      }),
+    );
+    server.use(http.get('*/api/v1/organizations/org-a/', () => HttpResponse.json(withLogo)));
+    renderApp(<OrganizationPage />);
+    expect(await screen.findByRole('button', { name: 'Upload a logo' })).toBeInTheDocument();
+    expect(screen.queryByText(/arrives with the files module/)).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue(withLogo.logo_path)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/returned an object|\[object Object\]/);
+  });
+
+  it('uploads the picked image, then chooses it as the logo', async () => {
+    serveMe(
+      meFixture({
+        organizations: [ORG_A],
+        permissions: ['orgs.organization.manage', 'files.attachment.upload'].map((c) => perm(c)),
+      }),
+    );
+    let chosen: unknown = null;
+    server.use(
+      http.get('*/api/v1/organizations/org-a/', () => HttpResponse.json(organization)),
+      http.put('*/api/v1/organization-logo/', async ({ request }) => {
+        chosen = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    // jsdom cannot send a multipart body through MSW, so the upload POST alone is answered at fetch
+    const realFetch = window.fetch.bind(window);
+    const spy = vi
+      .spyOn(window, 'fetch')
+      .mockImplementation((input, init) =>
+        init?.method === 'POST' && init.body instanceof FormData
+          ? Promise.resolve(Response.json({ id: 'att-1' }, { status: 201 }))
+          : realFetch(input, init),
+      );
+    try {
+      renderApp(<OrganizationPage />);
+      await screen.findByRole('button', { name: 'Upload a logo' });
+      await userEvent
+        .setup({ applyAccept: false })
+        .upload(
+          screen.getByTestId('logo-input'),
+          new File(['x'], 'logo.png', { type: 'image/png' }),
+        );
+      await waitFor(() => expect(chosen).toEqual({ attachment: 'att-1' }));
+      const form = spy.mock.calls.find(([, init]) => init?.body instanceof FormData)?.[1]
+        ?.body as FormData;
+      expect(form.get('owner_type')).toBe('organizations.organization');
+      expect(form.get('owner_id')).toBe('org-a');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('offers no upload to someone who cannot manage the organization', async () => {
+    serveMe(meFixture({ organizations: [ORG_A] }));
+    server.use(http.get('*/api/v1/organizations/org-a/', () => HttpResponse.json(organization)));
+    renderApp(<OrganizationPage />);
+    await screen.findByDisplayValue('Alpha Ltd');
+    expect(screen.queryByRole('button', { name: 'Upload a logo' })).not.toBeInTheDocument();
+  });
+});
+
 describe('OrgUnitsPage', () => {
   it('shows the tree, the selected unit and, for a manager, creates a child unit', async () => {
     serveMe(meFixture({ permissions: [perm('orgs.unit.manage')] }));
