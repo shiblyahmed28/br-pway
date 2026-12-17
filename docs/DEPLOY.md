@@ -38,7 +38,7 @@ If a port is already taken on your machine, set `NGINX_HOST_PORT`, `KEYCLOAK_HOS
 ### Demo data: seed and reset (built in 0.5)
 ```bash
 make seed                                   # = manage.py seed_demo (profile demo). Safe to repeat: nothing is duplicated.
-make seed a="--reset"                       # delete what the seeders created, then seed again (refused unless DEBUG is true)
+make seed a="--reset"                       # clear seeded business data, then seed again (refused unless DEBUG is true); demo users in Keycloak are kept
 make seed a="--profile test|large"          # other profiles; --only <name> runs one seeder
 make down v=-v && make up migrate seed      # start from an empty database (also wipes the Keycloak realm; it re-imports)
 ```

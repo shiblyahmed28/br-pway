@@ -12,7 +12,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Lint, types, import contracts
         working-directory: backend
-        run: uv sync && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
+        run: uv sync --frozen && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
       - name: Tests (in the compose backend image, against compose postgres, redis and mailpit, like `make test`)
         run: |
           printf 'POSTGRES_USER=ci\nPOSTGRES_PASSWORD=ci-password\nKC_DB_PASSWORD=ci-password\nKC_BOOTSTRAP_ADMIN_USERNAME=ci\nKC_BOOTSTRAP_ADMIN_PASSWORD=ci-password\nKEYCLOAK_ADMIN_CLIENT_SECRET=ci-secret\n' > .env
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "26"
-      - run: npm i -g pnpm
+      - run: npm i -g pnpm@12.29.0
       - name: Frontend checks
         working-directory: frontend
         run: pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm i18n:check && pnpm test && pnpm build

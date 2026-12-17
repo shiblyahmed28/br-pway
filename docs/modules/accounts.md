@@ -45,11 +45,11 @@ No document state machine in this module.
 - `GET /api/v1/me/`: the caller's own basics. `organizations` and `permissions` are empty until 1.1 / 1.4.
 - Test helpers for every later test: `core/accounts/tests/jwt_helpers.py` (local RSA key, `FakeJWKSClient`, `make_token`) and `fixtures.py` (autouse `fake_jwks`, `token_factory`, `auth_client`, `user_factory`), registered in `backend/conftest.py`.
 - Cross-app `backend/tests/test_authorization_matrix.py` lists every `/api/v1/` route with its expected result for a signed-in user without permissions; a new route fails the suite until it is added.
-- Not built yet (later sub-phases): user management API and screens (1.2/1.5), Keycloak admin adapter (1.2), login history and force logout (2.1).
+- Not built yet (later sub-phases): user management API and screens (1.2/1.5), user administration through the Keycloak admin adapter (1.2; the adapter itself exists since 0.5), login history and force logout (2.1).
 
 ## Open points
 - none
 
 ## As built (0.5)
 - `adapters/keycloak_admin.py`: `KeycloakAdminAdapter` (`ensure_user`, `delete_user`) with `MockKeycloakAdmin` (in memory) and `HttpKeycloakAdmin` (Admin API, `si-admin` client credentials, secret from `.env`, never logged). Chosen by `ADAPTERS["keycloak_admin"]` (`KEYCLOAK_ADMIN_ADAPTER`).
-- `seed.py`: the 12 demo users of `docs/MANUALS.md`, created once and never modified; `--reset` deletes exactly those users. Local `accounts_user` rows still appear on first login (D-029).
+- `seed.py`: the 12 demo users of `docs/MANUALS.md`, created once and never modified; `--reset` leaves them alone: deleting a Keycloak user gives the next one a new id, and the local row of someone who already signed in would then clash (D-029); use `make down v=-v` to start from nothing. Local `accounts_user` rows still appear on first login (D-029).

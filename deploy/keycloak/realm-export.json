@@ -131,6 +131,18 @@
   ],
   "clients": [
     {
+      "clientId": "admin-cli",
+      "name": "admin-cli (built-in, password grant switched off)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
       "clientId": "si-web",
       "name": "Smart Inventory web app",
       "enabled": true,

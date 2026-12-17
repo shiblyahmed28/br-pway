@@ -21,7 +21,7 @@
 | Gate Guard | guard | guard@demo.invalid | Demo@12345 | WH-A | verify gate passes |
 | (second org) Org Admin | demo2admin | demo2admin@demo.invalid | Demo@12345 | DEMO-2 org only | used to prove organization isolation |
 
-URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025; with `.env` ports 18080/18025 in this checkout). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Their scopes and roles (the Scope column) come with the organizations and RBAC seeders in 1.x.
+URLs: see `docs/DEPLOY.md`. Emails in dev arrive in Mailpit (http://localhost:8025 unless `MAILPIT_HOST_PORT` in `.env` moves it). Confirmed in 0.5: `seed_demo` creates exactly these 12 users in Keycloak (email `<username>@demo.invalid`, first name = username, last name = role); `orgadmin`, `abul` and `demo2admin` sign in through the browser (Playwright `seeded-users.spec.ts`). Their scopes and roles (the Scope column) come with the organizations and RBAC seeders in 1.x.
 
 ## Demo script (client walkthrough)
 Follows the demo story in `REQUIREMENTS.md` §2. Run `seed_demo --reset` before every client demo. Filled in fully
