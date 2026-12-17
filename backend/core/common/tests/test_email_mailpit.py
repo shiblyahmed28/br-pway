@@ -30,7 +30,8 @@ def api(method: str, path: str, body: dict | None = None):
 
 def test_default_email_settings_come_from_the_environment(settings):
     # base.py reads EMAIL_* from the environment (compose points them at Mailpit); SMTP is the default backend.
-    assert settings.EMAIL_PORT == 1025 and settings.EMAIL_HOST == "mailpit"
+    assert os.environ.get("EMAIL_HOST", "localhost") == settings.EMAIL_HOST
+    assert int(os.environ.get("EMAIL_PORT", "25")) == settings.EMAIL_PORT
     assert settings.DEFAULT_FROM_EMAIL
 
 
