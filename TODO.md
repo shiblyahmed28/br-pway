@@ -202,6 +202,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | BUG-002 | New browser ignored server preferences | First sign-in on an empty browser kept the default theme/language | FIXED 1.6 (`PreferencesSync`) |
 | BUG-003 | Demo profiles had no organization unit after re-seed | `nazrul` saw no users | FIXED 1.6 (accounts seeder) |
 | BUG-004 | Organization page showed a stale disabled "Logo" field with the raw attachment id and "arrives with the files module" | 2.4 added a `logo` object to `organizations.json` over the old `logo` string and left the old field in place; found in 2.5 by reading the page | FIXED 2.5 (field and `logoNote` removed; `organizations.test.tsx` "OrganizationPage logo (BUG-004)") |
+| BUG-005 | A parent that got its first child stayed folded in the location tree, so the new place could not be seen | Found by TC-WH-03/05 in 4.4: Add inside selected on a place with no children; expected the child in view, got a folded parent | FIXED 4.4 (`expandedKeys` / `folded` in `LocationsTab.tsx`); regression tests: e2e `phase4-cases.spec.ts` TC-WH-03/05, vitest `warehouses.test.tsx` "shows the new child at once…" (added in the phase 4 audit) |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

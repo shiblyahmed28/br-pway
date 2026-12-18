@@ -635,6 +635,43 @@ describe('editing a location', () => {
   });
 });
 
+describe('adding the first place inside another', () => {
+  it('shows the new child at once: a parent that had no children is not left folded', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    let made = false;
+    const child = loc({
+      id: 'l9',
+      parent: 'l1',
+      code: 'R1',
+      full_code: 'A-R1',
+      name_en: 'Rack one',
+      depth: 2,
+      level_name_en: 'Aisle',
+    });
+    server.use(
+      http.get('*/api/v1/warehouses/w1/', () => HttpResponse.json(wh())),
+      http.get('*/api/v1/warehouses/w1/locations/', () =>
+        HttpResponse.json([loc({ children: made ? [child] : [] })]),
+      ),
+      http.get('*/api/v1/location-levels/', () => HttpResponse.json(levels)),
+      http.get('*/api/v1/uoms/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/audit-logs/', () => HttpResponse.json({ results: [], next: null })),
+      http.post('*/api/v1/locations/', () => {
+        made = true;
+        return HttpResponse.json(child, { status: 201 });
+      }),
+    );
+    const u = userEvent.setup();
+    renderDetail();
+    await u.click(await screen.findByText(/General stores/, {}, SLOW));
+    await u.click(await screen.findByRole('button', { name: 'Add inside selected' }));
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByLabelText('Code'), 'R1');
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Rack one/, {}, SLOW)).toBeInTheDocument();
+  });
+});
+
 describe('LevelsPage', () => {
   const serveLevels = (rows: object[]) =>
     server.use(
