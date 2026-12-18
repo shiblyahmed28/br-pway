@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, transaction
 from django.utils import timezone
 
 from core.accounts.models import User
@@ -161,6 +161,15 @@ def _problems_of(error: Exception, columns: list[Column]) -> list[dict[str, str]
                 "message_bn": error.message_bn or error.message,
             }
         ]
+    if isinstance(error, DataError):  # a value too long or too large for its column: only that row fails
+        return [
+            {
+                "column": "",
+                "code": "value_too_large",
+                "message_en": "A value on this row is too long or too large for its column.",
+                "message_bn": "এই সারির একটি মান ঘরের জন্য বেশি দীর্ঘ বা বড়।",
+            }
+        ]
     if isinstance(error, IntegrityError | DjangoValidationError):
         return [
             {
@@ -203,7 +212,7 @@ def _run_rows(job: ImportJob, actor: User, rows: list[ImportJobRow], *, dry_run:
                     obj = entity.change(ctx, actor, plan.existing, plan.values, plan.changed)
                 row.outcome = RowOutcome(plan.action)
                 row.record_id = getattr(obj, "pk", None)
-        except (RowError, CellError, ApiError, IntegrityError, DjangoValidationError) as error:
+        except (RowError, CellError, ApiError, IntegrityError, DataError, DjangoValidationError) as error:
             row.outcome, row.errors = RowOutcome.ERROR, _problems_of(error, columns)
             row.record_id = None
         totals.created += row.outcome == RowOutcome.CREATE
@@ -285,10 +294,24 @@ def start_commit(actor: User, job: ImportJob) -> ImportJob:
 
 
 def run_commit(job_id: Any, actor_id: Any) -> ImportJob:
-    """The real run. In ALL_OR_NOTHING a single error undoes everything; in PER_ROW each row stands alone."""
-    job = ImportJob.objects.select_related("organization").get(pk=job_id)
-    if job.status != ImportStatus.COMMITTING:
-        return job  # a repeated delivery of a task that already ran
+    """The real run. In ALL_OR_NOTHING a single error undoes everything; in PER_ROW each row stands alone.
+
+    The run claims the job first (`started_at`, under a row lock). A second delivery of the task, after a worker
+    restart, finds the claim and never writes again: it marks the job FAILED as interrupted, because rows without a
+    SKU would otherwise be created twice."""
+    with transaction.atomic():
+        job = ImportJob.objects.select_for_update().select_related("organization").get(pk=job_id)
+        if job.status != ImportStatus.COMMITTING:
+            return job  # a repeated delivery of a task that already finished
+        if job.started_at is not None:
+            _fail(
+                job,
+                "The import was interrupted (the worker restarted). Some rows may already be imported: export the "
+                "data, compare, and upload only what is missing.",
+            )
+            return job
+        job.started_at = timezone.now()
+        job.save(update_fields=["started_at"])
     actor = User.objects.get(pk=actor_id)
     rows = _rows_of(job)
     try:
@@ -333,7 +356,7 @@ def discard(actor: User, job: ImportJob) -> ImportJob:
 # ---------------------------------------------------------------- files
 def template_file(actor: User, organization: Organization, entity_key: str) -> bytes:
     entity = entity_for(entity_key)
-    guard(actor, organization, entity)
+    guard(actor, organization, entity, export=True)  # a template only shows the columns: the view permission
     return workbook.build_template(
         entity.columns(organization), entity.lists(organization), entity.label_en, entity.label_bn
     )

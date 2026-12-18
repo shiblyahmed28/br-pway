@@ -4,12 +4,12 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 3 audited (CLEAN, `docs/reports/audit-phase-3.md`). Next: `/phase-done 3` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
+- [ ] none — phase 3 closed (tag `phase-3`). Next: `/start-task 4.1`. Phases 2 and 3 are closed locally (tags `phase-2`, `phase-3`) but not pushed: needs GitHub credentials (human).
 
 ## Due now
-- `/phase-done 3`.
+- `/start-task 4.1` (continuous build).
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
-- Human: `git push origin master phase-2` (the shell has no GitHub credentials).
+- Human: `git push origin master phase-2 phase-3` (the shell has no GitHub credentials).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
 ## Status, gaps and fixes (end of phase 2, 2026-12-18)
@@ -59,7 +59,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 3.4 Screens: master data and setup checklist (2026-12-18)
 - [x] 3.5 Excel import / export with dry-run (2026-12-18)
 - [x] 3.6 Phase 3 manual tests and docs check (2026-12-18)
-- [ ] Phase 3 close: audit + tag `phase-3`
+- [x] Phase 3 close: audit CLEAN + review (FAIL then PASS after fixes, `docs/reports/review-phase-3.md`) + tag `phase-3` (2026-12-18)
 
 ### Phase 4 — Warehouses
 - [ ] 4.1 Warehouses, location levels, location tree, capacity (backend)
@@ -195,6 +195,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] Phase 3 close (2026-12-18): audit CLEAN, review FAIL → fixed → PASS (formula text in exports, one bad cell no longer fails a job, a commit never runs twice, job visibility by kind, template permission; D-048 (12)); `make check` 1595 backend + 172 frontend tests on 8 cores (D-049), `make e2e` 31 passed, `make migrate-check` OK. Tag `phase-3`.
 - [x] 3.6 Phase 3 manual tests and docs check (2026-12-18). 15 master data and 11 import cases (TC-MD, TC-IMP) in MANUALS.md, five walked live in the browser (`phase3-cases.spec.ts`), the rest tied to named tests; doc drift fixed. Known gap carried: 10,000-item import speed (D-048 (10)).
 - [x] 3.5 Excel import / export with dry-run (2026-12-18, D-048). Nine kinds (units, conversions, categories, item types, brands, manufacturers, items, suppliers, receivers) with templates, exports, a dry-run check, two modes, error files, "already imported" warning, job history and the `/admin/imports` wizard. **Deviation: 10,000 items take about 10 minutes, not under 2 (D-048 (10)).** Left TBD: warehouses and locations as kinds (4.2); opening stock import (6.1); batch-aware services for speed (phase 14).
 - [x] 3.4 Screens: master data and setup checklist (2026-12-18, D-047). Screens for units and conversions, categories (drag to move), item types, brands, manufacturers, items (list, page with tabs, form with custom fields), custom fields, suppliers, receivers, a setup checklist, and `ItemPicker` / `SupplierPicker` / `PartyPicker`. Items and suppliers accept attachments. Left TBD: import (3.5); the Stock tab (5.3); warehouses and opening stock on the checklist (4.3, 5.4); label printing (5.x).

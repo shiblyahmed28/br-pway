@@ -161,7 +161,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | inventory_monthly_snapshots, inventory_monthly_snapshot_lines (opening, in, out, closing qty & value per item/warehouse/status) — immutable | 8.6 |
 | report_subscriptions | 13.4 |
 | integration_systems (client_id → Keycloak client), external_id_mappings, webhook_endpoints, webhook_deliveries | 13.1 |
-| **import_jobs** (built in 3.5): organization, entity, mode, status, file_name, file_hash (SHA-256), columns (JSON), row_count, created/updated/unchanged/error counts, warnings (JSON), failure, validated_at, committed_at; index (organization, entity, file_hash). **import_job_rows** (3.5): job (CASCADE), row_number, data (JSON, the canonical cell values), outcome (PENDING, CREATE, UPDATE, UNCHANGED, ERROR), errors (JSON), record_id; unique (job, row_number); CHECK: errors only on an ERROR row. The file itself is not kept, only its hash and rows. | 3.5 |
+| **import_jobs** (built in 3.5): organization, entity, mode, status, file_name, file_hash (SHA-256), columns (JSON), row_count, created/updated/unchanged/error counts, warnings (JSON), failure, validated_at, started_at (set once when a commit begins), committed_at; index (organization, entity, file_hash). **import_job_rows** (3.5): job (CASCADE), row_number, data (JSON, the canonical cell values), outcome (PENDING, CREATE, UPDATE, UNCHANGED, ERROR), errors (JSON), record_id; unique (job, row_number); CHECK: errors only on an ERROR row. The file itself is not kept, only its hash and rows. | 3.5 |
 | gl_account_mappings, accounting_export_batches | 13.2 |
 | print_templates (doc_type, language, html, css, version, is_default) | 13.3 |
 | industry_profiles (code, version, applied_at) | 13.4 |

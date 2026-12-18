@@ -235,3 +235,23 @@ class TestPermissions:
         job_id = upload(client, sheet("ITEM", [item_row()]), key=uid("b1")).json()["id"]
         detail = client.get(url("import-jobs", job_id)).json()
         assert detail["error_count"] == 1 and m.Item.objects.filter(organization=two_orgs.b.organization).count() == 0
+
+
+class TestReviewPhase3:
+    def test_the_job_list_and_rows_show_only_the_kinds_the_person_may_view(self, two_orgs, org, sheet, actor, client):
+        job = upload(
+            client, sheet("SUPPLIER", [{"code": "S1", "name_en": "Padma", "phone": "02-1"}]), "SUPPLIER", key=uid("v1")
+        )
+        assert job.status_code == 201
+        job_id = job.json()["id"]
+        items_only = two_orgs.with_permissions(org, [RUN, "masterdata.item.view"])
+        assert items_only.get(url("import-jobs")).json()["results"] == []
+        assert items_only.get(url("import-jobs", job_id)).status_code == 404
+        assert items_only.get(url("import-jobs", job_id, "rows")).status_code == 404
+        with_suppliers = two_orgs.with_permissions(org, [RUN, "masterdata.supplier.view"])
+        assert [j["id"] for j in with_suppliers.get(url("import-jobs")).json()["results"]] == [job_id]
+
+    def test_a_template_needs_only_the_view_permission_of_its_kind(self, two_orgs, org):
+        viewer = two_orgs.with_permissions(org, [RUN, "masterdata.item.view"])
+        assert viewer.get(url("import-templates", "item")).status_code == 200
+        assert viewer.get(url("import-templates", "supplier")).status_code == 403

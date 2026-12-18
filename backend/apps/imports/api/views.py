@@ -56,7 +56,7 @@ class ImportJobViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScop
     }  # fmt: skip
 
     def scoped_queryset(self, organization: Organization) -> Any:
-        return selectors.jobs(organization)
+        return selectors.jobs(organization, _actor(self.request))
 
     @extend_schema(request={"multipart/form-data": s.ImportUploadSerializer}, responses={201: s.ImportJobSerializer})
     @idempotent

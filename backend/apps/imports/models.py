@@ -61,6 +61,7 @@ class ImportJob(BaseModel, OrgOwnedModel):
     warnings = models.JSONField(default=list)  # [{code, message_en, message_bn, ...}] e.g. already_imported
     failure = models.TextField(blank=True, default="")  # why the job as a whole failed
     validated_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)  # set once when a commit begins: it never begins twice
     committed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

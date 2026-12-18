@@ -235,6 +235,19 @@ def build_template(columns: list[Column], lists: dict[str, list[str]], entity_en
     return _bytes(book)
 
 
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _append(sheet: Any, values: list[Any]) -> None:
+    """Add a row of data. Text that starts like a formula is kept as text (never a formula cell) and marked with a
+    quote prefix, so Excel never runs it and reading the file back returns the same text."""
+    sheet.append(values)
+    for cell in sheet[sheet.max_row]:
+        if isinstance(cell.value, str) and cell.value.startswith(FORMULA_STARTS):
+            cell.data_type = "s"
+            cell.quotePrefix = True
+
+
 def build_export(columns: list[Column], rows: Iterable[dict[str, str]]) -> bytes:
     book = Workbook()
     data = book.active
@@ -242,7 +255,7 @@ def build_export(columns: list[Column], rows: Iterable[dict[str, str]]) -> bytes
     data.title = DATA_SHEET
     _header_row(data, columns)
     for row in rows:
-        data.append([row.get(c.key, "") for c in columns])
+        _append(data, [row.get(c.key, "") for c in columns])
     return _bytes(book)
 
 
@@ -260,19 +273,20 @@ def build_error_file(columns: list[Column], failed: list[tuple[int, dict[str, st
     for number, _data, problems in failed:
         for problem in problems:
             column = by_key.get(problem.get("column", ""))
-            errors.append(
+            _append(
+                errors,
                 [
                     number,
                     column.header if column else problem.get("column", ""),
                     problem.get("code", ""),
                     problem.get("message_en", ""),
                     problem.get("message_bn", ""),
-                ]
+                ],
             )
     for width, letter in zip((10, 30, 18, 70, 70), "ABCDE", strict=True):
         errors.column_dimensions[letter].width = width
     data = book.create_sheet(DATA_SHEET)
     _header_row(data, columns)
     for _number, row, _problems in failed:
-        data.append([row.get(c.key, "") for c in columns])
+        _append(data, [row.get(c.key, "") for c in columns])
     return _bytes(book)

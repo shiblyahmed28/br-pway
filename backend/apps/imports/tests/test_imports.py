@@ -454,3 +454,64 @@ class TestPermissions:
         with pytest.raises(NotFoundError):
             services._own(job, other.organization)
         assert not ImportJob.objects.for_org(other.organization).exists()
+
+
+class TestHostileCells:
+    """Review phase 3: text that looks like a formula, and cells the database would refuse."""
+
+    def test_text_that_looks_like_a_formula_stays_text_and_round_trips(self, org, actor, run):
+        evil = '=HYPERLINK("http://evil.test","click")'
+        md.create_supplier(actor, org, {"code": "EV", "name_en": evil, "address": "+SUM(1)", "rating": 3})
+        book = load_workbook(io.BytesIO(services.export_file(actor, org, "SUPPLIER")))["Data"]
+        cells = [
+            c for row in book.iter_rows(min_row=2) for c in row if isinstance(c.value, str) and c.value[:1] in "=+"
+        ]
+        assert cells and all(c.data_type == "s" for c in cells)  # never a formula
+        job = run("SUPPLIER", services.export_file(actor, org, "SUPPLIER"))
+        assert (job.created_count, job.updated_count, job.error_count, job.unchanged_count) == (0, 0, 0, 1)
+
+    def test_the_error_file_keeps_formula_looking_text_as_text(self, org, actor, run):
+        job = run("SUPPLIER", workbook_of_one_bad_supplier(org, name="=1+1"))
+        data = load_workbook(io.BytesIO(services.error_file(actor, job)))["Data"]
+        assert all(c.data_type == "s" for row in data.iter_rows(min_row=2) for c in row if c.value == "=1+1")
+
+    def test_one_overlong_or_out_of_range_cell_is_a_row_error_not_a_failed_job(self, org, actor, sheet, run):
+        rows = [
+            {"code": "OK", "name_en": "Fine"},
+            {"code": "LONG", "name_en": "Long phone", "phone": "0" * 31},
+            {"code": "BIG", "name_en": "Big rating", "rating": "99999999999"},
+        ]
+        job = run("SUPPLIER", sheet("SUPPLIER", rows), mode="PER_ROW")
+        assert job.status == "VALIDATED", job.failure
+        assert (job.created_count, job.error_count) == (1, 2)
+        job = run("SUPPLIER", sheet("SUPPLIER", rows), mode="PER_ROW", commit=True)
+        assert job.status == "COMPLETED", job.failure
+        assert (job.created_count, job.error_count) == (1, 2)
+        assert m.Supplier.objects.filter(organization=org).count() == 1
+
+    def test_an_out_of_range_cost_is_a_cell_error(self, org, actor, base_data, sheet, run):
+        rows = [{"name_en": "Dear", "category": "STATIONERY", "item_type": "CONSUMABLE", "standard_cost": "1e15"}]
+        job = run("ITEM", sheet("ITEM", rows))
+        assert job.status == "VALIDATED", job.failure
+        assert job.error_count == 1
+
+
+def workbook_of_one_bad_supplier(org, name: str) -> bytes:
+    columns = [c for c in ENTITIES["SUPPLIER"].columns(org) if c.key in ("code", "name_en", "rating")]
+    return workbook.build_export(columns, [{"code": "BAD", "name_en": name, "rating": "9"}])
+
+
+class TestRepeatedDelivery:
+    def test_a_commit_that_already_started_is_never_run_again(self, org, actor, base_data, sheet, run):
+        job = run("ITEM", sheet("ITEM", [item_row(name_en="No SKU given")]))
+        services.start_commit(actor, job)
+        ImportJob.objects.filter(pk=job.pk).update(started_at=job.created_at)  # the first delivery began, then died
+        again = services.run_commit(job.pk, actor.pk)
+        assert again.status == "FAILED" and "interrupted" in again.failure
+        assert m.Item.objects.filter(organization=org).count() == 0
+
+    def test_a_commit_runs_once_and_a_second_delivery_does_nothing(self, org, actor, base_data, sheet, run):
+        job = run("ITEM", sheet("ITEM", [item_row(name_en="Only once")]), commit=True)
+        assert job.status == "COMPLETED" and job.started_at is not None
+        services.run_commit(job.pk, actor.pk)
+        assert m.Item.objects.filter(organization=org).count() == 1
