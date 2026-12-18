@@ -23,3 +23,7 @@ Verdict: **PASS WITH FIXES** (no blockers).
 One posting path, locking and atomicity, decimals, negative-stock rules, idempotency, reversal and valuation restore,
 scope and value visibility, organization isolation, migrations and triggers, mandatory stock tests, theme tokens and
 page states, D-055..D-060, no scope creep.
+
+## Resolution (2026-12-19)
+S1–S5 fixed in `b00e5d8` (migration `0009`, D-061), each with a test; N4 (docs) fixed in the same commit. N1, N2, N3, N5,
+N6 are listed under "Open points" in `docs/modules/inventory.md`; N7 is left as is. All gates rerun green.

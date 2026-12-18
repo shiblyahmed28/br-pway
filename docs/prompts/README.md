@@ -87,14 +87,14 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 4.3 Screens: warehouses, location tree, team, policies | `phase-04-03-warehouses-ui.md` | ☑ |
 |   | 4.4 Phase 4 manual tests and docs check | `phase-04-04-phase4-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 4` + `/phase-done 4` (or checklist above) | ☐ |
-| 5 Inventory engine | 5.1 Ledger models, statuses, triggers and constraints | `phase-05-01-ledger-models.md` | ☐ |
-|   | 5.2 Posting service: atomic, locked, idempotent, reversible | `phase-05-02-posting-service.md` | ☐ |
-|   | 5.3 Valuation: weighted average, FIFO, specific identification | `phase-05-03-valuation.md` | ☐ |
-|   | 5.4 Lots, serialized units with OIDs, identifier abstraction | `phase-05-04-lots-units-identifiers.md` | ☐ |
-|   | 5.5 Stock enquiry, ledger, bin card and reverse APIs | `phase-05-05-inventory-read-api.md` | ☐ |
-|   | 5.6 Screens: stock enquiry, ledger viewer, item stock tab | `phase-05-06-stock-enquiry-ui.md` | ☐ |
-|   | 5.7 Phase 5 manual tests and docs check | `phase-05-07-phase5-manual-tests.md` | ☐ |
-| | phase close | `/audit-phase 5` + `/phase-done 5` (or checklist above) | ☐ |
+| 5 Inventory engine | 5.1 Ledger models, statuses, triggers and constraints | `phase-05-01-ledger-models.md` | ☑ |
+|   | 5.2 Posting service: atomic, locked, idempotent, reversible | `phase-05-02-posting-service.md` | ☑ |
+|   | 5.3 Valuation: weighted average, FIFO, specific identification | `phase-05-03-valuation.md` | ☑ |
+|   | 5.4 Lots, serialized units with OIDs, identifier abstraction | `phase-05-04-lots-units-identifiers.md` | ☑ |
+|   | 5.5 Stock enquiry, ledger, bin card and reverse APIs | `phase-05-05-inventory-read-api.md` | ☑ |
+|   | 5.6 Screens: stock enquiry, ledger viewer, item stock tab | `phase-05-06-stock-enquiry-ui.md` | ☑ |
+|   | 5.7 Phase 5 manual tests and docs check | `phase-05-07-phase5-manual-tests.md` | ☑ |
+| | phase close | `/audit-phase 5` + `/phase-done 5` (or checklist above) | ☑ |
 | 6 Stock documents and transfers | 6.1 Opening stock (manual and Excel) | `phase-06-01-opening-stock.md` | ☐ |
 |   | 6.2 Stock in and stock out documents (backend) | `phase-06-02-stock-in-out.md` | ☐ |
 |   | 6.3 Returns with inspection, adjustments, status changes (backend) | `phase-06-03-returns-adjustments.md` | ☐ |

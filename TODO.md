@@ -4,12 +4,14 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — the phase 5 audit is CLEAN (2026-12-19, `docs/reports/audit-phase-5.md`). Next: `/phase-done 5`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.7 are not pushed yet.
+- [ ] none — phase 5 is closed (2026-12-19, tag `phase-5`). Next: `/start-task 6.1` in a fresh session (`/where` first). Phases 2 and 3 are pushed; phase 4 and 5 are not.
 
 ## Due now
-- `/phase-done 5`.
+- `/start-task 6.1` (fresh session, `/where` first).
+- Owner: decide whether an internal barcode must always stay the primary identifier (an external one can take the flag today). Matters for 7.1 and 7.2.
+- Owner: confirm D-061 (lot changes need a scope over all the lot's stock; LOST / DISPOSED left out of stock totals).
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
-- Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
+- Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
@@ -91,7 +93,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
 - [x] 5.6 Screens: stock enquiry, ledger viewer, item stock tab (2026-12-18, D-060)
 - [x] 5.7 Phase 5 manual tests and docs check (2026-12-19)
-- [ ] Phase 5 close: audit + tag `phase-5`
+- [x] Phase 5 audit (2026-12-19): CLEAN after fixes, see `docs/reports/audit-phase-5.md`
+- [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
 ### Phase 6 — Stock documents and transfers
 - [ ] 6.1 Opening stock (manual and Excel)

@@ -3,7 +3,7 @@
 One-page snapshot. Updated at the end of every sub-phase and rewritten when a phase closes (with `TODO.md`).
 Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits and reviews).
 
-**Updated:** 2026-12-18 · **Branch:** `master` · **Last commit:** `phase-4` close · **Pushed:** `master`, `phase-2`, `phase-3`; phase 4 and its tag are local only
+**Updated:** 2026-12-19 · **Branch:** `master` · **Last commit:** phase 5 close (tag `phase-5`) · **Pushed:** up to `phase-3`; phases 4 and 5 and their tags are local only
 
 ## Where we are
 | Phase | State |
@@ -13,25 +13,29 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 | 2 Audit, settings and notifications | CLOSED (tag `phase-2`) |
 | 3 Master data and Excel import | CLOSED (tag `phase-3`) |
 | 4 Warehouses and locations | CLOSED (tag `phase-4`) |
-| 5-14 | not started (next: 5.1 ledger models) |
+| 5 Inventory engine | CLOSED (tag `phase-5`) |
+| 6-14 | not started (next: 6.1 opening stock) |
 
 ## Due now
-1. `/start-task 5.1` (start a fresh session, run `/where` first).
-2. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (`FUTURE(14.4)`). D-048 (10).
-3. Owner (optional): the phase 4 audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits. Rerun `/audit-phase 4` after `/model opus` if you want that.
-4. Owner: push `master` and the tag `phase-4` when you want them on the remote.
+1. `/start-task 6.1` (start a fresh session, run `/where` first).
+2. Owner: should an internal barcode always stay the primary identifier? An external one can take the flag today.
+3. Owner: confirm D-061 (lot changes and stock totals).
+4. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
+5. Owner: push `master` and the tags `phase-4`, `phase-5` when you want them on the remote.
 
-## Last check results (phase 4 close)
-`make check` OK in 8m42s (1936 backend tests, 205 frontend tests, ruff, black, mypy, import-linter, eslint, tsc, i18n parity, compose) · `make e2e` 41 passed (serial, against port 18080) · `make migrate-check` OK · migration `warehouses.0003` reverses (path back to 300) and re-applies (400) · `docs/openapi.yaml` regenerated, 0 errors, no diff · audit CLEAN (`docs/reports/audit-phase-4.md`) · review FAIL (one blocker: a 500 at tree depth 9-10), fixed, then PASS WITH FIXES, all fixed (`docs/reports/review-phase-4.md`, D-054).
-Browser: the e2e specs drive a real browser (warehouses, bulk locations, scope, team). A manual Chrome pass was done during the audit; none was done after the review fixes, which are backend and one data hook.
+## Last check results (phase 5 close)
+`make check` OK (2221 backend tests, 223 frontend tests, ruff, black, mypy, import-linter, eslint, tsc, i18n parity, compose) · `make e2e` 54 passed (on a copy of the dev database, port 18080) · `make migrate-check` OK · `make ledger-verify` agrees · `docs/openapi.yaml` regenerated, 0 errors, no diff · audit CLEAN (`docs/reports/audit-phase-5.md`) · review PASS WITH FIXES, fixed (`docs/reports/review-phase-5.md`, D-061).
+Browser: the e2e specs drive a real browser; the screens the audit changed were also checked by Playwright screenshots. No manual Chrome pass in this phase close.
 
 ## Open items for the human
+- Open bugs: BUG-007 (search box on Custom fields does nothing), BUG-008 (table row count stays in Latin digits).
 - `.env.example`: add `EMAIL_ADAPTER`, `ADMIN_NOTIFICATION_EMAIL`, `KEYCLOAK_EVENTS_ADAPTER`, `FILE_STORAGE_ADAPTER`, `ATTACHMENTS_ROOT`, `GEOIP_DB_PATH`, `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (documented in `docs/DEPLOY.md`).
+- Production only: create the non-owner database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md).
+- `make e2e` posts permanent stock into whatever database the stack uses; `make seed a="--reset"` then fails there.
 - Saving an SMTP password on the dev stack needs `FIELD_ENCRYPTION_KEY` in the dev `.env`; real Gmail needs an app password there.
 - CI has never run on a remote.
 - Browser login has no MFA yet (D-029).
-- Tests run on every core (D-049); lower the load with `make check JOBS=4`. Playwright stays serial by default (`E2E_WORKERS`). On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
-- A location import now holds its warehouses' locks until it ends, so other writers in those warehouses wait meanwhile (D-054 (7)); revisit with batch imports (`FUTURE(14.4)`).
+- Tests run on every core (D-049); lower the load with `make check JOBS=4`. On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
 
 ## Next command
-Start a fresh session, then `/where`, then `/start-task 5.1`.
+Start a fresh session, then `/where`, then `/start-task 6.1`.
