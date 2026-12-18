@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 5.7 is done and committed. Next: `/audit-phase 5`, then `/phase-done 5`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.7 are not pushed yet.
+- [ ] none — the phase 5 audit is CLEAN (2026-12-19, `docs/reports/audit-phase-5.md`). Next: `/phase-done 5`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.7 are not pushed yet.
 
 ## Due now
-- `/audit-phase 5` (CLAUDE.md: use Opus for audits), then `/phase-done 5`.
+- `/phase-done 5`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -206,6 +206,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | BUG-005 | A parent that got its first child stayed folded in the location tree, so the new place could not be seen | Found by TC-WH-03/05 in 4.4: Add inside selected on a place with no children; expected the child in view, got a folded parent | FIXED 4.4 (`expandedKeys` / `folded` in `LocationsTab.tsx`); regression tests: e2e `phase4-cases.spec.ts` TC-WH-03/05, vitest `warehouses.test.tsx` "shows the new child at once…" (added in the phase 4 audit) |
 | BUG-006 | e2e TC-WH-13 fails once the demo organization has more than 25 custom fields: the new warehouse field is on page 2 of the list | Every e2e run leaves a deactivated field behind; warehouse fields sort last. Found in the 5.2 e2e run (30 fields, the new one 30th; 40 of 41 specs passed). The field itself is saved correctly | FIXED 5.6 (the test filters the list to active warehouse fields) |
 | BUG-007 | The search box on the Custom fields screen does nothing | `/admin/custom-fields`: type a code and press Enter; expected a shorter list, the list is unchanged (`/custom-fields/` has no `search_fields`). Found while fixing BUG-006 (read from the code, not tried in the browser) | OPEN |
+| BUG-008 | The row count under list tables ("10 rows") stays in Latin digits while the table shows Bangla digits | Open `/stock` with Bangla selected and Bangla digits on; the shared `DataTable` passes a number straight to `table.total`. Seen in the phase 5 audit screenshots | open |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
