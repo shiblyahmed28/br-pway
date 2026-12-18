@@ -14,6 +14,7 @@ from apps.inventory.services import defaults
 from apps.inventory.services.posting import PostingLine, PostingRequest, PostingResult, post_transaction
 from apps.masterdata import services as md
 from apps.warehouses import services as wh
+from core.organizations import services as organizations
 from core.settings_registry import services as settings_services
 
 
@@ -79,6 +80,11 @@ class World:
             model.objects.for_org(self.org).count()
             for model in (InventoryTransaction, TransactionLine, InventoryMovement, InventoryBalance)
         )
+
+    def use(self, method: str, *, scope: str = "ORGANIZATION") -> None:
+        """Choose the valuation method and average scope (before anything is posted)."""
+        organizations.update_organization(self.actor, self.org, {"valuation_method": method})
+        settings_services.set_value(self.actor, "valuation.average_scope", scope, organization=self.org)
 
     def allow_negative(self, value: bool = True) -> None:
         settings_services.set_value(

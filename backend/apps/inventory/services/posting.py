@@ -16,7 +16,7 @@ reverse API of 5.5) checks them with `effective_scope()`; this service guarantee
 belongs to the organization, and every location is in the request's warehouse (a transfer dispatch may name another
 warehouse as destination).
 
-# FUTURE(5.3): valuation fills `value_delta`, `unit_cost` of movements, `value` of balances and `total_value`.
+# Money comes from `services/valuation.py` (the organization's method), inside the same transaction.
 # FUTURE(5.4): LOT items need a lot, a serialized line is one unit of quantity 1, a parent unit moves its children.
 # FUTURE(6.5): an issue against a reservation consumes `reserved`.
 # FUTURE(7.3): the identification policy of an item type is validated here.
@@ -66,6 +66,7 @@ from ..models import (
     TransactionState,
     TransactionType,
 )
+from .valuation import Valuation, money
 
 ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
 ZERO = Decimal(0)
@@ -235,6 +236,15 @@ def _same_request(stored: InventoryTransaction, request: PostingRequest) -> bool
         for x in request.lines
     ]  # fmt: skip
     return header == wanted and lines == asked
+
+
+def _valuation_method(organization: Organization) -> str:
+    """The method, under a share lock: it cannot be changed while this posting runs."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT valuation_method FROM organizations_organization WHERE id = %s FOR SHARE", [organization.pk]
+        )
+        return str(cursor.fetchone()[0])
 
 
 # ---------------------------------------------------------------- validation and lookup
@@ -502,12 +512,58 @@ def _check_availability(
         )
 
 
+# ---------------------------------------------------------------- valuation
+# (line number, location, status) -> (signed value of that movement, its pool)
+type Priced = dict[tuple[int, uuid.UUID, uuid.UUID], tuple[Decimal, Any]]
+
+
+def _value(valuation: Valuation, lines: list[_Line], original: InventoryTransaction | None) -> tuple[Priced, Decimal]:
+    """The money of every movement, and the amount of the document (each line counted once)."""
+    priced: Priced = {}
+    total = ZERO
+    if original is None:
+
+        def pool_of(line: _Line, location: Location | None) -> Any:
+            if location is None:
+                return None
+            return valuation.key(line.item.pk, location.warehouse_id, line.lot_id, line.unit_id)
+
+        pools = [(pool_of(x, x.source), pool_of(x, x.target)) for x in lines]
+        valuation.lock(key for pair in pools for key in pair if key is not None)
+        for number, (line, (source, target)) in enumerate(zip(lines, pools, strict=True), start=1):
+            cost = None if line.unit_cost is None else money(line.qty * line.unit_cost)  # per unit as entered
+            out, arrived = valuation.line(line.item, line.base_qty, cost, source, target)
+            if line.source is not None and line.from_status is not None:
+                priced[(number, line.source.pk, line.from_status.pk)] = (-out, valuation.row(source))
+            if line.target is not None and line.to_status is not None:
+                priced[(number, line.target.pk, line.to_status.pk)] = (arrived, valuation.row(target))
+            total += out if line.source is not None else arrived
+        return priced, total
+
+    movements = list(
+        InventoryMovement.objects.filter(organization_id=original.organization_id, txn=original)
+        .select_related("line", "valuation")
+        .order_by("line__line_no", "qty_delta")
+    )
+    per_line: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for movement, value in zip(movements, valuation.reverse(original, movements), strict=True):
+        number = movement.line.line_no
+        pool = None
+        if movement.valuation is not None:
+            row = movement.valuation
+            pool = valuation.row((row.item_id, row.warehouse_id, row.lot_id, row.unit_id))
+        priced[(number, movement.location_id, movement.status_id)] = (value, pool)
+        per_line[number] = max(per_line[number], abs(value))
+    return priced, sum(per_line.values(), ZERO)
+
+
 # ---------------------------------------------------------------- writing
 def _write(
     request: PostingRequest,
     lines: list[_Line],
     actor: User | None,
     key: str,
+    method: str,
     original: InventoryTransaction | None = None,
 ) -> PostingResult:
     organization = request.organization
@@ -549,7 +605,10 @@ def _write(
         created_by=actor,
         updated_by=actor,
     )
+    valuation = Valuation(organization, method, actor, now)
+    priced, total = _value(valuation, lines, original)
     running = {k: rows[k].on_hand for k in net}
+    worth: dict[Key, Decimal] = defaultdict(lambda: ZERO)
     movements = []
     for number, line in enumerate(lines, start=1):
         stored = TransactionLine.objects.create(
@@ -561,20 +620,25 @@ def _write(
         for location, status, change in line.sides():
             balance_key = _key(line, location, status)
             running[balance_key] += change
+            value, pool = priced[(number, location.pk, status.pk)]
+            worth[balance_key] += value
             movements.append(
                 InventoryMovement(
                     organization=organization, txn=txn, line=stored, item=line.item,
                     warehouse_id=location.warehouse_id, location=location, lot_id=line.lot_id, unit_id=line.unit_id,
-                    status=status, qty_delta=change, value_delta=ZERO, unit_cost=ZERO,
+                    status=status, qty_delta=change, value_delta=value, valuation=pool,
+                    unit_cost=money(abs(value) / abs(change)),
                     balance_after=running[balance_key], posted_at=now, posted_by=actor,
                 )
             )  # fmt: skip
     InventoryMovement.objects.bulk_create(movements)
+    valuation.save(txn)
 
     for balance_key, row in rows.items():
         after = running[balance_key]
         InventoryBalance.objects.filter(pk=row.pk).update(
             on_hand=after,
+            value=F("value") + worth[balance_key],
             # stays set while the row is below zero, so switching the setting off does not block the receipts that
             # bring it back
             allow_negative=balance_key not in serialized and (setting[balance_key[0]] or after < 0),
@@ -591,6 +655,7 @@ def _write(
         default_prefix=NUMBER_PREFIXES[txn_type],
     )
     txn.state, txn.posted_at, txn.posted_by = TransactionState.POSTED, now, actor
+    txn.total_value = money(total)
     txn.save()
 
     went_negative = any(change < 0 and running[k] < 0 for k, change in net.items())
@@ -626,9 +691,10 @@ def post_transaction(request: PostingRequest, actor: User | None, idempotency_ke
                 raise IdempotencyConflict()
             return PostingResult(earlier, replayed=True)
         _check_header(request)
+        method = _valuation_method(request.organization)
         lines = _resolve(request)
         _check_reason(request, lines)
-        return _write(request, lines, actor, key)
+        return _write(request, lines, actor, key, method)
 
     return _retrying(work)
 
@@ -653,6 +719,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
             raise NotFoundError()
         if original.state != TransactionState.POSTED or original.txn_type == TransactionType.REVERSAL:
             raise InvalidState()
+        method = _valuation_method(original.organization)
         stored = list(
             original.lines.select_related("item__base_uom", "uom", "from_status", "to_status").order_by("line_no")
         )
@@ -683,7 +750,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
             source_doc_type=original.source_doc_type,
             source_doc_id=original.source_doc_id,
         )
-        result = _write(request, lines, actor, "", original=original)
+        result = _write(request, lines, actor, "", method, original=original)
         reversal = result.transaction
         original.state, original.reversed_by, original.updated_by = TransactionState.REVERSED, reversal, actor
         original.save(update_fields=["state", "reversed_by", "updated_at", "updated_by"])

@@ -37,7 +37,11 @@ class InventoryMovement(OrgOwnedModel):
     unit_id = models.UUIDField(null=True, blank=True)
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
     qty_delta = models.DecimalField(max_digits=18, decimal_places=6)  # signed, in the item's base unit
-    value_delta = models.DecimalField(max_digits=20, decimal_places=6, default=0)  # signed money; FUTURE(5.3) valuation
+    value_delta = models.DecimalField(max_digits=20, decimal_places=6, default=0)  # signed money
+    # the pool the money belongs to (5.3); NULL only on rows written before valuation existed
+    valuation = models.ForeignKey(
+        "inventory.ItemValuation", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     unit_cost = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
     balance_after = models.DecimalField(max_digits=18, decimal_places=6)  # on hand of the balance after this movement
     posted_at = models.DateTimeField()
@@ -81,7 +85,9 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
     on_hand = models.DecimalField(max_digits=18, decimal_places=6, default=0)
     reserved = models.DecimalField(max_digits=18, decimal_places=6, default=0)
-    value = models.DecimalField(max_digits=20, decimal_places=6, default=0)  # FUTURE(5.3): kept by valuation
+    # The sum of its movements' `value_delta`, not the worth of the place: that is on_hand x the pool's average cost,
+    # and under an average this sum can be below zero for one place while its pool is not (D-057).
+    value = models.DecimalField(max_digits=20, decimal_places=6, default=0)
     allow_negative = models.BooleanField(default=False)
     last_movement_at = models.DateTimeField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)

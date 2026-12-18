@@ -6,7 +6,7 @@ import uuid
 
 from django.db.models import Q
 
-from .models import InventoryBalance
+from .models import InventoryBalance, InventoryMovement
 
 _NOT_EMPTY = ~Q(on_hand=0) | Q(reserved__gt=0)
 
@@ -21,3 +21,7 @@ class DatabaseStockPresence:
         return InventoryBalance.objects.filter(
             _NOT_EMPTY, organization_id=organization_id, location_id=location_id
         ).exists()
+
+
+def has_postings(organization_id: uuid.UUID) -> bool:
+    return InventoryMovement.objects.filter(organization_id=organization_id).exists()

@@ -39,6 +39,7 @@ SUV, SUM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "master
 WV, WC, WE = "warehouses.warehouse.view", "warehouses.warehouse.create", "warehouses.warehouse.edit"
 LM = "warehouses.location.manage"
 WP = "warehouses.policy.manage"
+VV = "inventory.stock.view_value"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -195,6 +196,8 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/locations/<uuid:pk>/", "delete"): LM,
     ("api/v1/locations/<uuid:pk>/reactivate/", "post"): LM,
     ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
+    ("api/v1/item-valuations/", "get"): VV,
+    ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
     ("api/v1/location-levels/", "get"): WV,
     ("api/v1/location-levels/", "put"): LM,
     ("api/v1/organizations/", "get"): AUTH,
@@ -268,7 +271,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV}),
     "sumi": ("SPECTRUM-DEMO", {EV, MV, WV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
-    "mgmt": ("SPECTRUM-DEMO", {WV}),
+    "mgmt": ("SPECTRUM-DEMO", {WV, VV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 

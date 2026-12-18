@@ -71,6 +71,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `inventory.capacity_check` | choice SOFT, HARD | SOFT | system, org, warehouse | 4.1 (built; read by `warehouses.selectors.ensure_capacity`, used by the posting service in 5.2) |
 | `warehouses.maintenance_receipts` | bool | false | system, org, warehouse | 4.1 (built; a location under maintenance accepts receipts) |
 | `inventory.allow_negative_stock` | bool | false | system, org, warehouse | 5.1 (built; copied to `InventoryBalance.allow_negative` and enforced by the posting service in 5.2; never for serialized items) |
+| `valuation.average_scope` | choice ORGANIZATION / WAREHOUSE | ORGANIZATION | organization only | One average (or FIFO queue) per item for the organization or per warehouse; locked after the first posting (5.3) |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |
 | `notifications.admin_bcc` | email | from `ADMIN_NOTIFICATION_EMAIL` | system, org | 2.3 |

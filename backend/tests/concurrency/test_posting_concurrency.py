@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import multiprocessing
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from django.db import connections
 
 from apps.inventory import selectors
-from apps.inventory.models import InventoryTransaction
+from apps.inventory.models import CostLayer, CostLayerConsumption, InventoryTransaction
 from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -69,6 +70,24 @@ def test_many_receipts_into_a_new_balance_all_land(world):
     results = run_together(*[lambda: world.receive(1).transaction.number for _ in range(6)])
     assert [o for o, _ in results] == ["ok"] * 6, results
     assert len({number for _, number in results}) == 6 and world.on_hand() == 6
+    assert selectors.ledger_mismatches() == []
+
+
+def test_two_fifo_issues_never_take_the_same_layer_twice(world):
+    world.use("FIFO")
+    world.post("RECEIPT", world.line(5, target=world.a, unit_cost=Decimal(1)))
+    world.post("RECEIPT", world.line(5, target=world.b, unit_cost=Decimal(2)))
+
+    def issue(place):
+        return str(world.issue(4, frm=place).transaction.total_value)
+
+    results = run_together(lambda: issue(world.a), lambda: issue(world.b))
+    assert [o for o, _ in results] == ["ok", "ok"], results
+    # one took 4 of the oldest layer (4.00), the other its last unit and 3 of the next (7.00)
+    assert sorted(Decimal(v) for _, v in results) == [4, 7]
+    layers = CostLayer.objects.for_org(world.org).order_by("received_at")
+    assert [(x.remaining_qty, x.remaining_value) for x in layers] == [(0, 0), (2, 4)]
+    assert CostLayerConsumption.objects.for_org(world.org).count() == 3
     assert selectors.ledger_mismatches() == []
 
 

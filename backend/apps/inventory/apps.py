@@ -9,9 +9,15 @@ class InventoryConfig(AppConfig):
     def ready(self) -> None:
         from apps.warehouses.stock_presence import register_stock_presence
         from core.common import events
+        from core.organizations import ledger_lock
+        from core.settings_registry import registry as settings_registry
 
         from . import handlers
-        from .presence import DatabaseStockPresence
+        from .presence import DatabaseStockPresence, has_postings
 
         register_stock_presence(DatabaseStockPresence())
+        ledger_lock.register(has_postings)
+        settings_registry.register_guard(
+            "valuation.average_scope", lambda pk: ledger_lock.ensure_no_postings(pk, "valuation.average_scope")
+        )
         events.subscribe("organizations.organization.created", handlers.on_organization_created)

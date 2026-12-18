@@ -71,6 +71,8 @@ EXPECTED: dict[str, int] = {
     "api/v1/display-settings/": 403,
     "api/v1/attachments/<uuid:pk>/": 403,
     "api/v1/attachments/<uuid:pk>/download-url/": 403,
+    "api/v1/item-valuations/": 403,
+    "api/v1/item-valuations/<uuid:pk>/": 403,
     "api/v1/settings/": 403,
     "api/v1/settings/<str:key>/": 403,
     "api/v1/feature-flags/": 403,

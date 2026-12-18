@@ -11,6 +11,8 @@ Values are stored in `SettingValue` and read with `core.settings_registry.select
 from __future__ import annotations
 
 import re
+import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -100,6 +102,17 @@ class ModuleDef:
 
 _settings: dict[str, SettingDef] = {}
 _modules: dict[str, ModuleDef] = {}
+_guards: dict[str, Callable[[uuid.UUID], None]] = {}
+
+
+def register_guard(key: str, guard: Callable[[uuid.UUID], None]) -> None:
+    """`guard(organization_id)` runs before the effective value of `key` changes in an organization; it raises to
+    refuse the change (inside the caller's transaction)."""
+    _guards[key] = guard
+
+
+def guard_of(key: str) -> Callable[[uuid.UUID], None] | None:
+    return _guards.get(key)
 
 
 def register(*definitions: SettingDef) -> None:

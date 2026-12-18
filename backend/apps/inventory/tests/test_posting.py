@@ -47,7 +47,7 @@ def test_receipt_writes_the_document_the_ledger_and_the_balance(world):
     txn.refresh_from_db()
     assert not result.replayed and result.warnings == ()
     assert txn.state == "POSTED" and txn.posted_by == world.actor and txn.number.startswith("RCV-")
-    assert txn.total_value == 0
+    assert txn.total_value == 0  # no price given and the item has no standard cost
     movement = txn.movements.get()
     assert (movement.qty_delta, movement.balance_after, movement.value_delta) == (5, 5, 0)
     assert world.on_hand() == 5

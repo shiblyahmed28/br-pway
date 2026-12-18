@@ -8,8 +8,8 @@ import re
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[3]
-LEDGER = {"InventoryMovement", "InventoryBalance"}
-RELATED = {"movements"}  # reverse accessors that reach the ledger
+LEDGER = {"InventoryMovement", "InventoryBalance", "ItemValuation", "CostLayer", "CostLayerConsumption"}
+RELATED = {"movements", "layers"}  # reverse accessors that reach the ledger
 WRITES = {
     "create",
     "bulk_create",
@@ -22,7 +22,11 @@ WRITES = {
     "add",
 }
 WRITER = "apps/inventory/services/posting.py"
-SQL = re.compile(r"(insert\s+into|update|delete\s+from)\s+inventory_inventory(movement|balance)\b", re.IGNORECASE)
+VALUATION = "apps/inventory/services/valuation.py"  # the valuation part of the one path: only posting imports it
+SQL = re.compile(
+    r"(insert\s+into|update|delete\s+from)\s+inventory_(inventorymovement|inventorybalance|itemvaluation|costlayer|costlayerconsumption)\b",
+    re.IGNORECASE,
+)
 
 
 def writes_to_ledger(source: str) -> list[int]:
@@ -49,7 +53,7 @@ def test_nothing_but_the_posting_service_writes_the_ledger():
     for root in ("apps", "core", "config"):
         for path in (BACKEND / root).rglob("*.py"):
             name = path.relative_to(BACKEND).as_posix()
-            if "/tests/" in name or "/migrations/" in name or name == WRITER:
+            if "/tests/" in name or "/migrations/" in name or name in (WRITER, VALUATION):
                 continue
             if lines := writes_to_ledger(path.read_text()):
                 offenders[name] = lines
@@ -68,3 +72,12 @@ def test_the_check_sees_the_writes_it_is_meant_to_see():
     ):
         assert writes_to_ledger(source), source
     assert not writes_to_ledger("InventoryBalance.objects.filter(pk=1).exists()")
+
+
+def test_only_the_posting_service_uses_the_valuation_strategies():
+    users = [
+        path.relative_to(BACKEND).as_posix()
+        for path in (BACKEND / "apps").rglob("*.py")
+        if "/tests/" not in path.as_posix() and re.search(r"(from|import) [.\w]*\bvaluation import", path.read_text())
+    ]
+    assert [u for u in users if u != "apps/inventory/models/__init__.py"] == [WRITER]

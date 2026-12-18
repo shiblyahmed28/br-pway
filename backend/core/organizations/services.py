@@ -17,7 +17,7 @@ from core.common.colors import MIN_BRAND_CONTRAST, contrast_ratio, normalize_hex
 from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
 from core.rbac import selectors as rbac_selectors
 
-from . import selectors
+from . import ledger_lock, selectors
 from .models import CostCentre, FiscalYear, Organization, OrganizationMembership, OrgUnit
 
 MAX_TREE_DEPTH = 12
@@ -106,6 +106,9 @@ def update_organization(actor: User, organization: Organization, data: dict[str,
     data = dict(data)
     _validate_organization(data)
     before = audit.snapshot(organization, ORG_FIELDS)
+    wanted = data.get("valuation_method")
+    if wanted is not None and wanted != organization.valuation_method:
+        ledger_lock.ensure_no_postings(organization.pk, "valuation_method")
     _assign(organization, data, ORG_FIELDS)
     organization.updated_by = actor
     organization.save()

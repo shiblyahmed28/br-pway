@@ -4,13 +4,14 @@ the balances, reserved never exceeds on hand, nothing goes below zero, and the s
 from __future__ import annotations
 
 from collections import Counter
+from decimal import Decimal
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.django import TestCase
 
 from apps.inventory import selectors
-from apps.inventory.models import InventoryBalance
+from apps.inventory.models import InventoryBalance, ItemValuation
 from apps.inventory.services.posting import reverse_transaction
 from core.accounts.models import User
 from core.common.exceptions import InvalidState, UnprocessableError
@@ -37,9 +38,14 @@ class LedgerProperties(TestCase):
         cls.world = build_world(owner, organization)
 
     @settings(max_examples=120, deadline=None, database=None, derandomize=True)
-    @given(st.lists(step, min_size=1, max_size=8))
-    def test_the_ledger_and_the_balances_always_agree(self, steps):
+    @given(
+        st.lists(step, min_size=1, max_size=8),
+        st.sampled_from(["WEIGHTED_AVERAGE", "FIFO"]),
+        st.sampled_from(["ORGANIZATION", "WAREHOUSE"]),
+    )
+    def test_the_ledger_and_the_balances_always_agree(self, steps, method, scope):
         world = self.world
+        world.use(method, scope=scope)
         items, places = (world.item, world.other), (world.a, world.b)
         stock: Counter[tuple[int, int]] = Counter()  # (place, item) -> on hand, the model
         reserved: Counter[tuple[int, int]] = Counter()
@@ -69,8 +75,9 @@ class LedgerProperties(TestCase):
                 try:
                     txn.refresh_from_db()
                     reverse_transaction(txn, world.actor, "undo")
-                except (UnprocessableError, InvalidState):
-                    assert not expected
+                except (UnprocessableError, InvalidState) as error:
+                    # FIFO also refuses a receipt whose stock has been used, even where other stock remains
+                    assert not expected or (method == "FIFO" and error.code == "cost_layer_consumed")
                 else:
                     assert expected
                     reversed_.add(index)
@@ -83,7 +90,7 @@ class LedgerProperties(TestCase):
             }[kind]
             try:
                 if kind == "receive":
-                    result = world.receive(n, item=item, to=place)
+                    result = world.post("RECEIPT", world.line(n, item=item, target=place, unit_cost=Decimal(n)))
                 elif kind == "issue":
                     result = world.issue(n, item=item, frm=place)
                 else:
@@ -96,6 +103,7 @@ class LedgerProperties(TestCase):
                 done.append((result.transaction, changes))
 
         assert selectors.ledger_mismatches() == []
+        assert all(row.value >= 0 for row in ItemValuation.objects.for_org(world.org))
         for row in InventoryBalance.objects.for_org(world.org):
             key = (places.index(next(x for x in places if x.pk == row.location_id)), int(row.item_id == items[1].pk))
             assert row.on_hand == stock[key] >= 0

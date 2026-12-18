@@ -28,7 +28,7 @@ class Organization(BaseModel, SoftDeleteModel):
     timezone = models.CharField(max_length=64, default="Asia/Dhaka")
     fiscal_year_start_month = models.PositiveSmallIntegerField(default=7)  # July-June (setting, AGENTS.md)
     base_currency = models.CharField(max_length=3, default="BDT")
-    # FUTURE(5.1): locked after the first posting (D-007); the lock is enforced by the inventory service.
+    # locked after the first posting (D-007): `ledger_lock` and a trigger (inventory.0004)
     valuation_method = models.CharField(
         max_length=20, choices=ValuationMethod.choices, default=ValuationMethod.WEIGHTED_AVERAGE
     )

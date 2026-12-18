@@ -14,7 +14,7 @@ from django.db import connection
 from psycopg import sql
 
 # Tables whose rows are never rewritten, with the privileges the application role keeps.
-APPEND_ONLY_TABLES = ("audit_auditlog", "inventory_inventorymovement")
+APPEND_ONLY_TABLES = ("audit_auditlog", "inventory_inventorymovement", "inventory_costlayerconsumption")
 # Documents: rows are changed in their DRAFT state and in one step of a POSTED one (a trigger decides), never truncated.
 GUARDED_TABLES = ("inventory_inventorytransaction", "inventory_transactionline")
 

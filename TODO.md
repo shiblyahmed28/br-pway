@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 5.2 is done and committed. Next: 5.3 (`/start-task 5.3`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4, 5.1 and 5.2 are not pushed yet.
+- [ ] none — 5.3 is done and committed. Next: 5.4 (`/start-task 5.4`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.3 are not pushed yet.
 
 ## Due now
-- `/start-task 5.3` (fresh session, `/where` first). Valuation fills the value columns the posting service leaves at 0.
+- `/start-task 5.4` (fresh session, `/where` first). Lots and units get tables; SPECIFIC valuation then keys on them.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -86,7 +86,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 5 — Inventory engine
 - [x] 5.1 Ledger models, statuses, triggers and constraints (2026-12-18, D-055)
 - [x] 5.2 Posting service: atomic, locked, idempotent, reversible (2026-12-18, D-056)
-- [ ] 5.3 Valuation: weighted average, FIFO, specific identification
+- [x] 5.3 Valuation: weighted average, FIFO, specific identification (2026-12-18, D-057)
 - [ ] 5.4 Lots, serialized units with OIDs, identifier abstraction
 - [ ] 5.5 Stock enquiry, ledger, bin card and reverse APIs
 - [ ] 5.6 Screens: stock enquiry, ledger viewer, item stock tab
@@ -212,6 +212,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 5.3 Valuation (2026-12-18, D-057). Pools, FIFO layers, `/item-valuations/`, value checks in `ledger_verify`, method and scope locked after the first posting. Left TBD: lot / unit foreign keys and "a lot is required" under SPECIFIC (5.4); stock screens must show on hand x average cost, not `balance.value` (5.5, 5.6); whether opening stock requires a cost (6.1); landed cost and revaluation (FUTURE).
 - [x] 5.2 Posting service (2026-12-18, D-056). `post_transaction()` / `reverse_transaction()`, `ledger_verify`, single-writer guards, concurrency and property tests. No API or screens. Left TBD: valuation (5.3); lot required, quantity 1 per serialized unit, parent units (5.4); **callers must check permission and warehouse scope** (5.5 reverse API, 6.x documents); reservations consume `reserved` (6.5); identification policy (7.3).
 - [x] 5.1 Ledger models, statuses, triggers and constraints (2026-12-18, D-055). `apps/inventory`: statuses and adjustment reasons per organization, transactions, lines, movements, balances; triggers (movements append-only, POSTED transactions change only to REVERSED, lines frozen with their header) and balance CHECKs; setting `inventory.allow_negative_stock`; three event types; `harden_privileges` (N1); "no stock, no deactivation" for warehouses and locations. Left TBD: `lot_id` / `unit_id` become FKs in 5.4; valuation columns in 5.3; the valuation-method lock (`FUTURE(5.1)` in `core/organizations/models.py`) belongs to 5.3.
 - [x] 4.4 Phase 4 manual tests and docs check (2026-12-18, D-053). `docs/MANUALS.md` TC-WH-01..16 (run live in `e2e/phase4-cases.spec.ts`, rest cited from pytest and vitest), TC-SCOPE-01, 02, 04, 05, 06 PASS; TC-SCOPE-03 waits for stock (6.7). Gaps fixed: custom fields on warehouses (form, page, API, import and export, audit), a new child in a folded parent was out of view, the role page lists default warehouses, a vitest for type rules, e2e made robust against the paged list, `docs/openapi.yaml` regenerated. Left TBD: see the table above (all need stock or a later prompt, or the owner).

@@ -1,6 +1,6 @@
 # Module: Inventory engine and stock documents
 
-Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger (5.1, D-055) and posting service (5.2, D-056) built**; valuation next (5.3)
+Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger (5.1), posting service (5.2) and valuation (5.3, D-057) built**; lots and units next (5.4)
 
 ## Purpose
 The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
@@ -105,6 +105,7 @@ stateDiagram-v2
 | Place blocked, inactive, or in maintenance for incoming stock | 422 `location_not_postable` |
 | Arriving item deactivated / not allowed in the warehouse | 422 `item_inactive` / `item_not_allowed` |
 | Issue from a status that is not issuable | 422 `status_not_issuable` |
+| FIFO: reversing a receipt whose stock was used | 422 `cost_layer_consumed` |
 | Over capacity with `inventory.capacity_check = HARD` (SOFT only warns) | 422 `capacity_exceeded` |
 
 - One database transaction; any refusal writes nothing, takes no number and leaves the item unlocked. A deadlock is retried once.
@@ -114,5 +115,22 @@ stateDiagram-v2
 - `manage.py ledger_verify` (`make ledger-verify`) compares every balance with the sum of its movements; exit code 1 on a difference.
 - Guards: an import-linter contract (no other app imports the ledger models) and `test_single_posting_path.py` (no other file writes movements or balances). Concurrency tests run in separate processes (`backend/tests/concurrency/`).
 
+## As built (5.3, valuation)
+`services/valuation.py` (called only by posting); tables `ItemValuation`, `CostLayer`, `CostLayerConsumption`.
+
+| Method | Stock leaving costs | Reversal |
+|---|---|---|
+| Weighted average (default) | pool value / pool quantity; the last unit takes the remainder | original value; if the pool cannot give it back, the pool is emptied of value |
+| FIFO | oldest layers first | the exact layers; a used receipt is 422 `cost_layer_consumed` |
+| Specific identification | the average inside its lot / unit (without one: the item's ordinary pool) | as weighted average |
+
+- A **pool** is the item (per warehouse with `valuation.average_scope = WAREHOUSE`). Moves inside a pool change no average.
+- Example (CONCEPT §42): 100 at Tk 10 and 100 at Tk 12, issue 150: weighted average Tk 1,650, FIFO Tk 1,600; specific, 100 of the second lot: Tk 1,200.
+- `unit_cost` of a line is per entered unit; without it incoming stock takes the current average, else the item's standard cost, else zero.
+- Negative stock has no value; the units that later cover it are not valued.
+- Method and average scope are locked by the first posting (422 `locked_after_posting`).
+- A balance's `value` is the sum of its movements, **not** its worth: worth is on hand x average cost.
+- `ledger_verify` also checks balance values, pools against their movements and FIFO layers against their pools.
+
 ## Open points
-- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); value columns are filled by valuation in 5.3; lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.
+- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.

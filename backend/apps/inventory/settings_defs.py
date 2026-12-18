@@ -12,3 +12,15 @@ register(
         levels=frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE}),
     ),
 )
+
+register(
+    SettingDef(
+        "valuation.average_scope",
+        SettingType.CHOICE,
+        "ORGANIZATION",
+        "One average cost (or FIFO queue) per item for the whole organization, or one per warehouse",
+        "প্রতিটি পণ্যের গড় দর (বা FIFO সারি) পুরো প্রতিষ্ঠানে একটি, না প্রতি গুদামে আলাদা",
+        levels=frozenset({Level.ORGANIZATION}),  # no system default to change under organizations that have stock
+        choices=("ORGANIZATION", "WAREHOUSE"),
+    ),
+)

@@ -97,6 +97,12 @@ def set_value(
     if level != Level.SYSTEM and organization is None:
         raise ValueError("a warehouse or item value needs its organization")
 
+    guard = registry.guard_of(key)
+    if guard is not None and organization is not None:
+        now = selectors.get(key, org=organization)
+        if (definition.default if value is None else value) != now:
+            guard(organization.pk)
+
     target = {
         "key": key,
         "level": level.value,

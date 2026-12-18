@@ -102,7 +102,7 @@ server {
 `/auth/` on the same host name (no CORS, cookies same-site).
 
 ### Checking the ledger (5.2)
-`make ledger-verify` (or `python manage.py ledger_verify`) compares every balance with the sum of its movements and exits
+`make ledger-verify` (or `python manage.py ledger_verify`) compares every balance, valuation pool and FIFO layer with the movements and exits
 with code 1 and one line per difference. It only reads. Run it after a restore and after an upgrade.
 
 ### Database roles and the ledger (built in 5.1, D-055)
