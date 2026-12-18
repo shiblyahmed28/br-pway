@@ -82,10 +82,10 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 3.5 Excel import / export with dry-run | `phase-03-05-imports.md` | ☑ |
 |   | 3.6 Phase 3 manual tests and docs check | `phase-03-06-phase3-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 3` + `/phase-done 3` (or checklist above) | ☑ |
-| 4 Warehouses | 4.1 Warehouses, location levels, location tree, capacity (backend) | `phase-04-01-warehouses-locations.md` | ☐ |
-|   | 4.2 Warehouse scope completion, team, item-warehouse policies | `phase-04-02-warehouse-scope-policies.md` | ☐ |
-|   | 4.3 Screens: warehouses, location tree, team, policies | `phase-04-03-warehouses-ui.md` | ☐ |
-|   | 4.4 Phase 4 manual tests and docs check | `phase-04-04-phase4-manual-tests.md` | ☐ |
+| 4 Warehouses | 4.1 Warehouses, location levels, location tree, capacity (backend) | `phase-04-01-warehouses-locations.md` | ☑ |
+|   | 4.2 Warehouse scope completion, team, item-warehouse policies | `phase-04-02-warehouse-scope-policies.md` | ☑ |
+|   | 4.3 Screens: warehouses, location tree, team, policies | `phase-04-03-warehouses-ui.md` | ☑ |
+|   | 4.4 Phase 4 manual tests and docs check | `phase-04-04-phase4-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 4` + `/phase-done 4` (or checklist above) | ☐ |
 | 5 Inventory engine | 5.1 Ledger models, statuses, triggers and constraints | `phase-05-01-ledger-models.md` | ☐ |
 |   | 5.2 Posting service: atomic, locked, idempotent, reversible | `phase-05-02-posting-service.md` | ☐ |

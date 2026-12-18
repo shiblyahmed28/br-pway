@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 4 audited (CLEAN, `docs/reports/audit-phase-4.md`). Next: fix review blocker B1 (and S1-S3), then `/phase-done 4`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
+- [ ] none — phase 4 is closed (tag `phase-4`). Next: 5.1 (`/start-task 5.1`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 is not pushed yet.
 
 ## Due now
-- Fix review blocker B1 of phase 4 (and S1-S3), then `/phase-done 4` again. The phase 4 audit is CLEAN; the review is FAIL (`docs/reports/review-phase-4.md`).
+- `/start-task 5.1` (fresh session, `/where` first). Phase 4 is closed: audit CLEAN, review PASS WITH FIXES (all fixed).
+- Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
@@ -82,7 +83,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18)
 - [x] 4.4 Phase 4 manual tests and docs check (2026-12-18)
 - [x] Phase 4 audit (2026-12-18): CLEAN after fixes, see `docs/reports/audit-phase-4.md`
-- [ ] Phase 4 close: review fixes B1, S1-S3, N1-N3, N5-N7 done (D-054); re-review and the final checks, then `/phase-done 4`. See `docs/reports/review-phase-4.md`
+- [x] Phase 4 close (2026-12-18): review FAIL, then PASS WITH FIXES, all fixed (D-054); tag `phase-4`. See `docs/reports/review-phase-4.md`
 
 ### Phase 5 — Inventory engine
 - [ ] 5.1 Ledger models, statuses, triggers and constraints

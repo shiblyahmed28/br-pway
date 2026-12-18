@@ -3,7 +3,7 @@
 Date: 2026-12-18 · Reviewer: `phase-reviewer` (read-only) · Scope: commits f2a10f2, 31fd610, 8802abd, ca67c77 and the audit fixes dbcec52, 4285164, 482155e, 82e2e52.
 Tests run by the reviewer on a private database (`test_review4`): `apps/warehouses tests/isolation tests/authz core/rbac apps/imports`, 858 passed. Two throwaway probe tests were run and deleted.
 
-**Verdict: FAIL** (one blocker). The lead checked B1 against the code (see below).
+**First verdict: FAIL** (one blocker). The lead checked B1 against the code (see below). **Final verdict: PASS WITH FIXES, all fixed** (see "Re-review" at the end; fixes in commits a347bbb, 9a9c06c, 55411d0, 38f3326 and c18fd82).
 
 ## Blocker (must fix before `/phase-done 4`)
 **B1. `backend/apps/warehouses/models.py:117`: a location at depth 9 or 10 gives a 500 error.**
