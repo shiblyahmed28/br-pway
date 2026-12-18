@@ -4,8 +4,10 @@ Who may write: the permission must reach the warehouse, either organization-wide
 unit (an ORG_UNIT scope), or (from 4.2) through the warehouse list. `actor=None` is the system (seeders, jobs): the
 caller has already decided it may act, and the audit entry says SYSTEM.
 
-Structure changes (move, bulk create, level changes) take a row lock on the warehouse first, so two of them in the same
-warehouse run one after the other and a move can never close a loop.
+Structure changes (create, move, bulk create, level changes) take a row lock on the warehouse first, so two of them in
+the same warehouse run one after the other and a move can never close a loop. Anything that reads the level names to
+check a depth then takes the organization's levels lock (shared); saving the organization's own level set takes it
+exclusively. The order is always warehouse row, then place rows, then the levels lock, so nothing waits in a circle.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from apps.masterdata import selectors as masterdata_selectors
@@ -86,6 +88,18 @@ def _clean(data: dict[str, Any]) -> dict[str, Any]:
 def _lock_warehouse(pk: uuid.UUID) -> Warehouse:
     """The warehouse row, locked for this transaction (only that row: not the organization it points at)."""
     return Warehouse.objects.select_for_update(of=("self",)).select_related("organization").get(pk=pk)
+
+
+LEVELS_LOCK = 40_004  # the first key of the advisory lock on an organization's level names (the second is its id)
+
+
+def _lock_levels(organization_id: uuid.UUID, *, exclusive: bool = False) -> None:
+    """Hold the organization's levels lock until the end of the transaction. Shared: "I am checking a depth against
+    the level names" (many at once). Exclusive: "I am changing the organization's own level set" (one at a time, and
+    not while a depth is being checked)."""
+    function = "pg_advisory_xact_lock" if exclusive else "pg_advisory_xact_lock_shared"
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT {function}(%s, hashtext(%s))", [LEVELS_LOCK, str(organization_id)])
 
 
 # ---------------------------------------------------------------- permission and scope
@@ -262,10 +276,12 @@ def set_levels(
     again. Level rows are configuration, not history, so a removed level is deleted (the audit entry keeps its name)."""
     if warehouse is None:
         _guard_organization(actor, organization, MANAGE_LOCATION)
+        _lock_levels(organization.pk, exclusive=True)  # two saves of the set, or a save and a create, run in turn
         ensure_default_levels(organization)
     else:
         warehouse = _lock_warehouse(warehouse.pk)
         _guard_warehouse(actor, warehouse, MANAGE_LOCATION)
+        _lock_levels(organization.pk)  # an empty list falls back to the organization's set, which must not change now
     if len(levels) > MAX_LEVELS or (warehouse is None and not levels):
         raise _invalid(
             "levels",
@@ -301,9 +317,18 @@ def set_levels(
     for depth, level in enumerate(cleaned, start=1):
         row = existing.get(depth)
         if row is None:
-            LocationLevel.objects.create(
-                organization=organization, warehouse=warehouse, depth=depth, created_by=actor, updated_by=actor, **level
-            )
+            try:
+                with transaction.atomic():
+                    LocationLevel.objects.create(
+                        organization=organization, warehouse=warehouse, depth=depth, created_by=actor,
+                        updated_by=actor, **level,
+                    )  # fmt: skip
+            except IntegrityError:  # the locks make this unreachable; if it ever happens it is a conflict, not a 500
+                raise ConflictError(
+                    "The level names were changed by someone else. Reload and try again.",
+                    message_bn="স্তরের নাম অন্য কেউ পরিবর্তন করেছেন। আবার লোড করে চেষ্টা করুন।",
+                    code="levels_changed",
+                ) from None
         elif (row.name_en, row.name_bn) != (level["name_en"], level["name_bn"]):
             row.name_en, row.name_bn, row.updated_by = level["name_en"], level["name_bn"], actor
             row.save()
@@ -343,6 +368,13 @@ def create_warehouse(actor: User | None, organization: Organization, data: dict[
     except PermissionDeniedError as exc:
         if exc.code != "scope_too_narrow":
             raise
+        if unit is None:  # no unit was sent: this role reaches only some units, so one must be chosen
+            raise _invalid(
+                "org_unit",
+                "Choose an organization unit: your role covers only some units.",
+                "একটি সাংগঠনিক ইউনিট বেছে নিন: আপনার ভূমিকা শুধু কিছু ইউনিটের জন্য।",
+                "required",
+            ) from None
         raise _invalid(
             "org_unit", "Organization unit not found.", "সাংগঠনিক ইউনিট পাওয়া যায়নি।", "not_found"
         ) from None
@@ -404,8 +436,14 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
             setattr(warehouse, name, data[name])
     _check_name(warehouse.name_en)
     warehouse.updated_by = actor
+    status_action: tuple[str, str, str] | None = None
     if "status" in data and data["status"] != warehouse.status:
         new_status = _check_status(data["status"])
+        status_action = (
+            _audit_action("warehouses.warehouse", warehouse.status, new_status),
+            warehouse.status,
+            new_status,
+        )
         warehouse.save()
         _apply_warehouse_status(actor, warehouse, new_status)
     else:
@@ -413,6 +451,11 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
     _, after_custom = masterdata_services.apply_custom_values(
         organization, warehouse, supplied, WAREHOUSE_ENTITY
     )  # an empty `supplied` changes nothing but still checks that every required field has a value
+    if status_action:  # also under the name the status actions use, so a search by action finds a PATCH too
+        audit.record(
+            actor, status_action[0], warehouse, audit.diff({"status": status_action[1]}, {"status": status_action[2]}),
+            org_unit_id=warehouse.org_unit_id,
+        )  # fmt: skip
     audit.record(
         actor, "warehouses.warehouse.updated", warehouse,
         audit.diff(before, _warehouse_snapshot(warehouse, after_custom)),
@@ -526,6 +569,7 @@ def _parent(warehouse: Warehouse, parent_id: uuid.UUID | None, *, lock: bool = F
 
 
 def _check_depth(warehouse: Warehouse, depth: int, field: str = "parent") -> None:
+    _lock_levels(warehouse.organization_id)  # the level names cannot change between this check and the write
     available = len(selectors.level_rows(warehouse.organization, warehouse.pk))
     if depth > available:
         raise _invalid(
@@ -547,7 +591,7 @@ def _check_warehouse_open(warehouse: Warehouse) -> None:
 
 @transaction.atomic
 def create_location(actor: User | None, warehouse: Warehouse, data: dict[str, Any]) -> Location:
-    warehouse = Warehouse.objects.select_related("organization").get(pk=warehouse.pk)
+    warehouse = _lock_warehouse(warehouse.pk)  # first, like move and bulk: a move cannot slip past a new child
     _guard_warehouse(actor, warehouse, MANAGE_LOCATION)
     _check_warehouse_open(warehouse)
     data = _clean(data)
@@ -596,7 +640,12 @@ def update_location(actor: User | None, location: Location, data: dict[str, Any]
     location.updated_by = actor
     location.save()
     if "status" in data and data["status"] != location.status:
-        _change_location_status(actor, location, _check_status(data["status"]))
+        old_status, new_status = location.status, _check_status(data["status"])
+        _change_location_status(actor, location, new_status)
+        audit.record(  # also under the name the status actions use, so a search by action finds a PATCH too
+            actor, _audit_action("warehouses.location", old_status, new_status), location,
+            audit.diff({"status": old_status}, {"status": new_status}), org_unit_id=warehouse.org_unit_id,
+        )  # fmt: skip
     audit.record(
         actor, "warehouses.location.updated", location, audit.diff(before, _location_snapshot(location)),
         org_unit_id=warehouse.org_unit_id,

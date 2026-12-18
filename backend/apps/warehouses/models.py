@@ -114,7 +114,8 @@ class Location(BaseModel, OrgOwnedModel, SoftDeleteModel):
 
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="locations")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
-    path = models.CharField(max_length=300, editable=False, default="")
+    # "/<uuid>/…/": 1 + 37 characters a level, so 371 at the deepest allowed level (10); 400 leaves room.
+    path = models.CharField(max_length=400, editable=False, default="")
     code = models.CharField(max_length=20)
     full_code = models.CharField(max_length=255)
     name_en = models.CharField(max_length=200)
@@ -155,7 +156,12 @@ class Location(BaseModel, OrgOwnedModel, SoftDeleteModel):
                 name="location_capacity_qty_has_uom",
             ),
         ]
-        indexes = [models.Index(fields=["warehouse", "path"], name="location_warehouse_path_idx")]
+        # `path LIKE '/a/b/%'` (a subtree) can use a B-tree only with the pattern operator class.
+        indexes = [
+            models.Index(
+                fields=["warehouse", "path"], opclasses=["", "varchar_pattern_ops"], name="location_warehouse_path_idx"
+            )
+        ]
 
     @property
     def depth(self) -> int:

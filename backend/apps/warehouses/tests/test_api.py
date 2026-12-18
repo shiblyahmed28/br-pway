@@ -72,6 +72,20 @@ class TestWarehouses:
         res = two_orgs.a.client.patch(url("warehouses", row["id"]), {"status": "MAINTENANCE"}, format="json")
         assert res.json()["status"] == "MAINTENANCE" and res.json()["is_active"] is True
 
+    def test_a_status_change_by_patch_is_audited_like_the_status_actions(self, two_orgs):
+        client = two_orgs.a.client
+        row = client.post(url("warehouses"), body(), format="json").json()
+        for status, action in (
+            ("MAINTENANCE", "warehouses.warehouse.status_changed"),
+            ("INACTIVE", "warehouses.warehouse.deactivated"),
+            ("ACTIVE", "warehouses.warehouse.reactivated"),
+        ):
+            assert client.patch(url("warehouses", row["id"]), {"status": status}, format="json").status_code == 200
+            assert AuditLog.objects.filter(action=action, object_id=row["id"]).count() == 1, action
+        # a plain edit stays "updated"
+        client.patch(url("warehouses", row["id"]), {"name_en": "Renamed"}, format="json")
+        assert AuditLog.objects.filter(action="warehouses.warehouse.updated", object_id=row["id"]).exists()
+
     @pytest.mark.parametrize(
         "bad",
         [
@@ -144,7 +158,11 @@ class TestWarehouses:
         assert client.post(url("warehouses"), body("NEW", org_unit=str(mine.pk)), format="json").status_code == 201
         elsewhere = client.post(url("warehouses"), body("ELSE", org_unit=str(make_unit("ELSEWHERE").pk)), format="json")
         assert elsewhere.status_code == 400 and elsewhere.json()["error"]["details"][0]["field"] == "org_unit"
-        assert client.post(url("warehouses"), body("NOUNIT"), format="json").status_code == 400
+        nounit = client.post(url("warehouses"), body("NOUNIT"), format="json")
+        assert nounit.status_code == 400
+        detail = nounit.json()["error"]["details"][0]
+        # a person who was not asked for a unit is told to choose one, not that "the unit was not found"
+        assert detail["field"] == "org_unit" and detail["code"] == "required" and "Choose" in detail["message"]
 
     def test_filters_search_and_counts(self, two_orgs, make_location):
         client = two_orgs.a.client
@@ -198,6 +216,17 @@ class TestLocations:
         )  # fmt: skip
         assert client.delete(url("locations", child["id"])).json()["status"] == "INACTIVE"
         assert client.post(url("locations", child["id"], "reactivate/")).json()["status"] == "ACTIVE"
+
+    def test_a_status_change_by_patch_is_audited_like_the_status_actions(self, two_orgs, warehouse, make_location):
+        client = two_orgs.a.client
+        place = make_location(warehouse, "A")
+        for status, action in (
+            ("BLOCKED", "warehouses.location.status_changed"),
+            ("INACTIVE", "warehouses.location.deactivated"),
+            ("ACTIVE", "warehouses.location.reactivated"),
+        ):
+            assert client.patch(url("locations", place.pk), {"status": status}, format="json").status_code == 200
+            assert AuditLog.objects.filter(action=action, object_id=place.pk).count() == 1, action
 
     def test_capacity_round_trip(self, two_orgs, warehouse):
         from apps.masterdata import services as md
@@ -451,6 +480,28 @@ class TestLevels:
         assert [r["in_use"] for r in rows] == [True, True, False, False, False]
         res = client.put(url("location-levels"), {"levels": [{"name_en": "Only"}]}, format="json")
         assert res.status_code == 409 and res.json()["error"]["code"] == "level_in_use"
+
+    def test_in_use_ignores_warehouses_with_their_own_levels(self, actor, two_orgs, make_warehouse, make_location):
+        """The organization's set is only used by warehouses that have no set of their own, like `set_levels` counts."""
+        plain, own = make_warehouse("WH-1"), make_warehouse("WH-2")
+        make_location(plain, "A")  # depth 1
+        parent = None
+        for number in range(1, 6):  # five deep in the warehouse that has its own set
+            parent = make_location(own, f"D{number}", parent)
+        wh.set_levels(actor, two_orgs.a.organization, own, [{"name_en": f"L{n}"} for n in range(1, 6)])
+        rows = two_orgs.a.client.get(url("location-levels")).json()
+        assert [r["in_use"] for r in rows] == [True, False, False, False, False]
+
+    def test_in_use_counts_only_the_warehouses_the_caller_reaches(self, scoped, two_orgs, make_location):
+        client, _, inside, outside = scoped
+        make_location(inside, "A")  # depth 1, inside the scope
+        deep = None
+        for number in range(1, 4):  # depth 3, outside it
+            deep = make_location(outside, f"D{number}", deep)
+        mine = client.get(url("location-levels")).json()
+        assert [r["in_use"] for r in mine] == [True, False, False, False, False]  # no word about the other unit
+        everyone = two_orgs.a.client.get(url("location-levels")).json()
+        assert [r["in_use"] for r in everyone] == [True, True, True, False, False]
 
     def test_levels_of_one_warehouse(self, two_orgs, make_warehouse):
         warehouse = make_warehouse()
