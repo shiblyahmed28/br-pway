@@ -367,14 +367,25 @@ export function usePolicyActions() {
   };
 }
 
+const MAX_PAGES = 50; // 10,000 rules: a stop for a server that never ends its list
+
 export function useTypeRules(warehouse: string | undefined) {
   const org = useActiveOrganizationId();
   return useQuery({
     queryKey: ['type-rules', org, warehouse],
-    queryFn: () =>
-      apiFetch<{ results: TypeRule[] }>('/api/v1/item-type-warehouse-rules/', {
-        query: { warehouse, page_size: 200 },
-      }),
+    // one rule per item type and warehouse: read every page, so a long list is never quietly cut at 200
+    queryFn: async ({ signal }) => {
+      const results: TypeRule[] = [];
+      for (let page = 1; page <= MAX_PAGES; page += 1) {
+        const body = await apiFetch<{ results: TypeRule[]; next: string | null }>(
+          '/api/v1/item-type-warehouse-rules/',
+          { query: { warehouse, page_size: 200, page }, signal },
+        );
+        results.push(...body.results);
+        if (!body.next) break;
+      }
+      return { results };
+    },
     enabled: Boolean(warehouse),
     meta: { silent: true },
   });

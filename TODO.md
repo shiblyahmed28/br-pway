@@ -82,7 +82,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18)
 - [x] 4.4 Phase 4 manual tests and docs check (2026-12-18)
 - [x] Phase 4 audit (2026-12-18): CLEAN after fixes, see `docs/reports/audit-phase-4.md`
-- [ ] Phase 4 close: BLOCKED by review B1 (location path column too short for depth 9-10); fix, then `/phase-done 4` again. See `docs/reports/review-phase-4.md`
+- [ ] Phase 4 close: review fixes B1, S1-S3, N1-N3, N5-N7 done (D-054); re-review and the final checks, then `/phase-done 4`. See `docs/reports/review-phase-4.md`
 
 ### Phase 5 — Inventory engine
 - [ ] 5.1 Ledger models, statuses, triggers and constraints

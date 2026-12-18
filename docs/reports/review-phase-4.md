@@ -35,3 +35,19 @@ Tests run by the reviewer on a private database (`test_review4`): `apps/warehous
 - Layering: `core/` never imports `apps.*`; cross-app writes go through services; views are thin (about 350 lines).
 - Concurrency: move/move cannot make a loop; duplicate codes are 409s; bulk create is all or nothing and capped at 2,000 rows before anything is written; `width` limited to 0-10.
 - Migrations: committed once and never edited; no `RunSQL`. Data integrity: checks and unique constraints present. Secrets: none. Tests: no skip or xfail added. Frontend: no hard-coded colours or fonts; loading, empty and error states; all strings through i18n. Docs match the code except the path length (B1).
+
+## Resolution (2026-12-18, "fix all")
+| Finding | What was done | Evidence |
+|---|---|---|
+| B1 path too short | `path` varchar(400), migration `warehouses.0003`; index with `varchar_pattern_ops` (also N5) | `test_deep_tree.py` (4 cases) failed first with `DataError: value too long for type character varying(300)`, pass now |
+| S1 team queries | `units_reaching_unit` + `assignments_reaching_warehouse(..., org_unit_id=…)` read the unit tree once | `test_team.py`: 9 queries for 3 assignments and 63 for 30 became equal; agreement with `assignment_scope` across nested, sibling, closed and inherited units |
+| S2 levels race | advisory lock on the organization's levels (exclusive when saving the set, shared when checking a depth); `IntegrityError` becomes 409 `levels_changed` | `test_concurrency.py`: two failed first (`IntegrityError` on `uniq_location_level_depth`; a place at a depth with no level), pass now |
+| S3 create versus move | `create_location` locks the warehouse first | the same file: the test failed first with `OperationalError: deadlock detected`, passes now |
+| N1 `in_use` | counts only warehouses without their own set and only those in the caller's scope | two tests in `test_api.py::TestLevels`, failed first |
+| N2 unit message | 400 `required` on `org_unit`, "Choose an organization unit…" | `test_api.py` (the existing 400 assertion kept, message added) |
+| N3 audit by PATCH | the status action is also recorded (`updated` kept: an existing test asserts it) | two tests in `test_api.py`, failed first |
+| N4 second `bulk_update` | **not changed**: the primary key comes from the database (`UUIDv7()` default) and Python 3.13 has no UUIDv7, so the path cannot be set before the insert; one statement | D-054 |
+| N5 pattern index | done with B1 | migration `0003` |
+| N6 type rules paging | `useTypeRules` follows every page (stops at 50) | vitest "reads every page, not only the first 200 rules", failed first (200 of 230) |
+| N7 assignment list | `assignment_payloads` reads the codes of a page with one query | `test_team.py`: 7 queries for 2 and 17 for 12 without the fix, equal with it |
+| N8 schema dependency of rbac on warehouses | **not changed**: a conscious choice, D-051 (3), restated in D-054 | |

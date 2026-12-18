@@ -2,6 +2,7 @@ import { createEvent, fireEvent, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { Route, Routes } from 'react-router';
+import { useTypeRules } from '@/api/warehouses';
 import { ScopeChip } from '@/features/rbac/ScopeChip';
 import { AssignModal } from '@/features/rbac/AssignModal';
 import i18n from '@/i18n';
@@ -669,6 +670,44 @@ describe('adding the first place inside another', () => {
     await u.type(within(dialog).getByLabelText('Code'), 'R1');
     await u.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/Rack one/, {}, SLOW)).toBeInTheDocument();
+  });
+});
+
+describe('useTypeRules', () => {
+  const rule = (n: number) => ({
+    id: `r${n}`,
+    item_type: `t${n}`,
+    item_type_code: `T${n}`,
+    item_type_name_en: `Type ${n}`,
+    warehouse: 'w1',
+    is_allowed: false,
+  });
+
+  function Count() {
+    const rules = useTypeRules('w1');
+    return <div data-testid="n">{rules.data ? rules.data.results.length : 'loading'}</div>;
+  }
+
+  it('reads every page, not only the first 200 rules', async () => {
+    as(VIEW);
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/v1/item-type-warehouse-rules/', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        asked.push(String(page));
+        const all = Array.from({ length: 230 }, (_, i) => rule(i + 1));
+        const rows = page === 1 ? all.slice(0, 200) : all.slice(200);
+        return HttpResponse.json({
+          count: 230,
+          next: page === 1 ? 'http://x/?page=2' : null,
+          previous: null,
+          results: rows,
+        });
+      }),
+    );
+    renderApp(<Count />);
+    await waitFor(() => expect(screen.getByTestId('n')).toHaveTextContent('230'), SLOW);
+    expect(asked).toEqual(['1', '2']);
   });
 });
 
