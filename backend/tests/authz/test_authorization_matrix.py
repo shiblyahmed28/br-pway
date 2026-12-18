@@ -135,6 +135,16 @@ EXPECTED: dict[str, int] = {
     "api/v1/import-jobs/<uuid:pk>/commit/": 403,
     "api/v1/import-jobs/<uuid:pk>/discard/": 403,
     "api/v1/import-jobs/<uuid:pk>/error-file/": 403,
+    "api/v1/warehouses/": 403,
+    "api/v1/warehouses/<uuid:pk>/": 403,
+    "api/v1/warehouses/<uuid:pk>/reactivate/": 403,
+    "api/v1/warehouses/<uuid:pk>/locations/": 403,
+    "api/v1/locations/": 403,
+    "api/v1/locations/bulk/": 403,
+    "api/v1/locations/<uuid:pk>/": 403,
+    "api/v1/locations/<uuid:pk>/reactivate/": 403,
+    "api/v1/locations/<uuid:pk>/move/": 403,
+    "api/v1/location-levels/": 403,
 }
 
 

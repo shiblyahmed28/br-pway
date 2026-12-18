@@ -1866,6 +1866,284 @@ paths:
               schema:
                 $ref: '#/components/schemas/UOM'
           description: ''
+  /api/v1/location-levels/:
+    get:
+      operationId: v1_location_levels_list
+      description: |-
+        The names of the location levels. `GET ?warehouse=<id>` is what applies to that warehouse (its own set, else the
+        organization's); without it, the organization's default set. `PUT` replaces a set (`levels` in order from the top);
+        an empty list for a warehouse removes its own set.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationLevel'
+          description: ''
+    put:
+      operationId: v1_location_levels_update
+      description: |-
+        The names of the location levels. `GET ?warehouse=<id>` is what applies to that warehouse (its own set, else the
+        organization's); without it, the organization's default set. `PUT` replaces a set (`levels` in order from the top);
+        an empty list for a warehouse removes its own set.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelsInputRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationLevel'
+          description: ''
+  /api/v1/locations/:
+    get:
+      operationId: v1_locations_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: full_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: parent
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: system_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationList'
+          description: ''
+    post:
+      operationId: v1_locations_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/v1/locations/{id}/:
+    get:
+      operationId: v1_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    patch:
+      operationId: v1_locations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLocationUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    delete:
+      operationId: v1_locations_destroy
+      description: 'Deactivates the location (status INACTIVE). A location is never
+        deleted: stock history points at it.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/locations/{id}/move/:
+    post:
+      operationId: v1_locations_move_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationMoveRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/v1/locations/{id}/reactivate/:
+    post:
+      operationId: v1_locations_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/v1/locations/bulk/:
+    post:
+      operationId: v1_locations_bulk_create
+      description: 'Make a branch of locations in one call (all or nothing); `preview:
+        true` only returns the codes.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkLocationRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+          description: ''
   /api/v1/login-events/:
     get:
       operationId: v1_login_events_list
@@ -4720,6 +4998,231 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/warehouses/:
+    get:
+      operationId: v1_warehouses_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse_type
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarehouseList'
+          description: ''
+    post:
+      operationId: v1_warehouses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+  /api/v1/warehouses/{id}/:
+    get:
+      operationId: v1_warehouses_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+    patch:
+      operationId: v1_warehouses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWarehouseUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+    delete:
+      operationId: v1_warehouses_destroy
+      description: Deactivates the warehouse (status INACTIVE). It is never deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/warehouses/{id}/locations/:
+    get:
+      operationId: v1_warehouses_locations_list
+      description: The warehouse's location tree (nested `children`). `?include_inactive=1`
+        also lists deactivated ones.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse_type
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationList'
+          description: ''
+  /api/v1/warehouses/{id}/reactivate/:
+    post:
+      operationId: v1_warehouses_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
 components:
   schemas:
     ActorTypeEnum:
@@ -4950,6 +5453,72 @@ components:
       - name_bn
       - name_en
       - updated_at
+    BulkLevelRequest:
+      type: object
+      description: 'One level of a bulk request: a numbered range (`prefix` + `start`..`end`,
+        zero-padded to `width`) or `codes`.'
+      properties:
+        prefix:
+          type: string
+          maxLength: 19
+        start:
+          type: integer
+        end:
+          type: integer
+        width:
+          type: integer
+          maximum: 10
+          minimum: 0
+        codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 2000
+    BulkLocationRequest:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkLevelRequest'
+          maxItems: 10
+          minItems: 1
+        skip_existing:
+          type: boolean
+          default: false
+        preview:
+          type: boolean
+          default: false
+      required:
+      - levels
+      - warehouse
+    BulkResult:
+      type: object
+      properties:
+        count:
+          type: integer
+        existing:
+          type: integer
+        preview:
+          type: boolean
+        full_codes:
+          type: array
+          items:
+            type: string
+      required:
+      - count
+      - existing
+      - full_codes
+      - preview
     Category:
       type: object
       properties:
@@ -6166,6 +6735,238 @@ components:
         * `ORGANIZATION` - ORGANIZATION
         * `WAREHOUSE` - WAREHOUSE
         * `ITEM` - ITEM
+    LevelNameRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 60
+        name_bn:
+          type: string
+          maxLength: 60
+      required:
+      - name_en
+    LevelsInputRequest:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/LevelNameRequest'
+          maxItems: 10
+      required:
+      - levels
+    Location:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        code:
+          type: string
+          readOnly: true
+        full_code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        depth:
+          type: integer
+          readOnly: true
+        level_name_en:
+          type: string
+          nullable: true
+          readOnly: true
+        level_name_bn:
+          type: string
+          nullable: true
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusBceEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        system_type:
+          allOf:
+          - $ref: '#/components/schemas/SystemTypeEnum'
+          readOnly: true
+          default: ''
+        is_virtual:
+          type: boolean
+          readOnly: true
+        is_pickable:
+          type: boolean
+          readOnly: true
+        is_receivable:
+          type: boolean
+          readOnly: true
+        capacity_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        capacity_uom:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        capacity_uom_code:
+          type: string
+          readOnly: true
+        capacity_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        capacity_volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - capacity_qty
+      - capacity_uom
+      - capacity_uom_code
+      - capacity_volume
+      - capacity_weight
+      - code
+      - created_at
+      - depth
+      - full_code
+      - id
+      - is_active
+      - is_pickable
+      - is_receivable
+      - is_virtual
+      - level_name_bn
+      - level_name_en
+      - name_bn
+      - name_en
+      - parent
+      - status
+      - system_type
+      - updated_at
+      - warehouse
+      - warehouse_code
+    LocationInputRequest:
+      type: object
+      properties:
+        capacity_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        capacity_uom:
+          type: string
+          format: uuid
+          nullable: true
+        capacity_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        capacity_volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        warehouse:
+          type: string
+          format: uuid
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        is_pickable:
+          type: boolean
+        is_receivable:
+          type: boolean
+      required:
+      - code
+      - warehouse
+    LocationLevel:
+      type: object
+      description: |-
+        One level as the screen needs it. `id` and `warehouse` are null for the defaults nobody has saved yet and for an
+        organization-wide level; `in_use` says that locations already sit at this depth.
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        depth:
+          type: integer
+        name_en:
+          type: string
+        name_bn:
+          type: string
+        in_use:
+          type: boolean
+      required:
+      - depth
+      - id
+      - in_use
+      - name_bn
+      - name_en
+      - warehouse
+    LocationMoveRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - parent
     LoginEvent:
       type: object
       properties:
@@ -7134,6 +7935,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ItemType'
+    PaginatedLocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
     PaginatedLoginEventList:
       type: object
       required:
@@ -7475,6 +8299,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PaginatedWarehouseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warehouse'
     Party:
       type: object
       properties:
@@ -7742,6 +8589,41 @@ components:
         custom_fields:
           type: object
           additionalProperties: {}
+    PatchedLocationUpdateRequest:
+      type: object
+      properties:
+        capacity_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        capacity_uom:
+          type: string
+          format: uuid
+          nullable: true
+        capacity_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        capacity_volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        is_pickable:
+          type: boolean
+        is_receivable:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/StatusBceEnum'
     PatchedMembershipUpdateRequest:
       type: object
       properties:
@@ -8044,6 +8926,37 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedWarehouseUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        warehouse_type:
+          $ref: '#/components/schemas/WarehouseTypeEnum'
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        address:
+          type: string
+          maxLength: 2000
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        status:
+          $ref: '#/components/schemas/StatusBceEnum'
     Permission:
       type: object
       properties:
@@ -8510,6 +9423,18 @@ components:
           nullable: true
       required:
       - value
+    StatusBceEnum:
+      enum:
+      - ACTIVE
+      - INACTIVE
+      - MAINTENANCE
+      - BLOCKED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `INACTIVE` - Inactive
+        * `MAINTENANCE` - Under maintenance
+        * `BLOCKED` - Blocked
     Supplier:
       type: object
       properties:
@@ -8584,6 +9509,18 @@ components:
       - rating
       - tin
       - updated_at
+    SystemTypeEnum:
+      enum:
+      - RECEIVING
+      - DISPATCH
+      - IN_TRANSIT
+      - QUARANTINE
+      type: string
+      description: |-
+        * `RECEIVING` - Receiving
+        * `DISPATCH` - Dispatch
+        * `IN_TRANSIT` - In transit
+        * `QUARANTINE` - Quarantine
     Template:
       type: object
       properties:
@@ -8997,3 +9934,135 @@ components:
         * `WEIGHTED_AVERAGE` - Weighted average
         * `FIFO` - FIFO
         * `SPECIFIC` - Specific identification
+    Warehouse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        warehouse_type:
+          allOf:
+          - $ref: '#/components/schemas/WarehouseTypeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusBceEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        org_unit:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        org_unit_code:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        location_count:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - code
+      - created_at
+      - id
+      - is_active
+      - latitude
+      - location_count
+      - longitude
+      - name_bn
+      - name_en
+      - org_unit
+      - org_unit_code
+      - status
+      - updated_at
+      - warehouse_type
+    WarehouseInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        warehouse_type:
+          $ref: '#/components/schemas/WarehouseTypeEnum'
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        address:
+          type: string
+          maxLength: 2000
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - code
+      - name_en
+    WarehouseTypeEnum:
+      enum:
+      - CENTRAL
+      - REGIONAL
+      - DEPOT
+      - WARD
+      - SITE
+      - VIRTUAL_TRANSIT
+      - QUARANTINE
+      type: string
+      description: |-
+        * `CENTRAL` - Central store
+        * `REGIONAL` - Regional store
+        * `DEPOT` - Depot
+        * `WARD` - Ward store
+        * `SITE` - Site store
+        * `VIRTUAL_TRANSIT` - Virtual (in transit)
+        * `QUARANTINE` - Quarantine

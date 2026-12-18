@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 3 closed (tag `phase-3`). Next: `/start-task 4.1`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
+- [ ] none — 4.1 done. Next: `/start-task 4.2`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
 
 ## Due now
-- `/start-task 4.1` (continuous build).
+- `/start-task 4.2` (continuous build).
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
@@ -61,7 +61,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 3 close: audit CLEAN + review (FAIL then PASS after fixes, `docs/reports/review-phase-3.md`) + tag `phase-3` (2026-12-18)
 
 ### Phase 4 — Warehouses
-- [ ] 4.1 Warehouses, location levels, location tree, capacity (backend)
+- [x] 4.1 Warehouses, location levels, location tree, capacity (backend) (2026-12-18)
 - [ ] 4.2 Warehouse scope completion, team, item-warehouse policies
 - [ ] 4.3 Screens: warehouses, location tree, team, policies
 - [ ] 4.4 Phase 4 manual tests and docs check
@@ -194,6 +194,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 4.1 Warehouses, location levels, location tree, capacity (backend) (2026-12-18, D-050). `apps/warehouses`: warehouses with four system locations each, org-wide and per-warehouse level names (default Zone > Aisle > Rack > Shelf > Bin), the location tree with unique full codes, cycle-safe moves, bulk creation (60 rows in a call; 50+ tested), `can_post_to` / `ensure_can_post_to` and `capacity_check` / `ensure_capacity` for the posting service, endpoints `/warehouses/`, `/locations/` (+ `bulk`, `move`), `/warehouses/{id}/locations/`, `/location-levels/`, migration `warehouses.0001`, permissions `warehouses.warehouse.view/create/edit` and `warehouses.location.manage`, settings `inventory.capacity_check` and `warehouses.maintenance_receipts`. Left TBD: WAREHOUSES scope, team and policies, demo warehouses (4.2); screens and custom fields on warehouses (4.3, `FUTURE(4.3)`); "no stock" checks before deactivating (5.1); location barcode (7.1). Also fixed a flaky masterdata test (`test_the_planner_chooses_the_trigram_index...`: the planner counted the unflushed GIN pending list, so the result depended on autovacuum; setup now calls `gin_clean_pending_list`). Observation: the Swagger page at `/api/docs/` rendered blank in the browser (not investigated; `/api/schema/` serves the new routes).
 - [x] Phase 3 close (2026-12-18): audit CLEAN, review FAIL → fixed → PASS (formula text in exports, one bad cell no longer fails a job, a commit never runs twice, job visibility by kind, template permission; D-048 (12)); `make check` 1595 backend + 172 frontend tests on 8 cores (D-049), `make e2e` 31 passed, `make migrate-check` OK. Tag `phase-3`.
 - [x] 3.6 Phase 3 manual tests and docs check (2026-12-18). 15 master data and 11 import cases (TC-MD, TC-IMP) in MANUALS.md, five walked live in the browser (`phase3-cases.spec.ts`), the rest tied to named tests; doc drift fixed. Known gap carried: 10,000-item import speed (D-048 (10)).
 - [x] 3.5 Excel import / export with dry-run (2026-12-18, D-048). Nine kinds (units, conversions, categories, item types, brands, manufacturers, items, suppliers, receivers) with templates, exports, a dry-run check, two modes, error files, "already imported" warning, job history and the `/admin/imports` wizard. **Deviation: 10,000 items take about 10 minutes, not under 2 (D-048 (10)).** Left TBD: warehouses and locations as kinds (4.2); opening stock import (6.1); batch-aware services for speed (phase 14).

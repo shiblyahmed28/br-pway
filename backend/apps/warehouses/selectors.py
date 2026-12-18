@@ -1,0 +1,228 @@
+"""Reads of the warehouses app, and the two checks the posting service (5.2) asks before it writes: may stock go into
+or out of this location, and does it still fit. Every read starts from the active organization (invariant 11)."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any
+
+from django.db.models import Count, Max, Q, QuerySet, Value
+from django.db.models.functions import Length, Replace
+
+from core.common.exceptions import UnprocessableError
+from core.organizations.models import Organization
+from core.rbac.scope import Scope
+from core.settings_registry import selectors as settings_selectors
+
+from .models import Location, LocationLevel, OperationalStatus, Warehouse
+
+CAPACITY_SETTING = "inventory.capacity_check"
+MAINTENANCE_RECEIPTS_SETTING = "warehouses.maintenance_receipts"
+
+# The names a new organization starts with (English, Bangla). Renaming and extending them is `services.set_levels`.
+DEFAULT_LEVELS = (
+    ("Zone", "জোন"), ("Aisle", "আইল"), ("Rack", "র‍্যাক"), ("Shelf", "তাক"), ("Bin", "বিন"),
+)  # fmt: skip
+
+
+def warehouses(organization: Organization) -> QuerySet[Warehouse]:
+    return (
+        Warehouse.objects.for_org(organization)
+        .select_related("org_unit")
+        .annotate(location_count=Count("locations", filter=Q(locations__is_active=True) & Q(locations__system_type="")))
+        .order_by("code")  # an annotated query ignores Meta.ordering
+    )
+
+
+def warehouses_in_scope(organization: Organization, scope: Scope | None) -> QuerySet[Warehouse]:
+    """The warehouses a scope reaches. FUTURE(4.2): also `scope.warehouse_ids` and warehouses of a unit added later."""
+    found = warehouses(organization)
+    if scope is None or scope.everything:
+        return found
+    return found.filter(org_unit_id__in=scope.org_unit_ids)
+
+
+def locations(organization: Organization) -> QuerySet[Location]:
+    return Location.objects.for_org(organization).select_related("warehouse", "capacity_uom")
+
+
+# ---------------------------------------------------------------- levels
+def level_rows(organization: Organization | uuid.UUID, warehouse_id: uuid.UUID | None = None) -> list[LocationLevel]:
+    """The levels that apply: the warehouse's own set when it has one, else the organization's. When nothing was saved
+    yet, the defaults as unsaved rows, so a screen can always show something to rename."""
+    base = LocationLevel.objects.for_org(organization)
+    if warehouse_id is not None:
+        own = list(base.filter(warehouse_id=warehouse_id).order_by("depth"))
+        if own:
+            return own
+    saved = list(base.filter(warehouse__isnull=True).order_by("depth"))
+    if saved:
+        return saved
+    return [
+        LocationLevel(organization_id=getattr(organization, "pk", organization), depth=depth, name_en=en, name_bn=bn)
+        for depth, (en, bn) in enumerate(DEFAULT_LEVELS, start=1)
+    ]
+
+
+def deepest_location(queryset: QuerySet[Location]) -> int:
+    """The greatest depth among the rows (0 when there are none)."""
+    slashes = Length("path") - Length(Replace("path", Value("/"), Value("")))  # depth = slashes - 1
+    return int((queryset.aggregate(deepest=Max(slashes))["deepest"] or 1) - 1)
+
+
+# ---------------------------------------------------------------- the tree
+def location_tree(warehouse: Warehouse, *, include_inactive: bool = False) -> list[dict[str, Any]]:
+    """The warehouse's locations as nested dicts (`children`), system locations first, then by code. A deactivated
+    location hides its subtree unless `include_inactive`."""
+    rows = Location.objects.filter(warehouse=warehouse).select_related("capacity_uom")
+    if not include_inactive:
+        rows = rows.filter(is_active=True)
+    levels = {row.depth: row for row in level_rows(warehouse.organization, warehouse.pk)}
+    nodes: dict[uuid.UUID, dict[str, Any]] = {}
+    ordered = sorted(rows, key=lambda r: (r.system_type == "", r.code))
+    for row in ordered:
+        level = levels.get(row.depth)
+        nodes[row.pk] = {
+            "id": row.pk, "code": row.code, "full_code": row.full_code, "name_en": row.name_en,
+            "name_bn": row.name_bn, "parent": row.parent_id, "depth": row.depth,
+            "level_name_en": None if row.system_type or level is None else level.name_en,
+            "level_name_bn": None if row.system_type or level is None else level.name_bn,
+            "status": row.status, "is_active": row.is_active, "system_type": row.system_type,
+            "is_virtual": row.is_virtual, "is_pickable": row.is_pickable, "is_receivable": row.is_receivable,
+            "capacity_qty": row.capacity_qty, "capacity_uom": row.capacity_uom_id,
+            "capacity_uom_code": row.capacity_uom.code if row.capacity_uom else None,
+            "capacity_weight": row.capacity_weight, "capacity_volume": row.capacity_volume, "children": [],
+        }  # fmt: skip
+    roots: list[dict[str, Any]] = []
+    for row in ordered:
+        parent = nodes.get(row.parent_id) if row.parent_id else None
+        (parent["children"] if parent else roots).append(nodes[row.pk])
+    return roots
+
+
+# ---------------------------------------------------------------- may stock move here?
+class Direction(StrEnum):
+    IN = "IN"  # stock arrives (receipt, opening stock, transfer in, return)
+    OUT = "OUT"  # stock leaves (issue, transfer out, disposal)
+
+
+_SEVERITY = {
+    OperationalStatus.ACTIVE: 0,
+    OperationalStatus.MAINTENANCE: 1,
+    OperationalStatus.BLOCKED: 2,
+    OperationalStatus.INACTIVE: 2,
+}
+
+
+def _worst_status(location: Location) -> tuple[str, str]:
+    """The most restrictive status among the location, its ancestors and its warehouse, with the code of the place
+    that has it. A blocked rack blocks every shelf under it, a blocked warehouse every location in it."""
+    chain: list[tuple[str, str]] = [(location.status, location.full_code)]
+    ancestor_ids = [part for part in location.path.strip("/").split("/")[:-1] if part]
+    if ancestor_ids:
+        chain += list(Location.objects.filter(pk__in=ancestor_ids).values_list("status", "full_code"))
+    warehouse = location.warehouse
+    chain.append((warehouse.status, warehouse.code))
+    return max(chain, key=lambda pair: _SEVERITY[OperationalStatus(pair[0])])
+
+
+def post_block(location: Location, direction: Direction | str) -> tuple[str, str] | None:
+    """`(status, where)` when stock may not move in this direction, else None. INACTIVE and BLOCKED stop everything;
+    MAINTENANCE stops receipts unless the setting `warehouses.maintenance_receipts` is on (it stops nothing leaving)."""
+    status, where = _worst_status(location)
+    if status in (OperationalStatus.INACTIVE, OperationalStatus.BLOCKED):
+        return status, where
+    if status == OperationalStatus.MAINTENANCE and Direction(direction) == Direction.IN:
+        allowed = settings_selectors.get(
+            MAINTENANCE_RECEIPTS_SETTING, org=location.organization_id, warehouse=location.warehouse_id
+        )
+        if not allowed:
+            return status, where
+    return None
+
+
+def can_post_to(location: Location, direction: Direction | str) -> bool:
+    return post_block(location, direction) is None
+
+
+_STATUS_WORDS = {
+    OperationalStatus.INACTIVE: ("deactivated", "নিষ্ক্রিয়"),
+    OperationalStatus.BLOCKED: ("blocked", "অবরুদ্ধ"),
+    OperationalStatus.MAINTENANCE: ("under maintenance", "রক্ষণাবেক্ষণাধীন"),
+}
+
+
+def ensure_can_post_to(location: Location, direction: Direction | str) -> None:
+    """Raise 422 `location_not_postable` when `can_post_to` is false. The posting service calls this for every line."""
+    block = post_block(location, direction)
+    if block is None:
+        return
+    status, where = block
+    en, bn = _STATUS_WORDS[OperationalStatus(status)]
+    verb_en, verb_bn = (
+        ("receive stock", "মজুত গ্রহণ") if Direction(direction) == Direction.IN else ("issue stock", "মজুত প্রদান")
+    )
+    raise UnprocessableError(
+        f"{location.full_code} cannot {verb_en}: {where} is {en}.",
+        message_bn=f"{location.full_code} এ {verb_bn} করা যাবে না: {where} {bn}।",
+        code="location_not_postable",
+        details=[{"field": "location", "code": f"location_{status.lower()}", "message": where}],
+    )
+
+
+# ---------------------------------------------------------------- does it fit?
+@dataclass(frozen=True)
+class Usage:
+    """What a location holds or is about to receive. `qty` is in the location's `capacity_uom`, `weight` in kg and
+    `volume` in m³. None means unknown, and an unknown amount is not checked."""
+
+    qty: Decimal | None = None
+    weight: Decimal | None = None
+    volume: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class CapacityResult:
+    mode: str  # SOFT (warn) or HARD (refuse), the setting `inventory.capacity_check`
+    exceeded: tuple[str, ...]  # "qty", "weight", "volume"
+
+    @property
+    def fits(self) -> bool:
+        return not self.exceeded
+
+    @property
+    def blocks(self) -> bool:
+        return bool(self.exceeded) and self.mode == "HARD"
+
+
+def capacity_check(location: Location, *, current: Usage, adding: Usage) -> CapacityResult:
+    """Which of the location's capacities `current + adding` would exceed. A dimension with no capacity set, or with an
+    unknown amount to add, is not checked. Reaching the capacity exactly is allowed."""
+    mode = str(settings_selectors.get(CAPACITY_SETTING, org=location.organization_id, warehouse=location.warehouse_id))
+    exceeded = []
+    for name, capacity in (
+        ("qty", location.capacity_qty), ("weight", location.capacity_weight), ("volume", location.capacity_volume),
+    ):  # fmt: skip
+        extra = getattr(adding, name)
+        if capacity is None or extra is None:
+            continue
+        if (getattr(current, name) or Decimal(0)) + extra > capacity:
+            exceeded.append(name)
+    return CapacityResult(mode=mode, exceeded=tuple(exceeded))
+
+
+def ensure_capacity(location: Location, *, current: Usage, adding: Usage) -> CapacityResult:
+    """`capacity_check`, refusing with 422 `capacity_exceeded` when the setting is HARD. With SOFT the result comes back
+    so the caller can show the warning."""
+    result = capacity_check(location, current=current, adding=adding)
+    if result.blocks:
+        raise UnprocessableError(
+            f"{location.full_code} is over its capacity ({', '.join(result.exceeded)}).",
+            message_bn=f"{location.full_code} এর ধারণক্ষমতা অতিক্রম করছে ({', '.join(result.exceeded)})।",
+            code="capacity_exceeded",
+            details=[{"field": name, "code": "capacity_exceeded", "message": name} for name in result.exceeded],
+        )
+    return result

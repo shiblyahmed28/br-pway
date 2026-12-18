@@ -20,8 +20,10 @@ class SettingValue(BaseModel):
     organization = models.ForeignKey(
         "organizations.Organization", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    warehouse_id = models.UUIDField(null=True, blank=True)  # FUTURE(4.1): becomes a FK to warehouses
-    # A plain id: core never imports apps (import-linter). The ITEM level is FUTURE(4.2).
+    warehouse_id = models.UUIDField(null=True, blank=True)  # a plain id on purpose (D-050)
+    # Plain ids: core never imports apps and its migrations never depend on one (D-050), so the warehouse and item
+    # ids have no database FK. Warehouses and items are never deleted, so no value can point at a missing row.
+    # The API for warehouse and item overrides is FUTURE(4.2).
     item_id = models.UUIDField(null=True, blank=True)
     value = models.JSONField(null=True, blank=True)
     secret_value = EncryptedTextField(null=True, blank=True)  # only for definitions with secret=True

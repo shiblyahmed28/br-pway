@@ -68,8 +68,9 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `files.allowed_types` | multi choice of the sniffable types | all of them | system, org | 2.2 (built) |
 | `masterdata.category_max_depth` | int 1–10 | 6 | system, org | 3.1 (built) |
 | `masterdata.sku_mode` | choice AUTO, MANUAL | AUTO | system, org | 3.2 (built) |
+| `inventory.capacity_check` | choice SOFT, HARD | SOFT | system, org, warehouse | 4.1 (built; read by `warehouses.selectors.ensure_capacity`, used by the posting service in 5.2) |
+| `warehouses.maintenance_receipts` | bool | false | system, org, warehouse | 4.1 (built; a location under maintenance accepts receipts) |
 | `inventory.allow_negative_stock` | bool | false | org, warehouse | 5.2 |
-| `inventory.capacity_check` | choice soft/hard | soft | org, warehouse | 4.1 |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |
 | `notifications.admin_bcc` | email | from `ADMIN_NOTIFICATION_EMAIL` | system, org | 2.3 |

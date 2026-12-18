@@ -568,7 +568,7 @@ class _BadValue(Exception):
 REF_MODELS: dict[str, Any] = {
     RefEntity.ITEM: Item, RefEntity.CATEGORY: Category, RefEntity.BRAND: Brand, RefEntity.MANUFACTURER: Manufacturer,
 }  # fmt: skip
-# Entities whose records can carry values. FUTURE(4.1): WAREHOUSE. FUTURE(13.2): UNIT, LOT.
+# Entities whose records can carry values. FUTURE(4.3): WAREHOUSE (with the warehouse form). FUTURE(13.2): UNIT, LOT.
 VALUE_ENTITIES = (CustomEntity.ITEM, CustomEntity.SUPPLIER)
 
 

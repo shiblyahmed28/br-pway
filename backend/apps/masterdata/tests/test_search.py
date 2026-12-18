@@ -99,6 +99,10 @@ def thousands(org, stock):
         batch_size=5000,
     )
     with connection.cursor() as cursor:
+        # A bulk load leaves the new rows in each GIN index's pending list until autovacuum flushes it, and the planner
+        # adds the pending pages to the index's cost: whether this test passed depended on autovacuum's timing.
+        for index in ("item_name_en_trgm", "item_name_bn_trgm", "item_legacy_code_trgm", "item_sku_trgm"):
+            cursor.execute("SELECT gin_clean_pending_list(%s)", [index])
         cursor.execute("ANALYZE masterdata_item")
 
 

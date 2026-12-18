@@ -36,6 +36,8 @@ MV, MU, MC = "masterdata.item.view", "masterdata.uom.manage", "masterdata.catego
 IC, IE, CF = "masterdata.item.create", "masterdata.item.edit", "masterdata.customfield.manage"
 IR = "imports.job.run"
 SUV, SUM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
+WV, WC, WE = "warehouses.warehouse.view", "warehouses.warehouse.create", "warehouses.warehouse.edit"
+LM = "warehouses.location.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -166,6 +168,23 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/import-jobs/<uuid:pk>/commit/", "post"): IR,
     ("api/v1/import-jobs/<uuid:pk>/discard/", "post"): IR,
     ("api/v1/import-jobs/<uuid:pk>/error-file/", "get"): IR,
+    ("api/v1/warehouses/", "get"): WV,
+    ("api/v1/warehouses/", "post"): WC,
+    ("api/v1/warehouses/<uuid:pk>/", "get"): WV,
+    ("api/v1/warehouses/<uuid:pk>/", "patch"): WE,
+    ("api/v1/warehouses/<uuid:pk>/", "delete"): WE,
+    ("api/v1/warehouses/<uuid:pk>/reactivate/", "post"): WE,
+    ("api/v1/warehouses/<uuid:pk>/locations/", "get"): WV,
+    ("api/v1/locations/", "get"): WV,
+    ("api/v1/locations/", "post"): LM,
+    ("api/v1/locations/bulk/", "post"): LM,
+    ("api/v1/locations/<uuid:pk>/", "get"): WV,
+    ("api/v1/locations/<uuid:pk>/", "patch"): LM,
+    ("api/v1/locations/<uuid:pk>/", "delete"): LM,
+    ("api/v1/locations/<uuid:pk>/reactivate/", "post"): LM,
+    ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
+    ("api/v1/location-levels/", "get"): WV,
+    ("api/v1/location-levels/", "put"): LM,
     ("api/v1/organizations/", "get"): AUTH,
     ("api/v1/organizations/", "post"): SUPER,
     ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,
@@ -230,14 +249,14 @@ EVERY = "every permission"
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV}),
-    "abul": ("SPECTRUM-DEMO", {EV, MV}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV}),
-    "sumi": ("SPECTRUM-DEMO", {EV, MV}),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM}),
+    "abul": ("SPECTRUM-DEMO", {EV, MV, WV}),
+    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV}),
+    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV}),
+    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV}),
+    "sumi": ("SPECTRUM-DEMO", {EV, MV, WV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
-    "mgmt": ("SPECTRUM-DEMO", set()),
+    "mgmt": ("SPECTRUM-DEMO", {WV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 
