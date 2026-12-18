@@ -13,6 +13,8 @@ Traceability: an append-only audit log of business actions, login history pulled
 | `users.session.force_logout` | see open sessions and end them |
 | `files.attachment.view` | see and download attachments of records they can see |
 | `files.attachment.upload` | attach files to records they can see |
+
+For a warehouse-owned record (stock documents, 6.2) the warehouse scope of both the files permission and the record's view permission decides. The default store roles hold both files codes (D-064).
 | every user | own login history and sessions |
 
 ## Entities

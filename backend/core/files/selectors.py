@@ -11,6 +11,7 @@ from core.common.adapters import registry
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
+from core.rbac.scope import Scope
 
 from . import owners
 from .adapters.storage import FileStorage
@@ -32,14 +33,17 @@ def owner_record(
     record = kind.resolve(organization, owner_id) if kind else None
     if kind is None or record is None:
         raise NotFoundError()
-    scope = rbac_selectors.effective_scope(user, organization, permission)
-    if not scope.includes_unit(record.org_unit_id):
-        raise NotFoundError()
-    if kind.view_permission is not None:
-        owner_scope = rbac_selectors.effective_scope(user, organization, kind.view_permission)
-        if not owner_scope.includes_unit(record.org_unit_id):
+    wanted = [permission] if kind.view_permission is None else [permission, kind.view_permission]
+    for code in wanted:
+        if not _reaches(rbac_selectors.effective_scope(user, organization, code), record):
             raise NotFoundError()
     return record
+
+
+def _reaches(scope: Scope, record: owners.OwnerRecord) -> bool:
+    if record.warehouse_id is None:
+        return scope.includes_unit(record.org_unit_id)
+    return scope.granted and (scope.everything or record.warehouse_id in scope.warehouse_ids)
 
 
 def attachments_of(user: User, organization: Organization, owner_type: str, owner_id: uuid.UUID) -> list[Attachment]:

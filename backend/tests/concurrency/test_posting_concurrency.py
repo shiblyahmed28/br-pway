@@ -19,7 +19,7 @@ from apps.inventory.models import (
     InventoryTransaction,
     InventoryUnit,
 )
-from apps.inventory.services.documents import opening
+from apps.inventory.services.documents import drafts, opening, stock_out
 from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -178,3 +178,32 @@ def test_two_openings_of_one_item_at_once_exactly_one_wins(world):
     assert sorted(o for o, _ in results) == ["ok", "refused"], results
     assert ("refused", "already_opened") in results
     assert world.on_hand() == 5 and selectors.ledger_mismatches() == []
+
+
+def test_one_draft_posted_twice_at_once_exactly_one_wins(world):
+    world.receive(5)
+    line = drafts.DocumentLine(item_id=world.item.pk, location_id=world.a.pk, qty=Decimal(2))
+    header = {"counterparty_id": world.receiver.pk}
+    document = stock_out.create(world.actor, world.org, world.warehouse.pk, header, (line,))
+
+    def post() -> str:
+        _, result = stock_out.post(world.actor, world.org, document.pk, "1", str(uuid.uuid4()))
+        return str(result.transaction.pk)
+
+    results = run_together(post, post)
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert world.on_hand() == 3 and selectors.ledger_mismatches() == []
+
+
+def test_two_drafts_that_together_exceed_the_stock_exactly_one_posts(world):
+    world.receive(5)
+    line = drafts.DocumentLine(item_id=world.item.pk, location_id=world.a.pk, qty=Decimal(4))
+    header = {"counterparty_id": world.receiver.pk}
+    ids = [stock_out.create(world.actor, world.org, world.warehouse.pk, header, (line,)).pk for _ in range(2)]
+
+    def post(pk):
+        return lambda: stock_out.post(world.actor, world.org, pk, "1", str(uuid.uuid4()))[0].number
+
+    results = run_together(*[post(pk) for pk in ids])
+    assert ("refused", "insufficient_stock") in results and sorted(o for o, _ in results) == ["ok", "refused"]
+    assert world.on_hand() == 1 and selectors.ledger_mismatches() == []

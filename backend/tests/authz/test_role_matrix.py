@@ -42,6 +42,7 @@ WP = "warehouses.policy.manage"
 VV = "inventory.stock.view_value"
 STV = "inventory.stock.view"
 STI = "inventory.stock_in.post"
+STO = "inventory.stock_out.post"
 IDM = "identification.identifier.manage"
 REV = "inventory.transaction.reverse"
 
@@ -201,6 +202,18 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/locations/<uuid:pk>/reactivate/", "post"): LM,
     ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
     ("api/v1/opening-stock/", "post"): "inventory.opening.post",
+    ("api/v1/stock-in/", "get"): STV,
+    ("api/v1/stock-in/", "post"): STI,
+    ("api/v1/stock-in/<uuid:pk>/", "get"): STV,
+    ("api/v1/stock-in/<uuid:pk>/", "patch"): STI,
+    ("api/v1/stock-in/<uuid:pk>/", "delete"): STI,
+    ("api/v1/stock-in/<uuid:pk>/post/", "post"): STI,
+    ("api/v1/stock-out/", "get"): STV,
+    ("api/v1/stock-out/", "post"): STO,
+    ("api/v1/stock-out/<uuid:pk>/", "get"): STV,
+    ("api/v1/stock-out/<uuid:pk>/", "patch"): STO,
+    ("api/v1/stock-out/<uuid:pk>/", "delete"): STO,
+    ("api/v1/stock-out/<uuid:pk>/post/", "post"): STO,
     ("api/v1/item-valuations/", "get"): VV,
     ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
     ("api/v1/stock/", "get"): STV,
@@ -290,11 +303,11 @@ EVERY = "every permission"
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, IDM, REV}),
-    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, STO, FV, FU, IDM, REV}),
+    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, FV, FU, IDM}),
+    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, FV, FU, IDM}),
+    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, FV, FU, IDM}),
+    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, FV, FU, IDM}),
     "sumi": ("SPECTRUM-DEMO", {EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
     "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),

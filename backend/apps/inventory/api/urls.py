@@ -1,8 +1,22 @@
-from django.urls import path
+from django.urls import URLPattern, path
+from rest_framework.viewsets import GenericViewSet
 
-from . import views, views_stock, views_units
+from . import views, views_documents, views_stock, views_units
 
 UnitViews = views_units.UnitViewSet
+
+
+def document_urls(prefix: str, name: str, viewset: type[GenericViewSet]) -> list[URLPattern]:
+    return [
+        path(f"{prefix}/", viewset.as_view({"get": "list", "post": "create"}), name=f"{name}-list"),
+        path(
+            f"{prefix}/<uuid:pk>/",
+            viewset.as_view({"get": "retrieve", "patch": "partial_update", "delete": "destroy"}),
+            name=f"{name}-detail",
+        ),
+        path(f"{prefix}/<uuid:pk>/post/", viewset.as_view({"post": "post_document"}), name=f"{name}-post"),
+    ]
+
 
 urlpatterns = [
     path("stock/", views_stock.StockViewSet.as_view({"get": "list"}), name="stock-list"),
@@ -53,3 +67,5 @@ urlpatterns = [
         name="identifier-deactivate",
     ),
 ]
+urlpatterns += document_urls("stock-in", "stock-in", views_documents.StockInViewSet)
+urlpatterns += document_urls("stock-out", "stock-out", views_documents.StockOutViewSet)

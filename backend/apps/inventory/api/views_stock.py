@@ -172,7 +172,7 @@ class TransactionViewSet(_LedgerViewSet):
     def retrieve(self, request: Request, pk: uuid.UUID) -> Response:
         return Response(self.detail_of(self.get_object()))
 
-    # FUTURE(6.x): a transaction that a stock document owns is reversed through that document.
+    # A transaction of a stock document is reversed here too; the document then shows as reversed (D-064).
     @extend_schema(request=s.ReverseSerializer, responses=s.TransactionDetailSerializer)
     @action(detail=True, methods=["post"])
     @idempotent

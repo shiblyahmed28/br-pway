@@ -95,4 +95,40 @@ register(
             ),
         },
     ),
+    EventTypeDef(
+        code="inventory.received",
+        name_en="Stock received",
+        name_bn="মজুত গৃহীত হয়েছে",
+        build=_transaction_context,
+        variables=VARIABLES,
+        default_rule=DefaultRule(("IN_APP",), STORE_TEAM, enabled=False),
+        templates={
+            "en": Text(
+                "Stock received: {{ number }}",
+                "Receipt {{ number }} added stock to {{ warehouse_name }}.",
+            ),
+            "bn": Text(
+                "মজুত গৃহীত: {{ number }}",
+                "{{ number }} রসিদের মাধ্যমে {{ warehouse_name }} গুদামে মজুত যোগ হয়েছে।",
+            ),
+        },
+    ),
+    EventTypeDef(
+        code="inventory.issued",
+        name_en="Stock issued",
+        name_bn="মজুত প্রদান করা হয়েছে",
+        build=_transaction_context,
+        variables=VARIABLES,
+        default_rule=DefaultRule(("IN_APP",), STORE_TEAM, enabled=False),
+        templates={
+            "en": Text(
+                "Stock issued: {{ number }}",
+                "Issue {{ number }} took stock out of {{ warehouse_name }}.",
+            ),
+            "bn": Text(
+                "মজুত প্রদান: {{ number }}",
+                "{{ number }} এর মাধ্যমে {{ warehouse_name }} গুদাম থেকে মজুত প্রদান করা হয়েছে।",
+            ),
+        },
+    ),
 )

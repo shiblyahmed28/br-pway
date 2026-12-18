@@ -18,6 +18,7 @@ from core.organizations.models import Organization
 class OwnerRecord:
     obj: Any
     org_unit_id: uuid.UUID | None  # None: an organization-level record, reachable only with an organization-wide scope
+    warehouse_id: uuid.UUID | None = None  # set for warehouse-owned records: the warehouse scope decides instead
 
 
 Resolver = Callable[[Organization, uuid.UUID], OwnerRecord | None]

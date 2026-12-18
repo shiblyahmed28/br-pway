@@ -23,9 +23,9 @@ from core.rbac.selectors import effective_scope
 from core.settings_registry import selectors as settings_selectors
 
 from ... import selectors
-from ...models import InventoryLot, TransactionType
-from .. import units
+from ...models import TransactionType
 from ..posting import PostingLine, PostingRequest, PostingResult, post_transaction
+from .lots import lot_id
 
 PERMISSION = "inventory.opening.post"
 ALLOW_ADDITIONAL_SETTING = "inventory.allow_additional_opening"
@@ -106,30 +106,6 @@ def _check_first(
     )
 
 
-def _lot_id(actor: User, organization: Organization, number: int, line: OpeningLine) -> uuid.UUID | None:
-    lot_no = line.lot_no.strip()
-    if not lot_no:
-        if line.lot_id is None and (line.mfg_date or line.expiry_date):
-            raise _invalid(
-                f"lines[{number}].lot_no", "Dates belong to a lot: enter its number.", "লট নম্বর দিন।", "required"
-            )
-        return line.lot_id
-    lot: InventoryLot | None = selectors.lots(organization).filter(item_id=line.item_id, lot_no=lot_no).first()
-    if lot is None:
-        data = {"item": line.item_id, "lot_no": lot_no, "mfg_date": line.mfg_date, "expiry_date": line.expiry_date}
-        return units.create_lot(actor, organization, data).pk
-    for name in ("mfg_date", "expiry_date"):
-        given = getattr(line, name)
-        if given is not None and given != getattr(lot, name):
-            raise _invalid(
-                f"lines[{number}].{name}",
-                f"Lot {lot_no} already exists with another date.",
-                f"{lot_no} লটটি অন্য তারিখসহ আগে থেকেই আছে।",
-                "lot_date_differs",
-            )
-    return lot.pk
-
-
 @transaction.atomic
 def post_opening(
     actor: User,
@@ -161,7 +137,16 @@ def post_opening(
             uom_id=line.uom_id or items[line.item_id].base_uom_id,
             to_location_id=line.location_id,
             to_status_id=status.pk,
-            lot_id=_lot_id(actor, organization, number, line),
+            lot_id=lot_id(
+                actor,
+                organization,
+                number,
+                line.item_id,
+                lot=line.lot_id,
+                lot_no=line.lot_no,
+                mfg_date=line.mfg_date,
+                expiry_date=line.expiry_date,
+            ),
             unit_cost=line.unit_cost,
             serial_no=line.serial_no.strip(),
             remarks=line.remarks,

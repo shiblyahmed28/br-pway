@@ -29,6 +29,7 @@ from django.utils import timezone
 from apps.masterdata import selectors as masterdata
 from apps.warehouses.models import Location
 from core.accounts.models import User
+from core.files.owners import OwnerRecord
 from core.organizations.models import Organization
 
 from .models import (
@@ -42,6 +43,8 @@ from .models import (
     InventoryTransaction,
     InventoryUnit,
     ItemValuation,
+    StockDocument,
+    StockDocumentLine,
     TransactionLine,
     TransactionState,
     TransactionType,
@@ -405,3 +408,50 @@ def standing_openings(organization: Organization, transaction_ids: Collection[uu
     """Is any of these transactions an opening that has not been reversed?"""
     rows = InventoryTransaction.objects.for_org(organization).filter(pk__in=transaction_ids)
     return rows.filter(txn_type=TransactionType.OPENING, state=TransactionState.POSTED).exists()
+
+
+# ---------------------------------------------------------------- stock documents (6.2)
+def documents(
+    organization: Organization, kind: str, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[StockDocument]:
+    rows = _scoped(StockDocument.objects.for_org(organization).filter(kind=kind), warehouse_ids)
+    for name in ("warehouse", "state", "number", "counterparty", "supplier"):
+        if filters.get(name) not in (None, ""):
+            rows = rows.filter(**{name: filters[name]})
+    if filters.get("search"):
+        term = filters["search"]
+        rows = rows.filter(
+            Q(number__icontains=term) | Q(reference_no__icontains=term) | Q(purpose__icontains=term)
+        )  # fmt: skip
+    return rows.select_related("warehouse", "supplier", "counterparty", "transaction", "created_by").order_by("-id")
+
+
+def document_lines(document: StockDocument) -> QuerySet[StockDocumentLine]:
+    return (
+        StockDocumentLine.objects.filter(document=document, organization_id=document.organization_id)
+        .select_related("item", "uom", "location", "status", "lot", "unit")
+        .order_by("line_no")
+    )
+
+
+def line_available(line: StockDocumentLine) -> Decimal:
+    """What the line's location holds and nobody reserved, of that item, status, lot and unit, in the base unit."""
+    assert line.location_id is not None and line.status_id is not None
+    rows = InventoryBalance.objects.filter(
+        organization_id=line.organization_id,
+        location_id=line.location_id,
+        item_id=line.item_id,
+        status_id=line.status_id,
+    )
+    if line.lot_id:
+        rows = rows.filter(lot_id=line.lot_id)
+    if line.unit_id:
+        rows = rows.filter(unit_id=line.unit_id)
+    found = rows.aggregate(value=Sum(F("on_hand") - F("reserved")))["value"]
+    return found if found is not None else Decimal(0)
+
+
+def document_owner(organization: Organization, pk: uuid.UUID) -> OwnerRecord | None:
+    """For attachments: who may reach a document's files is decided by its warehouse."""
+    found = StockDocument.objects.for_org(organization).select_related("warehouse").filter(pk=pk).first()
+    return OwnerRecord(found, found.warehouse.org_unit_id, found.warehouse_id) if found else None

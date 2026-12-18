@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 6.2 stock in and stock out documents, backend (2026-12-19, D-064): **Added** editable drafts, `/stock-in/` and `/stock-out/` with posting, cancel and `If-Match` (migration `inventory.0010`), permission `inventory.stock_out.post`, events `inventory.received` / `inventory.issued`, attachments on documents. **Changed** the default store roles may view and attach files (run `seed_demo` or the role editor on an existing database).
 - 6.1 opening stock (2026-12-19, D-063): **Added** opening stock by hand (`/opening-stock`, `POST /opening-stock/`) and from Excel (import kind `OPENING_STOCK`, migration `imports.0004`), permission `inventory.opening.post`, setting `inventory.allow_additional_opening`, optional demo stock (`seed_demo --only opening_stock`). Existing databases: run `seed_demo` or `sync_permissions` for the new permission.
 - D-062 (2026-12-19): **Changed** the internal barcode of a unit or location stays its primary identifier; asking for another to be primary is refused (409 `internal_is_primary`).
 - Phase 5 closed (2026-12-19).

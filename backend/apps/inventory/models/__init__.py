@@ -1,3 +1,4 @@
+from .document import DocumentKind, DocumentState, StockDocument, StockDocumentLine
 from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
 from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
@@ -15,6 +16,8 @@ __all__ = [
     "AdjustmentReason",
     "CostLayer",
     "CostLayerConsumption",
+    "DocumentKind",
+    "DocumentState",
     "IdentifierTarget",
     "IdentifierTechnology",
     "InventoryBalance",
@@ -28,6 +31,8 @@ __all__ = [
     "LedgerImmutableError",
     "ReasonDirection",
     "StatusCode",
+    "StockDocument",
+    "StockDocumentLine",
     "TransactionLine",
     "TransactionState",
     "TransactionType",

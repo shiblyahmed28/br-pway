@@ -163,12 +163,16 @@ Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/trackin
 Demo data: `manage.py seed_demo`, then `manage.py seed_demo --only opening_stock` (WH-A). After that the database can no longer be `--reset`.
 An existing database gets the new permission on the default roles from `seed_demo` (or `sync_permissions` and the role editor).
 
+## As built (6.2, stock in and stock out documents; D-064)
+`services/documents/`: `drafts.py` (create, change, cancel, post; the document row is locked), `stock_in.py` (default or receiving location, lot capture, optional supplier), `stock_out.py` (receiver required), `lots.py` (shared with opening stock). A draft moves and reserves nothing; location status, item policy, capacity (SOFT warns, HARD refuses), tracking and availability are decided by `post_transaction()` at posting, and a refusal leaves the draft unchanged. Events `inventory.received` / `inventory.issued` (rules off by default). API in `docs/API.md`; screens come in 6.4.
+- A posted document is corrected by reversing its transaction; it then reads `reversed`.
+- FUTURE(9.1) approval, FUTURE(9.4) issue against a requisition, FUTURE(10.3) goods receipt note.
+
 ## Open points
 - (phase 5 review, D-061) Totals leave out LOST / DISPOSED; a lot is changed only by someone who reaches all its stock.
 - `attach` / `detach` can deadlock with a posting that moves the same units; `attach` is not retried.
 - The lock order of D-056 (5) also takes the organization share lock and unit rows before warehouses, and the OID number series before the balances.
 - `make e2e` posts permanent ledger rows into the database the stack uses.
-- No screen or endpoint posts stock yet except the reversal: documents (6.x) do, and each checks permission and warehouse scope before calling the posting service (D-056).
+- Stock is posted by opening stock, stock in, stock out and the reversal; each checks permission and warehouse scope before calling the posting service (D-056). No screen for stock in and out yet (6.4).
 - Reservations consume `reserved` in 6.5.
-- A transaction that belongs to a stock document: whether it may still be reversed from the transaction page is decided in 6.x.
 - The totals row of the enquiry adds quantities of different units (TBD, reports 8.x). An organization's own statuses have no picker yet (TBD).
