@@ -314,6 +314,7 @@ class TestLocations:
         assert viewer.patch(url("locations", zone.pk), {"name_en": "x"}, format="json").status_code == 403
         assert viewer.delete(url("locations", zone.pk)).status_code == 403
         assert viewer.post(url("locations", zone.pk, "move/"), {"parent": None}, format="json").status_code == 403
+        assert viewer.post(url("locations", zone.pk, "reactivate/")).status_code == 403
 
     def test_another_organization_is_404(self, two_orgs, warehouse, make_location):
         theirs_warehouse = wh.create_warehouse(two_orgs.b.user, two_orgs.b.organization, body("THEIRS"))
@@ -323,6 +324,7 @@ class TestLocations:
         assert client.patch(url("locations", theirs.pk), {"name_en": "x"}, format="json").status_code == 404
         assert client.delete(url("locations", theirs.pk)).status_code == 404
         assert client.post(url("locations", theirs.pk, "move/"), {"parent": None}, format="json").status_code == 404
+        assert client.post(url("locations", theirs.pk, "reactivate/")).status_code == 404
         # a warehouse of another organization named in the body
         res = client.post(url("locations"), {"warehouse": str(theirs_warehouse.pk), "code": "B"}, format="json")
         assert res.status_code == 404
@@ -346,6 +348,7 @@ class TestLocations:
         listed = {r["id"] for r in client.get(url("locations")).json()["results"]}
         assert str(mine.pk) in listed and str(theirs.pk) not in listed
         assert client.patch(url("locations", theirs.pk), {"name_en": "x"}, format="json").status_code == 404
+        assert client.post(url("locations", theirs.pk, "reactivate/")).status_code == 404
         assert (
             client.post(url("locations"), {"warehouse": str(outside.pk), "code": "B"}, format="json").status_code == 404
         )
