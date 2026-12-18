@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Iterable
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
@@ -1212,3 +1213,18 @@ def party_for(obj: Any, *, organization: Organization | None = None, actor: User
 def party_for_document(organization: Organization, party_id: uuid.UUID | None) -> Party | None:
     """What a new stock document calls to check the receiver or customer it names: own organization and active."""
     return _reference(Party, organization, party_id, "party")
+
+
+# ---------------------------------------------------------------- posting (5.2)
+def mark_has_movements(organization: Organization, item_ids: Iterable[uuid.UUID]) -> None:
+    """The posting service calls this before it reads the items, inside its transaction: from the first movement on,
+    an item's tracking mode and base unit are locked. Only items not yet marked are row-locked (in id order), so a
+    change of the base unit in flight is either seen by the posting or refused. No permission: posting is the act."""
+    unmarked = (
+        Item.objects.select_for_update(no_key=True)
+        .filter(organization=organization, pk__in=set(item_ids), has_movements=False)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    if ids := list(unmarked):
+        Item.objects.filter(pk__in=ids).update(has_movements=True)

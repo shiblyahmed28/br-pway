@@ -1,0 +1,119 @@
+"""Postings from separate processes at the same moment (5.2): each has its own interpreter, connection and transaction,
+like two gunicorn workers."""
+
+from __future__ import annotations
+
+import multiprocessing
+import uuid
+from typing import Any
+
+import pytest
+from django.db import connections
+
+from apps.inventory import selectors
+from apps.inventory.models import InventoryTransaction
+from apps.inventory.services.posting import reverse_transaction
+from apps.inventory.tests.world import build_world
+from apps.warehouses import services as wh
+from core.common.exceptions import ApiError
+from core.organizations.tests.factories import make_member, make_org
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def _child(call, barrier, queue, index: int) -> None:
+    try:
+        barrier.wait(timeout=30)
+        queue.put((index, "ok", call()))
+    except ApiError as error:
+        queue.put((index, "refused", error.code))
+    except BaseException as error:  # reported to the test
+        queue.put((index, "crashed", repr(error)))
+    finally:
+        connections.close_all()
+
+
+def run_together(*calls) -> list[tuple[str, Any]]:
+    """Fork one process per call and start them together; (outcome, value) in the order given."""
+    context = multiprocessing.get_context("fork")
+    barrier, queue = context.Barrier(len(calls)), context.Queue()
+    connections.close_all()  # a forked child must not inherit the parent's socket
+    processes = [context.Process(target=_child, args=(c, barrier, queue, i)) for i, c in enumerate(calls)]
+    for process in processes:
+        process.start()
+    answers = sorted(queue.get(timeout=60) for _ in calls)
+    for process in processes:
+        process.join(timeout=30)
+    assert not [a for a in answers if a[1] == "crashed"], answers
+    return [(outcome, value) for _, outcome, value in answers]
+
+
+@pytest.fixture
+def world(user_factory):
+    owner = user_factory(username="owner", is_super_admin=True)
+    organization = make_org("ORG-C")
+    make_member(owner, organization)
+    return build_world(owner, organization)
+
+
+def test_two_issues_that_together_exceed_the_stock_exactly_one_wins(world):
+    world.receive(5)
+    results = run_together(lambda: str(world.issue(4).transaction.pk), lambda: str(world.issue(4).transaction.pk))
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert ("refused", "insufficient_stock") in results
+    assert world.on_hand() == 1 and InventoryTransaction.objects.filter(txn_type="ISSUE").count() == 1
+    assert selectors.ledger_mismatches() == []
+
+
+def test_many_receipts_into_a_new_balance_all_land(world):
+    results = run_together(*[lambda: world.receive(1).transaction.number for _ in range(6)])
+    assert [o for o, _ in results] == ["ok"] * 6, results
+    assert len({number for _, number in results}) == 6 and world.on_hand() == 6
+    assert selectors.ledger_mismatches() == []
+
+
+def test_opposite_moves_do_not_deadlock(world):
+    world.receive(50, to=world.a)
+    world.receive(50, to=world.b)
+
+    def moves(source, target):
+        for _ in range(10):
+            world.post("TRANSFER_DISPATCH", world.line(1, source=source, target=target))
+        return "done"
+
+    results = run_together(lambda: moves(world.a, world.b), lambda: moves(world.b, world.a))
+    assert [o for o, _ in results] == ["ok", "ok"], results
+    assert (world.on_hand(world.a), world.on_hand(world.b)) == (50, 50)
+    assert selectors.ledger_mismatches() == []
+
+
+def test_one_key_sent_twice_at_once_posts_once(world):
+    key = str(uuid.uuid4())
+
+    def send():
+        result = world.receive(5, key=key)
+        return (str(result.transaction.pk), result.replayed)
+
+    results = run_together(send, send)
+    assert [o for o, _ in results] == ["ok", "ok"], results
+    assert results[0][1][0] == results[1][1][0]
+    assert sorted(value[1] for _, value in results) == [False, True]
+    assert world.on_hand() == 5
+
+
+def test_two_reversals_of_one_transaction_exactly_one_wins(world):
+    txn = world.receive(5).transaction
+    results = run_together(*[lambda: reverse_transaction(txn, world.actor, "x").transaction.number for _ in range(2)])
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert world.on_hand() == 0 and selectors.ledger_mismatches() == []
+
+
+def test_a_place_cannot_be_deactivated_while_stock_is_arriving(world):
+    results = run_together(
+        lambda: world.receive(5).transaction.number,
+        lambda: wh.set_location_active(world.actor, world.a, False).status,
+    )
+    world.a.refresh_from_db()
+    # whichever came first wins: never an inactive place holding stock
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert (world.a.status == "INACTIVE") == (world.on_hand() == 0)

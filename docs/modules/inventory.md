@@ -1,6 +1,6 @@
 # Module: Inventory engine and stock documents
 
-Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger tables, protections and defaults built in 5.1** (D-055); posting service next (5.2)
+Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger (5.1, D-055) and posting service (5.2, D-056) built**; valuation next (5.3)
 
 ## Purpose
 The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
@@ -85,12 +85,34 @@ stateDiagram-v2
 ```
 
 ## As built (5.1, tables and protections only; no API, no screens)
-`backend/apps/inventory/`: `models/` (`status.py`, `transaction.py`, `ledger.py`, `guards.py`), `services/defaults.py` (system statuses and reasons per organization), `selectors.py`, `events.py`, `settings_defs.py`, `presence.py`, `seed.py`, migrations `0001_initial` and `0002_ledger_triggers`. Nothing writes movements or balances yet: `services/posting.py::post_transaction()` is 5.2.
+`backend/apps/inventory/`: `models/` (`status.py`, `transaction.py`, `ledger.py`, `guards.py`), `services/defaults.py` (system statuses and reasons per organization), `selectors.py`, `events.py`, `settings_defs.py`, `presence.py`, `seed.py`, migrations `0001_initial` and `0002_ledger_triggers`. Movements and balances are written only by the posting service (below).
 - **Statuses** (per organization, `ensure_defaults`): AVAILABLE (counts, issuable), IN_TRANSIT, DAMAGED, QUARANTINED, RETURNED, EXPIRED (count, not issuable), LOST and DISPOSED (do not count). Organizations add their own. **Adjustment reasons**: COUNT_CORRECTION, FOUND, DAMAGE, THEFT, EXPIRY, DATA_ENTRY_ERROR, OTHER, editable list.
 - **Transaction states** DRAFT → POSTED → REVERSED, DRAFT → CANCELLED. Lines and header are built while DRAFT; posting is one save (state, `posted_at`, `total_value`). A POSTED row changes once, to REVERSED with `reversed_by`, in one statement. Lines freeze with their header.
 - **Database protection** (tests in `apps/inventory/tests/`): no UPDATE or DELETE of a movement; a POSTED transaction is immutable except the reversal link; a draft only is deleted; CHECKs on balances (`reserved >= 0`, `on_hand >= 0` unless `allow_negative`, `reserved <= on_hand` — with negative stock allowed nothing is reserved — and never negative for a serialized unit). `TRUNCATE` is withheld by privilege (`harden_privileges`, DEPLOY.md).
 - **Settings and events**: `inventory.allow_negative_stock` (system, organization, warehouse; default off). Event types `inventory.posted` (rule off by default), `inventory.reversed`, `inventory.negative_stock_warning`.
 - **Warehouses**: a warehouse or location holding stock cannot be deactivated (409 `has_stock`, through `warehouses.stock_presence`).
 
+## As built (5.2, the posting service; no API, no screens)
+`services/posting.py`: `post_transaction(PostingRequest, actor, idempotency_key)` and `reverse_transaction(txn, actor, reason)`, both returning `PostingResult(transaction, replayed, warnings)`. **The caller checks permission and warehouse scope** (D-056 (1)).
+
+| Refusal | Status, code |
+|---|---|
+| Badly formed line, fraction of a whole-number unit, missing receiver or reason | 400 `validation_error` |
+| Item, unit, location, status or warehouse of another organization | 404 `not_found` |
+| Same key, other request | 409 `idempotency_conflict` |
+| Reversing something not POSTED, or a reversal | 409 `invalid_state` |
+| Not enough available stock | 422 `insufficient_stock` (one detail per short balance) |
+| Place blocked, inactive, or in maintenance for incoming stock | 422 `location_not_postable` |
+| Arriving item deactivated / not allowed in the warehouse | 422 `item_inactive` / `item_not_allowed` |
+| Issue from a status that is not issuable | 422 `status_not_issuable` |
+| Over capacity with `inventory.capacity_check = HARD` (SOFT only warns) | 422 `capacity_exceeded` |
+
+- One database transaction; any refusal writes nothing, takes no number and leaves the item unlocked. A deadlock is retried once.
+- Line sides per type: OPENING, RECEIPT, RETURN only "to"; ISSUE, DISPOSAL only "from"; transfers and STATUS_CHANGE both (a status change stays in its location); ADJUSTMENT, AUDIT_ADJUSTMENT exactly one.
+- The first posting of an item sets `has_movements`, which locks its base unit and tracking mode.
+- Every posting is audited (`inventory.transaction.posted`, `.reversed`, `.negative_stock`) and publishes `inventory.posted` / `.reversed` / `.negative_stock_warning` after commit.
+- `manage.py ledger_verify` (`make ledger-verify`) compares every balance with the sum of its movements; exit code 1 on a difference.
+- Guards: an import-linter contract (no other app imports the ledger models) and `test_single_posting_path.py` (no other file writes movements or balances). Concurrency tests run in separate processes (`backend/tests/concurrency/`).
+
 ## Open points
-- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); value columns are filled by valuation in 5.3.
+- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); value columns are filled by valuation in 5.3; lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.

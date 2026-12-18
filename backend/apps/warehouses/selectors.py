@@ -335,7 +335,7 @@ def is_item_allowed(item: Any, warehouse: Warehouse | uuid.UUID) -> bool:
 
 
 def ensure_item_allowed(item: Any, warehouse: Warehouse | uuid.UUID) -> None:
-    """For the posting service (FUTURE(5.2)) and documents that name a warehouse (FUTURE(9.x)): 422 when not allowed."""
+    """For the posting service and documents that name a warehouse (FUTURE(9.x)): 422 when not allowed."""
     decision = item_decision(item, warehouse)
     if not decision.allowed:
         raise UnprocessableError(

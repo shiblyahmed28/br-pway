@@ -1,0 +1,702 @@
+"""The one posting path (AGENTS.md invariant 7, D-005, D-006, D-056).
+
+`post_transaction()` and `reverse_transaction()` are the only code that writes `InventoryMovement` and
+`InventoryBalance`. One posting is one database transaction and takes its locks in one fixed order:
+
+1. the idempotency key (advisory lock), so two requests with one key run one after the other;
+2. the warehouses, then the locations and their ancestors (share locks: nothing is blocked or deactivated under us);
+3. the items on their first ever movement (`has_movements`);
+4. the balance rows in the order (warehouse, location, item, lot, unit, status), created first when missing;
+5. the number series, last, because it serializes all postings of one type until commit.
+
+Any failure writes nothing. A deadlock or serialization error is retried once.
+
+**Not checked here:** the caller's permission and warehouse scope. The document that asks for the posting (6.x, the
+reverse API of 5.5) checks them with `effective_scope()`; this service guarantees what they rely on: everything named
+belongs to the organization, and every location is in the request's warehouse (a transfer dispatch may name another
+warehouse as destination).
+
+# FUTURE(5.3): valuation fills `value_delta`, `unit_cost` of movements, `value` of balances and `total_value`.
+# FUTURE(5.4): LOT items need a lot, a serialized line is one unit of quantity 1, a parent unit moves its children.
+# FUTURE(6.5): an issue against a reservation consumes `reserved`.
+# FUTURE(7.3): the identification policy of an item type is validated here.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections import defaultdict
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from django.db import OperationalError, connection, transaction
+from django.db.models import F, Q
+from django.utils import timezone
+
+from apps.masterdata import services as masterdata
+from apps.masterdata.models import UOM, Item, Tracking
+from apps.warehouses import selectors as warehouse_selectors
+from apps.warehouses import services as warehouse_services
+from apps.warehouses.models import Location, Warehouse
+from core.accounts.models import User
+from core.audit import services as audit
+from core.common import events
+from core.common.exceptions import (
+    IdempotencyConflict,
+    InvalidState,
+    NotFoundError,
+    UnprocessableError,
+    ValidationFailed,
+)
+from core.organizations.models import Organization
+from core.settings_registry import selectors as settings_selectors
+from core.settings_registry import services as settings_services
+
+from ..models import (
+    AdjustmentReason,
+    InventoryBalance,
+    InventoryMovement,
+    InventoryStatus,
+    InventoryTransaction,
+    ReasonDirection,
+    TransactionLine,
+    TransactionState,
+    TransactionType,
+)
+
+ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
+ZERO = Decimal(0)
+QUANTITY_STEP = Decimal("0.000001")
+QUANTITY_LIMIT = Decimal(10) ** 12  # NUMERIC(18,6)
+RETRY_SQLSTATES = {"40001", "40P01"}  # serialization failure, deadlock
+
+# Which sides a line of each type has: "in" (to only), "out" (from only), "both", "one" (exactly one of them).
+SHAPES: dict[str, str] = {
+    TransactionType.OPENING: "in",
+    TransactionType.RECEIPT: "in",
+    TransactionType.RETURN: "in",
+    TransactionType.ISSUE: "out",
+    TransactionType.DISPOSAL: "out",
+    TransactionType.TRANSFER_DISPATCH: "both",
+    TransactionType.TRANSFER_RECEIVE: "both",
+    TransactionType.STATUS_CHANGE: "both",
+    TransactionType.ADJUSTMENT: "one",
+    TransactionType.AUDIT_ADJUSTMENT: "one",
+}
+NUMBER_PREFIXES: dict[str, str] = {
+    TransactionType.OPENING: "OPN",
+    TransactionType.RECEIPT: "RCV",
+    TransactionType.ISSUE: "ISS",
+    TransactionType.TRANSFER_DISPATCH: "TRD",
+    TransactionType.TRANSFER_RECEIVE: "TRR",
+    TransactionType.RETURN: "RET",
+    TransactionType.ADJUSTMENT: "ADJ",
+    TransactionType.AUDIT_ADJUSTMENT: "AAD",
+    TransactionType.STATUS_CHANGE: "STC",
+    TransactionType.DISPOSAL: "DSP",
+    TransactionType.REVERSAL: "REV",
+}
+REASON_REQUIRED = {TransactionType.ADJUSTMENT, TransactionType.DISPOSAL}
+
+
+@dataclass(frozen=True)
+class PostingLine:
+    """One thing that moves. `qty` is in `uom_id`; the ledger stores it converted to the item's base unit."""
+
+    item_id: uuid.UUID
+    qty: Decimal
+    uom_id: uuid.UUID
+    from_location_id: uuid.UUID | None = None
+    to_location_id: uuid.UUID | None = None
+    from_status_id: uuid.UUID | None = None
+    to_status_id: uuid.UUID | None = None
+    lot_id: uuid.UUID | None = None
+    unit_id: uuid.UUID | None = None
+    unit_cost: Decimal | None = None
+    remarks: str = ""
+
+
+@dataclass(frozen=True)
+class PostingRequest:
+    organization: Organization
+    txn_type: str
+    warehouse_id: uuid.UUID
+    lines: Sequence[PostingLine]
+    counterparty_id: uuid.UUID | None = None
+    reason_code: str = ""
+    remarks: str = ""
+    source_doc_type: str = ""
+    source_doc_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class PostingResult:
+    transaction: InventoryTransaction
+    replayed: bool = False  # the key had already posted this request: nothing was written now
+    warnings: tuple[str, ...] = ()  # "capacity_exceeded:<location code>", "negative_stock"
+
+
+@dataclass(frozen=True)
+class _Line:
+    """A checked line: everything looked up, quantity in the base unit."""
+
+    item: Item
+    qty: Decimal
+    uom: UOM
+    base_qty: Decimal
+    source: Location | None
+    target: Location | None
+    from_status: InventoryStatus | None
+    to_status: InventoryStatus | None
+    lot_id: uuid.UUID | None
+    unit_id: uuid.UUID | None
+    unit_cost: Decimal | None
+    remarks: str
+
+    def sides(self) -> list[tuple[Location, InventoryStatus, Decimal]]:
+        sides = []
+        if self.source is not None and self.from_status is not None:
+            sides.append((self.source, self.from_status, -self.base_qty))
+        if self.target is not None and self.to_status is not None:
+            sides.append((self.target, self.to_status, self.base_qty))
+        return sides
+
+    @property
+    def arrives(self) -> bool:
+        """Stock reaches a location it was not already in."""
+        return self.target is not None and (self.source is None or self.source.pk != self.target.pk)
+
+
+# (warehouse, location, item, lot, unit, status): the key of a balance, and the order of the locks
+type Key = tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID | None, uuid.UUID | None, uuid.UUID]
+
+
+def _order(key: Key) -> tuple[tuple[bool, str], ...]:
+    return tuple((part is not None, str(part or "")) for part in key)  # nulls first, as the query orders them
+
+
+def _key(line: _Line, location: Location, status: InventoryStatus) -> Key:
+    return (location.warehouse_id, location.pk, line.item.pk, line.lot_id, line.unit_id, status.pk)
+
+
+def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
+    return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
+
+
+def _refused(code: str, en: str, bn: str, field: str = "lines") -> UnprocessableError:
+    return UnprocessableError(en, message_bn=bn, code=code, details=[{"field": field, "code": code, "message": en}])
+
+
+def _retrying[T](work: Callable[[], T]) -> T:
+    """Run `work` in its own transaction (a savepoint inside a caller's one); once more after a deadlock."""
+    try:
+        with transaction.atomic():
+            return work()
+    except OperationalError as error:
+        if getattr(error.__cause__, "sqlstate", None) not in RETRY_SQLSTATES:
+            raise
+    with transaction.atomic():
+        return work()
+
+
+# ---------------------------------------------------------------- idempotency
+def _claim_key(organization: Organization, actor: User | None, key: str) -> InventoryTransaction | None:
+    """Wait for anyone posting with the same key, then return what that key already posted."""
+    owner = str(actor.pk) if actor else "system"
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"post:{organization.pk}:{owner}:{key}"]
+        )
+    return (
+        InventoryTransaction.objects.for_org(organization).filter(idempotency_key=key, posted_by=actor).first()
+    )  # fmt: skip
+
+
+def _same_request(stored: InventoryTransaction, request: PostingRequest) -> bool:
+    header = (
+        stored.txn_type, stored.warehouse_id, stored.counterparty_id, stored.reason_code, stored.remarks,
+        stored.source_doc_type, stored.source_doc_id,
+    )  # fmt: skip
+    wanted = (
+        request.txn_type, request.warehouse_id, request.counterparty_id, request.reason_code, request.remarks,
+        request.source_doc_type, request.source_doc_id,
+    )  # fmt: skip
+    lines = [
+        (x.item_id, x.qty, x.uom_id, x.from_location_id, x.to_location_id, x.from_status_id, x.to_status_id,
+         x.lot_id, x.unit_id, x.unit_cost, x.remarks)
+        for x in stored.lines.order_by("line_no")
+    ]  # fmt: skip
+    asked = [
+        (x.item_id, x.qty, x.uom_id, x.from_location_id, x.to_location_id, x.from_status_id, x.to_status_id,
+         x.lot_id, x.unit_id, x.unit_cost, x.remarks)
+        for x in request.lines
+    ]  # fmt: skip
+    return header == wanted and lines == asked
+
+
+# ---------------------------------------------------------------- validation and lookup
+def _check_header(request: PostingRequest) -> None:
+    organization = request.organization
+    if request.txn_type not in SHAPES:
+        raise _invalid("txn_type", "Unknown transaction type.", "অজানা লেনদেনের ধরন।", "invalid_choice")
+    if not request.lines:
+        raise _invalid("lines", "Add at least one line.", "অন্তত একটি লাইন যোগ করুন।", "required")
+    if len(request.source_doc_type) > 40:
+        raise _invalid("source_doc_type", "Too long.", "অনেক বড়।", "max_length")
+    if request.txn_type == TransactionType.ISSUE and request.counterparty_id is None:
+        raise _invalid("counterparty", "An issue needs a receiver.", "প্রদানের জন্য গ্রহীতা আবশ্যক।", "required")
+    if request.counterparty_id is not None:
+        masterdata.party_for_document(organization, request.counterparty_id)
+    if request.txn_type in REASON_REQUIRED and not request.reason_code:
+        raise _invalid("reason_code", "A reason is required.", "কারণ আবশ্যক।", "required")
+
+
+def _check_reason(request: PostingRequest, lines: list[_Line]) -> None:
+    if not request.reason_code:
+        return
+    reason = (
+        AdjustmentReason.objects.for_org(request.organization).filter(code=request.reason_code, is_active=True).first()
+    )  # fmt: skip
+    if reason is None:
+        raise _invalid("reason_code", "Unknown reason.", "অজানা কারণ।", "not_found")
+    for line in lines:
+        wrong_in = reason.direction == ReasonDirection.DECREASE and line.source is None
+        wrong_out = reason.direction == ReasonDirection.INCREASE and line.target is None
+        if wrong_in or wrong_out:
+            raise _invalid(
+                "reason_code",
+                "This reason does not fit the direction of the adjustment.",
+                "এই কারণটি সমন্বয়ের দিকের সঙ্গে মেলে না।",
+                "wrong_direction",
+            )
+
+
+def _check_shape(txn_type: str, line: PostingLine, field: str) -> None:
+    has_from, has_to = line.from_location_id is not None, line.to_location_id is not None
+    if has_from != (line.from_status_id is not None) or has_to != (line.to_status_id is not None):
+        raise _invalid(field, "A location and its status go together.", "অবস্থান ও অবস্থা একসঙ্গে দিতে হবে।")
+    shape = SHAPES[txn_type]
+    fits = {
+        "in": has_to and not has_from,
+        "out": has_from and not has_to,
+        "both": has_from and has_to,
+        "one": has_from != has_to,
+    }[shape]
+    if not fits:
+        raise _invalid(
+            field, "The from / to locations do not fit this transaction.", "উৎস / গন্তব্য এই লেনদেনের সঙ্গে মেলে না।"
+        )
+    same_place = line.from_location_id == line.to_location_id
+    if txn_type == TransactionType.STATUS_CHANGE and not same_place:
+        raise _invalid(field, "A status change stays in one location.", "অবস্থা পরিবর্তন একই অবস্থানে হয়।")
+    if has_from and has_to and same_place and line.from_status_id == line.to_status_id:
+        raise _invalid(field, "Nothing would move.", "কিছুই সরবে না।", "no_change")
+
+
+def _quantity(value: Any, uom: UOM, base: UOM, item: Item, field: str) -> tuple[Decimal, Decimal]:
+    if isinstance(value, float):
+        raise TypeError("Quantities are Decimal, never float.")
+    qty = Decimal(value)
+    if not qty.is_finite() or qty <= 0 or qty >= QUANTITY_LIMIT or qty != qty.quantize(QUANTITY_STEP):
+        raise _invalid(
+            f"{field}.qty",
+            "The quantity is above zero with at most six decimals.",
+            "পরিমাণ শূন্যের বেশি এবং সর্বোচ্চ ছয় দশমিক।",
+        )
+    converted = masterdata.convert(qty, uom, base, item)
+    if converted <= 0 or converted >= QUANTITY_LIMIT:
+        raise _invalid(f"{field}.qty", "The quantity is out of range.", "পরিমাণ সীমার বাইরে।", "out_of_range")
+    for unit, amount in ((uom, qty), (base, converted)):
+        if not unit.decimals_allowed and amount != amount.to_integral_value():
+            raise _invalid(
+                f"{field}.qty",
+                f"{unit.code} is counted in whole numbers.",
+                f"{unit.code} পূর্ণ সংখ্যায় গোনা হয়।",
+                "whole_number",
+            )
+    return qty, converted
+
+
+def _resolve(request: PostingRequest) -> list[_Line]:
+    """Lock the places and items the request names and look everything up. Another organization's row: 404."""
+    organization = request.organization
+    for number, line in enumerate(request.lines):
+        _check_shape(request.txn_type, line, f"lines[{number}]")
+
+    warehouse = Warehouse.objects.for_org(organization).filter(pk=request.warehouse_id).first()
+    if warehouse is None:
+        raise NotFoundError()
+    wanted = {pk for x in request.lines for pk in (x.from_location_id, x.to_location_id) if pk is not None}
+    destinations = {
+        x.to_location_id for x in request.lines if x.to_location_id and x.to_location_id != x.from_location_id
+    }
+    locations = warehouse_services.lock_for_posting(organization, wanted, destinations)
+
+    item_ids = {x.item_id for x in request.lines}
+    masterdata.mark_has_movements(organization, item_ids)
+    items = {
+        x.pk: x for x in Item.objects.select_related("base_uom").filter(organization=organization, pk__in=item_ids)
+    }
+    uoms = {x.pk: x for x in UOM.objects.filter(organization=organization, pk__in={x.uom_id for x in request.lines})}
+    statuses = {x.pk: x for x in InventoryStatus.objects.for_org(organization)}
+
+    result = []
+    for number, line in enumerate(request.lines):
+        field = f"lines[{number}]"
+        item, uom = items.get(line.item_id), uoms.get(line.uom_id)
+        if item is None or uom is None:
+            raise NotFoundError()
+        if not uom.is_active:
+            raise _invalid(f"{field}.uom", "This unit is deactivated.", "এই এককটি নিষ্ক্রিয়।", "inactive")
+        places: list[Location | None] = []
+        for pk in (line.from_location_id, line.to_location_id):
+            if pk is not None and pk not in locations:
+                raise NotFoundError()
+            places.append(locations[pk] if pk is not None else None)
+        source, target = places
+        for status_id in (line.from_status_id, line.to_status_id):
+            if status_id is not None and status_id not in statuses:
+                raise NotFoundError()
+        from_status = statuses[line.from_status_id] if line.from_status_id else None
+        to_status = statuses[line.to_status_id] if line.to_status_id else None
+        if to_status is not None and not to_status.is_active:
+            raise _invalid(f"{field}.to_status", "This status is deactivated.", "এই অবস্থাটি নিষ্ক্রিয়।", "inactive")
+
+        other_allowed = request.txn_type == TransactionType.TRANSFER_DISPATCH
+        if (source is not None and source.warehouse_id != warehouse.pk) or (
+            target is not None and target.warehouse_id != warehouse.pk and not other_allowed
+        ):
+            raise _invalid(
+                field, "The location is not in this warehouse.", "অবস্থানটি এই গুদামের নয়।", "wrong_warehouse"
+            )
+        if request.txn_type == TransactionType.ISSUE and from_status and not from_status.available_for_issue:
+            raise _refused(
+                "status_not_issuable",
+                f"Stock in status {from_status.code} cannot be issued.",
+                f"{from_status.code} অবস্থার মজুত প্রদান করা যায় না।",
+                field,
+            )
+        qty, base_qty = _quantity(line.qty, uom, item.base_uom, item, field)
+        if line.unit_cost is not None and line.unit_cost < 0:
+            raise _invalid(f"{field}.unit_cost", "The cost cannot be negative.", "দর ঋণাত্মক হতে পারে না।")
+        checked = _Line(
+            item, qty, uom, base_qty, source, target, from_status, to_status, line.lot_id, line.unit_id,
+            line.unit_cost, line.remarks,
+        )  # fmt: skip
+
+        if source is not None:
+            warehouse_selectors.ensure_can_post_to(source, warehouse_selectors.Direction.OUT)
+        if checked.arrives and target is not None:
+            warehouse_selectors.ensure_can_post_to(target, warehouse_selectors.Direction.IN)
+            if not item.is_active:
+                raise _refused(
+                    "item_inactive",
+                    "A deactivated item cannot receive stock.",
+                    "নিষ্ক্রিয় পণ্যে মজুত যোগ করা যায় না।",
+                    field,
+                )
+            warehouse_selectors.ensure_item_allowed(item, target.warehouse_id)
+        result.append(checked)
+    return result
+
+
+# ---------------------------------------------------------------- capacity
+def _in_unit(unit: UOM, quantities: dict[uuid.UUID, Decimal], items: dict[uuid.UUID, Item]) -> Decimal | None:
+    """The quantities of several items added up in one unit; None when none of them converts to it."""
+    amounts = []
+    for item_id, qty in quantities.items():
+        try:
+            amounts.append(masterdata.convert(qty, items[item_id].base_uom, unit, items[item_id]))
+        except ValidationFailed:
+            continue
+    return sum(amounts, ZERO) if amounts else None
+
+
+def _capacity_warnings(lines: list[_Line]) -> list[str]:
+    """Quantity capacity of the destinations (weight and volume are unknown: items carry neither). Only items with a
+    conversion to the location's capacity unit count. HARD refuses (422 `capacity_exceeded`), SOFT warns."""
+    adding: dict[uuid.UUID, dict[uuid.UUID, Decimal]] = defaultdict(lambda: defaultdict(lambda: ZERO))
+    places: dict[uuid.UUID, Location] = {}
+    items: dict[uuid.UUID, Item] = {}
+    for line in lines:
+        if line.arrives and line.target is not None and line.target.capacity_qty is not None:
+            places[line.target.pk] = line.target
+            items[line.item.pk] = line.item
+            adding[line.target.pk][line.item.pk] += line.base_qty
+
+    warnings = []
+    for pk, location in places.items():
+        unit = location.capacity_uom
+        if unit is None:
+            continue
+
+        held: dict[uuid.UUID, Decimal] = defaultdict(lambda: ZERO)
+        others: dict[uuid.UUID, Item] = {}
+        for row in InventoryBalance.objects.select_related("item__base_uom").filter(
+            organization_id=location.organization_id, location_id=pk, on_hand__gt=0
+        ):
+            held[row.item_id] += row.on_hand
+            others[row.item_id] = row.item
+        result = warehouse_selectors.ensure_capacity(
+            location,
+            current=warehouse_selectors.Usage(qty=_in_unit(unit, held, others)),
+            adding=warehouse_selectors.Usage(qty=_in_unit(unit, adding[pk], items)),
+        )
+        if not result.fits:
+            warnings.append(f"capacity_exceeded:{location.full_code}")
+    return warnings
+
+
+# ---------------------------------------------------------------- balances
+def _lock_balances(organization: Organization, keys: list[Key], actor: User | None) -> dict[Key, InventoryBalance]:
+    """Create the missing rows, then lock every row of the posting, both in the one fixed order."""
+    keys = sorted(keys, key=_order)
+    InventoryBalance.objects.bulk_create(
+        [
+            InventoryBalance(
+                organization=organization, warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit,
+                status_id=status, created_by=actor, updated_by=actor,
+            )
+            for w, loc, i, lot, unit, status in keys
+        ],
+        ignore_conflicts=True,
+    )  # fmt: skip
+    match = Q()
+    for w, loc, i, lot, unit, status in keys:
+        match |= Q(warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit, status_id=status)
+    rows = (
+        InventoryBalance.objects.select_for_update()
+        .filter(match, organization=organization)
+        .order_by(
+            "warehouse_id", "location_id", "item_id", F("lot_id").asc(nulls_first=True),
+            F("unit_id").asc(nulls_first=True), "status_id",
+        )
+    )  # fmt: skip
+    return {(r.warehouse_id, r.location_id, r.item_id, r.lot_id, r.unit_id, r.status_id): r for r in rows}
+
+
+def _check_availability(
+    lines: list[_Line], net: dict[Key, Decimal], rows: dict[Key, InventoryBalance], allowed: dict[Key, bool]
+) -> None:
+    """A balance that goes down must not end below what is reserved, unless the warehouse allows negative stock (and
+    then nothing may be reserved)."""
+    short: list[dict[str, object]] = []
+    for key, change in net.items():
+        row = rows[key]
+        after = row.on_hand + change
+        if change >= 0 or after >= row.reserved or (allowed[key] and row.reserved == 0):
+            continue
+        number, line = next(
+            (n, x) for n, x in enumerate(lines) if x.source is not None and x.from_status is not None
+            and _key(x, x.source, x.from_status) == key
+        )  # fmt: skip
+        available = row.on_hand - row.reserved
+        en = f"Not enough stock of {line.item.code}: {-change} needed, {available} available."
+        short.append({"field": f"lines[{number}]", "code": "insufficient_stock", "message": en})
+    if short:
+        raise UnprocessableError(
+            "Not enough stock.", message_bn="পর্যাপ্ত মজুত নেই।", code="insufficient_stock", details=short
+        )
+
+
+# ---------------------------------------------------------------- writing
+def _write(
+    request: PostingRequest,
+    lines: list[_Line],
+    actor: User | None,
+    key: str,
+    original: InventoryTransaction | None = None,
+) -> PostingResult:
+    organization = request.organization
+    reversing = original is not None
+    txn_type = TransactionType.REVERSAL if reversing else request.txn_type
+    warnings = [] if reversing else _capacity_warnings(lines)
+
+    net: dict[Key, Decimal] = defaultdict(lambda: ZERO)
+    serialized: set[Key] = set()
+    for line in lines:
+        for location, status, change in line.sides():
+            balance_key = _key(line, location, status)
+            net[balance_key] += change
+            if line.unit_id is not None or line.item.tracking_mode == Tracking.SERIALIZED:
+                serialized.add(balance_key)
+    setting = {
+        w: bool(settings_selectors.get(ALLOW_NEGATIVE_SETTING, org=organization, warehouse=w))
+        for w in {k[0] for k in net}
+    }
+    # A reversal never takes a balance below zero, and a serialized item never goes below zero.
+    allowed = {k: setting[k[0]] and k not in serialized and not reversing for k in net}
+    rows = _lock_balances(organization, list(net), actor)
+    _check_availability(lines, net, rows, allowed)
+
+    now: datetime = timezone.now()
+    warehouse = Warehouse.objects.for_org(organization).get(pk=request.warehouse_id)
+    txn = InventoryTransaction.objects.create(
+        organization=organization,
+        number=f"~{uuid.uuid4().hex}",  # a placeholder until the draft becomes POSTED below
+        txn_type=txn_type,
+        warehouse=warehouse,
+        counterparty_id=request.counterparty_id,
+        reason_code=request.reason_code,
+        remarks=request.remarks,
+        source_doc_type=request.source_doc_type,
+        source_doc_id=request.source_doc_id,
+        reverses=original,
+        idempotency_key=key,
+        created_by=actor,
+        updated_by=actor,
+    )
+    running = {k: rows[k].on_hand for k in net}
+    movements = []
+    for number, line in enumerate(lines, start=1):
+        stored = TransactionLine.objects.create(
+            organization=organization, txn=txn, line_no=number, item=line.item, qty=line.qty, uom=line.uom,
+            base_qty=line.base_qty, from_location=line.source, to_location=line.target, from_status=line.from_status,
+            to_status=line.to_status, lot_id=line.lot_id, unit_id=line.unit_id, unit_cost=line.unit_cost,
+            remarks=line.remarks, created_by=actor, updated_by=actor,
+        )  # fmt: skip
+        for location, status, change in line.sides():
+            balance_key = _key(line, location, status)
+            running[balance_key] += change
+            movements.append(
+                InventoryMovement(
+                    organization=organization, txn=txn, line=stored, item=line.item,
+                    warehouse_id=location.warehouse_id, location=location, lot_id=line.lot_id, unit_id=line.unit_id,
+                    status=status, qty_delta=change, value_delta=ZERO, unit_cost=ZERO,
+                    balance_after=running[balance_key], posted_at=now, posted_by=actor,
+                )
+            )  # fmt: skip
+    InventoryMovement.objects.bulk_create(movements)
+
+    for balance_key, row in rows.items():
+        after = running[balance_key]
+        InventoryBalance.objects.filter(pk=row.pk).update(
+            on_hand=after,
+            # stays set while the row is below zero, so switching the setting off does not block the receipts that
+            # bring it back
+            allow_negative=balance_key not in serialized and (setting[balance_key[0]] or after < 0),
+            last_movement_at=now,
+            version=F("version") + 1,
+            updated_at=now,
+            updated_by=actor,
+        )
+
+    txn.number = settings_services.next_number(
+        organization,
+        f"inventory.{txn_type.lower()}",
+        timezone.localdate(now),
+        default_prefix=NUMBER_PREFIXES[txn_type],
+    )
+    txn.state, txn.posted_at, txn.posted_by = TransactionState.POSTED, now, actor
+    txn.save()
+
+    went_negative = any(change < 0 and running[k] < 0 for k, change in net.items())
+    summary = {"number": txn.number, "txn_type": txn.txn_type, "lines": len(lines)}
+    audit.record(
+        actor, "inventory.transaction.posted", txn, {"after": summary}, org_unit_id=warehouse.org_unit_id
+    )  # fmt: skip
+    payload = {"organization_id": organization.pk, "transaction_id": txn.pk}
+    events.publish("inventory.posted", **payload)
+    if went_negative:
+        warnings.append("negative_stock")
+        audit.record(
+            actor, "inventory.transaction.negative_stock", txn, {"after": summary}, org_unit_id=warehouse.org_unit_id
+        )  # fmt: skip
+        events.publish("inventory.negative_stock_warning", **payload)
+    return PostingResult(txn, warnings=tuple(warnings))
+
+
+# ---------------------------------------------------------------- the two public functions
+def post_transaction(request: PostingRequest, actor: User | None, idempotency_key: str) -> PostingResult:
+    """Post one stock document. The same actor and key again returns the first result (`replayed`); the same key with
+    a different request is 409 `idempotency_conflict`. Refusals: 400 (badly formed), 404 (not this organization's),
+    422 `insufficient_stock`, `location_not_postable`, `item_not_allowed`, `item_inactive`, `status_not_issuable`,
+    `capacity_exceeded`. `actor` None is the system."""
+    key = str(idempotency_key or "").strip()
+    if not key or len(key) > 64:
+        raise _invalid("idempotency_key", "A key of 1 to 64 characters is required.", "কী আবশ্যক।", "required")
+
+    def work() -> PostingResult:
+        earlier = _claim_key(request.organization, actor, key)
+        if earlier is not None:
+            if not _same_request(earlier, request):
+                raise IdempotencyConflict()
+            return PostingResult(earlier, replayed=True)
+        _check_header(request)
+        lines = _resolve(request)
+        _check_reason(request, lines)
+        return _write(request, lines, actor, key)
+
+    return _retrying(work)
+
+
+def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: str) -> PostingResult:
+    """Post the exact opposite of a POSTED transaction and link the two. 409 `invalid_state` when it is not POSTED (so
+    a second reversal fails) or is itself a reversal; 422 `insufficient_stock` when the stock has since moved on,
+    whatever the negative-stock setting says. Deactivated items and item policies do not stop an undo; a blocked
+    location does."""
+    reason = (reason or "").strip()
+    if not reason:
+        raise _invalid("reason", "Say why it is reversed.", "রিভার্স করার কারণ লিখুন।", "required")
+
+    def work() -> PostingResult:
+        original = (
+            InventoryTransaction.objects.select_for_update(of=("self",))
+            .select_related("organization")
+            .filter(pk=txn.pk, organization_id=txn.organization_id)
+            .first()
+        )
+        if original is None:
+            raise NotFoundError()
+        if original.state != TransactionState.POSTED or original.txn_type == TransactionType.REVERSAL:
+            raise InvalidState()
+        stored = list(
+            original.lines.select_related("item__base_uom", "uom", "from_status", "to_status").order_by("line_no")
+        )
+        wanted = {pk for x in stored for pk in (x.from_location_id, x.to_location_id) if pk is not None}
+        places = warehouse_services.lock_for_posting(original.organization, wanted, ())
+        lines = [
+            _Line(
+                x.item, x.qty, x.uom, x.base_qty,
+                source=places[x.to_location_id] if x.to_location_id else None,
+                target=places[x.from_location_id] if x.from_location_id else None,
+                from_status=x.to_status, to_status=x.from_status, lot_id=x.lot_id, unit_id=x.unit_id,
+                unit_cost=x.unit_cost, remarks=x.remarks,
+            )
+            for x in stored
+        ]  # fmt: skip
+        for line in lines:
+            if line.source is not None:
+                warehouse_selectors.ensure_can_post_to(line.source, warehouse_selectors.Direction.OUT)
+            if line.arrives and line.target is not None:
+                warehouse_selectors.ensure_can_post_to(line.target, warehouse_selectors.Direction.IN)
+        request = PostingRequest(
+            organization=original.organization,
+            txn_type=TransactionType.REVERSAL,
+            warehouse_id=original.warehouse_id,
+            lines=(),
+            counterparty_id=original.counterparty_id,
+            remarks=reason,
+            source_doc_type=original.source_doc_type,
+            source_doc_id=original.source_doc_id,
+        )
+        result = _write(request, lines, actor, "", original=original)
+        reversal = result.transaction
+        original.state, original.reversed_by, original.updated_by = TransactionState.REVERSED, reversal, actor
+        original.save(update_fields=["state", "reversed_by", "updated_at", "updated_by"])
+        audit.record(
+            actor,
+            "inventory.transaction.reversed",
+            original,
+            {"after": {"reversed_by": reversal.number, "reason": reason}},
+            org_unit_id=original.warehouse.org_unit_id,
+        )
+        events.publish(
+            "inventory.reversed", organization_id=original.organization_id, transaction_id=original.pk
+        )  # fmt: skip
+        return result
+
+    return _retrying(work)

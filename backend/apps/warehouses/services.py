@@ -1089,3 +1089,39 @@ def delete_type_rule(actor: User | None, rule: ItemTypeWarehouseRule) -> None:
         org_unit_id=rule.warehouse.org_unit_id,
     )  # fmt: skip
     rule.delete()
+
+
+# ---------------------------------------------------------------- posting (5.2)
+def lock_for_posting(
+    organization: Organization, location_ids: Iterable[uuid.UUID], destination_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, Location]:
+    """The locations a posting touches, read after their warehouses, themselves and their ancestors are locked until
+    the transaction ends. Share locks: postings do not wait for each other, while a status change, a move or a
+    deactivation waits for them (and they for it). A destination with a quantity capacity is locked against other
+    postings into it too, so two of them cannot both take the last free space. Inside an open transaction only.
+
+    Locations of another organization are simply absent from the result."""
+    wanted = set(location_ids)
+    found = list(Location.objects.filter(organization=organization, pk__in=wanted))
+    warehouse_ids = sorted({location.warehouse_id for location in found})
+    chain = sorted(
+        {uuid.UUID(part) for location in found for part in location.path.strip("/").split("/") if part} | wanted
+    )
+    exclusive = set(destination_ids)
+    with connection.cursor() as cursor:
+        for pk in warehouse_ids:
+            cursor.execute("SELECT 1 FROM warehouses_warehouse WHERE id = %s FOR SHARE", [pk])
+        for pk in chain:
+            row = [pk, organization.pk]
+            if pk in exclusive and any(x.pk == pk and x.capacity_qty is not None for x in found):
+                cursor.execute(
+                    "SELECT 1 FROM warehouses_location WHERE id = %s AND organization_id = %s FOR NO KEY UPDATE", row
+                )
+            else:
+                cursor.execute(
+                    "SELECT 1 FROM warehouses_location WHERE id = %s AND organization_id = %s FOR SHARE", row
+                )
+    locked = Location.objects.select_related("warehouse", "capacity_uom").filter(
+        organization=organization, pk__in=wanted
+    )
+    return {location.pk: location for location in locked}

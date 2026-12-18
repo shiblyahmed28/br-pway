@@ -40,7 +40,7 @@ class UomClass(models.TextChoices):
 class UOM(_Master):
     symbol = models.CharField(max_length=20, blank=True, default="")
     uom_class = models.CharField(max_length=10, choices=UomClass.choices)
-    decimals_allowed = models.BooleanField(default=False)  # FUTURE(5.2): the posting service refuses 1.5 PCS
+    decimals_allowed = models.BooleanField(default=False)  # the posting service refuses 1.5 PCS
 
     class Meta(_Master.Meta):
         constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_uom_code_per_org")]
@@ -138,7 +138,7 @@ class Item(_Master):
     standard_cost = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
     legacy_code = models.CharField(max_length=60, null=True, blank=True)  # e.g. a BR PL number; unique when set
     hs_code = models.CharField(max_length=20, blank=True, default="")
-    has_movements = models.BooleanField(default=False)  # FUTURE(5.2): set by the posting service, never by the API
+    has_movements = models.BooleanField(default=False)  # set by the posting service, never by the API
 
     class Meta(_Master.Meta):
         constraints = [

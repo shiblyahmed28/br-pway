@@ -7,7 +7,7 @@ JOBS ?= $(shell nproc)
 PYTEST_ARGS ?= -n $(JOBS)
 
 .DEFAULT_GOAL := help
-.PHONY: check-lint check-backend check-frontend help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
+.PHONY: ledger-verify check-lint check-backend check-frontend help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ makemigrations: ## Create migrations
 migrate-check: ## Fail on missing migrations; migrate a scratch database from zero
 	$(COMPOSE) up -d --wait postgres redis
 	$(COMPOSE) run --rm --build -T backend python manage.py migrate_check
+
+ledger-verify: ## Rebuild balances from the ledger and compare (exit code 1 on a mismatch)
+	$(COMPOSE) exec backend python manage.py ledger_verify
 
 seed: ## Load demo data (seed_demo; idempotent). `make seed a="--reset"` resets first (dev only)
 	$(COMPOSE) exec backend python manage.py seed_demo $(a)

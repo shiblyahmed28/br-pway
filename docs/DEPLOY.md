@@ -101,6 +101,10 @@ server {
 `sudo nginx -t && sudo systemctl reload nginx`, then `sudo certbot --nginx -d <domain>`. Keycloak is served under
 `/auth/` on the same host name (no CORS, cookies same-site).
 
+### Checking the ledger (5.2)
+`make ledger-verify` (or `python manage.py ledger_verify`) compares every balance with the sum of its movements and exits
+with code 1 and one line per difference. It only reads. Run it after a restore and after an upgrade.
+
 ### Database roles and the ledger (built in 5.1, D-055)
 Triggers refuse UPDATE and DELETE on the ledger and the audit log, but not `TRUNCATE` (Django's own test flush needs it),
 so production withholds that privilege from the role the application connects as:
