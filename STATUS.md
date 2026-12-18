@@ -3,7 +3,7 @@
 One-page snapshot. Updated at the end of every sub-phase and rewritten when a phase closes (with `TODO.md`).
 Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits and reviews).
 
-**Updated:** 2026-12-18 · **Branch:** `master` · **Last commit:** `phase-3` close · **Pushed:** no (the shell has no GitHub credentials; see below)
+**Updated:** 2026-12-18 · **Branch:** `master` · **Last commit:** `phase-3` close · **Pushed:** yes (`master`, `phase-2`, `phase-3`)
 
 ## Where we are
 | Phase | State |
@@ -23,7 +23,6 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 `make check` OK on 8 cores in 6m52s (1595 backend tests, 172 frontend tests, ruff, black, mypy, import-linter, eslint, tsc, i18n parity, compose) · `make e2e` 31 passed (serial) · `make migrate-check` OK · migrations of masterdata and imports reverse and re-apply · audit CLEAN (`docs/reports/audit-phase-3.md`) · review FAIL, then PASS after fixes (`docs/reports/review-phase-3.md`).
 
 ## Open items for the human
-- `git push origin master phase-2 phase-3` (nothing from phases 2 and 3 is on GitHub; the shell has no credentials).
 - `.env.example`: add `EMAIL_ADAPTER`, `ADMIN_NOTIFICATION_EMAIL`, `KEYCLOAK_EVENTS_ADAPTER`, `FILE_STORAGE_ADAPTER`, `ATTACHMENTS_ROOT`, `GEOIP_DB_PATH`, `KEYCLOAK_ADMIN_ADAPTER`, `SEED_DEMO_PASSWORD`, `MAILPIT_API_URL` (documented in `docs/DEPLOY.md`).
 - Saving an SMTP password on the dev stack needs `FIELD_ENCRYPTION_KEY` in the dev `.env`; real Gmail needs an app password there.
 - CI has never run on a remote.

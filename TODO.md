@@ -4,12 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 3 closed (tag `phase-3`). Next: `/start-task 4.1`. Phases 2 and 3 are closed locally (tags `phase-2`, `phase-3`) but not pushed: needs GitHub credentials (human).
+- [ ] none — phase 3 closed (tag `phase-3`). Next: `/start-task 4.1`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
 
 ## Due now
 - `/start-task 4.1` (continuous build).
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
-- Human: `git push origin master phase-2 phase-3` (the shell has no GitHub credentials).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
 ## Status, gaps and fixes (end of phase 2, 2026-12-18)
