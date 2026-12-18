@@ -30,7 +30,7 @@ async function findItem(page: Page, sku: string) {
   await box.press('Enter');
   return page.getByRole('table', { name: 'Stock enquiry' });
 }
-const total = (page: Page) => page.getByRole('table', { name: 'Total' });
+const total = (page: Page) => page.locator('.data-table tfoot');
 const option = (page: Page, name: string) =>
   page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: name });
 
