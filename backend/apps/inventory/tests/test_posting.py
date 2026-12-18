@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -158,6 +159,21 @@ def test_a_serialized_item_never_goes_negative(world):
     with pytest.raises(UnprocessableError) as error:
         world.post("ISSUE", gone)
     assert error.value.code == "insufficient_stock"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"unit_cost": Decimal("0.1234567")},  # more than the column keeps: a replay would not match
+        {"unit_cost": Decimal("NaN")},
+        {"qty": "many"},
+    ],
+)
+def test_a_cost_or_quantity_that_cannot_be_stored_is_400(world, bad):
+    line = replace(world.line(5, target=world.a), **bad)
+    with pytest.raises(ValidationFailed):
+        world.post("RECEIPT", line)
+    assert not InventoryMovement.objects.exists()
 
 
 # ---------------------------------------------------------------- idempotency

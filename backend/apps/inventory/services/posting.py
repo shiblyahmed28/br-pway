@@ -30,7 +30,7 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import OperationalError, connection, transaction
@@ -74,6 +74,7 @@ ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
 ZERO = Decimal(0)
 QUANTITY_STEP = Decimal("0.000001")
 QUANTITY_LIMIT = Decimal(10) ** 12  # NUMERIC(18,6)
+COST_LIMIT = Decimal(10) ** 14  # NUMERIC(20, 6)
 RETRY_SQLSTATES = {"40001", "40P01"}  # serialization failure, deadlock
 
 # Which sides a line of each type has: "in" (to only), "out" (from only), "both", "one" (exactly one of them).
@@ -321,10 +322,28 @@ def _check_shape(txn_type: str, line: PostingLine, field: str) -> None:
         raise _invalid(field, "Nothing would move.", "কিছুই সরবে না।", "no_change")
 
 
+def _decimal(value: Any, field: str) -> Decimal:
+    try:
+        return Decimal(value)
+    except (InvalidOperation, ValueError, TypeError):
+        raise _invalid(field, "Enter a number.", "একটি সংখ্যা লিখুন।") from None
+
+
+def _check_cost(value: Any, field: str) -> None:
+    """At most the six decimals the column keeps: a rounded price would not match its own replay, nor its value."""
+    if isinstance(value, float):
+        raise TypeError("Money is Decimal, never float.")
+    cost = _decimal(value, field)
+    if not cost.is_finite() or cost < 0 or cost >= COST_LIMIT or cost != cost.quantize(QUANTITY_STEP):
+        raise _invalid(
+            field, "The cost is zero or more with at most six decimals.", "দর শূন্য বা বেশি, সর্বোচ্চ ছয় দশমিক।"
+        )
+
+
 def _quantity(value: Any, uom: UOM, base: UOM, item: Item, field: str) -> tuple[Decimal, Decimal]:
     if isinstance(value, float):
         raise TypeError("Quantities are Decimal, never float.")
-    qty = Decimal(value)
+    qty = _decimal(value, f"{field}.qty")
     if not qty.is_finite() or qty <= 0 or qty >= QUANTITY_LIMIT or qty != qty.quantize(QUANTITY_STEP):
         raise _invalid(
             f"{field}.qty",
@@ -405,8 +424,8 @@ def _resolve(request: PostingRequest) -> list[_Line]:
                 field,
             )
         qty, base_qty = _quantity(line.qty, uom, item.base_uom, item, field)
-        if line.unit_cost is not None and line.unit_cost < 0:
-            raise _invalid(f"{field}.unit_cost", "The cost cannot be negative.", "দর ঋণাত্মক হতে পারে না।")
+        if line.unit_cost is not None:
+            _check_cost(line.unit_cost, f"{field}.unit_cost")
         checked = _Line(
             item, qty, uom, base_qty, source, target, from_status, to_status, line.lot_id, line.unit_id,
             line.unit_cost, line.remarks, line.serial_no, line.cascaded,
