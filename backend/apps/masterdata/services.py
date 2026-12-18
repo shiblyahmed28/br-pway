@@ -568,9 +568,8 @@ class _BadValue(Exception):
 REF_MODELS: dict[str, Any] = {
     RefEntity.ITEM: Item, RefEntity.CATEGORY: Category, RefEntity.BRAND: Brand, RefEntity.MANUFACTURER: Manufacturer,
 }  # fmt: skip
-# Entities whose records can carry values. TBD: WAREHOUSE (the 4.3 form has no custom fields; no prompt owns them).
-# FUTURE(13.2): UNIT, LOT.
-VALUE_ENTITIES = (CustomEntity.ITEM, CustomEntity.SUPPLIER)
+# Entities whose records can carry values (warehouses: through `apply_custom_values`). FUTURE(13.2): UNIT, LOT.
+VALUE_ENTITIES = (CustomEntity.ITEM, CustomEntity.SUPPLIER, CustomEntity.WAREHOUSE)
 
 
 def _parse_value(definition: CustomFieldDefinition, raw: Any, organization: Organization) -> tuple[Any, str]:
@@ -698,6 +697,17 @@ def _apply_custom_values(
             "Some custom fields are not valid.", message_bn="কিছু কাস্টম ফিল্ড সঠিক নয়।", details=problems
         )
     return before, after
+
+
+def apply_custom_values(
+    organization: Organization, record: Any, supplied: dict[str, Any], entity: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """What another app calls to store the custom field values of one of its records (a warehouse): the same checks
+    as for items and suppliers, all problems reported together as `custom_fields.<code>`. Must run inside the
+    record's own transaction. Returns the values before and after, by code. Only entities in `VALUE_ENTITIES`."""
+    if entity not in VALUE_ENTITIES or entity == CustomEntity.ITEM:
+        raise ValueError(f"custom field values are not stored for {entity} here")
+    return _apply_custom_values(organization, record, supplied, entity)
 
 
 # ---------------------------------------------------------------- items

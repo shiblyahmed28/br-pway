@@ -13,6 +13,7 @@ from apps.imports.models import ImportJob, ImportJobRow
 from apps.masterdata import models as m
 from apps.masterdata import services as md
 from apps.warehouses import services as wh
+from apps.warehouses.models import Warehouse
 from core.audit.models import AuditLog
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, UnprocessableError
 
@@ -289,6 +290,30 @@ class TestEntities:
         only_grade = ["sku", "name_en", "category", "item_type", "cf.grade"]
         run("ITEM", sheet("ITEM", [item_row(sku="STA-00001", **{"cf.grade": ""})], columns=only_grade), commit=True)
         assert {v.definition.code for v in m.CustomFieldValue.objects.filter(entity_id=item.pk)} == {"warranty"}
+
+    def test_warehouse_custom_fields_are_columns_and_a_required_one_is_asked_for(
+        self, org, actor, base_data, sheet, run
+    ):
+        md.create_custom_field(
+            actor,
+            org,
+            {"entity": "WAREHOUSE", "code": "fire_cert", "label_en": "Fire certificate", "data_type": "TEXT"},
+        )
+        job = run(
+            "WAREHOUSE", sheet("WAREHOUSE", [{"code": "WH-X", "name_en": "X", "cf.fire_cert": "FC-1"}]), commit=True
+        )
+        assert job.status == "COMPLETED"
+        warehouse = Warehouse.objects.get(organization=org, code="WH-X")
+        assert [v.value for v in m.CustomFieldValue.objects.filter(entity_id=warehouse.pk)] == ["FC-1"]
+        # a required field makes a row without it an error on that column, not a silent half-import
+        md.create_custom_field(
+            actor,
+            org,
+            {"entity": "WAREHOUSE", "code": "owner", "label_en": "Owner", "data_type": "TEXT", "is_required": True},
+        )
+        bad = run("WAREHOUSE", sheet("WAREHOUSE", [{"code": "WH-Y", "name_en": "Y"}]))
+        assert ImportJobRow.objects.get(job=bad).errors[0]["column"] == "cf.owner"
+        assert not Warehouse.objects.filter(organization=org, code="WH-Y").exists()
 
 
 class TestRoundTrip:

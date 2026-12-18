@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { demoCredentials } from './demo-users';
+import { findWarehouse, openWarehouse } from './warehouse-helpers';
 
 // Sub-phase 4.3: warehouse screens, against the seeded demo (WH-A, WH-B, WH-C).
 async function signInAs(page: Page, username: string) {
@@ -54,13 +55,10 @@ test('a warehouse is created and 50 locations are added through the bulk dialog'
   // the tree has them (and the system places), and the list says 50
   await expect(page.getByRole('tree').getByText('Z50')).toBeVisible();
   await page.getByRole('link', { name: 'All warehouses' }).click();
-  await expect(page.getByRole('row', { name: new RegExp(code) })).toContainText('50');
+  await expect(await findWarehouse(page, code)).toContainText('50');
 
   // clean up: a warehouse is deactivated, never deleted
-  await page
-    .getByRole('row', { name: new RegExp(code) })
-    .getByRole('button', { name: 'Open' })
-    .click();
+  await (await findWarehouse(page, code)).getByRole('button', { name: 'Open' }).click();
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await expect(page.getByRole('button', { name: 'Reactivate' })).toBeVisible();
 });
@@ -70,9 +68,7 @@ test('a store keeper sees only their own warehouse and gets "not found" for anot
 }) => {
   // orgadmin reads the address of WH-B, which Abul must not be able to open
   const admin = await signedInContext(browser, 'orgadmin');
-  await link(admin.page, 'Warehouses').click();
-  await admin.page.getByRole('row', { name: /WH-B/ }).getByRole('button', { name: 'Open' }).click();
-  await expect(admin.page.getByRole('heading', { name: /WH-B/ })).toBeVisible();
+  await openWarehouse(admin.page, 'WH-B');
   const otherWarehouse = new URL(admin.page.url()).pathname;
   await admin.context.close();
 
@@ -91,8 +87,7 @@ test('a store keeper sees only their own warehouse and gets "not found" for anot
 
 test('the Team tab shows the people the role assignments put in WH-A', async ({ page }) => {
   await signInAs(page, 'orgadmin');
-  await link(page, 'Warehouses').click();
-  await page.getByRole('row', { name: /WH-A/ }).getByRole('button', { name: 'Open' }).click();
+  await openWarehouse(page, 'WH-A');
   await page.getByRole('tab', { name: 'Team' }).click();
   for (const person of ['abul', 'moinal', 'sumi', 'nazrul', 'guard'])
     await expect(page.getByRole('cell', { name: new RegExp(person) })).toBeVisible();

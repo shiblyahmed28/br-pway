@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/errors';
+import { localLabel, useCustomFields } from '@/api/masterdata';
 import { useWarehouse, useWarehouseActions } from '@/api/warehouses';
 import { useCan } from '@/auth/useCan';
 import { AuditTrail } from '@/components/AuditTrail';
 import { PageHead } from '@/components/PageHead';
 import { ErrorState, LoadingState } from '@/components/states';
+import { FieldValue } from '@/features/masterdata/FieldValue';
 import { localizeDigits } from '@/i18n/digits';
 import { LocationsTab } from './LocationsTab';
 import { PoliciesTab } from './PoliciesTab';
@@ -28,6 +30,7 @@ export default function WarehouseDetailPage() {
   const warehouse = useWarehouse(id);
   const actions = useWarehouseActions();
   const [editing, setEditing] = useState(false);
+  const custom = useCustomFields('WAREHOUSE');
 
   if (warehouse.isLoading) return <LoadingState />;
   if (warehouse.error instanceof ApiError && warehouse.error.status === 404)
@@ -116,6 +119,11 @@ export default function WarehouseDetailPage() {
               label: t('columns.locations'),
               children: localizeDigits(row.location_count, i18n.language),
             },
+            ...custom.fields.map((field) => ({
+              key: `cf-${field.code}`,
+              label: localLabel(field, i18n.language),
+              children: <FieldValue field={field} value={row.custom_fields?.[field.code]} />,
+            })),
           ]}
         />
       </div>

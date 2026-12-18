@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 4.3 done. Next: `/start-task 4.4`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
+- [ ] none — 4.4 done. Next: `/audit-phase 4`, then `/phase-done 4`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
 
 ## Due now
-- `/start-task 4.4` (continuous build).
+- `/audit-phase 4`, then `/phase-done 4` (continuous build).
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
@@ -63,8 +63,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Open TBD from 4.1 and 4.2 (collected 2026-12-18; each also carries a `FUTURE(<id>)` comment in code where it applies)
 | Item | Owner | When |
 |---|---|---|
-| Screen for a role's default warehouse list (`default_warehouses`; the assignment editor has its warehouses since 4.3) | build | 13.2 role editor |
-| Custom-field values on warehouses (4.3 form has none) | owner decides | no prompt owns it |
+| Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
 | Capacity-use meter on locations (needs stock balances) | build | 6.4 |
 | "No stock" check before deactivating a warehouse or location | build | 5.1 |
 | Posting service calls `ensure_item_allowed` and `ensure_can_post_to` / `ensure_capacity` | build | 5.2 |
@@ -80,7 +79,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 4.1 Warehouses, location levels, location tree, capacity (backend) (2026-12-18)
 - [x] 4.2 Warehouse scope completion, team, item-warehouse policies (2026-12-18)
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18)
-- [ ] 4.4 Phase 4 manual tests and docs check
+- [x] 4.4 Phase 4 manual tests and docs check (2026-12-18)
 - [ ] Phase 4 close: audit + tag `phase-4`
 
 ### Phase 5 — Inventory engine
@@ -210,6 +209,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 4.4 Phase 4 manual tests and docs check (2026-12-18, D-053). `docs/MANUALS.md` TC-WH-01..16 (run live in `e2e/phase4-cases.spec.ts`, rest cited from pytest and vitest), TC-SCOPE-01, 02, 04, 05, 06 PASS; TC-SCOPE-03 waits for stock (6.7). Gaps fixed: custom fields on warehouses (form, page, API, import and export, audit), a new child in a folded parent was out of view, the role page lists default warehouses, a vitest for type rules, e2e made robust against the paged list, `docs/openapi.yaml` regenerated. Left TBD: see the table above (all need stock or a later prompt, or the owner).
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18, D-052). `features/warehouses`: list, warehouse page with Locations (tree, drag and Move, add, add many with check-then-create, capacity), Team (read-only from the assignments), Item policies (inline edit, type rules) and History tabs, location level names page, "Warehouse not found" for an out-of-scope address; `WarehousePicker` and `LocationTreeSelect`; the assign dialog offers the scope Warehouses and chips show warehouse codes; setup checklist counts warehouses and locations; menu entry needs `warehouses.warehouse.view`. i18n en + bn, four themes, 360 px checked in a browser. Left TBD: role default warehouse list screen (13.2), warehouse custom fields (owner decides), capacity-use meter (6.4), `FUTURE(5.1)` stock checks on deactivation.
 - [x] 4.2 Warehouse scope completion, team, item-warehouse policies (2026-12-18, D-051). `Scope.warehouse_ids` now holds every warehouse reached (named lists on roles and assignments, the warehouses under an ORG_UNIT scope, also ones added or moved later); `RoleWarehouseScope` / `RoleAssignmentWarehouse` (migration `rbac.0003`), the can't-grant guard compares warehouses, warehouse-owned querysets filter by `warehouse_field`; `/warehouses/{id}/team/`; `ItemWarehousePolicy` + `ItemTypeWarehouseRule` with `is_item_allowed` (migration `warehouses.0002`, permission `warehouses.policy.manage`); import kinds WAREHOUSE and LOCATION (`imports.0003`); demo WH-A/B/C with trees, six policies and the demo users' warehouses; reference scenario (visibility parts) automated in `tests/authz/test_warehouse_scope.py`. Left TBD: screens, assignment-editor chips and warehouse custom fields (4.3); "no stock" checks on deactivation (5.1); `ensure_item_allowed` called by posting (5.2); reorder alerts read the policy levels (6.7); stock parts of the reference scenario (6.7, 8.5); location barcode (7.1); putaway uses the default location (12.1); API for warehouse-level setting overrides (no prompt owns it). No events are published yet.
 - [x] 4.1 Warehouses, location levels, location tree, capacity (backend) (2026-12-18, D-050). `apps/warehouses`: warehouses with four system locations each, org-wide and per-warehouse level names (default Zone > Aisle > Rack > Shelf > Bin), the location tree with unique full codes, cycle-safe moves, bulk creation (60 rows in a call; 50+ tested), `can_post_to` / `ensure_can_post_to` and `capacity_check` / `ensure_capacity` for the posting service, endpoints `/warehouses/`, `/locations/` (+ `bulk`, `move`), `/warehouses/{id}/locations/`, `/location-levels/`, migration `warehouses.0001`, permissions `warehouses.warehouse.view/create/edit` and `warehouses.location.manage`, settings `inventory.capacity_check` and `warehouses.maintenance_receipts`. Left TBD: WAREHOUSES scope, team and policies, demo warehouses (4.2); screens and custom fields on warehouses (4.3, `FUTURE(4.3)`); "no stock" checks before deactivating (5.1); location barcode (7.1). Also fixed a flaky masterdata test (`test_the_planner_chooses_the_trigram_index...`: the planner counted the unflushed GIN pending list, so the result depended on autovacuum; setup now calls `gin_clean_pending_list`). Observation: the Swagger page at `/api/docs/` rendered blank in the browser (not investigated; `/api/schema/` serves the new routes).

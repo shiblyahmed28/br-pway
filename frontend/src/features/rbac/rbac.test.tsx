@@ -45,9 +45,18 @@ const catalogue = [
   },
 ];
 
-function setup(codes: string[], handlers: Parameters<typeof server.use> = []) {
-  serveMe(meFixture({ permissions: codes.map((c) => perm(c)) }));
+function setup(
+  codes: string[],
+  handlers: Parameters<typeof server.use> = [],
+  everywhere: string[] = [],
+) {
+  serveMe(
+    meFixture({
+      permissions: codes.map((c) => perm(c, everywhere.includes(c) ? { everything: true } : {})),
+    }),
+  );
   server.use(
+    ...handlers, // first, so a test can replace one of the defaults below
     http.get('*/api/v1/roles/', () => HttpResponse.json(page([role()]))),
     http.get('*/api/v1/permissions/', () => HttpResponse.json(catalogue)),
     http.get('*/api/v1/role-assignments/', () =>
@@ -71,10 +80,37 @@ function setup(codes: string[], handlers: Parameters<typeof server.use> = []) {
       ),
     ),
     http.get('*/api/v1/org-units/tree/', () => HttpResponse.json([])),
-    ...handlers,
   );
   return renderApp(<RolesPage />);
 }
+
+describe('RolesPage default warehouses', () => {
+  it('shows the warehouses a WAREHOUSES role reaches by default, by code', async () => {
+    setup(
+      ['rbac.role.view', 'warehouses.warehouse.view'],
+      [
+        http.get('*/api/v1/roles/', () =>
+          HttpResponse.json(page([role({ default_warehouses: ['w1', 'w2'] })])),
+        ),
+        http.get('*/api/v1/warehouses/', () =>
+          HttpResponse.json(
+            page([
+              { id: 'w1', code: 'WH-A' },
+              { id: 'w2', code: 'WH-B' },
+              { id: 'w3', code: 'WH-C' },
+            ]),
+          ),
+        ),
+      ],
+      ['warehouses.warehouse.view'],
+    );
+    await screen.findByRole('heading', { name: 'Store Keeper' });
+    await waitFor(() => expect(document.body.textContent).toContain('warehouses: WH-A, WH-B'), {
+      timeout: 5000,
+    });
+    expect(document.body.textContent).not.toContain('WH-C');
+  });
+});
 
 describe('RolesPage', () => {
   it('shows the role, grouped permissions with SENSITIVE marks, and its assignments with scope chips', async () => {

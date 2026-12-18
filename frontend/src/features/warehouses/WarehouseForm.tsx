@@ -1,10 +1,12 @@
 import { Alert, Form, Input, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCustomFields } from '@/api/masterdata';
 import { OPERATIONAL_STATUSES, WAREHOUSE_TYPES, useWarehouseActions } from '@/api/warehouses';
 import type { Warehouse, WarehouseInput } from '@/api/warehouses';
 import { applyServerErrors, required } from '@/components/formHelpers';
 import { UnitSelect } from '@/components/UnitSelect';
+import { CustomFieldInputs, customFieldBody } from '@/features/masterdata/CustomFieldInputs';
 
 interface Props {
   /** The warehouse to change; none = a new one. */
@@ -19,6 +21,7 @@ export function WarehouseForm({ editing, onClose, onSaved }: Props) {
   const [form] = Form.useForm();
   const [problem, setProblem] = useState<string | null>(null);
   const actions = useWarehouseActions();
+  const custom = useCustomFields('WAREHOUSE');
   const pending = actions.create.isPending || actions.update.isPending;
 
   const submit = async (values: Record<string, unknown>) => {
@@ -31,6 +34,10 @@ export function WarehouseForm({ editing, onClose, onSaved }: Props) {
       address: String(values.address ?? ''),
       latitude: values.latitude ? String(values.latitude) : null,
       longitude: values.longitude ? String(values.longitude) : null,
+      custom_fields: customFieldBody(
+        values.custom_fields as Record<string, unknown>,
+        custom.fields,
+      ),
     };
     try {
       const saved = editing
@@ -72,6 +79,7 @@ export function WarehouseForm({ editing, onClose, onSaved }: Props) {
           latitude: editing?.latitude ?? undefined,
           longitude: editing?.longitude ?? undefined,
           status: editing?.status ?? 'ACTIVE',
+          custom_fields: editing?.custom_fields ?? {},
         }}
       >
         <Form.Item
@@ -112,6 +120,7 @@ export function WarehouseForm({ editing, onClose, onSaved }: Props) {
             <Input inputMode="decimal" />
           </Form.Item>
         </div>
+        <CustomFieldInputs fields={custom.fields} />
         {problem && <Alert type="error" showIcon title={problem} />}
       </Form>
     </Modal>

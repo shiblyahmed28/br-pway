@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata.models import CustomEntity
 from apps.warehouses import selectors, services
 from apps.warehouses.models import Location, OperationalStatus, Warehouse, WarehouseType
 from core.accounts.models import User
@@ -19,7 +20,7 @@ from core.organizations.models import Organization, OrgUnit
 
 from ..models import ImportEntity
 from .base import CellError, Column, Context, Entity
-from .masterdata import CODE, NAME_BN, NAME_EN, Master, load_units, number, text, yn
+from .masterdata import CODE, NAME_BN, NAME_EN, Master, custom_to_cells, load_units, number, text, yn
 
 STATUSES = tuple(OperationalStatus.values)
 LIVE_STATUSES = (OperationalStatus.ACTIVE, OperationalStatus.MAINTENANCE, OperationalStatus.BLOCKED)
@@ -36,6 +37,7 @@ class WarehouseEntity(Master):
     import_permissions = (services.WAREHOUSE_CREATE, services.WAREHOUSE_EDIT)
     export_permission = "warehouses.warehouse.view"
     allows_activation = False  # the status column says it (INACTIVE)
+    custom_entity = CustomEntity.WAREHOUSE  # the organization's own warehouse fields are `cf.<code>` columns (4.4)
     keep_blank = ("status", "warehouse_type", "org_unit")
     queryset_fn = staticmethod(selectors.warehouses)
     create_fn = staticmethod(services.create_warehouse)
@@ -75,7 +77,9 @@ class WarehouseEntity(Master):
         }  # fmt: skip
 
     def export_row(self, ctx: Context, obj: Warehouse) -> dict[str, str]:
-        return self.cells(ctx, obj)
+        row = self.cells(ctx, obj)  # no `is_active` column: the status says it
+        row.update(custom_to_cells(ctx, CustomEntity.WAREHOUSE, ctx.extra["custom"].get(obj.pk, {})))
+        return row
 
     def create(self, ctx: Context, actor: User, values: dict[str, str]) -> Any:
         warehouse = super().create(ctx, actor, {k: v for k, v in values.items() if k != "status"})

@@ -5,7 +5,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+
+from apps.masterdata import selectors as masterdata_selectors
 
 from .. import selectors
 from ..models import (
@@ -23,14 +27,22 @@ from ..models import (
 class WarehouseSerializer(serializers.ModelSerializer[Warehouse]):
     org_unit_code = serializers.CharField(source="org_unit.code", read_only=True, default=None)
     location_count = serializers.IntegerField(read_only=True, default=0)
+    custom_fields = serializers.SerializerMethodField()
 
     class Meta:
         model = Warehouse
         fields = [
             "id", "code", "name_en", "name_bn", "warehouse_type", "status", "is_active", "org_unit", "org_unit_code",
-            "address", "latitude", "longitude", "location_count", "created_at", "updated_at",
+            "address", "latitude", "longitude", "location_count", "custom_fields", "created_at", "updated_at",
         ]  # fmt: skip
         read_only_fields = fields
+
+    @extend_schema_field(OpenApiTypes.OBJECT)
+    def get_custom_fields(self, obj: Warehouse) -> dict[str, object]:
+        values = self.context.get("custom_values")
+        if values is None:
+            values = masterdata_selectors.custom_values_for([obj], "WAREHOUSE")
+        return dict(values.get(obj.pk, {}))
 
 
 class WarehouseInputSerializer(serializers.Serializer[None]):
@@ -42,6 +54,7 @@ class WarehouseInputSerializer(serializers.Serializer[None]):
     address = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
     longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
+    custom_fields = serializers.DictField(required=False)
 
 
 class WarehouseUpdateSerializer(WarehouseInputSerializer):

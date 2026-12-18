@@ -18,6 +18,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.masterdata import selectors as masterdata_selectors
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.api.views import OrgScopedViewSet
@@ -70,6 +71,16 @@ class WarehouseViewSet(
     def _out(self, warehouse: Warehouse) -> Any:
         found = self.scoped_queryset(self.organization()).get(pk=warehouse.pk)  # with its location count
         return s.WarehouseSerializer(found).data
+
+    @extend_schema(responses=s.WarehouseSerializer(many=True))
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        rows = list(page) if page is not None else list(queryset)
+        values = masterdata_selectors.custom_values_for(rows, "WAREHOUSE")
+        context = {**self.get_serializer_context(), "custom_values": values}
+        data = s.WarehouseSerializer(rows, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
 
     @extend_schema(request=s.WarehouseInputSerializer, responses={201: s.WarehouseSerializer})
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:

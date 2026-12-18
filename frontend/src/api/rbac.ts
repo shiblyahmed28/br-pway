@@ -22,6 +22,8 @@ export interface Role {
   is_active: boolean;
   default_scope_type: 'NONE' | 'ORGANIZATION' | 'ORG_UNIT' | 'WAREHOUSES';
   default_org_unit: string | null;
+  /** Ids of the warehouses a WAREHOUSES-scoped role reaches by default (set through the API; no editor yet). */
+  default_warehouses?: string[];
   permissions: string[];
 }
 

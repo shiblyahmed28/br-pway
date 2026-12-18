@@ -28,6 +28,7 @@ const wh = (over = {}) => ({
   latitude: null,
   longitude: null,
   location_count: 30,
+  custom_fields: {},
   ...over,
 });
 const loc = (over = {}) => ({
@@ -59,6 +60,26 @@ const levels = [
   { id: null, warehouse: null, depth: 1, name_en: 'Zone', name_bn: 'জোন', in_use: true },
   { id: null, warehouse: null, depth: 2, name_en: 'Aisle', name_bn: 'আইল', in_use: false },
 ];
+
+const fireField = {
+  id: 'cf1',
+  entity: 'WAREHOUSE',
+  code: 'fire_cert',
+  label_en: 'Fire certificate',
+  label_bn: 'ফায়ার সার্টিফিকেট',
+  data_type: 'TEXT',
+  choices: [],
+  ref_entity: '',
+  item_type: null,
+  is_required: false,
+  is_unique: false,
+  is_active: true,
+  sort_order: 1,
+};
+/** The organization's warehouse custom fields (none unless a test gives some). */
+const serveFields = (...fields: unknown[]) =>
+  server.use(http.get('*/api/v1/custom-fields/', () => HttpResponse.json(page(fields))));
+beforeEach(() => serveFields());
 
 const as = (...codes: string[]) =>
   serveMe(meFixture({ permissions: codes.map((c) => perm(c, { everything: true })) }));
@@ -172,6 +193,56 @@ const renderDetail = (tab = '') =>
     </Routes>,
     `/warehouses/w1${tab}`,
   );
+
+describe('warehouse custom fields', () => {
+  it('asks for the values in the form and sends them with the warehouse', async () => {
+    as(VIEW, 'warehouses.warehouse.create');
+    serveFields(fireField);
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.get('*/api/v1/warehouses/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/org-units/tree/', () => HttpResponse.json([])),
+      http.post('*/api/v1/warehouses/', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(wh({ id: 'w9', code: 'WH-Z' }), { status: 201 });
+      }),
+    );
+    const u = userEvent.setup();
+    renderApp(
+      <Routes>
+        <Route path="/warehouses" element={<WarehousesPage />} />
+        <Route path="/warehouses/:id" element={<div>detail page</div>} />
+      </Routes>,
+      '/warehouses',
+    );
+    await u.click((await screen.findAllByRole('button', { name: 'New warehouse' }))[0]!);
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByLabelText('Code'), 'WH-Z');
+    await u.type(within(dialog).getByLabelText('Name (English)'), 'Zed store');
+    await u.type(await within(dialog).findByLabelText('Fire certificate'), 'FC-7');
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(body.custom_fields).toEqual({ fire_cert: 'FC-7' }));
+  });
+
+  it('shows the values on the warehouse page', async () => {
+    as(VIEW);
+    serveFields(fireField);
+    server.use(
+      http.get('*/api/v1/warehouses/w1/', () =>
+        HttpResponse.json(wh({ custom_fields: { fire_cert: 'FC-7' } })),
+      ),
+      http.get('*/api/v1/warehouses/w1/locations/', () => HttpResponse.json([])),
+    );
+    renderApp(
+      <Routes>
+        <Route path="/warehouses/:id" element={<WarehouseDetailPage />} />
+      </Routes>,
+      '/warehouses/w1',
+    );
+    expect(await screen.findByText('Fire certificate', {}, SLOW)).toBeInTheDocument();
+    expect(screen.getByText('FC-7')).toBeInTheDocument();
+  });
+});
 
 describe('WarehouseDetailPage', () => {
   it("shows the location tree with system places marked, and a place's capacity", async () => {
@@ -339,6 +410,56 @@ describe('WarehouseDetailPage', () => {
     );
     expect(body).not.toHaveProperty('item');
     expect(body).not.toHaveProperty('warehouse');
+  });
+
+  it('lists the type rules, blocks a type, switches a rule and removes it', async () => {
+    as(VIEW, 'warehouses.policy.manage');
+    serveDetail();
+    const rule = {
+      id: 'tr1',
+      item_type: 't1',
+      item_type_code: 'CHEM',
+      item_type_name_en: 'Chemicals',
+      warehouse: 'w1',
+      warehouse_code: 'WH-A',
+      is_allowed: false,
+    };
+    const seen: { created?: unknown; patched?: unknown; deleted?: boolean } = {};
+    server.use(
+      http.get('*/api/v1/item-warehouse-policies/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/item-type-warehouse-rules/', () => HttpResponse.json(page([rule]))),
+      http.get('*/api/v1/item-types/', () =>
+        HttpResponse.json(page([{ id: 't2', code: 'FUEL', name_en: 'Fuel', is_active: true }])),
+      ),
+      http.post('*/api/v1/item-type-warehouse-rules/', async ({ request }) => {
+        seen.created = await request.json();
+        return HttpResponse.json({ ...rule, id: 'tr2' }, { status: 201 });
+      }),
+      http.patch('*/api/v1/item-type-warehouse-rules/tr1/', async ({ request }) => {
+        seen.patched = await request.json();
+        return HttpResponse.json({ ...rule, is_allowed: true });
+      }),
+      http.delete('*/api/v1/item-type-warehouse-rules/tr1/', () => {
+        seen.deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const u = userEvent.setup();
+    renderDetail('?tab=policies');
+    expect(await screen.findByText(/Chemicals/, {}, SLOW)).toBeInTheDocument();
+    // block a type
+    await u.click(screen.getByRole('combobox'));
+    await u.click(await screen.findByText(/Fuel/));
+    await u.click(screen.getByRole('button', { name: 'Do not allow here' }));
+    await waitFor(() =>
+      expect(seen.created).toMatchObject({ item_type: 't2', warehouse: 'w1', is_allowed: false }),
+    );
+    // allow the listed type again, then remove its rule
+    await u.click(screen.getByRole('switch', { name: /CHEM/ }));
+    await waitFor(() => expect(seen.patched).toEqual({ is_allowed: true }));
+    const row = screen.getByText(/Chemicals/).closest('tr') as HTMLElement;
+    await u.click(within(row).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(seen.deleted).toBe(true));
   });
 
   it('hides policy editing without the permission', async () => {

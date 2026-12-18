@@ -2,6 +2,7 @@ import { Alert, Button, Checkbox, Form, Input, Modal, Table, Tag } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAllRows } from '@/api/paged';
+import { useAllWarehouses } from '@/api/warehouses';
 import {
   useAssignmentActions,
   usePermissionCatalogue,
@@ -215,6 +216,7 @@ function RoleEditor({ role }: { role: Role }) {
             <div className="muted">
               <span className="mono">{role.code}</span> ·{' '}
               {t('defaultScope', { scope: t(`scope.${role.default_scope_type}`) })}
+              <DefaultWarehouses role={role} />
               {' · '}
               <StatusTag status={activeStatus(role.is_active)} />
             </div>
@@ -379,4 +381,18 @@ function RoleEditor({ role }: { role: Role }) {
       <AssignModal open={assigning} role={role} onClose={() => setAssigning(false)} />
     </div>
   );
+}
+
+/** The warehouses a role reaches by default, by code (only for a WAREHOUSES default, and only for a person who may
+ * see warehouses). Read-only: the list is set through the API. */
+function DefaultWarehouses({ role }: { role: Role }) {
+  const { t } = useTranslation('rbac');
+  const can = useCan();
+  const ids = role.default_warehouses ?? [];
+  const show = role.default_scope_type === 'WAREHOUSES' && ids.length > 0;
+  const warehouses = useAllWarehouses(show && can('warehouses.warehouse.view'));
+  if (!show || !warehouses.data) return null;
+  const codes = warehouses.data.results.filter((w) => ids.includes(w.id)).map((w) => w.code);
+  if (codes.length === 0) return null;
+  return <> ({t('defaultWarehouses', { codes: codes.join(', ') })})</>;
 }

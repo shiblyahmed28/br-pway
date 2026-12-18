@@ -9599,6 +9599,9 @@ components:
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
           nullable: true
+        custom_fields:
+          type: object
+          additionalProperties: {}
         status:
           $ref: '#/components/schemas/StatusBceEnum'
     Permission:
@@ -10778,6 +10781,10 @@ components:
           type: integer
           readOnly: true
           default: 0
+        custom_fields:
+          type: object
+          additionalProperties: {}
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -10790,6 +10797,7 @@ components:
       - address
       - code
       - created_at
+      - custom_fields
       - id
       - is_active
       - latitude
@@ -10835,6 +10843,9 @@ components:
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
           nullable: true
+        custom_fields:
+          type: object
+          additionalProperties: {}
       required:
       - code
       - name_en

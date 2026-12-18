@@ -33,6 +33,8 @@ export interface Warehouse {
   latitude: string | null;
   longitude: string | null;
   location_count: number;
+  /** The organization's own warehouse fields, `{code: value}` (set up under Custom fields). */
+  custom_fields: Record<string, unknown>;
 }
 
 export interface WarehouseInput {
@@ -45,6 +47,7 @@ export interface WarehouseInput {
   latitude?: string | null;
   longitude?: string | null;
   status?: OperationalStatus;
+  custom_fields?: Record<string, unknown>;
 }
 
 export interface LocationNode {

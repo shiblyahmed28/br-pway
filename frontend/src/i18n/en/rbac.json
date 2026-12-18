@@ -13,6 +13,7 @@
   "system": "Built-in",
   "permissionCount": "{{count}} permissions",
   "defaultScope": "default scope: {{scope}}",
+  "defaultWarehouses": "warehouses: {{codes}}",
   "saved": "Role saved.",
   "noPermissions": "No permissions match",
   "noAssignments": "Nobody holds this role",

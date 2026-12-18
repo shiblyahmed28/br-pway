@@ -20,6 +20,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata import services as masterdata_services
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
@@ -320,14 +321,21 @@ def set_levels(
 
 
 # ---------------------------------------------------------------- warehouses
-def _warehouse_snapshot(warehouse: Warehouse) -> dict[str, Any]:
-    return audit.snapshot(warehouse, WAREHOUSE_FIELDS)
+WAREHOUSE_ENTITY = "WAREHOUSE"  # the custom field entity of a warehouse (masterdata.CustomEntity.WAREHOUSE)
+
+
+def _warehouse_snapshot(warehouse: Warehouse, custom: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The audited state: the fields, and the custom field values by code once there are any."""
+    state = audit.snapshot(warehouse, WAREHOUSE_FIELDS)
+    return {**state, "custom_fields": custom} if custom else state
 
 
 @transaction.atomic
 def create_warehouse(actor: User | None, organization: Organization, data: dict[str, Any]) -> Warehouse:
-    """A warehouse with its four system locations. The first one also creates the organization's default levels."""
-    data = _clean(data)
+    """A warehouse with its four system locations. The first one also creates the organization's default levels.
+    `custom_fields` are the values of the organization's active warehouse fields (`{code: value}`)."""
+    supplied = data.get("custom_fields") or {}
+    data = _clean({k: v for k, v in data.items() if k != "custom_fields"})
     _check_name(data.get("name_en", ""))
     unit = _unit(organization, data.get("org_unit"))
     try:
@@ -351,8 +359,9 @@ def create_warehouse(actor: User | None, organization: Organization, data: dict[
     ensure_default_levels(organization)
     ensure_system_locations(actor, warehouse)
     _scope_changed(organization.pk)
+    _, custom = masterdata_services.apply_custom_values(organization, warehouse, supplied, WAREHOUSE_ENTITY)
     audit.record(
-        actor, "warehouses.warehouse.created", warehouse, audit.diff({}, _warehouse_snapshot(warehouse)),
+        actor, "warehouses.warehouse.created", warehouse, audit.diff({}, _warehouse_snapshot(warehouse, custom)),
         org_unit_id=warehouse.org_unit_id,
     )  # fmt: skip
     return warehouse
@@ -365,8 +374,10 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
     organization = warehouse.organization
     warehouse = _lock_warehouse(warehouse.pk)
     _guard_warehouse(actor, warehouse, WAREHOUSE_EDIT)
-    data = _clean(data)
-    before = _warehouse_snapshot(warehouse)
+    supplied = data.get("custom_fields") or {}
+    data = _clean({k: v for k, v in data.items() if k != "custom_fields"})
+    before_custom = masterdata_selectors.custom_values_for([warehouse], WAREHOUSE_ENTITY)[warehouse.pk]
+    before = _warehouse_snapshot(warehouse, before_custom)
     if "org_unit" in data:
         unit = _unit(organization, data["org_unit"])
         if unit is not None and unit.pk != warehouse.org_unit_id:
@@ -399,8 +410,12 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
         _apply_warehouse_status(actor, warehouse, new_status)
     else:
         warehouse.save()
+    _, after_custom = masterdata_services.apply_custom_values(
+        organization, warehouse, supplied, WAREHOUSE_ENTITY
+    )  # an empty `supplied` changes nothing but still checks that every required field has a value
     audit.record(
-        actor, "warehouses.warehouse.updated", warehouse, audit.diff(before, _warehouse_snapshot(warehouse)),
+        actor, "warehouses.warehouse.updated", warehouse,
+        audit.diff(before, _warehouse_snapshot(warehouse, after_custom)),
         org_unit_id=warehouse.org_unit_id,
     )  # fmt: skip
     return warehouse

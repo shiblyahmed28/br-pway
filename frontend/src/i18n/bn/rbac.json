@@ -13,6 +13,7 @@
   "system": "অন্তর্নির্মিত",
   "permissionCount": "{{count}}টি অনুমতি",
   "defaultScope": "ডিফল্ট পরিধি: {{scope}}",
+  "defaultWarehouses": "গুদাম: {{codes}}",
   "saved": "ভূমিকা সংরক্ষণ হয়েছে।",
   "noPermissions": "কোনো অনুমতি মেলেনি",
   "noAssignments": "এই ভূমিকা কারও নেই",

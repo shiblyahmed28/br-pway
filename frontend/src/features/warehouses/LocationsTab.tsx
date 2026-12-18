@@ -28,6 +28,8 @@ function findNode(nodes: LocationNode[], id: string): LocationNode | undefined {
   }
   return undefined;
 }
+const parentIds = (nodes: LocationNode[]): string[] =>
+  nodes.flatMap((n) => (n.children.length > 0 ? [n.id, ...parentIds(n.children)] : []));
 const subtreeIds = (node: LocationNode): string[] => [
   node.id,
   ...node.children.flatMap(subtreeIds),
@@ -44,6 +46,8 @@ export function LocationsTab({ warehouse }: { warehouse: Warehouse }) {
   const levels = useLocationLevels(warehouse.id);
   const actions = useLocationActions();
   const [selected, setSelected] = useState<string | null>(null);
+  // places the person folded; every other place with children is open, so a new child is always in view
+  const [folded, setFolded] = useState<string[]>([]);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -112,8 +116,8 @@ export function LocationsTab({ warehouse }: { warehouse: Warehouse }) {
       <Tree
         showLine
         blockNode
-        defaultExpandAll
-        key={`${data.length}-${showInactive}-${warehouse.location_count}`}
+        expandedKeys={parentIds(data).filter((id) => !folded.includes(id))}
+        onExpand={(open) => setFolded(parentIds(data).filter((id) => !open.includes(id)))}
         treeData={nodes}
         draggable={
           canManage
