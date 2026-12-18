@@ -34,6 +34,9 @@ test('TC-MD-02: a unit is added, a repeated code is refused, and it can be deact
     return dialog;
   };
   await add();
+  // the list is paged and sorted by code, and every run leaves a unit behind: look for this one by its code
+  await page.getByPlaceholder(/Search code or name/).fill(code);
+  await page.getByPlaceholder(/Search code or name/).press('Enter');
   await expect(page.getByRole('cell', { name: code, exact: true })).toBeVisible();
   const again = await add(); // the same code again
   await expect(again.getByText(/already used/i)).toBeVisible();
