@@ -60,6 +60,8 @@ export interface Assignment {
   role_code: string;
   scope_mode: 'INHERIT' | 'ORGANIZATION' | 'ORG_UNIT' | 'WAREHOUSES';
   org_unit: string | null;
+  /** The warehouses of a WAREHOUSES assignment (4.2); empty for the other modes. */
+  warehouses?: { id: string; code: string }[];
   valid_from: string | null;
   valid_to: string | null;
   reason: string;

@@ -273,6 +273,7 @@
     "done": "Done",
     "todo": "To do",
     "later": "Later phase",
+    "restricted": "No access",
     "checking": "Checking…",
     "open": "Open",
     "steps": {
@@ -306,7 +307,7 @@
       },
       "warehouses": {
         "title": "Warehouses",
-        "text": "Available once warehouses are built."
+        "text": "Where the stock is kept. Add each store or depot."
       },
       "locations": {
         "title": "Locations",

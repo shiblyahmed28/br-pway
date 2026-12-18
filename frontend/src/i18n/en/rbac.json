@@ -40,6 +40,9 @@
     "validTo": "Valid until (optional)",
     "reason": "Reason (optional)",
     "revoke": "Revoke",
-    "grantNote": "You can only grant permissions and scopes that you hold yourself."
+    "grantNote": "You can only grant permissions and scopes that you hold yourself.",
+    "warehouses": "Warehouses",
+    "warehousesHint": "Choose the warehouses this role applies to. You can only choose warehouses you reach yourself.",
+    "warehousesRequired": "Choose at least one warehouse."
   }
 }

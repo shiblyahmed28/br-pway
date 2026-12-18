@@ -7,6 +7,7 @@ import { useAssignmentActions } from '@/api/rbac';
 import { useAllRows } from '@/api/paged';
 import { applyServerErrors } from '@/components/formHelpers';
 import { UnitSelect } from '@/components/UnitSelect';
+import { WarehousePicker } from '@/components/WarehousePicker';
 
 /** Assign a role to a user. Fix the user (user detail) or the role (role editor) and pick the other. */
 interface Props {
@@ -55,6 +56,7 @@ function AssignDialog({ open, user, role, onClose }: Props) {
               role: values.role,
               scope_mode: values.scope_mode,
               org_unit: values.scope_mode === 'ORG_UNIT' ? values.org_unit : null,
+              warehouses: values.scope_mode === 'WAREHOUSES' ? values.warehouses : undefined,
               valid_to: values.valid_to || null,
               reason: values.reason || undefined,
             });
@@ -112,7 +114,7 @@ function AssignDialog({ open, user, role, onClose }: Props) {
         </Form.Item>
         <Form.Item name="scope_mode" label={t('assign.scope')}>
           <Select
-            options={(['ORGANIZATION', 'ORG_UNIT'] as const).map((v) => ({
+            options={(['ORGANIZATION', 'ORG_UNIT', 'WAREHOUSES'] as const).map((v) => ({
               value: v,
               label: t(`scope.${v}`),
             }))}
@@ -125,6 +127,23 @@ function AssignDialog({ open, user, role, onClose }: Props) {
             rules={[{ required: true, message: t('form.required', { ns: 'common' }) }]}
           >
             <UnitSelect allowClear={false} />
+          </Form.Item>
+        )}
+        {mode === 'WAREHOUSES' && (
+          <Form.Item
+            name="warehouses"
+            label={t('assign.warehouses')}
+            extra={t('assign.warehousesHint')}
+            rules={[
+              {
+                required: true,
+                type: 'array',
+                min: 1,
+                message: t('assign.warehousesRequired'),
+              },
+            ]}
+          >
+            <WarehousePicker multiple allowClear={false} />
           </Form.Item>
         )}
         <Form.Item name="valid_to" label={t('assign.validTo')}>

@@ -101,7 +101,8 @@ describe('RolesPage', () => {
       ],
     );
     const u = userEvent.setup();
-    const box = await screen.findByRole('checkbox', { name: /Reset passwords/ });
+    // the first render of the role editor can be slow when the whole suite runs on every core
+    const box = await screen.findByRole('checkbox', { name: /Reset passwords/ }, { timeout: 5000 });
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled(); // nothing changed yet
     await u.click(box);

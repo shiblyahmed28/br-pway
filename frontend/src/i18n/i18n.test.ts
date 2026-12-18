@@ -4,6 +4,8 @@ import bnOrganizations from './bn/organizations.json';
 import bnRbac from './bn/rbac.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
+import bnMasterdata from './bn/masterdata.json';
+import bnWarehouses from './bn/warehouses.json';
 import { groupBangladeshi, localizeDigits, toBanglaDigits } from './digits';
 import enAccounts from './en/accounts.json';
 import enCommon from './en/common.json';
@@ -11,6 +13,8 @@ import enOrganizations from './en/organizations.json';
 import enRbac from './en/rbac.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
+import enMasterdata from './en/masterdata.json';
+import enWarehouses from './en/warehouses.json';
 
 const flatten = (obj: Record<string, unknown>, prefix = ''): string[] =>
   Object.entries(obj).flatMap(([k, v]) =>
@@ -27,6 +31,8 @@ describe('i18n parity', () => {
     ['organizations', enOrganizations, bnOrganizations],
     ['accounts', enAccounts, bnAccounts],
     ['rbac', enRbac, bnRbac],
+    ['masterdata', enMasterdata, bnMasterdata],
+    ['warehouses', enWarehouses, bnWarehouses],
   ])('%s has the same keys in en and bn', (_ns, en, bn) => {
     expect(flatten(bn).sort()).toEqual(flatten(en).sort());
   });

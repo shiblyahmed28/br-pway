@@ -38,11 +38,21 @@ No document state machine in this module.
 12. **Import and export** (`apps/imports`): kinds `WAREHOUSE` and `LOCATION` call the same services as the screens. A location row is `warehouse` + `full_code`; the parent is the full code without its last segment and must exist or be in an earlier row (rows run from the top of the tree down); system locations are not imported or exported.
 13. **Demo data** (`seed_demo`, order 38): WH-A Central Store and WH-C Sylhet Site under Head Office, WH-B Chattogram Depot under the Chattogram Region, trees such as `A-01-R2-S3`, six item policies in WH-A.
 
-## Screens
-| Screen | Route | Mockup | API used |
-|---|---|---|---|
-| Warehouses list / detail (Locations, Team, Policies tabs) | /warehouses | theme.html#warehouse | `/warehouses/`, `/locations/`, `/warehouses/{id}/team/`, `/item-warehouse-policies/` |
-| Bulk location creation | /warehouses/:id/locations/bulk | theme.html#warehouse | `/locations/bulk/` |
+## Screens (built in 4.3, `frontend/src/features/warehouses/`)
+| Screen | Route | Needs | Mockup | API used |
+|---|---|---|---|---|
+| Warehouse list: search, status and type filters, location count, New warehouse | `/warehouses` | `warehouses.warehouse.view` (New: `.create`) | theme.html#warehouse | `/warehouses/` |
+| Warehouse page, tabs **Locations** · **Team** · **Item policies** · **History**; Edit, Deactivate / Reactivate. A warehouse outside the scope shows "Warehouse not found" (the API's 404) | `/warehouses/:id` (`?tab=team`, `?tab=policies`, `?tab=audit`) | view (Edit: `.edit` in that warehouse) | theme.html#warehouse | `/warehouses/{id}/`, `/locations/`, `/warehouses/{id}/team/`, `/item-warehouse-policies/`, `/item-type-warehouse-rules/`, `/audit-logs/` |
+| Location level names (organization set, or a warehouse's own) | `/warehouses/levels` | view (save: `warehouses.location.manage`; the organization's set needs it organization-wide) | - | `/location-levels/` |
+
+- **Locations tab:** the tree (system places first, marked System / Virtual; status chips for maintenance, blocked, inactive; "Show inactive"), the level names as a chip (Zone › Aisle › Rack › Shelf › Bin), a detail panel (name, level, status, pickable / receivable, capacity) with Edit, Move and Deactivate, **drag to move** (onto a place = inside it; between two = beside them) and a **Move** dialog for keyboards and phones; both go through `POST /locations/{id}/move/`, so a cycle, a tree that gets too deep and a clash of codes are refused by the server and shown in a message. System places cannot be dragged or edited. **Add location / Add inside selected** (code, names, pickable, receivable, capacity quantity + unit, weight, volume) and **Add many** (bulk dialog: one entry per level, a numbered range such as R1-R10 with zero padding or a list of codes, "skip codes that already exist"; **Check** writes nothing and lists what would be made, **Create** writes all or nothing). The capacity meter of the mockup (use of capacity) waits for stock: `FUTURE(6.4)`; capacity limits are shown now.
+- **Team tab:** read-only, straight from `/warehouses/{id}/team/`, with a switch for organization-wide roles and a link to Users. Nothing is edited here (no in-charge fields).
+- **Item policies tab:** the table of `/item-warehouse-policies/` with search and paging, inline edit of one row (allowed, minimum, maximum, reorder point and quantity, lead time, default location, ABC class), Remove, **Add policy**; under it the **item type rules** (block a type here, switch allowed, remove). Editing needs `warehouses.policy.manage` in that warehouse; without it the tab is read-only.
+- **Shared components:** `components/WarehousePicker` (a dropdown over the warehouses the caller reaches, single or multiple, usable as a form field) and `components/LocationTreeSelect` (a tree dropdown over one warehouse's locations, system places left out, an `exclude` list for the subtree being moved).
+- **Role assignments:** the assign dialog now offers the scope **Warehouses** with a required multi-select (`AssignModal`), and `ScopeChip` shows one chip per warehouse code (Users page, role page). Role default lists (`default_warehouses`) have no screen yet: `FUTURE(13.2)` role editor.
+- **Setup checklist:** the "Warehouses" and "Locations" steps now count rows (a person without `warehouses.warehouse.view` sees "No access" and the step is left out of the progress).
+- **Menu:** Master data › Warehouses, shown only with `warehouses.warehouse.view`.
+- **Checked in 4.3:** vitest (`warehouses.test.tsx`: list, create, 404 page, team, inline policy edit, bulk check then create of 50, assignment with warehouses, chips, Bangla), Playwright `warehouses-phase4.spec.ts` (create a warehouse + 50 locations through the bulk dialog; a store keeper sees only WH-A and gets "not found" for WH-B; the Team tab of WH-A), and a manual walk in the browser (English and Bangla, Classic, Dark and Green themes, 360 px).
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
@@ -56,4 +66,4 @@ Backend only. `backend/apps/warehouses/`: `models.py` (`Warehouse`, `LocationLev
 `selectors.warehouses_in_scope` and the views filter by `scope.warehouse_ids`; `directory.py` is the lookup the authorization engine uses; `selectors.team`, `item_policies`, `type_rules`, `item_decision`, `is_item_allowed`, `ensure_item_allowed`; `services.create/update/delete_item_policy`, `create/update/delete_type_rule` (audit actions `warehouses.policy.created / updated / deleted`, `warehouses.type_rule.created / updated / deleted`); endpoints `/warehouses/{id}/team/`, `/item-warehouse-policies/`, `/item-type-warehouse-rules/`; `seed.py`; `apps/imports/entities/warehouses.py`; permission `warehouses.policy.manage` (Store In-Charge). Tests: `test_scope.py`, `test_team.py`, `test_policies.py`, `test_seed.py`, `apps/imports/tests/test_warehouse_import.py`, `tests/authz/test_warehouse_scope.py`.
 
 ## Open points
-- Custom fields on warehouses (`FUTURE(4.3)`, with the form); location barcode (`FUTURE(7.1)`); "no stock on hand" checks before a deactivation (`FUTURE(5.1)`); the occupancy shown next to capacity needs the balances (`FUTURE(5.5)`).
+- Custom fields on warehouses (TBD: the 4.3 form has none; owner decides when); location barcode (`FUTURE(7.1)`); "no stock on hand" checks before a deactivation (`FUTURE(5.1)`); the occupancy shown next to capacity needs the balances (`FUTURE(5.5)`).

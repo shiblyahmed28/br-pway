@@ -480,7 +480,6 @@ describe('SetupChecklistPage', () => {
     expect(row('categories').getByText('To do')).toBeInTheDocument();
     expect(row('organization').getByText('Done')).toBeInTheDocument();
     expect(row('email').getByText('To do')).toBeInTheDocument();
-    expect(row('warehouses').getByText('Later phase')).toBeInTheDocument();
     expect(row('openingStock').getByText('Later phase')).toBeInTheDocument();
     // the checklist links only to screens the person may open
     expect((await row('items')).getByRole('link', { name: 'Open' })).toHaveAttribute(

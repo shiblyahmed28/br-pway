@@ -113,7 +113,10 @@ test('the setup checklist and the master data screens open and work at phone wid
   await page.goto('/admin/setup');
   await expect(page.getByRole('heading', { name: 'Setup checklist' })).toBeVisible();
   await expect(page.getByTestId('setup-uoms').getByText('Done')).toBeVisible();
-  await expect(page.getByTestId('setup-warehouses').getByText('Later phase')).toBeVisible();
+  // since 4.3 the warehouse steps count real rows (the demo has warehouses and locations); opening stock waits for 5.4
+  await expect(page.getByTestId('setup-warehouses').getByText('Done')).toBeVisible();
+  await expect(page.getByTestId('setup-locations').getByText('Done')).toBeVisible();
+  await expect(page.getByTestId('setup-openingStock').getByText('Later phase')).toBeVisible();
   for (const [path, heading] of [
     ['/units', 'Units of measure'],
     ['/categories', 'Categories'],
@@ -124,6 +127,8 @@ test('the setup checklist and the master data screens open and work at phone wid
     ['/parties', 'Receivers and customers'],
     ['/admin/custom-fields', 'Custom fields'],
     ['/items', 'Items'],
+    ['/warehouses', 'Warehouses'],
+    ['/warehouses/levels', 'Location level names'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();

@@ -139,5 +139,15 @@
   },
   "employeePicker": {
     "placeholder": "Search employee"
+  },
+  "warehousePicker": {
+    "placeholder": "Choose a warehouse",
+    "none": "No warehouse in your scope",
+    "error": "Could not load the warehouses."
+  },
+  "locationTreeSelect": {
+    "placeholder": "Choose a location",
+    "none": "No locations",
+    "error": "Could not load the locations."
   }
 }

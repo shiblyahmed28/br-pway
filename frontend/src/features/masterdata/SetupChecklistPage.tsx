@@ -20,6 +20,8 @@ type Check = {
   /** Shown beside the title (a count). */
   detail?: string;
   later?: boolean;
+  /** The person may not read this list, so it cannot be counted for them. */
+  restricted?: boolean;
 };
 
 /** The first-day checklist for a new organization: what to set up, in a sensible order, with a live "done" mark from the
@@ -41,6 +43,9 @@ export default function SetupChecklistPage() {
   const items = useRowCount('/api/v1/items/');
   const roles = useRowCount('/api/v1/roles/');
   const assignments = useRowCount('/api/v1/role-assignments/');
+  const canSeeWarehouses = can('warehouses.warehouse.view');
+  const warehouses = useRowCount('/api/v1/warehouses/', canSeeWarehouses);
+  const locations = useRowCount('/api/v1/locations/', canSeeWarehouses);
 
   const known = (q: { data?: number }): boolean | undefined =>
     q.data === undefined ? undefined : q.data > 0;
@@ -87,9 +92,22 @@ export default function SetupChecklistPage() {
       done: known(items),
       detail: count(items),
     },
-    // FUTURE(4.3): warehouses and locations screens; the checks switch from "later" to counts then.
-    { id: 'warehouses', to: null, done: undefined, later: true },
-    { id: 'locations', to: null, done: undefined, later: true },
+    {
+      id: 'warehouses',
+      to: '/warehouses',
+      perm: 'warehouses.warehouse.view',
+      done: canSeeWarehouses ? known(warehouses) : undefined,
+      detail: count(warehouses),
+      restricted: !canSeeWarehouses,
+    },
+    {
+      id: 'locations',
+      to: '/warehouses',
+      perm: 'warehouses.warehouse.view',
+      done: canSeeWarehouses ? known(locations) : undefined,
+      detail: count(locations),
+      restricted: !canSeeWarehouses,
+    },
     {
       id: 'roles',
       to: '/admin/roles',
@@ -104,7 +122,7 @@ export default function SetupChecklistPage() {
     // FUTURE(5.4): opening stock is a posted transaction.
     { id: 'openingStock', to: null, done: undefined, later: true },
   ];
-  const countable = checks.filter((c) => !c.later);
+  const countable = checks.filter((c) => !c.later && !c.restricted);
   const finished = countable.filter((c) => c.done).length;
   const loading = countable.some((c) => c.done === undefined);
 
@@ -128,6 +146,8 @@ export default function SetupChecklistPage() {
                 <div className="setup-main">
                   {c.later ? (
                     <Tag>{t('setup.later')}</Tag>
+                  ) : c.restricted ? (
+                    <Tag>{t('setup.restricted')}</Tag>
                   ) : c.done === undefined ? (
                     <Tag>{t('setup.checking')}</Tag>
                   ) : c.done ? (

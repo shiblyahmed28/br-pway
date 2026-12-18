@@ -8,7 +8,7 @@ import { flattenUnits } from '@/features/orgUnits';
 export function ScopeChip({
   assignment,
 }: {
-  assignment: Pick<Assignment, 'scope_mode' | 'org_unit'>;
+  assignment: Pick<Assignment, 'scope_mode' | 'org_unit' | 'warehouses'>;
 }) {
   const { t, i18n } = useTranslation('rbac');
   const tree = useOrgUnitTree(true);
@@ -17,6 +17,16 @@ export function ScopeChip({
     assignment.scope_mode === 'ORG_UNIT'
       ? `${t('scope.ORG_UNIT')}: ${unit ? (i18n.language === 'bn' && unit.name_bn) || unit.name_en : '…'}`
       : t(`scope.${assignment.scope_mode}`);
-  // FUTURE(4.3): warehouse chips (WAREHOUSES scope shows the warehouse codes).
+  // a WAREHOUSES assignment shows one chip per warehouse code (WH-A, WH-B, ...)
+  if (assignment.scope_mode === 'WAREHOUSES' && assignment.warehouses?.length)
+    return (
+      <>
+        {assignment.warehouses.map((w) => (
+          <Tag key={w.id} className="chip">
+            {w.code}
+          </Tag>
+        ))}
+      </>
+    );
   return <Tag className="chip">{label}</Tag>;
 }

@@ -6,14 +6,7 @@ import { RequirePermission } from './RequirePermission';
 
 const placeholder = () => import('./PlaceholderPage');
 // Feature folders contribute their lazy routes below; the rest are placeholders until their phase.
-const PLACEHOLDER_PATHS = [
-  'stock',
-  'stock-out',
-  'mass-out',
-  'requisitions',
-  'warehouses',
-  'reports',
-];
+const PLACEHOLDER_PATHS = ['stock', 'stock-out', 'mass-out', 'requisitions', 'reports'];
 
 export const routes = [
   { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
@@ -124,6 +117,17 @@ export const routes = [
           {
             path: 'admin/setup',
             lazy: () => import('@/features/masterdata/SetupChecklistPage'),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['warehouses.warehouse.view']} />,
+        children: [
+          { path: 'warehouses', lazy: () => import('@/features/warehouses/WarehousesPage') },
+          { path: 'warehouses/levels', lazy: () => import('@/features/warehouses/LevelsPage') },
+          {
+            path: 'warehouses/:id',
+            lazy: () => import('@/features/warehouses/WarehouseDetailPage'),
           },
         ],
       },

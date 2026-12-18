@@ -39,6 +39,8 @@ export interface AssignmentInput {
   role: string;
   scope_mode?: Assignment['scope_mode'];
   org_unit?: string | null;
+  /** Warehouse ids; only with scope_mode WAREHOUSES (at least one). */
+  warehouses?: string[];
   valid_from?: string | null;
   valid_to?: string | null;
   reason?: string;

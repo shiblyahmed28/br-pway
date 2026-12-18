@@ -139,5 +139,15 @@
   },
   "employeePicker": {
     "placeholder": "কর্মচারী খুঁজুন"
+  },
+  "warehousePicker": {
+    "placeholder": "একটি গুদাম বেছে নিন",
+    "none": "আপনার পরিধিতে কোনো গুদাম নেই",
+    "error": "গুদাম লোড করা যায়নি।"
+  },
+  "locationTreeSelect": {
+    "placeholder": "একটি অবস্থান বেছে নিন",
+    "none": "কোনো অবস্থান নেই",
+    "error": "অবস্থান লোড করা যায়নি।"
   }
 }

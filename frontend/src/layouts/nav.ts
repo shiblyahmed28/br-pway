@@ -94,7 +94,13 @@ export const NAV: NavGroup[] = [
         labelKey: 'parties',
         anyOf: ['masterdata.item.view'],
       },
-      { id: 'warehouse', path: '/warehouses', icon: 'warehouse', labelKey: 'warehouses' },
+      {
+        id: 'warehouse',
+        path: '/warehouses',
+        icon: 'warehouse',
+        labelKey: 'warehouses',
+        anyOf: ['warehouses.warehouse.view'],
+      },
     ],
   },
   {
