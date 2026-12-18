@@ -126,7 +126,11 @@ export default function TransactionPage() {
             },
             { key: 'by', label: t('columns.by'), children: row.posted_by_name ?? '—' },
             { key: 'party', label: t('txn.counterparty'), children: counterparty },
-            { key: 'reason', label: t('txn.reason'), children: row.reason_code || '—' },
+            {
+              key: 'reason',
+              label: t('txn.reason'),
+              children: row.reason_code ? t(`reasons.${row.reason_code}`, row.reason_code) : '—',
+            },
             {
               key: 'value',
               label: t('txn.totalValue'),
@@ -239,7 +243,9 @@ function Reverse({ txn }: { txn: TransactionDetail }) {
               onSuccess: (done) => {
                 setOpen(false);
                 void message.success(t('reverse.done', { number: done.number }));
-                done.warnings.forEach((warning) => void message.warning(warning));
+                done.warnings.forEach(
+                  (warning) => void message.warning(t(`warnings.${warning}`, warning)),
+                );
               },
               // an API refusal is final for this key; a lost connection is retried with the same one
               onError: (error) => {

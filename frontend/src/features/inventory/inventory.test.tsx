@@ -8,7 +8,9 @@ import i18n from '@/i18n';
 import { meFixture, page, perm, serveMe } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
+import type { StockRow } from '@/api/inventory';
 import { ItemLedgerTab, ItemStockTab } from './ItemTabs';
+import { UnitsDrawer } from './UnitsDrawer';
 import LedgerPage from './LedgerPage';
 import LotsPage from './LotsPage';
 import StockPage from './StockPage';
@@ -133,12 +135,14 @@ describe('stock enquiry', () => {
     server.use(json('/api/v1/stock/', { ...page([stockRow()]), totals }));
     renderApp(<StockPage />, '/stock');
     const table = await screen.findByRole('table', { name: 'Stock enquiry' });
-    expect(await within(table).findByText('৳18,47,350.00', {}, SLOW)).toBeInTheDocument();
+    expect(await within(table).findAllByText('৳18,47,350.00', {}, SLOW)).toHaveLength(2); // row and total
     expect(within(table).getByText('1,497.5')).toBeInTheDocument();
-    expect(screen.getByText('1,23,456', { selector: 'td:nth-child(2) .num' })).toBeInTheDocument();
+    // the totals are the footer of the same table, under their own columns
+    expect(within(table).getAllByText('1,23,456', { selector: 'tfoot td .num' })).toHaveLength(2); // on hand, available
+    expect(within(table).getByText('Total (warehouses in scope)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'XLSX' })).toBeDisabled();
     await i18n.changeLanguage('bn');
-    expect(await within(table).findByText('৳১৮,৪৭,৩৫০.০০')).toBeInTheDocument();
+    expect(await within(table).findAllByText('৳১৮,৪৭,৩৫০.০০')).toHaveLength(2);
   });
 
   it('hides a value the reader may not see and drills down to the units', async () => {
@@ -378,5 +382,93 @@ describe('unit, ledger, lots and the item tabs', () => {
     );
     expect((await screen.findAllByText('1,23,456', {}, SLOW)).length).toBeGreaterThan(0);
     expect(await screen.findByText('No movements found')).toBeInTheDocument();
+  });
+});
+
+describe('phase 5 audit', () => {
+  const asked = (path: string, body: object, seen: URLSearchParams[]) =>
+    http.get(`*${path}`, ({ request }) => {
+      seen.push(new URL(request.url).searchParams);
+      return HttpResponse.json(body);
+    });
+
+  it('asks the API for as many rows as each table shows', async () => {
+    signedIn('inventory.stock.view');
+    masters();
+    const stock: URLSearchParams[] = [];
+    const card: URLSearchParams[] = [];
+    const units: URLSearchParams[] = [];
+    server.use(
+      asked('/api/v1/stock/', { ...page([stockRow()]), totals }, stock),
+      asked(
+        '/api/v1/items/i1/bin-card/',
+        { ...page([]), opening_balance: '0', closing_balance: '0', uom_code: 'PCS' },
+        card,
+      ),
+      asked('/api/v1/units/', page([]), units),
+      json('/api/v1/warehouses/', page([{ id: 'w1', code: 'WH-A', name_en: 'Main', name_bn: '' }])),
+      json('/api/v1/movements/', { count: null, next: null, previous: null, results: [] }),
+    );
+    renderApp(
+      <>
+        <ItemStockTab itemId="i1" />
+        <ItemLedgerTab itemId="i1" />
+      </>,
+    );
+    await waitFor(() => expect(stock.at(-1)?.get('page_size')).toBe('25'), SLOW);
+    await userEvent.click(screen.getByRole('combobox'));
+    await userEvent.click(await screen.findByTitle(/WH-A/, {}, SLOW));
+    await waitFor(() => expect(card.at(-1)?.get('page_size')).toBe('25'), SLOW);
+    renderApp(<UnitsDrawer row={stockRow() as unknown as StockRow} onClose={() => undefined} />);
+    await waitFor(() => expect(units.at(-1)?.get('page_size')).toBe('25'), SLOW);
+  });
+
+  it('pages the unit history by 25 and names the contents in Bangla', async () => {
+    signedIn('inventory.stock.view');
+    const history: URLSearchParams[] = [];
+    const unit = {
+      ...names,
+      id: 'u9',
+      oid: 'INV-2026-000001',
+      status_code: 'AVAILABLE',
+      last_detected_at: null,
+      acquired_cost: null,
+    };
+    server.use(
+      json('/api/v1/units/u9/', unit),
+      asked('/api/v1/units/u9/history/', page([]), history),
+      json('/api/v1/units/u9/children/', page([{ ...unit, id: 'u10', oid: 'INV-2026-000002' }])),
+    );
+    await i18n.changeLanguage('bn');
+    renderApp(
+      <Routes>
+        <Route path="/stock/units/:id" element={<UnitPage />} />
+      </Routes>,
+      '/stock/units/u9',
+    );
+    await waitFor(() => expect(history.at(-1)?.get('page_size')).toBe('25'), SLOW);
+    await userEvent.click(screen.getAllByRole('tab')[1]!);
+    const contents = await screen.findByRole('list', {}, SLOW);
+    expect(contents).toHaveTextContent('ল্যাপটপ');
+  });
+
+  it('translates the reason of a transaction', async () => {
+    signedIn('inventory.stock.view');
+    server.use(json('/api/v1/transactions/t1/', txn({ reason_code: 'DAMAGE' })));
+    openTxn();
+    expect(await screen.findByText('Damaged', {}, SLOW)).toBeInTheDocument();
+  });
+
+  it('shows which lot the ledger is narrowed to, and lets it be removed', async () => {
+    signedIn('inventory.stock.view');
+    masters();
+    server.use(
+      json('/api/v1/lots/lot1/', { ...names, id: 'lot1', lot_no: 'L-77' }),
+      json('/api/v1/movements/', { count: null, next: null, previous: null, results: [] }),
+    );
+    renderApp(<LedgerPage />, '/stock/ledger?lot=lot1');
+    const chip = await screen.findByText('Lot: L-77', {}, SLOW);
+    await userEvent.click(chip.closest('.ant-tag')!.querySelector('.ant-tag-close-icon')!);
+    await waitFor(() => expect(screen.queryByText('Lot: L-77')).not.toBeInTheDocument());
   });
 });

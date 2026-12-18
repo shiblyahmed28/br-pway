@@ -109,6 +109,7 @@ function History({ id }: { id: string }) {
   const [page, setPage] = useState(1);
   const rows = useStockQuery<Page<UnitMovement>>('unit-history', `/api/v1/units/${id}/history/`, {
     page,
+    page_size: 25,
   });
   if (rows.isError)
     return <ErrorState title={t('unit.historyError')} onRetry={() => void rows.refetch()} />;
@@ -166,7 +167,7 @@ function History({ id }: { id: string }) {
 
 /** The units packed inside one unit; each can be opened to show what is inside it. */
 function Children({ id }: { id: string }) {
-  const { t } = useTranslation('inventory');
+  const { t, i18n } = useTranslation('inventory');
   const [open, setOpen] = useState<string[]>([]);
   // FUTURE(8.4): more than one page of direct children (a case with over 200 things in it).
   const rows = useStockQuery<Page<Unit>>('unit-children', `/api/v1/units/${id}/children/`, {
@@ -196,7 +197,7 @@ function Children({ id }: { id: string }) {
           <Link className="mono" to={`/stock/units/${child.id}`}>
             {child.oid}
           </Link>{' '}
-          {itemName(child, '')}
+          {itemName(child, i18n.language)}
           {child.serial_no && <span className="muted"> · {child.serial_no}</span>}
           {open.includes(child.id) && <Children id={child.id} />}
         </li>

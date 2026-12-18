@@ -1,4 +1,4 @@
-import { Button, Checkbox, Table, Tag, TreeSelect } from 'antd';
+import { Button, Checkbox, Tag, TreeSelect } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,12 @@ import { formatDay, itemName, StockNav } from './common';
 import { DateFilter, StatusFilter } from './filters';
 import { SavedFilters } from './SavedFilters';
 import { UnitsDrawer } from './UnitsDrawer';
+
+/** The mockup's badge per tracking mode (serialized: primary, lot: info, bulk: muted). */
+const TRACKING_TAG: Record<string, { color?: string; className?: string }> = {
+  SERIALIZED: { className: 'tag-primary' },
+  LOT: { color: 'processing' },
+};
 
 type StockPageData = Page<StockRow> & { totals: StockTotals };
 type StockFilters = {
@@ -77,7 +83,9 @@ export default function StockPage() {
     {
       title: t('columns.tracking'),
       key: 'tracking',
-      render: (_, r) => <Tag>{t(`tracking.${r.tracking_mode}`)}</Tag>,
+      render: (_, r) => (
+        <Tag {...TRACKING_TAG[r.tracking_mode]}>{t(`tracking.${r.tracking_mode}`)}</Tag>
+      ),
     },
     {
       title: t('columns.lot'),
@@ -239,45 +247,18 @@ export default function StockPage() {
           onRetry={() => void stock.refetch()}
           emptyTitle={t('stock.empty')}
           emptyText={t('stock.emptyText')}
+          totals={
+            totals && {
+              label: t('stock.totalScope'),
+              cells: {
+                on_hand: <QtyText value={totals.on_hand} />,
+                reserved: <QtyText value={totals.reserved} />,
+                available: <QtyText value={totals.available} />,
+                value: <MoneyText value={totals.value} />,
+              },
+            }
+          }
         />
-        {totals && (
-          <Table
-            className="totals-table"
-            aria-label={t('stock.totals')}
-            size="small"
-            rowKey="key"
-            pagination={false}
-            scroll={{ x: 'max-content' }}
-            dataSource={[{ key: 'totals', ...totals }]}
-            columns={[
-              { title: t('stock.totals'), key: 'label', render: () => <b>{t('stock.allRows')}</b> },
-              {
-                title: t('columns.onHand'),
-                key: 'on_hand',
-                align: 'right',
-                render: (_, r) => <QtyText value={r.on_hand} />,
-              },
-              {
-                title: t('columns.reserved'),
-                key: 'reserved',
-                align: 'right',
-                render: (_, r) => <QtyText value={r.reserved} />,
-              },
-              {
-                title: t('columns.available'),
-                key: 'available',
-                align: 'right',
-                render: (_, r) => <QtyText value={r.available} />,
-              },
-              {
-                title: t('columns.value'),
-                key: 'value',
-                align: 'right',
-                render: (_, r) => <MoneyText value={r.value} />,
-              },
-            ]}
-          />
-        )}
       </div>
       {units && <UnitsDrawer row={units} onClose={() => setUnits(null)} />}
     </>

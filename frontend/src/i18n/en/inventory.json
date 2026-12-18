@@ -67,12 +67,12 @@
     "expiryTo": "Expiry to",
     "includeZero": "Include empty rows",
     "totals": "Total",
-    "allRows": "All matching rows",
     "exportLater": "Export comes later",
     "empty": "No stock found",
     "emptyText": "Stock appears here when it is received.",
     "itemEmpty": "No stock of this item",
-    "error": "The stock could not be loaded"
+    "error": "The stock could not be loaded",
+    "totalScope": "Total (warehouses in scope)"
   },
   "saved": {
     "placeholder": "Saved filters",
@@ -95,7 +95,12 @@
     "from": "From date",
     "to": "To date",
     "empty": "No movements found",
-    "emptyText": "Change the filters, or post stock first."
+    "emptyText": "Change the filters, or post stock first.",
+    "only": {
+      "item": "Item: {{name}}",
+      "lot": "Lot: {{name}}",
+      "unit": "Unit: {{name}}"
+    }
   },
   "txn": {
     "errorTitle": "Transaction not found",
@@ -161,5 +166,18 @@
     "out": "Out",
     "balance": "Balance",
     "error": "The bin card could not be loaded"
+  },
+  "reasons": {
+    "COUNT_CORRECTION": "Count correction",
+    "FOUND": "Found stock",
+    "DAMAGE": "Damaged",
+    "THEFT": "Theft or loss",
+    "EXPIRY": "Expired",
+    "DATA_ENTRY_ERROR": "Data entry error",
+    "OTHER": "Other (explain in remarks)"
+  },
+  "warnings": {
+    "negative_stock": "Stock is now below zero.",
+    "capacity_exceeded": "The location is over its capacity."
   }
 }

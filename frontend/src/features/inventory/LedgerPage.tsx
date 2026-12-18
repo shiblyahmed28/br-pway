@@ -1,6 +1,7 @@
-import { Button } from 'antd';
+import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { useStockQuery } from '@/api/inventory';
 import { PageHead } from '@/components/PageHead';
 import { WarehousePicker } from '@/components/WarehousePicker';
 import { StockNav } from './common';
@@ -9,6 +10,28 @@ import { MovementList } from './MovementTable';
 
 const KEYS = ['warehouse', 'txn_type', 'date_from', 'date_to', 'item', 'lot', 'unit'] as const;
 type Key = (typeof KEYS)[number];
+
+/** The filters only a link sets: which record to name, and by which field. */
+const LINKED = [
+  ['item', '/api/v1/items/', 'sku'],
+  ['lot', '/api/v1/lots/', 'lot_no'],
+  ['unit', '/api/v1/units/', 'oid'],
+] as const;
+
+function LinkedFilter(props: {
+  name: 'item' | 'lot' | 'unit';
+  path: string;
+  field: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation('inventory');
+  const row = useStockQuery<Record<string, string>>('linked-filter', props.path);
+  return (
+    <Tag closable onClose={props.onClose}>
+      {t(`ledger.only.${props.name}`, { name: row.data?.[props.field] ?? '…' })}
+    </Tag>
+  );
+}
 
 /** The ledger viewer. The filters live in the address, so a lot or unit page can link straight to its movements. */
 export default function LedgerPage() {
@@ -52,6 +75,20 @@ export default function LedgerPage() {
           <Button onClick={() => setSearch({}, { replace: true })}>
             {t('table.resetFilters', { ns: 'common' })}
           </Button>
+        </div>
+        <div className="item-badges">
+          {LINKED.map(([key, path, field]) => {
+            const id = params[key];
+            return id ? (
+              <LinkedFilter
+                key={key}
+                name={key}
+                path={`${path}${id}/`}
+                field={field}
+                onClose={() => set(key, undefined)}
+              />
+            ) : null;
+          })}
         </div>
         <MovementList params={params} />
       </div>

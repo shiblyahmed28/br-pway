@@ -2,7 +2,7 @@ import { Button, Checkbox, Dropdown, Table } from 'antd';
 import type { TableColumnsType, TablePaginationConfig } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import { useMemo, useState } from 'react';
-import type { Key } from 'react';
+import type { Key, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState } from './states';
 
@@ -30,6 +30,8 @@ interface Props<T> {
   /** Columns that start hidden (column chooser). */
   hiddenByDefault?: string[];
   onRowClick?: (row: T) => void;
+  /** A footer row: a total under each column that has one, the label under the columns before the first. */
+  totals?: { label: ReactNode; cells: Record<string, ReactNode> };
 }
 
 /** Server-side paging and sorting, a column chooser, and the three states every list page needs. */
@@ -48,6 +50,7 @@ export function DataTable<T extends object>({
   caption,
   hiddenByDefault = [],
   onRowClick,
+  totals,
 }: Props<T>) {
   const { t } = useTranslation();
   const [hidden, setHidden] = useState<string[]>(hiddenByDefault);
@@ -97,6 +100,23 @@ export function DataTable<T extends object>({
     });
   };
 
+  const firstTotal = totals ? shown.findIndex((c) => keyOf(c) in totals.cells) : -1;
+  const labelSpan = firstTotal < 0 ? shown.length : firstTotal;
+  const footer = totals && (rows?.length ?? 0) > 0 && (
+    <Table.Summary.Row>
+      {labelSpan > 0 && (
+        <Table.Summary.Cell index={0} colSpan={labelSpan}>
+          <b>{totals.label}</b>
+        </Table.Summary.Cell>
+      )}
+      {shown.slice(labelSpan).map((c, i) => (
+        <Table.Summary.Cell key={keyOf(c)} index={labelSpan + i} align="right">
+          {totals.cells[keyOf(c)]}
+        </Table.Summary.Cell>
+      ))}
+    </Table.Summary.Row>
+  );
+
   return (
     <div className="data-table">
       <div className="data-table-tools">
@@ -144,6 +164,7 @@ export function DataTable<T extends object>({
           showTotal: (n) => t('table.total', { count: n }),
         }}
         onChange={handle}
+        summary={footer ? () => footer : undefined}
         onRow={
           onRowClick
             ? (row) => ({ onClick: () => onRowClick(row), style: { cursor: 'pointer' } })

@@ -380,11 +380,14 @@
 .date-filter input {
   width: auto;
 }
-.totals-table {
-  margin-top: 12px;
-}
 .unit-tree {
   list-style: none;
   margin: 0;
   padding-left: 16px;
+}
+
+.ant-tag.tag-primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-color: transparent;
 }

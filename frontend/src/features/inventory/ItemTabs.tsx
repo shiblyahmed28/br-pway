@@ -20,6 +20,7 @@ export function ItemStockTab({ itemId }: { itemId: string }) {
   const stock = useStockQuery<Page<StockRow> & { totals: StockTotals }>('stock', '/api/v1/stock/', {
     item: itemId,
     page,
+    page_size: 25,
   });
   if (stock.isLoading) return <LoadingState />;
   if (stock.isError || !stock.data)
@@ -142,6 +143,7 @@ function BinCardView({ itemId, warehouse }: { itemId: string; warehouse: string 
     date_from: from,
     date_to: to,
     page,
+    page_size: 25,
   });
   return (
     <>

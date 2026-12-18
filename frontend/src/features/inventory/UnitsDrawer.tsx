@@ -19,6 +19,7 @@ export function UnitsDrawer({ row, onClose }: { row: StockRow; onClose: () => vo
     status: row.status,
     lot: row.lot ?? undefined,
     page,
+    page_size: 25,
   });
   return (
     <Drawer
