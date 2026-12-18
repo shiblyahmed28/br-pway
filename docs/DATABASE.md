@@ -175,7 +175,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 - `prevent_mutation()` trigger: BEFORE UPDATE OR DELETE on `inventory_movements`, `audit_logs`,
   `inventory_monthly_snapshot_lines`, `hardware_events`; and on `inventory_transactions` when `OLD.state='POSTED'`
-  except the single allowed transition POSTED→REVERSED setting `reversed_by_id` (checked column-by-column).
+  except the single allowed transition POSTED→REVERSED setting `reversed_by_id` (checked column-by-column); the link must be that transaction's own REVERSAL in the same organization (migration 0008).
 - CHECKs on `inventory_balances` (see above), on quantities > 0 in lines, on valid status/type values.
 - Partial unique indexes: open reorder events, active identifiers, one default membership per user, one active
   valuation method per org.

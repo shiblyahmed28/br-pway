@@ -1,5 +1,5 @@
-"""Python guards of the ledger. The database triggers (migration 0001) are the real protection; these make a mistake
-fail early, in code, with a clear message, before a statement reaches the database."""
+"""Python guards of the ledger. The database triggers (migrations 0002, 0004 and 0008) are the real protection;
+these make a mistake fail early, in code, with a clear message, before a statement reaches the database."""
 
 from __future__ import annotations
 

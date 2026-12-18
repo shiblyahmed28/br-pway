@@ -1,21 +1,18 @@
-"""Fixtures for the ledger tests. There is no posting service yet (5.2), so the tests build a "posted" transaction by
-hand, the way the service will: a DRAFT with lines, then the one step to POSTED, then its movements and balance."""
+"""Fixtures for the ledger tests. A DRAFT is built by hand (the database guards it); anything posted goes through
+the posting service."""
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
 import pytest
-from django.utils import timezone
 
 from apps.inventory.models import (
-    InventoryBalance,
-    InventoryMovement,
     InventoryTransaction,
     TransactionLine,
-    TransactionState,
 )
-from apps.inventory.services import defaults
+from apps.inventory.services import defaults, posting
 from apps.warehouses import services as wh
 
 
@@ -97,42 +94,30 @@ def make_draft(org, warehouse, location, item, uom, statuses):
 
 
 @pytest.fixture
-def post(org, warehouse, location, item, statuses, actor):
-    """What `post_transaction()` will do for the draft built above: POSTED, one movement, one balance."""
+def post(actor, org):
+    """Post the draft built above through the posting service, the only path that writes the ledger. The service makes
+    its own document, so the draft is dropped."""
 
     def run(txn: InventoryTransaction) -> InventoryTransaction:
-        txn.state = TransactionState.POSTED
-        txn.posted_at = timezone.now()
-        txn.posted_by = actor
-        txn.total_value = Decimal("50")
-        txn.save()
         line = txn.lines.get()
-        InventoryMovement.objects.create(
+        request = posting.PostingRequest(
             organization=org,
-            txn=txn,
-            line=line,
-            item=item,
-            warehouse=warehouse,
-            location=location,
-            status=statuses["AVAILABLE"],
-            qty_delta=Decimal("5"),
-            value_delta=Decimal("50"),
-            unit_cost=Decimal("10"),
-            balance_after=Decimal("5"),
-            posted_at=txn.posted_at,
-            posted_by=actor,
+            txn_type=txn.txn_type,
+            warehouse_id=txn.warehouse_id,
+            lines=(
+                posting.PostingLine(
+                    item_id=line.item_id,
+                    qty=line.qty,
+                    uom_id=line.uom_id,
+                    to_location_id=line.to_location_id,
+                    to_status_id=line.to_status_id,
+                    unit_cost=line.unit_cost,
+                ),
+            ),
         )
-        InventoryBalance.objects.create(
-            organization=org,
-            warehouse=warehouse,
-            location=location,
-            item=item,
-            status=statuses["AVAILABLE"],
-            on_hand=Decimal("5"),
-            value=Decimal("50"),
-            last_movement_at=txn.posted_at,
-        )
-        return txn
+        txn.lines.all().delete()
+        txn.delete()
+        return posting.post_transaction(request, actor, str(uuid.uuid4())).transaction
 
     return run
 

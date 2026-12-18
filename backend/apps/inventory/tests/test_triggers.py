@@ -26,7 +26,7 @@ def sql(statement: str, *params: Any) -> int:
         return cursor.rowcount
 
 
-def refused(statement: str, *params: Any, match: str = "") -> None:
+def refused(statement: str, *params: Any, match: str) -> None:
     with pytest.raises(DatabaseError, match=match), transaction.atomic():
         sql(statement, *params)
 
@@ -144,9 +144,28 @@ def test_state_and_reversal_link_agree(make_draft, post, org, warehouse):
         InventoryTransaction.objects.create(number="R-2", state="POSTED", reversed_by=original, **base)
 
 
+@pytest.mark.parametrize("txn_type", ["RECEIPT", "REVERSAL"])
+def test_the_link_must_be_the_reversal_of_this_transaction(make_draft, post, txn_type):
+    original = post(make_draft())
+    # a document that does not reverse it: any receipt, or the reversal of something else
+    other = post(make_draft("RCV-2026-000090"))
+    extra = {"reverses": other} if txn_type == "REVERSAL" else {}
+    link = make_draft("REV-2026-000009", txn_type=txn_type, **extra)
+    refused(
+        "UPDATE inventory_inventorytransaction SET state = 'REVERSED', reversed_by_id = %s WHERE id = %s",
+        link.pk,
+        original.pk,
+        match="immutable",
+    )
+
+
 def test_a_draft_may_be_cancelled_and_a_draft_never_jumps_to_reversed(make_draft):
     draft = make_draft()
-    refused("UPDATE inventory_inventorytransaction SET state = 'REVERSED' WHERE id = %s", draft.pk)
+    refused(
+        "UPDATE inventory_inventorytransaction SET state = 'REVERSED' WHERE id = %s",
+        draft.pk,
+        match="a draft becomes",
+    )
     draft.state = TransactionState.CANCELLED
     draft.save()
     refused("UPDATE inventory_inventorytransaction SET remarks = 'x' WHERE id = %s", draft.pk, match="immutable")
