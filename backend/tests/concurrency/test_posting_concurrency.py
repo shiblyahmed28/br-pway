@@ -12,7 +12,13 @@ import pytest
 from django.db import connections
 
 from apps.inventory import selectors
-from apps.inventory.models import CostLayer, CostLayerConsumption, InventoryTransaction
+from apps.inventory.models import (
+    CostLayer,
+    CostLayerConsumption,
+    InventoryBalance,
+    InventoryTransaction,
+    InventoryUnit,
+)
 from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -136,3 +142,24 @@ def test_a_place_cannot_be_deactivated_while_stock_is_arriving(world):
     # whichever came first wins: never an inactive place holding stock
     assert sorted(o for o, _ in results) == ["ok", "refused"], results
     assert (world.a.status == "INACTIVE") == (world.on_hand() == 0)
+
+
+def test_two_receipts_of_one_returned_unit_exactly_one_wins(world):
+    camera = world.new_item("Camera", tracking_mode="SERIALIZED")
+    unit = world.receive(1, item=camera).transaction.lines.get().unit_id
+    world.post("ISSUE", world.line(1, item=camera, source=world.a, unit_id=unit))
+
+    def back(place):
+        return lambda: world.post("RETURN", world.line(1, item=camera, target=place, unit_id=unit)).transaction.number
+
+    results = run_together(back(world.a), back(world.b))
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert InventoryBalance.objects.filter(unit_id=unit, on_hand__gt=0).count() == 1
+    assert selectors.ledger_mismatches() == []
+
+
+def test_receipts_at_once_get_different_oids(world):
+    camera = world.new_item("Camera", tracking_mode="SERIALIZED")
+    results = run_together(*[lambda: world.receive(1, item=camera).transaction.number for _ in range(2)])
+    assert [o for o, _ in results] == ["ok", "ok"], results
+    assert len(set(InventoryUnit.objects.for_org(world.org).values_list("oid", flat=True))) == 2

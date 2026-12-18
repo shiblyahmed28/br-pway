@@ -3,7 +3,8 @@
 `post_transaction()` and `reverse_transaction()` are the only code that writes `InventoryMovement` and
 `InventoryBalance`. One posting is one database transaction and takes its locks in one fixed order:
 
-1. the idempotency key (advisory lock), so two requests with one key run one after the other;
+1. the idempotency key (advisory lock), so two requests with one key run one after the other; then the organization
+   (share: the valuation method holds still) and the named units with everything inside them;
 2. the warehouses, then the locations and their ancestors (share locks: nothing is blocked or deactivated under us);
 3. the items on their first ever movement (`has_movements`);
 4. the balance rows in the order (warehouse, location, item, lot, unit, status), created first when missing;
@@ -17,7 +18,7 @@ belongs to the organization, and every location is in the request's warehouse (a
 warehouse as destination).
 
 # Money comes from `services/valuation.py` (the organization's method), inside the same transaction.
-# FUTURE(5.4): LOT items need a lot, a serialized line is one unit of quantity 1, a parent unit moves its children.
+# Lots and serialized units (their rules, their official place) are in `services/tracking.py`.
 # FUTURE(6.5): an issue against a reservation consumes `reserved`.
 # FUTURE(7.3): the identification policy of an item type is validated here.
 """
@@ -27,7 +28,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -66,6 +67,7 @@ from ..models import (
     TransactionState,
     TransactionType,
 )
+from . import tracking
 from .valuation import Valuation, money
 
 ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
@@ -118,6 +120,8 @@ class PostingLine:
     unit_id: uuid.UUID | None = None
     unit_cost: Decimal | None = None
     remarks: str = ""
+    serial_no: str = ""  # of a unit this line creates
+    cascaded: bool = False  # set by the service: a unit moved along with the one it is inside
 
 
 @dataclass(frozen=True)
@@ -156,6 +160,8 @@ class _Line:
     unit_id: uuid.UUID | None
     unit_cost: Decimal | None
     remarks: str
+    serial_no: str = ""
+    cascaded: bool = False
 
     def sides(self) -> list[tuple[Location, InventoryStatus, Decimal]]:
         sides = []
@@ -225,17 +231,26 @@ def _same_request(stored: InventoryTransaction, request: PostingRequest) -> bool
         request.txn_type, request.warehouse_id, request.counterparty_id, request.reason_code, request.remarks,
         request.source_doc_type, request.source_doc_id,
     )  # fmt: skip
-    lines = [
-        (x.item_id, x.qty, x.uom_id, x.from_location_id, x.to_location_id, x.from_status_id, x.to_status_id,
-         x.lot_id, x.unit_id, x.unit_cost, x.remarks)
-        for x in stored.lines.order_by("line_no")
-    ]  # fmt: skip
-    asked = [
-        (x.item_id, x.qty, x.uom_id, x.from_location_id, x.to_location_id, x.from_status_id, x.to_status_id,
-         x.lot_id, x.unit_id, x.unit_cost, x.remarks)
-        for x in request.lines
-    ]  # fmt: skip
-    return header == wanted and lines == asked
+    written = list(stored.lines.filter(cascaded=False).select_related("unit").order_by("line_no"))
+    if header != wanted or len(written) != len(request.lines):
+        return False
+    for was, asked in zip(written, request.lines, strict=True):
+        unit_id, lot_id = asked.unit_id, asked.lot_id
+        if was.unit is not None:  # what the service filled in itself does not make it another request
+            lot_id = lot_id or was.lot_id
+            if unit_id is None and was.from_location_id is None:  # the unit that request created
+                if asked.serial_no.strip() != was.unit.serial_no:
+                    return False
+                unit_id = was.unit_id
+        if (
+            was.item_id, was.qty, was.uom_id, was.from_location_id, was.to_location_id, was.from_status_id,
+            was.to_status_id, was.lot_id, was.unit_id, was.unit_cost, was.remarks,
+        ) != (
+            asked.item_id, asked.qty, asked.uom_id, asked.from_location_id, asked.to_location_id,
+            asked.from_status_id, asked.to_status_id, lot_id, unit_id, asked.unit_cost, asked.remarks,
+        ):  # fmt: skip
+            return False
+    return True
 
 
 def _valuation_method(organization: Organization) -> str:
@@ -394,7 +409,7 @@ def _resolve(request: PostingRequest) -> list[_Line]:
             raise _invalid(f"{field}.unit_cost", "The cost cannot be negative.", "দর ঋণাত্মক হতে পারে না।")
         checked = _Line(
             item, qty, uom, base_qty, source, target, from_status, to_status, line.lot_id, line.unit_id,
-            line.unit_cost, line.remarks,
+            line.unit_cost, line.remarks, line.serial_no, line.cascaded,
         )  # fmt: skip
 
         if source is not None:
@@ -564,6 +579,7 @@ def _write(
     actor: User | None,
     key: str,
     method: str,
+    units: dict[uuid.UUID, Any],
     original: InventoryTransaction | None = None,
 ) -> PostingResult:
     organization = request.organization
@@ -615,7 +631,7 @@ def _write(
             organization=organization, txn=txn, line_no=number, item=line.item, qty=line.qty, uom=line.uom,
             base_qty=line.base_qty, from_location=line.source, to_location=line.target, from_status=line.from_status,
             to_status=line.to_status, lot_id=line.lot_id, unit_id=line.unit_id, unit_cost=line.unit_cost,
-            remarks=line.remarks, created_by=actor, updated_by=actor,
+            remarks=line.remarks, cascaded=line.cascaded, created_by=actor, updated_by=actor,
         )  # fmt: skip
         for location, status, change in line.sides():
             balance_key = _key(line, location, status)
@@ -634,7 +650,8 @@ def _write(
     InventoryMovement.objects.bulk_create(movements)
     valuation.save(txn)
 
-    for balance_key, row in rows.items():
+    # what leaves first: a unit must never be in two places, not even between two of these statements
+    for balance_key, row in sorted(rows.items(), key=lambda pair: net[pair[0]]):
         after = running[balance_key]
         InventoryBalance.objects.filter(pk=row.pk).update(
             on_hand=after,
@@ -647,6 +664,13 @@ def _write(
             updated_at=now,
             updated_by=actor,
         )
+
+    created: dict[uuid.UUID, Decimal] = {}  # what the units this posting brought in cost
+    for number, line in enumerate(lines, start=1):
+        unit = units.get(line.unit_id) if line.unit_id else None
+        if not reversing and unit is not None and unit.acquired_cost is None and line.source is None:
+            created[unit.pk] = priced[(number, line.target.pk, line.to_status.pk)][0]  # type: ignore[union-attr]
+    tracking.record(lines, units, created, request.counterparty_id if not reversing else None, txn, actor)
 
     txn.number = settings_services.next_number(
         organization,
@@ -692,9 +716,15 @@ def post_transaction(request: PostingRequest, actor: User | None, idempotency_ke
             return PostingResult(earlier, replayed=True)
         _check_header(request)
         method = _valuation_method(request.organization)
-        lines = _resolve(request)
+        named = tuple(replace(x, cascaded=False) for x in request.lines)
+        units = tracking.lock_units(request.organization, {x.unit_id for x in named if x.unit_id})
+        lines = _resolve(replace(request, lines=tracking.with_contents(named, units)))
         _check_reason(request, lines)
-        return _write(request, lines, actor, key, method)
+        lines = tracking.resolve(
+            request.organization, request.txn_type, lines, units, actor, timezone.localdate(timezone.now())
+        )
+        tracking.check_structure(lines, units)
+        return _write(request, lines, actor, key, method, units)
 
     return _retrying(work)
 
@@ -723,6 +753,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
         stored = list(
             original.lines.select_related("item__base_uom", "uom", "from_status", "to_status").order_by("line_no")
         )
+        units = tracking.lock_units(original.organization, {x.unit_id for x in stored if x.unit_id})
         wanted = {pk for x in stored for pk in (x.from_location_id, x.to_location_id) if pk is not None}
         places = warehouse_services.lock_for_posting(original.organization, wanted, ())
         lines = [
@@ -731,7 +762,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
                 source=places[x.to_location_id] if x.to_location_id else None,
                 target=places[x.from_location_id] if x.from_location_id else None,
                 from_status=x.to_status, to_status=x.from_status, lot_id=x.lot_id, unit_id=x.unit_id,
-                unit_cost=x.unit_cost, remarks=x.remarks,
+                unit_cost=x.unit_cost, remarks=x.remarks, cascaded=x.cascaded,
             )
             for x in stored
         ]  # fmt: skip
@@ -740,6 +771,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
                 warehouse_selectors.ensure_can_post_to(line.source, warehouse_selectors.Direction.OUT)
             if line.arrives and line.target is not None:
                 warehouse_selectors.ensure_can_post_to(line.target, warehouse_selectors.Direction.IN)
+        tracking.check_structure(lines, units)
         request = PostingRequest(
             organization=original.organization,
             txn_type=TransactionType.REVERSAL,
@@ -750,7 +782,7 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
             source_doc_type=original.source_doc_type,
             source_doc_id=original.source_doc_id,
         )
-        result = _write(request, lines, actor, "", method, original=original)
+        result = _write(request, lines, actor, "", method, units, original=original)
         reversal = result.transaction
         original.state, original.reversed_by, original.updated_by = TransactionState.REVERSED, reversal, actor
         original.save(update_fields=["state", "reversed_by", "updated_at", "updated_by"])

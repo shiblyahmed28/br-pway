@@ -65,12 +65,13 @@ def test_concept_42_two_lots_of_one_item(world, method, issued):
 
 def test_concept_42_specific_identification_keeps_each_lots_cost(world):
     world.use("SPECIFIC")
-    first, second = uuid.uuid4(), uuid.uuid4()
-    receive(world, 100, "10", lot_id=first)
-    receive(world, 100, "12", lot_id=second)
+    pen = world.new_item("Matador Pen", tracking_mode="LOT")
+    first, second = world.lot(pen, "001"), world.lot(pen, "002")
+    receive(world, 100, "10", item=pen, lot_id=first)
+    receive(world, 100, "12", item=pen, lot_id=second)
     assert {(r.lot_id, r.value) for r in ItemValuation.objects.for_org(world.org)} == {(first, 1000), (second, 1200)}
-    txn = world.post("ISSUE", world.line(100, source=world.a, lot_id=second)).transaction
-    assert money(txn) == 1200 and pool(world, lot_id=first).value == 1000
+    txn = world.post("ISSUE", world.line(100, item=pen, source=world.a, lot_id=second)).transaction
+    assert money(txn) == 1200 and ItemValuation.objects.get(organization=world.org, lot_id=first).value == 1000
     healthy(world)
 
 

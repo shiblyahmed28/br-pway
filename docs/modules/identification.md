@@ -3,7 +3,7 @@
 Backend app: `backend/apps/identification/` · Frontend: `frontend/src/features/identification/ (+ components/ScanInput, CameraScanner)` · Built in: 7.1–7.4 · Status: see TODO.md
 
 ## Purpose
-Labels and scanning on top of the identifier abstraction (BARCODE/QR/RFID/BLUETOOTH/OTHER) created in 5.4. Code 128 and QR labels as PDF or ZPL, scanning with USB/Bluetooth scanners (keyboard mode) or the phone camera, identification policies, and mass stock in/out sessions on a phone.
+Labels and scanning on top of the identifier abstraction (BARCODE/QR/RFID/BLUETOOTH/OTHER) created in 5.4 (the table and `/identifiers/` belong to the inventory app, D-058). Code 128 and QR labels as PDF or ZPL, scanning with USB/Bluetooth scanners (keyboard mode) or the phone camera, identification policies, and mass stock in/out sessions on a phone.
 
 ## Users and permissions
 | Role / permission | Can |

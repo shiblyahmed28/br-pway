@@ -132,5 +132,19 @@ stateDiagram-v2
 - A balance's `value` is the sum of its movements, **not** its worth: worth is on hand x average cost.
 - `ledger_verify` also checks balance values, pools against their movements and FIFO layers against their pools.
 
+## As built (5.4, lots, units, identifiers; D-058)
+Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/tracking.py` (inside posting), `units.py` (lots, attach / detach), `identifiers.py`.
+
+| Item tracking | A posting line needs | Refused with |
+|---|---|---|
+| BULK | no lot, no unit | `not_lot_tracked`, `not_serialized` |
+| LOT | one of its lots | `lot_required`, `wrong_item` |
+| SERIALIZED | qty 1 and a unit; an incoming line without one creates it (`serial_no` optional) | `serialized_qty`, `unit_required`, `unit_in_stock`, `duplicate_serial` |
+
+- OID `INV-2026-000001`: number series `inventory.unit`, prefix from `inventory.oid_prefix`.
+- A unit takes what is inside it when it changes place; what is inside moves alone only after it is detached.
+- Posting keeps `current_warehouse`, `current_location`, `status`, `custodian_party` and `acquired_cost`; `last_detected_*` belongs to hardware.
+- Every unit and location has an internal barcode. External identifiers are unique per technology while active.
+
 ## Open points
 - `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.

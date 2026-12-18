@@ -74,6 +74,24 @@ def test_the_check_sees_the_writes_it_is_meant_to_see():
     assert not writes_to_ledger("InventoryBalance.objects.filter(pk=1).exists()")
 
 
+def test_only_the_posting_path_moves_a_unit():
+    """A unit's official place follows the ledger: only `services/tracking.py`, called by posting, writes it."""
+    official = re.compile(r"\bcurrent_(location|warehouse)(_id)?[\"']?\s*(=[^=]|:)")
+    for path in (BACKEND / "apps" / "inventory" / "services").glob("*.py"):
+        if path.name != "tracking.py":
+            assert not official.search(path.read_text()), path.name
+    for path in (BACKEND / "apps").rglob("*.py"):
+        name = path.relative_to(BACKEND).as_posix()
+        if re.search(r"(import|from) [.\w]*\btracking\b", path.read_text()) and "/tests/" not in name:
+            assert name == WRITER
+
+
+def test_posting_code_never_names_what_hardware_detected():
+    for name in (WRITER, "apps/inventory/services/tracking.py"):
+        source = (BACKEND / name).read_text()
+        assert not re.search(r"last_detect(ed_\w+|ion_source)\s*[=:\"']|detection_confidence", source), name
+
+
 def test_only_the_posting_service_uses_the_valuation_strategies():
     users = [
         path.relative_to(BACKEND).as_posix()

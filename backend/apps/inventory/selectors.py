@@ -3,15 +3,26 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import connection
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
+from apps.warehouses.models import Location
 from core.organizations.models import Organization
 
-from .models import AdjustmentReason, InventoryStatus, ItemValuation
+from .models import (
+    AdjustmentReason,
+    IdentifierTarget,
+    InventoryIdentifier,
+    InventoryLot,
+    InventoryMovement,
+    InventoryStatus,
+    InventoryUnit,
+    ItemValuation,
+)
 
 
 def statuses(organization: Organization) -> QuerySet[InventoryStatus]:
@@ -87,3 +98,40 @@ def ledger_mismatches() -> list[LedgerMismatch]:
 
 def item_valuations(organization: Organization) -> QuerySet[ItemValuation]:
     return ItemValuation.objects.for_org(organization).select_related("item", "warehouse")
+
+
+def lots(organization: Organization) -> QuerySet[InventoryLot]:
+    return InventoryLot.objects.for_org(organization).select_related("item").order_by("item__code", "lot_no", "id")
+
+
+def units(organization: Organization) -> QuerySet[InventoryUnit]:
+    return (
+        InventoryUnit.objects.for_org(organization)
+        .select_related("item", "lot", "parent_unit", "status", "current_warehouse", "current_location")
+        .order_by("oid")
+    )
+
+
+def unit_history(unit: InventoryUnit, warehouse_ids: Collection[uuid.UUID] | None) -> QuerySet[InventoryMovement]:
+    """The movements of one unit, oldest first; only those in `warehouse_ids` when given."""
+    rows = InventoryMovement.objects.filter(organization_id=unit.organization_id, unit_id=unit.pk)
+    if warehouse_ids is not None:
+        rows = rows.filter(warehouse_id__in=warehouse_ids)
+    return rows.select_related("txn", "warehouse", "location", "status").order_by("posted_at", "id")
+
+
+def identifiers(organization: Organization) -> QuerySet[InventoryIdentifier]:
+    return InventoryIdentifier.objects.for_org(organization).order_by("target_type", "value", "id")
+
+
+def identifiers_in_warehouses(
+    rows: QuerySet[InventoryIdentifier], organization: Organization, warehouse_ids: Collection[uuid.UUID]
+) -> QuerySet[InventoryIdentifier]:
+    """Items and lots, plus the units and locations of these warehouses."""
+    units_there = InventoryUnit.objects.for_org(organization).filter(current_warehouse_id__in=warehouse_ids)
+    places = Location.objects.filter(organization=organization, warehouse_id__in=warehouse_ids)
+    return rows.filter(
+        Q(target_type__in=(IdentifierTarget.ITEM, IdentifierTarget.LOT))
+        | Q(target_type=IdentifierTarget.UNIT, target_id__in=units_there.values("pk"))
+        | Q(target_type=IdentifierTarget.LOCATION, target_id__in=places.values("pk"))
+    )

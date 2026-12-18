@@ -30,7 +30,7 @@ from core.common.exceptions import ConflictError, NotFoundError, PermissionDenie
 from core.organizations.models import Organization, OrgUnit
 from core.rbac import selectors as rbac_selectors
 
-from . import selectors, stock_presence
+from . import location_hooks, selectors, stock_presence
 from .models import (
     AbcClass,
     ItemTypeWarehouseRule,
@@ -562,6 +562,7 @@ def ensure_system_locations(actor: User | None, warehouse: Warehouse) -> list[Lo
         row.path = f"/{row.pk}/"
         Location.objects.filter(pk=row.pk).update(path=row.path)
         have[row.system_type] = row
+    location_hooks.created(actor, made)
     return [have[kind] for kind in SYSTEM_LOCATIONS]
 
 
@@ -630,6 +631,7 @@ def create_location(actor: User | None, warehouse: Warehouse, data: dict[str, An
     _save_new(location)
     location.path = f"{parent.path if parent else '/'}{location.pk}/"
     Location.objects.filter(pk=location.pk).update(path=location.path)
+    location_hooks.created(actor, [location])
     audit.record(
         actor, "warehouses.location.created", location, audit.diff({}, _location_snapshot(location)),
         org_unit_id=warehouse.org_unit_id,
@@ -897,6 +899,7 @@ def bulk_create_locations(
         Location.objects.bulk_update(fresh, ["path"])
         created += fresh
         parents = next_parents
+    location_hooks.created(actor, created)
     audit.record(
         actor, "warehouses.location.bulk_created", warehouse,
         {"parent": parent.full_code if parent else None, "created": len(created), "existing": len(found),

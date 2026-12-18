@@ -32,9 +32,10 @@ class InventoryMovement(OrgOwnedModel):
     item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
     warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
     location = models.ForeignKey("warehouses.Location", on_delete=models.PROTECT, related_name="+")
-    # FUTURE(5.4): `lot_id` and `unit_id` become foreign keys to InventoryLot and InventoryUnit.
-    lot_id = models.UUIDField(null=True, blank=True)
-    unit_id = models.UUIDField(null=True, blank=True)
+    lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    unit = models.ForeignKey(
+        "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
     qty_delta = models.DecimalField(max_digits=18, decimal_places=6)  # signed, in the item's base unit
     value_delta = models.DecimalField(max_digits=20, decimal_places=6, default=0)  # signed money
@@ -79,9 +80,10 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
     warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
     location = models.ForeignKey("warehouses.Location", on_delete=models.PROTECT, related_name="+")
     item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
-    # FUTURE(5.4): `lot_id` and `unit_id` become foreign keys to InventoryLot and InventoryUnit.
-    lot_id = models.UUIDField(null=True, blank=True)
-    unit_id = models.UUIDField(null=True, blank=True)
+    lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    unit = models.ForeignKey(
+        "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
     on_hand = models.DecimalField(max_digits=18, decimal_places=6, default=0)
     reserved = models.DecimalField(max_digits=18, decimal_places=6, default=0)
@@ -96,7 +98,7 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
         ordering = ["warehouse_id", "location_id", "item_id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["organization", "warehouse", "location", "item", "lot_id", "unit_id", "status"],
+                fields=["organization", "warehouse", "location", "item", "lot", "unit", "status"],
                 name="inventory_balance_key_uniq",
                 nulls_distinct=False,
             ),
@@ -112,7 +114,17 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
             ),
             # Never for serialized items: a balance of one identified unit can not be negative.
             models.CheckConstraint(
-                condition=Q(unit_id__isnull=True) | Q(allow_negative=False), name="inventory_balance_unit_not_negative"
+                condition=Q(unit__isnull=True) | Q(allow_negative=False), name="inventory_balance_unit_not_negative"
+            ),
+            # a unit is one thing: a balance of it holds 0 or 1, and only one balance can hold it
+            models.CheckConstraint(
+                condition=Q(unit__isnull=True) | Q(on_hand__gte=0, on_hand__lte=1),
+                name="inventory_balance_unit_is_one",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "unit"],
+                condition=Q(unit__isnull=False, on_hand__gt=0),
+                name="inventory_balance_unit_one_place",
             ),
         ]
         indexes = [

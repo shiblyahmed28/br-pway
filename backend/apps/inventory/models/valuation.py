@@ -24,7 +24,7 @@ class ItemValuation(BaseModel, OrgOwnedModel):
     warehouse = models.ForeignKey(
         "warehouses.Warehouse", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    # Only under SPECIFIC identification. FUTURE(5.4): foreign keys to InventoryLot and InventoryUnit.
+    # Only under SPECIFIC identification. Plain ids: a pool is internal to valuation.
     lot_id = models.UUIDField(null=True, blank=True)
     unit_id = models.UUIDField(null=True, blank=True)
     method = models.CharField(max_length=20, choices=ValuationMethod.choices)

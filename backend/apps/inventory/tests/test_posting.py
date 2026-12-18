@@ -150,10 +150,14 @@ def test_negative_stock_only_when_the_warehouse_allows_it(world):
 def test_a_serialized_item_never_goes_negative(world):
     camera = world.new_item("Camera", tracking_mode="SERIALIZED")
     world.allow_negative()
-    for extra in ({}, {"unit_id": uuid.uuid4()}):
-        with pytest.raises(UnprocessableError) as error:
-            world.post("ISSUE", world.line(1, item=camera, source=world.a, **extra))
-        assert error.value.code == "insufficient_stock"
+    with pytest.raises(ValidationFailed):  # no line without saying which unit
+        world.post("ISSUE", world.line(1, item=camera, source=world.a))
+    unit = world.receive(1, item=camera).transaction.lines.get().unit_id
+    gone = world.line(1, item=camera, source=world.a, unit_id=unit)
+    world.post("ISSUE", gone)
+    with pytest.raises(UnprocessableError) as error:
+        world.post("ISSUE", gone)
+    assert error.value.code == "insufficient_stock"
 
 
 # ---------------------------------------------------------------- idempotency

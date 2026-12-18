@@ -10,7 +10,7 @@ from typing import Any
 
 from apps.inventory import selectors
 from apps.inventory.models import InventoryBalance, InventoryMovement, InventoryTransaction, TransactionLine
-from apps.inventory.services import defaults
+from apps.inventory.services import defaults, units
 from apps.inventory.services.posting import PostingLine, PostingRequest, PostingResult, post_transaction
 from apps.masterdata import services as md
 from apps.warehouses import services as wh
@@ -38,6 +38,9 @@ class World:
         return md.create_item(
             self.actor, self.org, {"name_en": name, "category": self.category.pk, "item_type": self.kind.pk, **extra}
         )
+
+    def lot(self, item: Any, lot_no: str) -> uuid.UUID:
+        return units.create_lot(self.actor, self.org, {"item": item.pk, "lot_no": lot_no}).pk
 
     def line(
         self, qty: Any = 5, *, item: Any = None, source: Any = None, target: Any = None, from_status: str = "AVAILABLE",

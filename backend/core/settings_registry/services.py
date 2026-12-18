@@ -306,12 +306,20 @@ def _fiscal_year(organization: Organization, day: date) -> FiscalYear:
     return year or org_services.get_or_create_fiscal_year(None, organization, day)
 
 
-def next_number(organization: Organization, doc_type: str, day: date, *, default_prefix: str | None = None) -> str:
+def next_number(
+    organization: Organization,
+    doc_type: str,
+    day: date,
+    *,
+    default_prefix: str | None = None,
+    prefix: str | None = None,
+) -> str:
     """Take the next number of `doc_type` for the fiscal year containing `day`.
 
     Must run inside the transaction that stores the document: the series row stays locked until that transaction ends,
     so a rollback gives the number back and numbers have no gaps. A new fiscal year starts at 1, with the prefix and
-    pattern of the previous year (or `default_prefix` for a type never numbered before).
+    pattern of the previous year (or `default_prefix` for a type never numbered before). `prefix` replaces the series'
+    prefix in this number (a prefix that is a setting of its own, like the OID's).
     """
     if not connection.in_atomic_block:
         raise RuntimeError("next_number() must be called inside transaction.atomic() of the document that uses it")
@@ -334,7 +342,7 @@ def next_number(organization: Organization, doc_type: str, day: date, *, default
     sequence = series.next_value
     series.next_value = sequence + 1
     series.save(update_fields=["next_value"])
-    return render(series.pattern, series.prefix, fiscal_year, sequence)
+    return render(series.pattern, prefix or series.prefix, fiscal_year, sequence)
 
 
 def _check_prefix(prefix: str) -> None:

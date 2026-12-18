@@ -56,6 +56,7 @@ class SettingDef:
     minimum: int | None = None
     maximum: int | None = None
     secret: bool = False
+    pattern: str = ""  # TEXT only: the whole value has to match
     help_en: str = ""
     help_bn: str = ""
 
@@ -82,6 +83,10 @@ class SettingDef:
         elif kind == SettingType.TEXT:
             if not isinstance(value, str) or len(value) > 2000:
                 raise InvalidValue("Enter text (up to 2000 characters).", "লেখা দিন (সর্বোচ্চ ২০০০ অক্ষর)।")
+            if self.pattern and not re.fullmatch(self.pattern, value):
+                raise InvalidValue(
+                    "This text has characters that are not allowed.", "এই লেখায় অনুমোদিত নয় এমন অক্ষর আছে।"
+                )
         elif kind == SettingType.CHOICE:
             if value not in self.choices:
                 raise InvalidValue("Choose one of the listed values.", "তালিকার একটি মান বেছে নিন।")

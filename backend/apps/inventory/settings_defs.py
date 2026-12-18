@@ -24,3 +24,15 @@ register(
         choices=("ORGANIZATION", "WAREHOUSE"),
     ),
 )
+
+register(
+    SettingDef(
+        "inventory.oid_prefix",
+        SettingType.TEXT,
+        "INV",
+        "Prefix of the OID given to new serialized units (INV-2026-000001)",
+        "নতুন সিরিয়ালযুক্ত ইউনিটের OID-র প্রিফিক্স (INV-2026-000001)",
+        levels=frozenset({Level.ORGANIZATION}),
+        pattern=r"[A-Z0-9][A-Z0-9/_-]{0,19}",
+    ),
+)

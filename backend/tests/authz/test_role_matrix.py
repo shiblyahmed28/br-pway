@@ -40,6 +40,9 @@ WV, WC, WE = "warehouses.warehouse.view", "warehouses.warehouse.create", "wareho
 LM = "warehouses.location.manage"
 WP = "warehouses.policy.manage"
 VV = "inventory.stock.view_value"
+STV = "inventory.stock.view"
+STI = "inventory.stock_in.post"
+IDM = "identification.identifier.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -198,6 +201,20 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
     ("api/v1/item-valuations/", "get"): VV,
     ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
+    ("api/v1/lots/", "get"): STV,
+    ("api/v1/lots/", "post"): STI,
+    ("api/v1/lots/<uuid:pk>/", "get"): STV,
+    ("api/v1/lots/<uuid:pk>/", "patch"): STI,
+    ("api/v1/units/", "get"): STV,
+    ("api/v1/units/<uuid:pk>/", "get"): STV,
+    ("api/v1/units/<uuid:pk>/children/", "get"): STV,
+    ("api/v1/units/<uuid:pk>/history/", "get"): STV,
+    ("api/v1/units/<uuid:pk>/attach/", "post"): STI,
+    ("api/v1/units/<uuid:pk>/detach/", "post"): STI,
+    ("api/v1/identifiers/", "get"): STV,
+    ("api/v1/identifiers/", "post"): IDM,
+    ("api/v1/identifiers/<uuid:pk>/", "get"): STV,
+    ("api/v1/identifiers/<uuid:pk>/deactivate/", "post"): IDM,
     ("api/v1/location-levels/", "get"): WV,
     ("api/v1/location-levels/", "put"): LM,
     ("api/v1/organizations/", "get"): AUTH,
@@ -264,14 +281,14 @@ EVERY = "every permission"
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP}),
-    "abul": ("SPECTRUM-DEMO", {EV, MV, WV}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV}),
-    "sumi": ("SPECTRUM-DEMO", {EV, MV, WV}),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, IDM}),
+    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
+    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
+    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
+    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
+    "sumi": ("SPECTRUM-DEMO", {EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
-    "mgmt": ("SPECTRUM-DEMO", {WV, VV}),
+    "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 

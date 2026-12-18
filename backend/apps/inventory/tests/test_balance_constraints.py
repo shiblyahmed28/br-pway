@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from django.db import IntegrityError, transaction
 
-from apps.inventory.models import InventoryBalance
+from apps.inventory.models import InventoryBalance, InventoryLot
 
 pytestmark = pytest.mark.django_db
 
@@ -84,12 +84,12 @@ def test_one_balance_per_place_even_without_lot_and_unit(make_balance):
         make_balance(on_hand=Decimal("2"))  # lot and unit are NULL on both: NULLS NOT DISTINCT
 
 
-def test_the_same_item_in_another_status_or_lot_is_another_balance(make_balance, statuses):
-    import uuid
+def test_the_same_item_in_another_status_or_lot_is_another_balance(make_balance, statuses, org, item):
+    lot = InventoryLot.objects.create(organization=org, item=item, lot_no="L-1")
 
     make_balance(on_hand=Decimal("1"))
     make_balance(on_hand=Decimal("1"), status=statuses["DAMAGED"])
-    make_balance(on_hand=Decimal("1"), lot_id=uuid.uuid4())
+    make_balance(on_hand=Decimal("1"), lot=lot)
     assert InventoryBalance.objects.count() == 3
 
 

@@ -1,11 +1,17 @@
-"""Permission codes of the inventory app. The document and ledger codes of docs/modules/rbac.md are registered by the
-sub-phases that build their endpoints (5.5, 6.x)."""
+"""Permission codes of the inventory app and the identifier code it serves. The other document and ledger codes of
+docs/modules/rbac.md are registered by the sub-phases that build their endpoints (5.5, 6.x)."""
 
 from core.rbac.registry import PermissionDef, register
 
 register(
     "inventory",
+    PermissionDef("inventory.stock.view", "View stock, lots and units", "মজুত, লট ও ইউনিট দেখা"),
     PermissionDef(
         "inventory.stock.view_value", "View stock values and costs", "মজুতের মূল্য ও দর দেখা", sensitive=True
     ),
+    PermissionDef("inventory.stock_in.post", "Receive stock, keep lots and units", "মজুত গ্রহণ, লট ও ইউনিট রাখা"),
+)
+register(
+    "identification",
+    PermissionDef("identification.identifier.manage", "Register barcodes and tags", "বারকোড ও ট্যাগ নিবন্ধন"),
 )

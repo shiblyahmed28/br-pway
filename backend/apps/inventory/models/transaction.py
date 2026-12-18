@@ -142,9 +142,10 @@ class TransactionLine(BaseModel, OrgOwnedModel):
     txn = models.ForeignKey(InventoryTransaction, on_delete=models.PROTECT, related_name="lines")
     line_no = models.PositiveIntegerField()
     item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
-    # FUTURE(5.4): `lot_id` and `unit_id` become foreign keys to InventoryLot and InventoryUnit when those tables exist.
-    lot_id = models.UUIDField(null=True, blank=True)
-    unit_id = models.UUIDField(null=True, blank=True)
+    lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    unit = models.ForeignKey(
+        "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     from_location = models.ForeignKey(
         "warehouses.Location", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -162,6 +163,8 @@ class TransactionLine(BaseModel, OrgOwnedModel):
     base_qty = models.DecimalField(max_digits=18, decimal_places=6)  # in the item's base unit: what the ledger stores
     unit_cost = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
     remarks = models.CharField(max_length=500, blank=True, default="")
+    # added by the posting service for a unit that moved because the one it is inside did (5.4)
+    cascaded = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ["txn_id", "line_no"]
