@@ -19,7 +19,9 @@ from .conftest import item_row
 pytestmark = [pytest.mark.django_db, pytest.mark.slow]
 
 ROWS = int(os.environ.get("IMPORT_VOLUME_ROWS", "1000"))
-BUDGET_MS_PER_ROW = 60 if ROWS <= 2000 else 100  # measured 30 ms at 1,000 rows, 58 ms at 10,000 (D-048)
+# Measured 30-44 ms an item at 1,000 rows (more on a busy machine), 58 ms at 10,000 (D-048). The budget is a guard
+# against a several-fold regression, not a benchmark, so it leaves room for a loaded CI machine.
+BUDGET_MS_PER_ROW = 100 if ROWS <= 2000 else 150
 
 
 def test_a_large_file_is_checked_and_imported_in_linear_time(org, actor, base_data, sheet):

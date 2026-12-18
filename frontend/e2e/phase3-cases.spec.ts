@@ -59,15 +59,18 @@ test('TC-MD-08: a supplier with a Bangla name is added and found by it', async (
   await dialog.getByLabel('Name (Bangla)').fill(nameBn);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const search = page.getByRole('searchbox').first();
+  const search = page.getByRole('searchbox', { name: /Search code or name/ });
   await search.fill(nameBn);
   await search.press('Enter');
   await expect(page.getByRole('row', { name: new RegExp(`Case supplier ${stamp}`) })).toBeVisible();
+  await expect(page.getByRole('row')).toHaveCount(2); // header + the one supplier the Bangla name found
   await page
     .getByRole('row', { name: new RegExp(`Case supplier ${stamp}`) })
     .getByRole('button', { name: 'Deactivate' })
     .click();
-  await expect(page.getByText('Inactive')).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: new RegExp(`Case supplier ${stamp}`) }).getByText('Inactive'),
+  ).toBeVisible();
 });
 
 test('TC-MD-06: the seeded items are found by a Bangla word', async ({ page }) => {

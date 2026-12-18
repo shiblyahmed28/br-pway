@@ -173,6 +173,8 @@ def _problems_of(error: Exception, columns: list[Column]) -> list[dict[str, str]
     raise error
 
 
+# FUTURE(14.4): batch-aware master data services (cached reference lookups, bulk SKU numbers) to bring 10,000 items
+# under two minutes without a second write path (D-048 (10)).
 def _run_rows(job: ImportJob, actor: User, rows: list[ImportJobRow], *, dry_run: bool) -> Totals:
     entity = entity_for(job.entity)
     organization = job.organization

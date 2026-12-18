@@ -35,7 +35,7 @@ NR, SE = "notifications.rule.manage", "settings.email.manage"
 MV, MU, MC = "masterdata.item.view", "masterdata.uom.manage", "masterdata.category.manage"
 IC, IE, CF = "masterdata.item.create", "masterdata.item.edit", "masterdata.customfield.manage"
 IR = "imports.job.run"
-SV, SM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
+SUV, SUM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -142,12 +142,12 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/custom-fields/<uuid:pk>/", "patch"): CF,
     ("api/v1/custom-fields/<uuid:pk>/", "delete"): CF,
     ("api/v1/custom-fields/<uuid:pk>/reactivate/", "post"): CF,
-    ("api/v1/suppliers/", "get"): SV,
-    ("api/v1/suppliers/", "post"): SM,
-    ("api/v1/suppliers/<uuid:pk>/", "get"): SV,
-    ("api/v1/suppliers/<uuid:pk>/", "patch"): SM,
-    ("api/v1/suppliers/<uuid:pk>/", "delete"): SM,
-    ("api/v1/suppliers/<uuid:pk>/reactivate/", "post"): SM,
+    ("api/v1/suppliers/", "get"): SUV,
+    ("api/v1/suppliers/", "post"): SUM,
+    ("api/v1/suppliers/<uuid:pk>/", "get"): SUV,
+    ("api/v1/suppliers/<uuid:pk>/", "patch"): SUM,
+    ("api/v1/suppliers/<uuid:pk>/", "delete"): SUM,
+    ("api/v1/suppliers/<uuid:pk>/reactivate/", "post"): SUM,
     ("api/v1/parties/", "get"): MV,
     ("api/v1/parties/", "post"): PM,
     ("api/v1/parties/<uuid:pk>/", "get"): MV,
@@ -350,3 +350,13 @@ def test_a_store_in_charge_sees_the_users_of_their_unit_and_nobody_else(seeded):
     }
     assert {"nazrul", "abul", "sumi"} <= names and "superadmin" not in names  # Head Office + Accounts + ICT
     assert "guard" not in names  # Chattogram Region is not under Head Office
+
+
+def test_aliases_in_the_table_do_not_shadow_each_other():
+    """A later `SV, SM = ...` once silently replaced the settings codes, so the settings routes were checked against
+    supplier permissions. The table's expectations are spelled out here for the routes that share short names."""
+    assert REQUIRES[("api/v1/settings/", "get")] == "settings.config.view"
+    assert REQUIRES[("api/v1/settings/<str:key>/", "put")] == "settings.config.manage"
+    assert REQUIRES[("api/v1/number-series/", "post")] == "settings.config.manage"
+    assert REQUIRES[("api/v1/suppliers/", "get")] == "masterdata.supplier.view"
+    assert REQUIRES[("api/v1/suppliers/", "post")] == "masterdata.supplier.manage"

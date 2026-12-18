@@ -40,6 +40,7 @@ export default function SetupChecklistPage() {
   const types = useRowCount('/api/v1/item-types/');
   const items = useRowCount('/api/v1/items/');
   const roles = useRowCount('/api/v1/roles/');
+  const assignments = useRowCount('/api/v1/role-assignments/');
 
   const known = (q: { data?: number }): boolean | undefined =>
     q.data === undefined ? undefined : q.data > 0;
@@ -93,7 +94,11 @@ export default function SetupChecklistPage() {
       id: 'roles',
       to: '/admin/roles',
       perm: 'rbac.role.view',
-      done: known(roles),
+      // roles exist and someone holds one
+      done:
+        known(roles) === undefined || known(assignments) === undefined
+          ? undefined
+          : known(roles) && known(assignments),
       detail: count(roles),
     },
     // FUTURE(5.4): opening stock is a posted transaction.

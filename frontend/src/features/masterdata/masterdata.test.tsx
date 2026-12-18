@@ -4,6 +4,8 @@ import { HttpResponse, http } from 'msw';
 import { Route, Routes } from 'react-router';
 import { Form } from 'antd';
 import { ItemPicker } from '@/components/ItemPicker';
+import { PartyPicker } from '@/components/PartyPicker';
+import { SupplierPicker } from '@/components/SupplierPicker';
 import { applyServerErrors } from '@/components/formHelpers';
 import { ApiError } from '@/api/errors';
 import { ORG_A, meFixture, page, perm, serveMe } from '@/test/fixtures';
@@ -447,6 +449,7 @@ describe('SetupChecklistPage', () => {
       'item-types': 2,
       items: 0,
       roles: 3,
+      'role-assignments': 2,
     };
     server.use(
       http.get('*/api/v1/organizations/org-a/', () =>
@@ -485,5 +488,93 @@ describe('SetupChecklistPage', () => {
       '/items',
     );
     expect((await row('email')).queryByRole('link', { name: 'Open' })).not.toBeInTheDocument();
+  });
+});
+
+describe('SetupChecklistPage roles step', () => {
+  it('is only done when roles exist and someone holds one', async () => {
+    serveMe(editor('masterdata.item.view', 'rbac.role.view'));
+    const counts: Record<string, number> = {
+      'fiscal-years': 1,
+      uoms: 1,
+      categories: 1,
+      'item-types': 1,
+      items: 1,
+      roles: 3,
+      'role-assignments': 0,
+    };
+    server.use(
+      http.get('*/api/v1/organizations/org-a/', () =>
+        HttpResponse.json({ id: 'org-a', legal_name: 'Alpha Limited' }),
+      ),
+      http.get('*/api/v1/email-config/', () =>
+        HttpResponse.json({ configured: true, has_password: true }),
+      ),
+      ...Object.entries(counts).map(([resource, n]) =>
+        http.get(`*/api/v1/${resource}/`, () =>
+          HttpResponse.json({ count: n, next: null, previous: null, results: [] }),
+        ),
+      ),
+    );
+    renderApp(<SetupChecklistPage />);
+    await waitFor(
+      () =>
+        expect(within(screen.getByTestId('setup-roles')).getByText('To do')).toBeInTheDocument(),
+      SLOW,
+    );
+  });
+});
+
+describe('SupplierPicker and PartyPicker', () => {
+  it('search suppliers as you type and show the chosen one by name', async () => {
+    serveMe(editor('masterdata.supplier.view'));
+    const terms: (string | null)[] = [];
+    const supplier = { ...master('s1', 'SUP-1', 'Padma Paper Mills'), name_bn: 'পদ্মা পেপার মিলস' };
+    server.use(
+      http.get('*/api/v1/suppliers/s1/', () => HttpResponse.json(supplier)),
+      http.get('*/api/v1/suppliers/', ({ request }) => {
+        terms.push(new URL(request.url).searchParams.get('search'));
+        return HttpResponse.json(page([supplier]));
+      }),
+    );
+    const u = userEvent.setup();
+    renderApp(<SupplierPicker />);
+    await u.click(screen.getByRole('combobox'));
+    await u.type(screen.getByRole('combobox'), 'padma');
+    await waitFor(() => expect(terms).toContain('padma'));
+    await u.click(await screen.findByText(/Padma Paper Mills/, {}, SLOW));
+    await waitFor(() =>
+      expect(document.querySelector('.ant-select')).toHaveTextContent('Padma Paper Mills'),
+    );
+  });
+
+  it('search receivers across types and show the type beside the name', async () => {
+    serveMe(editor('masterdata.item.view'));
+    const terms: (string | null)[] = [];
+    const party = {
+      id: 'p1',
+      party_type: 'CUSTOMER',
+      name_en: 'Port Site Office',
+      name_bn: '',
+      is_active: true,
+    };
+    server.use(
+      http.get('*/api/v1/parties/p1/', () => HttpResponse.json(party)),
+      http.get('*/api/v1/parties/', ({ request }) => {
+        terms.push(new URL(request.url).searchParams.get('search'));
+        return HttpResponse.json(page([party]));
+      }),
+    );
+    const u = userEvent.setup();
+    renderApp(<PartyPicker />);
+    await u.click(screen.getByRole('combobox'));
+    await u.type(screen.getByRole('combobox'), 'port');
+    await waitFor(() => expect(terms).toContain('port'));
+    const option = await screen.findByText(/Port Site Office/, {}, SLOW);
+    expect(option.parentElement).toHaveTextContent('Customer');
+    await u.click(option);
+    await waitFor(() =>
+      expect(document.querySelector('.ant-select')).toHaveTextContent('Port Site Office'),
+    );
   });
 });

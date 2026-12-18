@@ -20,6 +20,7 @@ class ImportEntity(models.TextChoices):
     SUPPLIER = "SUPPLIER", "Suppliers"
     PARTY = "PARTY", "Receivers and customers"
     # FUTURE(4.2): WAREHOUSE and LOCATION. FUTURE(6.1): opening stock has its own import.
+    # FUTURE(13.1): external sync (integration clients) reuses ImportJob / ImportJobRow for its inbound batches.
 
 
 class ImportMode(models.TextChoices):
@@ -68,8 +69,9 @@ class ImportJob(BaseModel, OrgOwnedModel):
 
 
 class ImportJobRow(BaseModel):
-    """One data row of the file. `data` holds the cells as text, keyed by column key. `outcome` is what the dry run
-    predicted, and after the commit what was done."""
+    """One data row of the file. Reached only through its job, which is organization-owned, so it has no
+    organization_id of its own (D-048). `data` holds the cells as text, keyed by column key. `outcome` is what the dry
+    run predicted, and after the commit what was done."""
 
     job = models.ForeignKey(ImportJob, on_delete=models.CASCADE, related_name="rows")
     row_number = models.PositiveIntegerField()  # the row in the sheet (the header is row 1)
