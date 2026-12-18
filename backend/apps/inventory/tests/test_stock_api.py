@@ -262,3 +262,13 @@ def test_a_warehouse_scope_limits_the_reverse_permission(two_orgs, world):
     limited = client_for(user, two_orgs.a.organization)
     assert reverse(limited, distant).status_code == 404
     assert reverse(limited, near).status_code == 201
+
+
+def test_lost_stock_is_listed_but_not_counted_in_the_totals(client, world):
+    world.post("RECEIPT", world.line(10, target=world.a, unit_cost=Decimal("5")))
+    world.post("STATUS_CHANGE", world.line(4, source=world.a, target=world.a, to_status="LOST"))
+    body = ok(client.get(STOCK))
+    assert {r["status_code"]: r["on_hand"] for r in body["results"]} == {"AVAILABLE": "6.000000", "LOST": "4.000000"}
+    assert (body["totals"]["on_hand"], body["totals"]["value"]) == ("6.000000", "30.000000")
+    lost = ok(client.get(f"{STOCK}?status_code=LOST"))
+    assert (lost["totals"]["on_hand"], lost["totals"]["value"]) == ("4.000000", "20.000000")

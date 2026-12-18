@@ -24,6 +24,7 @@ from core.rbac.selectors import Scope
 from core.settings_registry import selectors as settings_selectors
 
 from ..models import IdentifierTarget, IdentifierTechnology, InventoryIdentifier, InventoryLot, InventoryUnit
+from . import units
 
 INTERNAL_TECHNOLOGY = IdentifierTechnology.BARCODE
 INTERNAL_SYMBOLOGY = "CODE128"
@@ -99,6 +100,8 @@ def register(
     """Add an external identifier. 409 `duplicate_identifier` while another active one of the same technology has the
     value. A new primary one takes over from the old."""
     _check_target(organization, data["target_type"], data["target_id"], scope)
+    if data["target_type"] == "LOT":
+        units.ensure_lot_in_scope(organization.pk, data["target_id"], scope)
     value = _check_value(organization, data["value"])
     primary = bool(data.get("is_primary", False))
     if primary:

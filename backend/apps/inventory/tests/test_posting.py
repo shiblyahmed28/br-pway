@@ -10,6 +10,7 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.db import OperationalError
 
+from apps.inventory import events as events_of_inventory
 from apps.inventory import selectors
 from apps.inventory.models import InventoryBalance, InventoryMovement, InventoryTransaction
 from apps.inventory.services import posting
@@ -401,3 +402,9 @@ def test_ledger_verify_passes_then_fails_on_a_tampered_balance(world, capsys):
     with pytest.raises(CommandError):
         call_command("ledger_verify")
     assert "movements=5.000000 balance=7.000000" in capsys.readouterr().err
+
+
+def test_a_notification_about_a_transaction_links_to_its_page(world):
+    txn = world.receive(1).transaction
+    context = events_of_inventory._transaction_context({"organization_id": world.org.pk, "transaction_id": txn.pk})
+    assert context is not None and context.link == f"/stock/transactions/{txn.pk}"

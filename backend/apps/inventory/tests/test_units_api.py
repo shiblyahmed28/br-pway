@@ -222,3 +222,21 @@ def test_unit_and_identifier_actions_of_another_organization_are_404(two_orgs, w
     assert other.post(f"{unit}detach/").status_code == 404
     own = InventoryIdentifier.objects.get(target_id=world.case.pk)
     assert other.post(f"{IDS}{own.pk}/deactivate/").status_code == 404
+
+
+def test_a_lot_with_stock_elsewhere_is_not_changed_by_a_limited_user(two_orgs, world, client):
+    far_line = world.line(1, item=world.pen, target=world.there, lot_id=world.lot_id)
+    world.post("RECEIPT", far_line, warehouse_id=world.far.pk)
+    local = limited(two_orgs, world, VIEW, RECEIVE, IDENTIFY)
+    url = f"{LOTS}{world.lot_id}/"
+    refused = local.patch(url, {"expiry_date": "2030-01-31"}, format="json")
+    assert refused.status_code == 403 and refused.json()["error"]["code"] == "scope_too_narrow", refused.content
+    named = local.post(IDS, barcode(world.lot_id, value="LOT-EXT-1", kind="LOT"), format="json")
+    assert named.status_code == 403, named.content
+    assert client.patch(url, {"expiry_date": "2030-01-31"}, format="json").status_code == 200
+
+
+def test_a_lot_with_no_stock_elsewhere_stays_editable(two_orgs, world):
+    local = limited(two_orgs, world, VIEW, RECEIVE)
+    changed = local.patch(f"{LOTS}{world.lot_id}/", {"expiry_date": "2030-01-31"}, format="json")
+    assert changed.status_code == 200, changed.content

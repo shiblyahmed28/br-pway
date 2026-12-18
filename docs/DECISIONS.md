@@ -304,6 +304,9 @@ Consequences: 0.3 and 1.1 convert the placeholders; the contract tests in `core/
 
 ---
 
+### D-061: Lot changes follow the stock; lost and disposed stock is not totalled  (2026-12-19) · Status: accepted
+From the phase 5 review. (1) Lots stay visible organization-wide (D-058 (8)), but changing a lot, or registering an identifier on it, needs a scope that covers every warehouse holding its stock: 403 `scope_too_narrow`. Why: invariant 12; expiry dates and lot numbers drive later work. (2) The stock enquiry lists LOST and DISPOSED balances but leaves statuses with `counts_as_stock = false` out of the totals row and total value, unless the enquiry asks for a status. Valuation pools are unchanged (D-057 (1)); whether the loss is written out of value is decided with the documents that post it (6.x). (3) A transaction is marked reversed only by a posted reversal (migration `inventory.0009`).
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

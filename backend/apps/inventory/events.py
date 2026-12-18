@@ -32,7 +32,7 @@ def _transaction_context(payload: Mapping[str, Any]) -> EventContext | None:
             "warehouse_name": transaction.warehouse.name_en,
         },
         warehouse_id=transaction.warehouse_id,
-        link="/inventory/movements",
+        link=f"/stock/transactions/{transaction.pk}",
     )
 
 

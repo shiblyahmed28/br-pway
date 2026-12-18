@@ -78,7 +78,8 @@ class LotViewSet(
     @extend_schema(request=s.LotUpdateSerializer, responses=s.LotSerializer)
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = _data(s.LotUpdateSerializer, request, partial=True)
-        return Response(s.LotSerializer(units.update_lot(_actor(request), self.get_object(), data)).data)
+        lot = units.update_lot(_actor(request), self.get_object(), data, self.current_scope())
+        return Response(s.LotSerializer(lot).data)
 
 
 class UnitViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScopedViewSet):

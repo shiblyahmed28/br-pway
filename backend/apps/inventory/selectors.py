@@ -252,9 +252,15 @@ class StockTotals:
 
 
 def stock_totals(
-    balances: QuerySet[InventoryBalance], value_warehouse_ids: Collection[uuid.UUID] | None
+    balances: QuerySet[InventoryBalance],
+    value_warehouse_ids: Collection[uuid.UUID] | None,
+    *,
+    by_status: bool = False,
 ) -> StockTotals:
-    """Sums over every row of the enquiry, not only one page. Quantities are in each item's base unit."""
+    """Sums over every row of the enquiry, not only one page. Quantities are in each item's base unit. Statuses that
+    do not count as stock (lost, disposed) are left out unless the enquiry asks for a status (D-061)."""
+    if not by_status:
+        balances = balances.filter(status__counts_as_stock=True)
     sums = balances.annotate(worth=_worth()).aggregate(held=Sum("on_hand"), kept=Sum("reserved"), money=Sum("worth"))
     hidden = value_warehouse_ids is not None and balances.exclude(warehouse_id__in=value_warehouse_ids).exists()
     return StockTotals(

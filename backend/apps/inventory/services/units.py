@@ -11,10 +11,11 @@ from apps.masterdata import services as masterdata
 from apps.masterdata.models import Item, Tracking
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import ConflictError, NotFoundError, ValidationFailed
+from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
+from core.rbac.selectors import Scope
 
-from ..models import InventoryLot, InventoryUnit
+from ..models import InventoryBalance, InventoryLot, InventoryUnit
 
 LOT_AUDITED = ("item_id", "lot_no", "mfg_date", "expiry_date", "supplier_id", "attributes")
 LOT_EDITABLE = ("lot_no", "mfg_date", "expiry_date", "attributes")
@@ -63,10 +64,25 @@ def create_lot(actor: User | None, organization: Organization, data: dict[str, A
     return lot
 
 
+def ensure_lot_in_scope(organization_id: uuid.UUID, lot_id: uuid.UUID, scope: Scope | None) -> None:
+    """Everybody sees every lot (D-058), but a lot is changed only by someone who reaches all the warehouses that hold
+    it (D-061): 403 `scope_too_narrow`."""
+    if scope is None or scope.everything:
+        return
+    rows = InventoryBalance.objects.filter(organization_id=organization_id, lot_id=lot_id)
+    if rows.exclude(on_hand=0, reserved=0).exclude(warehouse_id__in=scope.warehouse_ids).exists():
+        raise PermissionDeniedError(
+            "This lot has stock in a warehouse you may not work in.",
+            message_bn="এই লটের মজুত এমন গুদামেও আছে যেখানে আপনার কাজের অনুমতি নেই।",
+            code="scope_too_narrow",
+        )
+
+
 @transaction.atomic
-def update_lot(actor: User | None, lot: InventoryLot, data: dict[str, Any]) -> InventoryLot:
+def update_lot(actor: User | None, lot: InventoryLot, data: dict[str, Any], scope: Scope | None = None) -> InventoryLot:
     """Number, dates, supplier and attributes. The item never changes."""
     lot = InventoryLot.objects.select_for_update(of=("self",)).select_related("organization").get(pk=lot.pk)
+    ensure_lot_in_scope(lot.organization_id, lot.pk, scope)
     before = audit.snapshot(lot, LOT_AUDITED)
     for name in LOT_EDITABLE:
         if name in data:

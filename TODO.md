@@ -214,7 +214,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
-- [x] 5.7 Phase 5 manual tests and docs check (2026-12-19). TC-LED-01..30 PASS (01-15 live, 16-30 by the automated tests). Left TBD: BUG-007 (phase 3 screen, open); location occupancy is not shown.
+- [x] 5.7 Phase 5 manual tests and docs check (2026-12-19). TC-LED-01..31 PASS (01-15 live, 16-31 by the automated tests). Left TBD: BUG-007 (phase 3 screen, open); location occupancy is not shown.
 - [x] 5.6 Stock screens (2026-12-18, D-060). Left TBD: export buttons (8.4); "below reorder point" filter (6.7); picker for an organization's own statuses; more than 200 direct children of one unit (8.4); QtyInput is used first by the 6.x documents; no demo stock until 6.1.
 - [x] 5.5 Read APIs and reversal (2026-12-18, D-059). Left TBD: screens (5.6); export of the enquiry and reports (8.x); reversing a transaction owned by a stock document (6.x).
 - [x] 5.4 Lots, units, identifiers (2026-12-18, D-058). Left TBD: screens (5.6) and documents that pick lots and serials (6.x); labels and scanning (7.x); hardware detection (16.x); lot expiry alerts and FEFO picking are not built.

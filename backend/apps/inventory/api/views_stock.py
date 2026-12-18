@@ -80,7 +80,8 @@ class StockViewSet(_LedgerViewSet):
         context = self.with_values()
         page = self.paginate_queryset(selectors.stock_rows(balances))
         response = self.get_paginated_response(s.StockRowSerializer(page, many=True, context=context).data)
-        totals = selectors.stock_totals(balances, context["value_warehouses"])
+        by_status = bool(filters.get("status") or filters.get("status_code"))
+        totals = selectors.stock_totals(balances, context["value_warehouses"], by_status=by_status)
         response.data["totals"] = s.StockTotalsSerializer(totals).data
         return response
 

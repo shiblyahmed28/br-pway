@@ -84,9 +84,30 @@ def test_no_other_column_of_a_posted_transaction_changes(posted, column, value):
     refused(f"UPDATE inventory_inventorytransaction SET {column} = {value} WHERE id = %s", posted.pk, match="immutable")
 
 
+def posted_reversal(make_draft, original, state=TransactionState.POSTED):
+    """A reversal of `original` that is not linked to it yet (the service does both in one step)."""
+    row = make_draft("REV-2026-000001", txn_type="REVERSAL", reverses=original)
+    row.state = state
+    row.posted_at = timezone.now() if state == TransactionState.POSTED else None
+    row.save()
+    return row
+
+
+@pytest.mark.parametrize("state", [TransactionState.DRAFT, TransactionState.CANCELLED])
+def test_a_reversal_that_was_never_posted_reverses_nothing(make_draft, post, state):
+    original = post(make_draft())
+    link = posted_reversal(make_draft, original, state)
+    refused(
+        "UPDATE inventory_inventorytransaction SET state = 'REVERSED', reversed_by_id = %s WHERE id = %s",
+        link.pk,
+        original.pk,
+        match="immutable",
+    )
+
+
 def test_posted_to_reversed_with_the_link_succeeds(make_draft, post, org, warehouse):
     original = post(make_draft())
-    reversal = make_draft("REV-2026-000001", txn_type="REVERSAL", reverses=original)
+    reversal = posted_reversal(make_draft, original)
     # (the reversal's own movements are the posting service's business, 5.2)
     changed = sql(
         "UPDATE inventory_inventorytransaction SET state = 'REVERSED', reversed_by_id = %s WHERE id = %s",
@@ -100,7 +121,7 @@ def test_posted_to_reversed_with_the_link_succeeds(make_draft, post, org, wareho
 
 def test_the_orm_can_make_the_same_step(make_draft, post):
     original = post(make_draft())
-    reversal = make_draft("REV-2026-000001", txn_type="REVERSAL", reverses=original)
+    reversal = posted_reversal(make_draft, original)
     original.state, original.reversed_by = TransactionState.REVERSED, reversal
     original.save()
     original.refresh_from_db()
@@ -121,7 +142,7 @@ def test_the_reversal_step_cannot_carry_another_change(make_draft, post):
 
 def test_a_reversed_transaction_never_changes_again(make_draft, post):
     original = post(make_draft())
-    reversal = make_draft("REV-2026-000001", txn_type="REVERSAL", reverses=original)
+    reversal = posted_reversal(make_draft, original)
     original.state, original.reversed_by = TransactionState.REVERSED, reversal
     original.save()
     refused("UPDATE inventory_inventorytransaction SET remarks = 'x' WHERE id = %s", original.pk, match="immutable")
