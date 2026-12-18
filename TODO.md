@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 5.6 is done and committed. Next: 5.7 (`/start-task 5.7`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.6 are not pushed yet.
+- [ ] none — 5.7 is done and committed. Next: `/audit-phase 5`, then `/phase-done 5`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.7 are not pushed yet.
 
 ## Due now
-- `/start-task 5.7` (fresh session, `/where` first). Phase 5 manual tests and docs check.
+- `/audit-phase 5` (CLAUDE.md: use Opus for audits), then `/phase-done 5`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -90,7 +90,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.4 Lots, serialized units with OIDs, identifier abstraction (2026-12-18, D-058)
 - [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
 - [x] 5.6 Screens: stock enquiry, ledger viewer, item stock tab (2026-12-18, D-060)
-- [ ] 5.7 Phase 5 manual tests and docs check
+- [x] 5.7 Phase 5 manual tests and docs check (2026-12-19)
 - [ ] Phase 5 close: audit + tag `phase-5`
 
 ### Phase 6 — Stock documents and transfers
@@ -213,6 +213,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 5.7 Phase 5 manual tests and docs check (2026-12-19). TC-LED-01..30 PASS (01-15 live, 16-30 by the automated tests). Left TBD: BUG-007 (phase 3 screen, open); location occupancy is not shown.
 - [x] 5.6 Stock screens (2026-12-18, D-060). Left TBD: export buttons (8.4); "below reorder point" filter (6.7); picker for an organization's own statuses; more than 200 direct children of one unit (8.4); QtyInput is used first by the 6.x documents; no demo stock until 6.1.
 - [x] 5.5 Read APIs and reversal (2026-12-18, D-059). Left TBD: screens (5.6); export of the enquiry and reports (8.x); reversing a transaction owned by a stock document (6.x).
 - [x] 5.4 Lots, units, identifiers (2026-12-18, D-058). Left TBD: screens (5.6) and documents that pick lots and serials (6.x); labels and scanning (7.x); hardware detection (16.x); lot expiry alerts and FEFO picking are not built.

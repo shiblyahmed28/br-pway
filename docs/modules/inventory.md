@@ -1,6 +1,6 @@
 # Module: Inventory engine and stock documents
 
-Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger (5.1), posting service (5.2) and valuation (5.3, D-057) built**; lots and units next (5.4)
+Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **engine and read screens built (5.1–5.6, D-055..D-060), checked in 5.7** (`docs/MANUALS.md` TC-LED-01..30). Documents, transfers, reservations and reorder events come in 6.x.
 
 ## Purpose
 The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
@@ -16,6 +16,8 @@ The heart of the system: an immutable ledger, balances per (warehouse, location,
 | `inventory.reservation.manage` | manual reservations |
 
 ## Entities
+InventoryReservation (6.5), StockTransfer (6.4) and ReorderEvent (6.7) are planned, not built.
+
 InventoryStatus (AVAILABLE, IN_TRANSIT, DAMAGED, QUARANTINED, LOST, EXPIRED, RETURNED, DISPOSED + org-defined; counts_as_stock, available_for_issue), InventoryTransaction (type, state DRAFT/POSTED/REVERSED, number, source document), TransactionLine, InventoryMovement (append-only), InventoryBalance (on_hand, reserved, value), ItemValuation, CostLayer, InventoryLot, InventoryUnit (OID, parent unit, official location, last detected location), InventoryReservation, StockTransfer(+lines), ReorderEvent.
 (Full columns: `docs/DATABASE.md`.)
 
@@ -37,7 +39,7 @@ stateDiagram-v2
 5. Valuation: Weighted Average default, FIFO, Specific; locked after first posting.
 6. Serialized lines are qty 1 per unit; LOT items need a lot; issuing a parent unit moves its children.
 7. Posting never touches `last_detected_*` fields (hardware only).
-8. Reorder evaluation runs after commit; one OPEN event per item+warehouse (partial unique index).
+8. (6.7, not built) Reorder evaluation runs after commit; one OPEN event per item+warehouse (partial unique index).
 
 ## Screens
 | Screen | Route | Mockup | API used | Built |
@@ -156,4 +158,7 @@ Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/trackin
 `/stock/`, `/stock/available/`, `/movements/`, `/items/{id}/bin-card/`, `/transactions/` and `/transactions/{id}/reverse/` (`docs/API.md`). Reads are in `selectors.py`; all start from the caller's warehouses, so totals do not count hidden stock. Values need `inventory.stock.view_value` for the warehouse.
 
 ## Open points
-- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.
+- No screen or endpoint posts stock yet except the reversal: documents (6.x) do, and each checks permission and warehouse scope before calling the posting service (D-056).
+- Reservations consume `reserved` in 6.5; demo stock arrives with opening stock in 6.1.
+- A transaction that belongs to a stock document: whether it may still be reversed from the transaction page is decided in 6.x.
+- The totals row of the enquiry adds quantities of different units (TBD, reports 8.x). An organization's own statuses have no picker yet (TBD).

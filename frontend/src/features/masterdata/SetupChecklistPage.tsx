@@ -119,7 +119,7 @@ export default function SetupChecklistPage() {
           : known(roles) && known(assignments),
       detail: count(roles),
     },
-    // FUTURE(5.4): opening stock is a posted transaction.
+    // FUTURE(6.1): opening stock is a posted transaction.
     { id: 'openingStock', to: null, done: undefined, later: true },
   ];
   const countable = checks.filter((c) => !c.later && !c.restricted);

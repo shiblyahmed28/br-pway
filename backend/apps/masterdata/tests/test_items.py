@@ -276,7 +276,7 @@ class TestLockAfterMovements:
 
     def test_after_movements_changing_tracking_is_422_and_nothing_changes(self, actor, make_item):
         item = make_item()
-        Item.objects.filter(pk=item.pk).update(has_movements=True)  # FUTURE(5.2): the posting service does this
+        Item.objects.filter(pk=item.pk).update(has_movements=True)  # set directly; posting sets it too
         with pytest.raises(UnprocessableError) as error:
             md.update_item(actor, item, {"tracking_mode": "SERIALIZED", "name_en": "Changed too"})
         assert error.value.status_code == 422 and error.value.code == "locked_after_movements"
