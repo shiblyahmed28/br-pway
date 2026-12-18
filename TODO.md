@@ -60,6 +60,22 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 3.6 Phase 3 manual tests and docs check (2026-12-18)
 - [x] Phase 3 close: audit CLEAN + review (FAIL then PASS after fixes, `docs/reports/review-phase-3.md`) + tag `phase-3` (2026-12-18)
 
+### Open TBD from 4.1 and 4.2 (collected 2026-12-18; each also carries a `FUTURE(<id>)` comment in code where it applies)
+| Item | Owner | When |
+|---|---|---|
+| Warehouse screens: list, detail, location tree, Team and Policies tabs | build | 4.3 |
+| Warehouse chips in the role assignment editor (and role default lists) | build | 4.3 |
+| Custom-field values on warehouses | build | 4.3 |
+| "No stock" check before deactivating a warehouse or location | build | 5.1 |
+| Posting service calls `ensure_item_allowed` and `ensure_can_post_to` / `ensure_capacity` | build | 5.2 |
+| Reorder alerts read policy min / reorder point / reorder qty | build | 6.7 |
+| Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 6.7, 8.5 |
+| Location barcode / QR | build | 7.1 |
+| Putaway uses the policy's default location; pick uses the pickable / receivable flags | build | 12.1, 11.1 |
+| API to set warehouse-level and item-level setting overrides (tables exist; `SettingValue.warehouse_id` / `item_id`) | owner decides | no prompt owns it |
+| Warehouse events (created, moved, deactivated) are not published yet | build | when a consumer needs them |
+| 10,000-item import takes about 10 minutes, not under 2 (D-048 (10)) | owner decides | `FUTURE(14.4)` |
+
 ### Phase 4 — Warehouses
 - [x] 4.1 Warehouses, location levels, location tree, capacity (backend) (2026-12-18)
 - [x] 4.2 Warehouse scope completion, team, item-warehouse policies (2026-12-18)
