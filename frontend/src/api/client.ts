@@ -99,12 +99,16 @@ export async function apiBlob(path: string): Promise<Blob | null> {
 }
 
 /** A `multipart/form-data` POST (file uploads); the browser sets the content type with its boundary. */
-export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+export async function apiUpload<T>(
+  path: string,
+  form: FormData,
+  options: { idempotencyKey?: string } = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
       method: 'POST',
-      headers: buildHeaders({}),
+      headers: buildHeaders({ idempotencyKey: options.idempotencyKey }),
       body: form,
     });
   } catch {

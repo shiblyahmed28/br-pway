@@ -16,6 +16,7 @@ dependencies = [
     "drf-spectacular-sidecar>=2026.10.1",
     "pyjwt[crypto]>=2.15.1",
     "maxminddb>=2.6",
+    "openpyxl>=3.1.5",
 ]
 
 [dependency-groups]
@@ -72,6 +73,7 @@ python_files = ["test_*.py"]
 testpaths = ["core", "apps", "tests"]
 cache_dir = "/tmp/pytest_cache"
 addopts = "-ra --strict-markers --ds=config.settings.test"
+markers = ["slow: takes more than a few seconds (volume tests)"]
 
 [tool.importlinter]
 root_packages = ["core", "apps"]

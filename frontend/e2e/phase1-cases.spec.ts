@@ -32,9 +32,18 @@ test('TC-USR-01/TC-RBAC-03: the organization admin sees users, roles, sensitive 
 }) => {
   await signInAs(page, 'orgadmin');
   await nav(page).getByRole('link', { name: 'Users', exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'abul', exact: true })).toBeVisible();
+  // the list is paged and earlier runs leave e2e users behind, so look people up by search, not by position
+  const search = page.getByPlaceholder(/Search by name/);
+  await search.fill('nazrul');
+  await search.press('Enter');
   await expect(page.getByRole('cell', { name: 'nazrul', exact: true })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'demo2admin', exact: true })).toHaveCount(0); // other organization
+  await search.fill('abul');
+  await search.press('Enter');
+  await expect(page.getByRole('cell', { name: 'abul', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'nazrul', exact: true })).toHaveCount(0);
+  await search.fill('demo2admin');
+  await search.press('Enter');
+  await expect(page.getByText('demo2admin', { exact: true })).toHaveCount(0); // other organization
   await nav(page).getByRole('link', { name: 'Roles', exact: true }).click();
   await page.getByRole('button', { name: /Organization Admin/ }).click();
   await expect(page.getByRole('heading', { name: 'Organization Admin' })).toBeVisible();

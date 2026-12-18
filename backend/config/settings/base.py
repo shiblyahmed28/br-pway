@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "core.settings_registry",
     "core.notifications",
     "apps.masterdata",
+    "apps.imports",
 ]
 
 MIDDLEWARE = [

@@ -211,7 +211,8 @@
     "noFieldsTitle": "No custom fields",
     "noFieldsText": "Add fields under Administration → Custom fields.",
     "fieldsError": "Could not load the custom fields",
-    "trackingHint": "Bulk counts a quantity; lot also tracks batches and expiry; serialized tracks each unit."
+    "trackingHint": "Bulk counts a quantity; lot also tracks batches and expiry; serialized tracks each unit.",
+    "import": "Import from Excel"
   },
   "customFields": {
     "title": "Custom fields",
@@ -301,7 +302,7 @@
       },
       "items": {
         "title": "Items",
-        "text": "Add items by hand now; bulk import comes in a later step."
+        "text": "Add items by hand, or load many from an Excel file."
       },
       "warehouses": {
         "title": "Warehouses",

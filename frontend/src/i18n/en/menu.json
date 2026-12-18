@@ -33,6 +33,7 @@
     "suppliers": "Suppliers",
     "parties": "Receivers",
     "customFields": "Custom fields",
+    "imports": "Excel import / export",
     "setupChecklist": "Setup checklist"
   }
 }

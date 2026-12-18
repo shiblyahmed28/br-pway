@@ -1234,6 +1234,298 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalYear'
           description: ''
+  /api/v1/import-entities/:
+    get:
+      operationId: v1_import_entities_list
+      description: The kinds of data that can be imported, with their columns (for
+        the wizard).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entity'
+          description: ''
+  /api/v1/import-exports/{entity}/:
+    get:
+      operationId: v1_import_exports_retrieve
+      parameters:
+      - in: path
+        name: entity
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/import-jobs/:
+    get:
+      operationId: v1_import_jobs_list
+      parameters:
+      - name: entity
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedImportJobList'
+          description: ''
+    post:
+      operationId: v1_import_jobs_create
+      description: Upload a file. It is read at once; the check (a dry run) then runs
+        in the background.
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportUploadRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/import-jobs/{id}/:
+    get:
+      operationId: v1_import_jobs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/import-jobs/{id}/commit/:
+    post:
+      operationId: v1_import_jobs_commit_create
+      description: Import for real. Needs a checked file; ALL_OR_NOTHING also needs
+        a file without errors.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/import-jobs/{id}/discard/:
+    post:
+      operationId: v1_import_jobs_discard_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/import-jobs/{id}/error-file/:
+    get:
+      operationId: v1_import_jobs_error_file_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/import-jobs/{id}/rows/:
+    get:
+      operationId: v1_import_jobs_rows_list
+      parameters:
+      - name: entity
+        in: query
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: outcome
+        schema:
+          enum:
+          - PENDING
+          - CREATE
+          - UPDATE
+          - UNCHANGED
+          - ERROR
+          type: string
+          minLength: 1
+        description: |-
+          * `PENDING` - Not checked yet
+          * `CREATE` - New
+          * `UPDATE` - Changed
+          * `UNCHANGED` - Unchanged
+          * `ERROR` - Error
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedImportRowList'
+          description: ''
+  /api/v1/import-templates/{entity}/:
+    get:
+      operationId: v1_import_templates_retrieve
+      parameters:
+      - in: path
+        name: entity
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/item-types/:
     get:
       operationId: v1_item_types_list
@@ -4902,7 +5194,7 @@ components:
           readOnly: true
         entity:
           allOf:
-          - $ref: '#/components/schemas/EntityEnum'
+          - $ref: '#/components/schemas/CustomFieldEntityEnum'
           readOnly: true
         item_type:
           type: string
@@ -4968,6 +5260,22 @@ components:
       - ref_entity
       - sort_order
       - updated_at
+    CustomFieldEntityEnum:
+      enum:
+      - ITEM
+      - ITEM_TYPE
+      - SUPPLIER
+      - WAREHOUSE
+      - LOT
+      - UNIT
+      type: string
+      description: |-
+        * `ITEM` - Item
+        * `ITEM_TYPE` - Item type
+        * `SUPPLIER` - Supplier
+        * `WAREHOUSE` - Warehouse
+        * `LOT` - Lot
+        * `UNIT` - Organization unit
     DataTypeEnum:
       enum:
       - TEXT
@@ -5038,7 +5346,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
           readOnly: true
         attempts:
           type: integer
@@ -5066,6 +5374,18 @@ components:
       - sent_at
       - status
       - subject
+    DeliveryStatusEnum:
+      enum:
+      - QUEUED
+      - SENT
+      - FAILED
+      - SKIPPED
+      type: string
+      description: |-
+        * `QUEUED` - Queued
+        * `SENT` - Sent
+        * `FAILED` - Failed
+        * `SKIPPED` - Skipped
     DensityEnum:
       enum:
       - comfortable
@@ -5351,22 +5671,47 @@ components:
         * `LOGOUT` - Signed out
         * `FORCED` - Ended by force logout
         * `EXPIRED` - Expired
-    EntityEnum:
+    Entity:
+      type: object
+      properties:
+        key:
+          type: string
+        label_en:
+          type: string
+        label_bn:
+          type: string
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - columns
+      - key
+      - label_bn
+      - label_en
+    Entity29cEnum:
       enum:
-      - ITEM
+      - UOM
+      - CONVERSION
+      - CATEGORY
       - ITEM_TYPE
+      - BRAND
+      - MANUFACTURER
+      - ITEM
       - SUPPLIER
-      - WAREHOUSE
-      - LOT
-      - UNIT
+      - PARTY
       type: string
       description: |-
-        * `ITEM` - Item
-        * `ITEM_TYPE` - Item type
-        * `SUPPLIER` - Supplier
-        * `WAREHOUSE` - Warehouse
-        * `LOT` - Lot
-        * `UNIT` - Organization unit
+        * `UOM` - Units of measure
+        * `CONVERSION` - Unit conversions
+        * `CATEGORY` - Categories
+        * `ITEM_TYPE` - Item types
+        * `BRAND` - Brands
+        * `MANUFACTURER` - Manufacturers
+        * `ITEM` - Items
+        * `SUPPLIER` - Suppliers
+        * `PARTY` - Receivers and customers
     EventType:
       type: object
       properties:
@@ -5468,6 +5813,157 @@ components:
       - code
       - end_date
       - start_date
+    ImportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        entity:
+          allOf:
+          - $ref: '#/components/schemas/Entity29cEnum'
+          readOnly: true
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ImportJobStatusEnum'
+          readOnly: true
+        file_name:
+          type: string
+          readOnly: true
+        file_hash:
+          type: string
+          readOnly: true
+        columns:
+          readOnly: true
+        row_count:
+          type: integer
+          readOnly: true
+        created_count:
+          type: integer
+          readOnly: true
+        updated_count:
+          type: integer
+          readOnly: true
+        unchanged_count:
+          type: integer
+          readOnly: true
+        error_count:
+          type: integer
+          readOnly: true
+        warnings:
+          readOnly: true
+        failure:
+          type: string
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        committed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+      required:
+      - columns
+      - committed_at
+      - created_at
+      - created_by_name
+      - created_count
+      - entity
+      - error_count
+      - failure
+      - file_hash
+      - file_name
+      - id
+      - mode
+      - row_count
+      - status
+      - unchanged_count
+      - updated_at
+      - updated_count
+      - validated_at
+      - warnings
+    ImportJobStatusEnum:
+      enum:
+      - UPLOADED
+      - VALIDATING
+      - VALIDATED
+      - COMMITTING
+      - COMPLETED
+      - FAILED
+      - DISCARDED
+      type: string
+      description: |-
+        * `UPLOADED` - Uploaded
+        * `VALIDATING` - Checking
+        * `VALIDATED` - Checked
+        * `COMMITTING` - Importing
+        * `COMPLETED` - Imported
+        * `FAILED` - Failed
+        * `DISCARDED` - Discarded
+    ImportRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        row_number:
+          type: integer
+          readOnly: true
+        data:
+          readOnly: true
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/OutcomeEnum'
+          readOnly: true
+        errors:
+          readOnly: true
+        record_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - data
+      - errors
+      - id
+      - outcome
+      - record_id
+      - row_number
+    ImportUploadRequest:
+      type: object
+      properties:
+        entity:
+          $ref: '#/components/schemas/Entity29cEnum'
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeEnum'
+          default: ALL_OR_NOTHING
+        file:
+          type: string
+          format: binary
+      required:
+      - entity
+      - file
     Item:
       type: object
       properties:
@@ -5881,6 +6377,14 @@ components:
       properties:
         is_default:
           type: boolean
+    ModeEnum:
+      enum:
+      - ALL_OR_NOTHING
+      - PER_ROW
+      type: string
+      description: |-
+        * `ALL_OR_NOTHING` - All or nothing
+        * `PER_ROW` - Row by row
     Notification:
       type: object
       properties:
@@ -6279,6 +6783,20 @@ components:
       - is_active
       - name_en
       - updated_at
+    OutcomeEnum:
+      enum:
+      - PENDING
+      - CREATE
+      - UPDATE
+      - UNCHANGED
+      - ERROR
+      type: string
+      description: |-
+        * `PENDING` - Not checked yet
+        * `CREATE` - New
+        * `UPDATE` - Changed
+        * `UNCHANGED` - Unchanged
+        * `ERROR` - Error
     PaginatedApiSessionList:
       type: object
       required:
@@ -6524,6 +7042,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalYear'
+    PaginatedImportJobList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportJob'
+    PaginatedImportRowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRow'
     PaginatedItemList:
       type: object
       required:
@@ -7946,18 +8510,6 @@ components:
           nullable: true
       required:
       - value
-    StatusEnum:
-      enum:
-      - QUEUED
-      - SENT
-      - FAILED
-      - SKIPPED
-      type: string
-      description: |-
-        * `QUEUED` - Queued
-        * `SENT` - Sent
-        * `FAILED` - Failed
-        * `SKIPPED` - Skipped
     Supplier:
       type: object
       properties:

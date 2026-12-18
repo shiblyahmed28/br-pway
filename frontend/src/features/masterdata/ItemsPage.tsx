@@ -96,11 +96,16 @@ export default function ItemsPage() {
         title={t('items.title')}
         note={t('items.note')}
         actions={
-          can('masterdata.item.create') && (
-            <Button type="primary" onClick={() => navigate('/items/new')}>
-              {t('items.new')}
-            </Button>
-          )
+          <>
+            {can('imports.job.run') && (
+              <Button onClick={() => navigate('/admin/imports')}>{t('items.import')}</Button>
+            )}
+            {can('masterdata.item.create') && (
+              <Button type="primary" onClick={() => navigate('/items/new')}>
+                {t('items.new')}
+              </Button>
+            )}
+          </>
         }
       />
       <div className="card">

@@ -34,6 +34,7 @@ SV, SM = "settings.config.view", "settings.config.manage"
 NR, SE = "notifications.rule.manage", "settings.email.manage"
 MV, MU, MC = "masterdata.item.view", "masterdata.uom.manage", "masterdata.category.manage"
 IC, IE, CF = "masterdata.item.create", "masterdata.item.edit", "masterdata.customfield.manage"
+IR = "imports.job.run"
 SV, SM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
@@ -155,6 +156,16 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/parties/<uuid:pk>/reactivate/", "post"): PM,
     ("api/v1/categories/tree/", "get"): MV,
     ("api/v1/categories/<uuid:pk>/move/", "post"): MC,
+    ("api/v1/import-entities/", "get"): IR,
+    ("api/v1/import-templates/<str:entity>/", "get"): IR,
+    ("api/v1/import-exports/<str:entity>/", "get"): IR,
+    ("api/v1/import-jobs/", "get"): IR,
+    ("api/v1/import-jobs/", "post"): IR,
+    ("api/v1/import-jobs/<uuid:pk>/", "get"): IR,
+    ("api/v1/import-jobs/<uuid:pk>/rows/", "get"): IR,
+    ("api/v1/import-jobs/<uuid:pk>/commit/", "post"): IR,
+    ("api/v1/import-jobs/<uuid:pk>/discard/", "post"): IR,
+    ("api/v1/import-jobs/<uuid:pk>/error-file/", "get"): IR,
     ("api/v1/organizations/", "get"): AUTH,
     ("api/v1/organizations/", "post"): SUPER,
     ("api/v1/organizations/<uuid:pk>/", "get"): AUTH,

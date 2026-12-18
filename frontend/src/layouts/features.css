@@ -310,3 +310,26 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Phase 3: Excel import wizard */
+.import-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.import-options label:not(.ant-radio-wrapper) {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+.import-options .ant-radio-wrapper {
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .import-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plain-list {
+  margin: 0;
+  padding-left: 16px;
+}

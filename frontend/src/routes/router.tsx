@@ -128,6 +128,10 @@ export const routes = [
         ],
       },
       {
+        element: <RequirePermission anyOf={['imports.job.run']} />,
+        children: [{ path: 'admin/imports', lazy: () => import('@/features/imports/ImportsPage') }],
+      },
+      {
         element: <RequirePermission anyOf={['masterdata.item.create', 'masterdata.item.edit']} />,
         children: [
           { path: 'items/new', lazy: () => import('@/features/masterdata/ItemFormPage') },

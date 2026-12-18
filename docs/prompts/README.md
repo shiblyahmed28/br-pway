@@ -79,7 +79,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 3.2 Items / SKU and custom fields (backend) | `phase-03-02-items-custom-fields.md` | ☑ |
 |   | 3.3 Suppliers and receiver parties (backend) | `phase-03-03-suppliers-parties.md` | ☑ |
 |   | 3.4 Screens: master data and setup checklist | `phase-03-04-masterdata-ui.md` | ☑ |
-|   | 3.5 Excel import / export with dry-run | `phase-03-05-imports.md` | ☐ |
+|   | 3.5 Excel import / export with dry-run | `phase-03-05-imports.md` | ☑ |
 |   | 3.6 Phase 3 manual tests and docs check | `phase-03-06-phase3-manual-tests.md` | ☐ |
 | | phase close | `/audit-phase 3` + `/phase-done 3` (or checklist above) | ☐ |
 | 4 Warehouses | 4.1 Warehouses, location levels, location tree, capacity (backend) | `phase-04-01-warehouses-locations.md` | ☐ |

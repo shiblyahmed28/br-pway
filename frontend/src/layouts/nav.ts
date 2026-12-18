@@ -175,6 +175,13 @@ export const NAV: NavGroup[] = [
         anyOf: ['masterdata.item.view'],
       },
       {
+        id: 'imports',
+        path: '/admin/imports',
+        icon: 'requisition',
+        labelKey: 'imports',
+        anyOf: ['imports.job.run'],
+      },
+      {
         id: 'settings',
         path: '/admin/settings',
         icon: 'settings',
