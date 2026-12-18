@@ -28,13 +28,23 @@ No document state machine in this module.
 5. Search uses pg_trgm on name_en, name_bn, SKU and legacy code (Bangla fragments work).
 
 ## Screens
+Built in 3.4 under `frontend/src/features/masterdata/`; every list is server-paged with search, an active filter and a column chooser, and every screen has loading, empty and error states and works at 360 px. Screens read with `masterdata.item.view` (suppliers `masterdata.supplier.view`); buttons for changing things are hidden without the matching manage permission (the API refuses anyway).
+
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| UOMs & conversions | /masterdata/uoms | list pattern | `/uoms/`, `/uom-conversions/` |
-| Categories (tree) | /masterdata/categories | theme.html#warehouse tree | `/categories/` |
-| Item types, brands, manufacturers | /masterdata/… | list pattern | `/item-types/` … |
-| Items list / detail / form | /masterdata/items | theme.html#item | `/items/`, `/custom-fields/` |
-| Suppliers, parties | /masterdata/suppliers, /parties | list pattern | `/suppliers/`, `/parties/` |
+| Units and conversions (two tabs) | `/units` | list pattern | `/uoms/`, `/uom-conversions/` |
+| Categories (tree, drag to move; Move button for keyboard and phone) | `/categories` | theme.html#warehouse tree | `/categories/tree/`, `/categories/{id}/move/` |
+| Item types | `/item-types` | list pattern | `/item-types/` |
+| Brands, manufacturers | `/brands`, `/manufacturers` | list pattern | `/brands/`, `/manufacturers/` |
+| Items list (search SKU, English or Bangla name, old code; filters; column chooser) | `/items` | list pattern | `/items/` |
+| Item page: General · Units · Custom fields · Attachments · Audit · Stock (waits for 5.x) | `/items/{id}` | theme.html#item | `/items/{id}/`, `/uom-conversions/?item=`, `/attachments/`, `/audit-logs/` |
+| Item form (custom fields built from the definitions) | `/items/new`, `/items/{id}/edit` | form pattern | `/items/`, `/custom-fields/` |
+| Custom fields | `/admin/custom-fields` | list pattern | `/custom-fields/` |
+| Suppliers (custom fields, attachments) | `/suppliers` | list pattern | `/suppliers/` |
+| Receivers and customers | `/parties` | list pattern | `/parties/` |
+| Setup checklist | `/admin/setup` | card list | counts from `/fiscal-years/`, `/uoms/`, `/categories/`, `/item-types/`, `/items/`, `/roles/`, `/email-config/`, the organization |
+
+Shared pickers in `frontend/src/components/`: `ItemPicker` (SKU, name in either language, old code), `SupplierPicker`, `PartyPicker`; all are antd Form fields whose value is the id, search on the server as you type (debounced) and resolve the chosen record by id so its label always shows.
 
 ## As built (3.1)
 Backend `apps/masterdata/`: `models.py`, `services.py` (all writes, audited; `convert()`), `selectors.py`, `api/` (one generic `MasterViewSet`), `permissions.py`, `settings_defs.py`, `seed.py`, `tests/`.
@@ -67,6 +77,14 @@ Suppliers and receiver parties. Writes: `create_supplier`, `update_supplier`, `s
 - **Custom fields** of entity SUPPLIER work like item fields (3.2): checked in the same transaction, errors with `custom_fields.<code>`, required, unique, searchable.
 - **Demo data:** 15 suppliers per organization with Bangla names, a payment-terms choice and a unique trade licence number; a party for every organization unit and every employee (made through `party_for`), five customers or sites, two contractors and one external person.
 - **Not here:** supplier evaluation `FUTURE(10.x)`, purchase documents (10.x), screens (3.4).
+
+## As built (3.4)
+- **One generic list-and-dialog page** (`MasterListPage`) serves units, item types, brands, manufacturers and suppliers; parties and items have their own pages because of links and tabs. The code is typed once and shown read-only afterwards (the API never changes it); a change never sends it.
+- **Locked fields:** on the item form, tracking mode and base unit are disabled when `has_movements` is true, with the sentence from the mockup (EN and BN) and "locked after first movement" beside the base unit on the Units tab. The server still refuses with 422 `locked_after_movements`.
+- **Custom fields on the form:** the definitions that apply (entity ITEM, active, for every type or the chosen type) are fetched and rendered by data type (text, number, date, yes/no, one or many choices, reference to item / category / brand / manufacturer). Values live under `custom_fields.<code>`; a server error for `custom_fields.<code>` is shown under that field. Fields left untouched are not sent, so a stored value is never cleared by accident; an emptied field is sent as null.
+- **Attachments:** items (`masterdata.item`) and suppliers (`masterdata.supplier`) are registered as attachment owners in `apps.py` (organization-wide, so a unit-scoped member gets 404), using the files module of 2.1 and the shared `AttachmentList`.
+- **Setup checklist:** each step's Done / To do mark comes from real data (organization legal name, a fiscal year, e-mail configured, counts of units, categories, item types, items, roles). Warehouses, locations and opening stock are listed as "Later phase" with `FUTURE(4.3)` / `FUTURE(5.4)` markers; they are never faked as done. A step links to its screen only when the person may open it.
+- Not in 3.4: import (3.5, the checklist text says "bulk import comes in a later step"), warehouses (4.3), label printing and the stock tab (5.x).
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

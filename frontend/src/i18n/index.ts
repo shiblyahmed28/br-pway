@@ -7,6 +7,7 @@ import bnRbac from './bn/rbac.json';
 import bnAudit from './bn/audit.json';
 import bnNotifications from './bn/notifications.json';
 import bnSettings from './bn/settings.json';
+import bnMasterdata from './bn/masterdata.json';
 import bnCommon from './bn/common.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
@@ -16,6 +17,7 @@ import enRbac from './en/rbac.json';
 import enAudit from './en/audit.json';
 import enNotifications from './en/notifications.json';
 import enSettings from './en/settings.json';
+import enMasterdata from './en/masterdata.json';
 import enCommon from './en/common.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
@@ -32,6 +34,7 @@ export const NAMESPACES = [
   'audit',
   'settings',
   'notifications',
+  'masterdata',
 ] as const;
 
 function initialLanguage(): Language {
@@ -60,6 +63,7 @@ void i18n.use(initReactI18next).init({
       audit: enAudit,
       settings: enSettings,
       notifications: enNotifications,
+      masterdata: enMasterdata,
     },
     bn: {
       common: bnCommon,
@@ -71,6 +75,7 @@ void i18n.use(initReactI18next).init({
       audit: bnAudit,
       settings: bnSettings,
       notifications: bnNotifications,
+      masterdata: bnMasterdata,
     },
   },
   interpolation: { escapeValue: false },

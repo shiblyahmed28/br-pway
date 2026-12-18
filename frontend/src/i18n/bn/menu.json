@@ -24,6 +24,15 @@
     "auditLog": "অডিট লগ",
     "loginHistory": "সাইন-ইনের ইতিহাস",
     "sessions": "সেশন",
-    "notificationRules": "বিজ্ঞপ্তির নিয়ম"
+    "notificationRules": "বিজ্ঞপ্তির নিয়ম",
+    "categories": "ক্যাটাগরি",
+    "itemTypes": "পণ্যের ধরন",
+    "units": "একক",
+    "brands": "ব্র্যান্ড",
+    "manufacturers": "প্রস্তুতকারক",
+    "suppliers": "সরবরাহকারী",
+    "parties": "গ্রহীতা",
+    "customFields": "কাস্টম ঘর",
+    "setupChecklist": "সেটআপ চেকলিস্ট"
   }
 }

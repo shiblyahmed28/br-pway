@@ -24,6 +24,15 @@
     "auditLog": "Audit log",
     "loginHistory": "Sign-in history",
     "sessions": "Sessions",
-    "notificationRules": "Notification rules"
+    "notificationRules": "Notification rules",
+    "categories": "Categories",
+    "itemTypes": "Item types",
+    "units": "Units",
+    "brands": "Brands",
+    "manufacturers": "Manufacturers",
+    "suppliers": "Suppliers",
+    "parties": "Receivers",
+    "customFields": "Custom fields",
+    "setupChecklist": "Setup checklist"
   }
 }

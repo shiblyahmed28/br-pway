@@ -119,5 +119,25 @@
   "forbidden": {
     "title": "You are not allowed to open this page",
     "text": "Your role does not include this screen. Ask an administrator if you need access."
+  },
+  "no": "No",
+  "picker": {
+    "none": "Nothing found",
+    "error": "Could not search. Try again."
+  },
+  "itemPicker": {
+    "placeholder": "Search SKU, name or old code"
+  },
+  "supplierPicker": {
+    "placeholder": "Search supplier"
+  },
+  "partyPicker": {
+    "placeholder": "Search receiver or customer"
+  },
+  "userPicker": {
+    "placeholder": "Search user"
+  },
+  "employeePicker": {
+    "placeholder": "Search employee"
   }
 }

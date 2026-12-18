@@ -11,7 +11,6 @@ const PLACEHOLDER_PATHS = [
   'stock-out',
   'mass-out',
   'requisitions',
-  'items',
   'warehouses',
   'reports',
 ];
@@ -105,6 +104,48 @@ export const routes = [
                 lazy: () => import('@/features/notifications/RulesPage'),
               },
             ],
+          },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['masterdata.item.view']} />,
+        children: [
+          { path: 'items', lazy: () => import('@/features/masterdata/ItemsPage') },
+          { path: 'items/:id', lazy: () => import('@/features/masterdata/ItemDetailPage') },
+          { path: 'units', lazy: () => import('@/features/masterdata/UnitsPage') },
+          { path: 'categories', lazy: () => import('@/features/masterdata/CategoriesPage') },
+          { path: 'item-types', lazy: () => import('@/features/masterdata/ItemTypesPage') },
+          { path: 'brands', lazy: () => import('@/features/masterdata/BrandsPage') },
+          {
+            path: 'manufacturers',
+            lazy: () => import('@/features/masterdata/ManufacturersPage'),
+          },
+          { path: 'parties', lazy: () => import('@/features/masterdata/PartiesPage') },
+          {
+            path: 'admin/setup',
+            lazy: () => import('@/features/masterdata/SetupChecklistPage'),
+          },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['masterdata.item.create', 'masterdata.item.edit']} />,
+        children: [
+          { path: 'items/new', lazy: () => import('@/features/masterdata/ItemFormPage') },
+          { path: 'items/:id/edit', lazy: () => import('@/features/masterdata/ItemFormPage') },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['masterdata.supplier.view']} />,
+        children: [
+          { path: 'suppliers', lazy: () => import('@/features/masterdata/SuppliersPage') },
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['masterdata.customfield.manage']} />,
+        children: [
+          {
+            path: 'admin/custom-fields',
+            lazy: () => import('@/features/masterdata/CustomFieldsPage'),
           },
         ],
       },

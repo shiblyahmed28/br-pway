@@ -10,10 +10,12 @@ import { contrastRatio } from '@/theme/contrast';
 export function applyServerErrors(form: FormInstance, error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   const orphans: string[] = [];
-  const fields: { name: string; errors: string[] }[] = [];
+  const fields: { name: string | string[]; errors: string[] }[] = [];
   for (const d of error.details) {
-    if (d.field && form.getFieldInstance(d.field) !== undefined)
-      fields.push({ name: d.field, errors: [d.message] });
+    // `custom_fields.ram` is the field `ram` inside the form value `custom_fields`
+    const name = d.field?.includes('.') ? d.field.split('.') : d.field;
+    if (name && form.getFieldInstance(name) !== undefined)
+      fields.push({ name, errors: [d.message] });
     else orphans.push(d.message);
   }
   if (fields.length) form.setFields(fields);
