@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 3.5 done. Next: `/start-task 3.6` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
+- [ ] none — 3.6 done. Next: `/audit-phase 3`, then `/phase-done 3` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
 
 ## Due now
-- `/start-task 3.6`.
+- `/audit-phase 3`, then `/phase-done 3`.
 - Human: `git push origin master phase-2` (the shell has no GitHub credentials).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
@@ -57,7 +57,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 3 — Master data
 - [x] 3.4 Screens: master data and setup checklist (2026-12-18)
 - [x] 3.5 Excel import / export with dry-run (2026-12-18)
-- [ ] 3.6 Phase 3 manual tests and docs check
+- [x] 3.6 Phase 3 manual tests and docs check (2026-12-18)
 - [ ] Phase 3 close: audit + tag `phase-3`
 
 ### Phase 4 — Warehouses
@@ -194,6 +194,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 3.6 Phase 3 manual tests and docs check (2026-12-18). 15 master data and 11 import cases (TC-MD, TC-IMP) in MANUALS.md, five walked live in the browser (`phase3-cases.spec.ts`), the rest tied to named tests; doc drift fixed. Known gap carried: 10,000-item import speed (D-048 (10)).
 - [x] 3.5 Excel import / export with dry-run (2026-12-18, D-048). Nine kinds (units, conversions, categories, item types, brands, manufacturers, items, suppliers, receivers) with templates, exports, a dry-run check, two modes, error files, "already imported" warning, job history and the `/admin/imports` wizard. **Deviation: 10,000 items take about 10 minutes, not under 2 (D-048 (10)).** Left TBD: warehouses and locations as kinds (4.2); opening stock import (6.1); batch-aware services for speed (phase 14).
 - [x] 3.4 Screens: master data and setup checklist (2026-12-18, D-047). Screens for units and conversions, categories (drag to move), item types, brands, manufacturers, items (list, page with tabs, form with custom fields), custom fields, suppliers, receivers, a setup checklist, and `ItemPicker` / `SupplierPicker` / `PartyPicker`. Items and suppliers accept attachments. Left TBD: import (3.5); the Stock tab (5.3); warehouses and opening stock on the checklist (4.3, 5.4); label printing (5.x).
 - [x] 3.3 Suppliers and receiver parties, backend (2026-12-18, D-046). Left TBD: screens (3.4); supplier evaluation (10.x); documents call `party_for` / `*_for_document` from 5.x, 9.x, 10.x. Observation: the 3.1/3.2 `set_*_active` services save the caller's copy of the row (a stale copy could overwrite a concurrent change); 3.3's do not. Worth aligning in a later review.
