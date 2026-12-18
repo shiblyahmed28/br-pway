@@ -83,4 +83,4 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 - **Pattern tokens:** `{PREFIX}`, `{FY}` (fiscal year code, `2026-27`), `{YYYY}` (the year the fiscal year starts in), `{SEQ:n}`. Exactly one `{SEQ:n}` and at least one of `{FY}`/`{YYYY}`. A new fiscal year starts at 1 with the previous year's prefix and pattern.
 
 ## Open points
-- Warehouse and item overrides resolve already, but cannot be set through the API until those tables exist (3.2, 4.2).
+- Warehouse and item overrides resolve already, and the tables they name exist (3.2, 4.1), but no API sets them yet: TBD, no prompt owns it (`SettingValue.warehouse_id` / `item_id` stay plain ids, D-050).

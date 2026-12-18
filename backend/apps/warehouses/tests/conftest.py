@@ -52,3 +52,44 @@ def make_location(actor):
         )
 
     return build
+
+
+@pytest.fixture
+def uom(actor, org):
+    from apps.masterdata import services as md
+
+    return md.create_uom(actor, org, {"code": "EACH", "name_en": "Each", "uom_class": "COUNT"})
+
+
+@pytest.fixture
+def make_item_type(actor, org, uom):
+    from apps.masterdata import services as md
+
+    def build(code: str = "CONSUMABLE", organization=None):
+        return md.create_item_type(
+            actor, organization or org, {"code": code, "name_en": code.title(), "default_uom": uom.pk}
+        )
+
+    return build
+
+
+@pytest.fixture
+def item_type(make_item_type):
+    return make_item_type()
+
+
+@pytest.fixture
+def make_item(actor, org, item_type):
+    from apps.masterdata import services as md
+
+    def build(name: str = "Laptop", organization=None, owner=None, kind=None, **extra):
+        organization = organization or org
+        category = md.create_category(
+            owner or actor,
+            organization,
+            {"code": f"C{name[:4].upper()}", "name_en": f"Cat {name}", "sku_prefix": "TST"},
+        )
+        body = {"name_en": name, "category": category.pk, "item_type": (kind or item_type).pk, **extra}
+        return md.create_item(owner or actor, organization, body)
+
+    return build

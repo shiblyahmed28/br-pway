@@ -28,6 +28,9 @@ from core.rbac import selectors as rbac_selectors
 
 from . import selectors
 from .models import (
+    AbcClass,
+    ItemTypeWarehouseRule,
+    ItemWarehousePolicy,
     Location,
     LocationLevel,
     OperationalStatus,
@@ -39,6 +42,7 @@ from .models import (
 WAREHOUSE_CREATE = "warehouses.warehouse.create"
 WAREHOUSE_EDIT = "warehouses.warehouse.edit"
 MANAGE_LOCATION = "warehouses.location.manage"
+MANAGE_POLICY = "warehouses.policy.manage"
 
 WAREHOUSE_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,39}$")
 LOCATION_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9._]{0,19}$")  # no '-': it separates the segments of `full_code`
@@ -65,6 +69,13 @@ SYSTEM_LOCATIONS = {
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
+
+
+def _scope_changed(organization_id: uuid.UUID) -> None:
+    """A warehouse appeared or moved to another unit: the warehouses every ORG_UNIT scope reaches changed, so cached
+    scopes are dropped now and again after commit (a concurrent request may have re-cached the old ones)."""
+    rbac_selectors.bump_rbac_version(organization_id)
+    transaction.on_commit(lambda: rbac_selectors.bump_rbac_version(organization_id))
 
 
 def _clean(data: dict[str, Any]) -> dict[str, Any]:
@@ -339,6 +350,7 @@ def create_warehouse(actor: User | None, organization: Organization, data: dict[
     _save_new(warehouse)
     ensure_default_levels(organization)
     ensure_system_locations(actor, warehouse)
+    _scope_changed(organization.pk)
     audit.record(
         actor, "warehouses.warehouse.created", warehouse, audit.diff({}, _warehouse_snapshot(warehouse)),
         org_unit_id=warehouse.org_unit_id,
@@ -368,6 +380,8 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
             _guard_organization(
                 actor, organization, WAREHOUSE_EDIT
             )  # no unit = visible to organization-wide roles only
+        if unit != warehouse.org_unit:
+            _scope_changed(organization.pk)
         warehouse.org_unit = unit
     if "warehouse_type" in data:
         if data["warehouse_type"] not in WarehouseType.values:
@@ -803,3 +817,179 @@ def get_warehouse_or_404(organization: Organization, scope: Any, pk: uuid.UUID |
     if found is None:
         raise NotFoundError()
     return found
+
+
+# ---------------------------------------------------------------- item-warehouse policies and type rules (4.2)
+POLICY_FIELDS = (
+    "item_id", "warehouse_id", "is_allowed", "min_qty", "max_qty", "reorder_point", "reorder_qty", "lead_time_days",
+    "default_location_id", "abc_class",
+)  # fmt: skip
+POLICY_QUANTITIES = ("min_qty", "max_qty", "reorder_point", "reorder_qty")
+
+
+def _policy_quantities(data: dict[str, Any], current: ItemWarehousePolicy | None = None) -> dict[str, Any]:
+    """The quantity columns named in `data`, checked: not negative, and the maximum not below the minimum."""
+    out: dict[str, Any] = {}
+    for name in POLICY_QUANTITIES:
+        if name in data:
+            value = data[name]
+            if value is not None and Decimal(value) < 0:
+                raise _invalid(name, "The quantity cannot be negative.", "পরিমাণ ঋণাত্মক হতে পারে না।", "negative")
+            out[name] = value
+    low = out.get("min_qty", current.min_qty if current else None)
+    high = out.get("max_qty", current.max_qty if current else None)
+    if low is not None and high is not None and Decimal(high) < Decimal(low):
+        raise _invalid("max_qty", "The maximum is below the minimum.", "সর্বোচ্চ পরিমাণ সর্বনিম্নের কম।", "range")
+    return out
+
+
+def _policy_values(warehouse: Warehouse, data: dict[str, Any], current: ItemWarehousePolicy | None) -> dict[str, Any]:
+    out = _policy_quantities(data, current)
+    if "is_allowed" in data:
+        out["is_allowed"] = bool(data["is_allowed"])
+    if "lead_time_days" in data:
+        days = data["lead_time_days"]
+        if days is not None and int(days) < 0:
+            raise _invalid("lead_time_days", "Lead time cannot be negative.", "সময় ঋণাত্মক হতে পারে না।", "negative")
+        out["lead_time_days"] = days
+    if "abc_class" in data:
+        if data["abc_class"] not in ("", None, *AbcClass.values):
+            raise _invalid("abc_class", "Choose A, B or C.", "A, B বা C বেছে নিন।", "invalid_choice")
+        out["abc_class"] = data["abc_class"] or ""
+    if "default_location" in data:
+        location = None
+        if data["default_location"] is not None:
+            location = (
+                Location.objects.filter(
+                    warehouse=warehouse, pk=data["default_location"], is_active=True, is_virtual=False
+                ).first()
+                if data["default_location"]
+                else None
+            )
+            if location is None:
+                raise _invalid(
+                    "default_location",
+                    "Choose an active location of this warehouse.",
+                    "এই গুদামের একটি সক্রিয় অবস্থান বেছে নিন।",
+                    "not_found",
+                )
+        out["default_location"] = location
+    return out
+
+
+def _policy_snapshot(policy: ItemWarehousePolicy) -> dict[str, Any]:
+    return audit.snapshot(policy, POLICY_FIELDS)
+
+
+@transaction.atomic
+def create_item_policy(actor: User | None, warehouse: Warehouse, data: dict[str, Any]) -> ItemWarehousePolicy:
+    """One policy per (item, warehouse); the warehouse is the one the caller's scope reaches."""
+    warehouse = Warehouse.objects.select_related("organization").get(pk=warehouse.pk)
+    organization = warehouse.organization
+    _guard_warehouse(actor, warehouse, MANAGE_POLICY)
+    data = _clean(data)
+    item = masterdata_selectors.items(organization).filter(pk=data["item"], is_active=True).first()
+    if item is None:
+        raise _invalid("item", "Item not found.", "পণ্য পাওয়া যায়নি।", "not_found")
+    if ItemWarehousePolicy.objects.filter(warehouse=warehouse, item=item).exists():
+        raise ConflictError(
+            "This warehouse already has a policy for this item.",
+            message_bn="এই গুদামে এই পণ্যের নীতি আগে থেকেই আছে।",
+            code="duplicate_policy",
+        )
+    values = _policy_values(warehouse, data, None)
+    policy = ItemWarehousePolicy(
+        organization=organization, item=item, warehouse=warehouse, created_by=actor, updated_by=actor, **values
+    )
+    _save_new(policy)
+    audit.record(
+        actor, "warehouses.policy.created", policy, audit.diff({}, _policy_snapshot(policy)),
+        org_unit_id=warehouse.org_unit_id,
+    )  # fmt: skip
+    return policy
+
+
+@transaction.atomic
+def update_item_policy(actor: User | None, policy: ItemWarehousePolicy, data: dict[str, Any]) -> ItemWarehousePolicy:
+    """Everything but the item and the warehouse."""
+    policy = ItemWarehousePolicy.objects.select_related("warehouse", "organization").get(pk=policy.pk)
+    _guard_warehouse(actor, policy.warehouse, MANAGE_POLICY)
+    before = _policy_snapshot(policy)
+    for name, value in _policy_values(policy.warehouse, _clean(data), policy).items():
+        setattr(policy, name, value)
+    policy.updated_by = actor
+    policy.save()
+    audit.record(
+        actor, "warehouses.policy.updated", policy, audit.diff(before, _policy_snapshot(policy)),
+        org_unit_id=policy.warehouse.org_unit_id,
+    )  # fmt: skip
+    return policy
+
+
+@transaction.atomic
+def delete_item_policy(actor: User | None, policy: ItemWarehousePolicy) -> None:
+    """Back to the default (and the rule of the item's type). Configuration, not history: the audit entry keeps it."""
+    policy = ItemWarehousePolicy.objects.select_related("warehouse", "organization").get(pk=policy.pk)
+    _guard_warehouse(actor, policy.warehouse, MANAGE_POLICY)
+    before = _policy_snapshot(policy)
+    audit.record(
+        actor, "warehouses.policy.deleted", policy, audit.diff(before, {}), org_unit_id=policy.warehouse.org_unit_id
+    )
+    policy.delete()
+
+
+def _rule_snapshot(rule: ItemTypeWarehouseRule) -> dict[str, Any]:
+    return audit.snapshot(rule, ("item_type_id", "warehouse_id", "is_allowed"))
+
+
+@transaction.atomic
+def create_type_rule(actor: User | None, warehouse: Warehouse, data: dict[str, Any]) -> ItemTypeWarehouseRule:
+    warehouse = Warehouse.objects.select_related("organization").get(pk=warehouse.pk)
+    organization = warehouse.organization
+    _guard_warehouse(actor, warehouse, MANAGE_POLICY)
+    item_type = masterdata_selectors.item_types(organization).filter(pk=data["item_type"], is_active=True).first()
+    if item_type is None:
+        raise _invalid("item_type", "Item type not found.", "পণ্যের ধরন পাওয়া যায়নি।", "not_found")
+    if ItemTypeWarehouseRule.objects.filter(warehouse=warehouse, item_type=item_type).exists():
+        raise ConflictError(
+            "This warehouse already has a rule for this item type.",
+            message_bn="এই গুদামে এই ধরনের নিয়ম আগে থেকেই আছে।",
+            code="duplicate_rule",
+        )
+    rule = ItemTypeWarehouseRule(
+        organization=organization, item_type=item_type, warehouse=warehouse,
+        is_allowed=bool(data.get("is_allowed", True)), created_by=actor, updated_by=actor,
+    )  # fmt: skip
+    _save_new(rule)
+    audit.record(
+        actor, "warehouses.type_rule.created", rule, audit.diff({}, _rule_snapshot(rule)),
+        org_unit_id=warehouse.org_unit_id,
+    )  # fmt: skip
+    return rule
+
+
+@transaction.atomic
+def update_type_rule(actor: User | None, rule: ItemTypeWarehouseRule, data: dict[str, Any]) -> ItemTypeWarehouseRule:
+    rule = ItemTypeWarehouseRule.objects.select_related("warehouse", "organization").get(pk=rule.pk)
+    _guard_warehouse(actor, rule.warehouse, MANAGE_POLICY)
+    before = _rule_snapshot(rule)
+    if "is_allowed" in data:
+        rule.is_allowed = bool(data["is_allowed"])
+    rule.updated_by = actor
+    rule.save()
+    audit.record(
+        actor, "warehouses.type_rule.updated", rule, audit.diff(before, _rule_snapshot(rule)),
+        org_unit_id=rule.warehouse.org_unit_id,
+    )  # fmt: skip
+    return rule
+
+
+@transaction.atomic
+def delete_type_rule(actor: User | None, rule: ItemTypeWarehouseRule) -> None:
+    rule = ItemTypeWarehouseRule.objects.select_related("warehouse", "organization").get(pk=rule.pk)
+    _guard_warehouse(actor, rule.warehouse, MANAGE_POLICY)
+    audit.record(
+        actor, "warehouses.type_rule.deleted", rule, audit.diff(_rule_snapshot(rule), {}),
+        org_unit_id=rule.warehouse.org_unit_id,
+    )  # fmt: skip
+    rule.delete()

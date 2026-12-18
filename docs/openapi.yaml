@@ -1526,6 +1526,141 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/item-type-warehouse-rules/:
+    get:
+      operationId: v1_item_type_warehouse_rules_list
+      description: Whether a warehouse may hold a whole item type. Same permissions
+        and scope as the item policies.
+      parameters:
+      - name: is_allowed
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: item_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTypeRuleList'
+          description: ''
+    post:
+      operationId: v1_item_type_warehouse_rules_create
+      description: Whether a warehouse may hold a whole item type. Same permissions
+        and scope as the item policies.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TypeRuleInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypeRule'
+          description: ''
+  /api/v1/item-type-warehouse-rules/{id}/:
+    get:
+      operationId: v1_item_type_warehouse_rules_retrieve
+      description: Whether a warehouse may hold a whole item type. Same permissions
+        and scope as the item policies.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypeRule'
+          description: ''
+    patch:
+      operationId: v1_item_type_warehouse_rules_partial_update
+      description: Whether a warehouse may hold a whole item type. Same permissions
+        and scope as the item policies.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTypeRuleUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TypeRule'
+          description: ''
+    delete:
+      operationId: v1_item_type_warehouse_rules_destroy
+      description: Whether a warehouse may hold a whole item type. Same permissions
+        and scope as the item policies.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/item-types/:
     get:
       operationId: v1_item_types_list
@@ -1686,6 +1821,156 @@ paths:
               schema:
                 $ref: '#/components/schemas/UOM'
           description: ''
+  /api/v1/item-warehouse-policies/:
+    get:
+      operationId: v1_item_warehouse_policies_list
+      description: |-
+        What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+        `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+        to the default).
+      parameters:
+      - name: abc_class
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_allowed
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedItemPolicyList'
+          description: ''
+    post:
+      operationId: v1_item_warehouse_policies_create
+      description: |-
+        What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+        `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+        to the default).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPolicyInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPolicy'
+          description: ''
+  /api/v1/item-warehouse-policies/{id}/:
+    get:
+      operationId: v1_item_warehouse_policies_retrieve
+      description: |-
+        What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+        `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+        to the default).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPolicy'
+          description: ''
+    patch:
+      operationId: v1_item_warehouse_policies_partial_update
+      description: |-
+        What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+        `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+        to the default).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedItemPolicyUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPolicy'
+          description: ''
+    delete:
+      operationId: v1_item_warehouse_policies_destroy
+      description: |-
+        What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+        `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+        to the default).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/items/:
     get:
       operationId: v1_items_list
@@ -5223,8 +5508,94 @@ paths:
               schema:
                 $ref: '#/components/schemas/Warehouse'
           description: ''
+  /api/v1/warehouses/{id}/team/:
+    get:
+      operationId: v1_warehouses_team_list
+      description: |-
+        Who works in this warehouse, grouped by role. Read from the role assignments (no in-charge fields). Roles
+        held for the whole organization are listed only with `?include_organization_wide=1`.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: include_organization_wide
+        schema:
+          type: boolean
+        description: Also list whole-organization roles
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse_type
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeamGroupList'
+          description: ''
 components:
   schemas:
+    AbcClassEnum:
+      enum:
+      - A
+      - B
+      - C
+      type: string
+      description: |-
+        * `A` - A
+        * `B` - B
+        * `C` - C
     ActorTypeEnum:
       enum:
       - USER
@@ -5414,6 +5785,9 @@ components:
       - organization
       - request_id
       - user_agent
+    BlankEnum:
+      enum:
+      - ''
     Brand:
       type: object
       properties:
@@ -6259,7 +6633,7 @@ components:
       - key
       - label_bn
       - label_en
-    Entity29cEnum:
+    Entity580Enum:
       enum:
       - UOM
       - CONVERSION
@@ -6270,6 +6644,8 @@ components:
       - ITEM
       - SUPPLIER
       - PARTY
+      - WAREHOUSE
+      - LOCATION
       type: string
       description: |-
         * `UOM` - Units of measure
@@ -6281,6 +6657,8 @@ components:
         * `ITEM` - Items
         * `SUPPLIER` - Suppliers
         * `PARTY` - Receivers and customers
+        * `WAREHOUSE` - Warehouses
+        * `LOCATION` - Locations
     EventType:
       type: object
       properties:
@@ -6391,7 +6769,7 @@ components:
           readOnly: true
         entity:
           allOf:
-          - $ref: '#/components/schemas/Entity29cEnum'
+          - $ref: '#/components/schemas/Entity580Enum'
           readOnly: true
         mode:
           allOf:
@@ -6522,7 +6900,7 @@ components:
       type: object
       properties:
         entity:
-          $ref: '#/components/schemas/Entity29cEnum'
+          $ref: '#/components/schemas/Entity580Enum'
         mode:
           allOf:
           - $ref: '#/components/schemas/ModeEnum'
@@ -6647,6 +7025,150 @@ components:
       - standard_cost
       - tracking_mode
       - updated_at
+    ItemPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        item:
+          type: string
+          format: uuid
+          readOnly: true
+        item_code:
+          type: string
+          readOnly: true
+        item_name_en:
+          type: string
+          readOnly: true
+        item_name_bn:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        is_allowed:
+          type: boolean
+          readOnly: true
+        min_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        max_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        reorder_point:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        reorder_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+        lead_time_days:
+          type: integer
+          readOnly: true
+          nullable: true
+        default_location:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        default_location_code:
+          type: string
+          readOnly: true
+        abc_class:
+          allOf:
+          - $ref: '#/components/schemas/AbcClassEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - abc_class
+      - created_at
+      - default_location
+      - default_location_code
+      - id
+      - is_allowed
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - lead_time_days
+      - max_qty
+      - min_qty
+      - reorder_point
+      - reorder_qty
+      - updated_at
+      - warehouse
+      - warehouse_code
+    ItemPolicyInputRequest:
+      type: object
+      properties:
+        is_allowed:
+          type: boolean
+        min_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        max_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        reorder_point:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        reorder_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        default_location:
+          type: string
+          format: uuid
+          nullable: true
+        abc_class:
+          oneOf:
+          - $ref: '#/components/schemas/AbcClassEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        item:
+          type: string
+          format: uuid
+        warehouse:
+          type: string
+          format: uuid
+      required:
+      - item
+      - warehouse
     ItemType:
       type: object
       properties:
@@ -7912,6 +8434,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Item'
+    PaginatedItemPolicyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPolicy'
     PaginatedItemTypeList:
       type: object
       required:
@@ -8230,6 +8775,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Supplier'
+    PaginatedTeamGroupList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamGroup'
     PaginatedTemplateList:
       type: object
       required:
@@ -8253,6 +8821,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Template'
+    PaginatedTypeRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeRule'
     PaginatedUOMList:
       type: object
       required:
@@ -8503,6 +9094,44 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedItemPolicyUpdateRequest:
+      type: object
+      properties:
+        is_allowed:
+          type: boolean
+        min_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        max_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        reorder_point:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        reorder_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        default_location:
+          type: string
+          format: uuid
+          nullable: true
+        abc_class:
+          oneOf:
+          - $ref: '#/components/schemas/AbcClassEnum'
+          - $ref: '#/components/schemas/BlankEnum'
     PatchedItemTypeUpdateRequest:
       type: object
       properties:
@@ -8766,6 +9395,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         valid_from:
           type: string
           format: date
@@ -8795,6 +9429,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        default_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         permissions:
           type: array
           items:
@@ -8884,6 +9523,11 @@ components:
         text_bn:
           type: string
           maxLength: 300
+    PatchedTypeRuleUpdateRequest:
+      type: object
+      properties:
+        is_allowed:
+          type: boolean
     PatchedUOMUpdateRequest:
       type: object
       properties:
@@ -9065,6 +9709,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        default_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         permissions:
           type: array
           items:
@@ -9104,6 +9753,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        warehouses:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
         valid_from:
           type: string
           format: date
@@ -9138,6 +9792,7 @@ components:
       - username
       - valid_from
       - valid_to
+      - warehouses
     RoleAssignmentRequest:
       type: object
       description: Input for creating an assignment.
@@ -9154,6 +9809,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         valid_from:
           type: string
           format: date
@@ -9212,6 +9872,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        default_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         permissions:
           type: array
           items:
@@ -9254,6 +9919,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        default_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         permissions:
           type: array
           items:
@@ -9521,6 +10191,66 @@ components:
         * `DISPATCH` - Dispatch
         * `IN_TRANSIT` - In transit
         * `QUARANTINE` - Quarantine
+    TeamGroup:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+      required:
+      - members
+      - role
+    TeamMember:
+      type: object
+      properties:
+        user:
+          type: string
+          format: uuid
+        username:
+          type: string
+        display_name:
+          type: string
+        assignment:
+          type: string
+          format: uuid
+        scope_mode:
+          type: string
+        valid_from:
+          type: string
+          format: date
+          nullable: true
+        valid_to:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - assignment
+      - display_name
+      - scope_mode
+      - user
+      - username
+      - valid_from
+      - valid_to
+    TeamRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+      required:
+      - code
+      - id
+      - name_bn
+      - name_en
     Template:
       type: object
       properties:
@@ -9685,6 +10415,66 @@ components:
         * `WORKSHOP` - Workshop
         * `DEPOT` - Depot
         * `OFFICE` - Office
+    TypeRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        item_type:
+          type: string
+          format: uuid
+          readOnly: true
+        item_type_code:
+          type: string
+          readOnly: true
+        item_type_name_en:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        is_allowed:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_allowed
+      - item_type
+      - item_type_code
+      - item_type_name_en
+      - updated_at
+      - warehouse
+      - warehouse_code
+    TypeRuleInputRequest:
+      type: object
+      properties:
+        is_allowed:
+          type: boolean
+          default: true
+        item_type:
+          type: string
+          format: uuid
+        warehouse:
+          type: string
+          format: uuid
+      required:
+      - item_type
+      - warehouse
     UOM:
       type: object
       properties:

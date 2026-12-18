@@ -353,8 +353,8 @@ class TestLocations:
             client.post(url("locations"), {"warehouse": str(inside.pk), "code": "B"}, format="json").status_code == 201
         )
 
-    def test_a_role_with_a_warehouse_list_holds_the_permission_but_reaches_nothing_yet(self, two_orgs, warehouse):
-        # FUTURE(4.2): WAREHOUSES scope is filled from the assignments; until then it reaches no warehouse.
+    def test_a_role_with_an_empty_warehouse_list_holds_the_permission_but_reaches_nothing(self, two_orgs, warehouse):
+        # A role whose default list is empty reaches no warehouse (lists with warehouses: test_scope.py).
         client = two_orgs.with_permissions(two_orgs.a.organization, [VIEW, MANAGE], "WAREHOUSES")
         assert client.get(url("warehouses")).json()["results"] == []
         assert client.get(url("locations")).json()["results"] == []

@@ -99,8 +99,8 @@ smart-inventory/
 | Settings | `core/settings_registry` | `features/settings_registry` | rbac | `modules/settings_registry.md` |
 | Notifications | `core/notifications` | `features/notifications` | settings_registry, rbac | `modules/notifications.md` |
 | Master data | `apps/masterdata` | `features/masterdata` | core | `modules/masterdata.md` (backend built in 3.1–3.3: units, conversions, categories, item types, brands, manufacturers, items, SKU, custom fields, search, suppliers, receiver parties; screens, pickers and the setup checklist in 3.4) |
-| Warehouses | `apps/warehouses` | `features/warehouses` | masterdata, rbac | `modules/warehouses.md` (backend built in 4.1: warehouses, location levels, location tree, capacity checks, `can_post_to`; team and policies 4.2; screens 4.3) |
-| Imports | `apps/imports` | `features/imports` | masterdata, warehouses | `modules/integration.md` (built in 3.5: Excel import / export for master data; no warehouses yet, `FUTURE(4.2)`) |
+| Warehouses | `apps/warehouses` | `features/warehouses` | masterdata, rbac | `modules/warehouses.md` (backend built in 4.1–4.2: warehouses, location levels, location tree, capacity checks, `can_post_to`, warehouse scope, team, item policies and type rules; screens 4.3) |
+| Imports | `apps/imports` | `features/imports` | masterdata, warehouses | `modules/integration.md` (built in 3.5: Excel import / export for master data; warehouses and locations added in 4.2) |
 | Inventory | `apps/inventory` | `features/inventory` | masterdata, warehouses | `modules/inventory.md` |
 | Identification | `apps/identification` | `features/identification` | inventory | `modules/identification.md` |
 | Analytics | `apps/analytics` | `features/analytics` | inventory | `modules/analytics.md` |

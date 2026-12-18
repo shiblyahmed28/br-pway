@@ -22,5 +22,18 @@ urlpatterns = [
     path("locations/<uuid:pk>/", views.LocationViewSet.as_view(DETAIL), name="location-detail"),
     path("locations/<uuid:pk>/reactivate/", views.LocationViewSet.as_view(REACTIVATE), name="location-reactivate"),
     path("locations/<uuid:pk>/move/", views.LocationViewSet.as_view({"post": "move"}), name="location-move"),
+    path("warehouses/<uuid:pk>/team/", views.WarehouseViewSet.as_view({"get": "team"}), name="warehouse-team"),
+    path("item-warehouse-policies/", views.ItemWarehousePolicyViewSet.as_view(LIST), name="item-warehouse-policy-list"),
+    path(
+        "item-warehouse-policies/<uuid:pk>/",
+        views.ItemWarehousePolicyViewSet.as_view(DETAIL),
+        name="item-warehouse-policy-detail",
+    ),
+    path("item-type-warehouse-rules/", views.ItemTypeWarehouseRuleViewSet.as_view(LIST), name="type-rule-list"),
+    path(
+        "item-type-warehouse-rules/<uuid:pk>/",
+        views.ItemTypeWarehouseRuleViewSet.as_view(DETAIL),
+        name="type-rule-detail",
+    ),
     path("location-levels/", views.LocationLevelView.as_view(), name="location-levels"),
 ]

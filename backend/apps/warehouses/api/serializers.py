@@ -8,7 +8,16 @@ from typing import Any
 from rest_framework import serializers
 
 from .. import selectors
-from ..models import Location, LocationLevel, OperationalStatus, Warehouse, WarehouseType
+from ..models import (
+    AbcClass,
+    ItemTypeWarehouseRule,
+    ItemWarehousePolicy,
+    Location,
+    LocationLevel,
+    OperationalStatus,
+    Warehouse,
+    WarehouseType,
+)
 
 
 class WarehouseSerializer(serializers.ModelSerializer[Warehouse]):
@@ -152,3 +161,83 @@ class LevelNameSerializer(serializers.Serializer[None]):
 class LevelsInputSerializer(serializers.Serializer[None]):
     warehouse = serializers.UUIDField(required=False, allow_null=True)
     levels = serializers.ListField(child=LevelNameSerializer(), max_length=10)
+
+
+# ---------------------------------------------------------------- team, policies, rules (4.2)
+class TeamRoleSerializer(serializers.Serializer[None]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name_en = serializers.CharField()
+    name_bn = serializers.CharField()
+
+
+class TeamMemberSerializer(serializers.Serializer[None]):
+    user = serializers.UUIDField()
+    username = serializers.CharField()
+    display_name = serializers.CharField()
+    assignment = serializers.UUIDField()
+    scope_mode = serializers.CharField()
+    valid_from = serializers.DateField(allow_null=True)
+    valid_to = serializers.DateField(allow_null=True)
+
+
+class TeamGroupSerializer(serializers.Serializer[None]):
+    role = TeamRoleSerializer()
+    members = TeamMemberSerializer(many=True)
+
+
+class ItemPolicySerializer(serializers.ModelSerializer[ItemWarehousePolicy]):
+    item_code = serializers.CharField(source="item.code", read_only=True)
+    item_name_en = serializers.CharField(source="item.name_en", read_only=True)
+    item_name_bn = serializers.CharField(source="item.name_bn", read_only=True)
+    warehouse_code = serializers.CharField(source="warehouse.code", read_only=True)
+    default_location_code = serializers.CharField(source="default_location.full_code", read_only=True, default=None)
+
+    class Meta:
+        model = ItemWarehousePolicy
+        fields = [
+            "id", "item", "item_code", "item_name_en", "item_name_bn", "warehouse", "warehouse_code", "is_allowed",
+            "min_qty", "max_qty", "reorder_point", "reorder_qty", "lead_time_days", "default_location",
+            "default_location_code", "abc_class", "created_at", "updated_at",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+
+class ItemPolicyUpdateSerializer(serializers.Serializer[None]):
+    is_allowed = serializers.BooleanField(required=False)
+    min_qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
+    max_qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
+    reorder_point = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
+    reorder_qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
+    lead_time_days = serializers.IntegerField(min_value=0, max_value=32767, required=False, allow_null=True)
+    default_location = serializers.UUIDField(required=False, allow_null=True)
+    abc_class = serializers.ChoiceField(choices=AbcClass.choices, required=False, allow_blank=True)
+
+
+class ItemPolicyInputSerializer(ItemPolicyUpdateSerializer):
+    item = serializers.UUIDField()
+    warehouse = serializers.UUIDField()
+
+
+class TypeRuleSerializer(serializers.ModelSerializer[ItemTypeWarehouseRule]):
+    item_type_code = serializers.CharField(source="item_type.code", read_only=True)
+    item_type_name_en = serializers.CharField(source="item_type.name_en", read_only=True)
+    warehouse_code = serializers.CharField(source="warehouse.code", read_only=True)
+
+    class Meta:
+        model = ItemTypeWarehouseRule
+        fields = [
+            "id", "item_type", "item_type_code", "item_type_name_en", "warehouse", "warehouse_code", "is_allowed",
+            "created_at", "updated_at",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+
+class TypeRuleUpdateSerializer(serializers.Serializer[None]):
+    is_allowed = serializers.BooleanField()
+
+
+class TypeRuleInputSerializer(TypeRuleUpdateSerializer):
+    item_type = serializers.UUIDField()
+    warehouse = serializers.UUIDField()
+    is_allowed = serializers.BooleanField(required=False, default=True)

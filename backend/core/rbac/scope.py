@@ -1,4 +1,6 @@
-"""What a permission reaches: the whole organization, some organization units, or (from 4.2) some warehouses."""
+"""What a permission reaches: the whole organization, some organization units, or some warehouses. A scope given by an
+organization unit also lists the warehouses under it (`warehouse_ids`), so warehouse-owned data is filtered by one
+rule whichever way the scope was granted."""
 
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ class Scope:
     granted: bool = False
     everything: bool = False
     org_unit_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)
-    warehouse_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)  # FUTURE(4.2): filled from assignments
+    warehouse_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)  # listed ones plus those of the units
 
     def __bool__(self) -> bool:
         return self.granted
@@ -36,8 +38,11 @@ class Scope:
             return True
         if other.everything:
             return False
-        # FUTURE(4.2): an ORG_UNIT scope also reaches the warehouses under its units; compare through that.
+        # An ORG_UNIT scope lists the warehouses under its units in `warehouse_ids`, so the comparison covers both.
         return other.org_unit_ids <= self.org_unit_ids and other.warehouse_ids <= self.warehouse_ids
+
+    def includes_warehouse(self, warehouse_id: uuid.UUID | None) -> bool:
+        return self.granted and (self.everything or (warehouse_id is not None and warehouse_id in self.warehouse_ids))
 
     def includes_unit(self, org_unit_id: uuid.UUID | None) -> bool:
         return self.granted and (self.everything or (org_unit_id is not None and org_unit_id in self.org_unit_ids))

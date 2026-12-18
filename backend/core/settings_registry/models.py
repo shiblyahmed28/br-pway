@@ -21,9 +21,9 @@ class SettingValue(BaseModel):
         "organizations.Organization", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     warehouse_id = models.UUIDField(null=True, blank=True)  # a plain id on purpose (D-050)
-    # Plain ids: core never imports apps and its migrations never depend on one (D-050), so the warehouse and item
-    # ids have no database FK. Warehouses and items are never deleted, so no value can point at a missing row.
-    # The API for warehouse and item overrides is FUTURE(4.2).
+    # Plain ids (D-050): the registry stays free of app tables, and warehouses and items are never deleted, so no value
+    # can point at a missing row. (The warehouse lists of roles and assignments are real FKs: D-051.)
+    # TBD: the API that sets warehouse and item overrides (the tables exist since 3.2 and 4.1; no prompt owns it yet).
     item_id = models.UUIDField(null=True, blank=True)
     value = models.JSONField(null=True, blank=True)
     secret_value = EncryptedTextField(null=True, blank=True)  # only for definitions with secret=True

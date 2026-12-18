@@ -12,6 +12,7 @@ from apps.imports.entities import ENTITIES
 from apps.imports.models import ImportJob, ImportJobRow
 from apps.masterdata import models as m
 from apps.masterdata import services as md
+from apps.warehouses import services as wh
 from core.audit.models import AuditLog
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, UnprocessableError
 
@@ -333,6 +334,8 @@ class TestRoundTrip:
         )
         md.create_supplier(actor, org, {"code": "SUP", "name_en": "Supplier", "rating": 3, "email": "a@b.test"})
         md.create_party(actor, org, {"party_type": "CUSTOMER", "name_en": "Client", "phone": "1", "notes": "n"})
+        store = wh.create_warehouse(actor, org, {"code": "WH-A", "name_en": "Store", "latitude": "23.7"})
+        wh.create_location(actor, store, {"code": "A", "name_bn": "জোন", "capacity_weight": "12.5"})
         before = AuditLog.objects.filter(action__startswith="masterdata.").count()
         for key, entity in ENTITIES.items():
             columns = entity.columns(org)

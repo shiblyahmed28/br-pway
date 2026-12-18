@@ -21,6 +21,7 @@ from django.utils import timezone
 from core.accounts.models import User
 from core.organizations.models import Organization, OrganizationMembership, OrgUnit
 
+from . import directory
 from .models import Permission, Role, RoleAssignment, RolePermission, ScopeMode, ScopeType
 from .scope import EVERYTHING, NO_ACCESS, Scope
 
@@ -79,19 +80,53 @@ def unit_with_descendants(organization_id: uuid.UUID, unit_id: uuid.UUID) -> fro
     return frozenset(found)
 
 
+def role_warehouse_ids(role: Role) -> frozenset[uuid.UUID]:
+    """The role's default warehouse list (`default_scope_type` WAREHOUSES). An unsaved role has none."""
+    if role._state.adding:
+        return frozenset()
+    return frozenset(link.warehouse_id for link in role.warehouse_links.all())
+
+
+def assignment_warehouse_ids(assignment: RoleAssignment) -> frozenset[uuid.UUID]:
+    return frozenset(link.warehouse_id for link in assignment.warehouse_links.all())
+
+
 def scope_of_assignment(
-    organization_id: uuid.UUID, scope_mode: str, org_unit_id: uuid.UUID | None, role: Role
+    organization_id: uuid.UUID,
+    scope_mode: str,
+    org_unit_id: uuid.UUID | None,
+    role: Role,
+    warehouse_ids: Collection[uuid.UUID] | None = None,
+    role_warehouse_override: Collection[uuid.UUID] | None = None,
 ) -> Scope:
-    """The scope a (mode, unit) pair gives with this role's defaults (effective access and the can't-grant guard)."""
+    """The scope a (mode, unit, warehouses) triple gives with this role's defaults (effective access and the can't-grant
+    guard). `warehouse_ids` is the assignment's own list (mode WAREHOUSES); with INHERIT and a role whose default is
+    WAREHOUSES the role's list is used (`role_warehouse_override` replaces it for a role not saved yet)."""
     if scope_mode == ScopeMode.INHERIT:
         scope_mode, org_unit_id = str(role.default_scope_type), role.default_org_unit_id
+        warehouse_ids = role_warehouse_override if role_warehouse_override is not None else role_warehouse_ids(role)
     if scope_mode == ScopeType.ORGANIZATION:
         return EVERYTHING
     if scope_mode == ScopeType.ORG_UNIT:
         units = unit_with_descendants(organization_id, org_unit_id) if org_unit_id else frozenset()
-        return Scope(granted=True, org_unit_ids=units)
-    # WAREHOUSES: the permission is held; the warehouse list arrives with 4.2. NONE: held, nothing in reach.
-    return Scope(granted=True)  # FUTURE(4.2): warehouse_ids from RoleWarehouseScope / RoleAssignmentWarehouse
+        # Warehouses are looked up now, not stored: one added to the unit later is in reach with the next version bump.
+        return Scope(
+            granted=True, org_unit_ids=units, warehouse_ids=directory.warehouses().in_units(organization_id, units)
+        )
+    if scope_mode == ScopeType.WAREHOUSES:
+        return Scope(granted=True, warehouse_ids=frozenset(warehouse_ids or ()))
+    return Scope(granted=True)  # NONE: the permission is held, nothing is in reach
+
+
+def assignment_scope(assignment: RoleAssignment, role: Role | None = None) -> Scope:
+    """What one assignment reaches today (its own list, or the role's)."""
+    return scope_of_assignment(
+        assignment.organization_id,
+        assignment.scope_mode,
+        assignment.org_unit_id,
+        role or assignment.role,
+        assignment_warehouse_ids(assignment),
+    )
 
 
 def _compute_map(user: User, organization_id: uuid.UUID, today: date) -> dict[str, Scope]:
@@ -103,10 +138,11 @@ def _compute_map(user: User, organization_id: uuid.UUID, today: date) -> dict[st
         .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))
         .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
         .select_related("role")
+        .prefetch_related("warehouse_links", "role__warehouse_links")
     )
     by_role: dict[uuid.UUID, list[Scope]] = {}
     for assignment in assignments:
-        scope = scope_of_assignment(organization_id, assignment.scope_mode, assignment.org_unit_id, assignment.role)
+        scope = assignment_scope(assignment)
         by_role.setdefault(assignment.role_id, []).append(scope)
     if not by_role:
         return {}
@@ -157,7 +193,7 @@ def permissions() -> QuerySet[Permission]:
 
 
 def roles(organization: Organization | uuid.UUID) -> QuerySet[Role]:
-    return Role.objects.for_org(organization).select_related("default_org_unit")
+    return Role.objects.for_org(organization).select_related("default_org_unit").prefetch_related("warehouse_links")
 
 
 def role_permission_codes(role: Role) -> list[str]:
@@ -165,7 +201,11 @@ def role_permission_codes(role: Role) -> list[str]:
 
 
 def assignments(organization: Organization | uuid.UUID) -> QuerySet[RoleAssignment]:
-    return RoleAssignment.objects.for_org(organization).select_related("user", "role", "org_unit")
+    return (
+        RoleAssignment.objects.for_org(organization)
+        .select_related("user", "role", "org_unit")
+        .prefetch_related("warehouse_links")
+    )
 
 
 def active_assignments_of(user: User, organization: Organization | uuid.UUID) -> QuerySet[RoleAssignment]:
@@ -204,10 +244,11 @@ def user_ids_with_role_in_scope(
         .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))
         .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
         .select_related("role")
+        .prefetch_related("warehouse_links", "role__warehouse_links")
     )
     found: set[uuid.UUID] = set()
     for assignment in held:
-        scope = scope_of_assignment(organization_id, assignment.scope_mode, assignment.org_unit_id, assignment.role)
+        scope = assignment_scope(assignment)
         if warehouse_id is not None:
             reaches = warehouse_id in scope.warehouse_ids or (scope.everything and not warehouse_assignments_only)
         elif org_unit_id is not None:
@@ -217,6 +258,36 @@ def user_ids_with_role_in_scope(
         if reaches:
             found.add(assignment.user_id)
     return found
+
+
+def assignments_reaching_warehouse(
+    organization: Organization | uuid.UUID, warehouse_id: uuid.UUID, *, include_organization_wide: bool = False
+) -> list[RoleAssignment]:
+    """The assignments in force today whose scope reaches the warehouse (the warehouse team). Organization-wide
+    assignments (whole-organization admins, management) are left out unless asked for: they are not "in" the warehouse.
+    """
+    today = timezone.localdate()
+    held = (
+        assignments(organization)
+        .filter(is_active=True, role__is_active=True, user__is_active=True)
+        .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))
+        .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
+        .prefetch_related("role__warehouse_links")
+        .order_by("role__code", "user__username")
+    )
+    found = []
+    for assignment in held:
+        scope = assignment_scope(assignment)
+        if scope.everything:
+            if include_organization_wide:
+                found.append(assignment)
+        elif warehouse_id in scope.warehouse_ids:
+            found.append(assignment)
+    return found
+
+
+def warehouse_codes(organization: Organization | uuid.UUID, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    return directory.warehouses().codes_of(_org_id(organization), ids)
 
 
 def permission_payload(user: User, organization: Organization | uuid.UUID) -> list[dict[str, Any]]:

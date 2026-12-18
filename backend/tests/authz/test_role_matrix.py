@@ -38,6 +38,7 @@ IR = "imports.job.run"
 SUV, SUM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
 WV, WC, WE = "warehouses.warehouse.view", "warehouses.warehouse.create", "warehouses.warehouse.edit"
 LM = "warehouses.location.manage"
+WP = "warehouses.policy.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -175,6 +176,17 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/warehouses/<uuid:pk>/", "delete"): WE,
     ("api/v1/warehouses/<uuid:pk>/reactivate/", "post"): WE,
     ("api/v1/warehouses/<uuid:pk>/locations/", "get"): WV,
+    ("api/v1/warehouses/<uuid:pk>/team/", "get"): WV,
+    ("api/v1/item-warehouse-policies/", "get"): WV,
+    ("api/v1/item-warehouse-policies/", "post"): WP,
+    ("api/v1/item-warehouse-policies/<uuid:pk>/", "get"): WV,
+    ("api/v1/item-warehouse-policies/<uuid:pk>/", "patch"): WP,
+    ("api/v1/item-warehouse-policies/<uuid:pk>/", "delete"): WP,
+    ("api/v1/item-type-warehouse-rules/", "get"): WV,
+    ("api/v1/item-type-warehouse-rules/", "post"): WP,
+    ("api/v1/item-type-warehouse-rules/<uuid:pk>/", "get"): WV,
+    ("api/v1/item-type-warehouse-rules/<uuid:pk>/", "patch"): WP,
+    ("api/v1/item-type-warehouse-rules/<uuid:pk>/", "delete"): WP,
     ("api/v1/locations/", "get"): WV,
     ("api/v1/locations/", "post"): LM,
     ("api/v1/locations/bulk/", "post"): LM,
@@ -245,11 +257,11 @@ REQUIRES: dict[tuple[str, str], str] = {
 }  # fmt: skip
 
 EVERY = "every permission"
-# username -> (organization, permissions held there). Warehouse roles hold their codes with an empty scope until 4.2.
+# username -> (organization, permissions held there). The warehouse lists of the scopes are in test_warehouse_scope.
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM}),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP}),
     "abul": ("SPECTRUM-DEMO", {EV, MV, WV}),
     "moinal": ("SPECTRUM-DEMO", {EV, MV, WV}),
     "hossain": ("SPECTRUM-DEMO", {EV, MV, WV}),
@@ -359,6 +371,7 @@ def test_me_permissions_match_effective_scope_for_every_demo_user(seeded):
             if scope.granted:
                 assert listed[code]["everything"] == scope.everything
                 assert set(listed[code]["org_unit_ids"]) == {str(i) for i in scope.org_unit_ids}
+                assert set(listed[code]["warehouse_ids"]) == {str(i) for i in scope.warehouse_ids}
 
 
 def test_a_store_in_charge_sees_the_users_of_their_unit_and_nobody_else(seeded):

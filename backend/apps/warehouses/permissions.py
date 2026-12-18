@@ -1,5 +1,6 @@
 """Permission codes of the warehouses app (4.1). `warehouses.warehouse.view` also reads the locations and the level
-names of a warehouse. `warehouses.policy.manage` (item-warehouse policies) arrives with 4.2."""
+names of a warehouse and the team and policies of one. `warehouses.policy.manage` (4.2) changes item-warehouse
+policies and the rules of item types."""
 
 from core.rbac.registry import PermissionDef, register
 
@@ -19,5 +20,10 @@ register(
         "warehouses.location.manage",
         "Manage locations and their levels",
         "অবস্থান ও অবস্থানের স্তর ব্যবস্থাপনা",
+    ),
+    PermissionDef(
+        "warehouses.policy.manage",
+        "Manage item-warehouse policies and item type rules",
+        "পণ্য-গুদাম নীতি ও পণ্যের ধরনের নিয়ম ব্যবস্থাপনা",
     ),
 )

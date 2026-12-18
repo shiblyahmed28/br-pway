@@ -59,7 +59,6 @@ class Role(BaseModel, OrgOwnedModel):
         "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     permissions = models.ManyToManyField(Permission, through="RolePermission", related_name="roles")
-    # FUTURE(4.2): RoleWarehouseScope (the role's default warehouse list) once warehouses exist.
 
     class Meta:
         ordering = ["code"]
@@ -97,7 +96,6 @@ class RoleAssignment(BaseModel, OrgOwnedModel):
     revoked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
-    # FUTURE(4.2): RoleAssignmentWarehouse (the explicit warehouse list when scope_mode = WAREHOUSES).
 
     class Meta:
         ordering = ["-created_at"]
@@ -122,3 +120,26 @@ class RoleAssignment(BaseModel, OrgOwnedModel):
 
     def __str__(self) -> str:
         return f"{self.user_id} {self.role_id} {self.scope_mode}"
+
+
+class RoleWarehouseScope(BaseModel):
+    """One warehouse of a role's default list (`default_scope_type` WAREHOUSES). Reached through its role, which is
+    organization-owned, so it has no organization of its own (like `RolePermission`). The service checks that the
+    warehouse belongs to the role's organization."""
+
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="warehouse_links")
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["role", "warehouse"], name="uniq_role_warehouse_scope")]
+
+
+class RoleAssignmentWarehouse(BaseModel):
+    """One warehouse of an assignment's own list (`scope_mode` WAREHOUSES). Replaced as a whole when the assignment's
+    scope changes; the assignment's audit entries keep the earlier lists."""
+
+    assignment = models.ForeignKey(RoleAssignment, on_delete=models.CASCADE, related_name="warehouse_links")
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["assignment", "warehouse"], name="uniq_assignment_warehouse")]

@@ -9,6 +9,7 @@ transaction as the change; domain events `rbac.*` after commit.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 from typing import Any
 
@@ -21,8 +22,17 @@ from core.common import events
 from core.common.exceptions import ConflictError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization, OrganizationMembership, OrgUnit
 
-from . import registry, selectors
-from .models import Permission, Role, RoleAssignment, RolePermission, ScopeMode, ScopeType
+from . import directory, registry, selectors
+from .models import (
+    Permission,
+    Role,
+    RoleAssignment,
+    RoleAssignmentWarehouse,
+    RolePermission,
+    RoleWarehouseScope,
+    ScopeMode,
+    ScopeType,
+)
 from .scope import Scope
 
 ROLE_CODE_MAX = 50
@@ -30,8 +40,25 @@ ROLE_AUDITED = ("code", "name_en", "name_bn", "description", "default_scope_type
 ASSIGNMENT_AUDITED = ("user", "role", "scope_mode", "org_unit", "valid_from", "valid_to", "reason", "is_active")
 
 
+def _codes(organization_id: uuid.UUID, ids: Collection[uuid.UUID]) -> list[str]:
+    """Warehouse codes for an audit entry (an id that no longer resolves is kept as the id)."""
+    known = directory.warehouses().codes_of(organization_id, ids)
+    return sorted(known.get(i, str(i)) for i in ids)
+
+
 def _role_state(role: Role) -> dict[str, Any]:
-    return {**audit.snapshot(role, ROLE_AUDITED), "permissions": selectors.role_permission_codes(role)}
+    return {
+        **audit.snapshot(role, ROLE_AUDITED),
+        "permissions": selectors.role_permission_codes(role),
+        "default_warehouses": _codes(role.organization_id, selectors.role_warehouse_ids(role)),
+    }
+
+
+def _assignment_state(assignment: RoleAssignment) -> dict[str, Any]:
+    return {
+        **audit.snapshot(assignment, ASSIGNMENT_AUDITED),
+        "warehouses": _codes(assignment.organization_id, selectors.assignment_warehouse_ids(assignment)),
+    }
 
 
 def _audit_assignment(actor: User, action: str, assignment: RoleAssignment, before: dict[str, Any]) -> None:
@@ -40,9 +67,39 @@ def _audit_assignment(actor: User, action: str, assignment: RoleAssignment, befo
         actor,
         f"rbac.assignment.{action}",
         assignment,
-        audit.diff(before, audit.snapshot(assignment, ASSIGNMENT_AUDITED)),
+        audit.diff(before, _assignment_state(assignment)),
         org_unit_id=profile.org_unit_id if profile else None,
     )
+
+
+def _warehouse_list(organization: Organization, raw: Any, field: str) -> list[uuid.UUID]:
+    """The warehouse ids a request names: each must be a warehouse of this organization (400 `not_found` otherwise, so
+    another organization's warehouse looks like one that does not exist)."""
+    if raw is None:
+        return []
+    wanted = list(dict.fromkeys(_uuid(value) for value in raw))
+    known = directory.warehouses().codes_of(organization.pk, wanted)
+    if any(i not in known for i in wanted):
+        raise _invalid(field, "Warehouse not found.", "গুদাম পাওয়া যায়নি।", "not_found")
+    return wanted
+
+
+def _replace_links(
+    link_model: Any, owner_field: str, owner: Any, ids: Collection[uuid.UUID], actor: User | None
+) -> None:
+    """Make the owner's warehouse list exactly `ids`."""
+    existing = {link.warehouse_id: link for link in link_model.objects.filter(**{owner_field: owner})}
+    for warehouse_id, link in existing.items():
+        if warehouse_id not in ids:
+            link.delete()
+    link_model.objects.bulk_create(
+        [
+            link_model(**{owner_field: owner, "warehouse_id": warehouse_id, "created_by": actor, "updated_by": actor})
+            for warehouse_id in ids
+            if warehouse_id not in existing
+        ]
+    )
+    getattr(owner, "_prefetched_objects_cache", {}).pop("warehouse_links", None)  # a prefetched list is stale now
 
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -124,7 +181,14 @@ def _guard_role_permissions(actor: User | None, organization: Organization, perm
             )
 
 
-def _guard_role_reach(actor: User | None, role: Role, codes: list[str], *, existing: bool = True) -> None:
+def _guard_role_reach(
+    actor: User | None,
+    role: Role,
+    codes: list[str],
+    *,
+    existing: bool = True,
+    default_warehouses: Collection[uuid.UUID] | None = None,
+) -> None:
     """Phase 1 review B1. Editing a role changes what everybody who holds it can do, so the editor needs the same
     standing as a granter: every permission of the resulting role, in a scope containing everything the role reaches
     (its default and each active assignment). Nobody edits a role they hold themselves."""
@@ -140,8 +204,12 @@ def _guard_role_reach(actor: User | None, role: Role, codes: list[str], *, exist
             message_bn="নিজের ভূমিকা পরিবর্তন করা যাবে না।",
             code="self_assignment",
         )
-    reach = [selectors.scope_of_assignment(organization.pk, ScopeMode.INHERIT, None, role)]
-    reach += [selectors.scope_of_assignment(organization.pk, a.scope_mode, a.org_unit_id, role) for a in assignments]
+    reach = [
+        selectors.scope_of_assignment(
+            organization.pk, ScopeMode.INHERIT, None, role, role_warehouse_override=default_warehouses
+        )
+    ]
+    reach += [selectors.assignment_scope(a, role) for a in assignments]
     for code in codes:
         held = selectors.effective_scope(actor, organization, code)
         if not all(held.contains(target) for target in reach):
@@ -165,6 +233,18 @@ def _validate_scope(
     return unit
 
 
+def _role_warehouses(organization: Organization, scope_type: str, raw: Any) -> list[uuid.UUID]:
+    """The default warehouse list of a role: only a WAREHOUSES role has one."""
+    ids = _warehouse_list(organization, raw, "default_warehouses")
+    if ids and scope_type != ScopeType.WAREHOUSES:
+        raise _invalid(
+            "default_warehouses",
+            "A warehouse list only fits the scope type WAREHOUSES.",
+            "গুদামের তালিকা শুধু WAREHOUSES পরিসরে প্রযোজ্য।",
+        )
+    return ids
+
+
 @transaction.atomic
 def create_role(
     actor: User | None, organization: Organization, data: dict[str, Any], *, is_system: bool = False
@@ -178,10 +258,11 @@ def create_role(
         raise _invalid("code", "This role code is already used.", "এই কোডটি ইতিমধ্যে ব্যবহৃত।", "duplicate")
     scope_type = data.get("default_scope_type", ScopeType.NONE)
     unit = _validate_scope(organization, scope_type, data.get("default_org_unit"), "default_scope_type")
+    wanted_warehouses = _role_warehouses(organization, scope_type, data.get("default_warehouses"))
     permissions = _role_permissions(list(data.get("permissions", [])))
     _guard_role_permissions(actor, organization, permissions)
     draft = Role(organization=organization, default_scope_type=scope_type, default_org_unit=unit)
-    _guard_role_reach(actor, draft, [p.code for p in permissions], existing=False)
+    _guard_role_reach(actor, draft, [p.code for p in permissions], existing=False, default_warehouses=wanted_warehouses)
     role = Role.objects.create(
         organization=organization,
         code=code,
@@ -195,6 +276,7 @@ def create_role(
         updated_by=actor,
     )
     RolePermission.objects.bulk_create([RolePermission(role=role, permission=p, created_by=actor) for p in permissions])
+    _replace_links(RoleWarehouseScope, "role", role, wanted_warehouses, actor)
     audit.record(actor, "rbac.role.created", role, audit.diff({}, _role_state(role)))
     _changed("rbac.role.created", actor, organization.pk, role_id=role.pk)
     return role
@@ -211,12 +293,15 @@ def update_role(actor: User, role: Role, data: dict[str, Any]) -> Role:
             setattr(role, name, str(data[name]).strip())
     if not role.name_en:
         raise _invalid("name_en", "Name is required.", "নাম আবশ্যক।", "required")
-    if "default_scope_type" in data or "default_org_unit" in data:
+    if "default_scope_type" in data or "default_org_unit" in data or "default_warehouses" in data:
         scope_type = data.get("default_scope_type", role.default_scope_type)
         unit = _validate_scope(
             role.organization, scope_type, data.get("default_org_unit", role.default_org_unit_id), "default_scope_type"
         )
         role.default_scope_type, role.default_org_unit = scope_type, unit
+        if "default_warehouses" in data or scope_type != ScopeType.WAREHOUSES:
+            ids = _role_warehouses(role.organization, scope_type, data.get("default_warehouses"))
+            _replace_links(RoleWarehouseScope, "role", role, ids, actor)
     if "permissions" in data:
         wanted = _role_permissions(list(data["permissions"]))
         current = {rp.permission_id: rp for rp in RolePermission.objects.filter(role=role)}
@@ -250,7 +335,9 @@ def set_role_active(actor: User, role: Role, active: bool) -> Role:
 
 
 # ---------------------------------------------------------------- assignments
-def _resolve_target(organization: Organization, role: Role, data: dict[str, Any]) -> tuple[str, OrgUnit | None]:
+def _resolve_target(
+    organization: Organization, role: Role, data: dict[str, Any]
+) -> tuple[str, OrgUnit | None, list[uuid.UUID]]:
     mode = data.get("scope_mode", ScopeMode.INHERIT)
     if mode not in ScopeMode.values:
         raise _invalid("scope_mode", "Unknown scope mode.", "অজানা পরিসর মোড।")
@@ -266,9 +353,18 @@ def _resolve_target(organization: Organization, role: Role, data: dict[str, Any]
         raise _invalid(
             "org_unit", "An organization unit only fits scope mode ORG_UNIT.", "ইউনিট শুধু ORG_UNIT মোডে প্রযোজ্য।"
         )
+    warehouse_ids = _warehouse_list(organization, data.get("warehouses"), "warehouses")
+    if mode == ScopeMode.WAREHOUSES and not warehouse_ids:
+        raise _invalid("warehouses", "Choose at least one warehouse.", "কমপক্ষে একটি গুদাম বেছে নিন।", "required")
+    if mode != ScopeMode.WAREHOUSES and warehouse_ids:
+        raise _invalid(
+            "warehouses",
+            "A warehouse list only fits scope mode WAREHOUSES.",
+            "গুদামের তালিকা শুধু WAREHOUSES মোডে প্রযোজ্য।",
+        )
     if mode == ScopeMode.INHERIT and role.default_scope_type == ScopeType.ORG_UNIT and not role.default_org_unit_id:
         raise _invalid("scope_mode", "The role has no default unit.", "ভূমিকার ডিফল্ট ইউনিট নেই।")
-    return mode, unit
+    return mode, unit, warehouse_ids
 
 
 def _check_dates(valid_from: date | None, valid_to: date | None) -> None:
@@ -295,10 +391,7 @@ def guard_manage_user(actor: User, organization: Organization, target: User) -> 
     if actor.is_super_admin or actor.pk == target.pk:
         return
     for assignment in selectors.active_assignments_of(target, organization):
-        target_scope = selectors.scope_of_assignment(
-            organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role
-        )
-        _guard_grant(actor, organization, assignment.role, target_scope)
+        _guard_grant(actor, organization, assignment.role, selectors.assignment_scope(assignment))
 
 
 def _guard_not_self(actor: User, target_user: User) -> None:
@@ -325,15 +418,15 @@ def assign_role(actor: User, organization: Organization, data: dict[str, Any]) -
     role = Role.objects.for_org(organization).filter(pk=_uuid(data.get("role")), is_active=True).first()
     if role is None:
         raise _invalid("role", "Role not found.", "ভূমিকা পাওয়া যায়নি।", "not_found")
-    mode, unit = _resolve_target(organization, role, data)
+    mode, unit, warehouse_ids = _resolve_target(organization, role, data)
     valid_from, valid_to = data.get("valid_from"), data.get("valid_to")
     _check_dates(valid_from, valid_to)
-    target = selectors.scope_of_assignment(organization.pk, mode, unit.pk if unit else None, role)
+    target = selectors.scope_of_assignment(organization.pk, mode, unit.pk if unit else None, role, warehouse_ids)
     _guard_grant(actor, organization, role, target)
     duplicate = RoleAssignment.objects.for_org(organization).filter(
         user=user, role=role, scope_mode=mode, org_unit=unit, is_active=True, valid_from=valid_from, valid_to=valid_to
     )
-    if duplicate.exists():
+    if duplicate.exists():  # one WAREHOUSES assignment per user, role and dates: change its list instead
         raise ConflictError(
             "The user already has this role with the same scope.", message_bn="ব্যবহারকারীর এই ভূমিকা একই পরিসরে আছে।"
         )
@@ -350,6 +443,7 @@ def assign_role(actor: User, organization: Organization, data: dict[str, Any]) -
         created_by=actor,
         updated_by=actor,
     )
+    _replace_links(RoleAssignmentWarehouse, "assignment", assignment, warehouse_ids, actor)
     _audit_assignment(actor, "created", assignment, {})
     _changed("rbac.assignment.created", actor, organization.pk, assignment_id=assignment.pk, user_id=user.pk)
     return assignment
@@ -362,17 +456,24 @@ def update_assignment(actor: User, assignment: RoleAssignment, data: dict[str, A
     if not assignment.is_active:
         raise ConflictError("The assignment was revoked.", message_bn="প্রদানটি প্রত্যাহার করা হয়েছে।", code="revoked")
     organization = assignment.organization
-    before = audit.snapshot(assignment, ASSIGNMENT_AUDITED)
-    if "scope_mode" in data or "org_unit" in data:
-        mode, unit = _resolve_target(
+    before = _assignment_state(assignment)
+    warehouse_ids = sorted(selectors.assignment_warehouse_ids(assignment), key=str)
+    relink = False
+    if "scope_mode" in data or "org_unit" in data or "warehouses" in data:
+        mode = data.get("scope_mode", assignment.scope_mode)
+        # The current list is kept unless a new one is given or the mode leaves WAREHOUSES.
+        kept = warehouse_ids if mode == ScopeMode.WAREHOUSES and "warehouses" not in data else None
+        mode, unit, warehouse_ids = _resolve_target(
             organization,
             assignment.role,
             {
-                "scope_mode": data.get("scope_mode", assignment.scope_mode),
-                "org_unit": data.get("org_unit", assignment.org_unit_id),
+                "scope_mode": mode,
+                "org_unit": data.get("org_unit", assignment.org_unit_id) if mode == ScopeMode.ORG_UNIT else None,
+                "warehouses": data.get("warehouses", kept),
             },
         )
         assignment.scope_mode, assignment.org_unit = mode, unit
+        relink = True
     for name in ("valid_from", "valid_to"):
         if name in data:
             setattr(assignment, name, data[name])
@@ -380,11 +481,13 @@ def update_assignment(actor: User, assignment: RoleAssignment, data: dict[str, A
     if "reason" in data:
         assignment.reason = str(data["reason"]).strip()[:300]
     target = selectors.scope_of_assignment(
-        organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role
+        organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role, warehouse_ids
     )
     _guard_grant(actor, organization, assignment.role, target)
     assignment.updated_by = actor
     assignment.save()
+    if relink:
+        _replace_links(RoleAssignmentWarehouse, "assignment", assignment, warehouse_ids, actor)
     _audit_assignment(actor, "updated", assignment, before)
     _changed("rbac.assignment.updated", actor, organization.pk, assignment_id=assignment.pk, user_id=assignment.user_id)
     return assignment
@@ -396,11 +499,10 @@ def revoke_assignment(actor: User, assignment: RoleAssignment) -> RoleAssignment
     if not assignment.is_active:
         return assignment
     organization = assignment.organization
-    target = selectors.scope_of_assignment(
-        organization.pk, assignment.scope_mode, assignment.org_unit_id, assignment.role
-    )
-    _guard_grant(actor, organization, assignment.role, target)  # you can only take away what you could give
-    before = audit.snapshot(assignment, ASSIGNMENT_AUDITED)
+    _guard_grant(
+        actor, organization, assignment.role, selectors.assignment_scope(assignment)
+    )  # only take away what you could give
+    before = _assignment_state(assignment)
     assignment.is_active = False
     assignment.revoked_at = timezone.now()
     assignment.revoked_by = actor
@@ -409,3 +511,23 @@ def revoke_assignment(actor: User, assignment: RoleAssignment) -> RoleAssignment
     _audit_assignment(actor, "revoked", assignment, before)
     _changed("rbac.assignment.revoked", actor, organization.pk, assignment_id=assignment.pk, user_id=assignment.user_id)
     return assignment
+
+
+@transaction.atomic
+def clear_warehouse_lists(warehouse_ids: Collection[uuid.UUID]) -> int:
+    """Take the given warehouses out of every role and assignment list. For the demo reset only, which removes the
+    warehouses it seeded; a warehouse in real use is deactivated, never deleted."""
+    organizations = set(
+        RoleAssignmentWarehouse.objects.filter(warehouse_id__in=warehouse_ids).values_list(
+            "assignment__organization_id", flat=True
+        )
+    ) | set(
+        RoleWarehouseScope.objects.filter(warehouse_id__in=warehouse_ids).values_list(
+            "role__organization_id", flat=True
+        )
+    )
+    removed = RoleAssignmentWarehouse.objects.filter(warehouse_id__in=warehouse_ids).delete()[0]
+    removed += RoleWarehouseScope.objects.filter(warehouse_id__in=warehouse_ids).delete()[0]
+    for organization_id in organizations:
+        selectors.bump_rbac_version(organization_id)
+    return removed

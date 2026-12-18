@@ -19,7 +19,9 @@ class ImportEntity(models.TextChoices):
     ITEM = "ITEM", "Items"
     SUPPLIER = "SUPPLIER", "Suppliers"
     PARTY = "PARTY", "Receivers and customers"
-    # FUTURE(4.2): WAREHOUSE and LOCATION. FUTURE(6.1): opening stock has its own import.
+    WAREHOUSE = "WAREHOUSE", "Warehouses"
+    LOCATION = "LOCATION", "Locations"
+    # FUTURE(6.1): opening stock has its own import.
     # FUTURE(13.1): external sync (integration clients) reuses ImportJob / ImportJobRow for its inbound batches.
 
 

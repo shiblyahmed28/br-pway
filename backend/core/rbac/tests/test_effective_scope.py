@@ -70,10 +70,10 @@ def test_inherit_versus_override(user, org):
     assert scope(user, org, EDIT).org_unit_ids == {a.pk} and not scope(user, org, EDIT).everything
 
 
-def test_warehouse_scope_grants_the_permission_with_nothing_in_reach_until_4_2(user, org):
+def test_an_empty_warehouse_list_grants_the_permission_with_nothing_in_reach(user, org):
     give(user, org, role(org, "KEEPER", [VIEW], "WAREHOUSES"))
     s = scope(user, org)
-    assert s.granted and not s.everything and not s.org_unit_ids and not s.warehouse_ids  # FUTURE(4.2)
+    assert s.granted and not s.everything and not s.org_unit_ids and not s.warehouse_ids
 
 
 def test_an_expired_assignment_is_ignored(user, org):

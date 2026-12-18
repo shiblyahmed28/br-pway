@@ -60,14 +60,14 @@ def holder(two_orgs):
 
 @pytest.fixture
 def warehouse_scopes(monkeypatch):
-    """Fake warehouse ids per role code (the real lists arrive with 4.2)."""
+    """Fake warehouse ids per role code (so these tests need no warehouse rows)."""
     reach: dict[str, frozenset[uuid.UUID]] = {}
     real = rbac_selectors.scope_of_assignment
 
-    def fake(organization_id, scope_mode, org_unit_id, role: Role):
+    def fake(organization_id, scope_mode, org_unit_id, role: Role, *lists):
         if role.code in reach:
             return Scope(granted=True, warehouse_ids=reach[role.code])
-        return real(organization_id, scope_mode, org_unit_id, role)
+        return real(organization_id, scope_mode, org_unit_id, role, *lists)
 
     monkeypatch.setattr(rbac_selectors, "scope_of_assignment", fake)
     return reach

@@ -17,7 +17,14 @@ from core.organizations.models import Organization
 from core.rbac.scope import Scope
 from core.settings_registry import selectors as settings_selectors
 
-from .models import Location, LocationLevel, OperationalStatus, Warehouse
+from .models import (
+    ItemTypeWarehouseRule,
+    ItemWarehousePolicy,
+    Location,
+    LocationLevel,
+    OperationalStatus,
+    Warehouse,
+)
 
 CAPACITY_SETTING = "inventory.capacity_check"
 MAINTENANCE_RECEIPTS_SETTING = "warehouses.maintenance_receipts"
@@ -38,11 +45,12 @@ def warehouses(organization: Organization) -> QuerySet[Warehouse]:
 
 
 def warehouses_in_scope(organization: Organization, scope: Scope | None) -> QuerySet[Warehouse]:
-    """The warehouses a scope reaches. FUTURE(4.2): also `scope.warehouse_ids` and warehouses of a unit added later."""
+    """The warehouses a scope reaches: the ones it lists, which include those of its organization units (also a
+    warehouse added to a unit later: the scope is worked out afresh after every change)."""
     found = warehouses(organization)
     if scope is None or scope.everything:
         return found
-    return found.filter(org_unit_id__in=scope.org_unit_ids)
+    return found.filter(pk__in=scope.warehouse_ids)
 
 
 def locations(organization: Organization) -> QuerySet[Location]:
@@ -226,3 +234,92 @@ def ensure_capacity(location: Location, *, current: Usage, adding: Usage) -> Cap
             details=[{"field": name, "code": "capacity_exceeded", "message": name} for name in result.exceeded],
         )
     return result
+
+
+# ---------------------------------------------------------------- the warehouse team (4.2)
+def team(
+    organization: Organization, warehouse: Warehouse, *, include_organization_wide: bool = False
+) -> list[dict[str, Any]]:
+    """The people who work in a warehouse, grouped by role: whoever holds a role in force today with a scope that
+    reaches it, by name, by the warehouse's organization unit, or by the role's own list. Warehouses have no in-charge
+    fields (D-008): the team is read from the role assignments. Whole-organization holders are left out unless asked."""
+    from core.rbac import selectors as rbac_selectors
+
+    groups: dict[uuid.UUID, dict[str, Any]] = {}
+    for assignment in rbac_selectors.assignments_reaching_warehouse(
+        organization, warehouse.pk, include_organization_wide=include_organization_wide
+    ):
+        role = assignment.role
+        group = groups.setdefault(
+            role.pk,
+            {
+                "role": {"id": role.pk, "code": role.code, "name_en": role.name_en, "name_bn": role.name_bn},
+                "members": [],
+            },
+        )
+        user = assignment.user
+        group["members"].append(
+            {
+                "user": user.pk,
+                "username": user.username,
+                "display_name": user.display_name or user.username,
+                "assignment": assignment.pk,
+                "scope_mode": assignment.scope_mode,
+                "valid_from": assignment.valid_from,
+                "valid_to": assignment.valid_to,
+            }
+        )
+    return list(groups.values())
+
+
+# ---------------------------------------------------------------- item-warehouse policies (4.2)
+def item_policies(organization: Organization) -> QuerySet[ItemWarehousePolicy]:
+    return ItemWarehousePolicy.objects.for_org(organization).select_related("item", "warehouse", "default_location")
+
+
+def type_rules(organization: Organization) -> QuerySet[ItemTypeWarehouseRule]:
+    return ItemTypeWarehouseRule.objects.for_org(organization).select_related("item_type", "warehouse")
+
+
+class Source(StrEnum):
+    POLICY = "POLICY"  # the item's own policy for this warehouse
+    TYPE_RULE = "TYPE_RULE"  # the rule for the item's type
+    DEFAULT = "DEFAULT"  # neither exists: allowed
+
+
+@dataclass(frozen=True)
+class ItemDecision:
+    allowed: bool
+    source: Source
+
+
+def item_decision(item: Any, warehouse: Warehouse | uuid.UUID) -> ItemDecision:
+    """May the warehouse hold the item, and why: the item's own policy wins, then the rule of its type, else yes. A
+    deactivated item or warehouse is a different question (their own status)."""
+    warehouse_id = warehouse.pk if isinstance(warehouse, Warehouse) else warehouse
+    policy = ItemWarehousePolicy.objects.filter(item_id=item.pk, warehouse_id=warehouse_id).only("is_allowed").first()
+    if policy is not None:
+        return ItemDecision(policy.is_allowed, Source.POLICY)
+    rule = (
+        ItemTypeWarehouseRule.objects.filter(item_type_id=item.item_type_id, warehouse_id=warehouse_id)
+        .only("is_allowed")
+        .first()
+    )
+    if rule is not None:
+        return ItemDecision(rule.is_allowed, Source.TYPE_RULE)
+    return ItemDecision(True, Source.DEFAULT)
+
+
+def is_item_allowed(item: Any, warehouse: Warehouse | uuid.UUID) -> bool:
+    return item_decision(item, warehouse).allowed
+
+
+def ensure_item_allowed(item: Any, warehouse: Warehouse | uuid.UUID) -> None:
+    """For the posting service (FUTURE(5.2)) and documents that name a warehouse (FUTURE(9.x)): 422 when not allowed."""
+    decision = item_decision(item, warehouse)
+    if not decision.allowed:
+        raise UnprocessableError(
+            "This warehouse may not hold this item.",
+            message_bn="এই গুদামে এই পণ্য রাখা যাবে না।",
+            code="item_not_allowed",
+        )

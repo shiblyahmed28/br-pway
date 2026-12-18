@@ -1,8 +1,8 @@
 """Demo roles and assignments (docs/REQUIREMENTS.md §4 and docs/MANUALS.md "Demo credentials").
 
 Every organization gets its own copy of the standard roles. The demo users get their organization membership and their
-role assignment. FUTURE(4.2): the warehouse lists of the WAREHOUSES assignments (WH-A, WH-B, WH-C) are seeded with the
-warehouses; until then those assignments carry the permission with an empty warehouse list.
+role assignment. The warehouse lists of the WAREHOUSES assignments (WH-A, WH-B) name warehouses by code: the
+warehouses seeder runs first (order 38). Run alone, before any warehouse exists, a WAREHOUSES assignment is skipped.
 """
 
 from __future__ import annotations
@@ -12,23 +12,23 @@ from core.common.seeding import SeedContext, SeedResult, seeder
 from core.organizations import services as org_services
 from core.organizations.models import Organization, OrganizationMembership, OrgUnit
 
-from . import registry, selectors, services
+from . import directory, registry, selectors, services
 from .default_roles import TEMPLATES
 from .models import Permission, Role, RoleAssignment, RolePermission, ScopeMode
 
-# username -> (organization code, role code, scope mode, org unit code)
+# username -> (organization code, role code, scope mode, org unit code, warehouse codes)
 DEMO_ASSIGNMENTS = {
-    "orgadmin": ("SPECTRUM-DEMO", "ORG_ADMIN", ScopeMode.ORGANIZATION, None),
-    "nazrul": ("SPECTRUM-DEMO", "STORE_INCHARGE", ScopeMode.ORG_UNIT, "HO"),  # + WH-A, WH-C (4.2)
-    "abul": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None),  # WH-A (4.2)
-    "moinal": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None),  # WH-A (4.2)
-    "hossain": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None),  # WH-B (4.2)
-    "kamrul": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None),  # WH-B (4.2)
-    "sumi": ("SPECTRUM-DEMO", "SUPERVISOR", ScopeMode.WAREHOUSES, None),  # WH-A + WH-B (4.2)
-    "rahima": ("SPECTRUM-DEMO", "REQUISITIONER", ScopeMode.ORG_UNIT, "ACC"),
-    "mgmt": ("SPECTRUM-DEMO", "MANAGEMENT", ScopeMode.ORGANIZATION, None),
-    "guard": ("SPECTRUM-DEMO", "GATE_GUARD", ScopeMode.WAREHOUSES, None),  # WH-A (4.2)
-    "demo2admin": ("DEMO-2", "ORG_ADMIN", ScopeMode.ORGANIZATION, None),
+    "orgadmin": ("SPECTRUM-DEMO", "ORG_ADMIN", ScopeMode.ORGANIZATION, None, ()),
+    "nazrul": ("SPECTRUM-DEMO", "STORE_INCHARGE", ScopeMode.ORG_UNIT, "HO", ()),  # Head Office: WH-A and WH-C
+    "abul": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None, ("WH-A",)),
+    "moinal": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None, ("WH-A",)),
+    "hossain": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None, ("WH-B",)),
+    "kamrul": ("SPECTRUM-DEMO", "STORE_KEEPER", ScopeMode.WAREHOUSES, None, ("WH-B",)),
+    "sumi": ("SPECTRUM-DEMO", "SUPERVISOR", ScopeMode.WAREHOUSES, None, ("WH-A", "WH-B")),
+    "rahima": ("SPECTRUM-DEMO", "REQUISITIONER", ScopeMode.ORG_UNIT, "ACC", ()),
+    "mgmt": ("SPECTRUM-DEMO", "MANAGEMENT", ScopeMode.ORGANIZATION, None, ()),
+    "guard": ("SPECTRUM-DEMO", "GATE_GUARD", ScopeMode.WAREHOUSES, None, ("WH-A",)),
+    "demo2admin": ("DEMO-2", "ORG_ADMIN", ScopeMode.ORGANIZATION, None, ()),
 }
 
 
@@ -81,7 +81,7 @@ def seed_rbac(ctx: SeedContext) -> SeedResult:
     for organization in Organization.objects.filter(is_active=True, code__in={a[0] for a in DEMO_ASSIGNMENTS.values()}):
         new, old = ensure_default_roles(organization)
         created, existing = created + new, existing + old
-    for username, (org_code, role_code, mode, unit_code) in DEMO_ASSIGNMENTS.items():
+    for username, (org_code, role_code, mode, unit_code, warehouse_codes) in DEMO_ASSIGNMENTS.items():
         user = User.objects.filter(username=username).first()
         found = Organization.objects.filter(code=org_code).first()
         if user is None or found is None:
@@ -91,8 +91,18 @@ def seed_rbac(ctx: SeedContext) -> SeedResult:
             org_services.add_membership(None, organization, user.pk, None)
         role = Role.objects.for_org(organization).get(code=role_code)
         unit = OrgUnit.objects.for_org(organization).filter(code=unit_code).first() if unit_code else None
-        if RoleAssignment.objects.for_org(organization).filter(user=user, role=role, is_active=True).exists():
-            existing += 1
+        warehouse_ids = [
+            pk for code in warehouse_codes if (pk := directory.warehouses().ids_of(organization.pk, [code]).get(code))
+        ]
+        if warehouse_codes and len(warehouse_ids) != len(warehouse_codes):
+            continue  # the warehouses are not seeded yet (this seeder ran alone): nothing to give
+        current = RoleAssignment.objects.for_org(organization).filter(user=user, role=role, is_active=True).first()
+        if current is not None:
+            if mode == ScopeMode.WAREHOUSES and selectors.assignment_warehouse_ids(current) != set(warehouse_ids):
+                services.update_assignment(_system_actor(), current, {"warehouses": warehouse_ids})
+                created += 1  # an assignment seeded before 4.2 had no warehouse list
+            else:
+                existing += 1
             continue
         services.assign_role(
             _system_actor(),
@@ -102,6 +112,7 @@ def seed_rbac(ctx: SeedContext) -> SeedResult:
                 "role": role.pk,
                 "scope_mode": mode,
                 "org_unit": unit.pk if unit else None,
+                "warehouses": warehouse_ids,
                 "reason": "demo seed",
             },
         )

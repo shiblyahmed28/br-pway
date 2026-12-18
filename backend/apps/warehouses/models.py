@@ -61,7 +61,7 @@ class Warehouse(BaseModel, OrgOwnedModel, SoftDeleteModel):
     address = models.TextField(blank=True, default="")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    # FUTURE(4.2): the allow-negative-stock mirror column is not needed: the warehouse-level setting is the one source.
+    # No allow-negative-stock column: the warehouse-level setting `inventory.allow_negative_stock` is the one source.
 
     class Meta:
         ordering = ["code"]
@@ -167,3 +167,65 @@ class Location(BaseModel, OrgOwnedModel, SoftDeleteModel):
 
     def __str__(self) -> str:
         return f"{self.full_code} {self.name_en}"
+
+
+class AbcClass(models.TextChoices):
+    A = "A", "A"
+    B = "B", "B"
+    C = "C", "C"
+
+
+class ItemWarehousePolicy(BaseModel, OrgOwnedModel):
+    """What one warehouse does with one item (4.2): whether it may hold it, the stock levels that raise a reorder
+    alert, how long a refill takes, where it normally goes, and its ABC class. One row per (item, warehouse); a
+    missing row means "no policy", not "not allowed" (`selectors.item_decision`). Quantities are in the item's base
+    unit. Configuration, not history: a row is removed to go back to the default, and the audit entry keeps it.
+    FUTURE(6.7): reorder alerts read `reorder_point` / `reorder_qty`; FUTURE(12.1): putaway reads `default_location`."""
+
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="item_policies")
+    is_allowed = models.BooleanField(default=True)
+    min_qty = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    max_qty = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    reorder_point = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    reorder_qty = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+    lead_time_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    default_location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    abc_class = models.CharField(max_length=1, choices=AbcClass.choices, blank=True, default="")
+
+    class Meta:
+        ordering = ["warehouse__code", "item__code"]
+        constraints = [
+            models.UniqueConstraint(fields=["warehouse", "item"], name="uniq_item_warehouse_policy"),
+            models.CheckConstraint(
+                condition=(Q(min_qty__isnull=True) | Q(min_qty__gte=0))
+                & (Q(max_qty__isnull=True) | Q(max_qty__gte=0))
+                & (Q(reorder_point__isnull=True) | Q(reorder_point__gte=0))
+                & (Q(reorder_qty__isnull=True) | Q(reorder_qty__gte=0)),
+                name="item_policy_quantities_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=Q(min_qty__isnull=True) | Q(max_qty__isnull=True) | Q(max_qty__gte=models.F("min_qty")),
+                name="item_policy_max_at_least_min",
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "item"], name="item_policy_org_item_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.warehouse_id} {self.item_id}"
+
+
+class ItemTypeWarehouseRule(BaseModel, OrgOwnedModel):
+    """Whether a warehouse may hold a whole kind of item (4.2), e.g. no medicines in a ward store. A policy of the
+    item itself wins over the rule of its type."""
+
+    item_type = models.ForeignKey("masterdata.ItemType", on_delete=models.PROTECT, related_name="+")
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="type_rules")
+    is_allowed = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["warehouse__code", "item_type__code"]
+        constraints = [models.UniqueConstraint(fields=["warehouse", "item_type"], name="uniq_type_warehouse_rule")]
+
+    def __str__(self) -> str:
+        return f"{self.warehouse_id} {self.item_type_id}"

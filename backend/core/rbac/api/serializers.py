@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from core.common.api.fields import UTCDateTimeField
 
+from .. import selectors
 from ..models import Permission, Role, RoleAssignment, ScopeMode, ScopeType
 
 
@@ -19,6 +20,7 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
     code = serializers.RegexField(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$", max_length=50)
     default_scope_type = serializers.ChoiceField(choices=ScopeType.choices, required=False)
     default_org_unit = serializers.UUIDField(allow_null=True, required=False)
+    default_warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
     permissions = serializers.ListField(child=serializers.CharField(max_length=100), required=False)
     created_at = UTCDateTimeField(read_only=True)
 
@@ -27,7 +29,7 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
         validators: list[object] = []
         fields = [
             "id", "code", "name_en", "name_bn", "description", "is_system", "is_customized", "is_active",
-            "default_scope_type", "default_org_unit", "permissions", "created_at",
+            "default_scope_type", "default_org_unit", "default_warehouses", "permissions", "created_at",
         ]  # fmt: skip
         read_only_fields = ["id", "is_system", "is_customized", "is_active"]
 
@@ -46,6 +48,7 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
             "is_active": instance.is_active,
             "default_scope_type": instance.default_scope_type,
             "default_org_unit": str(instance.default_org_unit_id) if instance.default_org_unit_id else None,
+            "default_warehouses": sorted(str(i) for i in selectors.role_warehouse_ids(instance)),
             "permissions": list(codes),
             "created_at": UTCDateTimeField().to_representation(instance.created_at),
         }
@@ -66,6 +69,7 @@ class RoleAssignmentSerializer(serializers.Serializer):
     role = serializers.UUIDField()
     scope_mode = serializers.ChoiceField(choices=ScopeMode.choices, required=False)
     org_unit = serializers.UUIDField(allow_null=True, required=False)
+    warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_to = serializers.DateField(allow_null=True, required=False)
     reason = serializers.CharField(max_length=300, allow_blank=True, required=False)
@@ -74,6 +78,7 @@ class RoleAssignmentSerializer(serializers.Serializer):
 class RoleAssignmentUpdateSerializer(serializers.Serializer):
     scope_mode = serializers.ChoiceField(choices=ScopeMode.choices, required=False)
     org_unit = serializers.UUIDField(allow_null=True, required=False)
+    warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_to = serializers.DateField(allow_null=True, required=False)
     reason = serializers.CharField(max_length=300, allow_blank=True, required=False)
@@ -87,6 +92,7 @@ class RoleAssignmentOutSerializer(serializers.Serializer):
     role_code = serializers.CharField()
     scope_mode = serializers.CharField()
     org_unit = serializers.UUIDField(allow_null=True)
+    warehouses = serializers.ListField(child=serializers.DictField())
     valid_from = serializers.DateField(allow_null=True)
     valid_to = serializers.DateField(allow_null=True)
     reason = serializers.CharField(allow_blank=True)
@@ -96,6 +102,8 @@ class RoleAssignmentOutSerializer(serializers.Serializer):
 
 
 def assignment_payload(assignment: RoleAssignment) -> dict[str, Any]:
+    ids = selectors.assignment_warehouse_ids(assignment)
+    codes = selectors.warehouse_codes(assignment.organization_id, ids)
     return {
         "id": assignment.pk,
         "user": assignment.user_id,
@@ -104,6 +112,7 @@ def assignment_payload(assignment: RoleAssignment) -> dict[str, Any]:
         "role_code": assignment.role.code,
         "scope_mode": assignment.scope_mode,
         "org_unit": assignment.org_unit_id,
+        "warehouses": [{"id": str(i), "code": codes.get(i, "")} for i in sorted(ids, key=lambda i: codes.get(i, ""))],
         "valid_from": assignment.valid_from,
         "valid_to": assignment.valid_to,
         "reason": assignment.reason,

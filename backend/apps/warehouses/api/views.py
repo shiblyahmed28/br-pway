@@ -2,8 +2,8 @@
 `warehouses.warehouse.create`; changing or deactivating one `warehouses.warehouse.edit`; changing a location, the
 levels or making locations in bulk `warehouses.location.manage`.
 
-Scope (invariant 12): a warehouse is reached through its organization unit, a location through its warehouse's. A row
-outside the caller's scope is a 404. FUTURE(4.2): the scope also names warehouses directly (`warehouse_field`)."""
+Scope (invariant 12): the warehouses the caller's scope lists (named directly, or those of an organization unit), and
+the locations of those. A row outside the caller's scope is a 404."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import uuid
 from typing import Any, cast
 
 from django.db.models import QuerySet
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status
 from rest_framework.decorators import action
 from rest_framework.generics import GenericAPIView
@@ -26,13 +26,14 @@ from core.organizations.models import Organization
 from core.rbac.api.permissions import RequiresPermission
 
 from .. import selectors, services
-from ..models import Location, Warehouse
+from ..models import ItemTypeWarehouseRule, ItemWarehousePolicy, Location, Warehouse
 from . import serializers as s
 
 VIEW = "warehouses.warehouse.view"
 CREATE = services.WAREHOUSE_CREATE
 EDIT = services.WAREHOUSE_EDIT
 MANAGE = services.MANAGE_LOCATION
+POLICY = services.MANAGE_POLICY
 
 
 def _actor(request: Request) -> User:
@@ -55,10 +56,10 @@ class WarehouseViewSet(
     serializer_class = s.WarehouseSerializer
     queryset = Warehouse.objects.none()
     required_permission = {
-        "list": VIEW, "retrieve": VIEW, "locations": VIEW, "create": CREATE, "partial_update": EDIT,
+        "list": VIEW, "retrieve": VIEW, "locations": VIEW, "team": VIEW, "create": CREATE, "partial_update": EDIT,
         "destroy": EDIT, "reactivate": EDIT,
     }  # fmt: skip
-    scope_field = "org_unit_id"  # FUTURE(4.2): warehouse ids from the scope too
+    warehouse_field = "id"
     filter_fields = ("code", "is_active", "status", "warehouse_type", "org_unit")
     search_fields = ("code", "name_en", "name_bn")
     ordering_fields = ("code", "name_en", "created_at")
@@ -101,6 +102,22 @@ class WarehouseViewSet(
         tree = selectors.location_tree(self.get_object(), include_inactive=_flag(request, "include_inactive"))
         return Response(tree)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("include_organization_wide", bool, description="Also list whole-organization roles")
+        ],
+        responses=s.TeamGroupSerializer(many=True),
+    )
+    @action(detail=True, methods=["get"])
+    def team(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """Who works in this warehouse, grouped by role. Read from the role assignments (no in-charge fields). Roles
+        held for the whole organization are listed only with `?include_organization_wide=1`."""
+        warehouse = self.get_object()
+        groups = selectors.team(
+            self.organization(), warehouse, include_organization_wide=_flag(request, "include_organization_wide")
+        )
+        return Response(s.TeamGroupSerializer(groups, many=True).data)  # type: ignore[arg-type]
+
 
 class LocationViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, OrgScopedViewSet
@@ -111,7 +128,7 @@ class LocationViewSet(
         "list": VIEW, "retrieve": VIEW, "create": MANAGE, "partial_update": MANAGE, "destroy": MANAGE,
         "reactivate": MANAGE, "move": MANAGE, "bulk": MANAGE,
     }  # fmt: skip
-    scope_field = "warehouse__org_unit_id"  # FUTURE(4.2): warehouse ids from the scope too
+    warehouse_field = "warehouse_id"
     filter_fields = ("warehouse", "parent", "status", "is_active", "system_type", "code", "full_code")
     search_fields = ("code", "full_code", "name_en", "name_bn")
     ordering_fields = ("full_code", "code", "created_at")
@@ -171,6 +188,90 @@ class LocationViewSet(
             "full_codes": result.full_codes,
         }  # fmt: skip
         return Response(body, status=status.HTTP_200_OK if data["preview"] else status.HTTP_201_CREATED)
+
+
+class ItemWarehousePolicyViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, OrgScopedViewSet
+):
+    """What a warehouse does with an item. Reading needs `warehouses.warehouse.view`, writing
+    `warehouses.policy.manage`; both reach only the warehouses of the caller's scope. `DELETE` removes the policy (back
+    to the default)."""
+
+    serializer_class = s.ItemPolicySerializer
+    queryset = ItemWarehousePolicy.objects.none()
+    required_permission = {
+        "list": VIEW, "retrieve": VIEW, "create": POLICY, "partial_update": POLICY, "destroy": POLICY,
+    }  # fmt: skip
+    warehouse_field = "warehouse_id"
+    filter_fields = ("item", "warehouse", "is_allowed", "abc_class")
+    search_fields = ("item__code", "item__name_en", "item__name_bn", "warehouse__code")
+    ordering_fields = ("created_at",)
+
+    def scoped_queryset(self, organization: Organization) -> QuerySet[ItemWarehousePolicy]:
+        return selectors.item_policies(organization)
+
+    def _out(self, policy: ItemWarehousePolicy) -> Any:
+        return s.ItemPolicySerializer(self.scoped_queryset(self.organization()).get(pk=policy.pk)).data
+
+    @extend_schema(request=s.ItemPolicyInputSerializer, responses={201: s.ItemPolicySerializer})
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        data = _validated(s.ItemPolicyInputSerializer, request)
+        warehouse = services.get_warehouse_or_404(self.organization(), self.current_scope(), data.pop("warehouse"))
+        return Response(
+            self._out(services.create_item_policy(_actor(request), warehouse, data)), status=status.HTTP_201_CREATED
+        )
+
+    @extend_schema(request=s.ItemPolicyUpdateSerializer, responses=s.ItemPolicySerializer)
+    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        policy = self.get_object()
+        data = _validated(s.ItemPolicyUpdateSerializer, request, partial=True)
+        return Response(self._out(services.update_item_policy(_actor(request), policy, data)))
+
+    @extend_schema(request=None, responses={204: None})
+    def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        services.delete_item_policy(_actor(request), self.get_object())
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ItemTypeWarehouseRuleViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.UpdateModelMixin, OrgScopedViewSet
+):
+    """Whether a warehouse may hold a whole item type. Same permissions and scope as the item policies."""
+
+    serializer_class = s.TypeRuleSerializer
+    queryset = ItemTypeWarehouseRule.objects.none()
+    required_permission = {
+        "list": VIEW, "retrieve": VIEW, "create": POLICY, "partial_update": POLICY, "destroy": POLICY,
+    }  # fmt: skip
+    warehouse_field = "warehouse_id"
+    filter_fields = ("item_type", "warehouse", "is_allowed")
+    search_fields = ("item_type__code", "item_type__name_en", "warehouse__code")
+    ordering_fields = ("created_at",)
+
+    def scoped_queryset(self, organization: Organization) -> QuerySet[ItemTypeWarehouseRule]:
+        return selectors.type_rules(organization)
+
+    def _out(self, rule: ItemTypeWarehouseRule) -> Any:
+        return s.TypeRuleSerializer(self.scoped_queryset(self.organization()).get(pk=rule.pk)).data
+
+    @extend_schema(request=s.TypeRuleInputSerializer, responses={201: s.TypeRuleSerializer})
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        data = _validated(s.TypeRuleInputSerializer, request)
+        warehouse = services.get_warehouse_or_404(self.organization(), self.current_scope(), data.pop("warehouse"))
+        return Response(
+            self._out(services.create_type_rule(_actor(request), warehouse, data)), status=status.HTTP_201_CREATED
+        )
+
+    @extend_schema(request=s.TypeRuleUpdateSerializer, responses=s.TypeRuleSerializer)
+    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        rule = self.get_object()
+        data = _validated(s.TypeRuleUpdateSerializer, request, partial=True)
+        return Response(self._out(services.update_type_rule(_actor(request), rule, data)))
+
+    @extend_schema(request=None, responses={204: None})
+    def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        services.delete_type_rule(_actor(request), self.get_object())
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LocationLevelView(GenericAPIView):

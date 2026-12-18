@@ -120,12 +120,12 @@ def test_users_are_scoped_by_their_profile_unit(scoped, two_orgs):
     assert create.status_code == 400 and create.json()["error"]["details"][0]["field"] == "org_unit"
 
 
-def test_a_warehouse_scope_holds_the_permission_but_reaches_no_unit_yet(two_orgs):
+def test_a_warehouse_scope_does_not_reach_unit_owned_objects(two_orgs):
     org = two_orgs.a.organization
     make_employee(org, None, "E1")
     client = two_orgs.with_permissions(org, ["users.employee.view"], scope="WAREHOUSES")
     res = client.get(reverse("employee-list"))
-    assert res.status_code == 200 and res.json()["count"] == 0  # FUTURE(4.2): warehouse-owned objects
+    assert res.status_code == 200 and res.json()["count"] == 0  # employees belong to a unit, not a warehouse
 
 
 def test_org_units_can_be_changed_only_inside_the_scope(scoped):

@@ -79,21 +79,28 @@ def HasPermission(code: str) -> type[BasePermission]:
 
 
 class ScopedQuerysetMixin:
-    """Limits a queryset to the organization units of `request.scope`. Objects outside it are not found (404).
+    """Limits a queryset to what `request.scope` reaches. Objects outside it are not found (404).
 
-    `scope_field` is the lookup that leads to the object's organization unit id (e.g. `org_unit_id`); None means the
-    data is organization-level and the permission alone decides. A scope that holds the permission but reaches no unit
-    (e.g. WAREHOUSES until 4.2) sees nothing. FUTURE(4.2): `warehouse_field` for warehouse-owned objects.
+    `scope_field` is the lookup that leads to the object's organization unit id (e.g. `org_unit_id`); `warehouse_field`
+    the lookup to the object's warehouse id (`id` on a warehouse, `warehouse_id` on its locations): warehouse-owned data
+    is filtered by the warehouses the scope lists, which include the warehouses of its units. With neither the data is
+    organization-level and the permission alone decides. A scope that holds the permission but reaches nothing sees
+    nothing.
     """
 
     scope_field: str | None = None
+    warehouse_field: str | None = None
 
     def current_scope(self) -> Scope | None:
         return getattr(getattr(self, "request", None), "scope", None)
 
     def apply_scope(self, queryset: QuerySet[Any]) -> QuerySet[Any]:
         scope = self.current_scope()
-        if scope is None or scope.everything or self.scope_field is None:
+        if scope is None or scope.everything:
+            return queryset
+        if self.warehouse_field is not None:
+            return queryset.filter(**{f"{self.warehouse_field}__in": scope.warehouse_ids})
+        if self.scope_field is None:
             return queryset
         return queryset.filter(**{f"{self.scope_field}__in": scope.org_unit_ids})
 
