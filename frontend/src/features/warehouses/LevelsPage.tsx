@@ -8,7 +8,7 @@ import { useLocationLevels, useSaveLevels } from '@/api/warehouses';
 import { useCan } from '@/auth/useCan';
 import { PageHead } from '@/components/PageHead';
 import { WarehousePicker } from '@/components/WarehousePicker';
-import { ErrorState, LoadingState } from '@/components/states';
+import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 
 interface Row {
@@ -144,6 +144,9 @@ function LevelsEditor({
 
   return (
     <>
+      {rows.length === 0 && (
+        <EmptyState title={t('levels.emptyTitle')} text={t('levels.emptyText')} />
+      )}
       {rows.map((row, index) => (
         <Space key={index} wrap align="start" style={{ display: 'flex', marginBottom: 8 }}>
           <span className="chip" aria-hidden>

@@ -125,10 +125,14 @@
     "skipExisting": "Skip codes that already exist",
     "check": "Check",
     "create": "Create",
-    "preview": "{{n}} locations would be created.",
-    "existing": "{{n}} already exist.",
-    "created": "{{n}} locations created.",
-    "skipped": "{{n}} already existed and were left as they are."
+    "preview_one": "{{n}} location would be created.",
+    "preview_other": "{{n}} locations would be created.",
+    "existing_one": "{{n}} already exists.",
+    "existing_other": "{{n}} already exist.",
+    "created_one": "{{n}} location created.",
+    "created_other": "{{n}} locations created.",
+    "skipped_one": "{{n}} already existed and was left as it is.",
+    "skipped_other": "{{n}} already existed and were left as they are."
   },
   "levels": {
     "link": "Level names",
@@ -143,6 +147,8 @@
     "inUse": "Locations already use this level.",
     "useOrganization": "Use the organization's names",
     "saved": "Level names saved.",
+    "emptyTitle": "No level names yet",
+    "emptyText": "Add the first level, for example Zone, to name the top of the location tree.",
     "errorTitle": "Could not load the level names",
     "errorText": "The server did not answer. Check your connection and try again."
   },

@@ -524,6 +524,68 @@ describe('SetupChecklistPage roles step', () => {
   });
 });
 
+describe('SetupChecklistPage warehouse steps', () => {
+  const serveCounts = (counts: Record<string, number>) =>
+    server.use(
+      http.get('*/api/v1/organizations/org-a/', () =>
+        HttpResponse.json({ id: 'org-a', legal_name: 'Alpha Limited' }),
+      ),
+      http.get('*/api/v1/email-config/', () =>
+        HttpResponse.json({ configured: true, has_password: true }),
+      ),
+      ...Object.entries(counts).map(([resource, n]) =>
+        http.get(`*/api/v1/${resource}/`, () =>
+          HttpResponse.json({ count: n, next: null, previous: null, results: [] }),
+        ),
+      ),
+    );
+  const base = {
+    'fiscal-years': 1,
+    uoms: 1,
+    categories: 1,
+    'item-types': 1,
+    items: 1,
+    roles: 1,
+    'role-assignments': 1,
+  };
+
+  it('counts warehouses and locations: a warehouse without locations is done / to do', async () => {
+    serveMe(editor('masterdata.item.view', 'warehouses.warehouse.view'));
+    serveCounts({ ...base, warehouses: 2, locations: 0 });
+    renderApp(<SetupChecklistPage />);
+    const row = (id: string) => within(screen.getByTestId(`setup-${id}`));
+    await waitFor(() => expect(row('warehouses').getByText('Done')).toBeInTheDocument(), SLOW);
+    await waitFor(() => expect(row('locations').getByText('To do')).toBeInTheDocument(), SLOW);
+    expect(row('warehouses').getByText(/2/)).toBeInTheDocument();
+    expect((await row('warehouses')).getByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      '/warehouses',
+    );
+  });
+
+  it('says "No access" for both steps, with no link and no request, without the view permission', async () => {
+    serveMe(editor('masterdata.item.view'));
+    const asked: string[] = [];
+    serveCounts({ ...base, warehouses: 5, locations: 5 });
+    server.use(
+      http.get('*/api/v1/warehouses/', () => {
+        asked.push('warehouses');
+        return HttpResponse.json(page([]));
+      }),
+      http.get('*/api/v1/locations/', () => {
+        asked.push('locations');
+        return HttpResponse.json(page([]));
+      }),
+    );
+    renderApp(<SetupChecklistPage />);
+    const row = (id: string) => within(screen.getByTestId(`setup-${id}`));
+    await waitFor(() => expect(row('warehouses').getByText('No access')).toBeInTheDocument(), SLOW);
+    expect(row('locations').getByText('No access')).toBeInTheDocument();
+    expect(row('warehouses').queryByRole('link', { name: 'Open' })).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+  });
+});
+
 describe('SupplierPicker and PartyPicker', () => {
   it('search suppliers as you type and show the chosen one by name', async () => {
     serveMe(editor('masterdata.supplier.view'));

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -9,6 +9,7 @@ import { meFixture, page, perm, serveMe } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import { BulkLocationsDialog } from './BulkLocationsDialog';
+import LevelsPage from './LevelsPage';
 import WarehouseDetailPage from './WarehouseDetailPage';
 import WarehousesPage from './WarehousesPage';
 
@@ -475,7 +476,195 @@ describe('WarehouseDetailPage', () => {
   });
 });
 
+describe('location tree: drag to move', () => {
+  const MANAGE = 'warehouses.location.manage';
+  const tree = () => [
+    loc({
+      children: [
+        loc({
+          id: 'l2',
+          parent: 'l1',
+          code: '01',
+          full_code: 'A-01',
+          name_en: 'Aisle one',
+          depth: 2,
+          level_name_en: 'Aisle',
+        }),
+      ],
+    }),
+    loc({ id: 'l4', code: 'B', full_code: 'B', name_en: 'Second stores' }),
+    loc({
+      id: 'l3',
+      code: 'RECEIVING',
+      full_code: 'RECEIVING',
+      name_en: 'Receiving',
+      system_type: 'RECEIVING',
+    }),
+  ];
+  /** The row of the tree node whose text matches (rc-tree puts the drag events on it). */
+  const nodeOf = (text: RegExp) => {
+    const row = screen.getByText(text).closest('.ant-tree-treenode');
+    if (!row) throw new Error(`no tree node for ${text}`);
+    return row;
+  };
+  // jsdom has no layout: give every box a height so rc-tree can place the pointer in the target's lower half
+  const box = { top: 0, height: 30, bottom: 30, left: 0, right: 200, width: 200, x: 0, y: 0 };
+  let rectSpy: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ ...box, toJSON: () => box });
+  });
+  afterEach(() => rectSpy.mockRestore());
+
+  const serveMove = () => {
+    const moves: { id: string; body: unknown }[] = [];
+    server.use(
+      http.post('*/api/v1/locations/:id/move/', async ({ request, params }) => {
+        moves.push({ id: String(params.id), body: await request.json() });
+        return HttpResponse.json(loc());
+      }),
+    );
+    return moves;
+  };
+  // rc-tree reads "inside" or "beside" from how far the pointer moved left of where the drag began (jsdom has
+  // no indent, so a move of 12 px or more to the left means a drop beside the target, on its own level).
+  // jsdom has no DragEvent either, so the pointer position is put on the event by hand.
+  const fire = (
+    kind: 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd',
+    on: Element,
+    x: number,
+  ) => {
+    const event = createEvent[kind](on);
+    Object.defineProperty(event, 'clientX', { value: x });
+    Object.defineProperty(event, 'clientY', { value: 15 });
+    fireEvent(on, event);
+  };
+  const drag = (from: Element, to: Element, beside = false) => {
+    const x = beside ? -100 : 0;
+    fire('dragStart', from, 0);
+    fire('dragEnter', to, x);
+    fire('dragOver', to, x);
+    fire('drop', to, x);
+    fire('dragEnd', from, x);
+  };
+
+  it('moves a place into the one it is dropped on, by the same endpoint as the Move dialog', async () => {
+    as(VIEW, MANAGE);
+    serveDetail({ tree: tree() });
+    const moves = serveMove();
+    renderDetail();
+    await screen.findByText(/Aisle one/, {}, SLOW);
+    drag(nodeOf(/Aisle one/), nodeOf(/Second stores/));
+    await waitFor(() => expect(moves).toEqual([{ id: 'l2', body: { parent: 'l4' } }]));
+  });
+
+  it('moves a place to the top level when it is dropped in the gap beside a top-level place', async () => {
+    as(VIEW, MANAGE);
+    serveDetail({ tree: tree() });
+    const moves = serveMove();
+    renderDetail();
+    await screen.findByText(/Aisle one/, {}, SLOW);
+    drag(nodeOf(/Aisle one/), nodeOf(/Second stores/), true);
+    await waitFor(() => expect(moves).toEqual([{ id: 'l2', body: { parent: null } }]));
+  });
+
+  it('does nothing when a place is dropped where it already is', async () => {
+    as(VIEW, MANAGE);
+    serveDetail({ tree: tree() });
+    const moves = serveMove();
+    renderDetail();
+    await screen.findByText(/Aisle one/, {}, SLOW);
+    drag(nodeOf(/Aisle one/), nodeOf(/General stores/)); // its own parent
+    await new Promise((r) => setTimeout(r, 100));
+    expect(moves).toEqual([]);
+  });
+
+  it('cannot drag a system place, and nothing is draggable without the manage permission', async () => {
+    as(VIEW, MANAGE);
+    serveDetail({ tree: tree() });
+    const moves = serveMove();
+    const view = renderDetail();
+    await screen.findByText(/Receiving/, {}, SLOW);
+    expect(nodeOf(/Second stores/)).toHaveAttribute('draggable', 'true');
+    expect(nodeOf(/Receiving/)).toHaveAttribute('draggable', 'false');
+    drag(nodeOf(/Receiving/), nodeOf(/Second stores/));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(moves).toEqual([]);
+    view.unmount();
+
+    as(VIEW);
+    serveDetail({ tree: tree() });
+    renderDetail();
+    await screen.findByText(/Second stores/, {}, SLOW);
+    expect(nodeOf(/Second stores/)).not.toHaveAttribute('draggable', 'true');
+  });
+});
+
+describe('LevelsPage', () => {
+  const serveLevels = (rows: object[]) =>
+    server.use(
+      http.get('*/api/v1/location-levels/', () => HttpResponse.json(rows)),
+      http.get('*/api/v1/warehouses/', () => HttpResponse.json(page([]))),
+    );
+
+  it('lists the level names of the organization and lets a manager edit them', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    serveLevels(levels);
+    renderApp(<LevelsPage />, '/warehouses/levels');
+    expect(await screen.findByDisplayValue('Zone', {}, SLOW)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByDisplayValue('Zone')).toBeEnabled(), SLOW);
+    expect(screen.getByDisplayValue('Aisle')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add a level' })).toBeInTheDocument();
+  });
+
+  it('says so when there are no levels yet, and still offers to add one', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    serveLevels([]);
+    renderApp(<LevelsPage />, '/warehouses/levels');
+    expect(await screen.findByText('No level names yet', {}, SLOW)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add a level' })).toBeInTheDocument();
+  });
+
+  it('shows the error state when the server does not answer', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    server.use(
+      http.get('*/api/v1/location-levels/', () => HttpResponse.json({}, { status: 500 })),
+      http.get('*/api/v1/warehouses/', () => HttpResponse.json(page([]))),
+    );
+    renderApp(<LevelsPage />, '/warehouses/levels');
+    expect(await screen.findByText('Could not load the level names', {}, SLOW)).toBeInTheDocument();
+  });
+});
+
 describe('BulkLocationsDialog', () => {
+  it('says "1 location" in the singular and "50 locations" in the plural', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    server.use(
+      http.get('*/api/v1/warehouses/w1/locations/', () => HttpResponse.json([])),
+      http.get('*/api/v1/location-levels/', () => HttpResponse.json(levels)),
+      http.post('*/api/v1/locations/bulk/', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          count: body.preview === true ? 0 : 1,
+          existing: 0,
+          preview: body.preview === true,
+          full_codes: ['Z01'],
+        });
+      }),
+    );
+    const u = userEvent.setup();
+    renderApp(
+      <BulkLocationsDialog warehouse={wh() as never} parent={null} onClose={() => undefined} />,
+    );
+    const dialog = await screen.findByRole('dialog');
+    await u.type(within(dialog).getByLabelText('Prefix'), 'Z');
+    await u.click(within(dialog).getByRole('button', { name: 'Check' }));
+    expect(await screen.findByText('1 location would be created.')).toBeInTheDocument();
+    await u.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await screen.findByText('1 location created.')).toBeInTheDocument();
+  });
+
   it('checks, then creates 50 locations from one numbered range', async () => {
     as(VIEW, 'warehouses.location.manage');
     const calls: Record<string, unknown>[] = [];

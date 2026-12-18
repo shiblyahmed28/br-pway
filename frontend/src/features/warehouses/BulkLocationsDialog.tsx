@@ -254,6 +254,7 @@ export function BulkLocationsDialog({
           role="status"
           // a check writes nothing, so `count` is 0: what would be made is every code minus those that exist
           title={t('bulk.preview', {
+            count: Math.max(result.full_codes.length - result.existing, 0),
             n: digits(Math.max(result.full_codes.length - result.existing, 0)),
           })}
           description={

@@ -17,6 +17,7 @@ import { StatusChip } from './StatusChip';
 import { TeamTab } from './TeamTab';
 import { WarehouseForm } from './WarehouseForm';
 
+// FUTURE(6.4): a Stock tab (on hand, reserved, available per location) joins this list with the stock screens.
 const TABS = ['locations', 'team', 'policies', 'audit'] as const;
 
 /** One warehouse: Locations (tree) · Team · Policies · Audit. The server answers 404 for a warehouse outside the

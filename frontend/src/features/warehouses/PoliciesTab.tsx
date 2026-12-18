@@ -131,6 +131,7 @@ export function PoliciesTab({ warehouse }: { warehouse: Warehouse }) {
     num('reorder_point', t('policies.reorderPoint')),
     num('reorder_qty', t('policies.reorderQty')),
     num('lead_time_days', t('policies.leadTime')),
+    // FUTURE(12.1): putaway reads the default location to suggest where received stock goes.
     {
       title: t('policies.defaultLocation'),
       key: 'default_location',
