@@ -47,3 +47,31 @@ def make_item(actor, org, category, item_type):
         return md.create_item(owner or actor, organization or org, body)
 
     return build
+
+
+@pytest.fixture
+def make_employee(org):
+    from core.accounts.models import Employee
+
+    def build(number: str = "E-1", name: str = "Abdur Rahim", organization=None, **extra) -> Employee:
+        return Employee.objects.create(
+            organization=organization or org,
+            employee_no=number,
+            name_en=name,
+            name_bn=extra.pop("name_bn", ""),
+            **extra,
+        )
+
+    return build
+
+
+@pytest.fixture
+def make_unit(org):
+    from core.organizations.models import OrgUnit
+
+    def build(code: str = "STORES", name: str = "Stores", organization=None, **extra) -> OrgUnit:
+        return OrgUnit.objects.create(
+            organization=organization or org, code=code, name_en=name, type=extra.pop("type", "DEPARTMENT"), **extra
+        )
+
+    return build

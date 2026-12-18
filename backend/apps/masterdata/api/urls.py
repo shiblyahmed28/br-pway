@@ -21,6 +21,8 @@ for route, name, viewset in (
     ("manufacturers", "manufacturer", views.ManufacturerViewSet),
     ("items", "item", views.ItemViewSet),
     ("custom-fields", "custom-field", views.CustomFieldViewSet),
+    ("suppliers", "supplier", views.SupplierViewSet),
+    ("parties", "party", views.PartyViewSet),
 ):
     urlpatterns += [
         path(f"{route}/", viewset.as_view(LIST), name=f"{name}-list"),

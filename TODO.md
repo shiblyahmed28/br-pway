@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 3.2 done. Next: `/start-task 3.3` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
+- [ ] none — 3.3 done. Next: `/start-task 3.4` (continuous build). Phase 2 is closed locally (tag `phase-2`) but not pushed: needs GitHub credentials (human).
 
 ## Due now
-- `/start-task 3.3`.
+- `/start-task 3.4`.
 - Human: `git push origin master phase-2` (the shell has no GitHub credentials).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
@@ -55,7 +55,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 2 close: audit + review + tag `phase-2` (2026-12-18)
 
 ### Phase 3 — Master data
-- [ ] 3.3 Suppliers and receiver parties (backend)
 - [ ] 3.4 Screens: master data and setup checklist
 - [ ] 3.5 Excel import / export with dry-run
 - [ ] 3.6 Phase 3 manual tests and docs check
@@ -195,6 +194,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 3.3 Suppliers and receiver parties, backend (2026-12-18, D-046). Left TBD: screens (3.4); supplier evaluation (10.x); documents call `party_for` / `*_for_document` from 5.x, 9.x, 10.x. Observation: the 3.1/3.2 `set_*_active` services save the caller's copy of the row (a stale copy could overwrite a concurrent change); 3.3's do not. Worth aligning in a later review.
 - [x] 3.2 Items / SKU and custom fields, backend (2026-12-18, D-045). Left TBD: item screens (3.4); import (3.5); `has_movements` is set by posting (5.2); custom field values for suppliers (3.3), warehouses (4.1), lots and units; ITEM-level settings (4.2); hiding `standard_cost` by value permission (8.1).
 - [x] 3.1 UOM, conversions, categories, item types, brands, manufacturers (2026-12-18, D-044). Left TBD: item-specific conversion rules and the item permissions (3.2); screens (3.4); `decimals_allowed` is enforced when stock is posted (5.2).
 - [x] Docs, mockup and prompt pack created (2026-12-16)

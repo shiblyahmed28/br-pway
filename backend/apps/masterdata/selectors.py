@@ -20,6 +20,8 @@ from .models import (
     Item,
     ItemType,
     Manufacturer,
+    Party,
+    Supplier,
     UOMConversion,
 )
 
@@ -122,18 +124,80 @@ def filter_items(organization: Organization, queryset: QuerySet[Item], params: M
     return search_items(queryset, params.get("search", ""))
 
 
-def custom_values_for(rows: Iterable[Item]) -> dict[uuid.UUID, dict[str, Any]]:
-    """`{item id: {field code: value}}` for the active fields that apply to each item."""
+def custom_values_for(rows: Iterable[Any], entity: str = "ITEM") -> dict[uuid.UUID, dict[str, Any]]:
+    """`{record id: {field code: value}}` for the active fields of `entity` that apply to each record (an item or a
+    supplier)."""
     rows = list(rows)
     if not rows:
         return {}
-    by_item = {row.pk: row for row in rows}
-    values = CustomFieldValue.objects.filter(entity_id__in=by_item, definition__is_active=True).select_related(
-        "definition"
-    )
-    found: dict[uuid.UUID, dict[str, Any]] = {pk: {} for pk in by_item}
+    by_id = {row.pk: row for row in rows}
+    values = CustomFieldValue.objects.filter(
+        entity_id__in=by_id, definition__is_active=True, definition__entity=entity
+    ).select_related("definition")
+    found: dict[uuid.UUID, dict[str, Any]] = {pk: {} for pk in by_id}
     for value in values:
         definition = value.definition
-        if definition.item_type_id in (None, by_item[value.entity_id].item_type_id):
+        if entity != "ITEM" or definition.item_type_id in (None, by_id[value.entity_id].item_type_id):
             found[value.entity_id][definition.code] = value.value
     return found
+
+
+# ---------------------------------------------------------------- suppliers and parties (3.3)
+def suppliers(organization: Organization) -> QuerySet[Supplier]:
+    return Supplier.objects.for_org(organization)
+
+
+def filter_suppliers(queryset: QuerySet[Supplier], params: Mapping[str, str]) -> QuerySet[Supplier]:
+    """`?search=` over code, names, contact, phone, e-mail, TIN and BIN; `?cf.<code>=` on custom fields."""
+    if term := params.get("search", "").strip():
+        queryset = queryset.filter(
+            Q(code__icontains=term)
+            | Q(name_en__icontains=term)
+            | Q(name_bn__icontains=term)
+            | Q(contact_person__icontains=term)
+            | Q(phone__icontains=term)
+            | Q(mobile__icontains=term)
+            | Q(email__icontains=term)
+            | Q(tin__icontains=term)
+            | Q(bin_no__icontains=term)
+        )
+    for name, wanted in params.items():
+        if name.startswith("cf.") and len(name) > 3:
+            has_value = CustomFieldValue.objects.filter(
+                entity_id=OuterRef("pk"), definition__code=name[3:], definition__entity="SUPPLIER",
+                value_text__iexact=wanted,
+            )  # fmt: skip
+            queryset = queryset.filter(Exists(has_value))
+    return queryset
+
+
+def parties(organization: Organization) -> QuerySet[Party]:
+    return Party.objects.for_org(organization).select_related("user", "employee", "org_unit")
+
+
+def filter_parties(queryset: QuerySet[Party], params: Mapping[str, str]) -> QuerySet[Party]:
+    """`?search=` over the party's own names and contact *and* those of the record it is linked to, so a department
+    is found by its current name; `?party_type=` takes one type or several, separated by commas."""
+    if types := params.get("party_type", "").strip():
+        queryset = queryset.filter(party_type__in=[t.strip().upper() for t in types.split(",") if t.strip()])
+    if term := params.get("search", "").strip():
+        queryset = queryset.filter(
+            Q(name_en__icontains=term)
+            | Q(name_bn__icontains=term)
+            | Q(phone__icontains=term)
+            | Q(email__icontains=term)
+            | Q(employee__name_en__icontains=term)
+            | Q(employee__name_bn__icontains=term)
+            | Q(employee__employee_no__icontains=term)
+            | Q(employee__phone__icontains=term)
+            | Q(org_unit__name_en__icontains=term)
+            | Q(org_unit__name_bn__icontains=term)
+            | Q(org_unit__code__icontains=term)
+            | Q(user__display_name__icontains=term)
+            | Q(user__username__icontains=term)
+            | Q(user__email__icontains=term)
+        )
+    if linked := params.get("is_linked"):
+        link = Q(user__isnull=False) | Q(employee__isnull=False) | Q(org_unit__isnull=False)
+        queryset = queryset.filter(link) if linked.lower() == "true" else queryset.exclude(link)
+    return queryset

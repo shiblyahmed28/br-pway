@@ -15,7 +15,9 @@ from apps.masterdata.models import (
     CustomFieldValue,
     Item,
     ItemType,
+    Party,
     SkuCounter,
+    Supplier,
     UOMConversion,
 )
 from core.organizations.models import Organization
@@ -106,3 +108,53 @@ def test_the_demo_custom_fields_have_values(demo):
     assert not CustomFieldValue.objects.filter(
         definition__code="warranty_months", entity_id__in=Item.objects.filter(item_type__code="CONSUMABLE")
     ).exists()  # the warranty belongs to assets only
+
+
+@pytest.fixture
+def people(demo):
+    call_command("seed_demo", "--only", "employees")
+    call_command("seed_demo", "--only", "suppliers")
+    call_command("seed_demo", "--only", "parties")
+    return demo
+
+
+def test_fifteen_suppliers_with_bangla_names_and_custom_fields(people):
+    from apps.masterdata import selectors
+
+    for code in ("SPECTRUM-DEMO", "DEMO-2"):
+        rows = Supplier.objects.filter(organization__code=code)
+        assert rows.count() == 15 and not rows.filter(name_bn="").exists()
+        assert not rows.filter(rating__isnull=True).exists()
+    sample = Supplier.objects.get(organization=people, code="SUP-0001")
+    assert selectors.custom_values_for([sample], "SUPPLIER")[sample.pk]["payment_terms"] == "NET30"
+    assert {f.code for f in CustomFieldDefinition.objects.filter(organization=people, entity="SUPPLIER")} == {
+        "trade_licence", "payment_terms",
+    }  # fmt: skip
+
+
+def test_parties_for_every_unit_and_employee_and_five_customers(people):
+    from core.accounts.models import Employee
+    from core.organizations.models import OrgUnit
+
+    parties = Party.objects.filter(organization=people)
+    assert parties.filter(party_type="CUSTOMER").count() == 5
+    assert parties.filter(employee__isnull=False).count() == Employee.objects.filter(organization=people).count() > 0
+    assert parties.filter(org_unit__isnull=False).count() == OrgUnit.objects.filter(organization=people).count() > 0
+    assert parties.filter(party_type="CUSTOMER", name_bn="").count() == 0
+    employee = Employee.objects.filter(organization=people).first()
+    assert employee is not None
+    assert parties.get(employee=employee).display_name_en == employee.name_en
+
+
+def test_the_supplier_and_party_seeders_are_idempotent_and_reset(people):
+    from core.common.seeding import SeedContext, seeders
+
+    before = (Supplier.objects.count(), Party.objects.count(), CustomFieldValue.objects.count())
+    call_command("seed_demo", "--only", "suppliers")
+    call_command("seed_demo", "--only", "parties")
+    assert before == (Supplier.objects.count(), Party.objects.count(), CustomFieldValue.objects.count())
+    for name in ("parties", "suppliers"):
+        (seeder,) = seeders(name)
+        assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) > 0
+    assert not (Supplier.objects.exists() or Party.objects.exists())
+    assert CustomFieldDefinition.objects.filter(entity="SUPPLIER").count() == 0

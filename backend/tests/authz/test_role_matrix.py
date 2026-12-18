@@ -34,6 +34,7 @@ SV, SM = "settings.config.view", "settings.config.manage"
 NR, SE = "notifications.rule.manage", "settings.email.manage"
 MV, MU, MC = "masterdata.item.view", "masterdata.uom.manage", "masterdata.category.manage"
 IC, IE, CF = "masterdata.item.create", "masterdata.item.edit", "masterdata.customfield.manage"
+SV, SM, PM = "masterdata.supplier.view", "masterdata.supplier.manage", "masterdata.party.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -140,6 +141,18 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/custom-fields/<uuid:pk>/", "patch"): CF,
     ("api/v1/custom-fields/<uuid:pk>/", "delete"): CF,
     ("api/v1/custom-fields/<uuid:pk>/reactivate/", "post"): CF,
+    ("api/v1/suppliers/", "get"): SV,
+    ("api/v1/suppliers/", "post"): SM,
+    ("api/v1/suppliers/<uuid:pk>/", "get"): SV,
+    ("api/v1/suppliers/<uuid:pk>/", "patch"): SM,
+    ("api/v1/suppliers/<uuid:pk>/", "delete"): SM,
+    ("api/v1/suppliers/<uuid:pk>/reactivate/", "post"): SM,
+    ("api/v1/parties/", "get"): MV,
+    ("api/v1/parties/", "post"): PM,
+    ("api/v1/parties/<uuid:pk>/", "get"): MV,
+    ("api/v1/parties/<uuid:pk>/", "patch"): PM,
+    ("api/v1/parties/<uuid:pk>/", "delete"): PM,
+    ("api/v1/parties/<uuid:pk>/reactivate/", "post"): PM,
     ("api/v1/categories/tree/", "get"): MV,
     ("api/v1/categories/<uuid:pk>/move/", "post"): MC,
     ("api/v1/organizations/", "get"): AUTH,

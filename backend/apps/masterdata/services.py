@@ -12,13 +12,14 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Model, Q
 
-from core.accounts.models import User
+from core.accounts.models import Employee, User
 from core.audit import services as audit
 from core.common.exceptions import ConflictError, PermissionDeniedError, UnprocessableError, ValidationFailed
-from core.organizations.models import Organization
+from core.organizations.models import Organization, OrganizationMembership, OrgUnit, OrgUnitType
 from core.rbac import selectors as rbac_selectors
 from core.settings_registry import selectors as settings_selectors
 
+from . import selectors
 from .models import (
     UOM,
     Brand,
@@ -30,8 +31,11 @@ from .models import (
     Item,
     ItemType,
     Manufacturer,
+    Party,
+    PartyType,
     RefEntity,
     SkuCounter,
+    Supplier,
     UOMConversion,
 )
 
@@ -564,8 +568,8 @@ class _BadValue(Exception):
 REF_MODELS: dict[str, Any] = {
     RefEntity.ITEM: Item, RefEntity.CATEGORY: Category, RefEntity.BRAND: Brand, RefEntity.MANUFACTURER: Manufacturer,
 }  # fmt: skip
-# Entities whose records can carry values. FUTURE(3.3): SUPPLIER. FUTURE(4.1): WAREHOUSE. FUTURE(13.2): UNIT, LOT.
-VALUE_ENTITIES = (CustomEntity.ITEM,)
+# Entities whose records can carry values. FUTURE(4.1): WAREHOUSE. FUTURE(13.2): UNIT, LOT.
+VALUE_ENTITIES = (CustomEntity.ITEM, CustomEntity.SUPPLIER)
 
 
 def _parse_value(definition: CustomFieldDefinition, raw: Any, organization: Organization) -> tuple[Any, str]:
@@ -625,12 +629,14 @@ def _parse_value(definition: CustomFieldDefinition, raw: Any, organization: Orga
     raise wrong  # pragma: no cover
 
 
-def applicable_definitions(organization: Organization, item_type_id: uuid.UUID) -> list[CustomFieldDefinition]:
-    return list(
-        CustomFieldDefinition.objects.for_org(organization)
-        .filter(entity=CustomEntity.ITEM, is_active=True)
-        .filter(Q(item_type__isnull=True) | Q(item_type_id=item_type_id))
-    )
+def applicable_definitions(
+    organization: Organization, item_type_id: uuid.UUID | None, entity: str = CustomEntity.ITEM
+) -> list[CustomFieldDefinition]:
+    """The active fields of `entity`; for items also those limited to the item's type."""
+    found = CustomFieldDefinition.objects.for_org(organization).filter(entity=entity, is_active=True)
+    if entity == CustomEntity.ITEM:
+        found = found.filter(Q(item_type__isnull=True) | Q(item_type_id=item_type_id))
+    return list(found)
 
 
 def _detail(code: str, kind: str, message: str) -> dict[str, object]:
@@ -638,12 +644,12 @@ def _detail(code: str, kind: str, message: str) -> dict[str, object]:
 
 
 def _apply_custom_values(
-    organization: Organization, item: Item, supplied: dict[str, Any]
+    organization: Organization, item: Any, supplied: dict[str, Any], entity: str = CustomEntity.ITEM
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Store the values given for an item (an empty one clears the field), then check that every required field has a
-    value. All problems are reported together, each with its path `custom_fields.<code>`. Returns the values before and
-    after, by code. Runs inside the item's transaction."""
-    definitions = {d.code: d for d in applicable_definitions(organization, item.item_type_id)}
+    """Store the values given for a record (an item or a supplier; an empty value clears the field), then check that
+    every required field has a value. All problems are reported together, each with its path `custom_fields.<code>`.
+    Returns the values before and after, by code. Runs inside the record's transaction."""
+    definitions = {d.code: d for d in applicable_definitions(organization, getattr(item, "item_type_id", None), entity)}
     stored = {
         row.definition_id: row
         for row in CustomFieldValue.objects.filter(entity_id=item.pk, definition__in=definitions.values())
@@ -654,7 +660,7 @@ def _apply_custom_values(
     for code, raw in supplied.items():
         definition = definitions.get(code)
         if definition is None:
-            problems.append(_detail(code, "unknown_field", "This field does not exist for this item."))
+            problems.append(_detail(code, "unknown_field", "This field does not exist for this record."))
             continue
         if raw is None or raw == "" or raw == []:
             row = stored.pop(definition.pk, None)
@@ -967,3 +973,231 @@ def set_custom_field_active(actor: User, definition: CustomFieldDefinition, acti
     _guard(actor, definition.organization, MANAGE_FIELD)
     _set_active(actor, definition, active, "masterdata.custom_field", FIELD_SNAPSHOT)
     return definition
+
+
+# ---------------------------------------------------------------- suppliers (3.3)
+MANAGE_SUPPLIER = "masterdata.supplier.manage"
+MANAGE_PARTY = "masterdata.party.manage"
+SUPPLIER_FIELDS = (
+    "code", "name_en", "name_bn", "contact_person", "phone", "mobile", "email", "address", "tin", "bin_no", "rating",
+    "is_active",
+)  # fmt: skip
+SUPPLIER_TEXT = ("name_en", "name_bn", "contact_person", "phone", "mobile", "email", "address", "tin", "bin_no")
+
+
+def _check_rating(rating: Any) -> None:
+    if rating is not None and (isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5):
+        raise _invalid("rating", "The rating is a whole number from 1 to 5.", "রেটিং ১ থেকে ৫ এর মধ্যে পূর্ণসংখ্যা।")
+
+
+def _supplier_snapshot(supplier: Supplier, custom: dict[str, Any]) -> dict[str, Any]:
+    return {**audit.snapshot(supplier, SUPPLIER_FIELDS), "custom_fields": custom}
+
+
+@transaction.atomic
+def create_supplier(actor: User, organization: Organization, data: dict[str, Any]) -> Supplier:
+    _guard(actor, organization, MANAGE_SUPPLIER)
+    supplied = data.get("custom_fields") or {}
+    data = _clean({k: v for k, v in data.items() if k != "custom_fields"})
+    _check_name(data.get("name_en", ""))
+    _check_rating(data.get("rating"))
+    supplier = Supplier(
+        organization=organization, code=_check_code(data["code"]), rating=data.get("rating"),
+        created_by=actor, updated_by=actor, **{name: data.get(name, "") for name in SUPPLIER_TEXT},
+    )  # fmt: skip
+    _save_new(supplier)
+    _, after = _apply_custom_values(organization, supplier, supplied, CustomEntity.SUPPLIER)
+    audit.record(actor, "masterdata.supplier.created", supplier, audit.diff({}, _supplier_snapshot(supplier, after)))
+    return supplier
+
+
+@transaction.atomic
+def update_supplier(actor: User, supplier: Supplier, data: dict[str, Any]) -> Supplier:
+    """Everything but the code. A deactivated supplier can still be edited (it is history), just not chosen."""
+    _guard(actor, supplier.organization, MANAGE_SUPPLIER)
+    organization = supplier.organization
+    supplier = Supplier.objects.select_for_update().get(pk=supplier.pk)
+    supplied = data.get("custom_fields") or {}
+    data = _clean({k: v for k, v in data.items() if k != "custom_fields"})
+    if "rating" in data:
+        _check_rating(data["rating"])
+    before_custom = selectors.custom_values_for([supplier], CustomEntity.SUPPLIER)[supplier.pk]
+    before = _supplier_snapshot(supplier, before_custom)
+    for name in (*SUPPLIER_TEXT, "rating"):
+        if name in data:
+            setattr(supplier, name, data[name])
+    _check_name(supplier.name_en)
+    supplier.updated_by = actor
+    supplier.save()
+    _, after_custom = _apply_custom_values(organization, supplier, supplied, CustomEntity.SUPPLIER)
+    audit.record(actor, "masterdata.supplier.updated", supplier,
+                 audit.diff(before, _supplier_snapshot(supplier, after_custom)))  # fmt: skip
+    return supplier
+
+
+@transaction.atomic
+def set_supplier_active(actor: User, supplier: Supplier, active: bool) -> Supplier:
+    _guard(actor, supplier.organization, MANAGE_SUPPLIER)
+    supplier = Supplier.objects.select_for_update().get(pk=supplier.pk)  # not the caller's copy, which may be stale
+    _set_active(actor, supplier, active, "masterdata.supplier", SUPPLIER_FIELDS)
+    return supplier
+
+
+def supplier_for_document(organization: Organization, supplier_id: uuid.UUID | None) -> Supplier | None:
+    """What a new document (receipt, purchase order, ...) calls to check the supplier it names: own organization and
+    active, else 400 `not_found` / `inactive`. `None` is allowed: a receipt may have no supplier (CONCEPT §24)."""
+    return _reference(Supplier, organization, supplier_id, "supplier")
+
+
+# ---------------------------------------------------------------- receiver parties (3.3)
+LINKED_ONLY_TEXT = ("name_en", "name_bn", "phone", "email")  # a linked party shows the linked record's own values
+PARTY_FIELDS = (
+    "party_type", "user_id", "employee_id", "org_unit_id", "name_en", "name_bn", "phone", "email", "address", "notes",
+    "is_active",
+)  # fmt: skip
+LINK_FIELDS = {PartyType.USER: "user", PartyType.EMPLOYEE: "employee", PartyType.DEPARTMENT: "org_unit",
+               PartyType.OFFICE: "org_unit"}  # fmt: skip
+
+
+def _linked_record(organization: Organization, party_type: str, data: dict[str, Any]) -> tuple[str | None, Any]:
+    """The record a new party stands for, from the body: (link column, record). USER and EMPLOYEE must name theirs;
+    DEPARTMENT and OFFICE may; the other types may not. The record must be this organization's own and active."""
+    column = LINK_FIELDS.get(PartyType(party_type))
+    for other in {"user", "employee", "org_unit"} - {column}:
+        if data.get(other) is not None:
+            raise _invalid(other, f"A {party_type.lower().replace('_', ' ')} party has no {other} link.",
+                           "এই ধরনের পক্ষের এই লিঙ্ক নেই।", "link_not_allowed")  # fmt: skip
+    if column is None:
+        return None, None
+    pk = data.get(column)
+    if pk is None:
+        if party_type in (PartyType.USER, PartyType.EMPLOYEE):
+            raise _invalid(
+                column, "Choose the record this party stands for.", "পক্ষটি কাকে বোঝায় তা বেছে নিন।", "required"
+            )
+        return None, None
+    if column == "user":
+        member = OrganizationMembership.objects.filter(user_id=pk, organization=organization, is_active=True)
+        if not member.filter(user__is_active=True).exists():
+            raise _invalid("user", "Not found.", "পাওয়া যায়নি।", "not_found")
+        return column, User.objects.get(pk=pk)
+    model: Any = Employee if column == "employee" else OrgUnit
+    return column, _reference(model, organization, pk, column)
+
+
+def _existing_party(organization: Organization, column: str, record: Any) -> Party | None:
+    return Party.objects.filter(organization=organization, **{column: record}).first()
+
+
+def _insert_party(actor: User | None, organization: Organization, party: Party) -> Party:
+    try:
+        with transaction.atomic():
+            party.save()
+    except IntegrityError:
+        raise ConflictError(
+            "There is already a party for this record.", message_bn="এই রেকর্ডের জন্য ইতিমধ্যে একটি পক্ষ আছে।",
+            code="duplicate_party",
+        ) from None  # fmt: skip
+    audit.record(actor, "masterdata.party.created", party, audit.diff({}, audit.snapshot(party, PARTY_FIELDS)),
+                 organization=organization)  # fmt: skip
+    return party
+
+
+@transaction.atomic
+def create_party(actor: User, organization: Organization, data: dict[str, Any]) -> Party:
+    _guard(actor, organization, MANAGE_PARTY)
+    data = _clean(data)
+    party_type = data["party_type"]
+    column, record = _linked_record(organization, party_type, data)
+    party = Party(organization=organization, party_type=party_type, created_by=actor, updated_by=actor,
+                  address=data.get("address", ""), notes=data.get("notes", ""))  # fmt: skip
+    if column is not None:
+        if any(data.get(name) for name in LINKED_ONLY_TEXT):
+            raise _invalid("name_en", "A linked party shows the name and contact of the record it stands for.",
+                           "সংযুক্ত পক্ষ লিঙ্ক করা রেকর্ডের নাম ও যোগাযোগ দেখায়।", "linked_party")  # fmt: skip
+        setattr(party, column, record)
+        if _existing_party(organization, column, record) is not None:
+            raise ConflictError(
+                "There is already a party for this record.", message_bn="এই রেকর্ডের জন্য ইতিমধ্যে একটি পক্ষ আছে।",
+                code="duplicate_party",
+            )  # fmt: skip
+    else:
+        _check_name(data.get("name_en", ""))
+        for name in LINKED_ONLY_TEXT:
+            setattr(party, name, data.get(name, ""))
+    return _insert_party(actor, organization, party)
+
+
+@transaction.atomic
+def update_party(actor: User, party: Party, data: dict[str, Any]) -> Party:
+    """A party never changes type or link. Names and contact belong to the party only when it is not linked."""
+    _guard(actor, party.organization, MANAGE_PARTY)
+    data = _clean(data)
+    party = Party.objects.select_for_update().get(pk=party.pk)
+    if party.is_linked and any(name in data for name in LINKED_ONLY_TEXT):
+        raise _invalid(
+            "name_en",
+            "A linked party shows the name and contact of the record it stands for; change them there.",
+            "সংযুক্ত পক্ষের নাম ও যোগাযোগ লিঙ্ক করা রেকর্ডে বদলান।",
+            "linked_party",
+        )
+    before = audit.snapshot(party, PARTY_FIELDS)
+    for name in (*LINKED_ONLY_TEXT, "address", "notes"):
+        if name in data:
+            setattr(party, name, data[name])
+    if not party.is_linked:
+        _check_name(party.name_en)
+    party.updated_by = actor
+    party.save()
+    audit.record(actor, "masterdata.party.updated", party, audit.diff(before, audit.snapshot(party, PARTY_FIELDS)))
+    return party
+
+
+@transaction.atomic
+def set_party_active(actor: User, party: Party, active: bool) -> Party:
+    _guard(actor, party.organization, MANAGE_PARTY)
+    party = Party.objects.select_for_update().get(pk=party.pk)  # not the caller's copy, which may be stale
+    _set_active(actor, party, active, "masterdata.party", PARTY_FIELDS)
+    return party
+
+
+def party_for(obj: Any, *, organization: Organization | None = None, actor: User | None = None) -> Party:
+    """The party that stands for a user, an employee or an organization unit; made on first use. Stock documents call
+    this to name a receiver without anyone setting parties up first. It needs no permission (the document's own check
+    covers it) and works for deactivated records too, because history refers to them. `organization` is needed for a
+    user (a user can be in several) and must then be one the user belongs to."""
+    if isinstance(obj, User):
+        if organization is None:
+            raise ValueError("party_for(user) needs the organization")
+        if not OrganizationMembership.objects.filter(user=obj, organization=organization).exists():
+            raise _invalid("user", "Not found.", "পাওয়া যায়নি।", "not_found")
+        column, party_type = "user", PartyType.USER
+    elif isinstance(obj, (Employee, OrgUnit)):
+        if organization is not None and organization.pk != obj.organization_id:
+            raise _invalid("record", "Not found.", "পাওয়া যায়নি।", "not_found")
+        organization = obj.organization
+        if isinstance(obj, Employee):
+            column, party_type = "employee", PartyType.EMPLOYEE
+        else:
+            column = "org_unit"
+            party_type = PartyType.OFFICE if obj.type == OrgUnitType.OFFICE else PartyType.DEPARTMENT
+    else:
+        raise TypeError(f"No party stands for a {type(obj).__name__}")
+    assert organization is not None
+    with transaction.atomic():
+        found = _existing_party(organization, column, obj)
+        if found is not None:
+            return found
+        party = Party(organization=organization, party_type=party_type, created_by=actor, updated_by=actor)
+        setattr(party, column, obj)
+        try:
+            return _insert_party(actor, organization, party)
+        except ConflictError:  # somebody else made it a moment ago
+            found = _existing_party(organization, column, obj)
+            assert found is not None
+            return found
+
+
+def party_for_document(organization: Organization, party_id: uuid.UUID | None) -> Party | None:
+    """What a new stock document calls to check the receiver or customer it names: own organization and active."""
+    return _reference(Party, organization, party_id, "party")

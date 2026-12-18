@@ -1,6 +1,6 @@
 """Permission codes of the master data app (3.1). `masterdata.item.view` is also the right to read units, categories,
 types, brands and manufacturers: whoever may see items needs them for display. Items and custom fields are written
-with the codes below (3.2)."""
+with the codes below (3.2); suppliers and parties too (3.3). Parties are read with `masterdata.item.view` (D-046)."""
 
 from core.rbac.registry import PermissionDef, register
 
@@ -22,4 +22,7 @@ register(
         "masterdata.item.edit", "Edit and deactivate items", "পণ্য সম্পাদনা ও নিষ্ক্রিয়করণ", alias="ITEM_EDIT"
     ),
     PermissionDef("masterdata.customfield.manage", "Manage custom field definitions", "কাস্টম ফিল্ড ব্যবস্থাপনা"),
+    PermissionDef("masterdata.supplier.view", "View suppliers", "সরবরাহকারী দেখা"),
+    PermissionDef("masterdata.supplier.manage", "Manage suppliers", "সরবরাহকারী ব্যবস্থাপনা"),
+    PermissionDef("masterdata.party.manage", "Manage receiver parties", "গ্রহীতা পক্ষ ব্যবস্থাপনা"),
 )

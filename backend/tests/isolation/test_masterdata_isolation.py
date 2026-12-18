@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 
 from apps.masterdata import services as md
+from apps.masterdata.models import Party
 from tests.isolation.harness import assert_isolated
 
 pytestmark = pytest.mark.django_db
@@ -43,6 +44,10 @@ MAKERS = {
         _owner(two_orgs, org), org, {"code": "A", "name_en": "A"}
     ),
     "item": lambda two_orgs, org: _an_item(two_orgs, org),
+    "supplier": lambda two_orgs, org: md.create_supplier(_owner(two_orgs, org), org, {"code": "S1", "name_en": "S"}),
+    "party": lambda two_orgs, org: md.create_party(
+        _owner(two_orgs, org), org, {"party_type": "CUSTOMER", "name_en": "Site"}
+    ),
     "custom-field": lambda two_orgs, org: md.create_custom_field(
         _owner(two_orgs, org), org, {"entity": "ITEM", "code": "ram", "label_en": "RAM", "data_type": "TEXT"}
     ),
@@ -72,3 +77,11 @@ def test_an_item_search_never_crosses_organizations(two_orgs):
     for term in ("Laptop", mine.code, "ELE", "ITM"):
         found = two_orgs.a.client.get(reverse("item-list"), {"search": term}).json()["results"]
         assert {row["id"] for row in found} <= {str(mine.pk)} and str(theirs.pk) not in {row["id"] for row in found}
+
+
+def test_a_party_search_never_crosses_organizations(two_orgs):
+    for tenant in (two_orgs.a, two_orgs.b):
+        md.create_party(tenant.user, tenant.organization, {"party_type": "CUSTOMER", "name_en": "Shared Name Site"})
+    mine = two_orgs.a.client.get(reverse("party-list"), {"search": "Shared"}).json()["results"]
+    theirs = {str(p.pk) for p in Party.objects.filter(organization=two_orgs.b.organization)}
+    assert len(mine) == 1 and not {row["id"] for row in mine} & theirs

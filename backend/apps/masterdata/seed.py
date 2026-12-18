@@ -10,8 +10,9 @@ from decimal import Decimal
 
 from django.db import transaction
 
+from core.accounts.models import Employee
 from core.common.seeding import SeedContext, SeedResult, seeder
-from core.organizations.models import Organization
+from core.organizations.models import Organization, OrgUnit
 
 from . import services
 from .models import (
@@ -21,7 +22,9 @@ from .models import (
     CustomFieldValue,
     Item,
     ItemType,
+    Party,
     SkuCounter,
+    Supplier,
     UomClass,
     UOMConversion,
 )
@@ -290,4 +293,123 @@ def seed_masterdata(ctx: SeedContext) -> SeedResult:
     for organization in Organization.objects.filter(code__in=("SPECTRUM-DEMO", "DEMO-2")):
         made, there = _seed_organization(organization)
         created, existing = created + made, existing + there
+    return SeedResult(created=created, existing=existing)
+
+
+# ---------------------------------------------------------------- suppliers and parties (3.3)
+# code, name_en, name_bn, contact person, rating, payment terms (a custom field)
+SUPPLIERS = (
+    ("SUP-0001", "Dhaka Stationery House", "ঢাকা স্টেশনারি হাউস", "Rafiq Ahmed", 5, "NET30"),
+    ("SUP-0002", "Padma Paper Mills", "পদ্মা পেপার মিলস", "Nasima Begum", 4, "NET30"),
+    ("SUP-0003", "Meghna Office Supplies", "মেঘনা অফিস সাপ্লাইজ", "Kamal Hossain", 4, "NET15"),
+    ("SUP-0004", "Karnaphuli Computers", "কর্ণফুলী কম্পিউটার্স", "Tanvir Rahman", 5, "NET30"),
+    ("SUP-0005", "Jamuna Networks", "যমুনা নেটওয়ার্কস", "Sabbir Hasan", 4, "ADVANCE"),
+    ("SUP-0006", "Surma Printing Solutions", "সুরমা প্রিন্টিং সলিউশনস", "Farhana Akter", 3, "NET15"),
+    ("SUP-0007", "Buriganga Electricals", "বুড়িগঙ্গা ইলেকট্রিক্যালস", "Mizanur Rahman", 4, "NET30"),
+    ("SUP-0008", "Rupsha Cables Ltd", "রূপসা ক্যাবলস লিমিটেড", "Shahidul Islam", 5, "NET30"),
+    ("SUP-0009", "Teesta Toner Centre", "তিস্তা টোনার সেন্টার", "Rokeya Khatun", 3, "ADVANCE"),
+    ("SUP-0010", "Shitalakshya Furniture", "শীতলক্ষ্যা ফার্নিচার", "Abdul Karim", 4, "NET30"),
+    ("SUP-0011", "Brahmaputra Hardware", "ব্রহ্মপুত্র হার্ডওয়্যার", "Jahangir Alam", 3, "NET15"),
+    ("SUP-0012", "Kirtankhola Power Systems", "কীর্তনখোলা পাওয়ার সিস্টেমস", "Salma Parvin", 4, "NET30"),
+    ("SUP-0013", "Gumti Safety Supplies", "গোমতী সেফটি সাপ্লাইজ", "Anwar Hossain", 5, "NET15"),
+    ("SUP-0014", "Halda Packaging", "হালদা প্যাকেজিং", "Monirul Islam", 3, "NET15"),
+    ("SUP-0015", "Sundarban Traders", "সুন্দরবন ট্রেডার্স", "Delwar Hossain", 4, "ADVANCE"),
+)  # fmt: skip
+SUPPLIER_FIELDS_DEMO = (
+    ("trade_licence", "Trade licence no.", "ট্রেড লাইসেন্স নম্বর", "TEXT", None, True),
+    ("payment_terms", "Payment terms", "পরিশোধের শর্ত", "CHOICE",
+     ({"value": "NET15", "label_en": "Net 15 days", "label_bn": "১৫ দিন"},
+      {"value": "NET30", "label_en": "Net 30 days", "label_bn": "৩০ দিন"},
+      {"value": "ADVANCE", "label_en": "Advance payment", "label_bn": "অগ্রিম পরিশোধ"}), False),
+)  # fmt: skip
+
+# code, name_en, name_bn, party type, address
+EXTERNAL_PARTIES = (
+    ("Chattogram Port Site Office", "চট্টগ্রাম বন্দর সাইট অফিস", "CUSTOMER", "Port Connecting Road, Chattogram"),
+    ("Sylhet Field Camp", "সিলেট ফিল্ড ক্যাম্প", "CUSTOMER", "Zindabazar, Sylhet"),
+    ("Rajshahi Regional Project", "রাজশাহী আঞ্চলিক প্রকল্প", "CUSTOMER", "Shaheb Bazar, Rajshahi"),
+    ("Khulna Service Point", "খুলনা সার্ভিস পয়েন্ট", "CUSTOMER", "Sonadanga, Khulna"),
+    ("Cumilla Substation Site", "কুমিল্লা সাবস্টেশন সাইট", "CUSTOMER", "Kandirpar, Cumilla"),
+    ("Bengal Civil Works", "বেঙ্গল সিভিল ওয়ার্কস", "CONTRACTOR", "Tejgaon, Dhaka"),
+    ("Shahin Electric Services", "শাহীন ইলেকট্রিক সার্ভিসেস", "CONTRACTOR", "Mirpur, Dhaka"),
+    ("Visiting auditor", "পরিদর্শনকারী নিরীক্ষক", "EXTERNAL_PERSON", ""),
+)  # fmt: skip
+
+
+def _supplier_fields(organization: Organization) -> dict[str, CustomFieldDefinition]:
+    fields = {}
+    for order, (code, label_en, label_bn, kind, choices, unique) in enumerate(SUPPLIER_FIELDS_DEMO):
+        fields[code], _ = CustomFieldDefinition.objects.get_or_create(
+            organization=organization, entity="SUPPLIER", code=code,
+            defaults={
+                "label_en": label_en, "label_bn": label_bn, "data_type": kind, "choices": list(choices or []),
+                "is_unique": unique, "is_searchable": True, "sort_order": order,
+            },
+        )  # fmt: skip
+    return fields
+
+
+def _reset_suppliers(ctx: SeedContext) -> int:
+    demo = {"organization__code__in": ("SPECTRUM-DEMO", "DEMO-2")}
+    suppliers = Supplier.objects.filter(**demo)
+    removed = CustomFieldValue.objects.filter(entity_id__in=suppliers.values("pk")).delete()[0]
+    removed += CustomFieldDefinition.objects.filter(entity="SUPPLIER", **demo).delete()[0]
+    return removed + suppliers.delete()[0]
+
+
+@seeder("suppliers", order=32, reset=_reset_suppliers)
+def seed_suppliers(ctx: SeedContext) -> SeedResult:
+    created = existing = 0
+    for organization in Organization.objects.filter(code__in=("SPECTRUM-DEMO", "DEMO-2")):
+        fields = _supplier_fields(organization)
+        for number, (code, name_en, name_bn, contact, rating, terms) in enumerate(SUPPLIERS, start=1):
+            supplier, made = Supplier.objects.get_or_create(
+                organization=organization, code=code,
+                defaults={
+                    "name_en": name_en, "name_bn": name_bn, "contact_person": contact, "rating": rating,
+                    "phone": f"+88029{number:07d}", "mobile": f"+88017{number:08d}",
+                    "email": f"sales{number}@supplier.demo.invalid", "address": "Dhaka, Bangladesh",
+                    "tin": f"1000000{number:05d}", "bin_no": f"2000000{number:06d}",
+                },
+            )  # fmt: skip
+            created, existing = created + made, existing + (not made)
+            if made:
+                for field, value in (
+                    ("payment_terms", terms),
+                    ("trade_licence", f"TL-{organization.code[:4]}-{number:04d}"),
+                ):
+                    CustomFieldValue.objects.create(
+                        organization=organization,
+                        definition=fields[field],
+                        entity_id=supplier.pk,
+                        value=value,
+                        value_text=value,
+                    )
+    return SeedResult(created=created, existing=existing)
+
+
+def _reset_parties(ctx: SeedContext) -> int:
+    return Party.objects.filter(organization__code__in=("SPECTRUM-DEMO", "DEMO-2")).delete()[0]
+
+
+@seeder("parties", order=35, reset=_reset_parties)
+def seed_parties(ctx: SeedContext) -> SeedResult:
+    """Every organization unit and every employee is a party (made through `party_for`, as a stock document would),
+    plus customers and sites, two contractors and one external person for each demo organization."""
+    created = existing = 0
+    for organization in Organization.objects.filter(code__in=("SPECTRUM-DEMO", "DEMO-2")):
+        for record in (
+            *OrgUnit.objects.filter(organization=organization),
+            *Employee.objects.filter(organization=organization),
+        ):
+            column = "employee" if isinstance(record, Employee) else "org_unit"
+            known = Party.objects.filter(organization=organization, **{column: record}).exists()
+            services.party_for(record)
+            created, existing = created + (not known), existing + known
+        for name_en, name_bn, party_type, address in EXTERNAL_PARTIES:
+            _, made = Party.objects.get_or_create(
+                organization=organization, party_type=party_type, name_en=name_en,
+                defaults={"name_bn": name_bn, "address": address},
+            )  # fmt: skip
+            created, existing = created + made, existing + (not made)
     return SeedResult(created=created, existing=existing)

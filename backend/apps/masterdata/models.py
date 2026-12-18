@@ -245,3 +245,143 @@ class CustomFieldValue(BaseModel, OrgOwnedModel):
             models.Index(fields=["organization", "entity_id"], name="custom_value_entity_idx"),
             GinIndex(OpClass(Upper("value_text"), name="gin_trgm_ops"), name="custom_value_text_trgm"),
         ]
+
+
+# ---------------------------------------------------------------- suppliers and receiver parties (3.3)
+class Supplier(_Master):
+    """Who stock is bought from. No bank account numbers are kept here (payment is not this product's job).
+    FUTURE(10.x): supplier evaluation scores; `rating` is only a manual 1-5 mark until then."""
+
+    contact_person = models.CharField(max_length=200, blank=True, default="")
+    phone = models.CharField(max_length=30, blank=True, default="")
+    mobile = models.CharField(max_length=30, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    address = models.TextField(blank=True, default="")
+    tin = models.CharField("TIN", max_length=30, blank=True, default="")
+    bin_no = models.CharField("BIN", max_length=30, blank=True, default="")
+    rating = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "code"], name="uniq_supplier_code_per_org"),
+            models.CheckConstraint(
+                condition=Q(rating__isnull=True) | Q(rating__gte=1, rating__lte=5), name="supplier_rating_1_to_5"
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "is_active"], name="supplier_org_active_idx")]
+
+
+class PartyType(models.TextChoices):
+    USER = "USER", "User"
+    EMPLOYEE = "EMPLOYEE", "Employee"
+    DEPARTMENT = "DEPARTMENT", "Department"
+    OFFICE = "OFFICE", "Office"
+    EXTERNAL_PERSON = "EXTERNAL_PERSON", "External person"
+    CONTRACTOR = "CONTRACTOR", "Contractor"
+    ORGANIZATION = "ORGANIZATION", "Organization"
+    CUSTOMER = "CUSTOMER", "Customer / site"
+    OTHER = "OTHER", "Other"
+
+
+class Party(BaseModel, OrgOwnedModel, SoftDeleteModel):
+    """Whoever receives stock or takes custody of it; not necessarily a system user (CONCEPT §47).
+
+    A party of type USER, EMPLOYEE, DEPARTMENT or OFFICE can be linked to the record it stands for. A linked party keeps
+    no name or contact of its own: it shows the linked record's current ones (`display_*`). A party that is not linked
+    has its own names. Linked parties are made on first use by `services.party_for()`."""
+
+    party_type = models.CharField(max_length=20, choices=PartyType.choices)
+    user = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    employee = models.ForeignKey("accounts.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    org_unit = models.ForeignKey(
+        "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    name_en = models.CharField(max_length=200, blank=True, default="")
+    name_bn = models.CharField(max_length=200, blank=True, default="")
+    phone = models.CharField(max_length=30, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    address = models.TextField(blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["party_type", "name_en", "created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "user"], condition=Q(user__isnull=False), name="uniq_party_user_per_org"
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "employee"],
+                condition=Q(employee__isnull=False),
+                name="uniq_party_employee_per_org",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "org_unit"],
+                condition=Q(org_unit__isnull=False),
+                name="uniq_party_org_unit_per_org",
+            ),
+            # The link columns must fit the type: USER has a user, EMPLOYEE an employee, DEPARTMENT / OFFICE may have
+            # an organization unit, and the others have no link at all.
+            models.CheckConstraint(
+                condition=(
+                    Q(party_type="USER", user__isnull=False, employee__isnull=True, org_unit__isnull=True)
+                    | Q(party_type="EMPLOYEE", user__isnull=True, employee__isnull=False, org_unit__isnull=True)
+                    | Q(party_type__in=["DEPARTMENT", "OFFICE"], user__isnull=True, employee__isnull=True)
+                    | Q(
+                        party_type__in=["EXTERNAL_PERSON", "CONTRACTOR", "ORGANIZATION", "CUSTOMER", "OTHER"],
+                        user__isnull=True,
+                        employee__isnull=True,
+                        org_unit__isnull=True,
+                    )
+                ),
+                name="party_link_fits_type",
+            ),
+            # A party that is not linked has to have a name.
+            models.CheckConstraint(
+                condition=~Q(name_en="")
+                | Q(user__isnull=False)
+                | Q(employee__isnull=False)
+                | Q(org_unit__isnull=False),
+                name="party_unlinked_has_name",
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "party_type"], name="party_org_type_idx")]
+
+    @property
+    def is_linked(self) -> bool:
+        return bool(self.user_id or self.employee_id or self.org_unit_id)
+
+    @property
+    def display_name_en(self) -> str:
+        if self.employee_id:
+            return str(self.employee.name_en)  # type: ignore[union-attr]
+        if self.org_unit_id:
+            return str(self.org_unit.name_en)  # type: ignore[union-attr]
+        if self.user_id:
+            return str(self.user.display_name or self.user.username)  # type: ignore[union-attr]
+        return self.name_en
+
+    @property
+    def display_name_bn(self) -> str:
+        if self.employee_id:
+            return str(self.employee.name_bn)  # type: ignore[union-attr]
+        if self.org_unit_id:
+            return str(self.org_unit.name_bn)  # type: ignore[union-attr]
+        if self.user_id:
+            return ""
+        return self.name_bn
+
+    @property
+    def display_phone(self) -> str:
+        return str(self.employee.phone) if self.employee_id else ("" if self.is_linked else self.phone)  # type: ignore[union-attr]
+
+    @property
+    def display_email(self) -> str:
+        if self.employee_id:
+            return str(self.employee.email)  # type: ignore[union-attr]
+        if self.user_id:
+            return str(self.user.email)  # type: ignore[union-attr]
+        return "" if self.is_linked else self.email
+
+    def __str__(self) -> str:
+        return f"{self.party_type} {self.display_name_en}"

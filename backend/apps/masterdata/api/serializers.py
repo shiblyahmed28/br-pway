@@ -15,7 +15,10 @@ from ..models import (
     Item,
     ItemType,
     Manufacturer,
+    Party,
+    PartyType,
     RefEntity,
+    Supplier,
     Tracking,
     UomClass,
     UOMConversion,
@@ -243,3 +246,74 @@ class CustomFieldUpdateSerializer(CustomFieldInputSerializer):
         for name in ("entity", "item_type", "code", "data_type", "ref_entity"):
             fields.pop(name)
         return fields
+
+
+class SupplierSerializer(serializers.ModelSerializer[Supplier]):
+    custom_fields = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Supplier
+        fields = [
+            *_MASTER, "contact_person", "phone", "mobile", "email", "address", "tin", "bin_no", "rating",
+            "custom_fields",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+    def get_custom_fields(self, obj: Supplier) -> dict[str, object]:
+        values = self.context.get("custom_values")
+        if values is None:
+            from .. import selectors
+
+            values = selectors.custom_values_for([obj], "SUPPLIER")
+        return dict(values.get(obj.pk, {}))
+
+
+class SupplierUpdateSerializer(serializers.Serializer[None]):
+    name_en = serializers.CharField(max_length=200, required=False)
+    name_bn = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    contact_person = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    mobile = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    address = serializers.CharField(required=False, allow_blank=True)
+    tin = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    bin_no = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    rating = serializers.IntegerField(min_value=1, max_value=5, required=False, allow_null=True)
+    custom_fields = serializers.DictField(required=False)
+
+
+class SupplierInputSerializer(SupplierUpdateSerializer):
+    code = serializers.CharField(max_length=40)
+    name_en = serializers.CharField(max_length=200)
+
+
+class PartySerializer(serializers.ModelSerializer[Party]):
+    name_en = serializers.CharField(source="display_name_en", read_only=True)
+    name_bn = serializers.CharField(source="display_name_bn", read_only=True)
+    phone = serializers.CharField(source="display_phone", read_only=True)
+    email = serializers.CharField(source="display_email", read_only=True)
+    is_linked = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Party
+        fields = [
+            "id", "party_type", "user", "employee", "org_unit", "is_linked", "name_en", "name_bn", "phone", "email",
+            "address", "notes", "is_active", "created_at", "updated_at",
+        ]  # fmt: skip
+        read_only_fields = fields
+
+
+class PartyUpdateSerializer(serializers.Serializer[None]):
+    name_en = serializers.CharField(max_length=200, required=False)
+    name_bn = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    address = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class PartyInputSerializer(PartyUpdateSerializer):
+    party_type = serializers.ChoiceField(choices=PartyType.choices)
+    user = serializers.UUIDField(required=False, allow_null=True)
+    employee = serializers.UUIDField(required=False, allow_null=True)
+    org_unit = serializers.UUIDField(required=False, allow_null=True)

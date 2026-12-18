@@ -22,6 +22,7 @@ from .. import selectors, services
 from . import serializers as s
 
 VIEW = "masterdata.item.view"
+SUPPLIER_VIEW = "masterdata.supplier.view"
 MANAGE_UOM = services.MANAGE_UOM
 MANAGE_CATEGORY = services.MANAGE_CATEGORY
 
@@ -244,3 +245,53 @@ class CustomFieldViewSet(MasterViewSet):
     create_service = staticmethod(services.create_custom_field)
     update_service = staticmethod(services.update_custom_field)
     active_service = staticmethod(services.set_custom_field_active)
+
+
+class SupplierViewSet(MasterViewSet):
+    """Suppliers. `?search=` over code, names, contact, phone, e-mail, TIN and BIN; `?cf.<code>=`; `?rating=`."""
+
+    serializer_class = s.SupplierSerializer
+    queryset = selectors.Supplier.objects.none()
+    required_permission = {
+        "list": SUPPLIER_VIEW, "retrieve": SUPPLIER_VIEW, "create": services.MANAGE_SUPPLIER,
+        "partial_update": services.MANAGE_SUPPLIER, "destroy": services.MANAGE_SUPPLIER,
+        "reactivate": services.MANAGE_SUPPLIER,
+    }  # fmt: skip
+    filter_fields = ("code", "is_active", "rating")
+    search_fields = ()
+    input_serializer = s.SupplierInputSerializer
+    update_serializer = s.SupplierUpdateSerializer
+    create_service = staticmethod(services.create_supplier)
+    update_service = staticmethod(services.update_supplier)
+    active_service = staticmethod(services.set_supplier_active)
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        return selectors.filter_suppliers(selectors.suppliers(organization), self.request.query_params)
+
+    @extend_schema(responses=s.SupplierSerializer(many=True))
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        rows = list(page) if page is not None else list(self.filter_queryset(self.get_queryset()))
+        context = {**self.get_serializer_context(), "custom_values": selectors.custom_values_for(rows, "SUPPLIER")}
+        data = s.SupplierSerializer(rows, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
+
+
+class PartyViewSet(MasterViewSet):
+    """Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+    `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated)."""
+
+    serializer_class = s.PartySerializer
+    queryset = selectors.Party.objects.none()
+    required_permission = MasterViewSet.permissions_for(services.MANAGE_PARTY)
+    filter_fields = ("is_active", "employee", "user", "org_unit")
+    search_fields = ()
+    ordering_fields = ("party_type", "name_en", "created_at")
+    input_serializer = s.PartyInputSerializer
+    update_serializer = s.PartyUpdateSerializer
+    create_service = staticmethod(services.create_party)
+    update_service = staticmethod(services.update_party)
+    active_service = staticmethod(services.set_party_active)
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        return selectors.filter_parties(selectors.parties(organization), self.request.query_params)

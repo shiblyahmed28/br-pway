@@ -2975,6 +2975,171 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/v1/parties/:
+    get:
+      operationId: v1_parties_list
+      description: |-
+        Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+        `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated).
+      parameters:
+      - name: employee
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: org_unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPartyList'
+          description: ''
+    post:
+      operationId: v1_parties_create
+      description: |-
+        Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+        `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/parties/{id}/:
+    get:
+      operationId: v1_parties_retrieve
+      description: |-
+        Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+        `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Party'
+          description: ''
+    patch:
+      operationId: v1_parties_partial_update
+      description: |-
+        Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+        `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPartyUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_parties_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/parties/{id}/reactivate/:
+    post:
+      operationId: v1_parties_reactivate_create
+      description: |-
+        Receivers and customers. A party linked to a user, employee or unit shows that record's current name.
+        `?search=` also searches the linked record; `?party_type=` takes one type or several (comma separated).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
   /api/v1/permissions/:
     get:
       operationId: v1_permissions_list
@@ -3452,6 +3617,161 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Setting'
+          description: ''
+  /api/v1/suppliers/:
+    get:
+      operationId: v1_suppliers_list
+      description: Suppliers. `?search=` over code, names, contact, phone, e-mail,
+        TIN and BIN; `?cf.<code>=`; `?rating=`.
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: rating
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierList'
+          description: ''
+    post:
+      operationId: v1_suppliers_create
+      description: Suppliers. `?search=` over code, names, contact, phone, e-mail,
+        TIN and BIN; `?cf.<code>=`; `?rating=`.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UOMInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+  /api/v1/suppliers/{id}/:
+    get:
+      operationId: v1_suppliers_retrieve
+      description: Suppliers. `?search=` over code, names, contact, phone, e-mail,
+        TIN and BIN; `?cf.<code>=`; `?rating=`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+    patch:
+      operationId: v1_suppliers_partial_update
+      description: Suppliers. `?search=` over code, names, contact, phone, e-mail,
+        TIN and BIN; `?cf.<code>=`; `?rating=`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
+          description: ''
+    delete:
+      operationId: v1_suppliers_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/suppliers/{id}/reactivate/:
+    post:
+      operationId: v1_suppliers_reactivate_create
+      description: Suppliers. `?search=` over code, names, contact, phone, e-mail,
+        TIN and BIN; `?cf.<code>=`; `?rating=`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UOM'
           description: ''
   /api/v1/terminology/:
     get:
@@ -6407,6 +6727,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organization'
+    PaginatedPartyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Party'
     PaginatedRoleAssignmentOutList:
       type: object
       required:
@@ -6476,6 +6819,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Rule'
+    PaginatedSupplierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
     PaginatedTemplateList:
       type: object
       required:
@@ -6545,6 +6911,102 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    Party:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        party_type:
+          allOf:
+          - $ref: '#/components/schemas/PartyTypeEnum'
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        org_unit:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        is_linked:
+          type: boolean
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - created_at
+      - email
+      - employee
+      - id
+      - is_active
+      - is_linked
+      - name_bn
+      - name_en
+      - notes
+      - org_unit
+      - party_type
+      - phone
+      - updated_at
+      - user
+    PartyTypeEnum:
+      enum:
+      - USER
+      - EMPLOYEE
+      - DEPARTMENT
+      - OFFICE
+      - EXTERNAL_PERSON
+      - CONTRACTOR
+      - ORGANIZATION
+      - CUSTOMER
+      - OTHER
+      type: string
+      description: |-
+        * `USER` - User
+        * `EMPLOYEE` - Employee
+        * `DEPARTMENT` - Department
+        * `OFFICE` - Office
+        * `EXTERNAL_PERSON` - External person
+        * `CONTRACTOR` - Contractor
+        * `ORGANIZATION` - Organization
+        * `CUSTOMER` - Customer / site
+        * `OTHER` - Other
     PatchedCategoryUpdateRequest:
       type: object
       properties:
@@ -6801,6 +7263,29 @@ components:
         country:
           type: string
           maxLength: 80
+    PatchedPartyUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+        notes:
+          type: string
     PatchedPreferencesRequest:
       type: object
       description: The caller's own preferences. Every field is optional on PATCH.
@@ -6888,6 +7373,47 @@ components:
           type: integer
           maximum: 43200
           minimum: 0
+    PatchedSupplierUpdateRequest:
+      type: object
+      properties:
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        contact_person:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 30
+        mobile:
+          type: string
+          maxLength: 30
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+        tin:
+          type: string
+          maxLength: 30
+        bin_no:
+          type: string
+          maxLength: 30
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+          nullable: true
+        custom_fields:
+          type: object
+          additionalProperties: {}
     PatchedTemplateUpdateRequest:
       type: object
       properties:
@@ -7432,6 +7958,80 @@ components:
         * `SENT` - Sent
         * `FAILED` - Failed
         * `SKIPPED` - Skipped
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name_en:
+          type: string
+          readOnly: true
+        name_bn:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        contact_person:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        mobile:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        tin:
+          type: string
+          readOnly: true
+        bin_no:
+          type: string
+          readOnly: true
+          title: BIN
+        rating:
+          type: integer
+          readOnly: true
+          nullable: true
+        custom_fields:
+          type: string
+          readOnly: true
+      required:
+      - address
+      - bin_no
+      - code
+      - contact_person
+      - created_at
+      - custom_fields
+      - email
+      - id
+      - is_active
+      - mobile
+      - name_bn
+      - name_en
+      - phone
+      - rating
+      - tin
+      - updated_at
     Template:
       type: object
       properties:

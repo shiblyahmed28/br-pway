@@ -118,6 +118,12 @@ EXPECTED: dict[str, int] = {
     "api/v1/custom-fields/": 403,
     "api/v1/custom-fields/<uuid:pk>/": 403,
     "api/v1/custom-fields/<uuid:pk>/reactivate/": 403,
+    "api/v1/suppliers/": 403,
+    "api/v1/suppliers/<uuid:pk>/": 403,
+    "api/v1/suppliers/<uuid:pk>/reactivate/": 403,
+    "api/v1/parties/": 403,
+    "api/v1/parties/<uuid:pk>/": 403,
+    "api/v1/parties/<uuid:pk>/reactivate/": 403,
     "api/v1/categories/tree/": 403,
     "api/v1/categories/<uuid:pk>/move/": 403,
 }
