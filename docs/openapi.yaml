@@ -2322,6 +2322,44 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/items/{id}/bin-card/:
+    get:
+      operationId: v1_items_bin_card_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BinCard'
+          description: ''
   /api/v1/items/{id}/reactivate/:
     post:
       operationId: v1_items_reactivate_create
@@ -3195,6 +3233,108 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/movements/:
+    get:
+      operationId: v1_movements_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: item
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: lot
+        schema:
+          type: string
+          format: uuid
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: txn
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: txn_type
+        schema:
+          enum:
+          - OPENING
+          - RECEIPT
+          - ISSUE
+          - TRANSFER_DISPATCH
+          - TRANSFER_RECEIVE
+          - RETURN
+          - ADJUSTMENT
+          - AUDIT_ADJUSTMENT
+          - STATUS_CHANGE
+          - DISPOSAL
+          - REVERSAL
+          type: string
+          minLength: 1
+        description: |-
+          * `OPENING` - Opening stock
+          * `RECEIPT` - Receipt
+          * `ISSUE` - Issue
+          * `TRANSFER_DISPATCH` - Transfer dispatch
+          * `TRANSFER_RECEIVE` - Transfer receive
+          * `RETURN` - Return
+          * `ADJUSTMENT` - Adjustment
+          * `AUDIT_ADJUSTMENT` - Physical audit adjustment
+          * `STATUS_CHANGE` - Status change
+          * `DISPOSAL` - Disposal
+          * `REVERSAL` - Reversal
+      - in: query
+        name: unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMovementList'
           description: ''
   /api/v1/notification-deliveries/:
     get:
@@ -4777,6 +4917,164 @@ paths:
               schema:
                 $ref: '#/components/schemas/Setting'
           description: ''
+  /api/v1/stock/:
+    get:
+      operationId: v1_stock_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: expiry_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: expiry_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: include_zero
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: item
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: lot
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockPageList'
+          description: ''
+  /api/v1/stock/available/:
+    get:
+      operationId: v1_stock_available_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: expiry_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: expiry_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: include_zero
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: item
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: lot
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAvailableRowList'
+          description: ''
   /api/v1/suppliers/:
     get:
       operationId: v1_suppliers_list
@@ -5047,6 +5345,160 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/transactions/:
+    get:
+      operationId: v1_transactions_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: number
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 60
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: source_doc_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: source_doc_type
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
+      - in: query
+        name: state
+        schema:
+          enum:
+          - DRAFT
+          - POSTED
+          - REVERSED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `POSTED` - Posted
+          * `REVERSED` - Reversed
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: txn_type
+        schema:
+          enum:
+          - OPENING
+          - RECEIPT
+          - ISSUE
+          - TRANSFER_DISPATCH
+          - TRANSFER_RECEIVE
+          - RETURN
+          - ADJUSTMENT
+          - AUDIT_ADJUSTMENT
+          - STATUS_CHANGE
+          - DISPOSAL
+          - REVERSAL
+          type: string
+          minLength: 1
+        description: |-
+          * `OPENING` - Opening stock
+          * `RECEIPT` - Receipt
+          * `ISSUE` - Issue
+          * `TRANSFER_DISPATCH` - Transfer dispatch
+          * `TRANSFER_RECEIVE` - Transfer receive
+          * `RETURN` - Return
+          * `ADJUSTMENT` - Adjustment
+          * `AUDIT_ADJUSTMENT` - Physical audit adjustment
+          * `STATUS_CHANGE` - Status change
+          * `DISPOSAL` - Disposal
+          * `REVERSAL` - Reversal
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransactionList'
+          description: ''
+  /api/v1/transactions/{id}/:
+    get:
+      operationId: v1_transactions_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionDetail'
+          description: ''
+  /api/v1/transactions/{id}/reverse/:
+    post:
+      operationId: v1_transactions_reverse_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReverseRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionDetail'
+          description: ''
   /api/v1/units/:
     get:
       operationId: v1_units_list
@@ -6388,6 +6840,129 @@ components:
       - organization
       - request_id
       - user_agent
+    AvailableRow:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        item_code:
+          type: string
+        item_name_en:
+          type: string
+        item_name_bn:
+          type: string
+        uom_code:
+          type: string
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        on_hand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        available:
+          type: string
+          readOnly: true
+      required:
+      - available
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - on_hand
+      - reserved
+      - uom_code
+      - warehouse
+      - warehouse_code
+    BinCard:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        item_code:
+          type: string
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        uom_code:
+          type: string
+        opening_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        closing_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BinCardLine'
+      required:
+      - closing_balance
+      - count
+      - item
+      - item_code
+      - next
+      - opening_balance
+      - previous
+      - results
+      - uom_code
+      - warehouse
+      - warehouse_code
+    BinCardLine:
+      type: object
+      properties:
+        txn:
+          type: string
+          format: uuid
+        number:
+          type: string
+        txn_type:
+          type: string
+        posted_at:
+          type: string
+          format: date-time
+        qty_in:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        qty_out:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+      required:
+      - balance
+      - number
+      - posted_at
+      - qty_in
+      - qty_out
+      - txn
+      - txn_type
     BlankEnum:
       enum:
       - ''
@@ -8567,6 +9142,128 @@ components:
       description: |-
         * `ALL_OR_NOTHING` - All or nothing
         * `PER_ROW` - Row by row
+    Movement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        txn:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        txn_type:
+          type: string
+          readOnly: true
+        item:
+          type: string
+          format: uuid
+          readOnly: true
+        item_code:
+          type: string
+          readOnly: true
+        item_name_en:
+          type: string
+          readOnly: true
+        item_name_bn:
+          type: string
+          readOnly: true
+        uom_code:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          readOnly: true
+        location_code:
+          type: string
+          readOnly: true
+        status:
+          type: string
+          format: uuid
+          readOnly: true
+        status_code:
+          type: string
+          readOnly: true
+        lot:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        lot_no:
+          type: string
+          readOnly: true
+        unit:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        oid:
+          type: string
+          readOnly: true
+        qty_delta:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+        unit_cost:
+          type: string
+          nullable: true
+          readOnly: true
+        value_delta:
+          type: string
+          nullable: true
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        posted_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        posted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - id
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - location
+      - location_code
+      - lot
+      - lot_no
+      - number
+      - oid
+      - posted_at
+      - posted_by
+      - posted_by_name
+      - qty_delta
+      - status
+      - status_code
+      - txn
+      - txn_type
+      - unit
+      - unit_cost
+      - uom_code
+      - value_delta
+      - warehouse
+      - warehouse_code
     Notification:
       type: object
       properties:
@@ -9040,6 +9737,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedAvailableRowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableRow'
     PaginatedBrandList:
       type: object
       required:
@@ -9496,6 +10216,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Membership'
+    PaginatedMovementList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
     PaginatedNotificationList:
       type: object
       required:
@@ -9680,6 +10419,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Rule'
+    PaginatedStockPageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPage'
     PaginatedSupplierList:
       type: object
       required:
@@ -9749,6 +10511,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Template'
+    PaginatedTransactionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
     PaginatedTypeRuleList:
       type: object
       required:
@@ -10674,6 +11455,15 @@ components:
       required:
       - body
       - subject
+    ReverseRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     Role:
       type: object
       properties:
@@ -11092,6 +11882,18 @@ components:
           nullable: true
       required:
       - value
+    StateEnum:
+      enum:
+      - DRAFT
+      - POSTED
+      - REVERSED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `POSTED` - Posted
+        * `REVERSED` - Reversed
+        * `CANCELLED` - Cancelled
     StatusBceEnum:
       enum:
       - ACTIVE
@@ -11104,6 +11906,129 @@ components:
         * `INACTIVE` - Inactive
         * `MAINTENANCE` - Under maintenance
         * `BLOCKED` - Blocked
+    StockPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRow'
+        totals:
+          $ref: '#/components/schemas/StockTotals'
+      required:
+      - count
+      - next
+      - previous
+      - results
+      - totals
+    StockRow:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        item_code:
+          type: string
+        item_name_en:
+          type: string
+        item_name_bn:
+          type: string
+        uom_code:
+          type: string
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        location:
+          type: string
+          format: uuid
+        location_code:
+          type: string
+        lot:
+          type: string
+          format: uuid
+          nullable: true
+        lot_no:
+          type: string
+          nullable: true
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          format: uuid
+        status_code:
+          type: string
+        on_hand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        available:
+          type: string
+          readOnly: true
+        value:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - available
+      - expiry_date
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - location
+      - location_code
+      - lot
+      - lot_no
+      - on_hand
+      - reserved
+      - status
+      - status_code
+      - uom_code
+      - value
+      - warehouse
+      - warehouse_code
+    StockTotals:
+      type: object
+      properties:
+        on_hand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        available:
+          type: string
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - available
+      - on_hand
+      - reserved
+      - value
     Supplier:
       type: object
       properties:
@@ -11422,6 +12347,256 @@ components:
         * `BULK` - Bulk (quantity only)
         * `LOT` - Lot or batch
         * `SERIALIZED` - Serialized
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        txn_type:
+          allOf:
+          - $ref: '#/components/schemas/TxnTypeEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        counterparty:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        counterparty_name_en:
+          type: string
+          readOnly: true
+        counterparty_name_bn:
+          type: string
+          readOnly: true
+        reason_code:
+          type: string
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        source_doc_type:
+          type: string
+          readOnly: true
+        source_doc_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reverses:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reverses_number:
+          type: string
+          readOnly: true
+        reversed_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reversed_by_number:
+          type: string
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        posted_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        posted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        total_value:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - counterparty
+      - counterparty_name_bn
+      - counterparty_name_en
+      - id
+      - number
+      - posted_at
+      - posted_by
+      - posted_by_name
+      - reason_code
+      - remarks
+      - reversed_by
+      - reversed_by_number
+      - reverses
+      - reverses_number
+      - source_doc_id
+      - source_doc_type
+      - state
+      - total_value
+      - txn_type
+      - warehouse
+      - warehouse_code
+    TransactionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        txn_type:
+          allOf:
+          - $ref: '#/components/schemas/TxnTypeEnum'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/StateEnum'
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse_code:
+          type: string
+          readOnly: true
+        counterparty:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        counterparty_name_en:
+          type: string
+          readOnly: true
+        counterparty_name_bn:
+          type: string
+          readOnly: true
+        reason_code:
+          type: string
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        source_doc_type:
+          type: string
+          readOnly: true
+        source_doc_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reverses:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reverses_number:
+          type: string
+          readOnly: true
+        reversed_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reversed_by_number:
+          type: string
+          readOnly: true
+        posted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        posted_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        posted_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        total_value:
+          type: string
+          nullable: true
+          readOnly: true
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        movements:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - counterparty
+      - counterparty_name_bn
+      - counterparty_name_en
+      - id
+      - lines
+      - movements
+      - number
+      - posted_at
+      - posted_by
+      - posted_by_name
+      - reason_code
+      - remarks
+      - reversed_by
+      - reversed_by_number
+      - reverses
+      - reverses_number
+      - source_doc_id
+      - source_doc_type
+      - state
+      - total_value
+      - txn_type
+      - warehouse
+      - warehouse_code
+    TxnTypeEnum:
+      enum:
+      - OPENING
+      - RECEIPT
+      - ISSUE
+      - TRANSFER_DISPATCH
+      - TRANSFER_RECEIVE
+      - RETURN
+      - ADJUSTMENT
+      - AUDIT_ADJUSTMENT
+      - STATUS_CHANGE
+      - DISPOSAL
+      - REVERSAL
+      type: string
+      description: |-
+        * `OPENING` - Opening stock
+        * `RECEIPT` - Receipt
+        * `ISSUE` - Issue
+        * `TRANSFER_DISPATCH` - Transfer dispatch
+        * `TRANSFER_RECEIVE` - Transfer receive
+        * `RETURN` - Return
+        * `ADJUSTMENT` - Adjustment
+        * `AUDIT_ADJUSTMENT` - Physical audit adjustment
+        * `STATUS_CHANGE` - Status change
+        * `DISPOSAL` - Disposal
+        * `REVERSAL` - Reversal
     TypeEnum:
       enum:
       - HQ

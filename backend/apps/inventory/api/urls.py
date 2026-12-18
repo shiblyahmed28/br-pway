@@ -1,10 +1,25 @@
 from django.urls import path
 
-from . import views, views_units
+from . import views, views_stock, views_units
 
 UnitViews = views_units.UnitViewSet
 
 urlpatterns = [
+    path("stock/", views_stock.StockViewSet.as_view({"get": "list"}), name="stock-list"),
+    path("stock/available/", views_stock.StockViewSet.as_view({"get": "available"}), name="stock-available"),
+    path("movements/", views_stock.MovementViewSet.as_view({"get": "list"}), name="movement-list"),
+    path("items/<uuid:pk>/bin-card/", views_stock.BinCardViewSet.as_view({"get": "retrieve"}), name="item-bin-card"),
+    path("transactions/", views_stock.TransactionViewSet.as_view({"get": "list"}), name="transaction-list"),
+    path(
+        "transactions/<uuid:pk>/",
+        views_stock.TransactionViewSet.as_view({"get": "retrieve"}),
+        name="transaction-detail",
+    ),
+    path(
+        "transactions/<uuid:pk>/reverse/",
+        views_stock.TransactionViewSet.as_view({"post": "reverse"}),
+        name="transaction-reverse",
+    ),
     path("item-valuations/", views.ItemValuationViewSet.as_view({"get": "list"}), name="item-valuation-list"),
     path(
         "item-valuations/<uuid:pk>/",

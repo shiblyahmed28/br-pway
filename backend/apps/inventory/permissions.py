@@ -10,6 +10,12 @@ register(
         "inventory.stock.view_value", "View stock values and costs", "মজুতের মূল্য ও দর দেখা", sensitive=True
     ),
     PermissionDef("inventory.stock_in.post", "Receive stock, keep lots and units", "মজুত গ্রহণ, লট ও ইউনিট রাখা"),
+    PermissionDef(
+        "inventory.transaction.reverse",
+        "Reverse a posted stock transaction",
+        "পোস্ট করা মজুত লেনদেন রিভার্স করা",
+        sensitive=True,
+    ),
 )
 register(
     "identification",

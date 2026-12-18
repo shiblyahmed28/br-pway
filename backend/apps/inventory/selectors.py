@@ -3,25 +3,45 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 
 from django.db import connection
-from django.db.models import Q, QuerySet
+from django.db.models import (
+    DecimalField,
+    Expression,
+    ExpressionWrapper,
+    F,
+    Model,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 
+from apps.masterdata import selectors as masterdata
 from apps.warehouses.models import Location
 from core.organizations.models import Organization
 
 from .models import (
     AdjustmentReason,
     IdentifierTarget,
+    InventoryBalance,
     InventoryIdentifier,
     InventoryLot,
     InventoryMovement,
     InventoryStatus,
+    InventoryTransaction,
     InventoryUnit,
     ItemValuation,
+    TransactionLine,
 )
 
 
@@ -135,3 +155,217 @@ def identifiers_in_warehouses(
         | Q(target_type=IdentifierTarget.UNIT, target_id__in=units_there.values("pk"))
         | Q(target_type=IdentifierTarget.LOCATION, target_id__in=places.values("pk"))
     )
+
+
+# ---------------------------------------------------------------- stock enquiry, ledger and bin card (5.5)
+# Every function takes `warehouse_ids`: the warehouses the caller's scope reaches, or None for all of them. The filter
+# goes on first, so pages and totals are worked out over what the caller may see and nothing else.
+_QTY = DecimalField(max_digits=38, decimal_places=6)
+_MONEY = DecimalField(max_digits=38, decimal_places=12)
+
+
+def _scoped[M: Model](rows: QuerySet[M], warehouse_ids: Collection[uuid.UUID] | None) -> QuerySet[M]:
+    return rows if warehouse_ids is None else rows.filter(warehouse_id__in=warehouse_ids)
+
+
+def _under(organization: Organization, location_id: uuid.UUID) -> Q:
+    """The location and everything below it. An unknown one matches nothing."""
+    path = Location.objects.filter(organization=organization, pk=location_id).values_list("path", flat=True).first()
+    return Q(location__path__startswith=path) if path else Q(pk__in=[])
+
+
+def _worth() -> Expression:
+    """What a balance is worth: on hand x the average cost of its pool (D-057). Stock below zero is worth nothing.
+    The pool is the most exact one there is: of the unit, of the lot, or of the item."""
+    cost = (
+        ItemValuation.objects.filter(
+            Q(warehouse__isnull=True) | Q(warehouse_id=OuterRef("warehouse_id")),
+            Q(lot_id__isnull=True) | Q(lot_id=OuterRef("lot_id")),
+            Q(unit_id__isnull=True) | Q(unit_id=OuterRef("unit_id")),
+            organization_id=OuterRef("organization_id"),
+            item_id=OuterRef("item_id"),
+        )
+        .order_by(F("unit_id").asc(nulls_last=True), F("lot_id").asc(nulls_last=True))
+        .values("avg_cost")[:1]
+    )
+    on_hand = Greatest(F("on_hand"), Value(Decimal(0)), output_field=_QTY)
+    return ExpressionWrapper(on_hand * Coalesce(Subquery(cost), Value(Decimal(0))), output_field=_MONEY)
+
+
+def stock_balances(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[InventoryBalance]:
+    """The balance rows an enquiry is about. `filters`: item, category (with its sub-categories), warehouse, location
+    (with everything below it), lot, status, expiry_from / expiry_to (the lot's expiry date), search (item code and
+    names), include_zero."""
+    rows = _scoped(InventoryBalance.objects.for_org(organization), warehouse_ids)
+    if not filters.get("include_zero"):
+        rows = rows.filter(~Q(on_hand=0) | ~Q(reserved=0))
+    for name, lookup in (
+        ("item", "item_id"), ("warehouse", "warehouse_id"), ("lot", "lot_id"), ("status", "status_id"),
+        ("expiry_from", "lot__expiry_date__gte"), ("expiry_to", "lot__expiry_date__lte"),
+    ):  # fmt: skip
+        if filters.get(name) is not None:
+            rows = rows.filter(**{lookup: filters[name]})
+    if filters.get("location") is not None:
+        rows = rows.filter(_under(organization, filters["location"]))
+    if filters.get("category") is not None:
+        path = masterdata.categories(organization).filter(pk=filters["category"]).values_list("path", flat=True).first()
+        rows = rows.filter(item__category__path__startswith=path) if path else rows.none()
+    if term := str(filters.get("search") or "").strip():
+        rows = rows.filter(
+            Q(item__code__icontains=term) | Q(item__name_en__icontains=term) | Q(item__name_bn__icontains=term)
+        )
+    return rows
+
+
+def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalance, dict[str, Any]]:
+    """One row per warehouse, location, item, lot and status: the units of a serialized item are added up."""
+    group = (
+        "warehouse_id", "warehouse__code", "location_id", "location__full_code", "item_id", "item__code",
+        "item__name_en", "item__name_bn", "item__base_uom__code", "lot_id", "lot__lot_no", "lot__expiry_date",
+        "status_id", "status__code",
+    )  # fmt: skip
+    return (
+        balances.annotate(worth=_worth())
+        .values(*group)
+        .annotate(total_on_hand=Sum("on_hand"), total_reserved=Sum("reserved"), total_value=Sum("worth"))
+        .order_by(
+            "item__code",
+            "warehouse__code",
+            "location__full_code",
+            "lot__lot_no",
+            "status__code",
+            "location_id",
+            "lot_id",
+        )
+    )
+
+
+@dataclass(frozen=True)
+class StockTotals:
+    on_hand: Decimal
+    reserved: Decimal
+    value: Decimal | None  # None when some of the stock counted is in a warehouse whose values the caller may not see
+
+
+def stock_totals(
+    balances: QuerySet[InventoryBalance], value_warehouse_ids: Collection[uuid.UUID] | None
+) -> StockTotals:
+    """Sums over every row of the enquiry, not only one page. Quantities are in each item's base unit."""
+    sums = balances.annotate(worth=_worth()).aggregate(held=Sum("on_hand"), kept=Sum("reserved"), money=Sum("worth"))
+    hidden = value_warehouse_ids is not None and balances.exclude(warehouse_id__in=value_warehouse_ids).exists()
+    return StockTotals(
+        sums["held"] or Decimal(0), sums["kept"] or Decimal(0), None if hidden else sums["money"] or Decimal(0)
+    )
+
+
+def stock_available(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[InventoryBalance, dict[str, Any]]:
+    """What could be issued: on hand less reserved, in statuses that may be issued, per item and warehouse. Only rows
+    with something left. A blocked location is refused when the issue is posted."""
+    rows = stock_balances(organization, warehouse_ids, filters).filter(status__available_for_issue=True)
+    group = (
+        "item_id", "item__code", "item__name_en", "item__name_bn", "item__base_uom__code", "warehouse_id",
+        "warehouse__code",
+    )  # fmt: skip
+    return (
+        rows.values(*group)
+        .annotate(total_on_hand=Sum("on_hand"), total_reserved=Sum("reserved"))
+        .filter(total_on_hand__gt=F("total_reserved"))
+        .order_by("item__code", "warehouse__code", "item_id")
+    )
+
+
+def _between[M: Model](rows: QuerySet[M], date_from: date | None, date_to: date | None) -> QuerySet[M]:
+    """Posted on these days (inclusive), the days of the server's time zone (Asia/Dhaka)."""
+    if date_from is not None:
+        rows = rows.filter(posted_at__gte=timezone.make_aware(datetime.combine(date_from, time.min)))
+    if date_to is not None:
+        rows = rows.filter(posted_at__lt=timezone.make_aware(datetime.combine(date_to + timedelta(days=1), time.min)))
+    return rows
+
+
+def movements(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[InventoryMovement]:
+    rows = _scoped(InventoryMovement.objects.filter(organization_id=organization.pk), warehouse_ids)
+    for name, lookup in (
+        ("item", "item_id"), ("warehouse", "warehouse_id"), ("lot", "lot_id"), ("unit", "unit_id"),
+        ("status", "status_id"), ("txn", "txn_id"), ("txn_type", "txn__txn_type"),
+    ):  # fmt: skip
+        if filters.get(name) is not None:
+            rows = rows.filter(**{lookup: filters[name]})
+    if filters.get("location") is not None:
+        rows = rows.filter(_under(organization, filters["location"]))
+    rows = _between(rows, filters.get("date_from"), filters.get("date_to"))
+    return rows.select_related("txn", "item__base_uom", "warehouse", "location", "status", "lot", "unit", "posted_by")
+
+
+@dataclass(frozen=True)
+class BinCard:
+    opening: Decimal  # on hand before the first day shown
+    closing: Decimal  # on hand after the last day shown
+    lines: QuerySet[Any, Any]  # one per transaction, oldest first
+    all_movements: QuerySet[InventoryMovement]
+
+    def before(self, line: Mapping[str, Any]) -> Decimal:
+        """The balance just before this line."""
+        earlier = self.all_movements.filter(
+            Q(posted_at__lt=line["posted_at"]) | Q(posted_at=line["posted_at"], txn_id__lt=line["txn_id"])
+        )
+        return _sum(earlier)
+
+
+def _sum(rows: QuerySet[InventoryMovement]) -> Decimal:
+    return rows.aggregate(total=Sum("qty_delta"))["total"] or Decimal(0)
+
+
+def bin_card(
+    organization: Organization, item_id: uuid.UUID, warehouse_id: uuid.UUID, date_from: date | None,
+    date_to: date | None,
+) -> BinCard:  # fmt: skip
+    """The history of one item in one warehouse (the caller has checked that they may see it). A transaction is one
+    line, so a move between two shelves shows as in and out and does not change the balance."""
+    every = InventoryMovement.objects.filter(
+        organization_id=organization.pk, item_id=item_id, warehouse_id=warehouse_id
+    )
+    shown = _between(every, date_from, date_to)
+    opening = _sum(every.exclude(pk__in=_between(every, date_from, None).values("pk"))) if date_from else Decimal(0)
+    zero = Value(Decimal(0), output_field=_QTY)
+    lines = (
+        shown.values("txn_id", "txn__number", "txn__txn_type", "posted_at")
+        .annotate(
+            qty_in=Coalesce(Sum("qty_delta", filter=Q(qty_delta__gt=0)), zero),
+            qty_out=Coalesce(-Sum("qty_delta", filter=Q(qty_delta__lt=0)), zero),
+        )
+        .order_by("posted_at", "txn_id")
+    )
+    return BinCard(opening, opening + _sum(shown), lines, every)
+
+
+def transactions(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[InventoryTransaction]:
+    """A transaction belongs to the warehouse of its header."""
+    rows = _scoped(InventoryTransaction.objects.for_org(organization), warehouse_ids)
+    for name in ("warehouse", "txn_type", "state", "number", "source_doc_type", "source_doc_id"):
+        if filters.get(name) not in (None, ""):
+            rows = rows.filter(**{name: filters[name]})
+    rows = _between(rows, filters.get("date_from"), filters.get("date_to"))
+    return rows.select_related(
+        "warehouse", "counterparty__user", "counterparty__employee", "counterparty__org_unit", "posted_by",
+        "reverses", "reversed_by",
+    )  # fmt: skip
+
+
+def transaction_lines(txn: InventoryTransaction) -> QuerySet[TransactionLine]:
+    return txn.lines.select_related(
+        "item", "uom", "lot", "unit", "from_location", "to_location", "from_status", "to_status"
+    ).order_by("line_no")
+
+
+def touched_warehouses(txn: InventoryTransaction) -> set[uuid.UUID]:
+    """Every warehouse whose stock the transaction changed (a dispatch changes two)."""
+    return set(txn.movements.values_list("warehouse_id", flat=True))

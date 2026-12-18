@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 5.4 is done and committed. Next: 5.5 (`/start-task 5.5`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.4 are not pushed yet.
+- [ ] none — 5.5 is done and committed. Next: 5.6 (`/start-task 5.6`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.5 are not pushed yet.
 
 ## Due now
-- `/start-task 5.5` (fresh session, `/where` first). Stock enquiry, ledger, bin card and reverse APIs.
+- `/start-task 5.6` (fresh session, `/where` first). Screens: stock enquiry, ledger viewer, item stock tab.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -88,7 +88,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.2 Posting service: atomic, locked, idempotent, reversible (2026-12-18, D-056)
 - [x] 5.3 Valuation: weighted average, FIFO, specific identification (2026-12-18, D-057)
 - [x] 5.4 Lots, serialized units with OIDs, identifier abstraction (2026-12-18, D-058)
-- [ ] 5.5 Stock enquiry, ledger, bin card and reverse APIs
+- [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
 - [ ] 5.6 Screens: stock enquiry, ledger viewer, item stock tab
 - [ ] 5.7 Phase 5 manual tests and docs check
 - [ ] Phase 5 close: audit + tag `phase-5`
@@ -212,6 +212,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 5.5 Read APIs and reversal (2026-12-18, D-059). Left TBD: screens (5.6); export of the enquiry and reports (8.x); reversing a transaction owned by a stock document (6.x).
 - [x] 5.4 Lots, units, identifiers (2026-12-18, D-058). Left TBD: screens (5.6) and documents that pick lots and serials (6.x); labels and scanning (7.x); hardware detection (16.x); lot expiry alerts and FEFO picking are not built.
 - [x] 5.3 Valuation (2026-12-18, D-057). Pools, FIFO layers, `/item-valuations/`, value checks in `ledger_verify`, method and scope locked after the first posting. Left TBD: lot / unit foreign keys and "a lot is required" under SPECIFIC (5.4); stock screens must show on hand x average cost, not `balance.value` (5.5, 5.6); whether opening stock requires a cost (6.1); landed cost and revaluation (FUTURE).
 - [x] 5.2 Posting service (2026-12-18, D-056). `post_transaction()` / `reverse_transaction()`, `ledger_verify`, single-writer guards, concurrency and property tests. No API or screens. Left TBD: valuation (5.3); lot required, quantity 1 per serialized unit, parent units (5.4); **callers must check permission and warehouse scope** (5.5 reverse API, 6.x documents); reservations consume `reserved` (6.5); identification policy (7.3).

@@ -146,5 +146,8 @@ Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/trackin
 - Posting keeps `current_warehouse`, `current_location`, `status`, `custodian_party` and `acquired_cost`; `last_detected_*` belongs to hardware.
 - Every unit and location has an internal barcode. External identifiers are unique per technology while active.
 
+## As built (5.5, read APIs and reversal; D-059)
+`/stock/`, `/stock/available/`, `/movements/`, `/items/{id}/bin-card/`, `/transactions/` and `/transactions/{id}/reverse/` (`docs/API.md`). Reads are in `selectors.py`; all start from the caller's warehouses, so totals do not count hidden stock. Values need `inventory.stock.view_value` for the warehouse.
+
 ## Open points
 - `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); lot-required and quantity-1-per-unit rules come with 5.4; reservations consume `reserved` in 6.5.

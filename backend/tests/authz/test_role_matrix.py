@@ -43,6 +43,7 @@ VV = "inventory.stock.view_value"
 STV = "inventory.stock.view"
 STI = "inventory.stock_in.post"
 IDM = "identification.identifier.manage"
+REV = "inventory.transaction.reverse"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -201,6 +202,13 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
     ("api/v1/item-valuations/", "get"): VV,
     ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
+    ("api/v1/stock/", "get"): STV,
+    ("api/v1/stock/available/", "get"): STV,
+    ("api/v1/movements/", "get"): STV,
+    ("api/v1/items/<uuid:pk>/bin-card/", "get"): STV,
+    ("api/v1/transactions/", "get"): STV,
+    ("api/v1/transactions/<uuid:pk>/", "get"): STV,
+    ("api/v1/transactions/<uuid:pk>/reverse/", "post"): REV,
     ("api/v1/lots/", "get"): STV,
     ("api/v1/lots/", "post"): STI,
     ("api/v1/lots/<uuid:pk>/", "get"): STV,
@@ -281,7 +289,7 @@ EVERY = "every permission"
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, IDM}),
+    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, IDM, REV}),
     "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
     "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
     "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, IDM}),
