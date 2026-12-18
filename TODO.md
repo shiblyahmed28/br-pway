@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 4.4 done. Next: `/audit-phase 4`, then `/phase-done 4`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
+- [ ] none — phase 4 audited (CLEAN, `docs/reports/audit-phase-4.md`). Next: `/phase-done 4`. Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`).
 
 ## Due now
-- `/audit-phase 4`, then `/phase-done 4` (continuous build).
+- `/phase-done 4` (continuous build). The phase 4 audit is CLEAN.
+- Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
 - Human: add the new optional variables to `.env.example` (list under "Open from the phase 2 review").
 
@@ -80,7 +81,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 4.2 Warehouse scope completion, team, item-warehouse policies (2026-12-18)
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18)
 - [x] 4.4 Phase 4 manual tests and docs check (2026-12-18)
-- [ ] Phase 4 close: audit + tag `phase-4`
+- [x] Phase 4 audit (2026-12-18): CLEAN after fixes, see `docs/reports/audit-phase-4.md`
+- [ ] Phase 4 close: tag `phase-4` (`/phase-done 4`)
 
 ### Phase 5 — Inventory engine
 - [ ] 5.1 Ledger models, statuses, triggers and constraints
