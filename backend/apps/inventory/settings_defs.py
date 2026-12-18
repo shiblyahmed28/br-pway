@@ -15,6 +15,17 @@ register(
 
 register(
     SettingDef(
+        "inventory.allow_additional_opening",
+        SettingType.BOOL,
+        False,
+        "Allow opening stock to be posted again for an item that already has it in the warehouse",
+        "যে পণ্যের গুদামে প্রারম্ভিক মজুত আছে, তার প্রারম্ভিক মজুত আবার পোস্ট করতে দেওয়া",
+        levels=frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE}),
+    ),
+)
+
+register(
+    SettingDef(
         "valuation.average_scope",
         SettingType.CHOICE,
         "ORGANIZATION",

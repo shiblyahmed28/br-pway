@@ -1,6 +1,7 @@
 import { Progress, Tag } from 'antd';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useStockQuery } from '@/api/inventory';
 import { useRowCount } from '@/api/masterdata';
 import { useMe } from '@/api/me';
 import { useEmailConfig } from '@/api/notifications';
@@ -11,21 +12,20 @@ import { LoadingState } from '@/components/states';
 
 type Check = {
   id: string;
-  /** Where to go to do it; `null` while that screen does not exist yet. */
-  to: string | null;
+  /** Where to go to do it. */
+  to: string;
   /** Needs this permission to open the screen; the step is shown either way. */
   perm?: string;
   /** done / not done, or undefined while it loads or when it cannot be known yet. */
   done: boolean | undefined;
   /** Shown beside the title (a count). */
   detail?: string;
-  later?: boolean;
   /** The person may not read this list, so it cannot be counted for them. */
   restricted?: boolean;
 };
 
 /** The first-day checklist for a new organization: what to set up, in a sensible order, with a live "done" mark from the
- * data itself. Steps whose screens come in later phases are listed and marked "later", never faked. */
+ * data itself. */
 export default function SetupChecklistPage() {
   const { t } = useTranslation('masterdata');
   const can = useCan();
@@ -46,6 +46,14 @@ export default function SetupChecklistPage() {
   const canSeeWarehouses = can('warehouses.warehouse.view');
   const warehouses = useRowCount('/api/v1/warehouses/', canSeeWarehouses);
   const locations = useRowCount('/api/v1/locations/', canSeeWarehouses);
+
+  const canSeeStock = can('inventory.stock.view');
+  const openings = useStockQuery<{ results: unknown[] }>(
+    'transactions',
+    '/api/v1/transactions/',
+    { txn_type: 'OPENING', state: 'POSTED', page_size: 1 },
+    canSeeStock,
+  );
 
   const known = (q: { data?: number }): boolean | undefined =>
     q.data === undefined ? undefined : q.data > 0;
@@ -119,10 +127,16 @@ export default function SetupChecklistPage() {
           : known(roles) && known(assignments),
       detail: count(roles),
     },
-    // FUTURE(6.1): opening stock is a posted transaction.
-    { id: 'openingStock', to: null, done: undefined, later: true },
+    {
+      id: 'openingStock',
+      to: '/opening-stock',
+      perm: 'inventory.opening.post',
+      // an opening that was posted and not reversed
+      done: openings.data ? openings.data.results.length > 0 : undefined,
+      restricted: !canSeeStock,
+    },
   ];
-  const countable = checks.filter((c) => !c.later && !c.restricted);
+  const countable = checks.filter((c) => !c.restricted);
   const finished = countable.filter((c) => c.done).length;
   const loading = countable.some((c) => c.done === undefined);
 
@@ -140,13 +154,11 @@ export default function SetupChecklistPage() {
         )}
         <ol className="setup-list">
           {checks.map((c) => {
-            const allowed = c.to !== null && (c.perm === undefined || can(c.perm));
+            const allowed = c.perm === undefined || can(c.perm);
             return (
               <li key={c.id} data-testid={`setup-${c.id}`}>
                 <div className="setup-main">
-                  {c.later ? (
-                    <Tag>{t('setup.later')}</Tag>
-                  ) : c.restricted ? (
+                  {c.restricted ? (
                     <Tag>{t('setup.restricted')}</Tag>
                   ) : c.done === undefined ? (
                     <Tag>{t('setup.checking')}</Tag>
@@ -159,7 +171,7 @@ export default function SetupChecklistPage() {
                   {c.detail && <span className="muted"> · {c.detail}</span>}
                 </div>
                 <div className="muted">{t(`setup.steps.${c.id}.text`)}</div>
-                {allowed && c.to && <Link to={c.to}>{t('setup.open')}</Link>}
+                {allowed && <Link to={c.to}>{t('setup.open')}</Link>}
               </li>
             );
           })}

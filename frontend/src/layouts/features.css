@@ -334,6 +334,30 @@
   padding-left: 16px;
 }
 
+/* 6.1: opening stock */
+.opening-line {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius);
+}
+.opening-line label {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+.opening-line .ant-select,
+.opening-line .ant-tree-select {
+  width: 100%;
+}
+.opening-line > .ant-btn {
+  margin-top: 12px;
+}
+.opening-error {
+  margin-top: 8px;
+  color: var(--ant-color-error);
+}
+
 /* Phase 4 screens: warehouses */
 .tab-actions {
   display: flex;

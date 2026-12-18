@@ -124,7 +124,7 @@ class ImportEntitiesView(GenericAPIView):
         return Response(
             [
                 {
-                    "key": e.key, "label_en": e.label_en, "label_bn": e.label_bn,
+                    "key": e.key, "label_en": e.label_en, "label_bn": e.label_bn, "can_export": e.can_export,
                     "columns": [
                         {
                             "key": c.key, "en": c.en, "bn": c.bn, "kind": c.kind, "required": c.required,

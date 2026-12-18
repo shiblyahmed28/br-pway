@@ -13,6 +13,7 @@ import {
 import type { TableColumnsType, UploadFile } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { errorText } from '@/api/errors';
 import {
@@ -70,7 +71,8 @@ export function ImportsPage() {
   const upload = useUploadImport();
   const commit = useImportAction('commit');
   const discard = useImportAction('discard');
-  const [entityKey, setEntityKey] = useState<string>();
+  const [query] = useSearchParams(); // another screen may link to one kind of data
+  const [entityKey, setEntityKey] = useState<string | undefined>(query.get('entity') ?? undefined);
   const [mode, setMode] = useState<ImportMode>('ALL_OR_NOTHING');
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -267,15 +269,17 @@ export function ImportsPage() {
               >
                 {t('wizard.template')}
               </Button>
-              <Button
-                disabled={!entityKey}
-                onClick={() =>
-                  entityKey &&
-                  download(exportPath(entityKey), `${entityKey.toLowerCase()}-export.xlsx`)
-                }
-              >
-                {t('wizard.export')}
-              </Button>
+              {entity?.can_export !== false && (
+                <Button
+                  disabled={!entityKey}
+                  onClick={() =>
+                    entityKey &&
+                    download(exportPath(entityKey), `${entityKey.toLowerCase()}-export.xlsx`)
+                  }
+                >
+                  {t('wizard.export')}
+                </Button>
+              )}
             </Space>
             <Upload.Dragger
               accept=".xlsx,.csv"

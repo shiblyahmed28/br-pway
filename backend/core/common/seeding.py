@@ -10,7 +10,8 @@ Each app that has demo data adds a ``seed.py`` module and registers one seeder i
 Rules for a seeder: **idempotent** (running it twice changes nothing the second time; look rows up by a natural key and
 update or skip), **profile-aware** (`ctx.profile` is ``demo``, ``test`` or ``large``) and **posts stock only through the
 posting service** (invariant 7). `order` decides the sequence (lower first: identity, then masters, then stock);
-`reset` (optional) removes what the seeder created, and runs in reverse order.
+`reset` (optional) removes what the seeder created, and runs in reverse order. An `on_request` seeder runs only when
+`--only` names it (posted stock cannot be removed again, so it is not part of the default demo).
 """
 
 from __future__ import annotations
@@ -45,14 +46,17 @@ class Seeder:
     order: int
     run: SeedFunc
     reset: ResetFunc | None = None
+    on_request: bool = False
 
 
 _registry: dict[str, Seeder] = {}
 
 
-def seeder(name: str, *, order: int = 100, reset: ResetFunc | None = None) -> Callable[[SeedFunc], SeedFunc]:
+def seeder(
+    name: str, *, order: int = 100, reset: ResetFunc | None = None, on_request: bool = False
+) -> Callable[[SeedFunc], SeedFunc]:
     def register(func: SeedFunc) -> SeedFunc:
-        _registry[name] = Seeder(name=name, order=order, run=func, reset=reset)
+        _registry[name] = Seeder(name=name, order=order, run=func, reset=reset, on_request=on_request)
         return func
 
     return register
@@ -71,5 +75,5 @@ def discover() -> None:
 
 def seeders(only: str | None = None) -> list[Seeder]:
     discover()
-    chosen = [s for s in _registry.values() if only in (None, s.name)]
+    chosen = [s for s in _registry.values() if (s.name == only if only else not s.on_request)]
     return sorted(chosen, key=lambda s: (s.order, s.name))

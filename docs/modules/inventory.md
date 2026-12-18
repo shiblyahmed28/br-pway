@@ -50,7 +50,8 @@ stateDiagram-v2
 | Unit (history, contents, identifiers) | `/stock/units/:id` | detail pattern | `/units/{id}/`, `…/history/`, `…/children/`, `/identifiers/` | 5.6 |
 | Lots with expiry filter | `/stock/lots` | list pattern | `/lots/` | 5.6 |
 | Item Stock tab; Ledger tab with bin card | `/items/:id?tab=stock` / `ledger` | theme.html#item | `/stock/`, `/movements/`, `/items/{id}/bin-card/` | 5.6 |
-| Opening stock / Stock in / Stock out / Return / Adjustment / Status change | TBD | theme.html#issue | `/opening-stock/`, `/stock-in/`, `/stock-out/`, … | 6.x |
+| Opening stock (grid; Import from Excel) | `/opening-stock` | theme.html#issue | `/opening-stock/` | 6.1 |
+| Stock in / Stock out / Return / Adjustment / Status change | TBD | theme.html#issue | `/stock-in/`, `/stock-out/`, … | 6.x |
 | Transfers (+ receive screen) | TBD | theme.html#issue + #requisition | `/stock-transfers/` | 6.x |
 | Reorder events | TBD | list pattern | `/reorder-events/` | 6.7 |
 
@@ -157,12 +158,17 @@ Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/trackin
 ## As built (5.5, read APIs and reversal; D-059)
 `/stock/`, `/stock/available/`, `/movements/`, `/items/{id}/bin-card/`, `/transactions/` and `/transactions/{id}/reverse/` (`docs/API.md`). Reads are in `selectors.py`; all start from the caller's warehouses, so totals do not count hidden stock. Values need `inventory.stock.view_value` for the warehouse.
 
+## As built (6.1, opening stock; D-063)
+`services/documents/opening.py` (`post_opening`): permission `inventory.opening.post` and warehouse scope (404 outside it), the once rule (422 `already_opened`), cost (400 `cost_required`), lots by number (400 `lot_date_differs`), then `post_transaction()` with type `OPENING`, status AVAILABLE. `POST /opening-stock/` (`docs/API.md`), the screen `/opening-stock` and the import kind `OPENING_STOCK` all call it.
+Demo data: `manage.py seed_demo`, then `manage.py seed_demo --only opening_stock` (WH-A). After that the database can no longer be `--reset`.
+An existing database gets the new permission on the default roles from `seed_demo` (or `sync_permissions` and the role editor).
+
 ## Open points
 - (phase 5 review, D-061) Totals leave out LOST / DISPOSED; a lot is changed only by someone who reaches all its stock.
 - `attach` / `detach` can deadlock with a posting that moves the same units; `attach` is not retried.
 - The lock order of D-056 (5) also takes the organization share lock and unit rows before warehouses, and the OID number series before the balances.
 - `make e2e` posts permanent ledger rows into the database the stack uses.
 - No screen or endpoint posts stock yet except the reversal: documents (6.x) do, and each checks permission and warehouse scope before calling the posting service (D-056).
-- Reservations consume `reserved` in 6.5; demo stock arrives with opening stock in 6.1.
+- Reservations consume `reserved` in 6.5.
 - A transaction that belongs to a stock document: whether it may still be reversed from the transaction page is decided in 6.x.
 - The totals row of the enquiry adds quantities of different units (TBD, reports 8.x). An organization's own statuses have no picker yet (TBD).

@@ -25,6 +25,7 @@ export interface ImportEntityInfo {
   key: string;
   label_en: string;
   label_bn: string;
+  can_export?: boolean;
   columns: ImportColumn[];
 }
 export interface ImportWarning {

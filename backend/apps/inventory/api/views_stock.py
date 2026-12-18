@@ -29,6 +29,7 @@ from core.rbac.selectors import effective_scope
 
 from .. import selectors
 from ..models import InventoryBalance, InventoryMovement, InventoryTransaction
+from ..services.documents import opening
 from ..services.posting import reverse_transaction
 from . import serializers_stock as s
 
@@ -189,3 +190,42 @@ class TransactionViewSet(_LedgerViewSet):
         result = reverse_transaction(txn, self.user(), serializer.validated_data["reason"])
         reversal = self.get_queryset().get(pk=result.transaction.pk)
         return Response(self.detail_of(reversal, result.warnings), status=status.HTTP_201_CREATED)
+
+
+class OpeningStockViewSet(TransactionViewSet):
+    """Post opening stock (6.1). The posted transaction is read back through `/transactions/`."""
+
+    required_permission = {"create": opening.PERMISSION}
+
+    @extend_schema(request=s.OpeningStockSerializer, responses={201: s.TransactionDetailSerializer})
+    @idempotent
+    def create(self, request: Request) -> Response:
+        serializer = s.OpeningStockSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        lines = [
+            opening.OpeningLine(
+                item_id=x["item"],
+                location_id=x["location"],
+                qty=x["qty"],
+                uom_id=x.get("uom"),
+                unit_cost=x.get("unit_cost"),
+                lot_id=x.get("lot"),
+                lot_no=x.get("lot_no", ""),
+                mfg_date=x.get("mfg_date"),
+                expiry_date=x.get("expiry_date"),
+                serial_no=x.get("serial_no", ""),
+                remarks=x.get("remarks", ""),
+            )
+            for x in data["lines"]
+        ]
+        result = opening.post_opening(
+            self.user(),
+            self.organization(),
+            data["warehouse"],
+            lines,
+            request.headers["Idempotency-Key"],
+            data.get("remarks", ""),
+        )
+        txn = selectors.transactions(self.organization(), None, {}).get(pk=result.transaction.pk)
+        return Response(self.detail_of(txn, result.warnings), status=status.HTTP_201_CREATED)

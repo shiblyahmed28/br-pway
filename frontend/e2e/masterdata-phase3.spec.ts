@@ -113,10 +113,12 @@ test('the setup checklist and the master data screens open and work at phone wid
   await page.goto('/admin/setup');
   await expect(page.getByRole('heading', { name: 'Setup checklist' })).toBeVisible();
   await expect(page.getByTestId('setup-uoms').getByText('Done')).toBeVisible();
-  // since 4.3 the warehouse steps count real rows (the demo has warehouses and locations); opening stock waits for 5.4
+  // since 4.3 the warehouse steps count real rows (the demo has warehouses and locations); opening stock is a real step since 6.1
   await expect(page.getByTestId('setup-warehouses').getByText('Done')).toBeVisible();
   await expect(page.getByTestId('setup-locations').getByText('Done')).toBeVisible();
-  await expect(page.getByTestId('setup-openingStock').getByText('Later phase')).toBeVisible();
+  await expect(
+    page.getByTestId('setup-openingStock').getByRole('link', { name: 'Open' }),
+  ).toHaveAttribute('href', '/opening-stock');
   for (const [path, heading] of [
     ['/units', 'Units of measure'],
     ['/categories', 'Categories'],

@@ -207,6 +207,7 @@ post-migrate signals — not fixtures with fixed UUIDs. Every migration is teste
 | `inventory.0003_valuation`, `inventory.0004_valuation_guards` | 5.3: the three valuation tables and `movement.valuation_id`; then `prevent_mutation()` on consumptions and the method-lock trigger on organizations (RunSQL with reverse SQL). |
 | `inventory.0005_lots_units`, `0006_lot_unit_keys`, `0007_location_identifiers` | 5.4: lots, units, identifiers; `lot_id` / `unit_id` of lines, movements and balances become foreign keys, a unit balance is 0 or 1 and in one place only; internal barcodes for existing locations (RunSQL with reverse SQL). |
 | `imports.0003_warehouse_and_location_kinds` | The `entity` choices of import jobs gain WAREHOUSE and LOCATION (no schema change). |
+| `imports.0004_alter_importjob_entity` | The `entity` choices of import jobs gain OPENING_STOCK (no schema change). |
 
 ### Built in 1.1 (`core/organizations`)
 `OrgOwnedModel.organization` is a NOT NULL FK to `organizations_organization` (column `organization_id`, PROTECT) with `OrgOwnedQuerySet.for_org()`. org_units: UNIQUE(organization, code), parent self-FK (PROTECT, tree checked in the service). cost_centres: UNIQUE(organization, code). fiscal_years: UNIQUE(organization, code), CHECK start < end. Organization ids and all keys are UUIDv7.

@@ -20,6 +20,7 @@ urlpatterns = [
         views_stock.TransactionViewSet.as_view({"post": "reverse"}),
         name="transaction-reverse",
     ),
+    path("opening-stock/", views_stock.OpeningStockViewSet.as_view({"post": "create"}), name="opening-stock"),
     path("item-valuations/", views.ItemValuationViewSet.as_view({"get": "list"}), name="item-valuation-list"),
     path(
         "item-valuations/<uuid:pk>/",

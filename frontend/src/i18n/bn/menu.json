@@ -34,6 +34,7 @@
     "parties": "গ্রহীতা",
     "customFields": "কাস্টম ঘর",
     "imports": "এক্সেল ইম্পোর্ট / এক্সপোর্ট",
-    "setupChecklist": "সেটআপ চেকলিস্ট"
+    "setupChecklist": "সেটআপ চেকলিস্ট",
+    "openingStock": "প্রারম্ভিক মজুদ"
   }
 }

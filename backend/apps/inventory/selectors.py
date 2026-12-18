@@ -28,6 +28,7 @@ from django.utils import timezone
 
 from apps.masterdata import selectors as masterdata
 from apps.warehouses.models import Location
+from core.accounts.models import User
 from core.organizations.models import Organization
 
 from .models import (
@@ -42,6 +43,8 @@ from .models import (
     InventoryUnit,
     ItemValuation,
     TransactionLine,
+    TransactionState,
+    TransactionType,
 )
 
 
@@ -377,3 +380,28 @@ def transaction_lines(txn: InventoryTransaction) -> QuerySet[TransactionLine]:
 def touched_warehouses(txn: InventoryTransaction) -> set[uuid.UUID]:
     """Every warehouse whose stock the transaction changed (a dispatch changes two)."""
     return set(txn.movements.values_list("warehouse_id", flat=True))
+
+
+def key_used(organization: Organization, actor: User | None, idempotency_key: str) -> bool:
+    """Has this actor already posted something with the key?"""
+    rows = InventoryTransaction.objects.for_org(organization)
+    return rows.filter(idempotency_key=str(idempotency_key).strip(), posted_by=actor).exists()
+
+
+def opened_items(
+    organization: Organization, warehouse_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Those of the items with an opening in the warehouse that still stands (6.1): a reversed one does not."""
+    rows = TransactionLine.objects.for_org(organization).filter(
+        txn__warehouse_id=warehouse_id,
+        txn__txn_type=TransactionType.OPENING,
+        txn__state=TransactionState.POSTED,
+        item_id__in=item_ids,
+    )
+    return set(rows.values_list("item_id", flat=True))
+
+
+def standing_openings(organization: Organization, transaction_ids: Collection[uuid.UUID]) -> bool:
+    """Is any of these transactions an opening that has not been reversed?"""
+    rows = InventoryTransaction.objects.for_org(organization).filter(pk__in=transaction_ids)
+    return rows.filter(txn_type=TransactionType.OPENING, state=TransactionState.POSTED).exists()

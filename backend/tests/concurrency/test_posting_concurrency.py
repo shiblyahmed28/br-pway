@@ -19,6 +19,7 @@ from apps.inventory.models import (
     InventoryTransaction,
     InventoryUnit,
 )
+from apps.inventory.services.documents import opening
 from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -163,3 +164,17 @@ def test_receipts_at_once_get_different_oids(world):
     results = run_together(*[lambda: world.receive(1, item=camera).transaction.number for _ in range(2)])
     assert [o for o, _ in results] == ["ok", "ok"], results
     assert len(set(InventoryUnit.objects.for_org(world.org).values_list("oid", flat=True))) == 2
+
+
+def test_two_openings_of_one_item_at_once_exactly_one_wins(world):
+    line = opening.OpeningLine(item_id=world.item.pk, location_id=world.a.pk, qty=Decimal(5), unit_cost=Decimal(1))
+
+    def post() -> str:
+        key = str(uuid.uuid4())
+        result = opening.post_opening(world.actor, world.org, world.warehouse.pk, (line,), key)
+        return str(result.transaction.pk)
+
+    results = run_together(post, post)
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert ("refused", "already_opened") in results
+    assert world.on_hand() == 5 and selectors.ledger_mismatches() == []

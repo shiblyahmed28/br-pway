@@ -310,6 +310,9 @@ From the phase 5 review. (1) Lots stay visible organization-wide (D-058 (8)), bu
 ### D-062: The internal barcode is always the primary identifier  (2026-12-19) · Status: accepted
 Owner's decision. A unit or location keeps its internal barcode as primary: registering another identifier on it with `is_primary` is refused (409 `internal_is_primary`); without the flag it is added as an extra one. Items and lots have no internal barcode, so their external identifiers may be primary. Why: labels (7.1) and scanning (7.2) rely on the flag. The owner also confirmed D-061 on the same day.
 
+### D-063: Opening stock  (2026-12-19) · Status: accepted
+(1) The posted `OPENING` transaction is the document, one per warehouse; no new table. It is reversed from the transaction page. (2) "Once per item and warehouse" counts openings still `POSTED` (a reversal frees the pair), unless `inventory.allow_additional_opening`; an advisory lock per warehouse stops two concurrent openings. (3) A unit cost is required only when the item has no standard cost; zero may be said explicitly. (4) Lots can be made from the line (number and dates), units from a serial number; `inventory.opening.post` is enough for that. (5) The import posts each row alone and rolls it back to check it, then posts one document per warehouse (a `batch` hook in the import runner). It has no export, needs an organization-wide role, and the same file is not posted twice while its opening stands. (6) Demo opening stock is posted only by `seed_demo --only opening_stock`: the ledger cannot be deleted, so a default run would end `--reset` and fill the warehouse the e2e cases expect empty. (7) The "only inventory touches the ledger models" contract refuses direct imports only: calling inventory services and selectors is the intended way in. (8) The screen is `/opening-stock`, not under `/stock`, so only one menu entry is highlighted.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

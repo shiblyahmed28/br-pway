@@ -89,7 +89,7 @@ def create_job(
         .order_by("-committed_at")
         .first()
     )
-    if earlier is not None:
+    if earlier is not None and not entity.batch:  # a batch file adds again: the commit refuses it instead
         warnings.append({
             "code": "already_imported", "job": str(earlier.pk),
             "at": earlier.committed_at.isoformat() if earlier.committed_at else "",
@@ -130,6 +130,9 @@ def _problems_of(error: Exception, columns: list[Column]) -> list[dict[str, str]
     def column_of(field: str | None) -> str:
         if not field:
             return ""
+        if field.startswith("lines["):  # a refusal of a document that a row is one line of
+            field = field.rsplit(".", 1)[-1]
+            field = "sku" if field == "item" else field
         if field.startswith("custom_fields."):
             return "cf." + field.split(".", 1)[1]
         return (
@@ -194,6 +197,7 @@ def _run_rows(job: ImportJob, actor: User, rows: list[ImportJobRow], *, dry_run:
     totals = Totals()
     for index in entity.order([r.data for r in rows]):
         row = rows[index]
+        ctx.extra["row_number"] = row.row_number
         row.errors, row.record_id = [], None
         try:
             with transaction.atomic():  # a savepoint: a failed row leaves nothing behind
@@ -216,6 +220,15 @@ def _run_rows(job: ImportJob, actor: User, rows: list[ImportJobRow], *, dry_run:
         except (RowError, CellError, ApiError, IntegrityError, DataError, DjangoValidationError) as error:
             row.outcome, row.errors = RowOutcome.ERROR, _problems_of(error, columns)
             row.record_id = None
+    if entity.batch:
+        by_number = {row.row_number: row for row in rows}
+        for numbers, record_id, refusal in entity.finish(ctx, actor, job.pk):
+            for number in numbers:
+                row = by_number[number]
+                row.record_id = record_id
+                if refusal is not None:
+                    row.outcome, row.errors = RowOutcome.ERROR, _problems_of(refusal, columns)
+    for row in rows:
         totals.created += row.outcome == RowOutcome.CREATE
         totals.updated += row.outcome == RowOutcome.UPDATE
         totals.unchanged += row.outcome == RowOutcome.UNCHANGED
@@ -289,6 +302,14 @@ def start_commit(actor: User, job: ImportJob) -> ImportJob:
                 "Every row has an error, so there is nothing to import.",
                 message_bn="প্রতিটি সারিতে ভুল, তাই ইম্পোর্ট করার কিছু নেই।", code="nothing_to_import",
             )  # fmt: skip
+        entity = entity_for(job.entity)
+        if entity.batch:
+            earlier = ImportJob.objects.for_org(job.organization).filter(
+                entity=job.entity, file_hash=job.file_hash, status=ImportStatus.COMPLETED
+            )
+            records = ImportJobRow.objects.filter(job__in=earlier, record_id__isnull=False)
+            made = records.values_list("record_id", flat=True)
+            entity.check_commit(job.organization, {pk for pk in made if pk is not None})
         job.status, job.updated_by = ImportStatus.COMMITTING, actor
         job.save(update_fields=["status", "updated_by"])
     return job
@@ -366,6 +387,8 @@ def template_file(actor: User, organization: Organization, entity_key: str) -> b
 def export_file(actor: User, organization: Organization, entity_key: str) -> bytes:
     entity = entity_for(entity_key)
     guard(actor, organization, entity, export=True)
+    if not entity.can_export:
+        raise NotFoundError()
     return workbook.build_export(entity.columns(organization), entity.export_rows(organization))
 
 

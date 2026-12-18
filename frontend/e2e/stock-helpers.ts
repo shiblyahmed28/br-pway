@@ -5,7 +5,7 @@ export interface PostedStock {
   stamp: string;
   bulk: { id: string; sku: string };
   serialized: { id: string; sku: string; oid: string };
-  lot: { id: string; lotNo: string };
+  lot: { id: string; lotNo: string; sku: string };
   receipt: string;
 }
 
@@ -55,7 +55,7 @@ unit = InventoryUnit.objects.get(pk=serial_receipt.lines.get().unit_id)
 print("E2E-STOCK " + json.dumps({
     "stamp": stamp, "bulk": {"id": str(bulk.pk), "sku": bulk.code},
     "serialized": {"id": str(serial.pk), "sku": serial.code, "oid": unit.oid},
-    "lot": {"id": str(lot.pk), "lotNo": lot.lot_no}, "receipt": receipt.number,
+    "lot": {"id": str(lot.pk), "lotNo": lot.lot_no, "sku": lotted.code}, "receipt": receipt.number,
 }))
 `;
 

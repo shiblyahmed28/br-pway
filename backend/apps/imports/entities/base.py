@@ -17,6 +17,8 @@ from core.organizations.models import Organization
 BOOL_TRUE = {"yes", "y", "true", "1", "হ্যাঁ", "হা"}
 BOOL_FALSE = {"no", "n", "false", "0", "না"}
 MULTI_SEPARATOR = "|"
+# what a batch entity did with some rows: their numbers, the record they went into, or why they were refused
+type BatchResult = tuple[list[int], uuid.UUID | None, Exception | None]
 
 
 @dataclass(frozen=True)
@@ -164,6 +166,8 @@ class Entity:
     allows_activation = True  # an `is_active` column
     immutable: tuple[str, ...] = ()  # key columns: a different or blank cell is never a change
     keep_blank: tuple[str, ...] = ()  # a blank cell here means "leave as it is", not "clear it"
+    batch = False  # True: rows are collected by `create` and written together by `finish`
+    can_export = True
 
     # ---- shape
     def columns(self, organization: Organization) -> list[Column]:
@@ -210,6 +214,13 @@ class Entity:
         """Let later rows find the new record."""
 
     # ---- the whole export
+    def finish(self, ctx: Context, actor: User, job_key: uuid.UUID) -> Iterable[BatchResult]:
+        """A batch entity writes what `create` collected: (row numbers, record id, or the error that refused them)."""
+        return ()
+
+    def check_commit(self, organization: Organization, earlier_records: Iterable[uuid.UUID]) -> None:
+        """A batch entity refuses a file whose earlier import (these records) must not be repeated."""
+
     def export_objects(self, organization: Organization, ctx: Context) -> Iterator[Any]:
         raise NotImplementedError
 

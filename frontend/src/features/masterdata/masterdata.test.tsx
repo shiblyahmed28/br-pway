@@ -448,7 +448,7 @@ describe('CategoriesPage', () => {
 });
 
 describe('SetupChecklistPage', () => {
-  it('marks each step done or to do from the data and lists later steps as later', async () => {
+  it('marks each step done or to do from the data, and says which it may not see', async () => {
     serveMe(editor('masterdata.item.view', 'rbac.role.view'));
     const counts: Record<string, number> = {
       'fiscal-years': 1,
@@ -488,7 +488,7 @@ describe('SetupChecklistPage', () => {
     expect(row('categories').getByText('To do')).toBeInTheDocument();
     expect(row('organization').getByText('Done')).toBeInTheDocument();
     expect(row('email').getByText('To do')).toBeInTheDocument();
-    expect(row('openingStock').getByText('Later phase')).toBeInTheDocument();
+    expect(row('openingStock').getByText('No access')).toBeInTheDocument();
     // the checklist links only to screens the person may open
     expect((await row('items')).getByRole('link', { name: 'Open' })).toHaveAttribute(
       'href',

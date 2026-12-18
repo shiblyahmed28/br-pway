@@ -271,7 +271,6 @@
     "progress": "{{done}} of {{total}} done",
     "done": "Done",
     "todo": "To do",
-    "later": "Later phase",
     "restricted": "No access",
     "checking": "Checking…",
     "open": "Open",
@@ -318,7 +317,7 @@
       },
       "openingStock": {
         "title": "Opening stock",
-        "text": "Posted as a transaction once stock posting is built."
+        "text": "What is on the shelves today, posted as a transaction, by hand or from Excel."
       }
     }
   }

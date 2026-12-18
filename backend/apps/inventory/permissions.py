@@ -9,6 +9,7 @@ register(
     PermissionDef(
         "inventory.stock.view_value", "View stock values and costs", "মজুতের মূল্য ও দর দেখা", sensitive=True
     ),
+    PermissionDef("inventory.opening.post", "Post opening stock", "প্রারম্ভিক মজুত পোস্ট করা", sensitive=True),
     PermissionDef("inventory.stock_in.post", "Receive stock, keep lots and units", "মজুত গ্রহণ, লট ও ইউনিট রাখা"),
     PermissionDef(
         "inventory.transaction.reverse",

@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 6.1 opening stock (2026-12-19, D-063): **Added** opening stock by hand (`/opening-stock`, `POST /opening-stock/`) and from Excel (import kind `OPENING_STOCK`, migration `imports.0004`), permission `inventory.opening.post`, setting `inventory.allow_additional_opening`, optional demo stock (`seed_demo --only opening_stock`). Existing databases: run `seed_demo` or `sync_permissions` for the new permission.
 - D-062 (2026-12-19): **Changed** the internal barcode of a unit or location stays its primary identifier; asking for another to be primary is refused (409 `internal_is_primary`).
 - Phase 5 closed (2026-12-19).
 - Phase 5 review fixes (D-061): **Fixed** notifications linking to a page that does not exist; a draft reversal could mark a transaction reversed (migration `inventory.0009`). **Changed** a lot with stock outside your warehouses is read-only for you; lost and disposed stock is left out of the stock totals.

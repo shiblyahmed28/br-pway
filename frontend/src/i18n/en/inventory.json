@@ -179,5 +179,28 @@
   "warnings": {
     "negative_stock": "Stock is now below zero.",
     "capacity_exceeded": "The location is over its capacity."
+  },
+  "openingStock": {
+    "title": "Opening stock",
+    "note": "What is already on the shelves when you start. Posted as one transaction per warehouse.",
+    "warehouse": "Warehouse",
+    "remarks": "Remarks",
+    "line": "Line {{number}}",
+    "location": "Location",
+    "qty": "Quantity",
+    "unit_cost": "Unit cost",
+    "lot_no": "Lot number",
+    "mfg_date": "Made on",
+    "expiry_date": "Expires on",
+    "serial_no": "Serial number",
+    "add": "Add line",
+    "remove": "Remove line",
+    "post": "Post opening stock",
+    "import": "Import from Excel",
+    "posted": "Posted as {{number}}.",
+    "hint": "An item’s opening stock is posted once per warehouse. To correct it, reverse the transaction and post it again. Leave the unit cost empty to use the item’s standard cost.",
+    "loadError": "The warehouses could not be loaded.",
+    "noWarehouse": "No warehouse yet",
+    "noWarehouseText": "Add a warehouse and its locations first."
   }
 }

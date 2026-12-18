@@ -145,6 +145,15 @@ export const routes = [
         ],
       },
       {
+        element: <RequirePermission anyOf={['inventory.opening.post']} />,
+        children: [
+          {
+            path: 'opening-stock',
+            lazy: () => import('@/features/inventory/OpeningStockPage'),
+          },
+        ],
+      },
+      {
         element: <RequirePermission anyOf={['imports.job.run']} />,
         children: [{ path: 'admin/imports', lazy: () => import('@/features/imports/ImportsPage') }],
       },

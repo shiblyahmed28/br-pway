@@ -363,6 +363,8 @@ class TestRoundTrip:
         wh.create_location(actor, store, {"code": "A", "name_bn": "জোন", "capacity_weight": "12.5"})
         before = AuditLog.objects.filter(action__startswith="masterdata.").count()
         for key, entity in ENTITIES.items():
+            if not entity.can_export:  # opening stock (6.1): a ledger is not exported to be imported back
+                continue
             columns = entity.columns(org)
             content = workbook.build_export(columns, entity.export_rows(org))
             job = run(key, content, commit=True)

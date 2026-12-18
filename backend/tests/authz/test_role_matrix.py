@@ -200,6 +200,7 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/locations/<uuid:pk>/", "delete"): LM,
     ("api/v1/locations/<uuid:pk>/reactivate/", "post"): LM,
     ("api/v1/locations/<uuid:pk>/move/", "post"): LM,
+    ("api/v1/opening-stock/", "post"): "inventory.opening.post",
     ("api/v1/item-valuations/", "get"): VV,
     ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
     ("api/v1/stock/", "get"): STV,

@@ -45,4 +45,5 @@ class EntitySerializer(serializers.Serializer[dict[str, object]]):
     key = serializers.CharField()
     label_en = serializers.CharField()
     label_bn = serializers.CharField()
+    can_export = serializers.BooleanField()
     columns = serializers.ListField(child=serializers.DictField())

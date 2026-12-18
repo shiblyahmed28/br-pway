@@ -31,6 +31,13 @@ export const NAV: NavGroup[] = [
         labelKey: 'stockEnquiry',
         anyOf: ['inventory.stock.view'],
       },
+      {
+        id: 'opening',
+        path: '/opening-stock',
+        icon: 'stock',
+        labelKey: 'openingStock',
+        anyOf: ['inventory.opening.post'],
+      },
       { id: 'issue', path: '/stock-out', icon: 'issue', labelKey: 'stockOut' },
       { id: 'scan', path: '/mass-out', icon: 'scan', labelKey: 'massOut' },
     ],

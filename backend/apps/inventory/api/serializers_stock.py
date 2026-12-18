@@ -278,3 +278,23 @@ class TransactionDetailSerializer(TransactionSerializer):
 
     def get_movements(self, row: InventoryTransaction) -> list[dict[str, Any]]:
         return list(MovementSerializer(self.context["movements"], many=True, context=self.context).data)
+
+
+class OpeningLineSerializer(serializers.Serializer[dict[str, object]]):
+    item = serializers.UUIDField()
+    location = serializers.UUIDField()
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6)
+    uom = serializers.UUIDField(required=False, allow_null=True)
+    unit_cost = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True)
+    lot = serializers.UUIDField(required=False, allow_null=True)
+    lot_no = serializers.CharField(required=False, allow_blank=True, max_length=60)
+    mfg_date = serializers.DateField(required=False, allow_null=True)
+    expiry_date = serializers.DateField(required=False, allow_null=True)
+    serial_no = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    remarks = serializers.CharField(required=False, allow_blank=True, max_length=255)
+
+
+class OpeningStockSerializer(serializers.Serializer[dict[str, object]]):
+    warehouse = serializers.UUIDField()
+    remarks = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    lines = serializers.ListField(child=OpeningLineSerializer(), allow_empty=False, max_length=500)

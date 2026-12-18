@@ -238,6 +238,16 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-LED-31 | Many random postings and reversals in a row | The balances always equal the sum of the movements | PASS (automated: `test_the_ledger_and_the_balances_always_agree`) |
 | TC-LED-32 | Register another barcode as primary on a unit or a location | Refused; the internal barcode stays primary; without the flag it is added | PASS (automated: `test_the_internal_barcode_stays_primary`) |
 
+### Opening stock (sub-phase 6.1)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-OPN-01 | As `orgadmin` open Opening stock, enter a WH-A line and post | A numbered `OPN-` transaction; the setup checklist step is Done | PASS (`e2e/opening-phase6.spec.ts`) |
+| TC-OPN-02 | Post the same item in the same warehouse again | Refused on the line, in the chosen language | PASS (same spec) |
+| TC-OPN-03 | Enter an item kept in lots with a lot number and expiry date | The lot is made and shows on the transaction | PASS (same spec) |
+| TC-OPN-04 | Import a file with a row that lacks a cost, then the fixed file | The check names the cell and nothing is written; the fixed file posts | PASS (same spec; one posting: `test_a_bad_row_shows_in_the_dry_run_and_the_fixed_file_posts_once`) |
+| TC-OPN-05 | Open the screen in Bangla, the four themes, at 360 px; sign in as a keeper | No sideways scrolling; the keeper has no entry and cannot post | PASS (same spec) |
+| TC-OPN-06 | Reverse an opening, then post the item again; reverse one whose stock has left | Allowed; the second is refused and nothing changes | PASS (automated: `test_a_reversed_opening_no_longer_counts`, `test_reversing_an_opening_whose_stock_has_left_writes_nothing`) |
+
 ### Imports (sub-phase 3.5)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
