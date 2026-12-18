@@ -20,7 +20,7 @@ from rest_framework.response import Response
 
 from apps.masterdata import selectors as masterdata_selectors
 from core.accounts.models import User
-from core.common.exceptions import NotFoundError
+from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.context import current_organization
 from core.organizations.models import Organization
@@ -48,7 +48,17 @@ def _validated(serializer_class: type[Any], request: Request, *, partial: bool =
 
 
 def _flag(request: Request, name: str) -> bool:
-    return request.query_params.get(name, "").lower() in ("1", "true")
+    """A yes/no query parameter: 1 / true, 0 / false, or absent (no). Anything else is a 400, not a silent no."""
+    value = request.query_params.get(name, "").strip().lower()
+    if value in ("", "0", "false"):
+        return False
+    if value in ("1", "true"):
+        return True
+    raise ValidationFailed(
+        f"{name} must be 1, 0, true or false.",
+        message_bn=f"{name} এর মান 1, 0, true বা false হতে হবে।",
+        details=[{"field": name, "code": "invalid", "message": f"{name} must be 1, 0, true or false."}],
+    )
 
 
 class WarehouseViewSet(

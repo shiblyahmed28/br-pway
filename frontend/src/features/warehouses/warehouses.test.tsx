@@ -601,6 +601,40 @@ describe('location tree: drag to move', () => {
   });
 });
 
+describe('editing a location', () => {
+  it('sends the changed name, flag and weight capacity, and never the code', async () => {
+    as(VIEW, 'warehouses.location.manage');
+    serveDetail({ tree: [loc()] });
+    let patch: Record<string, unknown> | null = null;
+    server.use(
+      http.patch('*/api/v1/locations/l1/', async ({ request }) => {
+        patch = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(loc());
+      }),
+    );
+    const u = userEvent.setup();
+    renderDetail();
+    await u.click(await screen.findByText(/General stores/, {}, SLOW));
+    await u.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    const name = within(dialog).getByLabelText('Name (English)');
+    await u.clear(name);
+    await u.type(name, 'Main stores');
+    await u.click(within(dialog).getByRole('switch', { name: 'Pickable' }));
+    await u.type(within(dialog).getByLabelText('Capacity (kg)'), '250');
+    await u.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(patch).not.toBeNull());
+    expect(patch).toMatchObject({
+      name_en: 'Main stores',
+      is_pickable: false,
+      is_receivable: true,
+      capacity_weight: '250',
+      status: 'ACTIVE',
+    });
+    expect(patch).not.toHaveProperty('code');
+  });
+});
+
 describe('LevelsPage', () => {
   const serveLevels = (rows: object[]) =>
     server.use(

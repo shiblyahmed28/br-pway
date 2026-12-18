@@ -154,3 +154,21 @@ def test_team_endpoint(two_orgs, org, actor, roles, wh_a, wh_b):
         ).status_code
         == 404
     )
+
+
+@pytest.mark.parametrize("flag", ["include_organization_wide"])
+def test_team_flag_must_be_a_yes_or_no(two_orgs, wh_a, flag):
+    url = reverse("warehouse-team", kwargs={"pk": wh_a.pk})
+    for good in ("1", "0", "true", "false", "TRUE", ""):
+        assert two_orgs.a.client.get(url, {flag: good}).status_code == 200, good
+    bad = two_orgs.a.client.get(url, {flag: "garbage"})
+    assert bad.status_code == 400
+    assert bad.json()["error"]["details"][0]["field"] == flag
+
+
+def test_location_tree_flag_must_be_a_yes_or_no(two_orgs, wh_a):
+    url = reverse("warehouse-locations", kwargs={"pk": wh_a.pk})
+    assert two_orgs.a.client.get(url, {"include_inactive": "1"}).status_code == 200
+    bad = two_orgs.a.client.get(url, {"include_inactive": "maybe"})
+    assert bad.status_code == 400
+    assert bad.json()["error"]["details"][0]["field"] == "include_inactive"
