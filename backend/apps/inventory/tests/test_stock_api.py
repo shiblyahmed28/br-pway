@@ -239,6 +239,7 @@ def test_another_organizations_stock_is_not_found(two_orgs, world):
     other = two_orgs.b.client
     assert ok(other.get(STOCK))["count"] == 0
     assert ok(other.get(MOVES))["results"] == []
+    assert ok(other.get(f"{STOCK}available/"))["count"] == 0
     assert other.get(f"/api/v1/items/{world.item.pk}/bin-card/?warehouse={world.warehouse.pk}").status_code == 404
     assert reverse(other, txn).status_code == 404
 
