@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
+from django.db import connection
+
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import CustomEntity
 from apps.warehouses import selectors, services
@@ -138,6 +140,17 @@ class LocationEntity(Entity):
             found[(ctx.code_of("warehouse", location.warehouse_id), location.full_code)] = location
         ctx.extra["locations"] = found
         return ctx
+
+    def prepare(self, ctx: Context, rows: list[dict[str, str]]) -> None:
+        """Every location row locks its warehouse until the transaction ends, and an import is one transaction (the
+        check, and an all-or-nothing commit). Two imports that reach the same warehouses in a different order would wait
+        for each other, so the warehouses of the whole file are locked first, in the order of their ids. A row-by-row
+        commit has a transaction per row and needs nothing here. (Phase 4 review.)"""
+        if not connection.in_atomic_block:
+            return
+        known = ctx.forward["warehouse"]
+        wanted = {known[code] for row in rows if (code := (row.get("warehouse") or "").strip()) in known}
+        services.lock_warehouses(wanted)
 
     def key_of(self, ctx: Context, values: dict[str, str]) -> tuple[str, ...]:
         return (values["warehouse"], values["full_code"])

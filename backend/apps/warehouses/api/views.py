@@ -27,7 +27,7 @@ from core.organizations.models import Organization
 from core.rbac.api.permissions import RequiresPermission
 
 from .. import selectors, services
-from ..models import ItemTypeWarehouseRule, ItemWarehousePolicy, Location, LocationLevel, Warehouse
+from ..models import ItemTypeWarehouseRule, ItemWarehousePolicy, Location, Warehouse
 from . import serializers as s
 
 VIEW = "warehouses.warehouse.view"
@@ -322,19 +322,9 @@ class LocationLevelView(GenericAPIView):
 
     def _levels(self, organization: Organization, warehouse: Warehouse | None) -> list[dict[str, Any]]:
         rows = selectors.level_rows(organization, warehouse.pk if warehouse else None)
-        if warehouse is not None:
-            used = Location.objects.filter(warehouse=warehouse)
-        else:
-            # The organization's set serves only the warehouses with no set of their own (as `set_levels` counts), and
-            # the caller hears only about the warehouses they reach.
-            with_own = (
-                LocationLevel.objects.for_org(organization).filter(warehouse__isnull=False).values("warehouse_id")
-            )
-            used = Location.objects.for_org(organization).exclude(warehouse_id__in=with_own)
-            scope = getattr(self.request, "scope", None)
-            if scope is not None and not scope.everything:
-                used = used.filter(warehouse_id__in=scope.warehouse_ids)
-        deepest = selectors.deepest_location(used)
+        scope = getattr(self.request, "scope", None)
+        reachable = None if scope is None or scope.everything else scope.warehouse_ids
+        deepest = selectors.levels_depth_in_use(organization, warehouse, reachable=reachable)
         return [
             {
                 "id": row.pk, "warehouse": row.warehouse_id, "depth": row.depth, "name_en": row.name_en,

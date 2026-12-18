@@ -189,6 +189,7 @@ def _run_rows(job: ImportJob, actor: User, rows: list[ImportJobRow], *, dry_run:
     organization = job.organization
     columns = entity.columns(organization)
     ctx = entity.begin(organization)
+    entity.prepare(ctx, [r.data for r in rows])
     seen: dict[tuple[str, ...], int] = {}
     totals = Totals()
     for index in entity.order([r.data for r in rows]):

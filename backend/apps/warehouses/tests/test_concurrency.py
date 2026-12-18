@@ -167,3 +167,62 @@ def _race_a_new_child_against_a_move_of_its_ancestor(user_factory, tag: str) -> 
 def test_a_create_inside_a_subtree_that_moves_gets_the_new_path_and_code(user_factory):
     for attempt in range(3):
         _race_a_new_child_against_a_move_of_its_ancestor(user_factory, str(attempt))
+
+
+# ---------------------------------------------------------------- re-review of phase 4 (S1, N1, N6)
+def test_callers_that_take_their_warehouse_locks_through_the_helper_never_deadlock(user_factory):
+    """Two long transactions (imports) that need warehouses A and B in opposite orders. Locking them one by one in the
+    order of the file deadlocks; `lock_warehouses` takes them in the order of their ids, whatever the order given."""
+    import time
+
+    from django.db import transaction
+
+    owner, _, a = _owner_and_warehouse(user_factory, "lock1", "ORG-K1")
+    b = wh.create_warehouse(owner, a.organization, {"code": "WH-B", "name_en": "Second"})
+
+    def one_by_one(first, second):
+        def work():
+            with transaction.atomic():
+                wh.create_location(owner, first, {"code": "X"})  # takes the warehouse row
+                time.sleep(0.3)
+                wh.create_location(owner, second, {"code": "X"})
+
+        return work
+
+    _, errors = run_together(one_by_one(a, b), one_by_one(b, a))
+    assert any(e is not None and "deadlock" in str(e) for e in errors), errors  # the control: this is the hazard
+
+    def through_the_helper(first, second, code):
+        def work():
+            with transaction.atomic():
+                wh.lock_warehouses([first.pk, second.pk])
+                time.sleep(0.3)
+                wh.create_location(owner, first, {"code": code})
+                wh.create_location(owner, second, {"code": code})
+
+        return work
+
+    _, errors = run_together(through_the_helper(a, b, "Y"), through_the_helper(b, a, "Z"))
+    assert errors == [None, None], errors
+    assert Location.objects.filter(code__in=["Y", "Z"]).count() == 4  # both callers made a place in each warehouse
+
+
+def _move_while_the_parent_is_deactivated(user_factory, attempt):
+    owner, _, warehouse = _owner_and_warehouse(user_factory, f"par-{attempt}", f"ORG-P{attempt}")
+    parent = wh.create_location(owner, warehouse, {"code": "P"})
+    child = wh.create_location(owner, warehouse, {"code": "C"})
+    parent_id = parent.pk
+    _, errors = run_together(
+        lambda: wh.move_location(owner, child, parent_id),
+        lambda: wh.set_location_active(owner, Location.objects.get(pk=parent_id), False),
+    )
+    return parent_id, errors
+
+
+def test_a_parent_that_is_deactivated_while_a_child_moves_under_it_never_ends_with_an_active_child(user_factory):
+    for attempt in range(3):
+        parent_id, errors = _move_while_the_parent_is_deactivated(user_factory, attempt)
+        assert all(e is None or isinstance(e, ApiError) for e in errors), errors
+        parent_now = Location.objects.get(pk=parent_id)
+        under = Location.objects.filter(parent_id=parent_id, is_active=True).exists()
+        assert not (not parent_now.is_active and under), "an active place is left under a deactivated parent"

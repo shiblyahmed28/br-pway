@@ -51,3 +51,17 @@ Tests run by the reviewer on a private database (`test_review4`): `apps/warehous
 | N6 type rules paging | `useTypeRules` follows every page (stops at 50) | vitest "reads every page, not only the first 200 rules", failed first (200 of 230) |
 | N7 assignment list | `assignment_payloads` reads the codes of a page with one query | `test_team.py`: 7 queries for 2 and 17 for 12 without the fix, equal with it |
 | N8 schema dependency of rbac on warehouses | **not changed**: a conscious choice, D-051 (3), restated in D-054 | |
+
+## Re-review (2026-12-18): PASS WITH FIXES, all fixed
+The second phase-reviewer run found no blocker, confirmed B1, S1-S3 and N1-N7 fixed (468 tests green on a private database) and raised:
+| Finding | What was done | Evidence |
+|---|---|---|
+| S1 imports hold warehouse locks for a whole transaction; two imports in opposite warehouse order deadlock | `Entity.prepare` hook; the location import locks the warehouses of the file in id order first (`services.lock_warehouses`); accepted and written in D-054 (7) | `test_concurrency.py` (the control deadlocks, the helper does not); `test_warehouse_import.py` (locks taken in id order before the first row) |
+| S2 the "in use" rule was in the view and in `set_levels` | `selectors.levels_depth_in_use(organization, warehouse, reachable=…)`, used by both | `test_levels_review.py` |
+| N1 first-levels race | `ensure_default_levels` makes the levels under the exclusive levels lock | `test_levels_review.py` |
+| N2 `levels_changed` undocumented and untested | API.md; a test for the `IntegrityError` branch | `test_levels_review.py` |
+| N3 rbac.md wording | says what is measured; says `user_ids_with_role_in_scope` still builds scopes | docs |
+| N4 agreement test covered two kinds of scope | the test now also has named list, role list, none and everyone | `test_team.py` |
+| N5 migration reverse / unneeded dependencies | reverse limit written in D-054; the migration is not edited | D-054 (7) |
+| N6 move / bulk read the parent unlocked | `_parent(..., lock=True)` in move and bulk, and the parent is locked when a child is reactivated | `test_concurrency.py` failed first with "an active place is left under a deactivated parent" |
+Final runs after these fixes are in `STATUS.md`.

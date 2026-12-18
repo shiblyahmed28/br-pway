@@ -181,6 +181,10 @@ class Entity:
     def begin(self, organization: Organization) -> Context:
         return Context(organization)
 
+    def prepare(self, ctx: Context, rows: list[dict[str, str]]) -> None:
+        """Called once, after `begin` and before the first row, with every row of the file. An entity whose rows lock
+        shared records for the whole run (all in one transaction) takes those locks here, in one fixed order."""
+
     def key_of(self, ctx: Context, values: dict[str, str]) -> tuple[str, ...]:
         raise NotImplementedError
 

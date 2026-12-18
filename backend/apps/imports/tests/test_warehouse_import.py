@@ -174,3 +174,34 @@ def test_importing_needs_the_warehouse_permissions_organization_wide(two_orgs, o
     with pytest.raises(PermissionDeniedError):  # the view permission is not enough to change locations
         services.create_job(user, org, "LOCATION", "ALL_OR_NOTHING", "l.xlsx", sheet("LOCATION", [loc_row("A")]))
     assert services.export_file(user, org, "LOCATION")  # exporting needs only the view permission
+
+
+def test_a_location_import_locks_the_warehouses_it_touches_in_id_order_before_its_first_row(
+    org, actor, store, base_data, sheet, run, monkeypatch
+):
+    """Re-review of phase 4 (S1): an import holds its warehouse locks until it ends, so two imports that touch the same
+    warehouses must take them in the same order."""
+    other = wh.create_warehouse(actor, org, {"code": "WH-B", "name_en": "Second"})
+    taken: list[list] = []
+    seen_rows: list[int] = []
+    real = wh.lock_warehouses
+
+    def spy(ids):
+        seen_rows.append(Location.objects.filter(system_type="").count())  # no row has been written yet
+        locked = real(ids)
+        taken.append([w.pk for w in locked])  # the order in which the rows were locked
+        return locked
+
+    monkeypatch.setattr(wh, "lock_warehouses", spy)
+    rows = [
+        loc_row("A"),
+        loc_row("A", warehouse="WH-B"),
+        loc_row("A-01"),
+        loc_row("Z"),
+        loc_row("A-01", warehouse="WH-B"),
+    ]
+    job = run("LOCATION", sheet("LOCATION", rows), commit=True)
+    assert job.status == "COMPLETED", job.failure
+    assert taken and all(ids == sorted(ids) for ids in taken)  # always in the order of the ids
+    assert all(set(ids) == {store.pk, other.pk} for ids in taken)  # only the warehouses the file names
+    assert seen_rows[0] == 0  # before the first row of the check run

@@ -243,6 +243,30 @@ def test_unit_scopes_reach_the_warehouse_exactly_as_the_scope_engine_says(
     )
     user = member(two_orgs, org, "inheriting")
     services.assign_role(actor, org, {"user": user.pk, "role": inherit.pk, "scope_mode": "INHERIT"})
+    # the other kinds of scope: a list that names the warehouse, a role whose default is a list, none, and everything
+    listed = services.create_role(
+        None,
+        org,
+        {
+            "code": "LISTED",
+            "name_en": "Listed",
+            "default_scope_type": "WAREHOUSES",
+            "default_warehouses": [warehouse.pk],
+            "permissions": [VIEW],
+        },
+    )
+    nothing = services.create_role(
+        None, org, {"code": "NOTHING", "name_en": "Nothing", "default_scope_type": "NONE", "permissions": [VIEW]}
+    )
+    for name, role_, mode, extra in (
+        ("named", keeper, "WAREHOUSES", {"warehouses": [warehouse.pk]}),
+        ("named-other", keeper, "WAREHOUSES", {"warehouses": [other.pk]}),
+        ("role-list", listed, "INHERIT", {}),
+        ("none", nothing, "INHERIT", {}),
+        ("everyone", roles[2], "INHERIT", {}),
+    ):
+        person = member(two_orgs, org, name)
+        services.assign_role(actor, org, {"user": person.pk, "role": role_.pk, "scope_mode": mode, **extra})
     for target in (warehouse, other):
         expected = {
             a.pk
@@ -252,8 +276,10 @@ def test_unit_scopes_reach_the_warehouse_exactly_as_the_scope_engine_says(
         got = {a.pk for a in rbac.assignments_reaching_warehouse(org, target.pk, org_unit_id=target.org_unit_id)}
         assert got == expected, target.code
     reached = {a.user.username for a in rbac.assignments_reaching_warehouse(org, warehouse.pk, org_unit_id=depot.pk)}
-    assert reached == {"u0", "u1", "u2", "inheriting"}  # HQ, region, depot and the inherited region; not the sibling,
-    # not the closed unit nor the one under it (a deactivated unit grants nothing below it)
+    # HQ, region, depot, the inherited region, the person named for it and the role whose list names it. Not: the
+    # sibling, the other list, "none", "everyone" (whole-organization holders are listed only when asked), nor the
+    # closed unit and the one under it (a deactivated unit grants nothing below it).
+    assert reached == {"u0", "u1", "u2", "inheriting", "named", "role-list"}
 
 
 # ---------------------------------------------------------------- review of phase 4 (N7)

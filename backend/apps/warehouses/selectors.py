@@ -4,6 +4,7 @@ or out of this location, and does it still fit. Every read starts from the activ
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -79,6 +80,22 @@ def deepest_location(queryset: QuerySet[Location]) -> int:
     """The greatest depth among the rows (0 when there are none)."""
     slashes = Length("path") - Length(Replace("path", Value("/"), Value("")))  # depth = slashes - 1
     return int((queryset.aggregate(deepest=Max(slashes))["deepest"] or 1) - 1)
+
+
+def levels_depth_in_use(
+    organization: Organization, warehouse: Warehouse | None, *, reachable: Iterable[uuid.UUID] | None = None
+) -> int:
+    """How deep the places go where a set of level names applies: one warehouse's own places, or, for the
+    organization's set, the places of the warehouses that have no set of their own. `reachable` (a caller's warehouse
+    ids; None = all) limits what is counted, so a caller hears only about the warehouses they reach. The one rule that
+    `set_levels` (to refuse dropping a level in use) and the levels screen (the "in use" flag) share."""
+    if warehouse is not None:
+        return deepest_location(Location.objects.filter(warehouse=warehouse))
+    with_own = LocationLevel.objects.for_org(organization).filter(warehouse__isnull=False).values("warehouse_id")
+    used = Location.objects.for_org(organization).exclude(warehouse_id__in=with_own)
+    if reachable is not None:
+        used = used.filter(warehouse_id__in=list(reachable))
+    return deepest_location(used)
 
 
 # ---------------------------------------------------------------- the tree

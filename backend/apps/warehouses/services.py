@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -88,6 +89,13 @@ def _clean(data: dict[str, Any]) -> dict[str, Any]:
 def _lock_warehouse(pk: uuid.UUID) -> Warehouse:
     """The warehouse row, locked for this transaction (only that row: not the organization it points at)."""
     return Warehouse.objects.select_for_update(of=("self",)).select_related("organization").get(pk=pk)
+
+
+def lock_warehouses(ids: Iterable[uuid.UUID]) -> list[Warehouse]:
+    """Lock several warehouse rows for this transaction, always in the order of their ids. A caller that holds its
+    locks for a long time (an import) and needs more than one warehouse takes them all here, first, so two such callers
+    can never wait for each other. Inside an open transaction only."""
+    return list(Warehouse.objects.select_for_update(of=("self",)).filter(pk__in=set(ids)).order_by("pk"))
 
 
 LEVELS_LOCK = 40_004  # the first key of the advisory lock on an organization's level names (the second is its id)
@@ -252,6 +260,16 @@ def ensure_default_levels(organization: Organization) -> None:
     also from two requests at once."""
     if LocationLevel.objects.for_org(organization).filter(warehouse__isnull=True).exists():
         return
+    with transaction.atomic():
+        # The first levels are made under the same lock as saving the set, so a save that shortens them cannot
+        # interleave with this insert (the insert would bring back the depths the save deleted).
+        _lock_levels(organization.pk, exclusive=True)
+        _make_default_levels(organization)
+
+
+def _make_default_levels(organization: Organization) -> None:
+    if LocationLevel.objects.for_org(organization).filter(warehouse__isnull=True).exists():
+        return
     LocationLevel.objects.bulk_create(
         [
             LocationLevel(organization=organization, depth=depth, name_en=en, name_bn=bn)
@@ -300,11 +318,7 @@ def set_levels(
     own = base.filter(warehouse=warehouse)
     before = _level_names(list(own.order_by("depth")))
     # How deep do locations already go, where these levels apply?
-    if warehouse is not None:
-        in_use = selectors.deepest_location(Location.objects.filter(warehouse=warehouse))
-    else:
-        with_own = base.filter(warehouse__isnull=False).values("warehouse_id")
-        in_use = selectors.deepest_location(Location.objects.for_org(organization).exclude(warehouse_id__in=with_own))
+    in_use = selectors.levels_depth_in_use(organization, warehouse)
     # With no list of its own a warehouse follows the organization's levels, so those must be deep enough.
     remaining = len(cleaned) or len(selectors.level_rows(organization))
     if remaining < in_use:
@@ -653,6 +667,11 @@ def update_location(actor: User | None, location: Location, data: dict[str, Any]
     return location
 
 
+def _lock_active_parent(parent_id: uuid.UUID) -> bool:
+    """Lock the parent row and say whether it is active."""
+    return Location.objects.select_for_update().filter(pk=parent_id, is_active=True).first() is not None
+
+
 def _change_location_status(actor: User | None, location: Location, status: str) -> None:
     old = location.status
     if status == OperationalStatus.INACTIVE:
@@ -671,7 +690,8 @@ def _change_location_status(actor: User | None, location: Location, status: str)
         # FUTURE(5.1): refuse while the location still holds stock (409 `has_stock`).
     elif old == OperationalStatus.INACTIVE:
         _check_warehouse_open(location.warehouse)
-        if location.parent_id and not Location.objects.filter(pk=location.parent_id, is_active=True).exists():
+        # the parent row is locked, so it cannot be deactivated between this check and the write
+        if location.parent_id and not _lock_active_parent(location.parent_id):
             raise ConflictError(
                 "Reactivate the location above it first.",
                 message_bn="আগে এর উপরের অবস্থানটি সক্রিয় করুন।",
@@ -712,7 +732,7 @@ def move_location(actor: User | None, location: Location, parent_id: uuid.UUID |
         raise ConflictError(
             "A system location cannot be moved.", message_bn="সিস্টেম অবস্থান সরানো যায় না।", code="system_location"
         )
-    parent = _parent(warehouse, parent_id)
+    parent = _parent(warehouse, parent_id, lock=True)  # so the parent cannot be deactivated under the move
     if parent is not None and (parent.pk == location.pk or parent.path.startswith(location.path)):
         raise _invalid(
             "parent",
@@ -808,7 +828,7 @@ def bulk_create_locations(
     _check_warehouse_open(warehouse)
     if not levels:
         raise _invalid("levels", "Give at least one level to create.", "তৈরির জন্য কমপক্ষে একটি স্তর দিন।", "required")
-    parent = _parent(warehouse, parent_id)
+    parent = _parent(warehouse, parent_id, lock=True)
     _check_depth(warehouse, (parent.depth if parent else 0) + len(levels), "levels")
     codes_by_level = [_segments(_clean(spec), number) for number, spec in enumerate(levels)]
 
