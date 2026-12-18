@@ -1,6 +1,6 @@
 # Module: Inventory engine and stock documents
 
-Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: see TODO.md
+Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **ledger tables, protections and defaults built in 5.1** (D-055); posting service next (5.2)
 
 ## Purpose
 The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
@@ -84,5 +84,13 @@ stateDiagram-v2
   APPROVED --> CANCELLED: releases reservation
 ```
 
+## As built (5.1, tables and protections only; no API, no screens)
+`backend/apps/inventory/`: `models/` (`status.py`, `transaction.py`, `ledger.py`, `guards.py`), `services/defaults.py` (system statuses and reasons per organization), `selectors.py`, `events.py`, `settings_defs.py`, `presence.py`, `seed.py`, migrations `0001_initial` and `0002_ledger_triggers`. Nothing writes movements or balances yet: `services/posting.py::post_transaction()` is 5.2.
+- **Statuses** (per organization, `ensure_defaults`): AVAILABLE (counts, issuable), IN_TRANSIT, DAMAGED, QUARANTINED, RETURNED, EXPIRED (count, not issuable), LOST and DISPOSED (do not count). Organizations add their own. **Adjustment reasons**: COUNT_CORRECTION, FOUND, DAMAGE, THEFT, EXPIRY, DATA_ENTRY_ERROR, OTHER, editable list.
+- **Transaction states** DRAFT → POSTED → REVERSED, DRAFT → CANCELLED. Lines and header are built while DRAFT; posting is one save (state, `posted_at`, `total_value`). A POSTED row changes once, to REVERSED with `reversed_by`, in one statement. Lines freeze with their header.
+- **Database protection** (tests in `apps/inventory/tests/`): no UPDATE or DELETE of a movement; a POSTED transaction is immutable except the reversal link; a draft only is deleted; CHECKs on balances (`reserved >= 0`, `on_hand >= 0` unless `allow_negative`, `reserved <= on_hand` — with negative stock allowed nothing is reserved — and never negative for a serialized unit). `TRUNCATE` is withheld by privilege (`harden_privileges`, DEPLOY.md).
+- **Settings and events**: `inventory.allow_negative_stock` (system, organization, warehouse; default off). Event types `inventory.posted` (rule off by default), `inventory.reversed`, `inventory.negative_stock_warning`.
+- **Warehouses**: a warehouse or location holding stock cannot be deactivated (409 `has_stock`, through `warehouses.stock_presence`).
+
 ## Open points
-- none
+- `lot_id` / `unit_id` are plain UUIDs until 5.4 (`FUTURE(5.4)`); value columns are filled by valuation in 5.3.

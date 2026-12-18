@@ -193,6 +193,7 @@ def ensure_default_rules(organization: Organization) -> int:
             name=definition.name_en,
             channels=list(definition.default_rule.channels),
             recipients=dict(definition.default_rule.recipients),
+            is_active=definition.default_rule.enabled,
         )
         audit.record(None, "notifications.rule.created", rule, audit.diff({}, audit.snapshot(rule, RULE_FIELDS)))
         created += 1

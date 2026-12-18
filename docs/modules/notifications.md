@@ -58,6 +58,9 @@ flowchart LR
 | `accounts.user.created` | an administrator creates a user | holders of `ORG_ADMIN` whose scope covers the user's unit | no | yes |
 | `accounts.user.password_reset_sent` | an administrator sends a reset link | the person | yes | yes |
 | `rbac.assignment.created` | a role is assigned | the person | no | yes |
+| `inventory.posted` (5.1; published from 5.2) | a stock transaction is posted | warehouse `STORE_INCHARGE` and `ORG_ADMIN`, in-app; **created switched off** (one per posting: an organization turns it on) | no | no |
+| `inventory.reversed` (5.1) | a stock transaction is reversed | the same, in-app + e-mail | no | no |
+| `inventory.negative_stock_warning` (5.1) | a posting takes a balance below zero in a warehouse that allows it | the same, in-app + e-mail | no | no |
 | `audit.login.new_device` | a session starts with a browser and system never seen for that person (not the first session ever) | the person, through their default organization | yes | yes |
 
 ## As built (2.3, backend; screens in 2.4)
@@ -66,6 +69,8 @@ flowchart LR
 - **Private events** (`subject_only`) go to the person they are about, whatever a rule says.
 - **Delivery:** one Celery task per event fans out, one per e-mail sends. A failed e-mail is tried 4 times with backoff and then logged as `FAILED`. A person matched by several rules gets one message per channel.
 - **Default rules** are created for every new organization and by `make seed`.
+
+`DefaultRule.enabled` (5.1, default true): a definition may ask for its default rule to be created switched off (`is_active` false); `ensure_default_rules` honours it, and an organization switches the rule on from the rules screen.
 
 ## Open points
 - SMS: 13.5. Inventory events: 5.x onward.

@@ -30,7 +30,7 @@ from core.common.exceptions import ConflictError, NotFoundError, PermissionDenie
 from core.organizations.models import Organization, OrgUnit
 from core.rbac import selectors as rbac_selectors
 
-from . import selectors
+from . import selectors, stock_presence
 from .models import (
     AbcClass,
     ItemTypeWarehouseRule,
@@ -479,7 +479,14 @@ def update_warehouse(actor: User | None, warehouse: Warehouse, data: dict[str, A
 
 
 def _apply_warehouse_status(actor: User | None, warehouse: Warehouse, status: str) -> None:
-    # FUTURE(5.1): refuse INACTIVE while the warehouse still holds stock (409 `has_stock`).
+    if status == OperationalStatus.INACTIVE and stock_presence.presence().warehouse_holds_stock(
+        warehouse.organization_id, warehouse.pk
+    ):
+        raise ConflictError(
+            "The warehouse still holds stock. Move it out or write it off first.",
+            message_bn="গুদামে এখনো মজুত আছে। আগে তা সরান বা অবলোপন করুন।",
+            code="has_stock",
+        )
     _set_status(warehouse, status, actor)
 
 
@@ -687,7 +694,12 @@ def _change_location_status(actor: User | None, location: Location, status: str)
                 message_bn="আগে এর অধীনের অবস্থানগুলো নিষ্ক্রিয় করুন বা সরান।",
                 code="has_active_children",
             )
-        # FUTURE(5.1): refuse while the location still holds stock (409 `has_stock`).
+        if stock_presence.presence().location_holds_stock(location.organization_id, location.pk):
+            raise ConflictError(
+                "The location still holds stock. Move it out or write it off first.",
+                message_bn="অবস্থানে এখনো মজুত আছে। আগে তা সরান বা অবলোপন করুন।",
+                code="has_stock",
+            )
     elif old == OperationalStatus.INACTIVE:
         _check_warehouse_open(location.warehouse)
         # the parent row is locked, so it cannot be deactivated between this check and the write

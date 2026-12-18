@@ -55,17 +55,19 @@ def role_event(person, organization):
     return {"organization_id": str(organization.pk), "assignment_id": str(assignment.pk)}
 
 
-def test_the_four_event_types_are_registered_with_one_rule_each(organization):
-    assert {t.code for t in registry.all_types()} >= SEEDED
+def test_every_registered_event_type_has_exactly_one_rule(organization):
+    registered = {t.code for t in registry.all_types()}
+    assert registered >= SEEDED  # the types of phases 1 and 2; later modules add theirs (inventory.* from 5.1)
     rules = list(NotificationRule.objects.for_org(organization).values_list("event_type", flat=True))
-    assert sorted(rules) == sorted(SEEDED)
+    assert sorted(rules) == sorted(registered)
     assert services.ensure_default_rules(organization) == 0
 
 
 def test_a_new_organization_gets_the_default_rules(django_capture_on_commit_callbacks):
     with django_capture_on_commit_callbacks(execute=True):
         created = organization_services.create_organization(None, {"code": "FRESH", "name_en": "Fresh"})
-    assert set(NotificationRule.objects.for_org(created).values_list("event_type", flat=True)) == SEEDED
+    rules = set(NotificationRule.objects.for_org(created).values_list("event_type", flat=True))
+    assert rules == {t.code for t in registry.all_types()} and rules >= SEEDED
 
 
 def test_granting_a_role_tells_the_person_in_app_and_by_email(

@@ -34,6 +34,7 @@ class Text:
 class DefaultRule:
     channels: tuple[str, ...]
     recipients: Mapping[str, Any]
+    enabled: bool = True  # False: the rule is created switched off (a busy event an organization turns on if it wants)
 
 
 @dataclass(frozen=True)

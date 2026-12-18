@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "core.notifications",
     "apps.masterdata",
     "apps.warehouses",
+    "apps.inventory",
     "apps.imports",
 ]
 

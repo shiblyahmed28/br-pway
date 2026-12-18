@@ -101,6 +101,17 @@ server {
 `sudo nginx -t && sudo systemctl reload nginx`, then `sudo certbot --nginx -d <domain>`. Keycloak is served under
 `/auth/` on the same host name (no CORS, cookies same-site).
 
+### Database roles and the ledger (built in 5.1, D-055)
+Triggers refuse UPDATE and DELETE on the ledger and the audit log, but not `TRUNCATE` (Django's own test flush needs it),
+so production withholds that privilege from the role the application connects as:
+1. Run migrations as the **owner** role; let the app (`backend`, `worker`, `beat`) connect as a second, non-owner role with
+   `SELECT, INSERT, UPDATE, DELETE` on the tables and `USAGE` on the sequences (`DATABASE_URL`).
+2. After every `migrate`, run `python manage.py harden_privileges --role <app role>` as the owner. It revokes `TRUNCATE`
+   on `audit_auditlog`, `inventory_inventorymovement`, `inventory_inventorytransaction`, `inventory_transactionline`,
+   and `UPDATE`, `DELETE` on the first two. Running it again is harmless.
+The dev and CI stacks connect as the superuser, so the privilege check is covered by `test_harden_privileges.py` (a
+throwaway role), not by the dev database.
+
 ### Update an existing deploy
 ```bash
 cd /opt/smart-inventory

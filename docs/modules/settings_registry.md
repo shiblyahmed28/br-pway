@@ -70,7 +70,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `masterdata.sku_mode` | choice AUTO, MANUAL | AUTO | system, org | 3.2 (built) |
 | `inventory.capacity_check` | choice SOFT, HARD | SOFT | system, org, warehouse | 4.1 (built; read by `warehouses.selectors.ensure_capacity`, used by the posting service in 5.2) |
 | `warehouses.maintenance_receipts` | bool | false | system, org, warehouse | 4.1 (built; a location under maintenance accepts receipts) |
-| `inventory.allow_negative_stock` | bool | false | org, warehouse | 5.2 |
+| `inventory.allow_negative_stock` | bool | false | system, org, warehouse | 5.1 (built; copied to `InventoryBalance.allow_negative` and enforced by the posting service in 5.2; never for serialized items) |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |
 | `notifications.admin_bcc` | email | from `ADMIN_NOTIFICATION_EMAIL` | system, org | 2.3 |

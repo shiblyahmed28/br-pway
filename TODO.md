@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 4 is closed (tag `phase-4`). Next: 5.1 (`/start-task 5.1`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 is not pushed yet.
+- [ ] none — 5.1 is done and committed. Next: 5.2 (`/start-task 5.2`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1 are not pushed yet.
 
 ## Due now
-- `/start-task 5.1` (fresh session, `/where` first). Phase 4 is closed: audit CLEAN, review PASS WITH FIXES (all fixed).
+- `/start-task 5.2` (fresh session, `/where` first). 5.1 built the ledger tables and triggers; the posting service is next.
+- Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
@@ -40,7 +41,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | Item | Owner | When |
 |---|---|---|
 | `.env.example` lacks `EMAIL_ADAPTER`, `ADMIN_NOTIFICATION_EMAIL`, `KEYCLOAK_EVENTS_ADAPTER`, `FILE_STORAGE_ADAPTER`, `ATTACHMENTS_ROOT`, `GEOIP_DB_PATH` (all in DEPLOY.md) | human | before tag use |
-| N1 block `TRUNCATE` on append-only tables by database privilege, not a trigger (D-043) | build | 5.1 |
 | N3 SMTP call holds a row lock; an unexpected exception leaves a delivery `QUEUED` with no retry cap | build | 13.x |
 | N4 failed sign-ins with an unknown user name are visible to nobody (super-admin view of user-less events) | build | 14.x |
 | N5 download link is relative; prefix the API base if a separate API origin is introduced | build | when needed |
@@ -67,7 +67,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 |---|---|---|
 | Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
 | Capacity-use meter on locations (needs stock balances) | build | 6.4 |
-| "No stock" check before deactivating a warehouse or location | build | 5.1 |
 | Posting service calls `ensure_item_allowed` and `ensure_can_post_to` / `ensure_capacity` | build | 5.2 |
 | Reorder alerts read policy min / reorder point / reorder qty | build | 6.7 |
 | Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 6.7, 8.5 |
@@ -86,7 +85,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 4 close (2026-12-18): review FAIL, then PASS WITH FIXES, all fixed (D-054); tag `phase-4`. See `docs/reports/review-phase-4.md`
 
 ### Phase 5 — Inventory engine
-- [ ] 5.1 Ledger models, statuses, triggers and constraints
+- [x] 5.1 Ledger models, statuses, triggers and constraints (2026-12-18, D-055)
 - [ ] 5.2 Posting service: atomic, locked, idempotent, reversible
 - [ ] 5.3 Valuation: weighted average, FIFO, specific identification
 - [ ] 5.4 Lots, serialized units with OIDs, identifier abstraction
@@ -213,6 +212,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 5.1 Ledger models, statuses, triggers and constraints (2026-12-18, D-055). `apps/inventory`: statuses and adjustment reasons per organization, transactions, lines, movements, balances; triggers (movements append-only, POSTED transactions change only to REVERSED, lines frozen with their header) and balance CHECKs; setting `inventory.allow_negative_stock`; three event types; `harden_privileges` (N1); "no stock, no deactivation" for warehouses and locations. Left TBD: `lot_id` / `unit_id` become FKs in 5.4; valuation columns in 5.3; the valuation-method lock (`FUTURE(5.1)` in `core/organizations/models.py`) belongs to 5.3.
 - [x] 4.4 Phase 4 manual tests and docs check (2026-12-18, D-053). `docs/MANUALS.md` TC-WH-01..16 (run live in `e2e/phase4-cases.spec.ts`, rest cited from pytest and vitest), TC-SCOPE-01, 02, 04, 05, 06 PASS; TC-SCOPE-03 waits for stock (6.7). Gaps fixed: custom fields on warehouses (form, page, API, import and export, audit), a new child in a folded parent was out of view, the role page lists default warehouses, a vitest for type rules, e2e made robust against the paged list, `docs/openapi.yaml` regenerated. Left TBD: see the table above (all need stock or a later prompt, or the owner).
 - [x] 4.3 Screens: warehouses, location tree, team, policies (2026-12-18, D-052). `features/warehouses`: list, warehouse page with Locations (tree, drag and Move, add, add many with check-then-create, capacity), Team (read-only from the assignments), Item policies (inline edit, type rules) and History tabs, location level names page, "Warehouse not found" for an out-of-scope address; `WarehousePicker` and `LocationTreeSelect`; the assign dialog offers the scope Warehouses and chips show warehouse codes; setup checklist counts warehouses and locations; menu entry needs `warehouses.warehouse.view`. i18n en + bn, four themes, 360 px checked in a browser. Left TBD: role default warehouse list screen (13.2), warehouse custom fields (owner decides), capacity-use meter (6.4), `FUTURE(5.1)` stock checks on deactivation.
 - [x] 4.2 Warehouse scope completion, team, item-warehouse policies (2026-12-18, D-051). `Scope.warehouse_ids` now holds every warehouse reached (named lists on roles and assignments, the warehouses under an ORG_UNIT scope, also ones added or moved later); `RoleWarehouseScope` / `RoleAssignmentWarehouse` (migration `rbac.0003`), the can't-grant guard compares warehouses, warehouse-owned querysets filter by `warehouse_field`; `/warehouses/{id}/team/`; `ItemWarehousePolicy` + `ItemTypeWarehouseRule` with `is_item_allowed` (migration `warehouses.0002`, permission `warehouses.policy.manage`); import kinds WAREHOUSE and LOCATION (`imports.0003`); demo WH-A/B/C with trees, six policies and the demo users' warehouses; reference scenario (visibility parts) automated in `tests/authz/test_warehouse_scope.py`. Left TBD: screens, assignment-editor chips and warehouse custom fields (4.3); "no stock" checks on deactivation (5.1); `ensure_item_allowed` called by posting (5.2); reorder alerts read the policy levels (6.7); stock parts of the reference scenario (6.7, 8.5); location barcode (7.1); putaway uses the default location (12.1); API for warehouse-level setting overrides (no prompt owns it). No events are published yet.
