@@ -98,16 +98,24 @@ def register(
     actor: User | None, organization: Organization, data: dict[str, Any], scope: Scope | None = None
 ) -> InventoryIdentifier:
     """Add an external identifier. 409 `duplicate_identifier` while another active one of the same technology has the
-    value. A new primary one takes over from the old."""
+    value. A new primary one takes over from the old, except from an internal barcode: that stays primary (D-062),
+    409 `internal_is_primary`."""
     _check_target(organization, data["target_type"], data["target_id"], scope)
     if data["target_type"] == "LOT":
         units.ensure_lot_in_scope(organization.pk, data["target_id"], scope)
     value = _check_value(organization, data["value"])
     primary = bool(data.get("is_primary", False))
     if primary:
-        InventoryIdentifier.objects.for_org(organization).filter(
-            target_type=data["target_type"], target_id=data["target_id"], is_primary=True
-        ).update(is_primary=False)
+        on_target = InventoryIdentifier.objects.for_org(organization).filter(
+            target_type=data["target_type"], target_id=data["target_id"]
+        )
+        if on_target.filter(is_internal=True, is_active=True).exists():
+            raise ConflictError(
+                "The internal barcode stays the primary identifier.",
+                message_bn="অভ্যন্তরীণ বারকোডই প্রধান শনাক্তকারী থাকে।",
+                code="internal_is_primary",
+            )
+        on_target.filter(is_primary=True).update(is_primary=False)
     try:
         with transaction.atomic():
             row = InventoryIdentifier.objects.create(

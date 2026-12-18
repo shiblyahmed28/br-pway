@@ -236,6 +236,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-LED-29 | Ask for another organization's stock, units or transactions | 404; without the permission 403; bad filters 400 | PASS (automated: `test_another_organizations_stock_is_not_found`, `test_another_organizations_things_are_404`, `test_they_are_isolated_by_organization`, `test_bad_input_is_400`, `test_unknown_rows_are_404`) |
 | TC-LED-30 | Check what a posting leaves behind | Audit entry and `inventory.posted` / `.reversed` event after commit | PASS (automated: `test_events_are_published_after_commit`, `test_the_event_context_names_the_transaction_and_its_warehouse`, `test_the_inventory_event_types_are_registered_in_both_languages`) |
 | TC-LED-31 | Many random postings and reversals in a row | The balances always equal the sum of the movements | PASS (automated: `test_the_ledger_and_the_balances_always_agree`) |
+| TC-LED-32 | Register another barcode as primary on a unit or a location | Refused; the internal barcode stays primary; without the flag it is added | PASS (automated: `test_the_internal_barcode_stays_primary`) |
 
 ### Imports (sub-phase 3.5)
 | ID | Steps | Expected | Result |

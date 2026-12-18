@@ -240,3 +240,15 @@ def test_a_lot_with_no_stock_elsewhere_stays_editable(two_orgs, world):
     local = limited(two_orgs, world, VIEW, RECEIVE)
     changed = local.patch(f"{LOTS}{world.lot_id}/", {"expiry_date": "2030-01-31"}, format="json")
     assert changed.status_code == 200, changed.content
+
+
+@pytest.mark.parametrize("kind", ["UNIT", "LOCATION"])
+def test_the_internal_barcode_stays_primary(client, world, kind):
+    target = world.case.pk if kind == "UNIT" else world.a.pk
+    asked = barcode(target, value="EXT-77", kind=kind)
+    refused = client.post(IDS, {**asked, "is_primary": True}, format="json")
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "internal_is_primary", refused.content
+    assert InventoryIdentifier.objects.get(target_id=target, is_internal=True).is_primary
+    assert not InventoryIdentifier.objects.filter(value="EXT-77").exists()
+    added = client.post(IDS, asked, format="json")  # as an extra identifier it is welcome
+    assert added.status_code == 201 and added.json()["is_primary"] is False, added.content

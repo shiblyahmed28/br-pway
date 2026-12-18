@@ -160,7 +160,6 @@ Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/trackin
 ## Open points
 - (phase 5 review, D-061) Totals leave out LOST / DISPOSED; a lot is changed only by someone who reaches all its stock.
 - `attach` / `detach` can deadlock with a posting that moves the same units; `attach` is not retried.
-- An external identifier registered as primary takes the flag from the internal barcode, unaudited, and deactivating it leaves no primary (owner to decide).
 - The lock order of D-056 (5) also takes the organization share lock and unit rows before warehouses, and the OID number series before the balances.
 - `make e2e` posts permanent ledger rows into the database the stack uses.
 - No screen or endpoint posts stock yet except the reversal: documents (6.x) do, and each checks permission and warehouse scope before calling the posting service (D-056).

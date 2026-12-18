@@ -21,7 +21,7 @@ LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationP
 No document state machine in this module.
 
 ## Business rules
-1. Internal barcodes are authoritative; supplier barcodes are extra identifiers.
+1. Internal barcodes are authoritative and stay the primary identifier (D-062); supplier barcodes are extra identifiers.
 2. QR payload `SI:<type>:<value>` — never personal data.
 3. Policy precedence: item > item type > warehouse > organization. REQUIRED is enforced by the posting service, not only the UI.
 4. With every policy DISABLED the whole system still works (no hardware).

@@ -8,8 +8,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## Due now
 - `/start-task 6.1` (fresh session, `/where` first).
-- Owner: decide whether an internal barcode must always stay the primary identifier (an external one can take the flag today). Matters for 7.1 and 7.2.
-- Owner: confirm D-061 (lot changes need a scope over all the lot's stock; LOST / DISPOSED left out of stock totals).
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.

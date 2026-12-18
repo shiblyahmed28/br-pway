@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- D-062 (2026-12-19): **Changed** the internal barcode of a unit or location stays its primary identifier; asking for another to be primary is refused (409 `internal_is_primary`).
 - Phase 5 closed (2026-12-19).
 - Phase 5 review fixes (D-061): **Fixed** notifications linking to a page that does not exist; a draft reversal could mark a transaction reversed (migration `inventory.0009`). **Changed** a lot with stock outside your warehouses is read-only for you; lost and disposed stock is left out of the stock totals.
 - Phase 5 audit (2026-12-19): **Fixed** stock tables that hid rows beyond 25; attaching a unit to a parent outside the warehouse scope now answers 404; a transaction can be marked reversed only by its own reversal (migration `inventory.0008`); a unit cost with more than six decimals is refused; Bangla names, reasons and warnings on unit and transaction pages; totals are the footer of the stock table; the ledger shows and removes a filter that came from a link.
