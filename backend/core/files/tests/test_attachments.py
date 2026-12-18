@@ -280,7 +280,7 @@ def test_the_link_expires_after_five_minutes(two_orgs, attached, api_client):
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("token", ["nonsense", "a:b:c", str(uuid.uuid4())])
+@pytest.mark.parametrize("token", ["nonsense", "a:b:c", "0b9d2f3e-5c1a-4e0b-9a77-3f1d2c4b5a69"])
 def test_a_made_up_token_is_404(api_client, attached, token):
     assert api_client.get(f"/api/files/download/{token}/").status_code == 404
 

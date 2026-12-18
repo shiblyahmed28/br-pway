@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   fullyParallel: false,
-  workers: 1,
+  // Spec files run side by side when E2E_WORKERS > 1 (each file is serial). Default 1 until the parallel run is proven stable.
+  workers: Number(process.env.E2E_WORKERS ?? 1),
   reporter: [['list']],
   outputDir: 'test-results',
   use: {

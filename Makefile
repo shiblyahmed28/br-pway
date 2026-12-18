@@ -2,9 +2,12 @@
 SHELL := /bin/bash
 COMPOSE ?= docker compose --profile dev
 s ?=
+# Use every core: pytest workers (one database each), vitest threads and the independent checks side by side.
+JOBS ?= $(shell nproc)
+PYTEST_ARGS ?= -n $(JOBS)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
+.PHONY: check-lint check-backend check-frontend help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -43,21 +46,28 @@ shell: ## Django shell
 dbshell: ## psql into the app database
 	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$${POSTGRES_DB:-smart_inventory}"'
 
-check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks, compose validation
-	@echo "== backend: lint, types, import contracts =="
-	cd backend && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
-	@echo "== backend: pytest (needs postgres + redis, started here) =="
-	$(COMPOSE) up -d --wait postgres redis mailpit
-	$(COMPOSE) run --rm --build -T backend pytest
-	@echo "== frontend =="
-	cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm i18n:check && pnpm test
+check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks, compose validation (all in parallel)
+	@$(MAKE) -j3 -O check-lint check-backend check-frontend
 	@echo "== compose =="
 	@docker compose config -q && echo "docker-compose.yml valid"
 	@echo "check: OK"
 
+check-lint:
+	@echo "== backend: lint, types, import contracts =="
+	cd backend && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
+
+check-backend:
+	@echo "== backend: pytest on $(JOBS) workers (needs postgres + redis, started here) =="
+	$(COMPOSE) up -d --wait postgres redis mailpit
+	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS)
+
+check-frontend:
+	@echo "== frontend =="
+	cd frontend && pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm i18n:check && pnpm test
+
 test: ## Backend + frontend unit tests only
 	$(COMPOSE) up -d --wait postgres redis mailpit
-	$(COMPOSE) run --rm --build -T backend pytest
+	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS)
 	cd frontend && pnpm test
 
 e2e: ## Playwright against the seeded, running stack (make seed first). E2E_BASE_URL defaults to :8080; E2E_USER+E2E_PASSWORD override the demo users

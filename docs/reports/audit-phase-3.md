@@ -27,4 +27,9 @@ Every auditor ran its pytest against a private database (the shared test DB cann
 - 3.5 prompt criterion "10,000 items in under 2 minutes" is **not met** (about 594 s check + 563 s import); D-048 (10) records why and `FUTURE(14.4)` marks the work. AGENTS.md "When to ask" makes missing a criterion the owner's call, so it is listed under "Needs you".
 
 ## Final verdict
-CLEAN after the fixes above, subject to the final `make check`, `make e2e` and `make migrate-check` recorded below.
+**CLEAN.** Final runs after the fixes:
+- `make check` (8 workers, D-049): 1587 backend tests passed, ruff / black / mypy / import-linter clean, 172 frontend tests, i18n parity OK, compose valid: exit 0, 6m31s.
+- `make e2e` (serial, rebuilt images, reseeded demo data): 31 passed. (A 4-worker run had one failure, TC-USR-06, from shared per-user language preferences; see D-049.)
+- `make migrate-check`: OK. Reversibility of masterdata and imports migrations: OK on a scratch database.
+- Note: while auditing, the dev database's master data (items, suppliers, parties) had been cleared by one of the audit runs; `make seed` restored it (idempotent). Nothing else was affected.
+- Open for the owner: sign-off on the 3.5 10,000-item speed deviation (D-048 (10)).
