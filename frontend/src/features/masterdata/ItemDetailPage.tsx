@@ -1,7 +1,7 @@
 import { Alert, Button, Descriptions, Space, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { localName, useCustomFields, useMasterActions, useRecord } from '@/api/masterdata';
 import type { Item, UomConversion } from '@/api/masterdata';
 import { usePagedList } from '@/api/paged';
@@ -11,17 +11,19 @@ import { AuditTrail } from '@/components/AuditTrail';
 import { PageHead } from '@/components/PageHead';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
+import { ItemLedgerTab, ItemStockTab } from '@/features/inventory/ItemTabs';
 import { localizeDigits } from '@/i18n/digits';
 import { ConversionForm } from './ConversionsTab';
 import { FieldValue } from './FieldValue';
 import { RecordName } from './RecordName';
 
-/** One item: General · UOM · Custom fields · Attachments · Audit, and a Stock tab that waits for phase 5. */
+/** One item: General · UOM · Custom fields · Attachments · Audit · Stock · Ledger (`?tab=` opens one). */
 export default function ItemDetailPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation('masterdata');
   const navigate = useNavigate();
   const can = useCan();
+  const [search, setSearch] = useSearchParams();
   const item = useRecord<Item>('items', id);
   const actions = useMasterActions('items');
 
@@ -79,6 +81,9 @@ export default function ItemDetailPage() {
       </div>
       <div className="card">
         <Tabs
+          activeKey={search.get('tab') ?? 'general'}
+          onChange={(tab) => setSearch({ tab }, { replace: true })}
+          destroyOnHidden
           items={[
             { key: 'general', label: t('items.tabs.general'), children: <General item={row} /> },
             { key: 'uom', label: t('items.tabs.uom'), children: <UomTab item={row} /> },
@@ -97,12 +102,20 @@ export default function ItemDetailPage() {
               label: t('items.tabs.audit'),
               children: <AuditTrail objectType="masterdata.item" objectId={row.id} />,
             },
-            {
-              // FUTURE(5.3): stock enquiry for this item (on hand, reserved, available per warehouse).
-              key: 'stock',
-              label: t('items.tabs.stock'),
-              children: <EmptyState title={t('items.stockTitle')} text={t('items.stockText')} />,
-            },
+            ...(can('inventory.stock.view')
+              ? [
+                  {
+                    key: 'stock',
+                    label: t('items.tabs.stock'),
+                    children: <ItemStockTab itemId={row.id} />,
+                  },
+                  {
+                    key: 'ledger',
+                    label: t('items.tabs.ledger'),
+                    children: <ItemLedgerTab itemId={row.id} />,
+                  },
+                ]
+              : []),
           ]}
         />
       </div>

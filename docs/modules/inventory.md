@@ -40,14 +40,20 @@ stateDiagram-v2
 8. Reorder evaluation runs after commit; one OPEN event per item+warehouse (partial unique index).
 
 ## Screens
-| Screen | Route | Mockup | API used |
-|---|---|---|---|
-| Stock enquiry | /inventory/stock | theme.html#stock | `/stock/` |
-| Item stock tab, bin card | /masterdata/items/:id | theme.html#item | `/items/{id}/bin-card/` |
-| Ledger viewer | /inventory/movements | list pattern | `/movements/` |
-| Opening stock / Stock in / Stock out / Return / Adjustment / Status change | /inventory/<doc> | theme.html#issue | `/opening-stock/`, `/stock-in/`, `/stock-out/`, … |
-| Transfers (+ receive screen) | /inventory/transfers | theme.html#issue + #requisition | `/stock-transfers/` |
-| Reorder events | /inventory/reorder | list pattern | `/reorder-events/` |
+| Screen | Route | Mockup | API used | Built |
+|---|---|---|---|---|
+| Stock enquiry (filters, saved filters, totals, unit drill-down; export buttons wait for 8.4) | `/stock` | theme.html#stock | `/stock/`, `/units/`, `/categories/tree/` | 5.6 |
+| Ledger viewer | `/stock/ledger` (`?item=`, `?lot=`, `?unit=`) | list pattern | `/movements/` | 5.6 |
+| Transaction (header, lines, movements, Audit, Reverse) | `/stock/transactions/:id` | detail pattern | `/transactions/{id}/`, `…/reverse/` | 5.6 |
+| Unit (history, contents, identifiers) | `/stock/units/:id` | detail pattern | `/units/{id}/`, `…/history/`, `…/children/`, `/identifiers/` | 5.6 |
+| Lots with expiry filter | `/stock/lots` | list pattern | `/lots/` | 5.6 |
+| Item Stock tab; Ledger tab with bin card | `/items/:id?tab=stock` / `ledger` | theme.html#item | `/stock/`, `/movements/`, `/items/{id}/bin-card/` | 5.6 |
+| Opening stock / Stock in / Stock out / Return / Adjustment / Status change | TBD | theme.html#issue | `/opening-stock/`, `/stock-in/`, `/stock-out/`, … | 6.x |
+| Transfers (+ receive screen) | TBD | theme.html#issue + #requisition | `/stock-transfers/` | 6.x |
+| Reorder events | TBD | list pattern | `/reorder-events/` | 6.7 |
+
+The menu entry and every route above need `inventory.stock.view`; Reverse shows only with `inventory.transaction.reverse`; values show only where the API sends them. The API checks all of it again.
+Shared components: `components/QtyInput` (decimal string, unit select, base-unit hint; used from 6.x) and `components/MoneyText` (৳, lakh/crore grouping, Bangla digits). Numbers are formatted as strings, never as floats (`i18n/decimal.ts`).
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

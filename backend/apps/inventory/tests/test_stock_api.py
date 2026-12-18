@@ -114,6 +114,16 @@ def test_stock_is_listed_and_filtered(client, world):
     assert ok(client.get(f"{STOCK}?warehouse={world.warehouse.pk}&status={world.statuses['DAMAGED'].pk}"))["count"] == 0
 
 
+def test_stock_is_filtered_by_status_code(client, world):
+    world.post("RECEIPT", world.line(10, target=world.a))
+    world.post("STATUS_CHANGE", world.line(3, source=world.a, target=world.a, to_status="DAMAGED"))
+    found = ok(client.get(f"{STOCK}?status_code=DAMAGED"))
+    assert [r["status_code"] for r in found["results"]] == ["DAMAGED"]
+    assert found["results"][0]["tracking_mode"] == "BULK"  # the screen offers the unit drill-down by this
+    assert Decimal(found["totals"]["on_hand"]) == 3
+    assert ok(client.get(f"{STOCK}?status_code=LOST"))["count"] == 0
+
+
 def test_a_location_includes_what_is_below_it(client, world):
     shelf = wh.create_location(world.actor, world.warehouse, {"code": "S1", "parent": world.a.pk})
     world.receive(3, to=shelf)

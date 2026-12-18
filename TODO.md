@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 5.5 is done and committed. Next: 5.6 (`/start-task 5.6`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.5 are not pushed yet.
+- [ ] none — 5.6 is done and committed. Next: 5.7 (`/start-task 5.7`, in a fresh session after `/where`). Phases 2 and 3 are pushed (tags `phase-2`, `phase-3`); phase 4 and 5.1-5.6 are not pushed yet.
 
 ## Due now
-- `/start-task 5.6` (fresh session, `/where` first). Screens: stock enquiry, ledger viewer, item stock tab.
+- `/start-task 5.7` (fresh session, `/where` first). Phase 5 manual tests and docs check.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tag `phase-4` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -89,7 +89,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.3 Valuation: weighted average, FIFO, specific identification (2026-12-18, D-057)
 - [x] 5.4 Lots, serialized units with OIDs, identifier abstraction (2026-12-18, D-058)
 - [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
-- [ ] 5.6 Screens: stock enquiry, ledger viewer, item stock tab
+- [x] 5.6 Screens: stock enquiry, ledger viewer, item stock tab (2026-12-18, D-060)
 - [ ] 5.7 Phase 5 manual tests and docs check
 - [ ] Phase 5 close: audit + tag `phase-5`
 
@@ -204,7 +204,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | BUG-003 | Demo profiles had no organization unit after re-seed | `nazrul` saw no users | FIXED 1.6 (accounts seeder) |
 | BUG-004 | Organization page showed a stale disabled "Logo" field with the raw attachment id and "arrives with the files module" | 2.4 added a `logo` object to `organizations.json` over the old `logo` string and left the old field in place; found in 2.5 by reading the page | FIXED 2.5 (field and `logoNote` removed; `organizations.test.tsx` "OrganizationPage logo (BUG-004)") |
 | BUG-005 | A parent that got its first child stayed folded in the location tree, so the new place could not be seen | Found by TC-WH-03/05 in 4.4: Add inside selected on a place with no children; expected the child in view, got a folded parent | FIXED 4.4 (`expandedKeys` / `folded` in `LocationsTab.tsx`); regression tests: e2e `phase4-cases.spec.ts` TC-WH-03/05, vitest `warehouses.test.tsx` "shows the new child at once…" (added in the phase 4 audit) |
-| BUG-006 | e2e TC-WH-13 fails once the demo organization has more than 25 custom fields: the new warehouse field is on page 2 of the list | Every e2e run leaves a deactivated field behind; warehouse fields sort last. Found in the 5.2 e2e run (30 fields, the new one 30th; 40 of 41 specs passed). The field itself is saved correctly | OPEN (the test should page to or filter for its field) |
+| BUG-006 | e2e TC-WH-13 fails once the demo organization has more than 25 custom fields: the new warehouse field is on page 2 of the list | Every e2e run leaves a deactivated field behind; warehouse fields sort last. Found in the 5.2 e2e run (30 fields, the new one 30th; 40 of 41 specs passed). The field itself is saved correctly | FIXED 5.6 (the test filters the list to active warehouse fields) |
+| BUG-007 | The search box on the Custom fields screen does nothing | `/admin/custom-fields`: type a code and press Enter; expected a shorter list, the list is unchanged (`/custom-fields/` has no `search_fields`). Found while fixing BUG-006 (read from the code, not tried in the browser) | OPEN |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
@@ -212,6 +213,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 5.6 Stock screens (2026-12-18, D-060). Left TBD: export buttons (8.4); "below reorder point" filter (6.7); picker for an organization's own statuses; more than 200 direct children of one unit (8.4); QtyInput is used first by the 6.x documents; no demo stock until 6.1.
 - [x] 5.5 Read APIs and reversal (2026-12-18, D-059). Left TBD: screens (5.6); export of the enquiry and reports (8.x); reversing a transaction owned by a stock document (6.x).
 - [x] 5.4 Lots, units, identifiers (2026-12-18, D-058). Left TBD: screens (5.6) and documents that pick lots and serials (6.x); labels and scanning (7.x); hardware detection (16.x); lot expiry alerts and FEFO picking are not built.
 - [x] 5.3 Valuation (2026-12-18, D-057). Pools, FIFO layers, `/item-valuations/`, value checks in `ledger_verify`, method and scope locked after the first posting. Left TBD: lot / unit foreign keys and "a lot is required" under SPECIFIC (5.4); stock screens must show on hand x average cost, not `balance.value` (5.5, 5.6); whether opening stock requires a cost (6.1); landed cost and revaluation (FUTURE).

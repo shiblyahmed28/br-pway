@@ -224,7 +224,7 @@ describe('applyServerErrors', () => {
 
 describe('ItemDetailPage', () => {
   it('shows the header badges, the tabs and the locked-unit hint', async () => {
-    serveMe(editor('masterdata.item.view', 'masterdata.item.edit'));
+    serveMe(editor('masterdata.item.view', 'masterdata.item.edit', 'inventory.stock.view'));
     serveCatalogue();
     renderApp(
       <Routes>
@@ -234,7 +234,15 @@ describe('ItemDetailPage', () => {
     );
     expect(await screen.findByText('PAP-00001')).toBeInTheDocument();
     expect(screen.getAllByText('PL 40-112-0087').length).toBeGreaterThan(0);
-    for (const name of ['General', 'Units', 'Custom fields', 'Attachments', 'Audit', 'Stock'])
+    for (const name of [
+      'General',
+      'Units',
+      'Custom fields',
+      'Attachments',
+      'Audit',
+      'Stock',
+      'Ledger',
+    ])
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(

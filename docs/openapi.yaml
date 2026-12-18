@@ -2701,6 +2701,16 @@ paths:
     get:
       operationId: v1_lots_list
       parameters:
+      - in: query
+        name: expiry_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: expiry_to
+        schema:
+          type: string
+          format: date
       - name: item
         in: query
         required: false
@@ -4983,6 +4993,12 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: status_code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
+      - in: query
         name: warehouse
         schema:
           type: string
@@ -5061,6 +5077,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: status_code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
       - in: query
         name: warehouse
         schema:
@@ -11943,6 +11965,8 @@ components:
           type: string
         item_name_bn:
           type: string
+        tracking_mode:
+          type: string
         uom_code:
           type: string
         warehouse:
@@ -12001,6 +12025,7 @@ components:
       - reserved
       - status
       - status_code
+      - tracking_mode
       - uom_code
       - value
       - warehouse

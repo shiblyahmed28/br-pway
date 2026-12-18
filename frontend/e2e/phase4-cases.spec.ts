@@ -154,6 +154,20 @@ test('TC-WH-09: an item policy is changed in its row and the row is restored', a
   }
 });
 
+/** The custom field list is paged and earlier runs leave deactivated fields behind: show the active warehouse ones. */
+async function showActiveWarehouseFields(page: Page) {
+  for (const [filter, choice] of [
+    ['Applies to', 'Warehouses'],
+    ['Status', 'Active'],
+  ] as const) {
+    await page.getByRole('combobox', { name: filter }).click();
+    await page
+      .locator('.ant-select-dropdown:visible .ant-select-item-option')
+      .filter({ hasText: new RegExp(`^${choice}$`) })
+      .click();
+  }
+}
+
 test('TC-WH-13: a warehouse custom field is asked for in the form and shown on the warehouse page', async ({
   page,
 }) => {
@@ -173,6 +187,8 @@ test('TC-WH-13: a warehouse custom field is asked for in the form and shown on t
   await definition.getByLabel('Code').fill(field);
   await definition.getByLabel('Label (English)').fill(label);
   await definition.getByRole('button', { name: 'Save' }).click();
+  await expect(definition).toBeHidden();
+  await showActiveWarehouseFields(page);
   await expect(page.getByRole('cell', { name: field })).toBeVisible();
 
   const form = await newWarehouse(page, code, `Case fields ${code}`);
@@ -188,6 +204,7 @@ test('TC-WH-13: a warehouse custom field is asked for in the form and shown on t
 
   // clean up: the field is deactivated (never deleted)
   await link(page, 'Custom fields').click();
+  await showActiveWarehouseFields(page);
   await page
     .getByRole('row', { name: new RegExp(field) })
     .getByRole('button', { name: 'Deactivate' })

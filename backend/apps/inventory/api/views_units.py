@@ -55,6 +55,19 @@ class LotViewSet(
     def scoped_queryset(self, organization: Organization) -> QuerySet[InventoryLot]:
         return selectors.lots(organization)
 
+    def filter_queryset(self, queryset: QuerySet[Any]) -> QuerySet[Any]:
+        rows = super().filter_queryset(queryset)
+        if self.action != "list":
+            return rows
+        query = s.LotQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        lookups = {"expiry_from": "expiry_date__gte", "expiry_to": "expiry_date__lte"}
+        return rows.filter(**{lookups[name]: value for name, value in query.validated_data.items()})
+
+    @extend_schema(parameters=[s.LotQuerySerializer])
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().list(request, *args, **kwargs)
+
     @extend_schema(request=s.LotCreateSerializer, responses=s.LotSerializer)
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = _data(s.LotCreateSerializer, request)

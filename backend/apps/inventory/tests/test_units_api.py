@@ -74,6 +74,20 @@ def test_lots_are_created_read_and_changed(client, world):
     assert {x["lot_no"] for x in results(client.get(LOTS))} == {"L-1", "L-2b"}
 
 
+def test_lots_are_filtered_by_expiry_date(client, world):
+    for lot_no, expiry in (("E-1", "2027-01-31"), ("E-2", "2027-06-30")):
+        body = {"item": str(world.pen.pk), "lot_no": lot_no, "expiry_date": expiry}
+        assert client.post(LOTS, body, format="json").status_code == 201
+
+    def found(query):
+        return {x["lot_no"] for x in results(client.get(f"{LOTS}?{query}"))}
+
+    assert found("expiry_to=2027-03-01") == {"E-1"}
+    assert found("expiry_from=2027-03-01") == {"E-2"}
+    assert found("expiry_from=2027-01-31&expiry_to=2027-06-30") == {"E-1", "E-2"}  # both ends count
+    assert client.get(f"{LOTS}?expiry_to=soon").status_code == 400
+
+
 def test_bad_lot_input(client, world):
     pen = str(world.pen.pk)
     assert client.post(LOTS, {"item": pen}, format="json").status_code == 400

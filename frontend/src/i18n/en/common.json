@@ -149,5 +149,10 @@
     "placeholder": "Choose a location",
     "none": "No locations",
     "error": "Could not load the locations."
+  },
+  "qtyInput": {
+    "qty": "Quantity",
+    "uom": "Unit",
+    "base": "= {{qty}} {{uom}}"
   }
 }

@@ -28,6 +28,13 @@ class LotSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class LotQuerySerializer(serializers.Serializer):
+    """The expiry range of the lot list; a lot with no expiry date is in neither side of a range."""
+
+    expiry_from = serializers.DateField(required=False)
+    expiry_to = serializers.DateField(required=False)
+
+
 class LotUpdateSerializer(serializers.Serializer):
     lot_no = serializers.CharField(max_length=60)
     mfg_date = serializers.DateField(required=False, allow_null=True)

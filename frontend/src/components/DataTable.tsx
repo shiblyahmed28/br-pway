@@ -131,7 +131,10 @@ export function DataTable<T extends object>({
         dataSource={rows ?? []}
         loading={{ spinning: loading, 'aria-label': t('loading') } as never}
         scroll={{ x: 'max-content' }}
-        locale={{ emptyText: <EmptyState title={emptyTitle} text={emptyText} /> }}
+        // no "nothing found" while the rows are still on their way
+        locale={{
+          emptyText: loading ? ' ' : <EmptyState title={emptyTitle} text={emptyText} />,
+        }}
         pagination={{
           current: state.page,
           pageSize: state.pageSize,

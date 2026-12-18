@@ -199,10 +199,9 @@
       "custom": "Custom fields",
       "attachments": "Attachments",
       "audit": "Audit",
-      "stock": "Stock"
+      "stock": "Stock",
+      "ledger": "Ledger"
     },
-    "stockTitle": "Stock arrives in a later phase",
-    "stockText": "On hand, reserved and available by warehouse will show here once stock can be posted.",
     "rulesTitle": "Conversions for this item",
     "rulesNote": "These override the general rules for this item only.",
     "addRule": "Add rule",

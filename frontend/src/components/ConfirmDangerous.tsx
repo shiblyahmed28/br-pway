@@ -16,7 +16,9 @@ interface Props {
   confirmWord: string;
   okText?: string;
   loading?: boolean;
-  onConfirm: () => void;
+  /** When set, a reason has to be typed too; it is passed to `onConfirm`. */
+  reasonLabel?: string;
+  onConfirm: (reason: string) => void;
   onCancel: () => void;
 }
 
@@ -27,30 +29,45 @@ function ConfirmDialog({
   confirmWord,
   okText,
   loading,
+  reasonLabel,
   onConfirm,
   onCancel,
 }: Props) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
+  const [reason, setReason] = useState('');
+  const ready = typed.trim() === confirmWord && (!reasonLabel || reason.trim() !== '');
   return (
     <Modal
       open={open}
       title={title}
       okText={okText ?? t('confirm')}
       cancelText={t('cancel')}
-      okButtonProps={{ danger: true, disabled: typed.trim() !== confirmWord, loading }}
-      onOk={onConfirm}
+      okButtonProps={{ danger: true, disabled: !ready, loading }}
+      onOk={() => onConfirm(reason.trim())}
       onCancel={onCancel}
       destroyOnHidden
     >
       {text && <p>{text}</p>}
+      {reasonLabel && (
+        <p>
+          <Input.TextArea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            aria-label={reasonLabel}
+            placeholder={reasonLabel}
+            maxLength={500}
+            autoSize={{ minRows: 2 }}
+          />
+        </p>
+      )}
       <p>{t('confirmDangerous.prompt', { word: confirmWord })}</p>
       <Input
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         aria-label={t('confirmDangerous.prompt', { word: confirmWord })}
         autoComplete="off"
-        onPressEnter={() => typed.trim() === confirmWord && onConfirm()}
+        onPressEnter={() => ready && onConfirm(reason.trim())}
       />
     </Modal>
   );

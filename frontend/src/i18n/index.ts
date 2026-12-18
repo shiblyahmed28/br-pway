@@ -10,6 +10,7 @@ import bnSettings from './bn/settings.json';
 import bnImports from './bn/imports.json';
 import bnMasterdata from './bn/masterdata.json';
 import bnWarehouses from './bn/warehouses.json';
+import bnInventory from './bn/inventory.json';
 import bnCommon from './bn/common.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
@@ -22,6 +23,7 @@ import enSettings from './en/settings.json';
 import enImports from './en/imports.json';
 import enMasterdata from './en/masterdata.json';
 import enWarehouses from './en/warehouses.json';
+import enInventory from './en/inventory.json';
 import enCommon from './en/common.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
@@ -41,6 +43,7 @@ export const NAMESPACES = [
   'masterdata',
   'imports',
   'warehouses',
+  'inventory',
 ] as const;
 
 function initialLanguage(): Language {
@@ -71,6 +74,7 @@ void i18n.use(initReactI18next).init({
       notifications: enNotifications,
       masterdata: enMasterdata,
       warehouses: enWarehouses,
+      inventory: enInventory,
       imports: enImports,
     },
     bn: {
@@ -85,6 +89,7 @@ void i18n.use(initReactI18next).init({
       notifications: bnNotifications,
       masterdata: bnMasterdata,
       warehouses: bnWarehouses,
+      inventory: bnInventory,
       imports: bnImports,
     },
   },

@@ -196,13 +196,14 @@ def stock_balances(
     organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
 ) -> QuerySet[InventoryBalance]:
     """The balance rows an enquiry is about. `filters`: item, category (with its sub-categories), warehouse, location
-    (with everything below it), lot, status, expiry_from / expiry_to (the lot's expiry date), search (item code and
-    names), include_zero."""
+    (with everything below it), lot, status (id), status_code, expiry_from / expiry_to (the lot's expiry date),
+    search (item code and names), include_zero."""
     rows = _scoped(InventoryBalance.objects.for_org(organization), warehouse_ids)
     if not filters.get("include_zero"):
         rows = rows.filter(~Q(on_hand=0) | ~Q(reserved=0))
     for name, lookup in (
         ("item", "item_id"), ("warehouse", "warehouse_id"), ("lot", "lot_id"), ("status", "status_id"),
+        ("status_code", "status__code"),
         ("expiry_from", "lot__expiry_date__gte"), ("expiry_to", "lot__expiry_date__lte"),
     ):  # fmt: skip
         if filters.get(name) is not None:
@@ -223,7 +224,8 @@ def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalanc
     """One row per warehouse, location, item, lot and status: the units of a serialized item are added up."""
     group = (
         "warehouse_id", "warehouse__code", "location_id", "location__full_code", "item_id", "item__code",
-        "item__name_en", "item__name_bn", "item__base_uom__code", "lot_id", "lot__lot_no", "lot__expiry_date",
+        "item__name_en", "item__name_bn", "item__tracking_mode", "item__base_uom__code",
+        "lot_id", "lot__lot_no", "lot__expiry_date",
         "status_id", "status__code",
     )  # fmt: skip
     return (
