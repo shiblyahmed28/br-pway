@@ -132,6 +132,9 @@ def test_units_and_costs_follow_the_warehouse_scope(two_orgs, world):
     assert client.post(f"{hidden}detach/").status_code == 404
     attach = client.post(f"{hidden}attach/", {"parent": str(world.case.pk)}, format="json")
     assert attach.status_code == 404
+    # nor may a hidden unit be named as the parent: "not in the same place" would reveal that it exists
+    attach = client.post(f"{UNITS}{world.case.pk}/attach/", {"parent": str(world.distant.pk)}, format="json")
+    assert attach.status_code == 404, attach.content
 
 
 def test_history_shows_only_the_warehouses_in_scope(two_orgs, world):
@@ -208,3 +211,14 @@ def test_they_are_isolated_by_organization(two_orgs, url, model):
         return model.objects.for_org(organization).first()
 
     assert_isolated(two_orgs, make_object=make, detail_url=lambda row: f"{url}{row.pk}/", list_url=url)
+
+
+def test_unit_and_identifier_actions_of_another_organization_are_404(two_orgs, world):
+    other = two_orgs.b.client
+    unit = f"{UNITS}{world.case.pk}/"
+    assert other.get(f"{unit}children/").status_code == 404
+    assert other.get(f"{unit}history/").status_code == 404
+    assert other.post(f"{unit}attach/", {"parent": str(world.inside.pk)}, format="json").status_code == 404
+    assert other.post(f"{unit}detach/").status_code == 404
+    own = InventoryIdentifier.objects.get(target_id=world.case.pk)
+    assert other.post(f"{IDS}{own.pk}/deactivate/").status_code == 404

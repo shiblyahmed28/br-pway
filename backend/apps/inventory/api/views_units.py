@@ -16,6 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.accounts.models import User
+from core.common.exceptions import NotFoundError
 from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
@@ -122,7 +123,10 @@ class UnitViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScopedVie
     @action(detail=True, methods=["post"])
     def attach(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         unit = self.get_object()
-        unit = units.attach(_actor(request), unit, _data(s.AttachSerializer, request)["parent"])
+        parent = _data(s.AttachSerializer, request)["parent"]
+        if not self.get_queryset().filter(pk=parent).exists():  # a parent outside the scope does not exist
+            raise NotFoundError()
+        unit = units.attach(_actor(request), unit, parent)
         return Response(self.get_serializer(self.get_queryset().get(pk=unit.pk)).data)
 
     @extend_schema(request=None, responses=s.UnitSerializer)
