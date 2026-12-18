@@ -260,12 +260,36 @@ def user_ids_with_role_in_scope(
     return found
 
 
+def units_reaching_unit(organization_id: uuid.UUID, unit_id: uuid.UUID | None) -> frozenset[uuid.UUID]:
+    """The unit and every unit above it whose subtree contains it: the units whose ORG_UNIT scope reaches this unit.
+    The same answer as asking `unit_with_descendants` of each unit, in one query: a deactivated unit grants nothing
+    below it, so the walk up stops at the first inactive one (and is empty when the unit itself is inactive)."""
+    parents = dict(
+        OrgUnit.objects.filter(organization_id=organization_id, is_active=True).values_list("id", "parent_id")
+    )
+    reaching: set[uuid.UUID] = set()
+    current = unit_id
+    while current is not None and current in parents and current not in reaching:
+        reaching.add(current)
+        current = parents[current]
+    return frozenset(reaching)
+
+
 def assignments_reaching_warehouse(
-    organization: Organization | uuid.UUID, warehouse_id: uuid.UUID, *, include_organization_wide: bool = False
+    organization: Organization | uuid.UUID,
+    warehouse_id: uuid.UUID,
+    *,
+    org_unit_id: uuid.UUID | None,
+    include_organization_wide: bool = False,
 ) -> list[RoleAssignment]:
     """The assignments in force today whose scope reaches the warehouse (the warehouse team). Organization-wide
     assignments (whole-organization admins, management) are left out unless asked for: they are not "in" the warehouse.
-    """
+
+    `org_unit_id` is the warehouse's organization unit (None: it has none, so no unit scope reaches it). It is given
+    by the caller because `core` cannot read warehouses. The answer is the one `assignment_scope` gives, worked out
+    with a constant number of queries: the unit tree is read once, not once for every assignment."""
+    organization_id = _org_id(organization)
+    reaching_units = units_reaching_unit(organization_id, org_unit_id)
     today = timezone.localdate()
     held = (
         assignments(organization)
@@ -277,11 +301,22 @@ def assignments_reaching_warehouse(
     )
     found = []
     for assignment in held:
-        scope = assignment_scope(assignment)
-        if scope.everything:
-            if include_organization_wide:
-                found.append(assignment)
-        elif warehouse_id in scope.warehouse_ids:
+        mode, unit_id, listed = assignment.scope_mode, assignment.org_unit_id, assignment_warehouse_ids(assignment)
+        if mode == ScopeMode.INHERIT:  # the role's own default
+            mode, unit_id, listed = (
+                str(assignment.role.default_scope_type),
+                assignment.role.default_org_unit_id,
+                (role_warehouse_ids(assignment.role)),
+            )
+        if mode == ScopeType.ORGANIZATION:
+            reaches = include_organization_wide
+        elif mode == ScopeType.ORG_UNIT:
+            reaches = unit_id is not None and unit_id in reaching_units
+        elif mode == ScopeType.WAREHOUSES:
+            reaches = warehouse_id in listed
+        else:  # NONE: the permission is held, nothing is in reach
+            reaches = False
+        if reaches:
             found.append(assignment)
     return found
 

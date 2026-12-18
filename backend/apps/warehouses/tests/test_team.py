@@ -172,3 +172,119 @@ def test_location_tree_flag_must_be_a_yes_or_no(two_orgs, wh_a):
     bad = two_orgs.a.client.get(url, {"include_inactive": "maybe"})
     assert bad.status_code == 400
     assert bad.json()["error"]["details"][0]["field"] == "include_inactive"
+
+
+# ---------------------------------------------------------------- review of phase 4 (S1)
+def _unit_assignments(actor, org, two_orgs, role, units, count, prefix):
+    """`count` people, each holding the role for one of the units (round robin)."""
+    for number in range(count):
+        user = member(two_orgs, org, f"{prefix}{number}")
+        scope = {"user": user.pk, "role": role.pk, "scope_mode": "ORG_UNIT", "org_unit": units[number % len(units)].pk}
+        services.assign_role(actor, org, scope)
+
+
+def test_the_team_costs_the_same_number_of_queries_for_3_and_for_30_unit_assignments(
+    actor, org, two_orgs, roles, make_unit, make_warehouse
+):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    keeper, *_ = roles
+    head = make_unit("HQ", "Head")
+    region = make_unit("RG", "Region", parent=head)
+    depot = make_unit("DP", "Depot", parent=region)
+    warehouse = make_warehouse("WH-Q", org_unit=depot.pk)
+
+    def queries() -> int:
+        with CaptureQueriesContext(connection) as captured:
+            assert selectors.team(org, warehouse)
+        return len(captured)
+
+    _unit_assignments(actor, org, two_orgs, keeper, [head, region, depot], 3, "few")
+    few = queries()
+    _unit_assignments(actor, org, two_orgs, keeper, [head, region, depot], 27, "more")
+    many = queries()
+    assert many == few, f"{few} queries for 3 assignments, {many} for 30"
+    assert few <= 8
+
+
+def test_unit_scopes_reach_the_warehouse_exactly_as_the_scope_engine_says(
+    actor, org, two_orgs, roles, make_unit, make_warehouse
+):
+    """The team is worked out without building every assignment's scope; it must agree with the engine."""
+    from core.rbac import selectors as rbac
+
+    keeper, *_ = roles
+    head = make_unit("HQ", "Head")
+    region = make_unit("RG", "Region", parent=head)
+    depot = make_unit("DP", "Depot", parent=region)
+    sibling = make_unit("SB", "Sibling", parent=head)
+    off = make_unit("OFF", "Closed", parent=head)
+    under_off = make_unit("UO", "Under the closed one", parent=off)
+    warehouse = make_warehouse("WH-Q", org_unit=depot.pk)
+    other = make_warehouse("WH-N")  # no unit
+    for number, unit_ in enumerate((head, region, depot, sibling, off, under_off)):
+        user = member(two_orgs, org, f"u{number}")
+        services.assign_role(
+            actor, org, {"user": user.pk, "role": keeper.pk, "scope_mode": "ORG_UNIT", "org_unit": unit_.pk}
+        )
+    off.is_active = False  # closed after the assignments were made (a closed unit cannot be assigned)
+    off.save(update_fields=["is_active"])
+    inherit = services.create_role(
+        None,
+        org,
+        {
+            "code": "REGIONAL",
+            "name_en": "Regional",
+            "default_scope_type": "ORG_UNIT",
+            "default_org_unit": region.pk,
+            "permissions": [VIEW],
+        },
+    )
+    user = member(two_orgs, org, "inheriting")
+    services.assign_role(actor, org, {"user": user.pk, "role": inherit.pk, "scope_mode": "INHERIT"})
+    for target in (warehouse, other):
+        expected = {
+            a.pk
+            for a in rbac.assignments(org).filter(is_active=True)
+            if target.pk in rbac.assignment_scope(a).warehouse_ids
+        }
+        got = {a.pk for a in rbac.assignments_reaching_warehouse(org, target.pk, org_unit_id=target.org_unit_id)}
+        assert got == expected, target.code
+    reached = {a.user.username for a in rbac.assignments_reaching_warehouse(org, warehouse.pk, org_unit_id=depot.pk)}
+    assert reached == {"u0", "u1", "u2", "inheriting"}  # HQ, region, depot and the inherited region; not the sibling,
+    # not the closed unit nor the one under it (a deactivated unit grants nothing below it)
+
+
+# ---------------------------------------------------------------- review of phase 4 (N7)
+def test_listing_assignments_with_warehouse_lists_costs_the_same_queries_for_2_and_for_12(
+    actor, org, two_orgs, roles, wh_a, wh_b
+):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    keeper, *_ = roles
+
+    def assign(count: int, prefix: str) -> None:
+        for number in range(count):
+            user = member(two_orgs, org, f"{prefix}{number}")
+            services.assign_role(
+                actor,
+                org,
+                {"user": user.pk, "role": keeper.pk, "scope_mode": "WAREHOUSES", "warehouses": [wh_a.pk, wh_b.pk]},
+            )
+
+    def queries() -> tuple[int, list]:
+        with CaptureQueriesContext(connection) as captured:
+            res = two_orgs.a.client.get("/api/v1/role-assignments/")
+        assert res.status_code == 200
+        return len(captured), res.json()["results"]
+
+    assign(2, "few")
+    queries()  # the first request fills the caches (permissions, scope); measure after it
+    few, rows = queries()
+    assert {w["code"] for w in rows[0]["warehouses"]} == {"WH-A", "WH-B"}  # still the codes, in order
+    assign(10, "many")
+    queries()  # assigning bumps the version of the cached scopes: warm them again, then measure
+    many, rows = queries()
+    assert len(rows) >= 12 and many == few, f"{few} queries for 2 assignments, {many} for 12"

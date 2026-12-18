@@ -247,7 +247,10 @@ def team(
 
     groups: dict[uuid.UUID, dict[str, Any]] = {}
     for assignment in rbac_selectors.assignments_reaching_warehouse(
-        organization, warehouse.pk, include_organization_wide=include_organization_wide
+        organization,
+        warehouse.pk,
+        org_unit_id=warehouse.org_unit_id,
+        include_organization_wide=include_organization_wide,
     ):
         role = assignment.role
         group = groups.setdefault(

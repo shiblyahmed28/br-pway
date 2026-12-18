@@ -169,7 +169,7 @@ class UserViewSet(
                     "user": user.pk,
                     "organization": organization.pk,
                     "is_super_admin": user.is_super_admin,
-                    "assignments": [rbac_serializers.assignment_payload(a) for a in assignments],
+                    "assignments": rbac_serializers.assignment_payloads(assignments),
                     "permissions": rbac_selectors.permission_payload(user, organization),
                 }
             ).data

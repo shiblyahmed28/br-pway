@@ -124,7 +124,7 @@ class RoleAssignmentViewSet(
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
         return self.get_paginated_response(
-            [s.RoleAssignmentOutSerializer(s.assignment_payload(a)).data for a in page or []]
+            [s.RoleAssignmentOutSerializer(row).data for row in s.assignment_payloads(page or [])]
         )
 
     def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:

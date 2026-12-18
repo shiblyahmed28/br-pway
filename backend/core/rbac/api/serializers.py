@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from rest_framework import serializers
@@ -101,9 +102,23 @@ class RoleAssignmentOutSerializer(serializers.Serializer):
     revoked_at = UTCDateTimeField(allow_null=True)
 
 
-def assignment_payload(assignment: RoleAssignment) -> dict[str, Any]:
+def assignment_payloads(assignments: Iterable[RoleAssignment]) -> list[dict[str, Any]]:
+    """Several assignments at once: the warehouse codes of all of them are read with one query, not one each."""
+    rows = list(assignments)
+    wanted: dict[Any, set[Any]] = {}
+    for assignment in rows:
+        wanted.setdefault(assignment.organization_id, set()).update(selectors.assignment_warehouse_ids(assignment))
+    codes: dict[Any, str] = {}
+    for organization_id, ids in wanted.items():
+        codes.update(selectors.warehouse_codes(organization_id, ids))
+    return [assignment_payload(a, codes) for a in rows]
+
+
+def assignment_payload(assignment: RoleAssignment, codes: Mapping[Any, str] | None = None) -> dict[str, Any]:
+    """`codes` maps warehouse ids to codes when the caller already has them for many assignments."""
     ids = selectors.assignment_warehouse_ids(assignment)
-    codes = selectors.warehouse_codes(assignment.organization_id, ids)
+    if codes is None:
+        codes = selectors.warehouse_codes(assignment.organization_id, ids)
     return {
         "id": assignment.pk,
         "user": assignment.user_id,
