@@ -44,6 +44,8 @@
     "reorder": "Low stock",
     "labels": "Labels",
     "identificationPolicies": "Identification",
-    "massIn": "Mass stock in"
+    "massIn": "Mass stock in",
+    "approvals": "Approvals",
+    "approvalChains": "Approval chains"
   }
 }

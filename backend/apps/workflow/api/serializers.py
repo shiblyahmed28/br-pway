@@ -2,12 +2,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from core.accounts.models import User
 from core.common.api.fields import UTCDateTimeField
 
 from .. import registry
 from ..models import ActionKind, ApprovalAction, ApprovalInstance, ApprovalStep, ApprovalWorkflow, StepMode
+from ..services import engine
 
 
 class StepSerializer(serializers.ModelSerializer[ApprovalStep]):
@@ -74,7 +77,7 @@ class InstanceSerializer(serializers.ModelSerializer[ApprovalInstance]):
         model = ApprovalInstance
         fields = (
             "id", "document_type", "document_id", "document_number", "warehouse", "warehouse_code", "requester",
-            "requester_name", "status", "current_step", "step_count", "created_at", "link",
+            "requester_name", "status", "current_step", "step_count", "created_at", "link", "document_version",
         )  # fmt: skip
 
     def get_link(self, instance: ApprovalInstance) -> str:
@@ -85,17 +88,78 @@ class InstanceSerializer(serializers.ModelSerializer[ApprovalInstance]):
         return len(instance.steps)
 
 
+class PersonSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+
+
+class StepPeopleSerializer(serializers.Serializer[dict[str, Any]]):
+    order = serializers.IntegerField()
+    mode = serializers.ChoiceField(choices=StepMode.choices)
+    needed = serializers.IntegerField()
+    approvers = PersonSerializer(many=True)
+
+
+def step_people(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Steps as the engine keeps them, with the people named."""
+    ids = {x for step in steps for x in step["approvers"]}
+    names = {str(u.pk): u.display_name for u in User.objects.filter(pk__in=ids)}
+    return [
+        {
+            "order": step["order"],
+            "mode": step["mode"],
+            "needed": engine.needed(step),
+            "approvers": [{"id": x, "name": names.get(x, "")} for x in step["approvers"]],
+        }
+        for step in steps
+    ]
+
+
+class DocumentQuerySerializer(serializers.Serializer[dict[str, Any]]):
+    document_type = serializers.CharField(max_length=40)
+    document_id = serializers.UUIDField()
+    warehouse = serializers.UUIDField()
+
+
+class PreviewSerializer(serializers.Serializer[dict[str, Any]]):
+    document_type = serializers.CharField(max_length=40)
+    warehouse = serializers.UUIDField()
+    requester = serializers.UUIDField(required=False, allow_null=True, default=None)
+    value = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True, default=None)
+    category_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list, max_length=50)
+
+
+class PreviewResultSerializer(serializers.Serializer[dict[str, Any]]):
+    workflow = WorkflowSerializer(allow_null=True)
+    auto_approved = serializers.BooleanField()
+    steps = StepPeopleSerializer(many=True)
+
+
 class InstanceDetailSerializer(InstanceSerializer):
     actions = ActionSerializer(many=True)
-    steps = serializers.JSONField()
+    steps = serializers.SerializerMethodField()
     waiting_on = serializers.ListField(child=serializers.UUIDField())
     mine = serializers.SerializerMethodField()  # it waits for the one who reads
+    workflow_name = serializers.SerializerMethodField()
 
     class Meta(InstanceSerializer.Meta):
-        fields = (*InstanceSerializer.Meta.fields, "steps", "waiting_on", "mine", "actions")  # type: ignore[assignment]
+        fields = (*InstanceSerializer.Meta.fields, "steps", "waiting_on", "mine", "actions", "workflow_name")  # type: ignore[assignment]
 
     def get_mine(self, instance: ApprovalInstance) -> bool:
         return self.context["request"].user.pk in instance.waiting_on
+
+    def get_workflow_name(self, instance: ApprovalInstance) -> dict[str, str] | None:
+        chain = instance.workflow
+        return {"en": chain.name_en, "bn": chain.name_bn} if chain else None
+
+    @extend_schema_field(StepPeopleSerializer(many=True))
+    def get_steps(self, instance: ApprovalInstance) -> list[dict[str, Any]]:
+        return step_people(instance.steps)
+
+
+class DocumentApprovalsSerializer(serializers.Serializer[dict[str, Any]]):
+    needs_approval = serializers.BooleanField()
+    results = InstanceDetailSerializer(many=True)
 
 
 class SubmitSerializer(serializers.Serializer[dict[str, Any]]):

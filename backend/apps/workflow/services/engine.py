@@ -38,7 +38,7 @@ from ..models import (
     InstanceStatus,
     StepMode,
 )
-from .design import ensure_defaults, invalid
+from .design import ensure_defaults, ensure_may_manage, invalid
 
 SELF_APPROVAL = "workflow.allow_self_approval"
 
@@ -235,22 +235,13 @@ def start(actor: User, organization: Organization, document_type: str, document_
 
     instance.workflow = workflow
     excluded = _excluded(organization, info.requester_id, info.authors)
-    for row in workflow.steps.all():
-        step: dict[str, Any] = {
-            "order": row.order,
-            "mode": row.mode,
-            "n": row.min_approvals,
-            "roles": [str(x.role_id) for x in row.roles.all()],
-            "users": [str(x.user_id) for x in row.users.all()],
-            "head": row.org_unit_head,
-            "holders": row.permission_holders,
-        }
+    for step in _steps_of(workflow):
         step["approvers"] = _resolve(organization, kind, step, info.warehouse_id, info.requester_id, excluded)
         if not step["approvers"] or len(step["approvers"]) < _needed(step):
             raise _refused(
                 "no_approver",
-                f"Step {row.order} has too few people who may approve this document.",
-                f"ধাপ {row.order}-এ এই ডকুমেন্ট অনুমোদনের মতো যথেষ্ট লোক নেই।",
+                f"Step {step['order']} has too few people who may approve this document.",
+                f"ধাপ {step['order']}-এ এই ডকুমেন্ট অনুমোদনের মতো যথেষ্ট লোক নেই।",
             )
         instance.steps.append(step)
     instance.waiting_on = [uuid.UUID(x) for x in instance.steps[0]["approvers"]]
@@ -287,6 +278,45 @@ def approve_now(
     if instance.status != InstanceStatus.PENDING:
         return instance
     return act(actor, organization, instance.pk, ActionKind.APPROVE)
+
+
+# ---------------------------------------------------------------- preview
+@transaction.atomic
+def preview(
+    actor: User, organization: Organization, document_type: str, sample: registry.DocumentInfo
+) -> tuple[ApprovalWorkflow | None, bool, list[dict[str, Any]]]:
+    """Who would approve a document like this one: the chain that matches (or None), whether it would then be approved
+    at once, and the steps with their people. Nothing is asked of anyone."""
+    ensure_may_manage(actor, organization)
+    kind = _kind(document_type)
+    workflow = match(organization, document_type, sample)
+    if workflow is None:
+        return None, bool(_setting(organization, kind.auto_approve_setting)), []
+    excluded = _excluded(organization, sample.requester_id, sample.authors)
+    steps = []
+    for step in _steps_of(workflow):
+        step["approvers"] = _resolve(organization, kind, step, sample.warehouse_id, sample.requester_id, excluded)
+        steps.append(step)
+    return workflow, False, steps
+
+
+def _steps_of(workflow: ApprovalWorkflow) -> list[dict[str, Any]]:
+    return [
+        {
+            "order": row.order,
+            "mode": row.mode,
+            "n": row.min_approvals,
+            "roles": [str(x.role_id) for x in row.roles.all()],
+            "users": [str(x.user_id) for x in row.users.all()],
+            "head": row.org_unit_head,
+            "holders": row.permission_holders,
+        }
+        for row in workflow.steps.all()
+    ]
+
+
+def needed(step: dict[str, Any]) -> int:
+    return _needed(step)
 
 
 # ---------------------------------------------------------------- act

@@ -28,6 +28,8 @@ EXPECTED: dict[str, int] = {
     "api/v1/approval-workflows/<uuid:pk>/reactivate/": 403,
     "api/v1/approvals/": 403,
     "api/v1/approvals/inbox/": 403,
+    "api/v1/approvals/document/": 403,
+    "api/v1/approval-workflows/preview/": 403,  # POST only, but refused before the method
     "api/v1/approvals/<uuid:pk>/": 403,
     "api/v1/approvals/<uuid:pk>/act/": 403,
     "api/v1/me/": 200,

@@ -70,8 +70,9 @@ stateDiagram-v2
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Approvals inbox | /approvals | theme.html#requisition | `/approvals/inbox/`, `/approvals/{id}/act/` |
-| Approval chain designer (+ preview) | /admin/approval-workflows | theme.html#roles (editor pattern) | `/approval-workflows/` |
+| Approvals inbox (built 9.2): filter by kind, approve / return / reject with a comment | /approvals | theme.html#requisition | `/approvals/inbox/`, `/approvals/{id}/act/` |
+| Approvals card (built 9.2, `components/ApprovalTimeline`): rounds, steps, who answered and who is next, "Ask for approval" | /adjustments/:id, /transfers/:id | theme.html#requisition | `/approvals/document/`, `POST /approvals/` |
+| Approval chain designer + "who would approve" (built 9.2) | /admin/approval-workflows | theme.html#roles (editor pattern) | `/approval-workflows/`, `…/preview/` |
 | My requisitions / create (mobile-friendly) | /requisitions | theme.html#issue | `/requisitions/` |
 | Requisition detail + approval timeline | /requisitions/:id | theme.html#requisition | `/requisitions/{id}/` |
 | Store queue + issue against requisition | /requisitions/queue | theme.html#issue | `/requisitions/{id}/issue/` |

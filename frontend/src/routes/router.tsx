@@ -153,6 +153,21 @@ export const routes = [
         })),
       },
       {
+        element: (
+          <RequirePermission anyOf={['inventory.adjustment.post', 'inventory.transfer.approve']} />
+        ),
+        children: [{ path: 'approvals', lazy: () => import('@/features/workflow/InboxPage') }],
+      },
+      {
+        element: <RequirePermission anyOf={['workflow.approval.manage']} />,
+        children: [
+          {
+            path: 'admin/approval-workflows',
+            lazy: () => import('@/features/workflow/ChainsPage'),
+          },
+        ],
+      },
+      {
         element: <RequirePermission anyOf={['identification.policy.manage']} />,
         children: [
           {

@@ -305,6 +305,13 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-TRF-08 | Reserve by hand, let it expire, release another; reserve the same stock twice at once | Reserved never exceeds on hand | PASS (`test_reservations_by_hand_expire_and_release`, `test_two_reservations_at_once_never_hold_more_than_is_there`, `test_reservations_over_the_api`). There is no reservation screen |
 | TC-TRF-09 | The screens in Bangla, four themes, 360 px | No sideways scrolling | PASS (live: `trf`) |
 
+### Approvals (sub-phases 9.1, 9.2)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-APR-01 | As `orgadmin`, design a two-step chain for adjustments; ask for approval of a draft; approve; sign in as `nazrul` and approve; post | Step 2 waits for step 1; the card names who answered and who is next; the post succeeds after both | PASS (`approvals-phase9.spec.ts`) |
+| TC-APR-02 | Return or reject without a reason, then with one; try to approve your own document | A reason is required; a return keeps the draft, a rejection cancels it; your own is refused | PASS (`test_return_leaves_a_draft_with_the_comment_and_reject_cancels`, `test_nobody_approves_their_own_unless_the_organization_allows_it`, `workflow.test.tsx`) |
+| TC-APR-03 | The inbox and chain designer in Bangla and at 360 px | No sideways scrolling; texts in Bangla | PASS (`approvals-phase9.spec.ts`) |
+
 ### Reorder and expiry (sub-phase 6.7)
 | ID | Steps | Expected | Result |
 |---|---|---|---|

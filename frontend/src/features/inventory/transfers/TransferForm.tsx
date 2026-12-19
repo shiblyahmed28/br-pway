@@ -122,8 +122,11 @@ export function TransferForm({ transfer }: { transfer?: TransferDetail }) {
         setDirty(false);
       }
       if (step) {
-        await actions.step.mutateAsync({ id: id as string, step, key: stepKey.key() });
-        void message.success(t(`transfer.done.${step}`));
+        const done = await actions.step.mutateAsync({ id: id as string, step, key: stepKey.key() });
+        // a chain with more steps: the approval was recorded and the draft waits for the next person
+        if (step === 'approve' && done.state === 'DRAFT') {
+          void message.warning(t('warnings.approval_pending'));
+        } else void message.success(t(`transfer.done.${step}`));
       } else {
         void message.success(t('doc.saved'));
       }

@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.2`.
+- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.3`.
 
 ## Due now
-- `/start-task 9.2`.
+- `/start-task 9.3`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
   the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
@@ -129,7 +129,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ### Phase 9 — Approvals, requisitions and custody
 - [x] 9.1 Generic approval engine (2026-12-20, D-080). Left TBD: screens and timeline (9.2); until then a transfer or
   adjustment with more than one step is followed only by its own buttons and the notifications
-- [ ] 9.2 Screens: approvals inbox, timeline, chain designer
+- [x] 9.2 Screens: approvals inbox, timeline, chain designer (2026-12-20). Left TBD: handing an approval to someone else
+  (delegation) is in the API only, with no button
 - [ ] 9.3 Requisitions and entitlements (backend)
 - [ ] 9.4 Reserve on approval, issue against requisition, collection, handover
 - [ ] 9.5 Screens: requisitions, store queue, collection

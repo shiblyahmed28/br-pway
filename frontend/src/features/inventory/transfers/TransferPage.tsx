@@ -7,6 +7,7 @@ import { useIdempotencyKey } from '@/api/idempotency';
 import { useTransfer, useTransferActions } from '@/api/transfers';
 import type { TransferDetail, TransferLine } from '@/api/transfers';
 import { useCan } from '@/auth/useCan';
+import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { AuditTrail } from '@/components/AuditTrail';
 import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
@@ -57,12 +58,24 @@ export default function TransferPage() {
       <>
         <PageHead title={`${transfer.number} · ${t('states.DRAFT')}`} note={t('transfer.note')} />
         <TransferForm key={transfer.id} transfer={transfer} />
+        <Approvals transfer={transfer} />
       </>
     );
   }
   return <Detail transfer={transfer} />;
 }
 export { TransferPage as Component };
+
+const Approvals = ({ transfer }: { transfer: TransferDetail }) => (
+  <ApprovalTimeline
+    documentType="transfer"
+    documentId={transfer.id}
+    warehouse={transfer.source_warehouse}
+    version={transfer.version}
+    isDraft={transfer.state === 'DRAFT'}
+    submitPermission="inventory.transfer.create"
+  />
+);
 
 function Detail({ transfer }: { transfer: TransferDetail }) {
   const { t, i18n } = useTranslation('inventory');
@@ -82,9 +95,12 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
     step.mutate(
       { id: transfer.id, step: name, key: idempotency.key() },
       {
-        onSuccess: () => {
+        onSuccess: (done) => {
           idempotency.renew();
-          void message.success(t(`transfer.done.${name}`));
+          // a chain with more steps: the approval was recorded and the draft waits for the next person
+          if (name === 'approve' && done.state === 'DRAFT') {
+            void message.warning(t('warnings.approval_pending'));
+          } else void message.success(t(`transfer.done.${name}`));
         },
         onError: (error) => {
           idempotency.renew();
@@ -208,6 +224,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
         <Alert type="warning" showIcon title={t('transfer.short')} />
       )}
       {failure && <Alert type="error" showIcon title={failure} />}
+      <Approvals transfer={transfer} />
       <div className="card stack">
         <Descriptions
           size="small"

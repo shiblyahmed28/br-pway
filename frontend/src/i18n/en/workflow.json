@@ -1,0 +1,115 @@
+{
+  "title": "Approvals",
+  "loadError": "Approvals could not be loaded.",
+  "notAsked": "No approval has been asked for yet.",
+  "ask": "Ask for approval",
+  "earlier": "Earlier rounds ({{count}})",
+  "submitted": "Submitted",
+  "step": "Step {{number}}",
+  "waitingFor": "Waiting for:",
+  "comment": "Reason (required)",
+  "commentOptional": "Comment (optional)",
+  "types": {
+    "adjustment": "Stock adjustment",
+    "transfer": "Stock transfer"
+  },
+  "status": {
+    "PENDING": "Pending approval",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "RETURNED": "Returned for changes",
+    "CANCELLED": "Withdrawn"
+  },
+  "mode": {
+    "ANY_ONE": "Any one of {{count}}",
+    "ALL_REQUIRED": "All of {{count}}",
+    "MIN_N_OF_M": "{{needed}} of {{count}}"
+  },
+  "modeName": {
+    "ANY_ONE": "Any one of them",
+    "ALL_REQUIRED": "Every one of them",
+    "MIN_N_OF_M": "A number of them"
+  },
+  "act": {
+    "APPROVE": "Approve",
+    "RETURN": "Return for changes",
+    "REJECT": "Reject"
+  },
+  "confirm": {
+    "APPROVE": "Approve {{number}}",
+    "RETURN": "Return {{number}} for changes",
+    "REJECT": "Reject {{number}}"
+  },
+  "done": {
+    "APPROVE": "Approval recorded.",
+    "RETURN": "Returned for changes.",
+    "REJECT": "Rejected.",
+    "SUBMIT": "Approval asked for."
+  },
+  "did": {
+    "APPROVE": "Approved by {{name}}",
+    "RETURN": "Returned by {{name}}",
+    "REJECT": "Rejected by {{name}}",
+    "DELEGATE": "{{name}} handed it to {{other}}"
+  },
+  "inbox": {
+    "title": "Approvals",
+    "note": "What waits for your approval, oldest first.",
+    "filter": "All kinds of document",
+    "document": "Document",
+    "warehouse": "Warehouse",
+    "requester": "Requested by",
+    "since": "Waiting since",
+    "step": "Step",
+    "stepOf": "{{step}} of {{count}}",
+    "answer": "Your answer",
+    "emptyTitle": "Nothing waits for you",
+    "emptyText": "Documents that need your approval appear here."
+  },
+  "chains": {
+    "title": "Approval chains",
+    "note": "Who approves each kind of document. The lowest priority number that fits wins.",
+    "add": "New chain",
+    "editTitle": "Edit chain",
+    "name": "Name",
+    "nameEn": "Name (English)",
+    "nameBn": "Name (Bangla)",
+    "type": "Document",
+    "priority": "Priority",
+    "priorityHint": "Lower numbers are tried first.",
+    "conditions": "Conditions",
+    "conditionsHint": "Leave empty to use this chain for every document of the kind.",
+    "always": "Always",
+    "steps": "Steps",
+    "on": "On",
+    "switch": "Use {{name}}",
+    "mode": "Who has to approve",
+    "howMany": "How many approvals",
+    "users": "People",
+    "roles": "Roles",
+    "head": "Head of the requester's unit",
+    "holders": "Everyone who may approve this document",
+    "up": "Move up",
+    "down": "Move down",
+    "addStep": "Add step",
+    "removeStep": "Remove step",
+    "choicesFailed": "The lists of people and roles could not be loaded.",
+    "emptyTitle": "No chains yet",
+    "emptyText": "A one-step chain is made the first time approval is needed."
+  },
+  "conditions": {
+    "min_value": "Value at least (৳)",
+    "warehouse_ids": "Warehouses",
+    "category_ids": "Item categories",
+    "org_unit_ids": "Requester's units"
+  },
+  "preview": {
+    "title": "Who would approve this sample document?",
+    "value": "Value (৳)",
+    "run": "Show approvers",
+    "auto": "No chain fits: it would be approved at once.",
+    "none": "No chain fits: asking for approval would be refused.",
+    "nobody": "Nobody",
+    "tooFew": "Too few people: asking for approval would be refused."
+  }
+}

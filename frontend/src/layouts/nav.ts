@@ -113,6 +113,13 @@ export const NAV: NavGroup[] = [
   {
     groupKey: 'workflow',
     items: [
+      {
+        id: 'approvals',
+        path: '/approvals',
+        icon: 'requisition',
+        labelKey: 'approvals',
+        anyOf: ['inventory.adjustment.post', 'inventory.transfer.approve'],
+      },
       { id: 'requisition', path: '/requisitions', icon: 'requisition', labelKey: 'requisitions' },
     ],
   },
@@ -254,6 +261,13 @@ export const NAV: NavGroup[] = [
         icon: 'bell',
         labelKey: 'notificationRules',
         anyOf: ['notifications.rule.manage'],
+      },
+      {
+        id: 'approval-chains',
+        path: '/admin/approval-workflows',
+        icon: 'settings',
+        labelKey: 'approvalChains',
+        anyOf: ['workflow.approval.manage'],
       },
       {
         id: 'identification',

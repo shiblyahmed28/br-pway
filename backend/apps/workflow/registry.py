@@ -43,6 +43,8 @@ class DocumentType:
     on_rejected: Callback
     on_returned: Callback
     link: Callable[[uuid.UUID], str]  # the document's screen in the web app
+    # the document app's own switch, per warehouse
+    required: Callable[[Organization, uuid.UUID], bool] = lambda organization, warehouse_id: True
     default_step: bool = False  # create a one-step "whoever may approve it" chain the first time it is needed
 
     @property

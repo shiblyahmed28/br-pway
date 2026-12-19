@@ -409,6 +409,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Workflow'
           description: ''
+  /api/v1/approval-workflows/preview/:
+    post:
+      operationId: v1_approval_workflows_preview_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewResult'
+          description: ''
   /api/v1/approvals/:
     post:
       operationId: v1_approvals_create
@@ -480,6 +501,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceDetail'
           description: ''
+  /api/v1/approvals/document/:
+    get:
+      operationId: v1_approvals_document_retrieve
+      description: One document's approvals, those the caller may see, newest first;
+        and whether it needs one at all.
+      parameters:
+      - in: query
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: document_type
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 40
+        required: true
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentApprovals'
+          description: ''
   /api/v1/approvals/inbox/:
     get:
       operationId: v1_approvals_inbox_list
@@ -487,6 +542,10 @@ paths:
         Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
         narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
       parameters:
+      - in: query
+        name: document_type
+        schema:
+          type: string
       - name: ordering
         required: false
         in: query
@@ -10650,6 +10709,18 @@ components:
       required:
       - bangla_digits
       - date_format
+    DocumentApprovals:
+      type: object
+      properties:
+        needs_approval:
+          type: boolean
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstanceDetail'
+      required:
+      - needs_approval
+      - results
     DocumentDetail:
       type: object
       properties:
@@ -11865,6 +11936,10 @@ components:
         link:
           type: string
           readOnly: true
+        document_version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
       required:
       - created_at
       - document_id
@@ -11915,7 +11990,15 @@ components:
         link:
           type: string
           readOnly: true
-        steps: {}
+        document_version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepPeople'
+          readOnly: true
         waiting_on:
           type: array
           items:
@@ -11928,6 +12011,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Action'
+        workflow_name:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
       required:
       - actions
       - created_at
@@ -11939,6 +12028,7 @@ components:
       - step_count
       - steps
       - waiting_on
+      - workflow_name
     Item:
       type: object
       properties:
@@ -15919,6 +16009,17 @@ components:
       - module
       - name_bn
       - name_en
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     PlacedRequest:
       type: object
       properties:
@@ -16086,6 +16187,51 @@ components:
           type: string
       required:
       - html
+    PreviewRequest:
+      type: object
+      properties:
+        document_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        warehouse:
+          type: string
+          format: uuid
+        requester:
+          type: string
+          format: uuid
+          nullable: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+      required:
+      - document_type
+      - warehouse
+    PreviewResult:
+      type: object
+      properties:
+        workflow:
+          allOf:
+          - $ref: '#/components/schemas/Workflow'
+          nullable: true
+        auto_approved:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepPeople'
+      required:
+      - auto_approved
+      - steps
+      - workflow
     PrintRequest:
       type: object
       properties:
@@ -17518,6 +17664,24 @@ components:
             type: string
             format: uuid
           maxItems: 50
+    StepPeople:
+      type: object
+      properties:
+        order:
+          type: integer
+        mode:
+          $ref: '#/components/schemas/Mode246Enum'
+        needed:
+          type: integer
+        approvers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+      required:
+      - approvers
+      - mode
+      - needed
+      - order
     StockPage:
       type: object
       properties:

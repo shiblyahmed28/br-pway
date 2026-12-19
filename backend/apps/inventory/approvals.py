@@ -12,6 +12,7 @@ from apps.masterdata import services as masterdata
 from apps.workflow import registry
 from core.audit import selectors as audit_selectors
 from core.organizations.models import Organization
+from core.settings_registry import selectors as settings_selectors
 
 from . import selectors
 from .models import DocumentKind, DocumentState, LineDirection, StockDocument, StockTransfer, TransferState
@@ -118,6 +119,7 @@ def register() -> None:
             on_rejected=adjustment.rejected,
             on_returned=_nothing,
             link=lambda pk: f"/adjustments/{pk}",
+            required=lambda org, wh: bool(settings_selectors.get(adjustment.APPROVAL_SETTING, org=org, warehouse=wh)),
             default_step=True,
         )
     )
@@ -133,6 +135,7 @@ def register() -> None:
             on_rejected=transfers.rejected,
             on_returned=_nothing,
             link=lambda pk: f"/transfers/{pk}",
+            required=lambda org, wh: bool(settings_selectors.get(transfers.APPROVAL_SETTING, org=org, warehouse=wh)),
             default_step=True,
         )
     )

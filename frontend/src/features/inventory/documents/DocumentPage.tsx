@@ -10,6 +10,7 @@ import type { DocKind, DocumentDetail, DocumentLine } from '@/api/documents';
 import { useStockQuery } from '@/api/inventory';
 import type { TransactionDetail } from '@/api/inventory';
 import { useCan } from '@/auth/useCan';
+import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { AttachmentList } from '@/components/AttachmentList';
 import { AuditTrail } from '@/components/AuditTrail';
 import { formatDateTime } from '@/components/datetime';
@@ -72,6 +73,7 @@ export default function DocumentPage() {
           document={document}
           initialFailure={state ?? undefined}
         />
+        {config.kind === 'adjustments' && <Approvals document={document} />}
         <div className="card">
           <h3>{t('doc.attachments')}</h3>
           <AttachmentList ownerType="inventory.stockdocument" ownerId={document.id} />
@@ -82,6 +84,17 @@ export default function DocumentPage() {
   return <ReadOnly config={config} document={document} />;
 }
 export { DocumentPage as Component };
+
+const Approvals = ({ document }: { document: DocumentDetail }) => (
+  <ApprovalTimeline
+    documentType="adjustment"
+    documentId={document.id}
+    warehouse={document.warehouse}
+    version={document.version}
+    isDraft={document.state === 'DRAFT'}
+    submitPermission="inventory.adjustment.post"
+  />
+);
 
 function ReadOnly({ config, document }: { config: KindConfig; document: DocumentDetail }) {
   const { t, i18n } = useTranslation('inventory');
@@ -232,6 +245,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
         </Tag>
       </div>
       {document.reversed && <Alert type="warning" showIcon title={t('doc.reversed')} />}
+      {config.kind === 'adjustments' && <Approvals document={document} />}
       <div className="card">
         <Descriptions size="small" column={{ xs: 1, md: 2 }} bordered items={items} />
         <Tabs

@@ -19,7 +19,7 @@ from core.common.idempotency import idempotent
 from core.organizations.api.views import OrgScopedViewSet
 from core.rbac.api.permissions import ANY_MEMBER
 
-from .. import selectors
+from .. import registry, selectors
 from ..models import ApprovalInstance, ApprovalWorkflow
 from ..services import design, engine
 from . import serializers as s
@@ -34,6 +34,7 @@ class WorkflowViewSet(OrgScopedViewSet):
     required_permission = {
         "list": design.MANAGE, "retrieve": design.MANAGE, "create": design.MANAGE,
         "partial_update": design.MANAGE, "destroy": design.MANAGE, "reactivate": design.MANAGE,
+        "preview": design.MANAGE,
     }  # fmt: skip
 
     def _actor(self) -> User:
@@ -65,6 +66,31 @@ class WorkflowViewSet(OrgScopedViewSet):
         if not self.get_queryset().filter(pk=pk).exists():
             raise NotFoundError()
         return self._respond(pk)
+
+    @extend_schema(request=s.PreviewSerializer, responses=s.PreviewResultSerializer)
+    def preview(self, request: Request) -> Response:  # asks nothing of anyone, so no Idempotency-Key
+        data = s.PreviewSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        sample = data.validated_data
+        organization = self.organization()
+        design.ensure_may_manage(self._actor(), organization)
+        warehouse = selectors.warehouse(organization, sample["warehouse"])
+        if warehouse is None:
+            raise NotFoundError()
+        requester = sample["requester"]
+        info = registry.DocumentInfo(
+            number="", title="", version=0, open_for_approval=True, warehouse_id=warehouse.pk,
+            requester_id=requester, authors=frozenset({requester} if requester else ()), value=sample["value"],
+            category_ids=frozenset(sample["category_ids"]),
+        )  # fmt: skip
+        chain, auto, steps = engine.preview(self._actor(), organization, sample["document_type"], info)
+        return Response(
+            {
+                "workflow": s.WorkflowSerializer(chain).data if chain else None,
+                "auto_approved": auto,
+                "steps": s.step_people(steps),
+            }
+        )
 
     @extend_schema(request=s.WorkflowInputSerializer, responses={201: s.WorkflowSerializer})
     @idempotent
@@ -104,7 +130,9 @@ class WorkflowViewSet(OrgScopedViewSet):
 class ApprovalViewSet(OrgScopedViewSet):
     serializer_class = s.InstanceSerializer
     queryset = ApprovalInstance.objects.none()
-    required_permission = {"inbox": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": ANY_MEMBER, "act": ANY_MEMBER}
+    required_permission = {
+        "inbox": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": ANY_MEMBER, "act": ANY_MEMBER, "document": ANY_MEMBER,
+    }  # fmt: skip
 
     def _actor(self) -> User:
         return cast(User, self.request.user)
@@ -116,13 +144,35 @@ class ApprovalViewSet(OrgScopedViewSet):
         context = self.get_serializer_context()
         return Response(s.InstanceDetailSerializer(instance, context=context).data, status=code)
 
+    _inbox_query = [OpenApiParameter(name, int) for name in ("page", "page_size")]
+
     @extend_schema(
-        parameters=[OpenApiParameter("page", int), OpenApiParameter("page_size", int)],
+        parameters=[*_inbox_query, OpenApiParameter("document_type", str)],
         responses=s.InstanceSerializer(many=True),
     )
     def inbox(self, request: Request) -> Response:
-        page = self.paginate_queryset(selectors.inbox(self._actor(), self.organization()))
+        rows = selectors.inbox(self._actor(), self.organization())
+        if wanted := request.query_params.get("document_type"):
+            rows = rows.filter(document_type=wanted)
+        page = self.paginate_queryset(rows)
         return self.get_paginated_response(s.InstanceSerializer(page, many=True).data)
+
+    @extend_schema(parameters=[s.DocumentQuerySerializer], responses=s.DocumentApprovalsSerializer)
+    def document(self, request: Request) -> Response:
+        """One document's approvals, those the caller may see, newest first; and whether it needs one at all."""
+        query = s.DocumentQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        kind = registry.get(query.validated_data["document_type"])
+        if kind is None:
+            raise design.invalid("document_type", "Unknown kind of document.", "অজানা ধরনের ডকুমেন্ট।")
+        organization = self.organization()
+        rows = selectors.visible(self._actor(), organization).filter(
+            document_type=kind.code, document_id=query.validated_data["document_id"]
+        )
+        found = s.InstanceDetailSerializer(rows.order_by("-id")[:20], many=True, context=self.get_serializer_context())
+        return Response(
+            {"needs_approval": kind.required(organization, query.validated_data["warehouse"]), "results": found.data}
+        )
 
     @extend_schema(responses=s.InstanceDetailSerializer)
     def retrieve(self, request: Request, pk: uuid.UUID) -> Response:

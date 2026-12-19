@@ -199,3 +199,44 @@ def test_transfers_approved_before_the_engine_get_a_record(site):
     assert made.actions.get().actor_id == site.one.pk
     history.forget(apps, None)
     assert not ApprovalInstance.objects.exists()
+
+
+def test_a_documents_approvals_name_the_people_and_say_whether_one_is_needed(site):
+    transfer = site.transfer()
+    url = f"{APPROVALS}document/?document_type=transfer&document_id={transfer.pk}&warehouse={site.world.warehouse.pk}"
+    assert call(site.writer, site, "get", url).json() == {"needs_approval": True, "results": []}
+    site.chain({"users": [str(site.one.pk)]})
+    site.submit(transfer)
+    (row,) = call(site.writer, site, "get", url).json()["results"]
+    assert row["workflow_name"]["en"] == "Chain"
+    assert row["steps"][0]["approvers"] == [{"id": str(site.one.pk), "name": site.one.display_name}]
+    assert row["steps"][0]["needed"] == 1
+    bystander = site.person(codes=["inventory.stock.view"])
+    assert call(bystander, site, "get", url).json()["results"] == []
+    site.set("inventory.transfer_approval", False)
+    assert call(site.writer, site, "get", url).json()["needs_approval"] is False
+    assert call(site.writer, site, "get", f"{APPROVALS}document/?document_type=transfer").status_code == 400
+    wrong = url.replace("=transfer&", "=nothing&")
+    assert call(site.writer, site, "get", wrong).status_code == 400
+    inbox = f"{APPROVALS}inbox/?document_type="
+    assert len(call(site.one, site, "get", f"{inbox}transfer").json()["results"]) == 1
+    assert call(site.one, site, "get", f"{inbox}adjustment").json()["results"] == []
+
+
+def test_preview_says_who_would_approve_and_asks_nobody(site):
+    admin = site.two_orgs.new_user()
+    grant(admin, site.world.org, ["workflow.approval.manage"])
+    site.chain({"users": [str(site.one.pk), str(site.writer.pk)]}, conditions={"min_value": "100"})
+    url = f"{CHAINS}preview/"
+    body = {"document_type": "transfer", "warehouse": str(site.world.warehouse.pk), "value": "500",
+            "requester": str(site.writer.pk)}  # fmt: skip
+    answer = call(admin, site, "post", url, body)
+    assert answer.status_code == 200, answer.content
+    assert answer.json()["workflow"]["name_en"] == "Chain"
+    assert [x["id"] for x in answer.json()["steps"][0]["approvers"]] == [str(site.one.pk)]  # not the requester
+    small = call(admin, site, "post", url, {**body, "value": "5"}).json()
+    assert small == {"workflow": None, "auto_approved": False, "steps": []}
+    assert not ApprovalInstance.objects.exists()
+    assert call(site.one, site, "post", url, body).status_code == 403
+    assert call(admin, site, "post", url, {**body, "warehouse": str(uuid.uuid4())}).status_code == 404
+    assert call(admin, site, "post", url, {"document_type": "transfer"}).status_code == 400

@@ -13,6 +13,7 @@ import bnWarehouses from './bn/warehouses.json';
 import bnInventory from './bn/inventory.json';
 import bnIdentification from './bn/identification.json';
 import bnAnalytics from './bn/analytics.json';
+import bnWorkflow from './bn/workflow.json';
 import bnCommon from './bn/common.json';
 import bnErrors from './bn/errors.json';
 import bnMenu from './bn/menu.json';
@@ -28,6 +29,7 @@ import enWarehouses from './en/warehouses.json';
 import enInventory from './en/inventory.json';
 import enIdentification from './en/identification.json';
 import enAnalytics from './en/analytics.json';
+import enWorkflow from './en/workflow.json';
 import enCommon from './en/common.json';
 import enErrors from './en/errors.json';
 import enMenu from './en/menu.json';
@@ -50,6 +52,7 @@ export const NAMESPACES = [
   'inventory',
   'identification',
   'analytics',
+  'workflow',
 ] as const;
 
 function initialLanguage(): Language {
@@ -83,6 +86,7 @@ void i18n.use(initReactI18next).init({
       inventory: enInventory,
       identification: enIdentification,
       analytics: enAnalytics,
+      workflow: enWorkflow,
       imports: enImports,
     },
     bn: {
@@ -100,6 +104,7 @@ void i18n.use(initReactI18next).init({
       inventory: bnInventory,
       identification: bnIdentification,
       analytics: bnAnalytics,
+      workflow: bnWorkflow,
       imports: bnImports,
     },
   },

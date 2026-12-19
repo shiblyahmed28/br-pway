@@ -44,6 +44,8 @@
     "reorder": "কম মজুত",
     "labels": "লেবেল",
     "identificationPolicies": "শনাক্তকরণ",
-    "massIn": "একসাথে মাল গ্রহণ"
+    "massIn": "একসাথে মাল গ্রহণ",
+    "approvals": "অনুমোদন",
+    "approvalChains": "অনুমোদনের ধাপক্রম"
   }
 }

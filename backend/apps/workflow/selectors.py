@@ -7,6 +7,8 @@ from collections.abc import Collection
 
 from django.db.models import Q, QuerySet
 
+from apps.warehouses import selectors as warehouses
+from apps.warehouses.models import Warehouse
 from core.accounts.models import User
 from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
@@ -17,6 +19,10 @@ from .models import ApprovalInstance, ApprovalWorkflow, InstanceStatus
 
 def workflows(organization: Organization) -> QuerySet[ApprovalWorkflow]:
     return ApprovalWorkflow.objects.for_org(organization).prefetch_related("steps__roles", "steps__users")
+
+
+def warehouse(organization: Organization, pk: uuid.UUID) -> Warehouse | None:
+    return warehouses.warehouses(organization).filter(pk=pk).first()
 
 
 def reach(user: User, organization: Organization) -> Q:
@@ -49,7 +55,7 @@ def visible(user: User, organization: Organization) -> QuerySet[ApprovalInstance
     return (
         ApprovalInstance.objects.for_org(organization)
         .filter(reach(user, organization) | Q(requester=user))
-        .select_related("requester", "warehouse")
+        .select_related("requester", "warehouse", "workflow")
         .prefetch_related("actions__actor", "actions__delegated_to")
     )
 
