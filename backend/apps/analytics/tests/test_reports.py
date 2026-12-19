@@ -336,3 +336,15 @@ def test_a_long_list_of_warehouses_is_counted_in_the_header():
 def test_the_writers_group_thousands_and_keep_money_places():
     assert render.plain(Decimal("1234567.5"), "money") == "1234567.50"
     assert render.plain(Decimal("5.000000"), "quantity") == "5"
+
+
+def test_a_report_with_a_period_is_saved_with_only_the_dates_chosen(site, keeper):
+    client = site.client(keeper)
+    body = {"report": "movement_register", "name": "Latest"}
+    made = client.post("/api/v1/saved-reports/", body, format="json")
+    assert made.status_code == 201, made.content
+    assert made.json()["params"]["filters"] == {}  # "the last 30 days" stays the last 30 days
+    dated = {**body, "name": "December", "filters": {"date_from": "2026-12-01"}}
+    made = client.post("/api/v1/saved-reports/", dated, format="json")
+    assert made.status_code == 201, made.content
+    assert made.json()["params"]["filters"] == {"date_from": "2026-12-01"}

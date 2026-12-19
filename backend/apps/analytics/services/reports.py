@@ -82,7 +82,7 @@ def _period(definition: ReportDefinition, filters: dict[str, Any]) -> None:
     filters["date_from"], filters["date_to"] = date_from, date_to
 
 
-def _plain_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
+def plain_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     """As JSON keeps them."""
     return {
         k: str(v) if isinstance(v, uuid.UUID) else v.isoformat() if isinstance(v, date) else v
@@ -265,7 +265,7 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
 
 
 def _params(prepared: Prepared) -> dict[str, Any]:
-    filters = _plain_filters(prepared.query.filters)
+    filters = plain_filters(prepared.query.filters)
     if prepared.chosen:
         filters["warehouses"] = [str(x) for x in prepared.chosen]
     return {

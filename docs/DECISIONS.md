@@ -434,7 +434,8 @@ an exporting one. (4) Data and export are POSTs: the choice of columns and filte
 is checked again when it runs and when it is downloaded; losing a warehouse or the export refuses it. (6) The download
 link is outside `/api/v1/`, signed and short-lived, like attachments. (7) The bundled fonts moved to
 `core/common/fonts` so labels and reports share them. (8) WeasyPrint draws `#1F4E79` table headers as the import
-workbooks do; no new dependency.
+workbooks do; no new dependency. (9) A saved report keeps what was chosen, never the default period of the day it was
+saved.
 
 ### D-076: Report screens  (2026-12-19, sub-phase 8.4)
 (1) `/reports` (list), `/reports/saved`, `/reports/history` and `/reports/run/{code}`. (2) An export first runs the
@@ -472,4 +473,5 @@ once, into an empty ledger. Row
 demo walk `e2e/demo-v1.spec.ts` needs that history, so plain `make e2e` skips it (run with `DEMO_STORY=1`). (3) Production is an overlay on the base compose file; TLS stays with the host Nginx.
 (4) `packaging` is a runtime dependency: kombu's Redis transport imports it, and only the dev tools had brought it, so
 the production image could queue nothing. (5) Store In-Charge gets `analytics.snapshot.view`, as the month-end
-e-mail already names that role.
+e-mail already names that role. (6) The realm file's localhost redirect addresses are variables (`DEV_ORIGIN_A..C`)
+which the production overlay sets to `APP_PUBLIC_URL`, so a production realm accepts the public address only.

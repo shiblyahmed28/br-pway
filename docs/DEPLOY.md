@@ -90,6 +90,8 @@ LEDGER=1 ./deploy/scripts/smoke.sh https://<domain>
 ```
 `APP_PUBLIC_URL` must be the address people open: it is the token issuer, the realm's redirect address and the link
 in e-mails. The realm is imported on the **first** start only; change the address later in the Keycloak console.
+The production overlay replaces the developers' localhost redirect addresses in the realm file with this address. A
+realm imported by an earlier overlay keeps them: remove them from the `si-web` client in the Keycloak console.
 The same files run locally with `APP_HOSTNAME=localhost APP_PUBLIC_URL=http://localhost:8088` and
 `EMAIL_HOST=mailpit EMAIL_PORT=1025` (add `--profile dev` for Mailpit, `-p <name>` to keep dev data apart).
 

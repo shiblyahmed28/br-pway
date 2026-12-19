@@ -9,6 +9,11 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Due now
 - `/phase-done 8`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
+- Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
+  the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
+  organization's folder (N4); close reports left RUNNING by a crashed worker (N5, `FUTURE(14.3)`); split
+  `report_selectors.py` and work out item-list cost scope once per request (N7, N8, 14.1). Also: the Keycloak health
+  check can pass before the realm import has finished on a first production start (seen 2026-12-20).
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).

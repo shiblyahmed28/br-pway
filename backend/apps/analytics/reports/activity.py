@@ -8,6 +8,7 @@ from typing import Any
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Count, F, Max
 
+from apps.inventory.report_selectors import Mapped
 from core.audit import selectors as audit
 
 from .base import DATETIME, NUMBER, Column, Filter, ReportDefinition, ReportQuery
@@ -32,17 +33,23 @@ def _person(row: dict[str, Any]) -> str:
     return row["display_name"] or row["username"] or "SYSTEM"
 
 
-def _activity(query: ReportQuery) -> list[dict[str, Any]]:
+def _activity(query: ReportQuery) -> Mapped:
     found = (
         _entries(query)
         .values("actor_id", "action", username=F("actor__username"), display_name=F("actor__display_name"))
         .annotate(times=Count("pk"), last_at=Max("at"))
         .order_by("actor__username", "action")
     )
-    return [{**row, "person": _person(row)} for row in found]
+    return Mapped(found, lambda rows: [{**row, "person": _person(row)} for row in rows])
 
 
-def _trail(query: ReportQuery) -> list[dict[str, Any]]:
+def _changed(row: dict[str, Any]) -> dict[str, Any]:
+    changed = json.dumps(row["changes"], ensure_ascii=False, cls=DjangoJSONEncoder)
+    return {**row, "person": _person(row), "changed": changed}
+
+
+def _trail(query: ReportQuery) -> Mapped:
+    """Paged by the database: a year of the log is never all in memory for one page."""
     found = _entries(query).values(
         "at",
         "action",
@@ -53,14 +60,7 @@ def _trail(query: ReportQuery) -> list[dict[str, Any]]:
         username=F("actor__username"),
         display_name=F("actor__display_name"),
     )
-    return [
-        {
-            **row,
-            "person": _person(row),
-            "changed": json.dumps(row["changes"], ensure_ascii=False, cls=DjangoJSONEncoder),
-        }
-        for row in found.iterator()
-    ]
+    return Mapped(found, lambda rows: [_changed(row) for row in rows])
 
 
 register(

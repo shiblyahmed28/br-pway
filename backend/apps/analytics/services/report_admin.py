@@ -16,7 +16,7 @@ from core.rbac import selectors as rbac
 
 from ..models import ReportAction, ReportRoleAccess, SavedReport
 from ..report_access import Access, access_rows, actions_of
-from .reports import definition_of, invalid, prepare
+from .reports import definition_of, invalid, plain_filters, prepare
 
 MANAGE = "analytics.report.manage"
 MAX_SAVED = 50
@@ -29,9 +29,12 @@ def _taken() -> Exception:
 
 
 def _checked(actor: User, organization: Organization, code: str, params: Mapping[str, Any]) -> dict[str, Any]:
-    """A choice is saved only if it could be run now."""
+    """A choice is saved only if it could be run now. What is kept is what was chosen, not the defaults of today, so
+    a report of "the last 30 days" stays one."""
     prepared = prepare(Access(actor, organization), code, params)
-    filters = {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in prepared.query.filters.items()}
+    given = dict(params.get("filters") or {})
+    given.pop("warehouses", None)
+    filters = plain_filters(given)
     if prepared.chosen:
         filters["warehouses"] = [str(x) for x in prepared.chosen]
     return {

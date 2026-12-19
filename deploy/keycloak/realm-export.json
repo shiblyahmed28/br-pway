@@ -155,20 +155,20 @@
       "fullScopeAllowed": false,
       "redirectUris": [
         "${APP_PUBLIC_URL:http://localhost:8080}/*",
-        "http://localhost:8080/*",
-        "http://127.0.0.1:8080/*",
-        "http://localhost:5173/*"
+        "${DEV_ORIGIN_A:http://localhost:8080}/*",
+        "${DEV_ORIGIN_B:http://127.0.0.1:8080}/*",
+        "${DEV_ORIGIN_C:http://localhost:5173}/*"
       ],
       "webOrigins": [
         "${APP_PUBLIC_URL:http://localhost:8080}",
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-        "http://localhost:5173"
+        "${DEV_ORIGIN_A:http://localhost:8080}",
+        "${DEV_ORIGIN_B:http://127.0.0.1:8080}",
+        "${DEV_ORIGIN_C:http://localhost:5173}"
       ],
       "rootUrl": "${APP_PUBLIC_URL:http://localhost:8080}",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${APP_PUBLIC_URL:http://localhost:8080}/*##http://localhost:8080/*",
+        "post.logout.redirect.uris": "${APP_PUBLIC_URL:http://localhost:8080}/*##${DEV_ORIGIN_A:http://localhost:8080}/*",
         "access.token.lifespan": "300"
       },
       "defaultClientScopes": [

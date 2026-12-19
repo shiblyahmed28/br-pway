@@ -172,7 +172,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | Table | Phase |
 |---|---|
 | analytics_saveddashboardlayout (**built in 8.1**): org, dashboard code, user XOR role (CHECK), layout JSONB, filters JSONB; unique per (org, dashboard, user) and (org, dashboard, role). Dashboards and widgets are code (D-073) | 8.1 |
-| analytics_reportaccess (role, report code, actions VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), analytics_savedreport, analytics_reportexecution (**built in 8.3**). Report definitions and columns are code | 8.3 |
+| analytics_reportroleaccess (role, report code, view and export flags), analytics_savedreport, analytics_reportexecution (**built in 8.3**). Report definitions and columns are code | 8.3 |
 | analytics_monthlysnapshot, analytics_snapshotline, analytics_snapshotplace (**built in 8.6**, below) — immutable | 8.6 |
 | report_subscriptions | 13.4 |
 | integration_systems (client_id → Keycloak client), external_id_mappings, webhook_endpoints, webhook_deliveries | 13.1 |

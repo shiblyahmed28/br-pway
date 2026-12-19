@@ -12,10 +12,12 @@ from typing import Any
 import pytest
 from django.core.cache import cache
 from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.analytics.reports import REPORTS
+from apps.analytics.reports.base import ReportQuery
 from apps.inventory import report_selectors
 from apps.inventory.services import transfers, units
 from apps.inventory.services.documents import stock_out
@@ -318,3 +320,13 @@ def test_another_organization_sees_none_of_it_and_a_keeper_may_only_look(site):
     asked = {"format": "csv"}
     export = site.client(keeper).post("/api/v1/reports/stock_balance/export/", asked, format="json")
     assert export.status_code == 403
+
+
+@pytest.mark.parametrize("code", ["audit_trail", "user_activity"])
+def test_the_audit_reports_read_only_the_page_asked_for(site, code):
+    query = ReportQuery(site.world.org, (), {}, False)
+    rows = REPORTS[code].rows(query)
+    assert not isinstance(rows, list)
+    with CaptureQueriesContext(connection) as made:
+        assert len(rows[0:1]) == 1
+    assert "LIMIT 1" in made.captured_queries[-1]["sql"]
