@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 6.8 is done (2026-12-19). Next: `/audit-phase 6`.
+- [ ] none — the phase 6 audit is CLEAN (2026-12-19, `docs/reports/audit-phase-6.md`). Next: `/phase-done 6`.
 
 ## Due now
-- `/audit-phase 6`, then `/phase-done 6`.
+- `/phase-done 6`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -66,8 +66,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | Item | Owner | When |
 |---|---|---|
 | Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
-| Reorder alerts read policy min / reorder point / reorder qty | build | 6.7 |
-| Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 6.7, 8.5 |
+| Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 8.5 |
 | Location barcode / QR | build | 7.1 |
 | Putaway uses the policy's default location; pick uses the pickable / receivable flags | build | 12.1, 11.1 |
 | API to set warehouse-level and item-level setting overrides (tables exist; `SettingValue.warehouse_id` / `item_id`) | owner decides | no prompt owns it |
@@ -215,7 +214,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 6.2 Stock in and stock out documents, backend (2026-12-19, D-064). Left TBD: screens (6.4); approval (9.1); issue against a requisition (9.4); GRN (10.3); scanning (7.2); choosing an organization's own issuable status has no picker yet (6.4). No browser walk: no screens in this sub-phase.
 - [x] 6.1 Opening stock, manual and Excel (2026-12-19, D-063). Left TBD: the import posts each row once to check it, so large files are slow (14.4); the screen takes 500 lines per posting; a refusal on a line is in the general Bangla wording; demo opening stock only on request.
 - [x] 5.7 Phase 5 manual tests and docs check (2026-12-19). TC-LED-01..31 PASS (01-15 live, 16-31 by the automated tests). Left TBD: BUG-007 (phase 3 screen, open); location occupancy is not shown.
-- [x] 5.6 Stock screens (2026-12-18, D-060). Left TBD: export buttons (8.4); "below reorder point" filter (6.7); picker for an organization's own statuses; more than 200 direct children of one unit (8.4); QtyInput is used first by the 6.x documents; no demo stock until 6.1.
+- [x] 5.6 Stock screens (2026-12-18, D-060). Left TBD: export buttons (8.4); "below reorder point" filter (moved to 8.5; the Low stock screen of 6.7 lists such items); picker for an organization's own statuses; more than 200 direct children of one unit (8.4); QtyInput is used first by the 6.x documents; no demo stock until 6.1.
 - [x] 5.5 Read APIs and reversal (2026-12-18, D-059). Left TBD: screens (5.6); export of the enquiry and reports (8.x); reversing a transaction owned by a stock document (6.x).
 - [x] 5.4 Lots, units, identifiers (2026-12-18, D-058). Left TBD: screens (5.6) and documents that pick lots and serials (6.x); labels and scanning (7.x); hardware detection (16.x); lot expiry alerts and FEFO picking are not built.
 - [x] 5.3 Valuation (2026-12-18, D-057). Pools, FIFO layers, `/item-valuations/`, value checks in `ledger_verify`, method and scope locked after the first posting. Left TBD: lot / unit foreign keys and "a lot is required" under SPECIFIC (5.4); stock screens must show on hand x average cost, not `balance.value` (5.5, 5.6); whether opening stock requires a cost (6.1); landed cost and revaluation (FUTURE).
