@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.utils import timezone
 
+from apps.inventory.services import transfers
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
 from core.organizations.tests.fixtures import client_for, grant
@@ -80,3 +83,23 @@ def test_the_term_is_checked_and_another_organization_sees_nothing(site):
     assert client.get("/api/v1/search/").status_code == 400
     theirs = two_orgs.b.client.get("/api/v1/search/", {"q": "Pap"})
     assert theirs.status_code == 200 and theirs.json() == {"groups": []}
+
+
+def test_a_unit_is_found_by_its_serial_only_within_reach(site):
+    world, b, _, _, reader, _ = site
+    laptop = world.new_item("Laptop", tracking_mode="SERIALIZED")
+    shelf = b.locations.get(code="SHELF")
+    world.post("RECEIPT", world.line(1, item=laptop, target=world.a, serial_no="SRL-HERE"))
+    world.post("RECEIPT", world.line(1, item=laptop, target=shelf, serial_no="SRL-THERE"), warehouse_id=b.pk)
+    hits = client_for(reader, world.org).get("/api/v1/search/", {"q": "SRL-"}).json()["groups"]
+    (units,) = [g for g in hits if g["type"] == "units"]
+    assert len(units["results"]) == 1 and "SRL-THERE" not in str(units)
+
+
+def test_matching_transfers_do_not_hide_newer_documents(site):
+    world, b, *_ = site
+    for _ in range(5):
+        line = transfers.TransferLine(world.item.pk, Decimal(1), world.a.pk)
+        transfers.create(world.actor, world.org, world.warehouse.pk, b.pk, {}, [line])
+    newest = world.receive(1).transaction
+    assert newest.number in found(world.actor, world, str(timezone.localdate().year))["documents"]

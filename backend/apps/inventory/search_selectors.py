@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
+from datetime import datetime
 
 from django.db.models import Exists, OuterRef, Q
 
@@ -43,22 +44,24 @@ def documents(
 ) -> list[tuple[str, str, str]]:
     """(number, path in the web app, warehouse code) of transactions and transfers whose number holds `term`, newest
     first."""
-    found: list[tuple[str, str, str]] = []
+    found: list[tuple[datetime, str, str, str]] = []
     transfers = selectors.transfers(organization, warehouse_ids, {}).filter(number__icontains=term)
-    for transfer in transfers[:limit]:
-        found.append((transfer.number, f"/transfers/{transfer.pk}", transfer.source_warehouse.code))
+    for transfer in transfers.order_by("-created_at", "-id")[:limit]:
+        place = transfer.source_warehouse.code
+        found.append((transfer.created_at, transfer.number, f"/transfers/{transfer.pk}", place))
     transactions = (
         selectors.transactions(organization, warehouse_ids, {})
         .filter(number__icontains=term)
         .prefetch_related("document")
         .order_by("-posted_at", "-id")
     )
-    for txn in transactions[: limit - len(found)]:
+    for txn in transactions[:limit]:
         document = getattr(txn, "document", None)
         path = (
             f"/{DOCUMENT_PATHS[DocumentKind(document.kind)]}/{document.pk}"
             if document is not None
             else f"/stock/transactions/{txn.pk}"
         )
-        found.append((txn.number, path, txn.warehouse.code))
-    return found
+        found.append((txn.posted_at or txn.created_at, txn.number, path, txn.warehouse.code))
+    found.sort(key=lambda x: x[0], reverse=True)
+    return [(number, path, place) for _, number, path, place in found[:limit]]

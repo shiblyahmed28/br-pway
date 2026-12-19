@@ -24,6 +24,7 @@ from core.files import selectors as files
 from core.notifications.adapters.email import MockEmailAdapter
 from core.notifications.services import ensure_default_rules
 from core.organizations.tests.fixtures import client_for, grant
+from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
 
@@ -222,3 +223,16 @@ def test_without_the_value_permission_there_is_no_money(months):
     assert "closing_value" not in client.get(f"/api/v1/snapshots/{snapshot.pk}/lines/").json()["results"][0]
     text = sheet_text(client.get(f"/api/v1/snapshots/{snapshot.pk}/statement/?file=xlsx").content)
     assert "value" not in text.lower()
+
+
+def test_nothing_is_taken_before_the_set_day(months):
+    org = months.world.org
+    settings_services.set_value(months.world.actor, snapshots.DAY_SETTING, 5, organization=org)
+
+    def taken() -> bool:
+        return MonthlySnapshot.objects.filter(organization=org).exists()
+
+    snapshots.run_due(date(2026, 10, 4))
+    assert not taken()
+    snapshots.run_due(date(2026, 10, 5))
+    assert taken()
