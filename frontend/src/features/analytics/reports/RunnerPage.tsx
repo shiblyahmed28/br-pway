@@ -251,17 +251,41 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
               placeholder={t('allCategories')}
             />
           )}
-          {has('search') && (
-            <Input
-              className="dash-filter"
-              allowClear
-              aria-label={nameOf(has('search')!, lang)}
-              placeholder={nameOf(has('search')!, lang)}
-              value={draft.filters.search ?? ''}
-              onChange={(e) => filter({ search: e.target.value || undefined })}
-              onPressEnter={run}
-            />
-          )}
+          {report.filters.map((spec) => {
+            const key = spec.key as 'search' | 'receiver_type' | 'department' | 'purpose';
+            const label = nameOf(spec, lang);
+            if (spec.type === 'choice') {
+              return (
+                <Select
+                  key={key}
+                  className="dash-filter"
+                  allowClear
+                  aria-label={label}
+                  placeholder={label}
+                  value={draft.filters[key]}
+                  onChange={(v: string | undefined) => filter({ [key]: v })}
+                  options={(spec.choices ?? []).map((c) => ({
+                    value: c.value,
+                    label: nameOf(c, lang),
+                  }))}
+                />
+              );
+            }
+            return (
+              spec.type === 'text' && (
+                <Input
+                  key={key}
+                  className="dash-filter"
+                  allowClear
+                  aria-label={label}
+                  placeholder={label}
+                  value={draft.filters[key] ?? ''}
+                  onChange={(e) => filter({ [key]: e.target.value || undefined })}
+                  onPressEnter={run}
+                />
+              )
+            );
+          })}
           <Button type="primary" onClick={run} disabled={nothing}>
             {t('report.run')}
           </Button>

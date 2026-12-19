@@ -11,14 +11,22 @@ from typing import Any
 
 import pytest
 from django.core.cache import cache
+from django.db import connection
 from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.analytics.reports import REPORTS
+from apps.inventory import report_selectors
 from apps.inventory.services import transfers, units
+from apps.inventory.services.documents import stock_out
+from apps.inventory.services.documents.drafts import DocumentLine
+from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
+from apps.masterdata.models import Party
+from apps.masterdata.services import create_party
 from apps.warehouses import services as wh
 from apps.warehouses.models import ItemWarehousePolicy
+from core.organizations.services import create_org_unit
 from core.organizations.tests.fixtures import client_for, grant
 
 pytestmark = pytest.mark.django_db
@@ -224,8 +232,89 @@ def test_audit_reports_need_the_audit_permission_for_the_whole_organization(site
     auditor = site.two_orgs.new_user()
     grant(auditor, site.world.org, [*PERMISSIONS, "audit.log.view"], code="ORG_ADMIN")
     activity = site.run("user_activity", auditor, filters={"search": "inventory.transaction"})
-    assert activity["count"] >= 1 and all("inventory.transaction" in r["action"] for r in activity["results"])
+    assert activity["count"] == len({(r["person"], r["action"]) for r in activity["results"]}) > 0
+    assert all("inventory.transaction" in r["action"] for r in activity["results"])
     trail = site.run("audit_trail", auditor, filters={"search": "inventory.transfer"})
-    assert trail["count"] >= 2 and {r["object_type"] for r in trail["results"]} == {"inventory.stocktransfer"}
+    assert trail["count"] == 2 and {r["object_type"] for r in trail["results"]} == {"inventory.stocktransfer"}
     made = site.client(auditor).post("/api/v1/reports/audit_trail/export/", {"format": "pdf"}, format="json")
     assert made.status_code == 200 and made.content.startswith(b"%PDF")
+
+
+def test_the_issues_register_filters_by_receiver_and_purpose(site):
+    receiver = site.world.receiver
+
+    def run(**asked: str) -> int:
+        return site.run("issues_register", filters=asked)["count"]
+
+    assert run(receiver_type=receiver.party_type) == 1
+    assert run(receiver_type="CUSTOMER" if receiver.party_type != "CUSTOMER" else "OTHER") == 0
+    assert run(department="no such department") == 0
+    assert run(purpose="no such purpose") == 0
+    bad = {"filters": {"receiver_type": "NOBODY"}}
+    assert site.client().post("/api/v1/reports/issues_register/data/", bad, format="json").status_code == 400
+    elsewhere = {"filters": {"purpose": "x"}}
+    assert site.client().post("/api/v1/reports/receipts_register/data/", elsewhere, format="json").status_code == 400
+
+
+def test_a_reversed_receipt_is_left_out_of_the_registers_and_cancels_in_the_ledger(site):
+    made = site.world.receive(7).transaction
+    reverse_transaction(made, site.world.actor, "wrong")
+    assert made.number not in str(site.run("receipts_register")["results"])
+    assert site.run("receipts_register")["totals"] == {"value": "608.00"}
+    card = site.run("item_ledger", filters={"item": str(site.world.item.pk)})
+    assert [r["balance"] for r in card["results"] if r["warehouse"] == "WH-A"][-1] == "60"
+
+
+def test_the_receiver_filters_find_what_matches(site):
+    world = site.world
+    unit = create_org_unit(world.actor, world.org, {"code": "HR", "name_en": "Human Resources", "type": "DEPARTMENT"})
+    data = {"party_type": "DEPARTMENT", "org_unit": unit.pk}
+    receiver = Party.objects.filter(org_unit=unit).first() or create_party(world.actor, world.org, data)
+    document = stock_out.create(
+        world.actor, world.org, site.a.pk, {"counterparty_id": receiver.pk, "purpose": "Annual audit"},
+        [DocumentLine(item_id=world.item.pk, qty=Decimal(2), location_id=world.a.pk)],
+    )  # fmt: skip
+    stock_out.post(world.actor, world.org, document.pk, document.etag, str(uuid.uuid4()))
+    for asked in ({"department": "human"}, {"purpose": "audit"}, {"receiver_type": "DEPARTMENT"}):
+        found = site.run("issues_register", filters=asked)["results"]
+        assert "2" in [r["qty"] for r in found], asked
+    assert site.run("issues_register", filters={"purpose": "audit"})["count"] == 1
+
+
+def test_ledger_reports_are_found_by_index(site):
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL enable_seqscan = off")  # a handful of rows would always be scanned
+    ids = (site.a.pk,)
+    for found in (
+        report_selectors.movement_register(site.world.org, ids, {}),
+        report_selectors.document_lines_register(site.world.org, ids, {}, report_selectors.ISSUE),
+    ):
+        plan = found.queryset.explain()
+        assert "Index" in plan and "Seq Scan on inventory_inventorymovement" not in plan, plan
+
+
+def test_an_audit_permission_for_one_warehouse_is_not_enough(site):
+    keeper = site.two_orgs.new_user()
+    grant(keeper, site.world.org, [*PERMISSIONS, "audit.log.view"], "WAREHOUSES", code="ORG_ADMIN",
+          default_warehouses=[site.a.pk])  # fmt: skip
+    assert site.client(keeper).post("/api/v1/reports/audit_trail/data/", {}, format="json").status_code == 403
+
+
+def test_another_organization_sees_none_of_it_and_a_keeper_may_only_look(site):
+    stranger = site.two_orgs.b
+    wh.create_warehouse(stranger.user, stranger.organization, {"code": "WH-A", "name_en": "Theirs"})
+    theirs = site.two_orgs.new_user()
+    grant(theirs, stranger.organization, PERMISSIONS, code="ORG_ADMIN")
+    for code in WAREHOUSE_REPORTS:
+        if code == "item_ledger":
+            continue
+        response = client_for(theirs, stranger.organization).post(f"/api/v1/reports/{code}/data/", {}, format="json")
+        assert response.status_code == 200, (code, response.content)
+        text = str(response.json()["results"])
+        assert "Paper" not in text and site.world.item.code not in text, code
+    keeper = site.two_orgs.new_user()
+    grant(keeper, site.world.org, PERMISSIONS, "WAREHOUSES", code="STORE_KEEPER", default_warehouses=[site.a.pk])
+    assert site.client(keeper).post("/api/v1/reports/stock_balance/data/", {}, format="json").status_code == 200
+    asked = {"format": "csv"}
+    export = site.client(keeper).post("/api/v1/reports/stock_balance/export/", asked, format="json")
+    assert export.status_code == 403

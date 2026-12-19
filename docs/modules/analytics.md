@@ -55,7 +55,7 @@ Stock balance · Stock valuation · Item ledger / bin card · Movement register 
 | `stock_valuation` | the same, needs `inventory.stock.view_value` | category, item text | all |
 | `item_ledger` | per warehouse: opening balance, then one line per transaction with the running balance | **item** (required), period | none |
 | `movement_register` | every movement | period, category, item text | value |
-| `receipts_register`, `issues_register`, `opening_statement` | one line per document line; reversed documents left out. Issues show receiver, receiver type, department and purpose | period, category, item text | unit cost, value |
+| `receipts_register`, `issues_register`, `opening_statement` | one line per document line; reversed documents left out. Issues show receiver, receiver type, department and purpose | period, category, item text; issues also receiver type, department and purpose | unit cost, value |
 | `transfers` | one line per transfer line (not cancelled), with dispatched, received and still in transit; shown if either end is in scope | period (by transfer date), category, item text | none |
 | `low_stock` | open and acknowledged reorder warnings | category, item text | none |
 | `near_expiry` | lots on hand expiring within N days (default `inventory.expiry_alert_days`), expired ones included | days, category, item text | none |
@@ -119,7 +119,6 @@ formats the person has; **Save as…**; totals, row count and which warehouses a
 **Export** button.
 
 ## Open points
-- Issues register: no filter by receiver type, department or purpose (they are columns): TBD.
 - Background report files are kept; no expiry or clean-up yet: TBD (14.2).
 - No screen for report access (API only): TBD.
 - No screen for the default layout of a role (API only): TBD.

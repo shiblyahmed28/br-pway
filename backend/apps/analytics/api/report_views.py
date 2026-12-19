@@ -80,7 +80,10 @@ class ReportViewSet(OrgScopedViewSet):
                         for c in engine.offered(access, definition, reach)
                     ],
                     "filters": [
-                        {"key": f.key, "name_en": f.en, "name_bn": f.bn, "type": f.type, "required": f.required}
+                        {
+                            "key": f.key, "name_en": f.en, "name_bn": f.bn, "type": f.type, "required": f.required,
+                            "choices": [{"value": v, "name_en": en, "name_bn": bn} for v, en, bn in f.choices],
+                        }
                         for f in definition.filters
                     ],
                     "warehouses": [

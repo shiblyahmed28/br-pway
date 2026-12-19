@@ -243,6 +243,8 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
             value = bangla_digits(value) if bn else value
         elif spec.type == "days":
             value = bangla_digits(str(value)) if bn else value
+        elif spec.type == "choice":
+            value = next((b if bn else e for v, e, b in spec.choices if v == value), value)
         elif spec.type == "category":
             category = masterdata.categories(organization).get(pk=value)
             value = (bn and category.name_bn) or category.name_en

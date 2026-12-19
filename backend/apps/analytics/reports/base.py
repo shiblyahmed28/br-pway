@@ -43,8 +43,9 @@ class Filter:
     key: str  # "category", "search", "date_from", ...
     en: str
     bn: str
-    type: str  # "category" | "item" | "text" | "date" | "days"
+    type: str  # "category" | "item" | "text" | "date" | "days" | "choice"
     required: bool = False
+    choices: tuple[tuple[str, str, str], ...] = ()  # value, English, Bangla
 
 
 @dataclass(frozen=True)

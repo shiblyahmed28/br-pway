@@ -129,6 +129,32 @@ describe('report runner', () => {
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
   });
 
+  it('offers a choice and free text filters and sends them', async () => {
+    const sent = serve({
+      filters: [
+        {
+          key: 'receiver_type',
+          name_en: 'Receiver type',
+          name_bn: 'গ্রহীতার ধরন',
+          type: 'choice',
+          required: false,
+          choices: [{ value: 'CUSTOMER', name_en: 'Customer', name_bn: 'গ্রাহক' }],
+        },
+        { key: 'purpose', name_en: 'Purpose', name_bn: 'উদ্দেশ্য', type: 'text', required: false },
+      ],
+    });
+    runner();
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Receiver type' }));
+    await userEvent.click(await screen.findByTitle('Customer'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Purpose' }), 'audit');
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() =>
+      expect(sent.data.at(-1)).toMatchObject({
+        filters: { receiver_type: 'CUSTOMER', purpose: 'audit' },
+      }),
+    );
+  });
+
   it('offers the period and days filters and sends them', async () => {
     const sent = serve({
       filters: [

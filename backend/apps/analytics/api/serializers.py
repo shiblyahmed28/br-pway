@@ -4,6 +4,8 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.masterdata.models import PartyType
+
 
 class FilterSerializer(serializers.Serializer[dict[str, Any]]):
     """The query of one widget. `warehouse` may be repeated."""
@@ -56,6 +58,9 @@ class ReportFiltersSerializer(serializers.Serializer):
     date_to = serializers.DateField(required=False, allow_null=True)
     days = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=3660)
     search = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    receiver_type = serializers.ChoiceField(choices=PartyType.values, required=False, allow_blank=True)
+    department = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    purpose = serializers.CharField(required=False, allow_blank=True, max_length=100)
 
 
 class ReportRequestSerializer(serializers.Serializer):

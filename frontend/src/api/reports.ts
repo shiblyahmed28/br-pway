@@ -27,7 +27,14 @@ export interface ReportInfo {
   warehouse_based: boolean;
   formats: ReportFormat[];
   columns: ReportColumn[];
-  filters: { key: string; name_en: string; name_bn: string; type: string; required: boolean }[];
+  filters: {
+    key: string;
+    name_en: string;
+    name_bn: string;
+    type: string;
+    required: boolean;
+    choices?: { value: string; name_en: string; name_bn: string }[];
+  }[];
   warehouses: { id: string; code: string; name_en: string; name_bn: string }[];
 }
 
@@ -39,6 +46,9 @@ export interface ReportFilters {
   date_to?: string;
   days?: number;
   search?: string;
+  receiver_type?: string;
+  department?: string;
+  purpose?: string;
 }
 
 export interface ReportChoice {

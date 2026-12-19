@@ -81,6 +81,8 @@ class ReportRoleAccess(BaseModel, OrgOwnedModel):
 class SavedReport(BaseModel, OrgOwnedModel):
     """A person's own choice of filters, columns and mode, under a name."""
 
+    # FUTURE(13.4): report subscriptions send a saved report on a schedule.
+
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
     report_code = models.CharField(max_length=60)
     name = models.CharField(max_length=120)

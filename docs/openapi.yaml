@@ -15621,6 +15621,28 @@ components:
         remarks:
           type: string
           maxLength: 1000
+    ReceiverTypeEnum:
+      enum:
+      - USER
+      - EMPLOYEE
+      - DEPARTMENT
+      - OFFICE
+      - EXTERNAL_PERSON
+      - CONTRACTOR
+      - ORGANIZATION
+      - CUSTOMER
+      - OTHER
+      type: string
+      description: |-
+        * `USER` - USER
+        * `EMPLOYEE` - EMPLOYEE
+        * `DEPARTMENT` - DEPARTMENT
+        * `OFFICE` - OFFICE
+        * `EXTERNAL_PERSON` - EXTERNAL_PERSON
+        * `CONTRACTOR` - CONTRACTOR
+        * `ORGANIZATION` - ORGANIZATION
+        * `CUSTOMER` - CUSTOMER
+        * `OTHER` - OTHER
     RefEntityEnum:
       enum:
       - ITEM
@@ -15840,6 +15862,16 @@ components:
           minimum: 1
           nullable: true
         search:
+          type: string
+          maxLength: 100
+        receiver_type:
+          oneOf:
+          - $ref: '#/components/schemas/ReceiverTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        department:
+          type: string
+          maxLength: 100
+        purpose:
           type: string
           maxLength: 100
     ReportRequestRequest:

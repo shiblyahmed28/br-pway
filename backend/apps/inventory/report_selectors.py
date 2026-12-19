@@ -270,6 +270,20 @@ def item_ledger(
     return found
 
 
+def _receivers(organization: Organization, filters: Mapping[str, Any]) -> Any:
+    """The parties of one type and/or of a department: their own unit, or their employee's."""
+    parties = masterdata.parties(organization)
+    if filters.get("receiver_type"):
+        parties = parties.filter(party_type=filters["receiver_type"])
+    if name := filters.get("department"):
+        own = Q(org_unit__name_en__icontains=name) | Q(org_unit__name_bn__icontains=name)
+        theirs = Q(org_unit__isnull=True) & (
+            Q(employee__org_unit__name_en__icontains=name) | Q(employee__org_unit__name_bn__icontains=name)
+        )
+        parties = parties.filter(own | theirs)
+    return parties
+
+
 def document_lines_register(
     organization: Organization,
     warehouse_ids: Collection[uuid.UUID],
@@ -295,6 +309,10 @@ def document_lines_register(
         .annotate(qty=Sum("qty_delta") * sign, value=Sum("value_delta") * sign)
         .order_by("posted_at", "line_id")
     )
+    if filters.get("purpose"):
+        rows = rows.filter(txn__document__purpose__icontains=filters["purpose"])
+    if filters.get("receiver_type") or filters.get("department"):
+        rows = rows.filter(txn__counterparty_id__in=_receivers(organization, filters).values("pk"))
 
     def finish(found: list[Any]) -> list[dict[str, Any]]:
         ids = {row["party"] for row in found if row["party"]}

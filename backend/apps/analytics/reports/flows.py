@@ -6,12 +6,22 @@ from typing import Any
 
 from apps.inventory import report_selectors as rows
 from apps.inventory.report_selectors import ISSUE, OPENING, RECEIPT
+from apps.masterdata.models import PartyType
 
 from .base import DATETIME, MONEY, QUANTITY, VALUE_VIEW, Column, Filter, ReportDefinition, ReportQuery
 from .common import ALL_ACCESS, CATEGORY, DATE_FROM, DATE_TO, ITEM_SEARCH, item_columns, warehouse_columns
 from .registry import register
 
 LONG = 3 * 366  # an opening statement is asked for years later
+
+RECEIVER_FILTERS = (
+    Filter(
+        "receiver_type", "Receiver type", "গ্রহীতার ধরন", "choice",
+        choices=tuple((t.value, str(t.label), rows.RECEIVER_BN[t]) for t in PartyType),
+    ),
+    Filter("department", "Department", "বিভাগ", "text"),
+    Filter("purpose", "Purpose", "উদ্দেশ্য", "text"),
+)  # fmt: skip
 
 
 def _ledger(query: ReportQuery) -> Any:
@@ -120,7 +130,7 @@ register(
             Column("department", "Department", "বিভাগ", bilingual=True),
             Column("purpose", "Purpose", "উদ্দেশ্য"),
         ),
-        filters=(*PERIOD, CATEGORY, ITEM_SEARCH),
+        filters=(*PERIOD, CATEGORY, ITEM_SEARCH, *RECEIVER_FILTERS),
         default_access=ALL_ACCESS,
     ),
     ReportDefinition(
