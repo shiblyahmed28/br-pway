@@ -781,11 +781,17 @@ def _write(
 
 type ReversalHook = Callable[[InventoryTransaction, InventoryTransaction, User | None], None]
 _reversal_hooks: dict[str, ReversalHook] = {}
+_reversal_locks: dict[str, Callable[[InventoryTransaction], None]] = {}
 
 
-def on_reversal(source_doc_type: str, hook: ReversalHook) -> None:
-    """`hook(original, reversal, actor)` runs inside the reversal of that kind of document; raising refuses it."""
+def on_reversal(
+    source_doc_type: str, hook: ReversalHook, *, lock: Callable[[InventoryTransaction], None] | None = None
+) -> None:
+    """`hook(original, reversal, actor)` runs inside the reversal of that kind of document; raising refuses it. `lock`
+    takes the document's row before any unit, place or balance, the order the document's own steps use."""
     _reversal_hooks[source_doc_type] = hook
+    if lock is not None:
+        _reversal_locks[source_doc_type] = lock
 
 
 # ---------------------------------------------------------------- the two public functions
@@ -839,6 +845,8 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
             raise NotFoundError()
         if original.state != TransactionState.POSTED or original.txn_type == TransactionType.REVERSAL:
             raise InvalidState()
+        if lock := _reversal_locks.get(original.source_doc_type):
+            lock(original)
         method = _valuation_method(original.organization)
         stored = list(
             original.lines.select_related("item__base_uom", "uom", "from_status", "to_status").order_by("line_no")

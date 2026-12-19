@@ -246,6 +246,11 @@ def update(
     transfer.updated_by = actor
     transfer.save()
     if lines is not None:
+        if transfer.events.exists():  # sent once, then reversed: the history points at these lines
+            raise InvalidState(
+                "These lines have a history. Dispatch or cancel this transfer and write another.",
+                message_bn="এই লাইনগুলোর ইতিহাস আছে। স্থানান্তরটি প্রেরণ বা বাতিল করে নতুন একটি লিখুন।",
+            )
         transfer.lines.all().delete()
         _write_lines(actor, organization, transfer, lines)
     _audit(actor, "updated", transfer, before)
@@ -555,4 +560,9 @@ def _reversed(original: InventoryTransaction, reversal: InventoryTransaction, ac
     _move_on(actor, transfer, "reversed", _summary(transfer))
 
 
-on_reversal(SOURCE_DOC_TYPE, _reversed)
+def _lock_for_reversal(original: InventoryTransaction) -> None:
+    if original.source_doc_id is not None:
+        _locked(original.organization, original.source_doc_id)
+
+
+on_reversal(SOURCE_DOC_TYPE, _reversed, lock=_lock_for_reversal)

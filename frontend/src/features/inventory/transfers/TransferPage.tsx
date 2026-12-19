@@ -43,7 +43,11 @@ export default function TransferPage() {
   if (found.isError || !found.data)
     return <ErrorState title={t('transfer.loadError')} onRetry={() => void found.refetch()} />;
   const transfer = found.data;
-  if (transfer.state === 'DRAFT' && can('inventory.transfer.create', transfer.source_warehouse)) {
+  if (
+    transfer.state === 'DRAFT' &&
+    transfer.history.length === 0 && // once sent and reversed, its lines are history
+    can('inventory.transfer.create', transfer.source_warehouse)
+  ) {
     return (
       <>
         <PageHead title={`${transfer.number} · ${t('states.DRAFT')}`} note={t('transfer.note')} />
@@ -68,7 +72,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
   const waiting = ['DRAFT', 'APPROVED'].includes(transfer.state);
   const at = (value: string | null) => formatDateTime(value, lang);
 
-  const run = (name: 'dispatch' | 'cancel') => {
+  const run = (name: 'approve' | 'dispatch' | 'cancel') => {
     setFailure(undefined);
     step.mutate(
       { id: transfer.id, step: name, key: idempotency.key() },
@@ -163,6 +167,12 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
         note={`${transfer.source_warehouse_code} → ${transfer.destination_warehouse_code}`}
         actions={
           <Space wrap className="no-print">
+            {transfer.state === 'DRAFT' &&
+              can('inventory.transfer.approve', transfer.source_warehouse) && (
+                <Button loading={step.isPending} onClick={() => run('approve')}>
+                  {t('transfer.approve')}
+                </Button>
+              )}
             {waiting && can('inventory.transfer.dispatch', transfer.source_warehouse) && (
               <Button type="primary" loading={step.isPending} onClick={() => run('dispatch')}>
                 {t('transfer.dispatch')}

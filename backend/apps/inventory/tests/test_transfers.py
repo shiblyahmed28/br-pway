@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from django.db import connections
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.inventory import selectors
@@ -18,6 +19,7 @@ from apps.inventory.models import InventoryBalance, StockReservation
 from apps.inventory.services import reservations, transfers
 from apps.inventory.services.posting import reverse_transaction
 from apps.warehouses import services as wh
+from core.common import events
 from core.common.exceptions import InvalidState, UnprocessableError
 from core.organizations.tests.fixtures import client_for, grant
 from core.settings_registry import services as settings_services
@@ -369,3 +371,49 @@ def test_any_warehouse_of_the_organization_can_be_sent_to(two_orgs, road):
     assert two_orgs.b.client.get(f"{URL}destinations/").json() == []
     viewer = limited(two_orgs, "inventory.stock.view", warehouses=[road.far.pk])
     assert viewer.get(f"{URL}destinations/").status_code == 403
+
+
+# ---------------------------------------------------------------- audit of phase 6
+def test_a_draft_again_after_a_reversal_refuses_new_lines_cleanly(road):
+    """The reversed dispatch still points at the lines, so they are history."""
+    w = road.world
+    transfer = sent(road)
+    reverse_transaction(transfer.events.get().transaction, w.actor, "not sent")
+    transfer.refresh_from_db()
+    line = transfers.TransferLine(item_id=w.item.pk, qty=Decimal(3), from_location_id=w.a.pk)
+    with pytest.raises(InvalidState):
+        transfers.update(w.actor, w.org, transfer.pk, str(transfer.version), {}, [line])
+    transfers.update(w.actor, w.org, transfer.pk, str(transfer.version), {"remarks": "kept"}, None)
+
+
+def test_a_reversal_locks_the_transfer_before_any_balance(road):
+    """The order every transfer step uses; the other way round the two can deadlock."""
+    transfer = sent(road)
+    with CaptureQueriesContext(connections["default"]) as seen:
+        reverse_transaction(transfer.events.get().transaction, road.world.actor, "not sent")
+    locks = [q["sql"] for q in seen.captured_queries if "FOR UPDATE" in q["sql"]]
+    first = lambda table: next(n for n, sql in enumerate(locks) if f'FROM "{table}"' in sql)  # noqa: E731
+    assert first("inventory_stocktransfer") < first("inventory_inventorybalance")
+
+
+def test_the_three_transfer_events_are_published(road, django_capture_on_commit_callbacks):
+    seen: list[str] = []
+    for code in ("transfer.dispatched", "transfer.received", "transfer.discrepancy"):
+        events.subscribe(code, lambda code=code, **_: seen.append(code))
+    with django_capture_on_commit_callbacks(execute=True):
+        receive(road, sent(road), 4)
+    assert seen == ["transfer.dispatched", "transfer.received", "transfer.discrepancy"]
+
+
+def test_changing_and_cancelling_out_of_reach(two_orgs, road):
+    transfer = draft(road, 2)
+    url = f"{URL}{transfer.pk}/"
+    third = wh.create_warehouse(road.world.actor, road.world.org, {"code": "WH-C", "name_en": "Other"})
+    for client, expected in ((limited(two_orgs, *ALL, warehouses=[third.pk]), 404), (two_orgs.b.client, 404)):
+        headers = {"Idempotency-Key": key(), "If-Match": '"1"'}
+        assert client.patch(url, {"remarks": "x"}, format="json", headers=headers).status_code == expected
+        assert send(client, f"{url}cancel/").status_code == expected
+    bad = two_orgs.a.client.patch(
+        url, {"lines": [{"qty": "1"}]}, format="json", headers={"Idempotency-Key": key(), "If-Match": '"1"'}
+    )
+    assert bad.status_code == 400, bad.content

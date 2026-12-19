@@ -132,6 +132,22 @@ describe('transfer screens', () => {
     expect(await screen.findByRole('button', { name: 'Receive' }, SLOW)).toBeInTheDocument();
   });
 
+  it('offers Approve on a draft to someone who may approve but not write one', async () => {
+    serve(['inventory.stock.view', 'inventory.transfer.approve']);
+    server.use(get('stock-transfers/t1/', detail({ state: 'DRAFT', dispatched_at: null })));
+    at('/transfers/t1');
+    expect(await screen.findByRole('button', { name: 'Approve' }, SLOW)).toBeInTheDocument();
+  });
+
+  it('does not offer to edit a draft that was already sent once', async () => {
+    serve(['inventory.stock.view', 'inventory.transfer.create', 'inventory.transfer.dispatch']);
+    server.use(get('stock-transfers/t1/', detail({ state: 'DRAFT', dispatched_at: null })));
+    at('/transfers/t1');
+    expect(await screen.findByText('TRD-1', {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dispatch' })).toBeInTheDocument();
+  });
+
   it('sends the quantity that arrived, and leaves out a line entered as 0', async () => {
     serve(['inventory.stock.view', 'inventory.transfer.receive']);
     const sent: unknown[] = [];
