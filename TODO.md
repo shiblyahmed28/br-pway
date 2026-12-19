@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 7.5 is done (2026-12-19). Next: `/audit-phase 7`.
+- [ ] none — 7.5 is done (2026-12-19). Next: `/phase-done 7`.
 
 ## Due now
-- `/audit-phase 7`, then `/phase-done 7`.
+- `/phase-done 7`.
+- Owner (optional): the phase 7 audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
@@ -87,6 +88,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
 - [x] 5.6 Screens: stock enquiry, ledger viewer, item stock tab (2026-12-18, D-060)
 - [x] 5.7 Phase 5 manual tests and docs check (2026-12-19)
+- [x] Phase 7 audit (2026-12-19): CLEAN after fixes, see `docs/reports/audit-phase-7.md`
 - [x] Phase 5 audit (2026-12-19): CLEAN after fixes, see `docs/reports/audit-phase-5.md`
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
@@ -98,7 +100,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 7.2 Scan input, camera scanner and scan resolve (2026-12-19, D-070). Left TBD: real scanner and phone camera test; scan box on transfer receiving and return inspection.
 - [x] 7.3 Identification policies (Disabled / Optional / Required) (2026-12-19, D-071)
 - [x] 7.4 Mass stock in / out sessions and PWA scan screens (2026-12-19, D-072). Left TBD: offline queue (FUTURE); install and camera on a real phone.
-- [x] 7.5 Phase 7 manual tests and docs check (2026-12-19). Not run: TC-SCN-06/07 (phone camera, USB scanner), TC-MAS-05 (install on a phone).
+- [x] 7.5 Phase 7 manual tests and docs check (2026-12-19). Not run: TC-SCN-05/06/07 (USB or Bluetooth scanner, phone camera), TC-MAS-05 (install on a phone).
 - [ ] Phase 7 close: audit + tag `phase-7`
 
 ### Phase 8 — Dashboards, reports and v1.0 release · milestone `v1.0.0`
