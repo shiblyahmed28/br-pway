@@ -5,11 +5,12 @@ from __future__ import annotations
 import uuid
 
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from core.accounts.models import User
 from core.organizations.models import Organization
 
-from .models import IdentificationPolicy, LabelPrintJob, LabelTemplate, ScanLine, ScanSession
+from .models import IdentificationPolicy, LabelPrintJob, LabelTemplate, ScanLine, ScanSession, SessionState
 
 
 def templates(organization: Organization) -> QuerySet[LabelTemplate]:
@@ -30,6 +31,11 @@ def sessions_of(organization: Organization, actor: User, direction: str) -> Quer
         .select_related("warehouse", "supplier", "counterparty")
         .order_by("-created_at")
     )
+
+
+def without_expired(rows: QuerySet[ScanSession]) -> QuerySet[ScanSession]:
+    """The list leaves out what can no longer be used; its own address still answers, so it can be discarded."""
+    return rows.exclude(state=SessionState.OPEN, expires_at__lte=timezone.now())
 
 
 def session_lines(session: ScanSession) -> list[ScanLine]:

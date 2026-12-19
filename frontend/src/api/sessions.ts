@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
+import { newIdempotencyKey } from './idempotency';
 import type { Page } from './paged';
 
 // Mass stock in and out sessions (docs/API.md, sub-phase 7.4).
@@ -91,7 +92,12 @@ export function useSessionActions(direction: Direction) {
         warehouse: string;
         supplier?: string | null;
         counterparty?: string | null;
-      }) => apiFetch<SessionDetail>(base(direction), { method: 'POST', body }),
+      }) =>
+        apiFetch<SessionDetail>(base(direction), {
+          method: 'POST',
+          body,
+          idempotencyKey: newIdempotencyKey(),
+        }),
       onSuccess: (session) => {
         keep(session);
         void listChanged();
@@ -100,7 +106,11 @@ export function useSessionActions(direction: Direction) {
     change: useMutation({
       mutationFn: (v: { id: string; supplier?: string | null; counterparty?: string | null }) => {
         const { id, ...body } = v;
-        return apiFetch<SessionDetail>(url(id), { method: 'PATCH', body });
+        return apiFetch<SessionDetail>(url(id), {
+          method: 'PATCH',
+          body,
+          idempotencyKey: newIdempotencyKey(),
+        });
       },
       onSuccess: keep,
     }),
@@ -108,22 +118,34 @@ export function useSessionActions(direction: Direction) {
       id: string,
       body: RowFields & { value?: string; method?: string; count?: number },
     ) => {
-      const answer = await apiFetch<ScanAnswer>(url(id, 'scans/'), { method: 'POST', body });
+      const answer = await apiFetch<ScanAnswer>(url(id, 'scans/'), {
+        method: 'POST',
+        body,
+        idempotencyKey: newIdempotencyKey(),
+      });
       keep(answer.session);
       return answer;
     },
     changeRow: useMutation({
       mutationFn: (v: { id: string; line: string; body: RowFields }) =>
-        apiFetch<SessionDetail>(url(v.id, `lines/${v.line}/`), { method: 'PATCH', body: v.body }),
+        apiFetch<SessionDetail>(url(v.id, `lines/${v.line}/`), {
+          method: 'PATCH',
+          body: v.body,
+          idempotencyKey: newIdempotencyKey(),
+        }),
       onSuccess: keep,
     }),
     removeRow: useMutation({
       mutationFn: (v: { id: string; line: string }) =>
-        apiFetch<SessionDetail>(url(v.id, `lines/${v.line}/`), { method: 'DELETE' }),
+        apiFetch<SessionDetail>(url(v.id, `lines/${v.line}/`), {
+          method: 'DELETE',
+          idempotencyKey: newIdempotencyKey(),
+        }),
       onSuccess: keep,
     }),
     discard: useMutation({
-      mutationFn: (id: string) => apiFetch<void>(url(id), { method: 'DELETE' }),
+      mutationFn: (id: string) =>
+        apiFetch<void>(url(id), { method: 'DELETE', idempotencyKey: newIdempotencyKey() }),
       onSuccess: () => listChanged(),
     }),
     post: useMutation({

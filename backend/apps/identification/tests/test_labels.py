@@ -136,9 +136,15 @@ def test_permission_scope_and_organization(two_orgs, world):
     nobody = limited(two_orgs, "masterdata.item.view", warehouses=[world.warehouse.pk])
     assert nobody.post(PRINTS, body, format="json").status_code == 403
     assert nobody.get(TEMPLATES).status_code == 403
+    assert nobody.get("/api/v1/labels/jobs/").status_code == 403
+    assert nobody.post("/api/v1/labels/preview/", {}, format="json").status_code == 403
     far = wh.create_warehouse(world.actor, world.org, {"code": "WH-Z", "name_en": "Far"})
     outsider = limited(two_orgs, PRINT, warehouses=[far.pk])
     assert outsider.post(PRINTS, body, format="json").status_code == 404
+    routers = world.new_item("ONU-9", tracking_mode="SERIALIZED")
+    made = world.post("RECEIPT", world.line(1, item=routers, target=world.a))
+    unit = request(world, ("UNIT", made.transaction.lines.get().unit_id))
+    assert outsider.post(PRINTS, unit, format="json").status_code == 404
     assert two_orgs.b.client.post(PRINTS, body, format="json").status_code == 404
     templates.ensure_default_templates(two_orgs.b.organization)
     theirs = LabelTemplate.objects.for_org(two_orgs.b.organization)[0]
@@ -166,6 +172,11 @@ def test_invalid_requests_are_400(two_orgs, world):
     bad = {"code": "X", "name_en": "X", "width_mm": "80", "height_mm": "30", "layout": "SHEET", "columns": 3}
     assert client.post(TEMPLATES, bad | {"fields": ["name"]}, format="json").status_code == 400
     assert client.post(TEMPLATES, bad | {"columns": 2, "fields": ["password"]}, format="json").status_code == 400
+    small = template(world, "SMALL")
+    version = {"If-Match": f'"{small.version}"'}
+    url = f"{TEMPLATES}{small.pk}/"
+    assert client.patch(url, {"fields": ["password"]}, format="json", headers=version).status_code == 400
+    assert client.post("/api/v1/labels/preview/", {"width_mm": "-1"}, format="json").status_code == 400
 
 
 def test_templates_are_managed_organization_wide_with_if_match(two_orgs, world):

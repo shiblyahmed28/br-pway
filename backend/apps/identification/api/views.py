@@ -212,6 +212,8 @@ class _SessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScope
         return selectors.sessions_of(organization, _actor(self.request), self.direction)
 
     def apply_scope(self, queryset: Any) -> Any:
+        if self.action == "list":
+            queryset = selectors.without_expired(queryset)
         scope = effective_scope(
             _actor(self.request), self.organization(), sessions.PERMISSIONS[Direction(self.direction)][0]
         )
@@ -226,6 +228,7 @@ class _SessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScope
         return dict(serializer.validated_data)
 
     @extend_schema(request=s.SessionStartSerializer, responses=s.SessionDetailSerializer)
+    @idempotent
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = self._body(s.SessionStartSerializer)
         warehouse = data.pop("warehouse")
@@ -233,16 +236,19 @@ class _SessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScope
         return Response(s.SessionDetailSerializer(session).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=s.SessionChangeSerializer, responses=s.SessionDetailSerializer)
+    @idempotent
     def partial_update(self, request: Request, pk: uuid.UUID) -> Response:
         data = self._body(s.SessionChangeSerializer)
         sessions.update(_actor(request), self.organization(), self.direction, pk, data)
         return Response(self._detail())
 
+    @idempotent
     def destroy(self, request: Request, pk: uuid.UUID) -> Response:
         sessions.discard(_actor(request), self.organization(), self.direction, pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(request=None, responses=s.SessionDetailSerializer)
+    @idempotent
     def remove_line(self, request: Request, pk: uuid.UUID, line_id: uuid.UUID) -> Response:
         sessions.remove_row(_actor(request), self.organization(), self.direction, pk, line_id)
         return Response(self._detail())
@@ -275,6 +281,7 @@ class MassStockInViewSet(_SessionViewSet):
     required_permission = _session_permissions("inventory.mass_stock_in.post")
 
     @extend_schema(request=s.ScanInSerializer, responses=s.ScanAnswerSerializer)
+    @idempotent
     def scan(self, request: Request, pk: uuid.UUID) -> Response:
         data = self._body(s.ScanInSerializer)
         given = {k: data.pop(k) for k in ("value", "method", "count") if k in data}
@@ -282,6 +289,7 @@ class MassStockInViewSet(_SessionViewSet):
         return self._answer(line, duplicate)
 
     @extend_schema(request=s.RowFieldsSerializer, responses=s.SessionDetailSerializer)
+    @idempotent
     def change_line(self, request: Request, pk: uuid.UUID, line_id: uuid.UUID) -> Response:
         data = self._body(s.RowFieldsSerializer)
         sessions.change_row(_actor(request), self.organization(), pk, line_id, data)
@@ -293,6 +301,7 @@ class MassStockOutViewSet(_SessionViewSet):
     required_permission = _session_permissions("inventory.mass_stock_out.post")
 
     @extend_schema(request=s.ScanOutSerializer, responses=s.ScanAnswerSerializer)
+    @idempotent
     def scan(self, request: Request, pk: uuid.UUID) -> Response:
         data = self._body(s.ScanOutSerializer)
         line, duplicate = sessions.scan_out(_actor(request), self.organization(), pk, data["value"], data["method"])

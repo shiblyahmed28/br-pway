@@ -72,4 +72,4 @@ Backend only. `backend/apps/warehouses/`: `models.py` (`Warehouse`, `LocationLev
 - **Manual cases:** `docs/MANUALS.md` TC-WH-01..16, run live in `frontend/e2e/phase4-cases.spec.ts`.
 
 ## Open points
-- Location barcode (`FUTURE(7.1)`); occupancy next to capacity is not shown yet (TBD).
+- Location barcodes are identifiers of the inventory app (`LOC-…`, 7.1); occupancy next to capacity is not shown yet (TBD).

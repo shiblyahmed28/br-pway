@@ -37,6 +37,7 @@ def assert_isolated(
     make_object: Callable[[Any], Any],
     detail_url: Callable[[Any], str],
     list_url: str | None = None,
+    write_headers: Callable[[], dict[str, str]] | None = None,
 ) -> None:
     obj = make_object(two_orgs.b.organization)
     own = make_object(two_orgs.a.organization)  # an object of A, so A's list is not empty
@@ -48,7 +49,9 @@ def assert_isolated(
     # 2. another organization's object is a 404 (its existence is not revealed)
     assert two_orgs.a.client.get(url).status_code == 404, "another organization's object must be 404"
     for method in ("patch", "delete"):
-        assert getattr(two_orgs.a.client, method)(url).status_code in (403, 404, 405), method
+        # an endpoint that demands an Idempotency-Key gets one, so the lookup itself is what answers
+        headers = write_headers() if write_headers else {}
+        assert getattr(two_orgs.a.client, method)(url, headers=headers).status_code in (403, 404, 405), method
 
     # 3. naming an organization the caller is not a member of is 403
     outsider = client_for(two_orgs.a.user, two_orgs.b.organization)

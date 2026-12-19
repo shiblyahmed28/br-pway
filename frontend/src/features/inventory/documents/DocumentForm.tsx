@@ -269,7 +269,6 @@ export function DocumentForm({
           setLines(next);
         }}
       />
-      {/* FUTURE(7.3): identification policies may require a scan */}
       {lines.map((line, index) => (
         <LineFields
           key={line.id}

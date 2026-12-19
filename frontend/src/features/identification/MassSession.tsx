@@ -101,6 +101,25 @@ export function SessionScreen({ direction, id, head, extra, onScan, onEdit, bloc
   if (!session.data) return <LoadingState />;
   const data = session.data;
 
+  if (data.state === 'OPEN' && new Date(data.expires_at) <= new Date()) {
+    return (
+      <div className="phone phone-section">
+        <h2>{t('mass.expired')}</h2>
+        <Button
+          type="primary"
+          block
+          size="large"
+          loading={actions.discard.isPending}
+          onClick={() =>
+            actions.discard.mutate(id, { onSuccess: () => void navigate(PATHS[direction]) })
+          }
+        >
+          {t('mass.discard')}
+        </Button>
+      </div>
+    );
+  }
+
   if (data.state !== 'OPEN') {
     return (
       <div className="phone phone-section">

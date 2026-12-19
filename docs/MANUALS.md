@@ -329,6 +329,8 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-SCN-07 | USB scanner in keyboard mode on a computer: click the scan box, tick "Keep ready", scan five labels in a row | Five scans, marked as scanned, none lost; the box stays ready | NOT RUN (needs device) |
 | TC-SCN-08 | Scanner that sends a prefix or suffix: set `identification.scan_prefix` / `scan_suffix` in Master Settings, scan | The extra characters are removed and the item is found | PASS (`test_scan.py`) |
 | TC-SCN-09 | Phase 7 screens in the four themes, English and Bangla, at 1280 and 360 px | No page errors, no sideways scroll, theme applied | PASS (scripted walk 2026-12-19, 80 page views) |
+| TC-SCN-10 | On a transfer, scan an item into a line, save the draft and open it again | The line keeps how it was entered and the scanned code | PASS (`test_a_transfer_line_remembers_how_it_was_entered`) |
+| TC-SCN-11 | Print labels for a unit outside your warehouses, or more than 1000 labels | Not found; refused | PASS (`test_labels.py`) |
 
 ### Identification policies (7.3)
 | ID | Steps | Expected | Result |
@@ -337,6 +339,9 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-POL-02 | Scan the item on that line and post | Posted | PASS (live) |
 | TC-POL-03 | Precedence: item over item type over warehouse over organization | Most specific wins | PASS (`test_the_most_specific_level_wins`) |
 | TC-POL-04 | Policy screen in Bangla at 360 px | No sideways scroll | PASS (live) |
+| TC-POL-05 | Barcode and QR both required: scan only one label | Refused; both labels on the line post | PASS (`test_two_required_technologies_need_both`) |
+| TC-POL-06 | Every policy Disabled: run the document screens | Everything posts as before | PASS (full `make e2e` with both Disabled, 2026-12-19) |
+| TC-POL-07 | Dispatch a transfer of a required item without a scan | Refused | PASS (the check is the posting service's: `test_policies.py`; transfer dispatch gives it the line's scans) |
 
 ### Mass stock in and out (7.4)
 | ID | Steps (phone width) | Expected | Result |
@@ -346,11 +351,15 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-MAS-03 | Scan an issued unit again | "Already issued on ISS-…", not posted | PASS (live) |
 | TC-MAS-04 | 500 units in one issue | Under 3 s | PASS (`test_500_units_are_issued_in_under_three_seconds`) |
 | TC-MAS-05 | Install the app on a phone over HTTPS | It installs; scan screens open | NOT RUN (needs a phone and a trusted certificate) |
+| TC-MAS-06 | Open another person's session by its address | Not found | PASS (`test_a_session_is_its_owners_and_scoped`) |
+| TC-MAS-07 | Leave a session past `identification.scan_session_hours` | It takes no more scans, leaves the list, can be discarded | PASS (`test_an_expired_session_*`) |
+| TC-MAS-08 | Send the same "add rows" request twice | Added once | PASS (`test_every_change_needs_a_key_and_a_retry_adds_nothing`) |
+| TC-MAS-09 | Scan a reserved unit | Listed as not issuable: reserved | PASS (`test_a_reserved_unit_is_not_shown_as_valid`) |
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
-| 2026-12-19 | 7.5 (master) | Claude (Playwright on the dev stack, pytest, vitest) | All TC-LBL, TC-SCN, TC-POL, TC-MAS cases pass except TC-SCN-06, TC-SCN-07, TC-MAS-05 (NOT RUN, need devices) | Fixed on the way, inside 7.4: a 500-unit issue took 4.9 s; two older browser tests assumed a unique menu name and a first-page row. Claude in Chrome was not connected. |
+| 2026-12-19 | 7.5 (master) | Claude (Playwright on the dev stack, pytest, vitest) | All TC-LBL, TC-SCN, TC-POL, TC-MAS cases pass except TC-SCN-05, 06, 07 and TC-MAS-05 (NOT RUN, need devices) | Fixed on the way, inside 7.4: a 500-unit issue took 4.9 s; two older browser tests assumed a unique menu name and a first-page row. Claude in Chrome was not connected. |
 | 2026-12-19 | 6.8 (master) | Claude (Playwright on the dev stack, pytest, vitest) | 25 passed / 0 failed (TC-DOC-01..10, TC-TRF-01..09, TC-ROR-01..05, TC-SCOPE-03) | Fixed BUG-007 and BUG-008 with tests. Claude in Chrome was not connected, so no hand walk; screens were checked by Playwright and its screenshots. |
 | 2026-12-19 | 5.7 (master) | Claude (Playwright on a copy of the dev database, pytest, vitest) | 31 passed / 0 failed (TC-LED-01..31; 01–15 live, 16–31 by the automated tests) | No product defect found by these cases. BUG-007 (search box on Custom fields, phase 3) stays open. |
 | 2026-12-18 | 4.4 (master) | Claude (live Playwright on the dev stack, Chrome, pytest, vitest) | 21 passed / 0 failed (TC-WH-01..16, TC-SCOPE-01, 02, 04, 05, 06) | Found by running the cases and fixed: a parent that got its first child stayed folded in the location tree, so a new place could not be seen (`phase4-cases.spec.ts` TC-WH-03/05); the setup checklist spec still expected "Later phase" for warehouses. Not run live: TC-WH-10 (whole flow), TC-WH-11 apart from the New button, TC-WH-12, 15, 16, TC-SCOPE-04 (automated tests only, cited). Not run at all: TC-SCOPE-03 (needs stock, 6.7). |

@@ -38,11 +38,14 @@ export function ScanInput({
 
   // one at a time, in the order scanned: a fast second scan must see the line the first one made
   const send = (value: string, method: ScanMethod) => {
-    queue.current = queue.current.then(async () => {
-      const outcome = await onScan(value, method);
-      feedback(outcome.ok);
-      setResult(outcome);
-    });
+    queue.current = queue.current
+      .then(async () => {
+        const outcome = await onScan(value, method);
+        setResult(outcome);
+        feedback(outcome.ok);
+      })
+      // a failed beep or lookup must not stop the scans that come after it
+      .catch(() => undefined);
   };
 
   const down = (event: KeyboardEvent<HTMLInputElement>) => {

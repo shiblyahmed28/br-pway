@@ -519,6 +519,8 @@
 }
 .phone .ant-btn:not(.ant-btn-link),
 .phone .ant-input,
+.phone .ant-input-number,
+.phone .scan-row-end .ant-btn,
 .phone .ant-select-selector {
   min-height: 44px;
 }

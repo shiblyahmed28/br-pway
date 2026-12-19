@@ -196,7 +196,8 @@
       "not_an_item": "This code is not an item.",
       "not_a_unit": "This code is not a unit.",
       "serial_on_several": "Several units have this serial: scan the OID.",
-      "unknown": "Nothing here has this code."
+      "unknown": "Nothing here has this code.",
+      "reserved": "It is reserved for someone."
     }
   }
 }

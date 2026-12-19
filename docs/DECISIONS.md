@@ -359,12 +359,16 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - The posting service runs the check (a registered line check), so no form or API can go round it. It applies to lines a person enters; opening stock, inspection, receiving, reversals and system postings are not asked.
 - The server cannot know that a device read a code. REQUIRED demands a SCAN/CAMERA line with a code that names it; a client that lies can type one. It is a working discipline, not proof of presence.
 - Changing policies needs `identification.policy.manage` organization-wide.
+- With barcode and QR both required, a line needs a code of each. Only barcode and QR identifiers count as proof.
+- A transit write-off is not asked for a scan: what is written off is gone.
 
 ### D-072: Mass stock in and out  (2026-12-19, sub-phase 7.4)
 - A session posts through the normal document services, so numbering, identification policies, events and reversal are the document's. It needs the mass permission and the document's.
 - Mass out takes serialized units only; other items go on a stock-out document with the scan box.
 - CONCEPT §48 says invalid scans are resolved before posting: the server refuses until they are removed or the person confirms they are left out.
 - Propagation is from the first row, not the row above, so one override never spreads.
+- Every change to a session takes an `Idempotency-Key`; the stored replies hold the whole session and are purged after 7 days.
+- An expired session leaves the list and takes no more scans; its owner can still discard it.
 - 500-unit postings: transaction lines are inserted, and alike balance and unit rows updated, in bulk inside the posting service. Tests marked `timing` run on their own (`make check`, CI), so other test workers do not skew them.
 
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)

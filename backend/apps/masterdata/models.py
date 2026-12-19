@@ -100,7 +100,7 @@ class ItemType(_Master):
     default_category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     is_returnable_default = models.BooleanField(default=False)
     sku_prefix = models.CharField(max_length=20, blank=True, default="")  # used when the category has none
-    # FUTURE(7.3): identification policy. Its custom fields are the definitions with `item_type` set (3.2).
+    # Identification policies may name an item type; its custom fields are the definitions with `item_type` set (3.2).
 
     class Meta(_Master.Meta):
         constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_item_type_code_per_org")]

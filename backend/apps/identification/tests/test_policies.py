@@ -9,6 +9,7 @@ import pytest
 
 from apps.identification.services import policies
 from apps.inventory import selectors as inventory_selectors
+from apps.inventory.services import identifiers, transfers
 from apps.inventory.services.documents import drafts, stock_in, stock_out
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -104,7 +105,7 @@ def test_the_api_refuses_a_manual_line_and_what_the_system_moves_is_not_asked(tw
     assert refused.status_code == 422 and refused.json()["error"]["code"] == "identification_required"
     assert world.on_hand() == 5
     world.issue(1)  # posted by a service, not entered on a form: not asked
-    assert stock_out.__name__ and world.on_hand() == 4
+    assert world.on_hand() == 4
 
 
 def _key() -> str:
@@ -136,3 +137,61 @@ def test_the_api_manages_policies_organization_wide(two_orgs, world):
     refused = client_for(narrow, world.org).post(URL, body, format="json")
     assert refused.status_code == 403 and refused.json()["error"]["code"] == "scope_too_narrow"
     assert client.delete(f"{URL}{first.json()['id']}/").status_code == 204
+
+
+def test_two_required_technologies_need_both(world):
+    say(world, "REQUIRED")
+    say(world, "REQUIRED", technology="QR")
+    for one in ((world.item.code,), (f"SI:ITEM:{world.item.code}",)):
+        with pytest.raises(UnprocessableError):
+            receipt(world, identification_method="SCAN", scanned_values=one)
+    assert world.on_hand(world.warehouse.locations.get(system_type="RECEIVING")) == 0
+    receipt(world, identification_method="SCAN", scanned_values=(world.item.code, f"SI:ITEM:{world.item.code}"))
+
+
+def test_an_identifier_of_another_technology_is_no_proof(world):
+    identifiers.register(
+        world.actor,
+        world.org,
+        {"target_type": "ITEM", "target_id": world.item.pk, "technology": "RFID", "value": "E2-TAG-1"},
+    )
+    say(world, "REQUIRED")
+    with pytest.raises(UnprocessableError):
+        receipt(world, identification_method="SCAN", scanned_values=("E2-TAG-1",))
+
+
+def test_a_transfer_is_not_dispatched_without_the_scan(world):
+    world.receive(5)
+    say(world, "REQUIRED")
+    far = wh.create_warehouse(world.actor, world.org, {"code": "WH-B", "name_en": "Depot"})
+
+    def sent(**entered: Any):
+        line = transfers.TransferLine(world.item.pk, Decimal(1), world.a.pk, **entered)
+        draft = transfers.create(world.actor, world.org, world.warehouse.pk, far.pk, {}, [line])
+        transfers.dispatch(world.actor, world.org, draft.pk, _key())
+
+    with pytest.raises(UnprocessableError) as raised:
+        sent()
+    assert raised.value.code == "identification_required" and world.on_hand() == 5
+    sent(identification_method="SCAN", scanned_values=(world.item.code,))
+    assert world.on_hand() == 4
+
+
+def test_a_unit_is_proven_by_its_own_code_not_the_items(world):
+    router = world.new_item("ONU-1", tracking_mode="SERIALIZED")
+    made = world.post("RECEIPT", world.line(1, item=router, target=world.a))
+    unit = inventory_selectors.units(world.org).get(pk=made.transaction.lines.get().unit_id)
+    say(world, "REQUIRED")
+
+    def issue(code: str):
+        line = drafts.DocumentLine(
+            item_id=router.pk, qty=Decimal(1), unit_id=unit.pk, location_id=world.a.pk,
+            identification_method="SCAN", scanned_values=(code,),
+        )  # fmt: skip
+        header = {"counterparty_id": world.receiver.pk}
+        document = stock_out.create(world.actor, world.org, world.warehouse.pk, header, [line])
+        stock_out.post(world.actor, world.org, document.pk, "1", _key())
+
+    with pytest.raises(UnprocessableError):
+        issue(router.code)
+    issue(unit.oid)

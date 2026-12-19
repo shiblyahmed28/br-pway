@@ -20,7 +20,6 @@ warehouse as destination).
 # Money comes from `services/valuation.py` (the organization's method), inside the same transaction.
 # Lots and serialized units (their rules, their official place) are in `services/tracking.py`.
 # A line that names a reservation consumes it; `change_reserved` is how reservations.py holds and gives back.
-# FUTURE(7.3): the identification policy of an item type is validated here.
 """
 
 from __future__ import annotations

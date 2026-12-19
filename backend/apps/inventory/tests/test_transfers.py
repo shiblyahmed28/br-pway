@@ -460,3 +460,28 @@ def test_ledger_verify_compares_reserved_with_the_reservations(road):
     InventoryBalance.objects.filter(organization=w.org, location=w.a, item=w.item).update(reserved=3)
     (found,) = selectors.ledger_mismatches()
     assert (found.kind, found.expected, found.on_hand) == ("RESERVED", 5, 3)
+
+
+def test_a_transfer_line_remembers_how_it_was_entered(road):
+    client = client_for(road.world.actor, road.world.org)
+    made = client.post(
+        URL,
+        {
+            "source_warehouse": str(road.world.warehouse.pk),
+            "destination_warehouse": str(road.far.pk),
+            "lines": [
+                {
+                    "item": str(road.world.item.pk),
+                    "qty": "1",
+                    "from_location": str(road.world.a.pk),
+                    "identification_method": "SCAN",
+                    "scanned_values": ["CODE-1"],
+                }
+            ],
+        },
+        format="json",
+        headers={"Idempotency-Key": key()},
+    )
+    assert made.status_code == 201, made.content
+    line = client.get(f"{URL}{made.json()['id']}/").json()["lines"][0]
+    assert (line["identification_method"], line["scanned_values"]) == ("SCAN", ["CODE-1"])

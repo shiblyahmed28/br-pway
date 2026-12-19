@@ -90,7 +90,9 @@ def start(
     )
 
 
-def _locked(actor: User, organization: Organization, direction: str, pk: uuid.UUID) -> ScanSession:
+def _locked(
+    actor: User, organization: Organization, direction: str, pk: uuid.UUID, *, expired_too: bool = False
+) -> ScanSession:
     """The caller's open session, row-locked: 404 when it is not theirs, 409 when posted, discarded or expired."""
     session = (
         ScanSession.objects.for_org(organization)
@@ -101,14 +103,14 @@ def _locked(actor: User, organization: Organization, direction: str, pk: uuid.UU
     if session is None:
         raise NotFoundError()
     check_scope(actor, organization, direction, session.warehouse_id)
-    _require_open(session)
+    _require_open(session, expired_too)
     return session
 
 
-def _require_open(session: ScanSession) -> None:
+def _require_open(session: ScanSession, expired_too: bool = False) -> None:
     if session.state != SessionState.OPEN:
         raise InvalidState()
-    if session.expires_at <= timezone.now():
+    if not expired_too and session.expires_at <= timezone.now():
         raise InvalidState("This scan session has expired. Start a new one.", code="session_expired")
 
 
@@ -127,7 +129,7 @@ def update(
 
 @transaction.atomic
 def discard(actor: User, organization: Organization, direction: str, pk: uuid.UUID) -> None:
-    session = _locked(actor, organization, direction, pk)
+    session = _locked(actor, organization, direction, pk, expired_too=True)
     session.state, session.updated_by = SessionState.DISCARDED, actor
     session.save()
 
@@ -161,7 +163,7 @@ def _find_unit(actor: User, organization: Organization, raw: str) -> tuple[Any, 
     return None, "serial_on_several" if seen else "unknown"
 
 
-def _judge_out(session: ScanSession, unit: Any) -> tuple[str, str, str]:
+def _judge_out(session: ScanSession, unit: Any, reserved: set[uuid.UUID]) -> tuple[str, str, str]:
     """(result, reason, note) of one unit, as things stand now."""
     if unit.current_location_id is None:
         return ScanResult.ALREADY_ISSUED, "", inventory_selectors.last_transaction_number(unit)
@@ -169,6 +171,8 @@ def _judge_out(session: ScanSession, unit: Any) -> tuple[str, str, str]:
         return ScanResult.OUT_OF_SCOPE, "other_warehouse", ""
     if not unit.status.available_for_issue:
         return ScanResult.OUT_OF_SCOPE, "not_issuable", ""
+    if unit.pk in reserved:
+        return ScanResult.OUT_OF_SCOPE, "reserved", ""
     return ScanResult.VALID, "", ""
 
 
@@ -182,7 +186,11 @@ def scan_out(actor: User, organization: Organization, pk: uuid.UUID, value: str,
     existing = earlier.first()
     if existing is not None:
         return existing, True
-    result, reason, note = _judge_out(session, unit) if unit is not None else (ScanResult.NOT_FOUND, why, "")
+    result, reason, note = (
+        _judge_out(session, unit, inventory_selectors.reserved_units(organization, [unit.pk]))
+        if unit is not None
+        else (ScanResult.NOT_FOUND, why, "")
+    )
     row = ScanLine.objects.create(
         organization=organization,
         session=session,
@@ -311,6 +319,24 @@ def add_rows(
     return rows[0], False
 
 
+def _check_still_postable(session: ScanSession, organization: Organization, row: ScanLine) -> None:
+    """A change that would only be refused when posting is refused now, while the person is looking at the row."""
+    first = session.lines.filter(result=ScanResult.VALID).first()
+    if first is None:
+        return
+    first = row if first.pk == row.pk else first
+    item_id = effective(row, first)["item_id"]
+    if item_id is None:
+        raise _invalid("item", "Choose the item on the first row.", "প্রথম সারিতে পণ্য বেছে নিন।", "required")
+    if _tracking(organization, item_id) != "SERIALIZED":
+        return
+    if row.qty is not None and row.qty != 1:
+        raise _invalid("qty", "A serialized row is one unit.", "সিরিয়ালযুক্ত সারিতে একটিই ইউনিট।", "serialized_qty")
+    others = session.lines.exclude(pk=row.pk).filter(serial_no=row.serial_no)
+    if row.serial_no and any(effective(x, first)["item_id"] == item_id for x in others):
+        raise _invalid("serial_no", "This serial is on the list.", "এই সিরিয়াল তালিকায় আছে।", "duplicate")
+
+
 @transaction.atomic
 def change_row(
     actor: User, organization: Organization, pk: uuid.UUID, line_id: uuid.UUID, fields: dict[str, Any]
@@ -323,6 +349,7 @@ def change_row(
     _check_row(session, organization, fields)
     for name, value in fields.items():
         setattr(row, name, value if value is not None else ("" if name in ("lot_no", "serial_no") else None))
+    _check_still_postable(session, organization, row)
     row.updated_by = actor
     row.save()
     return row
@@ -348,9 +375,10 @@ def _recheck(actor: User, organization: Organization, pk: uuid.UUID) -> int:
     changed = 0
     rows = session.lines.filter(result=ScanResult.VALID)
     units = inventory_selectors.units(organization).in_bulk([x.unit_id for x in rows])
+    reserved = inventory_selectors.reserved_units(organization, list(units))
     for row in rows:
         unit = units[row.unit_id]
-        result, reason, note = _judge_out(session, unit)
+        result, reason, note = _judge_out(session, unit, reserved)
         if result != ScanResult.VALID or row.location_id != unit.current_location_id:
             changed += result != ScanResult.VALID
             row.result, row.reason, row.note = result, reason, note

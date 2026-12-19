@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from django.apps import apps as django_apps
 
 from apps.identification.services import printing, templates
 from apps.inventory import selectors as inventory_selectors
@@ -82,3 +83,14 @@ def test_what_the_scanner_adds_is_removed(two_orgs, world):
     settings_services.set_value(world.actor, "identification.scan_prefix", "]C1", organization=world.org)
     settings_services.set_value(world.actor, "identification.scan_suffix", "$", organization=world.org)
     assert scan(two_orgs.a.client, f"]C1{world.item.code}$").json()["item_id"] == str(world.item.pk)
+
+
+def test_an_inactive_item_or_a_code_left_without_its_target_is_not_found(two_orgs, world):
+    # import-linter keeps the models out of this app, and no service would leave an orphan behind
+    django_apps.get_model("inventory", "InventoryIdentifier").objects.create(
+        organization=world.org, target_type="LOT", target_id=uuid.uuid4(), technology="BARCODE", value="ORPHAN-1"
+    )
+    assert scan(two_orgs.a.client, "ORPHAN-1").status_code == 404
+    world.item.is_active = False
+    world.item.save()
+    assert scan(two_orgs.a.client, world.item.code).status_code == 404

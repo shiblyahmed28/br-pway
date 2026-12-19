@@ -1,6 +1,13 @@
 // The app shell for the scan screens (7.4): the page and its built files open again on a weak network. Nothing from
-// the API or the identity provider is ever kept, so there is no offline posting. FUTURE: an offline scan queue.
+// the API or the identity provider is ever kept, so there is no offline posting. FUTURE(backlog): an offline scan queue.
 const CACHE = 'si-shell-v1';
+const KEEP = 120; // built files of old releases drop out, oldest first
+
+async function store(cache, request, response) {
+  await cache.put(request, response);
+  const keys = (await cache.keys()).filter((k) => !k.url.endsWith('/index.html'));
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - KEEP)).map((k) => cache.delete(k)));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add('/index.html')));
@@ -44,7 +51,7 @@ self.addEventListener('fetch', (event) => {
           stored ??
           fetch(request).then((response) => {
             const copy = response.clone();
-            if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, copy));
+            if (response.ok) caches.open(CACHE).then((cache) => store(cache, request, copy));
             return response;
           }),
       ),

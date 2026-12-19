@@ -1,6 +1,6 @@
 # Module: Identification: barcode, QR and scanning
 
-Backend app: `backend/apps/identification/` · Frontend: `frontend/src/features/identification/ (+ components/ScanInput, CameraScanner)` · Built in: 7.1–7.4 · Status: see TODO.md
+Backend app: `backend/apps/identification/` · Frontend: `frontend/src/features/identification/ (+ components/scan/)` · Built in: 7.1–7.4 · Status: see TODO.md
 
 ## Purpose
 Labels and scanning on top of the identifier abstraction (BARCODE/QR/RFID/BLUETOOTH/OTHER) created in 5.4 (the table and `/identifiers/` belong to the inventory app, D-058). Code 128 and QR labels as PDF or ZPL, scanning with USB/Bluetooth scanners (keyboard mode) or the phone camera, identification policies, and mass stock in/out sessions on a phone.
@@ -32,7 +32,7 @@ LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationP
 
 ## As built (7.3, D-071)
 - Precedence item > item type > warehouse > organization; each technology on its own; nothing said = OPTIONAL.
-- REQUIRED is checked by the posting service for lines a person entered (documents and transfer dispatch). The line must be marked SCAN or CAMERA and carry a code that names it (the unit's code for a unit, else the item's or lot's; an `SI:` value counts as QR, anything else as barcode).
+- REQUIRED is checked by the posting service for lines a person entered (documents and transfer dispatch). The line must be marked SCAN or CAMERA and carry a code that names it (the unit's code for a unit, else the item's or lot's; an `SI:` value counts as QR, anything else as barcode; with both required, one of each).
 - Not asked: opening stock, returns inspection, transfer receiving, reversals, system postings.
 - DISABLED means not required, the same as OPTIONAL at posting; the scan box stays.
 
@@ -67,4 +67,7 @@ No document state machine in this module.
 | LabelPrinterAdapter | render(template, items) → PDF / ZPL | file download | Zebra network printer (later) |
 
 ## Open points
-- none
+- ZPL prints Bangla only on a printer with a Bangla font: TBD until a device is chosen.
+- No scan box on transfer receiving or return inspection: TBD.
+- A scan counts up in the unit of measure the line shows.
+- Real USB scanner, phone camera and install on a phone: not tried (no devices).

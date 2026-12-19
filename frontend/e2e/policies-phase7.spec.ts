@@ -68,6 +68,8 @@ test('a required item cannot be posted until it is scanned', async ({ page }) =>
   await page.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(page.getByText('Scan the items that have to be scanned').first()).toBeVisible();
 
+  // the refused draft has its own page: scan there, once it has loaded
+  await expect(page.getByRole('heading', { name: 'Stock in: Draft' })).toBeVisible();
   const box = page.getByRole('textbox', { name: 'Scan or type a code' });
   await box.focus();
   await page.keyboard.type(sku, { delay: 2 });

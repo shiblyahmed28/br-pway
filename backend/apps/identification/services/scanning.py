@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from typing import Any
+
+from django.db.models import QuerySet
 
 from apps.inventory import selectors as inventory_selectors
 from apps.masterdata import selectors as masterdata_selectors
@@ -52,7 +55,9 @@ def clean(organization: Organization, raw: str) -> tuple[str, str]:
 
 
 def _item_fields(organization: Organization, item_id: uuid.UUID) -> dict[str, object]:
-    item = masterdata_selectors.items(organization).get(pk=item_id)
+    item = masterdata_selectors.items(organization).filter(pk=item_id).first()
+    if item is None:
+        raise NotFoundError()
     return {
         "item_id": item.pk,
         "item_code": item.code,
@@ -60,6 +65,14 @@ def _item_fields(organization: Organization, item_id: uuid.UUID) -> dict[str, ob
         "item_name_bn": item.name_bn,
         "tracking_mode": item.tracking_mode,
     }
+
+
+def _there(rows: QuerySet[Any], pk: uuid.UUID) -> Any:
+    """An identifier points at its target by a bare id: a target that is gone is simply not found."""
+    row = rows.filter(pk=pk).first()
+    if row is None:
+        raise NotFoundError()
+    return row
 
 
 def resolve(actor: User, organization: Organization, raw: str) -> Found:
@@ -77,7 +90,7 @@ def resolve(actor: User, organization: Organization, raw: str) -> Found:
         target, target_id = str(row.target_type), row.target_id
     else:
         # an item that has no label yet is still found by its SKU
-        item = masterdata_selectors.items(organization).filter(code=value).first()
+        item = masterdata_selectors.items(organization).filter(code=value, is_active=True).first()
         if item is None or expected not in ("", "ITEM"):
             raise NotFoundError()
         target, target_id = "ITEM", item.pk
@@ -91,11 +104,11 @@ def resolve(actor: User, organization: Organization, raw: str) -> Found:
     if target == "ITEM":
         return Found(target, value, **_item_fields(organization, target_id))  # type: ignore[arg-type]
     if target == "LOT":
-        lot = inventory_selectors.lots(organization).get(pk=target_id)
+        lot = _there(inventory_selectors.lots(organization), target_id)
         fields = _item_fields(organization, lot.item_id)
         return Found(target, value, lot_id=lot.pk, lot_no=lot.lot_no, **fields)  # type: ignore[arg-type]
     if target == "UNIT":
-        unit = inventory_selectors.units(organization).get(pk=target_id)
+        unit = _there(inventory_selectors.units(organization), target_id)
         reachable(unit.current_warehouse_id)
         return Found(
             target,
@@ -108,7 +121,7 @@ def resolve(actor: User, organization: Organization, raw: str) -> Found:
             warehouse_id=unit.current_warehouse_id,
             **_item_fields(organization, unit.item_id),  # type: ignore[arg-type]
         )
-    place = warehouse_selectors.locations(organization).get(pk=target_id)
+    place = _there(warehouse_selectors.locations(organization), target_id)
     reachable(place.warehouse_id)
     return Found(
         target, value, location_id=place.pk, location_code=place.full_code, warehouse_id=place.warehouse_id

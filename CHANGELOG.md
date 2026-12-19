@@ -5,6 +5,9 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 7 audit fixes: both required technologies are now needed; only barcode/QR identifiers prove a scan; expired
+  mass sessions can be discarded; every session change takes an `Idempotency-Key`; reserved units and rows that could
+  not post are refused early; a deleted or inactive scan target is not found; one failed scan no longer stops the next.
 - 7.5: manual test cases for labels and scanning; docs checked against the code.
 - 7.4: mass stock in and mass stock out on a phone (`/scan/in`, `/scan/out`), installable app shell; large issues post several times faster.
 - 7.3: identification policies (Disabled / Optional / Required for barcode and QR at organization, warehouse, item type or item), enforced when stock is posted; screen under Administration → Identification.

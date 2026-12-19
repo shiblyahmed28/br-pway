@@ -671,3 +671,9 @@ def last_transaction_number(unit: InventoryUnit) -> str:
     """The number of the last posting that moved this unit ("" when nothing has)."""
     movement = unit_history(unit, None).last()
     return str(movement.txn.number) if movement else ""
+
+
+def reserved_units(organization: Organization, unit_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of these units are held for someone where they stand (one query, for a list of hundreds)."""
+    rows = InventoryBalance.objects.filter(organization=organization, unit_id__in=unit_ids, reserved__gt=0)
+    return {pk for pk in rows.values_list("unit_id", flat=True) if pk is not None}

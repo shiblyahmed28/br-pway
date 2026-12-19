@@ -113,8 +113,8 @@ class Resolver:
 
 
 def _proven(organization: Organization, line: PostingLine, required: Sequence[str], item_code: str) -> bool:
-    """Was a code of a required technology given that names this line: the unit where there is one, else the item or
-    its lot?"""
+    """Does every required technology have a code among those given that names this line: the unit where there is
+    one, else the item or its lot?"""
     entered = line.identification
     assert entered is not None
     if entered.method not in SCANNED:
@@ -122,17 +122,22 @@ def _proven(organization: Organization, line: PostingLine, required: Sequence[st
     targets: set[tuple[str, uuid.UUID | None]] = (
         {("UNIT", line.unit_id)} if line.unit_id else {("ITEM", line.item_id), ("LOT", line.lot_id)}
     )
+    named: set[str] = set()
     for raw in entered.values:
         value, kind = clean(organization, raw)
         technology = Technology.QR if kind else Technology.BARCODE
-        if technology not in required:
+        if technology not in required or technology in named:
             continue
         if not line.unit_id and value == item_code and kind in ("", "ITEM"):
-            return True
-        rows = inventory_selectors.identifiers(organization).filter(value=value, is_active=True)
+            named.add(technology)
+            continue
+        # a radio tag's identifier says nothing about a barcode or QR having been read
+        rows = inventory_selectors.identifiers(organization).filter(
+            value=value, is_active=True, technology__in=Technology.values
+        )
         if any((x.target_type, x.target_id) in targets for x in rows):
-            return True
-    return False
+            named.add(technology)
+    return named >= set(required)
 
 
 def check_lines(request: PostingRequest) -> None:
