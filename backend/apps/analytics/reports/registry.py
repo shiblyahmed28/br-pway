@@ -6,7 +6,7 @@ from .base import ReportDefinition
 
 REPORTS: dict[str, ReportDefinition] = {}
 
-# FUTURE(9.3): requisition reports. FUTURE(10.3): procurement reports. Each registers its definitions like these.
+# FUTURE(9.5): requisition reports. FUTURE(10.3): procurement reports. Each registers its definitions like these.
 # the order of the list on screen (docs/modules/analytics.md)
 ORDER = (
     "stock_balance", "stock_valuation", "item_ledger", "movement_register", "receipts_register", "issues_register",

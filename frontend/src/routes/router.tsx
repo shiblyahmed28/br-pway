@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { APPROVE_PERMISSIONS } from '@/api/approvals';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/layouts/AppShell';
 import { ErrorPage } from './ErrorPage';
@@ -153,9 +154,7 @@ export const routes = [
         })),
       },
       {
-        element: (
-          <RequirePermission anyOf={['inventory.adjustment.post', 'inventory.transfer.approve']} />
-        ),
+        element: <RequirePermission anyOf={APPROVE_PERMISSIONS} />,
         children: [{ path: 'approvals', lazy: () => import('@/features/workflow/InboxPage') }],
       },
       {

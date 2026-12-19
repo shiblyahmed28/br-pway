@@ -11,6 +11,7 @@
   "commentOptional": "Comment (optional)",
   "types": {
     "adjustment": "Stock adjustment",
+    "requisition": "Requisition",
     "transfer": "Stock transfer"
   },
   "status": {

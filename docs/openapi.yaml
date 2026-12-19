@@ -1757,6 +1757,178 @@ paths:
               schema:
                 $ref: '#/components/schemas/Employee'
           description: ''
+  /api/v1/entitlements/:
+    get:
+      operationId: v1_entitlements_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: who_type
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEntitlementList'
+          description: ''
+    post:
+      operationId: v1_entitlements_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntitlementInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlement'
+          description: ''
+  /api/v1/entitlements/{id}/:
+    get:
+      operationId: v1_entitlements_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlement'
+          description: ''
+    patch:
+      operationId: v1_entitlements_partial_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEntitlementInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlement'
+          description: ''
+    delete:
+      operationId: v1_entitlements_destroy
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/entitlements/{id}/reactivate/:
+    post:
+      operationId: v1_entitlements_reactivate_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entitlement'
+          description: ''
   /api/v1/event-types/:
     get:
       operationId: v1_event_types_list
@@ -6209,6 +6381,173 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/requisitions/:
+    get:
+      operationId: v1_requisitions_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: priority
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRequisitionList'
+          description: ''
+    post:
+      operationId: v1_requisitions_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequisitionInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
+  /api/v1/requisitions/{id}/:
+    get:
+      operationId: v1_requisitions_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
+    patch:
+      operationId: v1_requisitions_partial_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRequisitionInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
+  /api/v1/requisitions/{id}/cancel/:
+    post:
+      operationId: v1_requisitions_cancel_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
+  /api/v1/requisitions/{id}/submit/:
+    post:
+      operationId: v1_requisitions_submit_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
           description: ''
   /api/v1/reservations/:
     get:
@@ -11353,6 +11692,115 @@ components:
         * `LOGOUT` - Signed out
         * `FORCED` - Ended by force logout
         * `EXPIRED` - Expired
+    Entitlement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        who_type:
+          $ref: '#/components/schemas/WhoTypeEnum'
+        role:
+          type: string
+          format: uuid
+          nullable: true
+        role_name:
+          type: string
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit_name:
+          type: string
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+        employee_name:
+          type: string
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        item_code:
+          type: string
+        item_name:
+          type: string
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        category_name:
+          type: string
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEf7Enum'
+        extra_role:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - id
+      - mode
+      - period
+      - qty
+      - who_type
+    EntitlementInputRequest:
+      type: object
+      properties:
+        who_type:
+          $ref: '#/components/schemas/WhoTypeEnum'
+        role:
+          type: string
+          format: uuid
+          nullable: true
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEf7Enum'
+        extra_role:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - mode
+      - period
+      - qty
+      - who_type
     Entity:
       type: object
       properties:
@@ -13094,6 +13542,16 @@ components:
       description: |-
         * `ALL_OR_NOTHING` - All or nothing
         * `PER_ROW` - Row by row
+    ModeEf7Enum:
+      enum:
+      - WARN
+      - BLOCK
+      - EXTRA_APPROVAL
+      type: string
+      description: |-
+        * `WARN` - Warn
+        * `BLOCK` - Block
+        * `EXTRA_APPROVAL` - Needs one more approval
     ModeFcbEnum:
       enum:
       - separate
@@ -13991,6 +14449,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Employee'
+    PaginatedEntitlementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entitlement'
     PaginatedFiscalYearList:
       type: object
       required:
@@ -14581,6 +15062,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportExecution'
+    PaginatedRequisitionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisition'
     PaginatedReservationList:
       type: object
       required:
@@ -15298,6 +15802,46 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedEntitlementInputRequest:
+      type: object
+      properties:
+        who_type:
+          $ref: '#/components/schemas/WhoTypeEnum'
+        role:
+          type: string
+          format: uuid
+          nullable: true
+        designation:
+          type: string
+          maxLength: 150
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEf7Enum'
+        extra_role:
+          type: string
+          format: uuid
+          nullable: true
     PatchedItemPolicyUpdateRequest:
       type: object
       properties:
@@ -15632,6 +16176,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ActionsEnum'
+    PatchedRequisitionInputRequest:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        purpose:
+          type: string
+          maxLength: 500
+        remarks:
+          type: string
+          maxLength: 1000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLineInputRequest'
     PatchedRoleAssignmentUpdateRequest:
       type: object
       properties:
@@ -15982,6 +16552,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StepInputRequest'
+    PeriodEnum:
+      enum:
+      - DAY
+      - MONTH
+      - QUARTER
+      - YEAR
+      type: string
+      description: |-
+        * `DAY` - Day
+        * `MONTH` - Month
+        * `QUARTER` - Quarter
+        * `YEAR` - Year
     Permission:
       type: object
       properties:
@@ -16254,6 +16836,14 @@ components:
       required:
       - targets
       - template
+    PriorityEnum:
+      enum:
+      - NORMAL
+      - URGENT
+      type: string
+      description: |-
+        * `NORMAL` - Normal
+        * `URGENT` - Urgent
     Reason:
       type: object
       properties:
@@ -16552,6 +17142,268 @@ components:
           default: separate
         filters:
           $ref: '#/components/schemas/ReportFiltersRequest'
+    Requisition:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 40
+        state:
+          $ref: '#/components/schemas/StateCdbEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        purpose:
+          type: string
+          maxLength: 500
+        remarks:
+          type: string
+          maxLength: 1000
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        requester:
+          type: string
+          format: uuid
+        requester_name:
+          type: string
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit_name_en:
+          type: string
+        org_unit_name_bn:
+          type: string
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        decision_comment:
+          type: string
+          maxLength: 500
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - decided_at
+      - id
+      - number
+      - requester
+      - requester_name
+      - submitted_at
+      - warehouse
+      - warehouse_code
+    RequisitionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 40
+        state:
+          $ref: '#/components/schemas/StateCdbEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        purpose:
+          type: string
+          maxLength: 500
+        remarks:
+          type: string
+          maxLength: 1000
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        requester:
+          type: string
+          format: uuid
+        requester_name:
+          type: string
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        org_unit_name_en:
+          type: string
+        org_unit_name_bn:
+          type: string
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        decision_comment:
+          type: string
+          maxLength: 500
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLine'
+          readOnly: true
+      required:
+      - created_at
+      - decided_at
+      - id
+      - lines
+      - number
+      - requester
+      - requester_name
+      - submitted_at
+      - warehouse
+      - warehouse_code
+    RequisitionInputRequest:
+      type: object
+      properties:
+        warehouse:
+          type: string
+          format: uuid
+        org_unit:
+          type: string
+          format: uuid
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        purpose:
+          type: string
+          maxLength: 500
+        remarks:
+          type: string
+          maxLength: 1000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitionLineInputRequest'
+      required:
+      - lines
+      - warehouse
+    RequisitionLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        line_no:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        item:
+          type: string
+          format: uuid
+        item_code:
+          type: string
+        item_name_en:
+          type: string
+        item_name_bn:
+          type: string
+        uom:
+          type: string
+          format: uuid
+        uom_code:
+          type: string
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        base_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        base_uom_code:
+          type: string
+        approved_base_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        issued_base_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        returned_base_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        purpose:
+          type: string
+          maxLength: 300
+        entitlement: {}
+        available:
+          type: string
+          readOnly: true
+      required:
+      - available
+      - base_qty
+      - base_uom_code
+      - id
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - line_no
+      - qty
+      - uom
+      - uom_code
+    RequisitionLineInputRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        uom:
+          type: string
+          format: uuid
+          nullable: true
+        purpose:
+          type: string
+          maxLength: 300
+      required:
+      - item
+      - qty
     Reservation:
       type: object
       description: '`qty` and `used` are in the item''s base unit.'
@@ -17557,6 +18409,26 @@ components:
         * `RECEIVED` - Received
         * `CLOSED` - Closed with a discrepancy resolved
         * `CANCELLED` - Cancelled
+    StateCdbEnum:
+      enum:
+      - DRAFT
+      - PENDING_APPROVAL
+      - APPROVED
+      - PARTIALLY_ISSUED
+      - COMPLETED
+      - REJECTED
+      - CANCELLED
+      - EXPIRED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `PENDING_APPROVAL` - Waiting for approval
+        * `APPROVED` - Approved
+        * `PARTIALLY_ISSUED` - Partly issued
+        * `COMPLETED` - Completed
+        * `REJECTED` - Rejected
+        * `CANCELLED` - Cancelled
+        * `EXPIRED` - Expired
     Status:
       type: object
       properties:
@@ -19412,6 +20284,18 @@ components:
         * `SITE` - Site store
         * `VIRTUAL_TRANSIT` - Virtual (in transit)
         * `QUARANTINE` - Quarantine
+    WhoTypeEnum:
+      enum:
+      - ROLE
+      - DESIGNATION
+      - ORG_UNIT
+      - EMPLOYEE
+      type: string
+      description: |-
+        * `ROLE` - Role
+        * `DESIGNATION` - Designation
+        * `ORG_UNIT` - Organization unit
+        * `EMPLOYEE` - Employee
     Workflow:
       type: object
       properties:

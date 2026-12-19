@@ -1,3 +1,4 @@
+import { APPROVE_PERMISSIONS } from '@/api/approvals';
 import type { IconName } from './icons';
 
 export interface NavItem {
@@ -118,7 +119,7 @@ export const NAV: NavGroup[] = [
         path: '/approvals',
         icon: 'requisition',
         labelKey: 'approvals',
-        anyOf: ['inventory.adjustment.post', 'inventory.transfer.approve'],
+        anyOf: APPROVE_PERMISSIONS,
       },
       { id: 'requisition', path: '/requisitions', icon: 'requisition', labelKey: 'requisitions' },
     ],

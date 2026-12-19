@@ -4,17 +4,27 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
+from decimal import Decimal
 
 from django.db.models import Q, QuerySet
 
+from apps.inventory import selectors as inventory
 from apps.warehouses import selectors as warehouses
 from apps.warehouses.models import Warehouse
 from core.accounts.models import User
+from core.files.owners import OwnerRecord
 from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
 
 from . import registry
-from .models import ApprovalInstance, ApprovalWorkflow, InstanceStatus
+from .models import (
+    ApprovalInstance,
+    ApprovalWorkflow,
+    EntitlementRule,
+    InstanceStatus,
+    Requisition,
+    RequisitionState,
+)
 
 
 def workflows(organization: Organization) -> QuerySet[ApprovalWorkflow]:
@@ -35,7 +45,10 @@ def reach(user: User, organization: Organization) -> Q:
             continue
         rows = Q(document_type=kind.code)
         if not scope.everything:
-            rows &= Q(warehouse_id__in=scope.warehouse_ids)
+            where = Q(warehouse_id__in=scope.warehouse_ids)
+            if kind.by_org_unit:
+                where |= Q(org_unit_id__in=scope.org_unit_ids)
+            rows &= where
         found |= rows
     return found
 
@@ -80,4 +93,51 @@ def active_members(organization: Organization, ids: Collection[uuid.UUID]) -> se
         User.objects.filter(
             pk__in=ids, is_active=True, memberships__organization=organization, memberships__is_active=True
         ).values_list("pk", flat=True)
+    )
+
+
+# ---------------------------------------------------------------- requisitions (9.3)
+def requisitions(user: User, organization: Organization) -> QuerySet[Requisition]:
+    """One's own; what one has to approve or has answered; the store's (for who issues there); and everything in
+    reach for who holds `view_all`. Drafts are only their writer's."""
+    mine = ApprovalInstance.objects.for_org(organization).filter(
+        Q(waiting_on__contains=[user.pk]) | Q(actions__actor=user), document_type="requisition"
+    )
+    found = Q(requester=user) | (Q(pk__in=mine.values("document_id")) & ~Q(state=RequisitionState.DRAFT))
+    issue = effective_scope(user, organization, "workflow.requisition.issue")
+    if issue.granted:
+        store = Q() if issue.everything else Q(warehouse_id__in=issue.warehouse_ids)
+        found |= store & ~Q(state=RequisitionState.DRAFT)
+    every = effective_scope(user, organization, "workflow.requisition.view_all")
+    if every.granted:
+        reached = (
+            Q() if every.everything else Q(warehouse_id__in=every.warehouse_ids) | Q(org_unit_id__in=every.org_unit_ids)
+        )
+        found |= reached & ~Q(state=RequisitionState.DRAFT)
+    return (
+        Requisition.objects.for_org(organization)
+        .filter(found)
+        .select_related("warehouse", "requester", "employee", "org_unit")
+    )
+
+
+def requisition_owner(organization: Organization, pk: uuid.UUID) -> OwnerRecord | None:
+    """For attachments: the requester's own, and whoever's scope covers the store."""
+    found = Requisition.objects.for_org(organization).filter(pk=pk).first()
+    if found is None:
+        return None
+    return OwnerRecord(found, found.org_unit_id, found.warehouse_id, frozenset({found.requester_id}))
+
+
+def available(
+    organization: Organization, warehouse_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """What the store could issue now, in base units. Information only: nothing is held."""
+    rows = inventory.stock_available(organization, [warehouse_id], {}).filter(item_id__in=item_ids)
+    return {row["item_id"]: row["total_on_hand"] - row["total_reserved"] for row in rows}
+
+
+def entitlement_rules(organization: Organization) -> QuerySet[EntitlementRule]:
+    return EntitlementRule.objects.for_org(organization).select_related(
+        "role", "org_unit", "employee", "item", "category", "extra_role"
     )

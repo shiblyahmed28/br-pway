@@ -78,7 +78,7 @@ TEMPLATES: tuple[RoleTemplate, ...] = (
         "REQUISITIONER", "Requisitioner", "রিকুইজিশনকারী", ScopeType.ORG_UNIT,
         (
             "workflow.requisition.create", "workflow.requisition.view", "masterdata.item.view",
-            "analytics.dashboard.view",
+            "analytics.dashboard.view", "files.attachment.view", "files.attachment.upload",
         ),
     ),
     RoleTemplate(

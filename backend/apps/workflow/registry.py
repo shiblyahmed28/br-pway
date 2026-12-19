@@ -26,6 +26,8 @@ class DocumentInfo:
     authors: frozenset[uuid.UUID] = field(default_factory=frozenset)
     value: Decimal | None = None  # None: not known, so a "value of at least" condition applies
     category_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)
+    org_unit_id: uuid.UUID | None = None  # of a request made for a unit: its approvers may act (see `by_org_unit`)
+    extra_steps: tuple[uuid.UUID, ...] = ()  # roles that must also approve, one step each, after the chain
 
 
 Callback = Callable[[Any, Organization, uuid.UUID, str], None]  # actor, organization, document id, comment
@@ -45,6 +47,8 @@ class DocumentType:
     link: Callable[[uuid.UUID], str]  # the document's screen in the web app
     # the document app's own switch, per warehouse
     required: Callable[[Organization, uuid.UUID], bool] = lambda organization, warehouse_id: True
+    by_org_unit: bool = False  # the approve permission may reach the document by its org unit, not only its store
+    announces_outcome: bool = True  # False: the document app tells the requester itself
     default_step: bool = False  # create a one-step "whoever may approve it" chain the first time it is needed
 
     @property

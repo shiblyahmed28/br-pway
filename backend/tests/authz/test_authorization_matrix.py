@@ -23,6 +23,13 @@ METHODS = ["get", "post", "put", "patch", "delete"]
 # route -> status for an authenticated user holding NO permissions. 200 = needs authentication only.
 # 403 = the endpoint needs an organization context (header or default membership) and this user has none.
 EXPECTED: dict[str, int] = {
+    "api/v1/requisitions/": 403,
+    "api/v1/requisitions/<uuid:pk>/": 403,
+    "api/v1/requisitions/<uuid:pk>/submit/": 403,
+    "api/v1/requisitions/<uuid:pk>/cancel/": 403,
+    "api/v1/entitlements/": 403,
+    "api/v1/entitlements/<uuid:pk>/": 403,
+    "api/v1/entitlements/<uuid:pk>/reactivate/": 403,
     "api/v1/approval-workflows/": 403,
     "api/v1/approval-workflows/<uuid:pk>/": 403,
     "api/v1/approval-workflows/<uuid:pk>/reactivate/": 403,

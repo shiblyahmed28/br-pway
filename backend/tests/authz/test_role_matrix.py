@@ -67,8 +67,21 @@ DBA = "analytics.dashboard.manage"
 RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.report.manage"
 
 WFM = "workflow.approval.manage"
+RQV, RQC, ENT = "workflow.requisition.view", "workflow.requisition.create", "workflow.entitlement.manage"
 
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
+    ("api/v1/requisitions/", "get"): RQV,
+    ("api/v1/requisitions/", "post"): RQC,
+    ("api/v1/requisitions/<uuid:pk>/", "get"): RQV,
+    ("api/v1/requisitions/<uuid:pk>/", "patch"): RQC,
+    ("api/v1/requisitions/<uuid:pk>/submit/", "post"): RQC,
+    ("api/v1/requisitions/<uuid:pk>/cancel/", "post"): RQC,
+    ("api/v1/entitlements/", "get"): ENT,
+    ("api/v1/entitlements/", "post"): ENT,
+    ("api/v1/entitlements/<uuid:pk>/", "get"): ENT,
+    ("api/v1/entitlements/<uuid:pk>/", "patch"): ENT,
+    ("api/v1/entitlements/<uuid:pk>/", "delete"): ENT,
+    ("api/v1/entitlements/<uuid:pk>/reactivate/", "post"): ENT,
     ("api/v1/approval-workflows/", "get"): WFM,
     ("api/v1/approval-workflows/", "post"): WFM,
     ("api/v1/approval-workflows/<uuid:pk>/", "get"): WFM,
@@ -454,15 +467,28 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             TRA,
             RSV,
             RAK,
+            RQV,
         }
         | {MSI, MSO},
     ),
-    "abul": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "moinal": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "hossain": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "kamrul": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "sumi": ("SPECTRUM-DEMO", {DBV, RPV, RPX, EV, MV, WV, STV}),
-    "rahima": ("SPECTRUM-DEMO", {DBV, MV}),
+    "abul": (
+        "SPECTRUM-DEMO",
+        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+    ),
+    "moinal": (
+        "SPECTRUM-DEMO",
+        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+    ),
+    "hossain": (
+        "SPECTRUM-DEMO",
+        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+    ),
+    "kamrul": (
+        "SPECTRUM-DEMO",
+        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+    ),
+    "sumi": ("SPECTRUM-DEMO", {RQV, DBV, RPV, RPX, EV, MV, WV, STV}),
+    "rahima": ("SPECTRUM-DEMO", {RQV, RQC, DBV, MV, FV, FU}),
     "mgmt": ("SPECTRUM-DEMO", {SNV, DBV, RPV, RPX, DBM, WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }

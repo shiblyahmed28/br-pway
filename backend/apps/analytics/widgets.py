@@ -92,7 +92,7 @@ def near_expiry(c: Context) -> dict[str, Any]:
 
 
 def pending_approvals(c: Context) -> dict[str, Any]:
-    # FUTURE(9.3): requisitions waiting for approval are added here
+    # FUTURE(9.5): requisitions waiting for approval are added here
     return _number(stock.transfers_waiting(c.organization, c.warehouse_ids))
 
 

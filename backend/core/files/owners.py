@@ -19,6 +19,7 @@ class OwnerRecord:
     obj: Any
     org_unit_id: uuid.UUID | None  # None: an organization-level record, reachable only with an organization-wide scope
     warehouse_id: uuid.UUID | None = None  # set for warehouse-owned records: the warehouse scope decides instead
+    own_user_ids: frozenset[uuid.UUID] = frozenset()  # people whose own record it is: no scope needed
 
 
 Resolver = Callable[[Organization, uuid.UUID], OwnerRecord | None]

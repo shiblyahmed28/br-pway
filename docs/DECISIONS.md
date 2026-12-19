@@ -488,3 +488,12 @@ change withdraws it. (7) An adjustment is posted by the next post: the second pe
 more steps it answers 200, still DRAFT, warning `approval_pending`. (8) Approvers are fixed at the start unless
 `workflow.reresolve_approvers`; it is applied when somebody answers and by the hourly reminder job. (9) A value that
 is not known satisfies a "value of at least" condition. (10) Setting keys may have a third part.
+
+### D-081: Requisitions  (2026-12-20, sub-phase 9.3)
+(1) A person may ask any active store of the organization: asking moves nothing, and requesters are scoped to their
+unit, not to stores. The availability shown on their own lines is information. (2) Who approves a requisition must hold
+`workflow.requisition.approve` for the store **or** for the unit it is asked for. (3) Entitlements count issued
+quantities only, as the prompt says; open approvals are not counted. (4) A rule's quantity is in base units. A unit
+rule is a shared quota, the others per person. (5) EXTRA_APPROVAL names a role. (6) The requester is told by
+`requisition.approved` / `requisition.rejected`, not also by `approval.completed`. (7) Attachments: the requester by
+ownership, others by the store's scope; the Requisitioner role gained the two attachment permissions.

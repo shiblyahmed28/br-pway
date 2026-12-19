@@ -37,6 +37,22 @@ categories, who wrote it, its approve and write permissions, and what to do when
 
 Adjustments and transfers use it when `inventory.adjustment_approval` / `inventory.transfer_approval` is on (D-080).
 
+## Requisitions (backend built in 9.3)
+Draft → submit (entitlements checked) → the approval engine (document type `requisition`; default chain: anyone who may
+approve requisitions for that store or for the requester's unit) → approved. Return puts it back to draft, reject ends
+it, the requester may cancel until it is issued. Reservation and issue arrive with 9.4, screens with 9.5.
+
+| Who sees it | |
+|---|---|
+| Requester | their own, drafts included |
+| Approver | what waits for them or what they answered |
+| Store (`workflow.requisition.issue`) | submitted ones of their warehouses |
+| `workflow.requisition.view_all` | submitted ones of their warehouses and units |
+
+Entitlement rules count what was **issued** less returns in the current day, month, fiscal quarter or fiscal year. A
+unit rule is one quota shared by the unit and those below; the others are per person. BLOCK refuses the submit,
+EXTRA_APPROVAL adds one step for the rule's role, WARN is only shown (D-081).
+
 ## Workflow
 ```mermaid
 stateDiagram-v2

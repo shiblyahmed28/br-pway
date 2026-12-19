@@ -121,7 +121,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 | | phase close | `/audit-phase 8` + `/phase-done 8` (or checklist above) | ☑ |
 | 9 Approvals, requisitions and custody | 9.1 Generic approval engine (backend) | `phase-09-01-approval-engine.md` | ☑ |
 |   | 9.2 Screens: approvals inbox, timeline, chain designer | `phase-09-02-approval-ui.md` | ☑ |
-|   | 9.3 Requisitions and entitlements (backend) | `phase-09-03-requisitions-entitlements.md` | ☐ |
+|   | 9.3 Requisitions and entitlements (backend) | `phase-09-03-requisitions-entitlements.md` | ☑ |
 |   | 9.4 Reserve on approval, issue against requisition, collection, handover | `phase-09-04-requisition-issue.md` | ☐ |
 |   | 9.5 Screens: requisitions, store queue, collection | `phase-09-05-requisitions-ui.md` | ☐ |
 |   | 9.6 Custody of returnable items | `phase-09-06-custody.md` | ☐ |

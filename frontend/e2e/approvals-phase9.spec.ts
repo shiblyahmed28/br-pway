@@ -80,14 +80,22 @@ const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 async function choose(page: Page, label: string, text: string) {
-  const box = page.getByRole('dialog').getByLabel(label, { exact: true }).last();
-  await box.click();
-  await box.fill(text);
-  await page
-    .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: text })
-    .first()
-    .click();
-  await box.press('Escape');
+  const dialog = page.getByRole('dialog');
+  const box = dialog.getByLabel(label, { exact: true }).last();
+  const chosen = dialog.locator('.ant-select-selection-item', { hasText: text });
+  // a click on a list that is still moving into place can miss: confirm the choice, and try again if not
+  await expect(async () => {
+    if ((await chosen.count()) === 0) {
+      await box.click();
+      await box.fill(text);
+      await page
+        .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: text })
+        .first()
+        .click();
+      await box.press('Escape');
+    }
+    await expect(chosen).toHaveCount(1, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 test.afterAll(() => {

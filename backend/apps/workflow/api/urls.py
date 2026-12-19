@@ -2,7 +2,7 @@ from typing import Any
 
 from django.urls import path
 
-from . import views
+from . import requisition_views, views
 
 _item: Any = {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
 
@@ -28,4 +28,35 @@ urlpatterns = [
     path("approvals/document/", views.ApprovalViewSet.as_view({"get": "document"}), name="approval-document"),
     path("approvals/<uuid:pk>/", views.ApprovalViewSet.as_view({"get": "retrieve"}), name="approval-detail"),
     path("approvals/<uuid:pk>/act/", views.ApprovalViewSet.as_view({"post": "act"}), name="approval-act"),
+    path(
+        "requisitions/",
+        requisition_views.RequisitionViewSet.as_view({"get": "list", "post": "create"}),
+        name="requisition-list",
+    ),
+    path(
+        "requisitions/<uuid:pk>/",
+        requisition_views.RequisitionViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
+        name="requisition-detail",
+    ),
+    path(
+        "requisitions/<uuid:pk>/submit/",
+        requisition_views.RequisitionViewSet.as_view({"post": "submit"}),
+        name="requisition-submit",
+    ),
+    path(
+        "requisitions/<uuid:pk>/cancel/",
+        requisition_views.RequisitionViewSet.as_view({"post": "cancel"}),
+        name="requisition-cancel",
+    ),
+    path(
+        "entitlements/",
+        requisition_views.EntitlementViewSet.as_view({"get": "list", "post": "create"}),
+        name="entitlement-list",
+    ),
+    path("entitlements/<uuid:pk>/", requisition_views.EntitlementViewSet.as_view(_item), name="entitlement-detail"),
+    path(
+        "entitlements/<uuid:pk>/reactivate/",
+        requisition_views.EntitlementViewSet.as_view({"post": "reactivate"}),
+        name="entitlement-reactivate",
+    ),
 ]

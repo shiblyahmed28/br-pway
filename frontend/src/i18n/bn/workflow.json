@@ -11,6 +11,7 @@
   "commentOptional": "মন্তব্য (ঐচ্ছিক)",
   "types": {
     "adjustment": "মজুত সমন্বয়",
+    "requisition": "রিকুইজিশন",
     "transfer": "মজুত স্থানান্তর"
   },
   "status": {

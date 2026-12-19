@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from drf_spectacular.utils import extend_schema_field
@@ -8,8 +9,22 @@ from rest_framework import serializers
 from core.accounts.models import User
 from core.common.api.fields import UTCDateTimeField
 
-from .. import registry
-from ..models import ActionKind, ApprovalAction, ApprovalInstance, ApprovalStep, ApprovalWorkflow, StepMode
+from .. import registry, selectors
+from ..models import (
+    ActionKind,
+    ApprovalAction,
+    ApprovalInstance,
+    ApprovalStep,
+    ApprovalWorkflow,
+    EntitlementMode,
+    EntitlementPeriod,
+    EntitlementRule,
+    EntitlementWho,
+    Priority,
+    Requisition,
+    RequisitionLine,
+    StepMode,
+)
 from ..services import engine
 
 
@@ -171,3 +186,103 @@ class ActSerializer(serializers.Serializer[dict[str, Any]]):
     action = serializers.ChoiceField(choices=ActionKind.choices)
     comment = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
     delegate_to = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+# ---------------------------------------------------------------- requisitions and entitlements (9.3)
+class RequisitionLineSerializer(serializers.ModelSerializer[RequisitionLine]):
+    item_code = serializers.CharField(source="item.code")
+    item_name_en = serializers.CharField(source="item.name_en")
+    item_name_bn = serializers.CharField(source="item.name_bn")
+    uom_code = serializers.CharField(source="uom.code")
+    base_uom_code = serializers.CharField(source="item.base_uom.code")
+    available = serializers.SerializerMethodField()  # in base units, at the store, now
+
+    class Meta:
+        model = RequisitionLine
+        fields = (
+            "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "uom", "uom_code", "qty",
+            "base_qty", "base_uom_code", "approved_base_qty", "issued_base_qty", "returned_base_qty", "purpose",
+            "entitlement", "available",
+        )  # fmt: skip
+
+    def get_available(self, line: RequisitionLine) -> str:
+        return f"{self.context['available'].get(line.item_id, Decimal(0)):.6f}"
+
+
+class RequisitionSerializer(serializers.ModelSerializer[Requisition]):
+    warehouse_code = serializers.CharField(source="warehouse.code")
+    requester_name = serializers.CharField(source="requester.display_name")
+    org_unit_name_en = serializers.CharField(source="org_unit.name_en", default=None)
+    org_unit_name_bn = serializers.CharField(source="org_unit.name_bn", default=None)
+    submitted_at = UTCDateTimeField(allow_null=True)
+    decided_at = UTCDateTimeField(allow_null=True)
+    created_at = UTCDateTimeField()
+
+    class Meta:
+        model = Requisition
+        fields = (
+            "id", "number", "state", "priority", "required_by", "purpose", "remarks", "warehouse", "warehouse_code",
+            "requester", "requester_name", "org_unit", "org_unit_name_en", "org_unit_name_bn", "submitted_at",
+            "decided_at", "decision_comment", "version", "created_at",
+        )  # fmt: skip
+
+
+class RequisitionDetailSerializer(RequisitionSerializer):
+    lines = serializers.SerializerMethodField()
+
+    class Meta(RequisitionSerializer.Meta):
+        fields = (*RequisitionSerializer.Meta.fields, "lines")  # type: ignore[assignment]
+
+    @extend_schema_field(RequisitionLineSerializer(many=True))
+    def get_lines(self, requisition: Requisition) -> Any:
+        lines = list(requisition.lines.select_related("item__base_uom", "uom").order_by("line_no"))
+        held = selectors.available(requisition.organization, requisition.warehouse_id, [x.item_id for x in lines])
+        return RequisitionLineSerializer(lines, many=True, context={**self.context, "available": held}).data
+
+
+class RequisitionLineInputSerializer(serializers.Serializer[dict[str, Any]]):
+    item = serializers.UUIDField()
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6)
+    uom = serializers.UUIDField(required=False, allow_null=True)
+    purpose = serializers.CharField(max_length=300, required=False, allow_blank=True)
+
+
+class RequisitionInputSerializer(serializers.Serializer[dict[str, Any]]):
+    warehouse = serializers.UUIDField()
+    org_unit = serializers.UUIDField(required=False, allow_null=True)
+    priority = serializers.ChoiceField(choices=Priority.choices, required=False)
+    required_by = serializers.DateField(required=False, allow_null=True)
+    purpose = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    remarks = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+    lines = RequisitionLineInputSerializer(many=True)
+
+
+class EntitlementSerializer(serializers.ModelSerializer[EntitlementRule]):
+    role_name = serializers.CharField(source="role.name_en", default=None)
+    org_unit_name = serializers.CharField(source="org_unit.name_en", default=None)
+    employee_name = serializers.CharField(source="employee.name_en", default=None)
+    item_code = serializers.CharField(source="item.code", default=None)
+    item_name = serializers.CharField(source="item.name_en", default=None)
+    category_name = serializers.CharField(source="category.name_en", default=None)
+
+    class Meta:
+        model = EntitlementRule
+        fields = (
+            "id", "who_type", "role", "role_name", "designation", "org_unit", "org_unit_name", "employee",
+            "employee_name", "item", "item_code", "item_name", "category", "category_name", "qty", "period", "mode",
+            "extra_role", "is_active",
+        )  # fmt: skip
+
+
+class EntitlementInputSerializer(serializers.Serializer[dict[str, Any]]):
+    who_type = serializers.ChoiceField(choices=EntitlementWho.choices)
+    role = serializers.UUIDField(required=False, allow_null=True)
+    designation = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    org_unit = serializers.UUIDField(required=False, allow_null=True)
+    employee = serializers.UUIDField(required=False, allow_null=True)
+    item = serializers.UUIDField(required=False, allow_null=True)
+    category = serializers.UUIDField(required=False, allow_null=True)
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6, min_value=Decimal(0))
+    period = serializers.ChoiceField(choices=EntitlementPeriod.choices)
+    mode = serializers.ChoiceField(choices=EntitlementMode.choices)
+    extra_role = serializers.UUIDField(required=False, allow_null=True)

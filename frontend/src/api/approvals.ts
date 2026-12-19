@@ -5,10 +5,14 @@ import type { Page } from './paged';
 
 // The approval engine (docs/API.md "Approvals", sub-phases 9.1 and 9.2).
 
-export type DocumentTypeCode = 'adjustment' | 'transfer';
-export const DOCUMENT_TYPES: DocumentTypeCode[] = ['adjustment', 'transfer'];
+export type DocumentTypeCode = 'adjustment' | 'requisition' | 'transfer';
+export const DOCUMENT_TYPES: DocumentTypeCode[] = ['adjustment', 'requisition', 'transfer'];
 /** Who may answer an approval of each kind (the API checks again, per warehouse). */
-export const APPROVE_PERMISSIONS = ['inventory.adjustment.post', 'inventory.transfer.approve'];
+export const APPROVE_PERMISSIONS = [
+  'inventory.adjustment.post',
+  'inventory.transfer.approve',
+  'workflow.requisition.approve',
+];
 
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'RETURNED' | 'CANCELLED';
 export type ActionKind = 'APPROVE' | 'REJECT' | 'RETURN' | 'DELEGATE';

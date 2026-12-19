@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.3`.
+- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.4`.
 
 ## Due now
-- `/start-task 9.3`.
+- `/start-task 9.4`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
   the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
@@ -131,7 +131,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
   adjustment with more than one step is followed only by its own buttons and the notifications
 - [x] 9.2 Screens: approvals inbox, timeline, chain designer (2026-12-20). Left TBD: handing an approval to someone else
   (delegation) is in the API only, with no button
-- [ ] 9.3 Requisitions and entitlements (backend)
+- [x] 9.3 Requisitions and entitlements (backend) (2026-12-20, D-081). Left TBD: an approver cannot lower a quantity yet (9.5);
+  requisition reports and the pending-requisitions dashboard count (9.5)
 - [ ] 9.4 Reserve on approval, issue against requisition, collection, handover
 - [ ] 9.5 Screens: requisitions, store queue, collection
 - [ ] 9.6 Custody of returnable items

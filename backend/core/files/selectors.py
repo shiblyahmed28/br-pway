@@ -35,7 +35,8 @@ def owner_record(
         raise NotFoundError()
     wanted = [permission] if kind.view_permission is None else [permission, kind.view_permission]
     for code in wanted:
-        if not _reaches(rbac_selectors.effective_scope(user, organization, code), record):
+        scope = rbac_selectors.effective_scope(user, organization, code)
+        if not (_reaches(scope, record) or (scope.granted and user.pk in record.own_user_ids)):
             raise NotFoundError()
     return record
 

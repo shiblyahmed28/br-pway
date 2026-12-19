@@ -65,9 +65,16 @@ def _setting(organization: Organization, key: str) -> Any:
     return settings_selectors.get(key, org=organization)
 
 
-def _may_act(user: User, organization: Organization, kind: registry.DocumentType, warehouse_id: uuid.UUID) -> bool:
+def _may_act(
+    user: User,
+    organization: Organization,
+    kind: registry.DocumentType,
+    warehouse_id: uuid.UUID,
+    org_unit_id: uuid.UUID | None = None,
+) -> bool:
     scope = rbac.effective_scope(user, organization, kind.approve_permission)
-    return scope.granted and (scope.everything or warehouse_id in scope.warehouse_ids)
+    by_unit = kind.by_org_unit and org_unit_id is not None and org_unit_id in scope.org_unit_ids
+    return scope.granted and (scope.everything or warehouse_id in scope.warehouse_ids or by_unit)
 
 
 def self_approval_error() -> UnprocessableError:
@@ -86,11 +93,27 @@ def _requester_unit(organization: Organization, requester_id: uuid.UUID | None) 
     return employee.org_unit if employee else None
 
 
-def _holders(organization: Organization, kind: registry.DocumentType, warehouse_id: uuid.UUID) -> set[uuid.UUID]:
+def _head_of(
+    organization: Organization, org_unit_id: uuid.UUID | None, requester_id: uuid.UUID | None
+) -> uuid.UUID | None:
+    """The head of the unit the document is for, else of the requester's own unit."""
+    unit = organizations.org_units(organization).filter(pk=org_unit_id).first() if org_unit_id else None
+    unit = unit or _requester_unit(organization, requester_id)
+    return unit.head_user_id if unit else None
+
+
+def _holders(
+    organization: Organization,
+    kind: registry.DocumentType,
+    warehouse_id: uuid.UUID,
+    org_unit_id: uuid.UUID | None,
+) -> set[uuid.UUID]:
     """Members who may approve this kind of document in this warehouse."""
     ids = rbac.assignments(organization).filter(is_active=True).values_list("user_id", flat=True).distinct()
     members = selectors.active_members(organization, list(ids))
-    return {u.pk for u in User.objects.filter(pk__in=members) if _may_act(u, organization, kind, warehouse_id)}
+    return {
+        u.pk for u in User.objects.filter(pk__in=members) if _may_act(u, organization, kind, warehouse_id, org_unit_id)
+    }
 
 
 def _resolve(
@@ -100,6 +123,7 @@ def _resolve(
     warehouse_id: uuid.UUID,
     requester_id: uuid.UUID | None,
     excluded: set[uuid.UUID],
+    org_unit_id: uuid.UUID | None = None,
 ) -> list[str]:
     """The people of one step: those named, those of the named roles, the requester's head and/or every holder of the
     approval permission, kept only when they are active members who may approve in this warehouse."""
@@ -107,14 +131,16 @@ def _resolve(
     for role_id in step["roles"]:
         found.update(rbac.user_ids_with_role(organization, uuid.UUID(role_id)))
     if step["head"]:
-        unit = _requester_unit(organization, requester_id)
-        if unit is not None and unit.head_user_id:
-            found.add(unit.head_user_id)
+        head = _head_of(organization, org_unit_id, requester_id)
+        if head is not None:
+            found.add(head)
     if step["holders"]:
-        found |= _holders(organization, kind, warehouse_id)
+        found |= _holders(organization, kind, warehouse_id, org_unit_id)
     members = selectors.active_members(organization, found - excluded)
     return sorted(
-        str(u.pk) for u in User.objects.filter(pk__in=members) if _may_act(u, organization, kind, warehouse_id)
+        str(u.pk)
+        for u in User.objects.filter(pk__in=members)
+        if _may_act(u, organization, kind, warehouse_id, org_unit_id)
     )
 
 
@@ -155,7 +181,9 @@ def _reresolve(instance: ApprovalInstance, organization: Organization, kind: reg
     excluded = _excluded(organization, instance.requester_id, instance.authors)
     for index in range(instance.current_step, len(instance.steps)):
         step = instance.steps[index]
-        found = _resolve(organization, kind, step, instance.warehouse_id, instance.requester_id, excluded)
+        found = _resolve(
+            organization, kind, step, instance.warehouse_id, instance.requester_id, excluded, instance.org_unit_id
+        )
         step["approvers"] = found
     instance.waiting_on = _waiting(instance)
     instance.save()
@@ -195,7 +223,8 @@ def _complete(actor: User | None, instance: ApprovalInstance, status: str, comme
     instance.updated_by = actor
     instance.save()
     audit.record(actor, f"workflow.approval.{status.lower()}", instance, {"status": ["PENDING", status]})
-    if instance.requester_id and status != InstanceStatus.CANCELLED:
+    kind = registry.get(instance.document_type)
+    if instance.requester_id and status != InstanceStatus.CANCELLED and (kind is None or kind.announces_outcome):
         events.publish(
             "approval.completed",
             organization_id=instance.organization_id,
@@ -221,11 +250,12 @@ def start(actor: User, organization: Organization, document_type: str, document_
     instance = ApprovalInstance(
         organization=organization, document_type=document_type, document_id=document_id,
         document_number=info.number or info.title, document_version=info.version, warehouse_id=info.warehouse_id,
-        requester_id=info.requester_id, authors=sorted(info.authors), created_by=actor, updated_by=actor,
+        requester_id=info.requester_id, org_unit_id=info.org_unit_id, authors=sorted(info.authors),
+        created_by=actor, updated_by=actor,
         reminded_at=timezone.now(),
     )  # fmt: skip
     workflow = match(organization, document_type, info)
-    if workflow is None:
+    if workflow is None and not (info.extra_steps and _setting(organization, kind.auto_approve_setting)):
         if not _setting(organization, kind.auto_approve_setting):
             raise _refused("no_approval_workflow", "No approval chain fits this document.", "কোনো অনুমোদন ধাপ মেলেনি।")
         instance.save()
@@ -234,9 +264,13 @@ def start(actor: User, organization: Organization, document_type: str, document_
         return instance
 
     instance.workflow = workflow
+    steps = _steps_of(workflow) if workflow else []
+    steps += [_extra(len(steps) + n, role_id) for n, role_id in enumerate(info.extra_steps, start=1)]
     excluded = _excluded(organization, info.requester_id, info.authors)
-    for step in _steps_of(workflow):
-        step["approvers"] = _resolve(organization, kind, step, info.warehouse_id, info.requester_id, excluded)
+    for step in steps:
+        step["approvers"] = _resolve(
+            organization, kind, step, info.warehouse_id, info.requester_id, excluded, info.org_unit_id
+        )
         if not step["approvers"] or len(step["approvers"]) < _needed(step):
             raise _refused(
                 "no_approver",
@@ -295,9 +329,18 @@ def preview(
     excluded = _excluded(organization, sample.requester_id, sample.authors)
     steps = []
     for step in _steps_of(workflow):
-        step["approvers"] = _resolve(organization, kind, step, sample.warehouse_id, sample.requester_id, excluded)
+        step["approvers"] = _resolve(
+            organization, kind, step, sample.warehouse_id, sample.requester_id, excluded, sample.org_unit_id
+        )
         steps.append(step)
     return workflow, False, steps
+
+
+def _extra(order: int, role_id: uuid.UUID) -> dict[str, Any]:
+    return {
+        "order": order, "mode": StepMode.ANY_ONE, "n": 1, "roles": [str(role_id)], "users": [],
+        "head": False, "holders": False,
+    }  # fmt: skip
 
 
 def _steps_of(workflow: ApprovalWorkflow) -> list[dict[str, Any]]:
@@ -342,10 +385,11 @@ def act(
     info = kind.load(organization, seen.document_id)  # the document first, then the instance
     instance = ApprovalInstance.objects.select_for_update().get(pk=seen.pk)
 
-    scope = rbac.effective_scope(actor, organization, kind.approve_permission)
-    if not scope.granted:
+    if not rbac.effective_scope(actor, organization, kind.approve_permission).granted:
         raise PermissionDeniedError()
-    if not scope.everything and instance.warehouse_id not in scope.warehouse_ids:
+    if instance.warehouse_id is None or not _may_act(
+        actor, organization, kind, instance.warehouse_id, instance.org_unit_id
+    ):
         raise NotFoundError()
     if instance.status != InstanceStatus.PENDING:
         raise InvalidState("This approval is finished.", message_bn="এই অনুমোদন শেষ হয়ে গেছে।")
@@ -424,7 +468,7 @@ def _delegate(
     if target_id is not None and free and selectors.active_members(organization, [target_id]):
         target = User.objects.get(pk=target_id)
     assert instance.warehouse_id is not None
-    if target is None or not _may_act(target, organization, kind, instance.warehouse_id):
+    if target is None or not _may_act(target, organization, kind, instance.warehouse_id, instance.org_unit_id):
         raise invalid(
             "delegate_to", "This person cannot approve this document.", "এই ব্যক্তি এই ডকুমেন্ট অনুমোদন করতে পারবেন না।"
         )

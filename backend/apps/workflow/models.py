@@ -6,6 +6,8 @@ FUTURE: parallel branches / BPMN."""
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
@@ -87,6 +89,9 @@ class ApprovalInstance(BaseModel, OrgOwnedModel, VersionedModel):
     warehouse = models.ForeignKey(
         "warehouses.Warehouse", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    org_unit = models.ForeignKey(
+        "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     requester = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     authors = ArrayField(models.UUIDField(), default=list, blank=True)  # nobody of these approves their own
     workflow = models.ForeignKey(ApprovalWorkflow, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
@@ -127,4 +132,136 @@ class ApprovalAction(BaseModel, OrgOwnedModel):
             models.UniqueConstraint(
                 fields=["instance", "step", "actor"], condition=Q(action="APPROVE"), name="wf_one_approval_per_person"
             )
+        ]
+
+
+class RequisitionState(models.TextChoices):
+    """CONCEPT §52, DECISIONS B10. SUBMITTED is passing: a submitted requisition waits, or is approved at once."""
+
+    DRAFT = "DRAFT", "Draft"
+    PENDING_APPROVAL = "PENDING_APPROVAL", "Waiting for approval"
+    APPROVED = "APPROVED", "Approved"
+    PARTIALLY_ISSUED = "PARTIALLY_ISSUED", "Partly issued"
+    COMPLETED = "COMPLETED", "Completed"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+    EXPIRED = "EXPIRED", "Expired"
+
+
+class Priority(models.TextChoices):
+    NORMAL = "NORMAL", "Normal"
+    URGENT = "URGENT", "Urgent"
+
+
+class Requisition(BaseModel, OrgOwnedModel, VersionedModel):
+    """A person asks a store for items."""
+
+    number = models.CharField(max_length=40)
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+    requester = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    employee = models.ForeignKey("accounts.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    org_unit = models.ForeignKey(
+        "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    state = models.CharField(max_length=20, choices=RequisitionState.choices, default=RequisitionState.DRAFT)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
+    required_by = models.DateField(null=True, blank=True)
+    purpose = models.CharField(max_length=500, blank=True, default="")
+    remarks = models.CharField(max_length=1000, blank=True, default="")
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_comment = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "number"], name="uniq_requisition_number"),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "state"], name="wf_req_state"),
+            models.Index(fields=["organization", "warehouse"], name="wf_req_warehouse"),
+            models.Index(fields=["organization", "requester"], name="wf_req_requester"),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+
+class RequisitionLine(BaseModel, OrgOwnedModel):
+    """One item asked for. `qty` is in `uom`; every `base_*` quantity is in the item's base unit."""
+
+    requisition = models.ForeignKey(Requisition, on_delete=models.CASCADE, related_name="lines")
+    line_no = models.PositiveSmallIntegerField()
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    uom = models.ForeignKey("masterdata.UOM", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+    base_qty = models.DecimalField(max_digits=18, decimal_places=6)
+    approved_base_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    issued_base_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    returned_base_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    last_issued_at = models.DateTimeField(null=True, blank=True)  # set by the issue (9.4)
+    purpose = models.CharField(max_length=300, blank=True, default="")
+    # what the entitlement rules said at submit: [{rule, mode, allowed, used, asked, period}]
+    entitlement = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["line_no"]
+        constraints = [
+            models.UniqueConstraint(fields=["requisition", "line_no"], name="uniq_requisition_line"),
+            models.CheckConstraint(condition=models.Q(qty__gt=0), name="requisition_line_qty_gt_0"),
+        ]
+
+
+class EntitlementWho(models.TextChoices):
+    ROLE = "ROLE", "Role"
+    DESIGNATION = "DESIGNATION", "Designation"
+    ORG_UNIT = "ORG_UNIT", "Organization unit"
+    EMPLOYEE = "EMPLOYEE", "Employee"
+
+
+class EntitlementPeriod(models.TextChoices):
+    DAY = "DAY", "Day"
+    MONTH = "MONTH", "Month"
+    QUARTER = "QUARTER", "Quarter"
+    YEAR = "YEAR", "Year"
+
+
+class EntitlementMode(models.TextChoices):
+    WARN = "WARN", "Warn"
+    BLOCK = "BLOCK", "Block"
+    EXTRA_APPROVAL = "EXTRA_APPROVAL", "Needs one more approval"
+
+
+class EntitlementRule(BaseModel, OrgOwnedModel, SoftDeleteModel):
+    """How much of an item (or a category) someone may draw per period. `qty` counts base units."""
+
+    who_type = models.CharField(max_length=15, choices=EntitlementWho.choices)
+    role = models.ForeignKey("rbac.Role", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    designation = models.CharField(max_length=150, blank=True, default="")
+    org_unit = models.ForeignKey(
+        "organizations.OrgUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    employee = models.ForeignKey("accounts.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    category = models.ForeignKey(
+        "masterdata.Category", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+    period = models.CharField(max_length=10, choices=EntitlementPeriod.choices)
+    mode = models.CharField(max_length=15, choices=EntitlementMode.choices)
+    extra_role = models.ForeignKey("rbac.Role", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(qty__gte=0), name="entitlement_qty_gte_0"),
+            models.CheckConstraint(
+                condition=models.Q(item__isnull=False, category__isnull=True)
+                | models.Q(item__isnull=True, category__isnull=False),
+                name="entitlement_one_what",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(mode="EXTRA_APPROVAL") | models.Q(extra_role__isnull=False),
+                name="entitlement_extra_needs_role",
+            ),
         ]

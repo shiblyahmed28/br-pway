@@ -156,7 +156,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | Table | Phase |
 |---|---|
 | (**built in 9.1**) workflow_approvalworkflow (org, document_type, priority, conditions JSONB, is_active, version), workflow_approvalstep (unique workflow+order; mode, min_approvals ≥ 1, org_unit_head, permission_holders), workflow_approvalsteprole / …stepuser (unique per step), workflow_approvalinstance (document_type+id+version, warehouse, requester, authors[], steps JSONB snapshot, current_step, waiting_on[] with GIN index, status; unique one PENDING per document), workflow_approvalaction (APPROVE/REJECT/RETURN/DELEGATE, comment; unique one APPROVE per instance, step and person) | 9.1 |
-| requisitions, requisition_lines (requested/approved/issued/returned qty), entitlement_rules (role/designation/org_unit × item/category × qty per period) | 9.3 |
+| (**built in 9.3**) workflow_requisition (org, number unique, warehouse, requester, employee, org_unit, state, priority, required_by, version), workflow_requisitionline (qty in uom; base_qty, approved_/issued_/returned_base_qty, last_issued_at, entitlement JSONB; CHECK qty > 0), workflow_entitlementrule (who_type + role/designation/org_unit/employee, item XOR category, qty ≥ 0, period, mode, extra_role required for EXTRA_APPROVAL, is_active); workflow_approvalinstance.org_unit | 9.3 |
 | requisition_issues (link txn ↔ requisition line), collection_slots, handover_confirmations (OTP/PIN/signature attachment) | 9.4 |
 | custody_records (unit or qty with party, issued_txn, due_date, returned_txn, state) | 9.6 |
 | purchase_requisitions(+lines), purchase_orders(+lines, version, egp_reference, contract_no), po_revisions | 10.1–10.2 |
