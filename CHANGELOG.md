@@ -5,6 +5,10 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+## v1.0.0 (2026-12-20)
+
+- Phase 8 review: saving a report with a period no longer fails, and a saved report keeps only the chosen dates; the
+  audit trail and user activity reports are paged by the database; the production realm accepts the public address only.
 - Phase 8 audit: the issues register filters by receiver type, department and purpose; header search lists the newest
   documents first across transfers and transactions.
 - 8.8 Phase 8 test cases and demo rehearsal.

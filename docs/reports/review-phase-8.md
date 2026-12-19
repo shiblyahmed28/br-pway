@@ -17,3 +17,8 @@
 
 Verified by the reviewer: inventory invariants, snapshot immutability, authorization of every new URL, export safety,
 new migrations only, tests not weakened, nothing built early.
+
+## Run 2, at 820feb0: PASS
+B1, S1, S2 and S3 confirmed fixed; no new blocker or "should fix". New notes: N9 the FUTURE(14.3) marker was missing
+(added); N10 no automated check that the production overlay sets `DEV_ORIGIN_A..C`; N11 the audit log has no
+`(organization, at)` index (14.1); N12 the saved-report test does not run the saved report afterwards.
