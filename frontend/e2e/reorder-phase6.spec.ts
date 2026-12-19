@@ -53,7 +53,7 @@ test('a low item is listed, mailed and acknowledged', async ({ page, request }) 
   await expect(row).toContainText('Acknowledged');
   await expect(row.getByRole('button', { name: 'Acknowledge' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'কম মজুত' })).toBeVisible();
   await page.screenshot({ path: 'test-results/reorder-bn.png', fullPage: true });
   await page.getByRole('button', { name: 'EN', exact: true }).click();

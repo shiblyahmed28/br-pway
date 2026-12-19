@@ -9,11 +9,11 @@ business; only a super admin sees them).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.conf import settings
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from core.accounts import selectors as account_selectors
@@ -70,3 +70,23 @@ def own_sessions(user: User) -> QuerySet[ApiSession]:
 
 def own_login_events(user: User) -> QuerySet[LoginEvent]:
     return LoginEvent.objects.filter(user=user)
+
+
+def audit_between(
+    organization: Organization, date_from: date | None, date_to: date | None, search: str = ""
+) -> QuerySet[AuditLog]:
+    """The entries of the days given (inclusive, server time zone), oldest first; `search` over who, what and which."""
+    rows = audit_logs(organization)
+    zone = timezone.get_current_timezone()
+    if date_from is not None:
+        rows = rows.filter(at__gte=datetime.combine(date_from, time.min, tzinfo=zone))
+    if date_to is not None:
+        rows = rows.filter(at__lt=datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=zone))
+    if term := search.strip():
+        rows = rows.filter(
+            Q(action__icontains=term)
+            | Q(object_repr__icontains=term)
+            | Q(actor__username__icontains=term)
+            | Q(actor__display_name__icontains=term)
+        )
+    return rows.order_by("at", "id")

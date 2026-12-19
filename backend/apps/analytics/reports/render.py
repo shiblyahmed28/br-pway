@@ -11,6 +11,7 @@ from decimal import Decimal
 from html import escape
 from typing import Any
 
+from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -19,7 +20,7 @@ from openpyxl.utils import get_column_letter
 from core.common.digits import bangla_digits
 from core.common.fonts import font_faces
 
-from .base import MONEY, NUMBER, QUANTITY, Column
+from .base import DATE, DATETIME, MONEY, NUMBER, QUANTITY, Column
 
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 NUMERIC = (QUANTITY, MONEY, NUMBER)
@@ -58,11 +59,17 @@ def plain(value: Any, kind: str) -> str:
     """A cell as text: money with two places, quantities without trailing zeros."""
     if value is None:
         return ""
+    if isinstance(value, str):  # a label in a column of numbers or dates ("Grand total")
+        return value
     if kind == MONEY:
         return f"{Decimal(value):.2f}"
     if kind == QUANTITY:
         text = f"{Decimal(value):f}"
         return text.rstrip("0").rstrip(".") if "." in text else text
+    if kind == DATETIME:
+        return timezone.localtime(value).strftime("%d-%m-%Y %H:%M")
+    if kind == DATE:
+        return value.strftime("%d-%m-%Y")
     return str(value)
 
 
@@ -127,6 +134,7 @@ def to_xlsx(document: Document) -> bytes:
         if numeric:
             made.number_format = "#,##0.00" if kind == MONEY else "#,##0.######"
         else:
+            made.value = "" if value is None else plain(value, kind)
             made.data_type = "s"  # text stays text, whatever it starts with: never a formula
         if head:
             made.fill, made.font = HEADER_FILL, Font(bold=True, color="FFFFFF")
@@ -163,7 +171,7 @@ def _shown(value: Any, column: Column, language: str) -> str:
         sign, whole = ("-", whole[1:]) if whole.startswith("-") else ("", whole)
         grouped = f"{int(whole):,}"
         text = sign + grouped + (f".{rest}" if rest else "")
-    return bangla_digits(text) if language == "bn" and column.type in NUMERIC else text
+    return bangla_digits(text) if language == "bn" and column.type in (*NUMERIC, DATE, DATETIME) else text
 
 
 def html(document: Document) -> str:

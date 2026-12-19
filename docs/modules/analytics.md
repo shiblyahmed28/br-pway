@@ -48,6 +48,31 @@ No document state machine in this module.
 ## Standard report pack (8.5)
 Stock balance · Stock valuation · Item ledger / bin card · Movement register · Receipts register · Issues register (by receiver type, department, purpose) · Transfers & in-transit · Low stock / reorder · Near expiry · Damaged / quarantined / lost · Slow-moving & non-moving · Stock ageing · Opening stock statement · User activity · Audit trail export. Later phases add requisition, procurement, custody, audit-variance and disposal reports.
 
+### As built (8.5, D-077)
+| Code | Rows | Filters besides warehouses | Money |
+|---|---|---|---|
+| `stock_balance` | item per warehouse (or combined) | category, item text | value, average cost |
+| `stock_valuation` | the same, needs `inventory.stock.view_value` | category, item text | all |
+| `item_ledger` | per warehouse: opening balance, then one line per transaction with the running balance | **item** (required), period | none |
+| `movement_register` | every movement | period, category, item text | value |
+| `receipts_register`, `issues_register`, `opening_statement` | one line per document line; reversed documents left out. Issues show receiver, receiver type, department and purpose | period, category, item text | unit cost, value |
+| `transfers` | one line per transfer line (not cancelled), with dispatched, received and still in transit; shown if either end is in scope | period (by transfer date), category, item text | none |
+| `low_stock` | open and acknowledged reorder warnings | category, item text | none |
+| `near_expiry` | lots on hand expiring within N days (default `inventory.expiry_alert_days`), expired ones included | days, category, item text | none |
+| `held_stock` | stock in a status that cannot be issued, except in transit | category, item text | value |
+| `slow_moving` | item and warehouse not issued from for N days (default 90) and first received longer ago than that | days, category, item text | value |
+| `stock_ageing` | on hand split into 0-30, 31-90, 91-180 and over 180 days, oldest assumed to leave first | category, item text | none |
+| `user_activity`, `audit_trail` | audit log by person and action, or entry by entry; not about warehouses; need `audit.log.view` for the whole organization | period, text | none |
+
+- A period that is not given is the last 30 days (transfers 90, audit trail 7, opening statement about three years).
+- A report is listed only for someone who holds its data permission.
+- Default access: ORG_ADMIN, STORE_INCHARGE, SUPERVISOR, MANAGEMENT view and export; AUDITOR and STORE_KEEPER view. The
+  two audit reports: ORG_ADMIN view and export, AUDITOR view.
+- Every page of every warehouse report answers in under 2 s on 10,000 movements (`test_report_volume.py`), and the
+  item's history uses the index `inv_mov_item_wh_time_idx`.
+- Export buttons: stock enquiry, ledger, stock-in, stock-out, transfers, reorder. Off, with the reason, while the page
+  filters by something the report cannot; the registers then cover the last 30 days.
+
 ## KPIs (8.1)
 Stock value, items in stock, low-stock count, near-expiry count, pending approvals, transfers in transit, today's receipts/issues, damaged/quarantined; charts: receipts vs issues trend, top issued items, stock by category/warehouse, ABC split.
 
@@ -80,6 +105,7 @@ formats the person has; **Save as…**; totals, row count and which warehouses a
 **Export** button.
 
 ## Open points
+- Issues register: no filter by receiver type, department or purpose (they are columns): TBD.
 - Background report files are kept; no expiry or clean-up yet: TBD (14.2).
 - No screen for report access (API only): TBD.
 - No screen for the default layout of a role (API only): TBD.

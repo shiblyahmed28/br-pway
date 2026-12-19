@@ -19,6 +19,8 @@ import type {
   ReportMode,
 } from '@/api/reports';
 import { CategorySelect } from '@/components/CategorySelect';
+import { formatDateTime } from '@/components/datetime';
+import { ItemPicker } from '@/components/ItemPicker';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatMoney, formatQty } from '@/i18n/decimal';
@@ -35,6 +37,9 @@ function shown(row: Row, column: ReportColumn, language: string): string {
   if (value === null || value === undefined || value === '') return '—';
   if (column.type === 'quantity') return formatQty(value, language);
   if (column.type === 'money') return formatMoney(value, language);
+  if (column.type === 'datetime') return formatDateTime(value, language);
+  if (column.type === 'date') return localizeDigits(value.split('-').reverse().join('/'), language);
+  if (column.type === 'number') return localizeDigits(value, language);
   return value;
 }
 
@@ -91,14 +96,19 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
   const [applied, setApplied] = useState<ReportChoice>(start);
   const [page, setPage] = useState(1);
   const [naming, setNaming] = useState(false);
-  const result = useReportPage(report.code, applied, page, PAGE_SIZE);
+  const missing = (choice: ReportChoice) =>
+    report.filters.filter((f) => f.required && !choice.filters[f.key as 'item']);
+  const waiting = missing(applied);
+  const result = useReportPage(report.code, applied, page, PAGE_SIZE, !waiting.length);
   const exporting = useExport(report.code);
   const { save } = useSavedReportActions();
 
   const combined = draft.mode === 'combined';
   const offered = report.columns.filter((c) => !(combined && c.per_warehouse));
   const columns = draft.columns ?? [];
-  const nothing = !offered.some((c) => columns.includes(c.key));
+  // nothing to run without a column, and nothing without what the report is about
+  const nothing = !offered.some((c) => columns.includes(c.key)) || missing(draft).length > 0;
+  const has = (key: string) => report.filters.find((f) => f.key === key);
   const change = (next: Partial<ReportChoice>) => setDraft((d) => ({ ...d, ...next }));
   const filter = (next: Partial<ReportChoice['filters']>) =>
     setDraft((d) => ({ ...d, filters: { ...d.filters, ...next } }));
@@ -175,22 +185,64 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
               ]}
             />
           )}
-          <Select
-            className="dash-filter"
-            mode="multiple"
-            allowClear
-            maxTagCount="responsive"
-            aria-label={t('warehouses')}
-            placeholder={t('allWarehouses')}
-            value={draft.filters.warehouses ?? []}
-            onChange={(v: string[]) => filter({ warehouses: v.length ? v : undefined })}
-            optionFilterProp="label"
-            options={report.warehouses.map((w) => ({
-              value: w.id,
-              label: `${w.code} · ${nameOf(w, lang)}`,
-            }))}
-          />
-          {report.filters.some((f) => f.key === 'category') && (
+          {report.warehouse_based && (
+            <Select
+              className="dash-filter"
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              aria-label={t('warehouses')}
+              placeholder={t('allWarehouses')}
+              value={draft.filters.warehouses ?? []}
+              onChange={(v: string[]) => filter({ warehouses: v.length ? v : undefined })}
+              optionFilterProp="label"
+              options={report.warehouses.map((w) => ({
+                value: w.id,
+                label: `${w.code} · ${nameOf(w, lang)}`,
+              }))}
+            />
+          )}
+          {has('item') && (
+            <div className="dash-filter">
+              <ItemPicker
+                value={draft.filters.item}
+                onChange={(v) => filter({ item: v ?? undefined })}
+              />
+            </div>
+          )}
+          {(['date_from', 'date_to'] as const).map((key) => {
+            const spec = has(key);
+            return (
+              spec && (
+                <label key={key} className="date-filter">
+                  <span className="muted">{nameOf(spec, lang)}</span>
+                  <Input
+                    type="date"
+                    value={draft.filters[key] ?? ''}
+                    onChange={(e) => filter({ [key]: e.target.value || undefined })}
+                  />
+                </label>
+              )
+            );
+          })}
+          {has('days') && (
+            <Input
+              className="dash-filter"
+              type="number"
+              min={1}
+              max={3660}
+              inputMode="numeric"
+              aria-label={t('report.days')}
+              placeholder={t('report.days')}
+              value={draft.filters.days ?? ''}
+              onChange={(e) => {
+                const days = Math.min(3660, Math.floor(Number(e.target.value)));
+                filter({ days: days >= 1 ? days : undefined });
+              }}
+              onPressEnter={run}
+            />
+          )}
+          {has('category') && (
             <CategorySelect
               className="dash-filter"
               value={draft.filters.category}
@@ -199,12 +251,12 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
               placeholder={t('allCategories')}
             />
           )}
-          {report.filters.some((f) => f.key === 'search') && (
+          {has('search') && (
             <Input
               className="dash-filter"
               allowClear
-              aria-label={t('report.search')}
-              placeholder={t('report.search')}
+              aria-label={nameOf(has('search')!, lang)}
+              placeholder={nameOf(has('search')!, lang)}
               value={draft.filters.search ?? ''}
               onChange={(e) => filter({ search: e.target.value || undefined })}
               onPressEnter={run}
@@ -223,7 +275,9 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
           />
           {nothing && <div className="muted">{t('report.chooseColumn')}</div>}
         </fieldset>
-        {result.isError ? (
+        {waiting.length ? (
+          <EmptyState title={t('report.pick', { name: nameOf(waiting[0]!, lang) })} />
+        ) : result.isError ? (
           <ErrorState title={t('report.loadError')} onRetry={() => void result.refetch()} />
         ) : (
           <Table<Row>
@@ -271,13 +325,15 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
         )}
         <div className="report-foot muted">
           {data && <span>{t('report.rowCount', { count: localizeDigits(data.count, lang) })}</span>}
-          <span>
-            {counted.length > 12
-              ? t('noteMany', { count: localizeDigits(counted.length, lang) })
-              : counted.length
-                ? t('report.counted', { names: counted.map((w) => w.code).join(', ') })
-                : t('noteNone')}
-          </span>
+          {report.warehouse_based && (
+            <span>
+              {counted.length > 12
+                ? t('noteMany', { count: localizeDigits(counted.length, lang) })
+                : counted.length
+                  ? t('report.counted', { names: counted.map((w) => w.code).join(', ') })
+                  : t('noteNone')}
+            </span>
+          )}
         </div>
       </div>
       {naming && (

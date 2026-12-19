@@ -68,7 +68,7 @@ test('Bangla digits, the four themes and a 360 px screen', async ({ page }) => {
   await signInAs(page, 'orgadmin');
   await page.goto('/stock');
   await search(page, stock.bulk.sku);
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   const table = page.getByRole('table', { name: 'মজুদ অনুসন্ধান' });
   await expect(table).toContainText('৳১৮,৫১,৭৫০.০০');
   await expect(table).toContainText('১,৫০০');

@@ -107,7 +107,7 @@ test('the phase 3 screens fit a 360 px phone in every theme and both languages',
         expect(await overflow(), `${path} in ${id} scrolls sideways`).toBeLessThanOrEqual(0);
       }
     }
-    await page.getByRole('button', { name: 'বাং' }).click();
+    await page.getByRole('button', { name: 'বাং', exact: true }).click();
     for (const path of paths) {
       await open(path);
       await expect(page.getByRole('main').getByRole('heading').first()).toContainText(/[ঀ-৿]/);
@@ -116,7 +116,7 @@ test('the phase 3 screens fit a 360 px phone in every theme and both languages',
     await page.screenshot({ path: 'test-results/phase3-imports-360-bn.png', fullPage: true });
   } finally {
     // both choices are saved on the server for this demo user
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
     await theme('classic');
     await page.waitForTimeout(1500);
   }

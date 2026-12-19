@@ -53,6 +53,11 @@ class Access:
     def may(self, definition: ReportDefinition, action: str) -> bool:
         if self.super_admin:
             return True
+        if not effective_scope(self.actor, self.organization, definition.data_permission).granted:
+            return False  # nothing of this report could ever be shown to them
+        audit_only = not definition.warehouse_based
+        if audit_only and not effective_scope(self.actor, self.organization, definition.data_permission).everything:
+            return False
         if action != ReportAction.VIEW and not effective_scope(self.actor, self.organization, EXPORT).granted:
             return False
         return any(
@@ -64,6 +69,8 @@ class Access:
         return _reached(effective_scope(self.actor, self.organization, permission), among)
 
     def warehouses_for(self, definition: ReportDefinition, action: str) -> set[uuid.UUID]:
+        if not definition.warehouse_based:
+            return set()
         base = self.permitted(definition.data_permission, self.permitted(USE, self.everywhere))
         if self.super_admin:
             return base

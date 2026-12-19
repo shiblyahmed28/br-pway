@@ -5,6 +5,10 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.5 Standard report pack: valuation, item ledger, movement, receipts, issues, opening and transfer registers, low
+  stock, near expiry, held stock, slow-moving, ageing, user activity and audit trail; period, item and days filters;
+  Export buttons on the ledger, stock-in, stock-out, transfer and reorder pages.
+- Fixed: a list with many pages no longer scrolls sideways on a 360 px phone.
 - 8.4 Report screens: run a report, tick its columns, export CSV, Excel or PDF, save it, see the history; an Export
   button on the stock enquiry.
 - 8.3 Report engine: choose columns, combined or per warehouse, PDF, Excel and CSV (Bangla), access per role and

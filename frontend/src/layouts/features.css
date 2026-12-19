@@ -772,6 +772,10 @@
 .report-filters > .dash-filter {
   width: 220px;
 }
+/* a picked item with a long name must not spill over the filter beside it */
+.report-filters > .dash-filter .ant-select {
+  width: 100%;
+}
 .report-columns legend {
   float: left;
   width: 100%;
@@ -792,4 +796,10 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 0 0;
+}
+
+/* a list with many pages must not push the page sideways on a phone */
+.ant-pagination {
+  flex-wrap: wrap;
+  row-gap: 8px;
 }

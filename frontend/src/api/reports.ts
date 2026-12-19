@@ -8,7 +8,7 @@ import { useActiveOrganizationId } from './organization';
 
 export type ReportFormat = 'pdf' | 'xlsx' | 'csv';
 export type ReportMode = 'separate' | 'combined';
-export type ColumnType = 'text' | 'quantity' | 'money' | 'date' | 'number';
+export type ColumnType = 'text' | 'quantity' | 'money' | 'date' | 'datetime' | 'number';
 
 export interface ReportColumn {
   key: string;
@@ -24,15 +24,20 @@ export interface ReportInfo {
   name_en: string;
   name_bn: string;
   supports_combined: boolean;
+  warehouse_based: boolean;
   formats: ReportFormat[];
   columns: ReportColumn[];
-  filters: { key: string; name_en: string; name_bn: string; type: string }[];
+  filters: { key: string; name_en: string; name_bn: string; type: string; required: boolean }[];
   warehouses: { id: string; code: string; name_en: string; name_bn: string }[];
 }
 
 export interface ReportFilters {
   warehouses?: string[];
   category?: string;
+  item?: string;
+  date_from?: string;
+  date_to?: string;
+  days?: number;
   search?: string;
 }
 
@@ -74,7 +79,13 @@ export interface SavedReport {
 export const useReports = (enabled = true) =>
   useStockQuery<{ results: ReportInfo[] }>('reports', '/api/v1/reports/', {}, enabled);
 
-export function useReportPage(code: string, choice: ReportChoice, page: number, pageSize: number) {
+export function useReportPage(
+  code: string,
+  choice: ReportChoice,
+  page: number,
+  pageSize: number,
+  enabled = true,
+) {
   const org = useActiveOrganizationId();
   return useQuery({
     queryKey: ['report-page', org, code, choice, page, pageSize],
@@ -86,6 +97,7 @@ export function useReportPage(code: string, choice: ReportChoice, page: number, 
         signal,
       }),
     placeholderData: (previous) => previous,
+    enabled,
     meta: { silent: true }, // the page shows its own error state
   });
 }

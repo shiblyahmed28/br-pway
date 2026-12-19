@@ -71,7 +71,7 @@ test('templates and preview in Bangla, the four themes and at 360 px', async ({ 
   await page.screenshot({ path: 'test-results/labels-editor.png' });
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
 
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'লেবেল' })).toBeVisible();
   for (const theme of ['classic', 'light', 'dark', 'green']) {
     await page.setViewportSize({ width: 1280, height: 800 });

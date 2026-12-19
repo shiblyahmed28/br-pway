@@ -444,3 +444,13 @@ something the report cannot (location, status, expiry, zero stock). Only the sto
 it with their reports (8.5). (4) A small export is saved at once and not kept; the history offers a download only for
 files made in the background. No new dependency, colour or font.
 
+
+### D-077: Standard report pack  (2026-12-19, sub-phase 8.5)
+(1) A report may be "not about warehouses" (audit): it needs its data permission for the whole organization. (2) Reports
+with a period default to the last 30 days (transfers 90, audit trail 7, opening statement about three years). (3) Low
+stock reads the reorder warnings, so its quantity is the one at the time of the warning. (4) Ageing assumes the oldest
+stock leaves first and counts receipts, returns, transfers in, openings and positive adjustments as arrivals; a transfer
+therefore restarts the age in the destination. (5) "Slow-moving" means not issued for N days (default 90) and not newly
+arrived. (6) Stock in transit is not listed as held; the transfers report shows it. (7) Rows that need finishing in
+Python are still counted, paged and totalled by the database; item ledger, ageing and the audit reports are built in
+memory (bounded by one item, the items on hand, and the period). No new dependency, colour or font.

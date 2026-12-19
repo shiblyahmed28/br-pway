@@ -6,11 +6,9 @@ from typing import Any
 
 from apps.inventory import report_selectors
 
-from .base import MONEY, QUANTITY, VALUE_VIEW, Column, Filter, ReportDefinition, ReportQuery
+from .base import MONEY, QUANTITY, VALUE_VIEW, Column, ReportDefinition, ReportQuery
+from .common import ALL_ACCESS, CATEGORY, ITEM_SEARCH
 from .registry import register
-
-VIEW_ONLY = ("view",)
-ALL = ("view", "export_pdf", "export_xlsx", "export_csv")
 
 
 def _stock_balance(query: ReportQuery) -> Any:
@@ -40,17 +38,7 @@ register(
             Column("unit_cost", "Average cost", "গড় মূল্য", MONEY, default=False, permission=VALUE_VIEW),
             Column("value", "Value", "মোট মূল্য", MONEY, total=True, permission=VALUE_VIEW),
         ),
-        filters=(
-            Filter("category", "Category", "শ্রেণি", "category"),
-            Filter("search", "Item code or name", "পণ্যের কোড বা নাম", "text"),
-        ),
-        default_access={
-            "ORG_ADMIN": ALL,
-            "STORE_INCHARGE": ALL,
-            "SUPERVISOR": ALL,
-            "MANAGEMENT": ALL,
-            "AUDITOR": VIEW_ONLY,
-            "STORE_KEEPER": VIEW_ONLY,
-        },
+        filters=(CATEGORY, ITEM_SEARCH),
+        default_access=ALL_ACCESS,
     )
 )

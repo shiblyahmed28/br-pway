@@ -21,7 +21,7 @@ from core.organizations.api.views import OrgScopedViewSet
 from .. import selectors
 from ..models import ExportFormat, ReportAction
 from ..report_access import EXPORT, USE, Access
-from ..reports import REPORTS
+from ..reports.registry import ordered
 from ..services import report_admin
 from ..services import reports as engine
 from . import serializers as s
@@ -59,7 +59,7 @@ class ReportViewSet(OrgScopedViewSet):
         organization = self.organization()
         access = Access(_actor(request), organization)
         shown = []
-        for definition in REPORTS.values():
+        for definition in ordered():
             if not access.may(definition, ReportAction.VIEW):
                 continue
             reach = access.warehouses_for(definition, ReportAction.VIEW)
@@ -70,6 +70,7 @@ class ReportViewSet(OrgScopedViewSet):
                     "name_en": definition.en,
                     "name_bn": definition.bn,
                     "supports_combined": definition.supports_combined,
+                    "warehouse_based": definition.warehouse_based,
                     "formats": [f for f in ("pdf", "xlsx", "csv") if access.may(definition, f"export_{f}")],
                     "columns": [
                         {
@@ -79,7 +80,8 @@ class ReportViewSet(OrgScopedViewSet):
                         for c in engine.offered(access, definition, reach)
                     ],
                     "filters": [
-                        {"key": f.key, "name_en": f.en, "name_bn": f.bn, "type": f.type} for f in definition.filters
+                        {"key": f.key, "name_en": f.en, "name_bn": f.bn, "type": f.type, "required": f.required}
+                        for f in definition.filters
                     ],
                     "warehouses": [
                         {"id": str(w.pk), "code": w.code, "name_en": w.name_en, "name_bn": w.name_bn} for w in options

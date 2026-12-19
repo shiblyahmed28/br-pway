@@ -149,8 +149,9 @@ def test_a_warehouse_out_of_scope_is_not_found(site, keeper):
 
 def test_without_the_value_permission_money_is_neither_offered_nor_given(site):
     user = site.person([USE, EXPORT, STOCK], "SUPERVISOR", [site.world.warehouse])
-    listed = site.client(user).get("/api/v1/reports/").json()["results"][0]
-    assert "value" not in [c["key"] for c in listed["columns"]]
+    listed = {x["code"]: x for x in site.client(user).get("/api/v1/reports/").json()["results"]}
+    assert "value" not in [c["key"] for c in listed["stock_balance"]["columns"]]
+    assert "stock_valuation" not in listed  # a report of values needs the right to see them
     assert "value" not in site.client(user).post(f"{REPORT}/data/", {}, format="json").json()["columns"]
     assert export(site, user, "csv", columns=["value"]).status_code == 400
 
@@ -158,7 +159,7 @@ def test_without_the_value_permission_money_is_neither_offered_nor_given(site):
 def test_a_role_without_excel_is_refused_excel(site):
     user = site.person([USE, EXPORT, STOCK], "STORE_KEEPER", [site.world.warehouse])
     listed = site.client(user).get("/api/v1/reports/").json()["results"]
-    assert [x["code"] for x in listed] == ["stock_balance"] and listed[0]["formats"] == []
+    assert listed[0]["code"] == "stock_balance" and all(x["formats"] == [] for x in listed)
     assert site.client(user).post(f"{REPORT}/data/", {}, format="json").status_code == 200
     assert export(site, user, "xlsx").status_code == 403
     assert not ReportExecution.objects.exists()
@@ -166,7 +167,7 @@ def test_a_role_without_excel_is_refused_excel(site):
 
 def test_without_the_export_permission_no_file_whatever_the_role_says(site):
     user = site.person([USE, STOCK], "SUPERVISOR", [site.world.warehouse])
-    assert site.client(user).get("/api/v1/reports/").json()["results"][0]["formats"] == []
+    assert all(x["formats"] == [] for x in site.client(user).get("/api/v1/reports/").json()["results"])
     assert export(site, user, "csv").status_code == 403
 
 

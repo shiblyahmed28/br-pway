@@ -97,9 +97,9 @@ test('TC-USR-05: preferences saved on the server survive a new browser session',
 
 test('TC-USR-06: the Bangla screens render Bangla text', async ({ page }) => {
   await signInAs(page, 'orgadmin');
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'ব্যবহারকারী' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'নতুন ব্যবহারকারী' })).toBeVisible();
-  await page.getByRole('button', { name: 'EN' }).click();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
 });

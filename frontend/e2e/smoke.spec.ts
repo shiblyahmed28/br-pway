@@ -67,7 +67,7 @@ test.describe('app shell', () => {
     await page.getByRole('button', { name: 'Classic', exact: true }).click();
 
     // --- language toggle changes the visible strings (and survives reload)
-    await page.getByRole('button', { name: 'বাং' }).click();
+    await page.getByRole('button', { name: 'বাং', exact: true }).click();
     await expect(page.getByRole('link', { name: /ড্যাশবোর্ড/ })).toBeVisible();
     await expect(page.getByText('ইনভেন্টরি', { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
@@ -78,7 +78,7 @@ test.describe('app shell', () => {
     await page.locator('[data-theme-id="classic"]').click();
     await reloadApp(page);
     await expect(page.getByText('ইনভেন্টরি', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.getByText('Inventory', { exact: true })).toBeVisible();
 
     // --- tokens are never in localStorage / sessionStorage

@@ -89,7 +89,7 @@ test('Bangla, the four themes and a 360 px screen', async ({ page }) => {
   test.setTimeout(180_000);
   await signInAs(page, 'orgadmin');
   await page.goto(url);
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await expect(page.getByText('সমাপ্ত', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/transfer-bn.png', fullPage: true });
   await page.getByRole('button', { name: 'EN', exact: true }).click();

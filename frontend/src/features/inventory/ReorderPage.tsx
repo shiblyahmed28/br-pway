@@ -7,6 +7,7 @@ import type { ReorderEvent, ReorderState } from '@/api/reorder';
 import { useCan } from '@/auth/useCan';
 import { DataTable } from '@/components/DataTable';
 import { formatDateTime } from '@/components/datetime';
+import { ExportButton } from '@/components/ExportButton';
 import { PageHead } from '@/components/PageHead';
 import { useListState } from '@/components/useListState';
 import { WarehousePicker } from '@/components/WarehousePicker';
@@ -96,7 +97,21 @@ export default function ReorderPage() {
 
   return (
     <>
-      <PageHead title={t('reorder.title')} note={t('reorder.note')} />
+      <PageHead
+        title={t('reorder.title')}
+        note={t('reorder.note')}
+        actions={
+          <ExportButton
+            report="low_stock"
+            filters={{
+              warehouses: list.filters.warehouse ? [list.filters.warehouse] : undefined,
+            }}
+            blocked={
+              list.filters.state ? t('report.blockedFilters', { ns: 'analytics' }) : undefined
+            }
+          />
+        }
+      />
       <div className="card stack">
         <div className="import-options doc-head">
           <WarehousePicker

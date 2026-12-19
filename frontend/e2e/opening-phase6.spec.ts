@@ -85,7 +85,7 @@ test('a file with a bad row is shown in the check and posts once when fixed', as
 test('Bangla, the four themes and a 360 px screen', async ({ page }) => {
   await signInAs(page, 'orgadmin');
   await page.goto('/opening-stock');
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'প্রারম্ভিক মজুদ' })).toBeVisible();
   await page.getByRole('button', { name: 'EN', exact: true }).click();
   for (const theme of ['classic', 'light', 'dark', 'green']) {
@@ -128,7 +128,7 @@ test('a lot is entered with its dates, and a refusal shows on its line in Bangla
   await page.goto('/opening-stock');
   await fillLine(page, stock.lot.sku, '1', '5');
   await page.getByLabel('Lot number').fill(`NEW-${stock.stamp}`);
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await page.getByRole('button', { name: 'প্রারম্ভিক মজুদ পোস্ট করুন' }).click();
   await expect(page.getByRole('alert').last()).toContainText('আগেই পোস্ট করা হয়েছে');
   await page.screenshot({ path: 'test-results/opening-refused-bn.png', fullPage: true });

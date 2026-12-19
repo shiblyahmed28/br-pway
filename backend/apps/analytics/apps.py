@@ -7,4 +7,4 @@ class AnalyticsConfig(AppConfig):
     verbose_name = "Dashboards and reports"
 
     def ready(self) -> None:
-        from .reports import stock  # noqa: F401  (registers the report definitions)
+        from .reports import activity, flows, standing, stock  # noqa: F401  (they register their reports)

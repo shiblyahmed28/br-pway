@@ -59,7 +59,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SCOPE-02 | As `abul`, open WH-B by its URL | "Warehouse not found" (the API answers 404) | PASS (live: same spec, opens the address orgadmin read; `test_the_list_and_the_detail_are_limited_to_the_warehouses_in_scope`) |
 | TC-SCOPE-05 | As `nazrul`, list the warehouses and open WH-B by its URL | WH-A and WH-C (Head Office); WH-B is "Warehouse not found" | PASS (live: `phase4-cases.spec.ts` TC-SCOPE-05/06; `test_an_org_unit_scope_reaches_the_warehouses_of_the_unit_and_its_subtree`) |
 | TC-SCOPE-06 | As `sumi`, list the warehouses and open WH-C | WH-A and WH-B only; WH-C is "Warehouse not found" | PASS (live: same spec; `test_a_warehouse_list_is_the_scope`) |
-| TC-SCOPE-03 | As `sumi`, stock enquiry for a new "Ball pen, blue" received as 100 in WH-A, 200 in WH-B and 50 in WH-C | WH-A 100 + WH-B 200 = 300; WH-C absent | PASS (live: `e2e/scope-phase6.spec.ts`; `test_reference_scenario_sumi_finds_300_pens_and_nothing_of_wh_c`). The exported stock report comes with 8.5 |
+| TC-SCOPE-03 | As `sumi`, stock enquiry for a new "Ball pen, blue" received as 100 in WH-A, 200 in WH-B and 50 in WH-C | WH-A 100 + WH-B 200 = 300; WH-C absent | PASS (live: `e2e/scope-phase6.spec.ts`; `test_reference_scenario_sumi_finds_300_pens_and_nothing_of_wh_c`). The exported stock report: `apps/analytics/tests/test_reports.py` (combined export shows 300, no WH-C, 8.5) |
 | TC-SCOPE-04 | As `demo2admin`, search for a Spectrum Demo item SKU | Nothing found | PASS (pytest `tests/isolation/test_masterdata_isolation.py` `test_an_item_search_never_crosses_organizations`; not walked live as `demo2admin`) |
 
 ### Organizations (sub-phases 1.1, 1.5)

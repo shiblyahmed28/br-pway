@@ -23,6 +23,7 @@ const report = {
   name_en: 'Stock balance',
   name_bn: 'মজুত স্থিতি',
   supports_combined: true,
+  warehouse_based: true,
   formats: ['pdf', 'xlsx'],
   columns: [
     column('warehouse', 'Warehouse', { per_warehouse: true }),
@@ -32,7 +33,7 @@ const report = {
     column('value', 'Value', { type: 'money' }),
     column('category', 'Category', { default: false }),
   ],
-  filters: [{ key: 'search', name_en: 'Search', name_bn: 'Search', type: 'text' }],
+  filters: [{ key: 'search', name_en: 'Search', name_bn: 'Search', type: 'text', required: false }],
   warehouses: [{ id: 'w1', code: 'WH-A', name_en: 'Central Store', name_bn: '' }],
 };
 
@@ -126,6 +127,46 @@ describe('report runner', () => {
     expect(screen.getByText('Choose at least one column.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeDisabled();
+  });
+
+  it('offers the period and days filters and sends them', async () => {
+    const sent = serve({
+      filters: [
+        { key: 'date_from', name_en: 'From', name_bn: 'শুরু', type: 'date', required: false },
+        { key: 'days', name_en: 'Days', name_bn: 'দিন', type: 'days', required: false },
+      ],
+    });
+    runner();
+    await screen.findByText('Paper');
+    await userEvent.type(screen.getByLabelText('From'), '2026-01-01');
+    await userEvent.type(screen.getByLabelText('Days'), '45');
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() =>
+      expect(sent.data.at(-1)).toMatchObject({ filters: { date_from: '2026-01-01', days: 45 } }),
+    );
+  });
+
+  it('asks for the item before it runs a report about one item', async () => {
+    const sent = serve({
+      filters: [{ key: 'item', name_en: 'Item', name_bn: 'পণ্য', type: 'item', required: true }],
+    });
+    server.use(
+      http.get('*/api/v1/items/', () =>
+        HttpResponse.json({ count: 0, page: 1, page_size: 20, results: [] }),
+      ),
+    );
+    runner();
+    expect(await screen.findByText('Choose: Item')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+    expect(sent.data).toHaveLength(0);
+  });
+
+  it('has no warehouse choice on a report that is not about warehouses', async () => {
+    serve({ warehouse_based: false, warehouses: [] });
+    runner();
+    await screen.findByText('Paper');
+    expect(screen.queryByRole('combobox', { name: 'Warehouses' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/counted/)).not.toBeInTheDocument();
   });
 
   it('says so when the report is not open to the person', async () => {

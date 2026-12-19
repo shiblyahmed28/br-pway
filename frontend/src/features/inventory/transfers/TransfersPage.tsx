@@ -7,6 +7,7 @@ import type { TransferRow } from '@/api/transfers';
 import { useCan } from '@/auth/useCan';
 import { DataTable } from '@/components/DataTable';
 import { formatDateTime } from '@/components/datetime';
+import { ExportButton } from '@/components/ExportButton';
 import { PageHead } from '@/components/PageHead';
 import { useDebounced } from '@/components/useDebounced';
 import { useListState } from '@/components/useListState';
@@ -65,6 +66,18 @@ export default function TransfersPage() {
         note={t('transfer.note')}
         actions={
           <Space wrap>
+            <ExportButton
+              report="transfers"
+              filters={{}}
+              blocked={
+                search ||
+                list.filters.state ||
+                list.filters.source_warehouse ||
+                list.filters.destination_warehouse
+                  ? t('report.blockedFilters', { ns: 'analytics' })
+                  : undefined
+              }
+            />
             <Link to="/transfers/in-transit">
               <Button>{t('transfer.inTransit')}</Button>
             </Link>

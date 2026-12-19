@@ -4,10 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 8.4 is done (2026-12-19). Next: `/start-task 8.5`.
+- [ ] none — 8.5 is done (2026-12-19). Next: `/start-task 8.6`.
 
 ## Due now
-- `/start-task 8.5`.
+- `/start-task 8.6`.
+- Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -66,7 +67,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | Item | Owner | When |
 |---|---|---|
 | Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
-| Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 8.5 |
 | Putaway uses the policy's default location; pick uses the pickable / receivable flags | build | 12.1, 11.1 |
 | API to set warehouse-level and item-level setting overrides (tables exist; `SettingValue.warehouse_id` / `item_id`) | owner decides | no prompt owns it |
 | Warehouse events (created, moved, deactivated) are not published yet | build | when a consumer needs them |
@@ -110,7 +110,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 8.2 Screens: dashboards (2026-12-19, D-074). Left TBD: a screen for role default layouts
 - [x] 8.3 Report engine: formats, column selection, access, background runs (2026-12-19, D-075). Left TBD: clean-up of report files (14.2); screens (8.4); production must give backend and worker one attachments volume (8.7)
 - [x] 8.4 Screens: report list and runner (2026-12-19, D-076). Left TBD: a screen for report access; export buttons on other list pages (8.5)
-- [ ] 8.5 Standard report pack
+- [x] 8.5 Standard report pack: 15 reports and export buttons on the list pages (2026-12-19, D-077). Left TBD: issues-register filters by receiver type, department and purpose
 - [ ] 8.6 Monthly snapshots, monthly email, global search
 - [ ] 8.7 v1.0.0: demo data, demo script, VM deployment
 - [ ] 8.8 Phase 8 manual tests and docs check

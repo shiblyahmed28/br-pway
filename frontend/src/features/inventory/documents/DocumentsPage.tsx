@@ -1,4 +1,4 @@
-import { Button, Input, Select, Tag } from 'antd';
+import { Button, Input, Select, Space, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -7,12 +7,19 @@ import type { DocKind, DocumentRow } from '@/api/documents';
 import { useCan } from '@/auth/useCan';
 import { DataTable } from '@/components/DataTable';
 import { formatDateTime } from '@/components/datetime';
+import { ExportButton } from '@/components/ExportButton';
 import { MoneyText } from '@/components/MoneyText';
 import { PageHead } from '@/components/PageHead';
 import { useDebounced } from '@/components/useDebounced';
 import { useListState } from '@/components/useListState';
 import { WarehousePicker } from '@/components/WarehousePicker';
 import { KINDS } from './config';
+
+/** The report behind a list, for the kinds that have one. */
+const REGISTERS: Partial<Record<DocKind, string>> = {
+  'stock-in': 'receipts_register',
+  'stock-out': 'issues_register',
+};
 
 /** The documents of one kind, newest first. */
 export default function DocumentsPage() {
@@ -88,11 +95,26 @@ export default function DocumentsPage() {
         title={t(`doc.titles.${kind}`)}
         note={t(`doc.notes.${kind}`)}
         actions={
-          can(config.permission) && (
-            <Button type="primary" onClick={() => navigate(`/${kind}/new`)}>
-              {t(`doc.new.${kind}`)}
-            </Button>
-          )
+          <Space wrap>
+            {REGISTERS[kind] && (
+              <ExportButton
+                report={REGISTERS[kind]}
+                filters={{
+                  warehouses: list.filters.warehouse ? [list.filters.warehouse] : undefined,
+                }}
+                blocked={
+                  search || (list.filters.state && list.filters.state !== 'POSTED')
+                    ? t('report.blockedFilters', { ns: 'analytics' })
+                    : undefined
+                }
+              />
+            )}
+            {can(config.permission) && (
+              <Button type="primary" onClick={() => navigate(`/${kind}/new`)}>
+                {t(`doc.new.${kind}`)}
+              </Button>
+            )}
+          </Space>
         }
       />
       <div className="card stack">

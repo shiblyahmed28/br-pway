@@ -10,7 +10,7 @@ from typing import Any
 
 from core.organizations.models import Organization
 
-TEXT, QUANTITY, MONEY, DATE, NUMBER = "text", "quantity", "money", "date", "number"
+TEXT, QUANTITY, MONEY, DATE, NUMBER, DATETIME = "text", "quantity", "money", "date", "number", "datetime"
 STOCK_VIEW, VALUE_VIEW = "inventory.stock.view", "inventory.stock.view_value"
 
 
@@ -43,7 +43,8 @@ class Filter:
     key: str  # "category", "search", "date_from", ...
     en: str
     bn: str
-    type: str  # "category" | "text" | "date" | "bool"
+    type: str  # "category" | "item" | "text" | "date" | "days"
+    required: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,9 @@ class ReportDefinition:
     rows: Callable[[ReportQuery], Any]  # an ordered values queryset (or a list); the warehouse order comes first
     filters: tuple[Filter, ...] = ()
     supports_combined: bool = True
+    # False: not about warehouses (audit). Such a report needs `data_permission` for the whole organization.
+    warehouse_based: bool = True
+    default_days: int = 30  # the period of a report with date filters when none is given
     data_permission: str = STOCK_VIEW
     # role code -> actions a seeded role has until the organization says otherwise
     default_access: Mapping[str, tuple[str, ...]] = field(default_factory=dict)

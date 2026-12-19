@@ -6,6 +6,17 @@ from .base import ReportDefinition
 
 REPORTS: dict[str, ReportDefinition] = {}
 
+# the order of the list on screen (docs/modules/analytics.md)
+ORDER = (
+    "stock_balance", "stock_valuation", "item_ledger", "movement_register", "receipts_register", "issues_register",
+    "transfers", "low_stock", "near_expiry", "held_stock", "slow_moving", "stock_ageing", "opening_statement",
+    "user_activity", "audit_trail",
+)  # fmt: skip
+
+
+def ordered() -> list[ReportDefinition]:
+    return sorted(REPORTS.values(), key=lambda d: ORDER.index(d.code) if d.code in ORDER else len(ORDER))
+
 
 def register(*definitions: ReportDefinition) -> None:
     for definition in definitions:

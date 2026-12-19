@@ -2,6 +2,7 @@ import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useStockQuery } from '@/api/inventory';
+import { ExportButton } from '@/components/ExportButton';
 import { PageHead } from '@/components/PageHead';
 import { WarehousePicker } from '@/components/WarehousePicker';
 import { StockNav } from './common';
@@ -50,7 +51,25 @@ export default function LedgerPage() {
     );
   return (
     <>
-      <PageHead title={t('ledger.title')} note={t('ledger.note')} />
+      <PageHead
+        title={t('ledger.title')}
+        note={t('ledger.note')}
+        actions={
+          <ExportButton
+            report="movement_register"
+            filters={{
+              warehouses: params.warehouse ? [params.warehouse] : undefined,
+              date_from: params.date_from,
+              date_to: params.date_to,
+            }}
+            blocked={
+              params.txn_type || params.item || params.lot || params.unit
+                ? t('report.blockedFilters', { ns: 'analytics' })
+                : undefined
+            }
+          />
+        }
+      />
       <StockNav />
       <div className="card">
         <div className="filter-bar" role="search">

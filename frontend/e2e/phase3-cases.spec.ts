@@ -116,12 +116,12 @@ test('TC-IMP-06: the Bangla import screen renders Bangla and lists the earlier i
 }) => {
   await signInAs(page, 'orgadmin');
   await page.goto('/admin/imports');
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   try {
     await expect(page.getByRole('heading', { name: 'এক্সেল ইম্পোর্ট / এক্সপোর্ট' })).toBeVisible();
     await expect(page.getByText('আগের ইম্পোর্ট')).toBeVisible();
   } finally {
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
     await page.waitForTimeout(1500);
   }
 });

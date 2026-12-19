@@ -51,6 +51,10 @@ def plain(filters: dict[str, Any]) -> dict[str, Any]:
 class ReportFiltersSerializer(serializers.Serializer):
     warehouses = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=200)
     category = serializers.UUIDField(required=False, allow_null=True)
+    item = serializers.UUIDField(required=False, allow_null=True)
+    date_from = serializers.DateField(required=False, allow_null=True)
+    date_to = serializers.DateField(required=False, allow_null=True)
+    days = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=3660)
     search = serializers.CharField(required=False, allow_blank=True, max_length=100)
 
 

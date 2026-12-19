@@ -7,6 +7,7 @@ import logging
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -24,6 +25,7 @@ from core.common.digits import bangla_digits
 from core.common.exceptions import NotFoundError, PermissionDeniedError, ValidationFailed
 from core.files import selectors as files
 from core.organizations.models import Organization
+from core.rbac.selectors import effective_scope
 from core.settings_registry import selectors as settings_registry
 
 from ..models import ExecutionStatus, ExportFormat, ReportExecution
@@ -66,6 +68,29 @@ class Prepared:
     chosen: tuple[uuid.UUID, ...]  # warehouses the person named; empty means all in reach
 
 
+def _period(definition: ReportDefinition, filters: dict[str, Any]) -> None:
+    """Dates as dates, with the report's default period when none is given."""
+    if not any(spec.type == "date" for spec in definition.filters):
+        return
+    for key in ("date_from", "date_to"):
+        if isinstance(filters.get(key), str):
+            filters[key] = date.fromisoformat(filters[key])
+    date_to: date = filters.get("date_to") or timezone.localdate()
+    date_from: date = filters.get("date_from") or date_to - timedelta(days=definition.default_days - 1)
+    if date_from > date_to:
+        raise invalid("filters.date_from", "The period runs forwards.", "সময়সীমা সামনের দিকে যায়।")
+    filters["date_from"], filters["date_to"] = date_from, date_to
+
+
+def _plain_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
+    """As JSON keeps them."""
+    return {
+        k: str(v) if isinstance(v, uuid.UUID) else v.isoformat() if isinstance(v, date) else v
+        for k, v in filters.items()
+        if v not in (None, "")
+    }
+
+
 def offered(access: Access, definition: ReportDefinition, warehouse_ids: set[uuid.UUID]) -> list[Column]:
     """The columns that may be chosen: money only when the person may see it for every warehouse counted."""
     held: dict[str, bool] = {}
@@ -73,7 +98,8 @@ def offered(access: Access, definition: ReportDefinition, warehouse_ids: set[uui
     for column in definition.columns:
         permission = column.permission
         if permission and permission not in held:
-            held[permission] = access.permitted(permission, warehouse_ids) == warehouse_ids
+            granted = effective_scope(access.actor, access.organization, permission).granted
+            held[permission] = granted and access.permitted(permission, warehouse_ids) == warehouse_ids
         if not permission or held[permission]:
             found.append(column)
     return found
@@ -102,6 +128,15 @@ def prepare(access: Access, code: str, params: Mapping[str, Any], action: str = 
         if not masterdata.categories(access.organization).filter(pk=category).exists():
             raise NotFoundError()
         filters["category"] = category
+    if filters.get("item"):
+        item = uuid.UUID(str(filters["item"]))
+        if not masterdata.items(access.organization).filter(pk=item).exists():
+            raise NotFoundError()
+        filters["item"] = item
+    for spec in definition.filters:
+        if spec.required and not filters.get(spec.key):
+            raise invalid(f"filters.{spec.key}", f"Choose the {spec.en.lower()}.", f"{spec.bn} বেছে নিন।", "required")
+    _period(definition, filters)
     combined = params.get("mode", "separate") == "combined"
     if combined and not definition.supports_combined:
         raise invalid("mode", "This report cannot be combined.", "এই প্রতিবেদন একত্র করা যায় না।")
@@ -130,6 +165,7 @@ def totals_of(rows: Any, columns: Sequence[Column]) -> list[Any] | None:
     if not any(c.total for c in columns):
         return None
     sums: list[Any] = [None] * len(columns)
+    rows = list(rows)
     for n, column in enumerate(columns):
         if column.total:
             source = column.source or column.key
@@ -189,18 +225,25 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
             )
 
     when = timezone.localtime().strftime("%d-%m-%Y %H:%M")
-    summary = [
-        ("গুদাম" if bn else "Warehouses", _listed(list(codes.values()), bn)),
-        (
-            "ধরন" if bn else "Mode",
-            ("একত্রিত" if bn else "Combined") if query.combined else ("গুদামভিত্তিক" if bn else "By warehouse"),
-        ),
-    ]
+    summary = []
+    if definition.warehouse_based:
+        summary.append(("গুদাম" if bn else "Warehouses", _listed(list(codes.values()), bn)))
+    if definition.supports_combined:
+        mode = ("একত্রিত" if bn else "Combined") if query.combined else ("গুদামভিত্তিক" if bn else "By warehouse")
+        summary.append(("ধরন" if bn else "Mode", mode))
     for spec in definition.filters:
         value = query.filters.get(spec.key)
         if not value:
             continue
-        if spec.type == "category":
+        if spec.type == "item":
+            item = masterdata.items(organization).get(pk=value)
+            value = f"{item.code} · {(bn and item.name_bn) or item.name_en}"
+        elif spec.type == "date":
+            value = value.strftime("%d-%m-%Y")
+            value = bangla_digits(value) if bn else value
+        elif spec.type == "days":
+            value = bangla_digits(str(value)) if bn else value
+        elif spec.type == "category":
             category = masterdata.categories(organization).get(pk=value)
             value = (bn and category.name_bn) or category.name_en
         summary.append((spec.bn if bn else spec.en, str(value)))
@@ -220,7 +263,7 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
 
 
 def _params(prepared: Prepared) -> dict[str, Any]:
-    filters = {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in prepared.query.filters.items()}
+    filters = _plain_filters(prepared.query.filters)
     if prepared.chosen:
         filters["warehouses"] = [str(x) for x in prepared.chosen]
     return {
@@ -260,7 +303,7 @@ def export(
     action = f"export_{fmt}"
     prepared = prepare(Access(actor, organization), code, params, action)
     rows = prepared.definition.rows(prepared.query)
-    count = rows.count() if hasattr(rows, "count") and not isinstance(rows, list) else len(rows)
+    count = len(rows) if isinstance(rows, list) else rows.count()
     ceiling = {ExportFormat.PDF: MAX_PDF_ROWS, ExportFormat.XLSX: MAX_XLSX_ROWS}.get(ExportFormat(fmt))
     if ceiling and count > ceiling:
         raise invalid(

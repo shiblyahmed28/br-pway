@@ -135,7 +135,7 @@ test('Bangla, the four themes and a 360 px screen', async ({ page }) => {
   await signInAs(page, 'orgadmin');
   const paths = ['/stock-in', '/stock-out/new', '/adjustments/new', '/status-changes/new'];
   await page.goto('/returns');
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ফেরত' })).toBeVisible();
   await page.getByRole('button', { name: 'নতুন ফেরত' }).click();
   await expect(page.getByRole('button', { name: 'পোস্ট করুন' })).toBeVisible();

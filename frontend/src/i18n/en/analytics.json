@@ -104,7 +104,6 @@
     "queuedHistory": "This report is large. You will be told when it is ready; it will be under Reports → History.",
     "separate": "By warehouse",
     "combined": "Combined",
-    "search": "Item code or name",
     "run": "Run",
     "columnsNote": "Columns (the same columns go to the screen, PDF, XLSX and CSV)",
     "chooseColumn": "Choose at least one column.",
@@ -113,6 +112,8 @@
     "total": "Total",
     "rowCount": "Rows: {{count}}",
     "counted": "Only warehouses in your scope are counted: {{names}}",
-    "blockedFilters": "Clear the filters the export does not have (location, status, expiry, zero stock) to export."
+    "blockedFilters": "Clear the filters the report does not have to export.",
+    "days": "Days",
+    "pick": "Choose: {{name}}"
   }
 }

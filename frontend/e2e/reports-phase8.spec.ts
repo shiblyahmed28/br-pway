@@ -102,7 +102,7 @@ test('the four themes, Bangla and a phone', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'PDF', exact: true })).toBeVisible();
     await page.screenshot({ path: `test-results/reports-${theme}.png` });
   }
-  await page.getByRole('button', { name: 'বাং' }).click();
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
   try {
     await expect(page.getByRole('heading', { name: 'মজুত স্থিতি' })).toBeVisible();
     await page.setViewportSize({ width: 360, height: 740 });
@@ -122,4 +122,89 @@ test('someone without reports has no menu entry and no page', async ({ page }) =
   await page.goto('/reports');
   await expect(page.getByRole('heading', { name: 'Stock balance' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Stock balance' })).toHaveCount(0);
+});
+
+test('every report of the standard pack opens and answers', async ({ page }) => {
+  test.setTimeout(240_000);
+  await signInAs(page, 'orgadmin');
+  const names = [
+    'Stock balance',
+    'Stock valuation',
+    'Item ledger (bin card)',
+    'Movement register',
+    'Receipts register',
+    'Issues register',
+    'Transfers and in transit',
+    'Low stock and reorder',
+    'Near expiry',
+    'Damaged, quarantined and lost',
+    'Slow-moving and non-moving stock',
+    'Stock ageing',
+    'Opening stock statement',
+    'User activity',
+    'Audit trail',
+  ];
+  const failed: string[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/api/v1/reports/') && r.status() >= 400)
+      failed.push(`${r.status()} ${r.url()}`);
+  });
+  for (const [index, name] of names.entries()) {
+    await page.getByRole('link', { name: 'Reports', exact: true }).click();
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    if (name === 'Item ledger (bin card)') {
+      await expect(page.getByText('Choose: Item')).toBeVisible();
+      await page.locator('.report-filters').getByRole('combobox').last().fill('CAB-00018');
+      await page.locator('.ant-select-item-option', { hasText: 'CAB-00018' }).click();
+      await page.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(page.getByRole('cell', { name: 'Opening balance' }).first()).toBeVisible();
+    }
+    await expect(page.getByRole('table', { name })).toBeVisible();
+    await expect(page.locator('.ant-spin-spinning')).toHaveCount(0);
+    await expect(page.getByText('The reports could not be loaded.')).toHaveCount(0);
+    await page.screenshot({ path: `test-results/pack-${index + 1}.png` });
+    if (name === 'Opening stock statement') {
+      const pdf = await download(page, 'PDF');
+      expect(pdf.bytes.subarray(0, 4).toString()).toBe('%PDF');
+    }
+  }
+  expect(failed).toEqual([]);
+});
+
+test('the issues register and the item ledger in Bangla on a phone', async ({ page }) => {
+  await signInAs(page, 'orgadmin');
+  await page.getByRole('button', { name: 'বাং', exact: true }).click();
+  try {
+    await page.goto('/reports/run/issues_register');
+    await expect(page.getByRole('heading', { name: 'প্রদান রেজিস্টার' })).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(page.locator('.ant-spin-spinning')).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/pack-issues-360-bn.png', fullPage: true });
+    await page.goto('/reports/run/item_ledger');
+    await expect(page.getByRole('heading', { name: /পণ্যের খতিয়ান/ })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: 'test-results/pack-ledger-360-bn.png', fullPage: true });
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+  }
+});
+
+test('the list pages export the report behind them', async ({ page }) => {
+  await signInAs(page, 'orgadmin');
+  for (const [path, report] of [
+    ['/stock/ledger', 'movement_register'],
+    ['/stock-in', 'receipts_register'],
+    ['/stock-out', 'issues_register'],
+    ['/transfers', 'transfers'],
+    ['/reorder-events', 'low_stock'],
+  ]) {
+    await page.goto(path!);
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const wait = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'CSV' }).click();
+    expect((await wait).suggestedFilename()).toMatch(new RegExp(`^${report}-.*\\.csv$`));
+  }
 });

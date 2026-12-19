@@ -45,9 +45,13 @@ def layout_for(organization: Organization, user: User, dashboard: Dashboard) -> 
 
 def report_summary(rows: Any, columns: Sequence[Column]) -> tuple[int, dict[str, Any]]:
     """How many rows the whole report has, and the sums of the columns that add up (not of one page)."""
-    wanted = {c.key: Sum(c.source or c.key) for c in columns if c.total}
-    sums = rows.aggregate(**{f"total_{key}": value for key, value in wanted.items()}) if wanted else {}
-    return rows.count(), {key: sums[f"total_{key}"] or Decimal(0) for key in wanted}
+    totalled = {c.key: c.source or c.key for c in columns if c.total}
+    if isinstance(rows, list):
+        return len(rows), {key: sum((r[s] or Decimal(0) for r in rows), Decimal(0)) for key, s in totalled.items()}
+    queryset = getattr(rows, "queryset", rows)  # rows finished in Python still sum in the database
+    wanted = {f"total_{key}": Sum(source) for key, source in totalled.items()}
+    sums = queryset.aggregate(**wanted) if wanted else {}
+    return rows.count(), {key: sums[f"total_{key}"] or Decimal(0) for key in totalled}
 
 
 def executions(organization: Organization, user: User) -> QuerySet[ReportExecution]:
