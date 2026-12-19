@@ -413,6 +413,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "nazrul": (
         "SPECTRUM-DEMO",
         {
+            SNV,
             DBV,
             RPV,
             RPX,

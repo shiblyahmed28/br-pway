@@ -16,6 +16,7 @@ import { formatDateTime } from '@/components/datetime';
 import { MoneyText, QtyText } from '@/components/MoneyText';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
+import { ApiError } from '@/api/client';
 import { localizeDigits } from '@/i18n/digits';
 import { itemName } from '../common';
 import { useMovementColumns } from '../MovementTable';
@@ -55,7 +56,11 @@ export default function DocumentPage() {
   }
   if (found.isLoading) return <LoadingState />;
   if (found.isError || !found.data)
-    return <ErrorState title={t('doc.loadError')} onRetry={() => void found.refetch()} />;
+    return found.error instanceof ApiError && found.error.status === 404 ? (
+      <ErrorState title={t('doc.notFound')} />
+    ) : (
+      <ErrorState title={t('doc.loadError')} onRetry={() => void found.refetch()} />
+    );
   const document = found.data;
   if (document.state === 'DRAFT' && can(config.permission, document.warehouse)) {
     return (

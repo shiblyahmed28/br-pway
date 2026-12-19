@@ -20,6 +20,7 @@ dependencies = [
     "weasyprint>=66",
     "segno>=1.6",
     "python-barcode>=0.16",
+    "packaging>=26.4",
 ]
 
 [dependency-groups]

@@ -24,6 +24,8 @@ CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers
 FROM base AS prod
 RUN uv sync --frozen --no-install-project --no-dev
 COPY . /app
+# a new named volume takes its owner from the image: the app must be able to write attachments
+RUN mkdir -p /app/var/attachments && chown -R app /app/var
 USER app
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]

@@ -413,3 +413,37 @@ def seed_parties(ctx: SeedContext) -> SeedResult:
             )  # fmt: skip
             created, existing = created + made, existing + (not made)
     return SeedResult(created=created, existing=existing)
+
+
+# Makes of one item: what takes the demonstration catalogue to about a thousand items (8.7).
+MAKES = (("Spectrum", "স্পেকট্রাম"), ("Padma", "পদ্মা"), ("Meghna", "মেঘনা"), ("Jamuna", "যমুনা"))
+CATALOGUE_SIZE = 1000
+
+
+@seeder("catalogue", order=36, story=True)
+def seed_catalogue(ctx: SeedContext) -> SeedResult:
+    organization = Organization.objects.filter(code="SPECTRUM-DEMO").first()
+    if organization is None:
+        return SeedResult()
+    units = {x.code: x for x in UOM.objects.for_org(organization)}
+    categories = {x.code: x for x in Category.objects.for_org(organization)}
+    types = {x.code: x for x in ItemType.objects.for_org(organization)}
+    there = set(Item.objects.for_org(organization).values_list("name_en", flat=True))
+    existing, missing = len(there), CATALOGUE_SIZE - len(there)
+    wanted = ((make, line, variant.split("|")) for make in MAKES for line in LINES for variant in line[6])
+    created = 0
+    with transaction.atomic():
+        for (make_en, make_bn), (category_code, type_code, base, purchase, name_en, name_bn, _), (en, bn) in wanted:
+            full = f"{make_en} {name_en} {en}"
+            if created >= missing or full in there:
+                continue
+            category, kind = categories[category_code], types[type_code]
+            Item.objects.create(
+                organization=organization, code=services.next_sku(organization, category.sku_prefix),
+                name_en=full, name_bn=f"{make_bn} {name_bn} {bn}", category=category, item_type=kind,
+                base_uom=units[base], purchase_uom=units[purchase or base], issue_uom=units[base],
+                tracking_mode=kind.default_tracking_mode, is_returnable=kind.is_returnable_default,
+                standard_cost=Decimal(50 + (created * 37) % 950),
+            )  # fmt: skip
+            created += 1
+    return SeedResult(created=created, existing=existing)

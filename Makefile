@@ -89,5 +89,5 @@ lint: ## Lint code
 schema: ## Regenerate docs/openapi.yaml (no database needed)
 	cd backend && DJANGO_SETTINGS_MODULE=config.settings.dev uv run python manage.py spectacular --file ../docs/openapi.yaml --validate
 
-backup: ## Placeholder: nightly backup arrives in 14.3
-	@echo "FUTURE(14.3): deploy/scripts/backup.sh"
+backup: ## Back up the production stack (nightly schedule: 14.3)
+	./deploy/scripts/backup.sh

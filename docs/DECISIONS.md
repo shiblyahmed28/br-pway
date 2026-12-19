@@ -462,3 +462,12 @@ difference averaging makes kept as `revaluation_value`. (3) Reservations have no
 records them. (4) The beat runs nightly and acts from the set day on, so a server that was off catches up. (5) An event
 type may build attachments per recipient; who has nothing to see gets neither e-mail nor notice. (6) The header search
 is three permissions, not a new one. No new dependency, colour or font.
+
+### D-079: Demo history, production overlay, and `packaging`  (2026-12-19, sub-phase 8.7)
+(1) The history, the large catalogue and the snapshots run only with an explicit `seed_demo --profile demo`; plain
+`make seed` and the tests stay small. (2) The history is written through the document and posting services with the
+seed process's clock set back (`core.common.seeding.as_of`); no service or API accepts a date in the past. It runs
+once, into an empty ledger. (3) Production is an overlay on the base compose file; TLS stays with the host Nginx.
+(4) `packaging` is a runtime dependency: kombu's Redis transport imports it, and only the dev tools had brought it, so
+the production image could queue nothing. (5) Store In-Charge gets `analytics.snapshot.view`, as the month-end
+e-mail already names that role.

@@ -9,13 +9,15 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.db import transaction
+
 from apps.masterdata import selectors as masterdata
 from apps.masterdata.models import Tracking
 from apps.warehouses import selectors as warehouses
 from core.common.seeding import SeedContext, SeedResult, seeder
 from core.organizations import selectors as organizations
 
-from . import selectors
+from . import seed_story, selectors
 from .models import AdjustmentReason, InventoryStatus, TransactionType
 from .services import defaults
 from .services.posting import PostingLine, PostingRequest, post_transaction
@@ -75,3 +77,13 @@ def seed_opening_stock(ctx: SeedContext) -> SeedResult:
     request = PostingRequest(organization, TransactionType.OPENING, warehouse.pk, lines, remarks="Demo opening stock")
     post_transaction(request, None, f"seed-opening-{warehouse.pk.hex}")
     return SeedResult(created=len(lines))
+
+
+@seeder("history", order=50, story=True)
+def seed_history(ctx: SeedContext) -> SeedResult:
+    """Three months of movements (seed_story). Only into an organization with an empty ledger."""
+    organization = next((o for o in organizations.active_organizations() if o.code == DEMO_ORGANIZATION), None)
+    if organization is None or seed_story.already_told(organization):
+        return SeedResult()
+    with transaction.atomic():
+        return seed_story.tell(organization)

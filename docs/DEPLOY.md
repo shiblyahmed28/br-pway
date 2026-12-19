@@ -71,18 +71,29 @@ realm imported on first start; prod `start --optimized`) · `backend` (gunicorn)
 | Sizing (prod, 5 years at 5M movements/year) | 8 vCPU, 32 GB RAM, 500 GB SSD incl. backups |
 
 ### First deploy
+`docker-compose.prod.yml` (8.7) goes on top of the base file: production images without source mounts or dev tools,
+`start --optimized` Keycloak, restart policies, memory and CPU limits, one `attachments` volume for backend and
+worker, only nginx published (on `127.0.0.1:${APP_PORT:-8088}`), security headers (`deploy/nginx/prod.conf`).
 ```bash
 ssh <user>@<vm>
 sudo mkdir -p /opt/smart-inventory && sudo chown $USER /opt/smart-inventory
 git clone <repo-url> /opt/smart-inventory && cd /opt/smart-inventory
 git checkout v1.0.0
-cp .env.example .env    # DJANGO_SETTINGS_MODULE=config.settings.prod, DJANGO_DEBUG=false, generated secrets, ALLOWED_HOSTS, real SMTP
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py collectstatic --noinput
-docker compose exec backend python manage.py seed_demo          # demo only; never on client production
-./deploy/scripts/smoke.sh https://<domain>
+cp .env.example .env    # generated secrets (DJANGO_SECRET_KEY, FIELD_ENCRYPTION_KEY, database and Keycloak passwords),
+                        # APP_HOSTNAME=<domain>, APP_PUBLIC_URL=https://<domain>, EMAIL_HOST and the SMTP login,
+                        # SEED_DEMO_PASSWORD (demo server only)
+export COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+$COMPOSE up -d --build --wait
+$COMPOSE exec backend python manage.py migrate
+$COMPOSE exec backend python manage.py seed_demo --profile demo      # demo only; never on client production
+LEDGER=1 ./deploy/scripts/smoke.sh https://<domain>
 ```
+`APP_PUBLIC_URL` must be the address people open: it is the token issuer, the realm's redirect address and the link
+in e-mails. The realm is imported on the **first** start only; change the address later in the Keycloak console.
+The same files run locally with `APP_HOSTNAME=localhost APP_PUBLIC_URL=http://localhost:8088` and
+`EMAIL_HOST=mailpit EMAIL_PORT=1025` (add `--profile dev` for Mailpit, `-p <name>` to keep dev data apart).
+
+**VM deployment: waiting for the VM address, SSH access and sub-domain (REQUIREMENTS Q1).**
 
 ### Host Nginx (reverse proxy to the app's own nginx)
 ```nginx
@@ -131,7 +142,16 @@ From 14.3 this is wrapped in `make upgrade` (backup → images → migrate → s
 Check out the previous tag and rebuild. If a migration broke data, restore the latest backup with
 `./deploy/scripts/restore.sh <file>`.
 
-### Backups (14.3)
+### Backup and restore (8.7)
+```bash
+./deploy/scripts/backup.sh                       # backups/<time>/: both databases, attachments, checksums
+./deploy/scripts/restore.sh backups/<time> --yes # REPLACES all data; same FIELD_ENCRYPTION_KEY needed
+LEDGER=1 ./deploy/scripts/smoke.sh <public URL>
+```
+`.env` is not in the backup: keep a copy of it (above all `FIELD_ENCRYPTION_KEY`) somewhere safe. Restored into a
+second, empty stack on 2026-12-19: smoke test and ledger check passed.
+
+### Scheduled backups (14.3)
 Nightly `pg_dump -Fc` + files volume + Keycloak realm export, encrypted, retention 14 daily / 8 weekly / 12 monthly,
 copied off-host. Restore drill documented and timed.
 
@@ -149,6 +169,7 @@ copied off-host. Restore drill documented and timed.
 | FIELD_ENCRYPTION_KEY | Fernet key(s) for DB secrets | generated; comma list for rotation |
 | POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD, DATABASE_URL | database | see `.env.example` |
 | REDIS_URL | broker + cache (the RBAC scope cache and its version live here since 1.3: if Redis is flushed the scopes are simply recomputed) | `redis://redis:6379/0` |
+| APP_HOSTNAME, APP_PUBLIC_URL, APP_PORT | production: public host name, public URL, local port of the app nginx (8088) | `inventory.example.com`, `https://inventory.example.com`, `8088` |
 | KEYCLOAK_URL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_REALM | identity server | `http://keycloak:8080`, `https://<domain>/auth`, `smart-inventory` |
 | KEYCLOAK_FRONTEND_CLIENT_ID / KEYCLOAK_API_AUDIENCE | SPA client / token audience | `si-web` / `si-api` |
 | KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `si-admin` / generated |

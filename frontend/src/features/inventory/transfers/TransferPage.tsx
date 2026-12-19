@@ -11,6 +11,7 @@ import { AuditTrail } from '@/components/AuditTrail';
 import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
+import { ApiError } from '@/api/client';
 import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../common';
 import { failureOf } from '../documents/DocumentForm';
@@ -41,7 +42,11 @@ export default function TransferPage() {
   }
   if (found.isLoading) return <LoadingState />;
   if (found.isError || !found.data)
-    return <ErrorState title={t('transfer.loadError')} onRetry={() => void found.refetch()} />;
+    return found.error instanceof ApiError && found.error.status === 404 ? (
+      <ErrorState title={t('transfer.notFound')} />
+    ) : (
+      <ErrorState title={t('transfer.loadError')} onRetry={() => void found.refetch()} />
+    );
   const transfer = found.data;
   if (
     transfer.state === 'DRAFT' &&

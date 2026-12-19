@@ -1,11 +1,11 @@
-# Smart Inventory: dev stack (sub-phase 0.1). Production overrides come in 8.7 (docker-compose.prod.yml).
+# Smart Inventory: dev stack (sub-phase 0.1). Production overrides: docker-compose.prod.yml.
 # Secrets come only from .env. Host ports are bound to 127.0.0.1 and can be moved with *_HOST_PORT variables.
 name: smart-inventory
 
 x-backend: &backend
   build:
     context: ./backend
-    target: dev  # FUTURE(8.7): docker-compose.prod.yml selects target `prod` and drops the bind mount
+    target: dev  # docker-compose.prod.yml selects target `prod` and drops the bind mount
   env_file: .env
   environment:
     DJANGO_SETTINGS_MODULE: config.settings.dev

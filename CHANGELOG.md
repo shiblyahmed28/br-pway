@@ -5,6 +5,9 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.7 Client demo: about 1,000 items and three months of history (`seed_demo --profile demo`), demo script,
+  production compose overlay with security headers, backup, restore and smoke scripts. A missing or foreign
+  document now says "not found". Fixed: the production image could not queue background work.
 - 8.6 Monthly stock snapshots (immutable) with a scoped PDF and Excel statement by e-mail, a Snapshots tab under
   Reports, and the header search (items, units, lots, documents, locations).
 - 8.5 Standard report pack: valuation, item ledger, movement, receipts, issues, opening and transfer registers, low

@@ -33,10 +33,29 @@ Since 5.6 the menu has **Stock enquiry** (tabs Stock, Ledger, Lots) and the item
 5. Demo users (`make seed`) are separate: `seed_demo` creates them with the published demo password and does not need this command.
 
 ## Demo script (client walkthrough)
-Follows the demo story in `REQUIREMENTS.md` §2. Run `seed_demo --reset` before every client demo. Filled in fully
-in sub-phase 8.7; each phase's last sub-phase adds its steps.
-1. Log in as **orgadmin** (username, then TOTP) → dashboard opens; switch theme (bottom of sidebar) and language.
-2. … (added by sub-phase 8.7)
+Follows the demo story in `REQUIREMENTS.md` §2. Prepare a **fresh** stack before every client demo (a posted ledger
+cannot be reset): `docker compose ... down -v`, up, `migrate`, then `python manage.py seed_demo --profile demo`
+(about 2–3 minutes; prod-like stacks need `SEED_DEMO_PASSWORD`). It gives about 1,000 items, three months of
+movements, transfers, returns, adjustments, three month-end snapshots, and one item already low in WH-A. Wait a
+minute after seeding: the statement e-mail is being built. The same path runs as `frontend/e2e/demo-v1.spec.ts`
+(`DEMO_STORY=1`).
+
+Items used: A4 Paper 70 gsm `PAP-00001`, Ball Pen Blue `STA-00001`, Laptop `COM-00001`, Copper Cable 1.5 sq mm
+`CAB-00001` (no stock yet).
+
+| Step | Sign in as | Click path | Show |
+|---|---|---|---|
+| 1 | orgadmin | Sign in (username + password; a second factor is not switched on yet, D-029) | Dashboard of Spectrum Demo Ltd.; switch theme (bottom of sidebar) and language |
+| 2 | orgadmin | Administration › Setup checklist; Master data › Items (search `কাগজ`); Warehouses › WH-A › Locations | What is set up; Bangla names; location trees |
+| 3 | orgadmin | Administration › Roles; Users › abul, hossain, sumi | Store Keeper for Abul (WH-A) and Hossain (WH-B), Supervisor for Sumi (A + B) |
+| 4 | orgadmin | Opening stock › Import from Excel. Upload a CSV `warehouse,location,sku,qty,unit_cost,lot_no` with location `NOWHERE`, then again with `A-01-R1-S1`, item `CAB-00001`, 40 at 120 | The check names the bad row and nothing is saved; the fixed file posts once |
+| 5 | moinal | Stock in › New, Central Store, scan or type `PAP-00001` twice, Post. Mass stock in › Central Store › Start scanning › Add by hand: `COM-00001`, `A-01-R1-S1`, cost, first serial; scan 19 more; Post. Open the document › Print labels › Download | One line with quantity 2; 20 units with OIDs; a PDF of QR labels |
+| 6–7 | abul | (requisitions arrive with v1.4) Stock out › New, Central Store, choose a receiver, add `STA-00001`, quantity 1, Post | A plain issue. After step 9 if the pen totals must still be 100 + 200 |
+| 8 | abul, hossain, orgadmin | abul: Transfers › New, Central Store → WH-B, `PAP-00001` from `A-01-R1-S1`, 50, Dispatch. hossain: open it › Receive › 45. orgadmin: open it › Settle shortage › Settle | On the road, partly received, 5 written off as lost |
+| 9 | sumi | Dashboard; Stock enquiry, search `STA-00001` | WH-A 100 + WH-B 200 = 300; nothing of WH-C |
+| 10 | — | Open the mail inbox (Mailpit in dev) | The low-stock alert and the month-end statement with PDF and XLSX |
+| 11 | hossain, abul | hossain: Stock in, open a receipt, copy the address. abul: paste it | "Document not found" |
+| 12 | anyone | বাং / EN; the four theme buttons; narrow the window or use a phone | Everything switches live |
 
 ## Test cases by module
 Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs: `TC-<MODULE>-NN`.

@@ -16,7 +16,9 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
-        parser.add_argument("--profile", choices=PROFILES, default="demo")
+        parser.add_argument(
+            "--profile", choices=PROFILES, help="default demo; naming `demo` also builds the demonstration history"
+        )
         parser.add_argument(
             "--reset", action="store_true", help="remove seeded data first (development only: needs DEBUG)"
         )
@@ -27,10 +29,10 @@ class Command(BaseCommand):
             raise CommandError(
                 "--reset is refused unless DEBUG is true: it deletes data and must never run on a real server."
             )
-        chosen = seeders(options["only"])
+        chosen = seeders(options["only"], story=options["profile"] == "demo")
         if not chosen:
             raise CommandError(f"No seeder named {options['only']!r}." if options["only"] else "No seeders registered.")
-        ctx = SeedContext(profile=options["profile"])
+        ctx = SeedContext(profile=options["profile"] or "demo")
         if options["reset"]:
             for item in reversed(chosen):
                 if item.reset:

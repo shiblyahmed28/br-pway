@@ -281,7 +281,8 @@
     "loadError": "The document could not be loaded.",
     "notAllowed": "You may not make this kind of document.",
     "attachments": "Attachments",
-    "totalQty": "Total quantity: {{qty}}"
+    "totalQty": "Total quantity: {{qty}}",
+    "notFound": "Document not found"
   },
   "inspect": {
     "action": "Inspect",
@@ -354,7 +355,8 @@
     "inTransitNote": "Goods that left one warehouse and have not arrived at the other.",
     "nothingOnRoad": "Nothing is on the road",
     "left": "Left on",
-    "age": "Days on the road"
+    "age": "Days on the road",
+    "notFound": "Transfer not found"
   },
   "reorder": {
     "title": "Low stock",
