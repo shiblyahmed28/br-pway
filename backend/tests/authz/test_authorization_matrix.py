@@ -125,6 +125,8 @@ EXPECTED: dict[str, int] = {
     "api/v1/label-templates/<uuid:pk>/": 403,
     "api/v1/labels/print/": 403,
     "api/v1/scan/resolve/": 403,
+    "api/v1/identification-policies/": 403,
+    "api/v1/identification-policies/<uuid:pk>/": 403,
     "api/v1/labels/preview/": 403,
     "api/v1/labels/jobs/": 403,
     "api/v1/identifiers/": 403,

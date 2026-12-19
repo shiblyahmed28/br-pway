@@ -235,6 +235,13 @@ export const NAV: NavGroup[] = [
         anyOf: ['notifications.rule.manage'],
       },
       {
+        id: 'identification',
+        path: '/admin/identification',
+        icon: 'scan',
+        labelKey: 'identificationPolicies',
+        anyOf: ['identification.policy.manage'],
+      },
+      {
         id: 'custom-fields',
         path: '/admin/custom-fields',
         icon: 'settings',

@@ -42,6 +42,7 @@
     "statusChanges": "অবস্থা পরিবর্তন",
     "transfers": "স্থানান্তর",
     "reorder": "কম মজুত",
-    "labels": "লেবেল"
+    "labels": "লেবেল",
+    "identificationPolicies": "শনাক্তকরণ"
   }
 }

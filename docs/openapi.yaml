@@ -1437,6 +1437,96 @@ paths:
               schema:
                 $ref: '#/components/schemas/FiscalYear'
           description: ''
+  /api/v1/identification-policies/:
+    get:
+      operationId: v1_identification_policies_list
+      description: Policies are about the whole organization, so changing them needs
+        the permission organization-wide.
+      parameters:
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: technology
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: value
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPolicyList'
+          description: ''
+    post:
+      operationId: v1_identification_policies_create
+      description: Policies are about the whole organization, so changing them needs
+        the permission organization-wide.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicySetRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+  /api/v1/identification-policies/{id}/:
+    delete:
+      operationId: v1_identification_policies_destroy
+      description: Policies are about the whole organization, so changing them needs
+        the permission organization-wide.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/identifiers/:
     get:
       operationId: v1_identifiers_list
@@ -10011,7 +10101,7 @@ components:
       properties:
         level:
           allOf:
-          - $ref: '#/components/schemas/LevelEnum'
+          - $ref: '#/components/schemas/LevelA74Enum'
           default: ORGANIZATION
         enabled:
           type: boolean
@@ -10173,7 +10263,7 @@ components:
           readOnly: true
         technology:
           allOf:
-          - $ref: '#/components/schemas/TechnologyEnum'
+          - $ref: '#/components/schemas/Technology388Enum'
           readOnly: true
         value:
           type: string
@@ -10214,7 +10304,7 @@ components:
           type: string
           format: uuid
         technology:
-          $ref: '#/components/schemas/TechnologyEnum'
+          $ref: '#/components/schemas/Technology388Enum'
         value:
           type: string
           minLength: 1
@@ -10908,7 +10998,7 @@ components:
       description: |-
         * `SINGLE` - One label per page
         * `SHEET` - A4 sheet
-    LevelEnum:
+    LevelA74Enum:
       enum:
       - SYSTEM
       - ORGANIZATION
@@ -12858,6 +12948,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Party'
+    PaginatedPolicyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Policy'
     PaginatedReasonList:
       type: object
       required:
@@ -14167,6 +14280,109 @@ components:
       - module
       - name_bn
       - name_en
+    Policy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        technology:
+          $ref: '#/components/schemas/PolicyTechnologyEnum'
+        level:
+          $ref: '#/components/schemas/PolicyLevelEnum'
+        target_id:
+          type: string
+          format: uuid
+          nullable: true
+        target_label:
+          type: string
+          readOnly: true
+        value:
+          $ref: '#/components/schemas/PolicyValueEnum'
+      required:
+      - id
+      - level
+      - target_label
+      - technology
+      - value
+    PolicyLevelEnum:
+      enum:
+      - ORGANIZATION
+      - WAREHOUSE
+      - ITEM_TYPE
+      - ITEM
+      type: string
+      description: |-
+        * `ORGANIZATION` - Organization
+        * `WAREHOUSE` - Warehouse
+        * `ITEM_TYPE` - Item type
+        * `ITEM` - Item
+    PolicySetLevelEnum:
+      enum:
+      - ORGANIZATION
+      - WAREHOUSE
+      - ITEM_TYPE
+      - ITEM
+      type: string
+      description: |-
+        * `ORGANIZATION` - ORGANIZATION
+        * `WAREHOUSE` - WAREHOUSE
+        * `ITEM_TYPE` - ITEM_TYPE
+        * `ITEM` - ITEM
+    PolicySetRequest:
+      type: object
+      properties:
+        technology:
+          $ref: '#/components/schemas/PolicySetTechnologyEnum'
+        level:
+          $ref: '#/components/schemas/PolicySetLevelEnum'
+        target_id:
+          type: string
+          format: uuid
+          nullable: true
+        value:
+          $ref: '#/components/schemas/PolicySetValueEnum'
+      required:
+      - level
+      - technology
+      - value
+    PolicySetTechnologyEnum:
+      enum:
+      - BARCODE
+      - QR
+      type: string
+      description: |-
+        * `BARCODE` - BARCODE
+        * `QR` - QR
+    PolicySetValueEnum:
+      enum:
+      - DISABLED
+      - OPTIONAL
+      - REQUIRED
+      type: string
+      description: |-
+        * `DISABLED` - DISABLED
+        * `OPTIONAL` - OPTIONAL
+        * `REQUIRED` - REQUIRED
+    PolicyTechnologyEnum:
+      enum:
+      - BARCODE
+      - QR
+      type: string
+      description: |-
+        * `BARCODE` - Barcode
+        * `QR` - QR code
+    PolicyValueEnum:
+      enum:
+      - DISABLED
+      - OPTIONAL
+      - REQUIRED
+      type: string
+      description: |-
+        * `DISABLED` - Disabled
+        * `OPTIONAL` - Optional
+        * `REQUIRED` - Required
     Preferences:
       type: object
       description: The caller's own preferences. Every field is optional on PATCH.
@@ -14954,7 +15170,7 @@ components:
       properties:
         level:
           allOf:
-          - $ref: '#/components/schemas/LevelEnum'
+          - $ref: '#/components/schemas/LevelA74Enum'
           default: ORGANIZATION
         value:
           nullable: true
@@ -15349,7 +15565,7 @@ components:
       - id
       - name_bn
       - name_en
-    TechnologyEnum:
+    Technology388Enum:
       enum:
       - BARCODE
       - QR

@@ -7,4 +7,5 @@ register(
     "identification",
     PermissionDef("identification.label.print", "Print labels", "লেবেল প্রিন্ট করা"),
     PermissionDef("identification.template.manage", "Change label templates", "লেবেল টেমপ্লেট পরিবর্তন"),
+    PermissionDef("identification.policy.manage", "Set identification policies", "শনাক্তকরণ নীতি ঠিক করা"),
 )

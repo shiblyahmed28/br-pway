@@ -49,6 +49,7 @@ STC = "inventory.status.change"
 IDM = "identification.identifier.manage"
 LBL = "identification.label.print"
 LTM = "identification.template.manage"
+IPM = "identification.policy.manage"
 REV = "inventory.transaction.reverse"
 TRC = "inventory.transfer.create"
 TRA = "inventory.transfer.approve"
@@ -288,6 +289,9 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/label-templates/<uuid:pk>/", "patch"): LTM,
     ("api/v1/labels/print/", "post"): LBL,
     ("api/v1/scan/resolve/", "post"): STV,
+    ("api/v1/identification-policies/", "get"): IPM,
+    ("api/v1/identification-policies/", "post"): IPM,
+    ("api/v1/identification-policies/<uuid:pk>/", "delete"): IPM,
     ("api/v1/labels/preview/", "post"): LBL,
     ("api/v1/labels/jobs/", "get"): LBL,
     ("api/v1/identifiers/", "get"): STV,

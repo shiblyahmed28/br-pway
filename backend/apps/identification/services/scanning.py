@@ -38,7 +38,7 @@ class Found:
     warehouse_id: uuid.UUID | None = None
 
 
-def _clean(organization: Organization, raw: str) -> tuple[str, str]:
+def clean(organization: Organization, raw: str) -> tuple[str, str]:
     """The value without what the scanner adds, and the target type when it is one of our QR codes."""
     value = raw.strip()
     for part, strip in (("prefix", str.removeprefix), ("suffix", str.removesuffix)):
@@ -64,7 +64,7 @@ def _item_fields(organization: Organization, item_id: uuid.UUID) -> dict[str, ob
 
 def resolve(actor: User, organization: Organization, raw: str) -> Found:
     """404 for a value nothing has, and the same 404 for something in a warehouse the caller may not see."""
-    value, expected = _clean(organization, raw)
+    value, expected = clean(organization, raw)
     if not value:
         raise NotFoundError()
     rows = inventory_selectors.identifiers(organization).filter(

@@ -19,12 +19,13 @@ from core.rbac.selectors import effective_scope
 
 from .. import selectors
 from ..adapters.pdf import html
-from ..models import LabelPrintJob, LabelTemplate
-from ..services import printing, scanning, templates
+from ..models import IdentificationPolicy, LabelPrintJob, LabelTemplate
+from ..services import policies, printing, scanning, templates
 from . import serializers as s
 
 PRINT = "identification.label.print"
 MANAGE = "identification.template.manage"
+POLICY = "identification.policy.manage"
 
 
 def _actor(request: Request) -> User:
@@ -40,8 +41,10 @@ def _preview_data(body: Any) -> dict[str, Any]:
 class OrganizationWideMixin(OrgScopedViewSet):
     """Templates are shared by every warehouse: changing them needs the permission organization-wide."""
 
+    organization_wide = MANAGE
+
     def ensure_everything(self) -> None:
-        scope = effective_scope(_actor(self.request), self.organization(), MANAGE)
+        scope = effective_scope(_actor(self.request), self.organization(), self.organization_wide)
         if not scope.everything:
             raise PermissionDeniedError(
                 "This needs the permission for the whole organization.",
@@ -156,3 +159,38 @@ class ScanViewSet(OrgScopedViewSet):
         serializer.is_valid(raise_exception=True)
         found = scanning.resolve(_actor(request), self.organization(), serializer.validated_data["value"])
         return Response(s.FoundSerializer(found).data)
+
+
+class PolicyViewSet(mixins.ListModelMixin, OrganizationWideMixin):
+    """Policies are about the whole organization, so changing them needs the permission organization-wide."""
+
+    organization_wide = POLICY
+    serializer_class = s.PolicySerializer
+    queryset = IdentificationPolicy.objects.none()
+    required_permission = {"list": POLICY, "create": POLICY, "destroy": POLICY}
+    filter_fields = ("technology", "level", "value")
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        return selectors.policies(organization)
+
+    def apply_scope(self, queryset: Any) -> Any:
+        return queryset
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        context = dict(super().get_serializer_context())
+        if not getattr(self, "swagger_fake_view", False):
+            context["labels"] = policies.target_labels(self.organization())
+        return context
+
+    @extend_schema(request=s.PolicySetSerializer, responses=s.PolicySerializer)
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        self.ensure_everything()
+        serializer = s.PolicySetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        row = policies.set_policy(_actor(request), self.organization(), **serializer.validated_data)
+        return Response(self.get_serializer(row).data)
+
+    def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        self.ensure_everything()
+        policies.remove(_actor(request), self.get_object())
+        return Response(status=status.HTTP_204_NO_CONTENT)

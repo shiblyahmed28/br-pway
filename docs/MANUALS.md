@@ -326,6 +326,14 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-SCN-04 | Camera button | The camera opens; Done closes it | PASS with Chromium's fake camera; reading a real label with a phone is NOT TESTED |
 | TC-SCN-05 | A real USB or Bluetooth scanner | As TC-SCN-01 | NOT RUN (no device) |
 
+### Identification policies (7.3)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-POL-01 | Administration → Identification: make an item Required; enter it by hand on a stock in and post | Refused: scan the items | PASS (live: `e2e/policies-phase7.spec.ts`) |
+| TC-POL-02 | Scan the item on that line and post | Posted | PASS (live) |
+| TC-POL-03 | Precedence: item over item type over warehouse over organization | Most specific wins | PASS (`test_the_most_specific_level_wins`) |
+| TC-POL-04 | Policy screen in Bangla at 360 px | No sideways scroll | PASS (live) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

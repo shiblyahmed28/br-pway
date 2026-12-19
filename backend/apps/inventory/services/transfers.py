@@ -49,7 +49,7 @@ from ..models import (
 )
 from . import reservations
 from .documents.stock_in import default_location
-from .posting import PostingLine, PostingRequest, PostingResult, on_reversal, post_transaction
+from .posting import Identification, PostingLine, PostingRequest, PostingResult, on_reversal, post_transaction
 
 SOURCE_DOC_TYPE = "inventory.stocktransfer"
 APPROVAL_SETTING = "inventory.transfer_approval"
@@ -412,7 +412,8 @@ def dispatch(
             PostingLine(
                 qty=x.base_qty, from_location_id=x.from_location_id, from_status_id=statuses["AVAILABLE"],
                 to_location_id=transit.pk, to_status_id=statuses["IN_TRANSIT"], reservation_id=x.reservation_id,
-                remarks=x.remarks, **_base(x),
+                remarks=x.remarks, identification=Identification(x.identification_method, tuple(x.scanned_values)),
+                **_base(x),
             )
             for x in lines
         ],

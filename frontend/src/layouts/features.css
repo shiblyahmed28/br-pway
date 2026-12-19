@@ -476,3 +476,22 @@
   width: 100%;
   max-height: 60vh;
 }
+
+/* Identification policies (7.3). */
+.policy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+}
+.policy-add {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0 12px;
+  align-items: end;
+}
+.policy-add > button {
+  margin-bottom: 24px;
+}

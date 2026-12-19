@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 7.3: identification policies (Disabled / Optional / Required for barcode and QR at organization, warehouse, item type or item), enforced when stock is posted; screen under Administration → Identification.
 - 7.2: a scan box on the stock document and transfer forms for USB/Bluetooth scanners, the camera or typing; `/scan/resolve/`; lines record how they were entered.
 - 7.1: Code 128 and QR labels for items, lots, units and locations as PDF or ZPL, label templates with preview, print history, supplier barcodes on the item page.
 - Phase 6 closed (2026-12-19, tag `phase-6`): stock in and out, returns, adjustments, status changes, reservations, transfers with in-transit, low-stock and expiry warnings.

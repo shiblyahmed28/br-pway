@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -28,7 +28,7 @@ from core.rbac.selectors import effective_scope
 
 from ... import selectors
 from ...models import DocumentState, InventoryStatus, LineDirection, StockDocument, StockDocumentLine
-from ..posting import PostingLine, PostingRequest, PostingResult, post_transaction
+from ..posting import Identification, PostingLine, PostingRequest, PostingResult, post_transaction
 
 MAX_LINES = 500
 HEADER_FIELDS = ("supplier_id", "counterparty_id", "reason_code", "reference_no", "purpose", "remarks")
@@ -347,7 +347,10 @@ def post(
         txn_type=kind.txn_type,
         warehouse_id=document.warehouse_id,
         lines=tuple(
-            kind.posting_line(actor, organization, document, number, _placed(number, line))
+            replace(
+                kind.posting_line(actor, organization, document, number, _placed(number, line)),
+                identification=Identification(line.identification_method, tuple(line.scanned_values)),
+            )
             for number, line in enumerate(stored)
         ),
         counterparty_id=document.counterparty_id,

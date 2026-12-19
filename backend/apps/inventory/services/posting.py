@@ -110,6 +110,14 @@ REASON_REQUIRED = {TransactionType.ADJUSTMENT, TransactionType.DISPOSAL}
 
 
 @dataclass(frozen=True)
+class Identification:
+    """How a person entered a line: given by the forms, absent for what the system moves by itself."""
+
+    method: str = "MANUAL"
+    values: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class PostingLine:
     """One thing that moves. `qty` is in `uom_id`; the ledger stores it converted to the item's base unit."""
 
@@ -127,6 +135,7 @@ class PostingLine:
     serial_no: str = ""  # of a unit this line creates
     cascaded: bool = False  # set by the service: a unit moved along with the one it is inside
     reservation_id: uuid.UUID | None = None  # an outgoing line: the reservation this quantity was held by
+    identification: Identification | None = None
 
 
 @dataclass(frozen=True)
@@ -795,6 +804,17 @@ def on_reversal(
 
 
 # ---------------------------------------------------------------- the two public functions
+LineCheck = Callable[[PostingRequest], None]
+_line_checks: list[LineCheck] = []
+
+
+def register_line_check(check: LineCheck) -> None:
+    """`check(request)` runs before anything is written, once the lines are known to be the organization's; raising
+    refuses the whole posting (the identification policies, 7.3)."""
+    if check not in _line_checks:
+        _line_checks.append(check)
+
+
 def post_transaction(request: PostingRequest, actor: User | None, idempotency_key: str) -> PostingResult:
     """Post one stock document. The same actor and key again returns the first result (`replayed`); the same key with
     a different request is 409 `idempotency_conflict`. Refusals: 400 (badly formed), 404 (not this organization's),
@@ -820,6 +840,8 @@ def post_transaction(request: PostingRequest, actor: User | None, idempotency_ke
             request.organization, request.txn_type, lines, units, actor, timezone.localdate(timezone.now())
         )
         tracking.check_structure(lines, units)
+        for check in _line_checks:
+            check(request)
         return _write(request, lines, actor, key, method, units)
 
     return _retrying(work)

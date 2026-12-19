@@ -30,6 +30,12 @@ LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationP
 - A scan adds a line, counts up the line that already has the item and lot, takes a unit once and from the right warehouse, or puts a scanned place on the last line without one.
 - Settings `identification.scan_prefix` / `scan_suffix`. Receiving a transfer and inspecting a return have no scan box (TBD).
 
+## As built (7.3, D-071)
+- Precedence item > item type > warehouse > organization; each technology on its own; nothing said = OPTIONAL.
+- REQUIRED is checked by the posting service for lines a person entered (documents and transfer dispatch). The line must be marked SCAN or CAMERA and carry a code that names it (the unit's code for a unit, else the item's or lot's; an `SI:` value counts as QR, anything else as barcode).
+- Not asked: opening stock, returns inspection, transfer receiving, reversals, system postings.
+- DISABLED means not required, the same as OPTIONAL at posting; the scan box stays.
+
 ## Workflow
 No document state machine in this module.
 

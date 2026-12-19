@@ -354,6 +354,12 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - `/scan/resolve/` is a POST (a scanned value stays out of URLs and access logs) and needs `inventory.stock.view`.
 - How a line was entered is recorded on document and transfer lines. It is a note for audit and proves nothing.
 
+### D-071: Identification policies  (2026-12-19, sub-phase 7.3)
+- Technologies are BARCODE and QR. RFID and Bluetooth join with their hardware (16.x).
+- The posting service runs the check (a registered line check), so no form or API can go round it. It applies to lines a person enters; opening stock, inspection, receiving, reversals and system postings are not asked.
+- The server cannot know that a device read a code. REQUIRED demands a SCAN/CAMERA line with a code that names it; a client that lies can type one. It is a working discipline, not proof of presence.
+- Changing policies needs `identification.policy.manage` organization-wide.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

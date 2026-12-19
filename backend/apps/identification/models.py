@@ -30,6 +30,53 @@ class PrintFormat(models.TextChoices):
     ZPL = "ZPL", "ZPL"
 
 
+class Technology(models.TextChoices):
+    """What a policy can be about today. FUTURE(16.x): RFID and Bluetooth, when there is a reader to satisfy them."""
+
+    BARCODE = "BARCODE", "Barcode"
+    QR = "QR", "QR code"
+
+
+class PolicyLevel(models.TextChoices):
+    ORGANIZATION = "ORGANIZATION", "Organization"
+    WAREHOUSE = "WAREHOUSE", "Warehouse"
+    ITEM_TYPE = "ITEM_TYPE", "Item type"
+    ITEM = "ITEM", "Item"
+
+
+class PolicyValue(models.TextChoices):
+    DISABLED = "DISABLED", "Disabled"
+    OPTIONAL = "OPTIONAL", "Optional"
+    REQUIRED = "REQUIRED", "Required"
+
+
+class IdentificationPolicy(BaseModel, OrgOwnedModel):
+    """Whether a line has to be scanned (CONCEPT §35). The most specific level that says something wins."""
+
+    technology = models.CharField(max_length=10, choices=Technology.choices)
+    level = models.CharField(max_length=12, choices=PolicyLevel.choices)
+    target_id = models.UUIDField(null=True, blank=True)  # the warehouse, item type or item; NULL for the organization
+    value = models.CharField(max_length=8, choices=PolicyValue.choices)
+
+    class Meta:
+        ordering = ["technology", "level", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "technology", "level", "target_id"],
+                nulls_distinct=False,
+                name="identification_policy_uniq",
+            ),
+            models.CheckConstraint(
+                condition=Q(level="ORGANIZATION", target_id__isnull=True)
+                | (~Q(level="ORGANIZATION") & Q(target_id__isnull=False)),
+                name="identification_policy_target",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.technology} {self.level} {self.value}"
+
+
 class LabelTemplate(BaseModel, OrgOwnedModel, SoftDeleteModel, VersionedModel):
     """`width_mm` x `height_mm` is one label; a SHEET puts `columns` x `rows` of them on A4."""
 

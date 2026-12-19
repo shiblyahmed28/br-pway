@@ -147,6 +147,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 **Scanning (built in 7.2, `inventory.0014`):** `inventory_stockdocumentline` and `inventory_stocktransferline` gain `identification_method` (MANUAL, SCAN, CAMERA; default MANUAL) and `scanned_values` (JSON list).
 
+**Identification policies (built in 7.3, `identification.0003`):** `identification_identificationpolicy`: `organization_id`, `technology` (BARCODE, QR), `level` (ORGANIZATION, WAREHOUSE, ITEM_TYPE, ITEM), `target_id` (NULL only for ORGANIZATION), `value` (DISABLED, OPTIONAL, REQUIRED). Unique `(organization, technology, level, target_id)`, NULLs not distinct; CHECK ties `target_id` to the level.
+
 ## 5. Workflow, procurement, outbound, operations
 
 | Table | Phase |

@@ -23,5 +23,7 @@ class IdentificationConfig(AppConfig):
         from core.common import events
 
         from . import adapters  # noqa: F401  (registers the printers)
+        from .services import policies
 
+        policies.register()
         events.subscribe("organizations.organization.created", _on_organization_created)

@@ -97,5 +97,37 @@
       "denied": "Camera permission was refused. Allow it in the browser, then try again.",
       "none": "No camera could be opened."
     }
+  },
+  "policy": {
+    "title": "Identification policies",
+    "note": "Say where a line has to be scanned before it can be posted. The most specific rule wins: item, then item type, then warehouse, then the organization.",
+    "everywhere": "For the whole organization",
+    "exceptions": "Exceptions",
+    "noExceptions": "No exceptions: the organization's setting applies everywhere.",
+    "appliesTo": "Applies to",
+    "level": "Level",
+    "target": "Which one",
+    "technology": "Technology",
+    "value": "Policy",
+    "add": "Add rule",
+    "remove": "Remove",
+    "choose": "Choose what the rule is about.",
+    "error": "The policies could not be loaded.",
+    "saved": "Saved",
+    "tech": {
+      "BARCODE": "Barcode",
+      "QR": "QR code"
+    },
+    "values": {
+      "DISABLED": "Disabled",
+      "OPTIONAL": "Optional",
+      "REQUIRED": "Required"
+    },
+    "levels": {
+      "ORGANIZATION": "Organization",
+      "WAREHOUSE": "Warehouse",
+      "ITEM_TYPE": "Item type",
+      "ITEM": "Item"
+    }
   }
 }

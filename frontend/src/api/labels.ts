@@ -144,3 +144,46 @@ export function useIdentifierActions(targetId: string) {
     }),
   };
 }
+
+// Identification policies (7.3).
+
+export const TECHNOLOGIES = ['BARCODE', 'QR'] as const;
+export const POLICY_VALUES = ['DISABLED', 'OPTIONAL', 'REQUIRED'] as const;
+export type Technology = (typeof TECHNOLOGIES)[number];
+export type PolicyValue = (typeof POLICY_VALUES)[number];
+export type PolicyLevel = 'ORGANIZATION' | 'WAREHOUSE' | 'ITEM_TYPE' | 'ITEM';
+
+export interface PolicyBody {
+  technology: Technology;
+  level: PolicyLevel;
+  target_id: string | null;
+  value: PolicyValue;
+}
+export interface Policy extends PolicyBody {
+  id: string;
+  target_label: string;
+}
+
+const POLICIES = '/api/v1/identification-policies/';
+
+export const usePolicies = () =>
+  useQuery({
+    queryKey: ['identification-policies'],
+    queryFn: () => apiFetch<Page<Policy>>(POLICIES, { query: { page_size: 200 } }),
+  });
+
+export function useSetPolicy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PolicyBody) => apiFetch<Policy>(POLICIES, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['identification-policies'] }),
+  });
+}
+
+export function useRemovePolicy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<void>(`${POLICIES}${id}/`, { method: 'DELETE' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['identification-policies'] }),
+  });
+}

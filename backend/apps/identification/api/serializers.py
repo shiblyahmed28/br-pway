@@ -4,7 +4,15 @@ from typing import Any
 
 from rest_framework import serializers
 
-from ..models import LabelPrintJob, LabelTemplate, PrintFormat
+from ..models import (
+    IdentificationPolicy,
+    LabelPrintJob,
+    LabelTemplate,
+    PolicyLevel,
+    PolicyValue,
+    PrintFormat,
+    Technology,
+)
 from ..services import printing, templates
 
 WRITABLE = (
@@ -74,3 +82,26 @@ class FoundSerializer(serializers.Serializer[Any]):
     location_id = serializers.UUIDField(allow_null=True)
     location_code = serializers.CharField()
     warehouse_id = serializers.UUIDField(allow_null=True)
+
+
+class PolicySerializer(serializers.ModelSerializer[IdentificationPolicy]):
+    target_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = IdentificationPolicy
+        fields = ("id", "technology", "level", "target_id", "target_label", "value")
+
+    def get_target_label(self, row: IdentificationPolicy) -> str:
+        return str(self.context.get("labels", {}).get(row.target_id, ""))
+
+
+class PolicySetSerializer(serializers.Serializer[Any]):
+    technology = serializers.ChoiceField(choices=Technology.values)
+    level = serializers.ChoiceField(choices=PolicyLevel.values)
+    target_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    value = serializers.ChoiceField(choices=PolicyValue.values)
+
+    def validate(self, data: dict[str, Any]) -> dict[str, Any]:
+        if data["level"] != PolicyLevel.ORGANIZATION and not data["target_id"]:
+            raise serializers.ValidationError({"target_id": "Choose what the policy is about."})
+        return data
