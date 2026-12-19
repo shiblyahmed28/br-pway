@@ -151,6 +151,8 @@ def test_a_reversed_receipt_counts_nowhere(site):
     made = site.world.receive(7)
     reverse_transaction(made.transaction, site.world.actor, "wrong")
     assert number(site, site.world.actor, "receipts_today") == 3
+    trend = ask(site, site.world.actor, "receipts_issues_trend").json()["data"]["points"]
+    assert trend[-1]["receipts"] == 3 and trend[-1]["issues"] == 0
 
 
 def test_low_and_expiring_and_held_back_are_counted(site, django_capture_on_commit_callbacks):

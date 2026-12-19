@@ -103,3 +103,11 @@ def test_the_list_names_the_warehouses_the_widgets_count(two_orgs, world):
     user = two_orgs.new_user()
     grant(user, world.org, [VIEW])  # no sight of stock: nothing to filter by
     assert shown(client_for(user, world.org))["warehouses"] == []
+
+
+def test_a_resized_and_moved_card_is_kept(two_orgs, world):
+    client = two_orgs.a.client
+    body = {"layout": [placed("low_stock_count", x=6, w=6, h=4)]}
+    assert client.patch(MINE, body, format="json").status_code == 204
+    card, *_ = shown(client)["layout"]
+    assert (card["code"], card["x"], card["w"], card["h"]) == ("low_stock_count", 6, 6, 4)

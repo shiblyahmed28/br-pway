@@ -247,6 +247,8 @@ def recent_activity(c: Context) -> dict[str, Any]:
 
 RANGE = ("date_from", "date_to", "warehouse", "category")
 
+# FUTURE(15.2): AI widgets register here like any other (read only, filtered by the caller's scope).
+# FUTURE(unplanned): a builder for a person's own widgets; today every widget is code (D-073).
 WIDGETS: dict[str, Widget] = {
     w.code: w
     for w in (

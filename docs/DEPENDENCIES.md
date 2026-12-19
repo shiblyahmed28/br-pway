@@ -14,6 +14,8 @@ Application packages (Python, npm) are added from 0.2 / 0.4 onward.
 | Mailpit | `axllent/mailpit:v1.34.0` | MIT | dev mail catcher (profile `dev`) |
 | Python | `python:3.13-slim` | PSF | backend base image |
 | Node | `node:26-alpine` | MIT | frontend build stage only |
+| Apache ECharts (`echarts`) | `^6.1.0` | Apache-2.0 | dashboard charts (8.2) |
+| react-grid-layout | `^3.1.0` | MIT | dashboard card grid (8.2) |
 
 ## Frontend packages (frontend/package.json, locked in `pnpm-lock.yaml`)
 | Package | Licence | Used for |
