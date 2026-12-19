@@ -108,7 +108,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 7.2 Scan input, camera scanner and scan resolve | `phase-07-02-scan-components.md` | ☑ |
 |   | 7.3 Identification policies (Disabled / Optional / Required) | `phase-07-03-identification-policies.md` | ☑ |
 |   | 7.4 Mass stock in / out sessions and PWA scan screens | `phase-07-04-mass-scan-pwa.md` | ☑ |
-|   | 7.5 Phase 7 manual tests and docs check | `phase-07-05-phase7-manual-tests.md` | ☐ |
+|   | 7.5 Phase 7 manual tests and docs check | `phase-07-05-phase7-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 7` + `/phase-done 7` (or checklist above) | ☐ |
 | 8 Dashboards, reports and v1.0 release | 8.1 Dashboard engine (backend) | `phase-08-01-dashboard-engine.md` | ☐ |
 |   | 8.2 Screens: dashboards | `phase-08-02-dashboard-ui.md` | ☐ |

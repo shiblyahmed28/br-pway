@@ -325,6 +325,10 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-SCN-03 | Scan a unit or location of a warehouse outside your scope | Not found | PASS (`test_out_of_scope_is_not_found`) |
 | TC-SCN-04 | Camera button | The camera opens; Done closes it | PASS with Chromium's fake camera; reading a real label with a phone is NOT TESTED |
 | TC-SCN-05 | A real USB or Bluetooth scanner | As TC-SCN-01 | NOT RUN (no device) |
+| TC-SCN-06 | Phone over HTTPS: open a stock in, tap Camera, allow it, point at a printed Code 128 and a QR label; try the light button | Each code is read once and becomes a line; the light toggles where the phone has one | NOT RUN (needs device) |
+| TC-SCN-07 | USB scanner in keyboard mode on a computer: click the scan box, tick "Keep ready", scan five labels in a row | Five scans, marked as scanned, none lost; the box stays ready | NOT RUN (needs device) |
+| TC-SCN-08 | Scanner that sends a prefix or suffix: set `identification.scan_prefix` / `scan_suffix` in Master Settings, scan | The extra characters are removed and the item is found | PASS (`test_scan.py`) |
+| TC-SCN-09 | Phase 7 screens in the four themes, English and Bangla, at 1280 and 360 px | No page errors, no sideways scroll, theme applied | PASS (scripted walk 2026-12-19, 80 page views) |
 
 ### Identification policies (7.3)
 | ID | Steps | Expected | Result |
@@ -346,6 +350,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
+| 2026-12-19 | 7.5 (master) | Claude (Playwright on the dev stack, pytest, vitest) | All TC-LBL, TC-SCN, TC-POL, TC-MAS cases pass except TC-SCN-06, TC-SCN-07, TC-MAS-05 (NOT RUN, need devices) | Fixed on the way, inside 7.4: a 500-unit issue took 4.9 s; two older browser tests assumed a unique menu name and a first-page row. Claude in Chrome was not connected. |
 | 2026-12-19 | 6.8 (master) | Claude (Playwright on the dev stack, pytest, vitest) | 25 passed / 0 failed (TC-DOC-01..10, TC-TRF-01..09, TC-ROR-01..05, TC-SCOPE-03) | Fixed BUG-007 and BUG-008 with tests. Claude in Chrome was not connected, so no hand walk; screens were checked by Playwright and its screenshots. |
 | 2026-12-19 | 5.7 (master) | Claude (Playwright on a copy of the dev database, pytest, vitest) | 31 passed / 0 failed (TC-LED-01..31; 01–15 live, 16–31 by the automated tests) | No product defect found by these cases. BUG-007 (search box on Custom fields, phase 3) stays open. |
 | 2026-12-18 | 4.4 (master) | Claude (live Playwright on the dev stack, Chrome, pytest, vitest) | 21 passed / 0 failed (TC-WH-01..16, TC-SCOPE-01, 02, 04, 05, 06) | Found by running the cases and fixed: a parent that got its first child stayed folded in the location tree, so a new place could not be seen (`phase4-cases.spec.ts` TC-WH-03/05); the setup checklist spec still expected "Later phase" for warehouses. Not run live: TC-WH-10 (whole flow), TC-WH-11 apart from the New button, TC-WH-12, 15, 16, TC-SCOPE-04 (automated tests only, cited). Not run at all: TC-SCOPE-03 (needs stock, 6.7). |

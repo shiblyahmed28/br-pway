@@ -3,7 +3,7 @@
 One-page snapshot. Updated at the end of every sub-phase and rewritten when a phase closes (with `TODO.md`).
 Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits and reviews).
 
-**Updated:** 2026-12-19 · **Branch:** `master` · **Last:** 7.4 mass scanning · **Pushed:** `master` and the phase tags with this close
+**Updated:** 2026-12-19 · **Branch:** `master` · **Last:** 7.5 phase 7 manual tests · **Pushed:** `master` and the phase tags with this close
 
 ## Where we are
 | Phase | State |
@@ -15,10 +15,10 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 | 4 Warehouses and locations | CLOSED (tag `phase-4`) |
 | 5 Inventory engine | CLOSED (tag `phase-5`) |
 | 6 Stock documents and transfers | CLOSED (tag `phase-6`) |
-| 7-14 | 7.1–7.4 done (next: 7.5) |
+| 7-14 | 7.1–7.5 done (next: audit) |
 
 ## Due now
-1. `/start-task 7.5`.
+1. `/audit-phase 7`.
 2. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
 
 ## Last check results (phase 6 close, 2026-12-19)
@@ -38,4 +38,4 @@ Browser: the e2e specs drive a real browser. No manual Chrome pass (the extensio
 - Tests run on every core (D-049); lower the load with `make check JOBS=4`. On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
 
 ## Next command
-`/where`, then `/start-task 7.5`.
+`/where`, then `/audit-phase 7`.
