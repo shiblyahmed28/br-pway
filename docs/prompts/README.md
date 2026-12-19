@@ -105,7 +105,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 6.8 Phase 6 manual tests and docs check | `phase-06-08-phase6-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 6` + `/phase-done 6` (or checklist above) | ☑ |
 | 7 Barcode, QR and scanning | 7.1 Barcode/QR generation and label printing | `phase-07-01-labels.md` | ☑ |
-|   | 7.2 Scan input, camera scanner and scan resolve | `phase-07-02-scan-components.md` | ☐ |
+|   | 7.2 Scan input, camera scanner and scan resolve | `phase-07-02-scan-components.md` | ☑ |
 |   | 7.3 Identification policies (Disabled / Optional / Required) | `phase-07-03-identification-policies.md` | ☐ |
 |   | 7.4 Mass stock in / out sessions and PWA scan screens | `phase-07-04-mass-scan-pwa.md` | ☐ |
 |   | 7.5 Phase 7 manual tests and docs check | `phase-07-05-phase7-manual-tests.md` | ☐ |

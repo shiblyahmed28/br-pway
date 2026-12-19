@@ -20,7 +20,7 @@ from core.rbac.selectors import effective_scope
 from .. import selectors
 from ..adapters.pdf import html
 from ..models import LabelPrintJob, LabelTemplate
-from ..services import printing, templates
+from ..services import printing, scanning, templates
 from . import serializers as s
 
 PRINT = "identification.label.print"
@@ -139,3 +139,20 @@ class JobViewSet(mixins.ListModelMixin, OrgScopedViewSet):
 
     def apply_scope(self, queryset: Any) -> Any:
         return queryset
+
+
+class ScanViewSet(OrgScopedViewSet):
+    """A POST although it only reads: a scanned value does not belong in a URL or an access log."""
+
+    queryset = LabelPrintJob.objects.none()
+    required_permission = {"resolve": scanning.VIEW}
+
+    def apply_scope(self, queryset: Any) -> Any:
+        return queryset
+
+    @extend_schema(request=s.ScanSerializer, responses=s.FoundSerializer)
+    def resolve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        serializer = s.ScanSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        found = scanning.resolve(_actor(request), self.organization(), serializer.validated_data["value"])
+        return Response(s.FoundSerializer(found).data)

@@ -11,6 +11,8 @@ from django.db.models import F, Q
 
 from core.common.models import BaseModel, OrgOwnedModel, VersionedModel
 
+from .document import IdentifiedLine
+
 
 def _quantity() -> models.DecimalField:
     return models.DecimalField(max_digits=18, decimal_places=6)
@@ -85,7 +87,7 @@ class StockTransfer(BaseModel, OrgOwnedModel, VersionedModel):
         ]
 
 
-class StockTransferLine(BaseModel, OrgOwnedModel):
+class StockTransferLine(IdentifiedLine, BaseModel, OrgOwnedModel):
     transfer = models.ForeignKey(StockTransfer, on_delete=models.CASCADE, related_name="lines")
     line_no = models.PositiveIntegerField()
     item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")

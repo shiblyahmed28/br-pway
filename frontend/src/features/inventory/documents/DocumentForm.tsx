@@ -15,6 +15,7 @@ import { formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
 import type { KindConfig } from './config';
 import { LineFields, statusName } from './LineFields';
+import { LineScanner } from './LineScanner';
 import { emptyLine, fromServer, ready, toBody, totalQty } from './lines';
 import type { Line } from './lines';
 
@@ -259,8 +260,16 @@ export function DocumentForm({
         {config.purpose && input('purpose', purpose, setPurpose, 300)}
         {input('remarks', remarks, setRemarks, 1000)}
       </div>
-      {/* FUTURE(7.2): scanning fills the lines */}
-      <Input disabled aria-label={t('doc.scan')} placeholder={t('doc.scan')} />
+      <LineScanner
+        kind={kind}
+        warehouse={warehouse}
+        lines={lines}
+        onLines={(next) => {
+          edited();
+          setLines(next);
+        }}
+      />
+      {/* FUTURE(7.3): identification policies may require a scan */}
       {lines.map((line, index) => (
         <LineFields
           key={line.id}

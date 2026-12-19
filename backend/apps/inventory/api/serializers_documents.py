@@ -39,6 +39,8 @@ class DocumentLineInputSerializer(serializers.Serializer[dict[str, object]]):
     serial_no = serializers.CharField(required=False, allow_blank=True, max_length=100)
     unit_cost = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True, min_value=0)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    identification_method = serializers.ChoiceField(choices=["MANUAL", "SCAN", "CAMERA"], required=False)
+    scanned_values = serializers.ListField(child=serializers.CharField(max_length=300), required=False, max_length=500)
 
     def validate_qty(self, value: Any) -> Any:
         if value <= 0:
@@ -123,6 +125,7 @@ class DocumentLineSerializer(serializers.ModelSerializer):
             "uom_code", "location", "location_code", "status", "status_code", "to_status",
             "to_status_code", "direction", "lot", "lot_no", "lot_number",
             "mfg_date", "expiry_date", "unit", "oid", "serial_no", "unit_cost", "available", "waiting", "remarks",
+            "identification_method", "scanned_values",
         )  # fmt: skip
         read_only_fields = fields
 

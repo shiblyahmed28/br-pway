@@ -74,5 +74,28 @@
     "empty": "No barcodes yet",
     "error": "The barcodes could not be loaded."
   },
-  "name": "Name"
+  "name": "Name",
+  "scan": {
+    "box": "Scan or type a code",
+    "keepFocus": "Keep ready for the scanner",
+    "chooseWarehouse": "Choose the warehouse first.",
+    "notFound": "Nothing here has the code {{value}}.",
+    "failed": "The code could not be looked up.",
+    "added": "Added {{name}}",
+    "more": "{{name}}: now {{qty}}",
+    "place": "Place set: {{name}}",
+    "noPlaceLine": "Scan an item first, then its place.",
+    "otherWarehouse": "{{name}} is in another warehouse.",
+    "already": "{{name}} is already on the list.",
+    "camera": {
+      "open": "Camera",
+      "title": "Scan with the camera",
+      "done": "Done",
+      "torchOn": "Light on",
+      "torchOff": "Light off",
+      "insecure": "The camera works only over HTTPS or on this computer (localhost).",
+      "denied": "Camera permission was refused. Allow it in the browser, then try again.",
+      "none": "No camera could be opened."
+    }
+  }
 }

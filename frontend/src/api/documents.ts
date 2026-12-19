@@ -56,6 +56,8 @@ export interface DocumentLine {
   mfg_date: string | null;
   expiry_date: string | null;
   unit: string | null;
+  identification_method?: 'MANUAL' | 'SCAN' | 'CAMERA';
+  scanned_values?: string[];
   oid: string | null;
   serial_no: string;
   unit_cost: string | null;
@@ -70,7 +72,8 @@ export interface DocumentDetail extends DocumentRow {
   warnings: string[];
 }
 
-export type LineBody = Record<string, string>;
+/** Text values, plus how a scanned line was entered. */
+export type LineBody = Record<string, string | string[]>;
 
 export interface DocumentBody {
   warehouse?: string;

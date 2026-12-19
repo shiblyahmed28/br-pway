@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 7.1 is done (2026-12-19). Next: `/start-task 7.2`.
+- [ ] none — 7.2 is done (2026-12-19). Next: `/start-task 7.3`.
 
 ## Due now
-- `/start-task 7.2` (scan input).
+- `/start-task 7.3` (identification policies).
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
@@ -95,7 +95,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ### Phase 7 — Barcode, QR and scanning
 - [x] 7.1 Barcode/QR generation and label printing (2026-12-19, D-069). Left TBD: ZPL Bangla font and paper test with a real printer and scanner.
-- [ ] 7.2 Scan input, camera scanner and scan resolve
+- [x] 7.2 Scan input, camera scanner and scan resolve (2026-12-19, D-070). Left TBD: real scanner and phone camera test; scan box on transfer receiving and return inspection.
 - [ ] 7.3 Identification policies (Disabled / Optional / Required)
 - [ ] 7.4 Mass stock in / out sessions and PWA scan screens
 - [ ] 7.5 Phase 7 manual tests and docs check

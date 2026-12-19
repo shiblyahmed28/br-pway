@@ -287,6 +287,7 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/label-templates/<uuid:pk>/", "get"): LBL,
     ("api/v1/label-templates/<uuid:pk>/", "patch"): LTM,
     ("api/v1/labels/print/", "post"): LBL,
+    ("api/v1/scan/resolve/", "post"): STV,
     ("api/v1/labels/preview/", "post"): LBL,
     ("api/v1/labels/jobs/", "get"): LBL,
     ("api/v1/identifiers/", "get"): STV,

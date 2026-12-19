@@ -368,3 +368,19 @@ def test_opening_stock_is_not_put_in_transit(world):
     with pytest.raises(ValidationFailed) as raised:
         opening.post_opening(world.actor, world.org, world.warehouse.pk, [line], str(uuid.uuid4()))
     assert raised.value.details[0]["code"] == "in_transit"
+
+
+def test_a_line_remembers_how_it_was_entered(world):
+    document = stock_in.create(
+        world.actor,
+        world.org,
+        world.warehouse.pk,
+        {},
+        [
+            drafts.DocumentLine(
+                item_id=world.item.pk, qty=Decimal(2), identification_method="SCAN", scanned_values=("A", "A")
+            )
+        ],
+    )
+    line = document.lines.get()
+    assert (line.identification_method, line.scanned_values) == ("SCAN", ["A", "A"])

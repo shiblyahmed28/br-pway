@@ -38,6 +38,8 @@ def _lines(raw: list[dict[str, Any]]) -> list[transfers.TransferLine]:
             lot_id=x.get("lot"),
             unit_id=x.get("unit"),
             remarks=x.get("remarks", ""),
+            identification_method=x.get("identification_method", "MANUAL"),
+            scanned_values=tuple(x.get("scanned_values", ())),
         )
         for x in raw
     ]

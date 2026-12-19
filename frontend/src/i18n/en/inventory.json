@@ -261,7 +261,6 @@
     "defaultPlace": "Usual receiving place",
     "available": "Available here: {{qty}} {{uom}}",
     "returnable": "This item is returnable: take it back through Returns.",
-    "scan": "Barcode scanning is coming in a later version",
     "total": "Lines: {{count}}",
     "add": "Add line",
     "remove": "Remove line",

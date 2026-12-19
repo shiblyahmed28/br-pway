@@ -50,6 +50,8 @@ export interface TransferLine {
   lot: string | null;
   lot_number: string;
   unit: string | null;
+  identification_method?: 'MANUAL' | 'SCAN' | 'CAMERA';
+  scanned_values?: string[];
   oid: string | null;
   dispatched: string;
   received: string;
@@ -97,7 +99,7 @@ export interface TransferBody {
   destination_warehouse?: string;
   reference_no: string;
   remarks: string;
-  lines: Record<string, string>[];
+  lines: Record<string, string | string[]>[];
 }
 
 const BASE = '/api/v1/stock-transfers/';

@@ -72,6 +72,8 @@ class TransferLine:
     lot_id: uuid.UUID | None = None
     unit_id: uuid.UUID | None = None
     remarks: str = ""
+    identification_method: str = "MANUAL"
+    scanned_values: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -183,7 +185,8 @@ def _write_lines(
             StockTransferLine(
                 organization=organization, transfer=transfer, line_no=number + 1, item=item, qty=line.qty, uom=uom,
                 base_qty=base, from_location=location, lot_id=line.lot_id, unit_id=line.unit_id,
-                remarks=line.remarks, created_by=actor, updated_by=actor,
+                remarks=line.remarks, identification_method=line.identification_method,
+                scanned_values=list(line.scanned_values), created_by=actor, updated_by=actor,
             )
         )  # fmt: skip
     StockTransferLine.objects.bulk_create(rows)

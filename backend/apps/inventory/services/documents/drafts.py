@@ -51,6 +51,8 @@ class DocumentLine:
     remarks: str = ""
     direction: str = ""  # adjustment: IN or OUT
     to_status_id: uuid.UUID | None = None  # status change
+    identification_method: str = "MANUAL"
+    scanned_values: tuple[str, ...] = ()
 
 
 class Statuses:
@@ -208,6 +210,8 @@ def _write_lines(
                 serial_no=line.serial_no.strip(),
                 unit_cost=line.unit_cost if direction == LineDirection.IN else None,
                 remarks=line.remarks,
+                identification_method=line.identification_method,
+                scanned_values=list(line.scanned_values),
                 created_by=actor,
                 updated_by=actor,
             )

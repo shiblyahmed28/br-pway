@@ -25,6 +25,11 @@ LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationP
 - Printing: item list, item page, lot list, unit page and drawer, location tree (a place and everything under it), posted stock-in documents.
 - Adapter `LabelPrinterAdapter` (`file`, `mock`; env `LABEL_PRINTER_ADAPTER`). ZPL prints Bangla only on a printer with a Bangla font: TBD until a device is chosen.
 
+## As built (7.2, D-070)
+- `components/scan/`: `ScanInput` (wedge burst: every gap ≤ 50 ms and 3 characters or more; "keep ready" option; beep and vibration; `aria-live` result), `CameraScanner` (`BarcodeDetector`, else `@zxing/browser`; torch where the camera has one; needs HTTPS or localhost).
+- A scan adds a line, counts up the line that already has the item and lot, takes a unit once and from the right warehouse, or puts a scanned place on the last line without one.
+- Settings `identification.scan_prefix` / `scan_suffix`. Receiving a transfer and inspecting a return have no scan box (TBD).
+
 ## Workflow
 No document state machine in this module.
 

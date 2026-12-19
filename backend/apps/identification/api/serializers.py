@@ -53,3 +53,24 @@ class JobSerializer(serializers.ModelSerializer[LabelPrintJob]):
 
     def get_printed_by(self, job: LabelPrintJob) -> str:
         return (job.created_by.display_name or job.created_by.username) if job.created_by else ""
+
+
+class ScanSerializer(serializers.Serializer[Any]):
+    value = serializers.CharField(max_length=300, trim_whitespace=False)
+
+
+class FoundSerializer(serializers.Serializer[Any]):
+    target_type = serializers.ChoiceField(choices=("ITEM", "LOT", "UNIT", "LOCATION"))
+    value = serializers.CharField()
+    item_id = serializers.UUIDField(allow_null=True)
+    item_code = serializers.CharField()
+    item_name_en = serializers.CharField()
+    item_name_bn = serializers.CharField()
+    tracking_mode = serializers.CharField()
+    lot_id = serializers.UUIDField(allow_null=True)
+    lot_no = serializers.CharField()
+    unit_id = serializers.UUIDField(allow_null=True)
+    oid = serializers.CharField()
+    location_id = serializers.UUIDField(allow_null=True)
+    location_code = serializers.CharField()
+    warehouse_id = serializers.UUIDField(allow_null=True)

@@ -28,6 +28,8 @@ class TransferLineInputSerializer(serializers.Serializer[dict[str, object]]):
     lot = serializers.UUIDField(required=False, allow_null=True)
     unit = serializers.UUIDField(required=False, allow_null=True)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    identification_method = serializers.ChoiceField(choices=["MANUAL", "SCAN", "CAMERA"], required=False)
+    scanned_values = serializers.ListField(child=serializers.CharField(max_length=300), required=False, max_length=500)
 
 
 class TransferInputSerializer(serializers.Serializer[dict[str, object]]):
@@ -107,6 +109,7 @@ class TransferLineSerializer(serializers.ModelSerializer):
         fields = (
             "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "qty", "uom", "uom_code",
             "base_qty", "from_location", "from_location_code", "lot", "lot_number", "unit", "oid", "remarks",
+            "identification_method", "scanned_values",
             "dispatched", "received", "returned", "written_off", "outstanding",
         )  # fmt: skip
         read_only_fields = fields

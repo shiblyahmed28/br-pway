@@ -145,6 +145,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 **Labels (built in 7.1, app `identification`, migrations `identification.0001`–`0002`):** `identification_labeltemplate` (org, code UNIQUE per org, name_en/bn, layout SINGLE|SHEET, width_mm, height_mm, columns, rows, symbology, language, fields JSON, is_active, version; CHECK sizes > 0), `identification_labelprintjob` (org, template, format, targets JSON, copies, label_count, created_by; rows only added). 0002 gives existing organizations the three standard templates.
 
+**Scanning (built in 7.2, `inventory.0014`):** `inventory_stockdocumentline` and `inventory_stocktransferline` gain `identification_method` (MANUAL, SCAN, CAMERA; default MANUAL) and `scanned_values` (JSON list).
+
 ## 5. Workflow, procurement, outbound, operations
 
 | Table | Phase |

@@ -317,6 +317,15 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-LBL-05 | Item page, Barcodes: add a supplier barcode twice, on two items | The second is refused | PASS (`test_a_supplier_barcode_that_is_taken_is_refused`) |
 | TC-LBL-06 | Labels page in Bangla, four themes, 360 px | No sideways scrolling | PASS (live) |
 
+### Scanning (7.2)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-SCN-01 | New stock in, choose the warehouse, scan an item twice | One line, quantity 2 | PASS (live: `e2e/scanning-phase7.spec.ts`, simulated scanner) |
+| TC-SCN-02 | Scan an unknown code | "Nothing here has the code" | PASS (live) |
+| TC-SCN-03 | Scan a unit or location of a warehouse outside your scope | Not found | PASS (`test_out_of_scope_is_not_found`) |
+| TC-SCN-04 | Camera button | The camera opens; Done closes it | PASS with Chromium's fake camera; reading a real label with a phone is NOT TESTED |
+| TC-SCN-05 | A real USB or Bluetooth scanner | As TC-SCN-01 | NOT RUN (no device) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

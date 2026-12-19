@@ -67,7 +67,27 @@ class StockDocument(BaseModel, OrgOwnedModel, VersionedModel):
         return self.number or f"{self.kind} draft {self.pk}"
 
 
-class StockDocumentLine(BaseModel, OrgOwnedModel):
+class IdentificationMethod(models.TextChoices):
+    """How a line was entered (CONCEPT §34). It records, it proves nothing."""
+
+    MANUAL = "MANUAL", "Manual"
+    SCAN = "SCAN", "Scanner"
+    CAMERA = "CAMERA", "Camera"
+
+
+class IdentifiedLine(models.Model):
+    """A mixin: the line that uses it decides how it is named."""
+
+    identification_method = models.CharField(
+        max_length=10, choices=IdentificationMethod.choices, default=IdentificationMethod.MANUAL
+    )
+    scanned_values = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class StockDocumentLine(IdentifiedLine, BaseModel, OrgOwnedModel):  # noqa: DJ008
     """One line as entered. `location` is where stock goes (`direction` IN), comes from (OUT) or stays while its
     status changes (MOVE, to `to_status`). A lot that does not exist yet is named by `lot_no` and created when the
     document is posted."""

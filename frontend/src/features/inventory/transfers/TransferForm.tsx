@@ -13,6 +13,7 @@ import { localizeDigits } from '@/i18n/digits';
 import { failureOf } from '../documents/DocumentForm';
 import type { Failure } from '../documents/DocumentForm';
 import { LineFields } from '../documents/LineFields';
+import { LineScanner } from '../documents/LineScanner';
 import { emptyLine } from '../documents/lines';
 import type { Line } from '../documents/lines';
 
@@ -27,10 +28,16 @@ const fromServer = (l: TransferDetail['lines'][number]): Line => ({
   uom: l.uom,
   lot: l.lot ?? '',
   unit: l.unit ?? '',
+  identification_method: l.identification_method ?? 'MANUAL',
+  scanned_values: l.scanned_values ?? [],
 });
 
-const toBody = (l: Line): Record<string, string> =>
-  Object.fromEntries(
+const toBody = (l: Line): Record<string, string | string[]> => ({
+  ...(l.scanned_values.length > 0 && {
+    identification_method: l.identification_method,
+    scanned_values: l.scanned_values,
+  }),
+  ...Object.fromEntries(
     Object.entries({
       item: l.item ?? '',
       qty: l.qty,
@@ -39,7 +46,8 @@ const toBody = (l: Line): Record<string, string> =>
       lot: l.lot,
       unit: l.unit,
     }).filter(([, v]) => v !== ''),
-  );
+  ),
+});
 
 /** A draft transfer: the two warehouses and what to send from which place. */
 export function TransferForm({ transfer }: { transfer?: TransferDetail }) {
@@ -206,6 +214,15 @@ export function TransferForm({ transfer }: { transfer?: TransferDetail }) {
           />
         </div>
       </div>
+      <LineScanner
+        kind="stock-out"
+        warehouse={source}
+        lines={lines}
+        onLines={(next) => {
+          edited();
+          setLines(next);
+        }}
+      />
       {lines.map((line, index) => (
         <LineFields
           key={line.id}

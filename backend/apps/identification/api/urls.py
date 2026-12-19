@@ -13,6 +13,7 @@ urlpatterns = [
         views.TemplateViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
         name="label-template-detail",
     ),
+    path("scan/resolve/", views.ScanViewSet.as_view({"post": "resolve"}), name="scan-resolve"),
     path("labels/print/", views.LabelViewSet.as_view({"post": "print_labels"}), name="label-print"),
     path("labels/preview/", views.LabelViewSet.as_view({"post": "preview"}), name="label-preview"),
     path("labels/jobs/", views.JobViewSet.as_view({"get": "list"}), name="label-job-list"),

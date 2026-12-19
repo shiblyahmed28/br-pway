@@ -1,4 +1,5 @@
 import type { LabelTarget } from '@/api/labels';
+import type { ScanMethod } from '@/components/scan/ScanInput';
 import type { DocKind, DocumentLine, LineBody, Status } from '@/api/documents';
 
 export interface Line {
@@ -17,6 +18,8 @@ export interface Line {
   unit: string;
   serial_no: string;
   unit_cost: string;
+  identification_method: ScanMethod;
+  scanned_values: string[];
 }
 
 export const emptyLine = (): Line => ({
@@ -35,6 +38,8 @@ export const emptyLine = (): Line => ({
   unit: '',
   serial_no: '',
   unit_cost: '',
+  identification_method: 'MANUAL',
+  scanned_values: [],
 });
 
 const plain = (qty: string) => (qty.includes('.') ? qty.replace(/\.?0+$/, '') : qty);
@@ -55,6 +60,8 @@ export const fromServer = (line: DocumentLine): Line => ({
   unit: line.unit ?? '',
   serial_no: line.serial_no,
   unit_cost: line.unit_cost ? plain(line.unit_cost) : '',
+  identification_method: line.identification_method ?? 'MANUAL',
+  scanned_values: line.scanned_values ?? [],
 });
 
 /** Does the line take stock that is already there (and so picks an existing lot or unit)? */
@@ -87,6 +94,10 @@ export function toBody(kind: DocKind, line: Line, statuses: Status[]): LineBody 
     ...(kind === 'status-changes' && { to_status: line.to_status }),
     ...(line.lot && { lot: line.lot }),
     ...(line.unit && { unit: line.unit }),
+    ...(line.scanned_values.length > 0 && {
+      identification_method: line.identification_method,
+      scanned_values: line.scanned_values,
+    }),
     ...(incoming && {
       lot_no: line.lot_no,
       mfg_date: line.mfg_date,

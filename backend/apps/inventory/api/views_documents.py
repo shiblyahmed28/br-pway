@@ -45,6 +45,8 @@ def _lines(raw: list[dict[str, Any]]) -> list[drafts.DocumentLine]:
             serial_no=x.get("serial_no", ""),
             unit_cost=x.get("unit_cost"),
             remarks=x.get("remarks", ""),
+            identification_method=x.get("identification_method", "MANUAL"),
+            scanned_values=tuple(x.get("scanned_values", ())),
         )
         for x in raw
     ]

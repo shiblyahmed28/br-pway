@@ -348,6 +348,12 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - New permission `identification.template.manage`, organization-wide, because templates are shared by every warehouse.
 - The preview is the server's own HTML in a sandboxed frame, so it cannot differ in layout rules from the PDF.
 
+### D-070: Scanning  (2026-12-19, sub-phase 7.2)
+- `@zxing/browser` + `@zxing/library` read codes where the browser has no `BarcodeDetector` (D-018), loaded only when the camera is opened and the detector is missing.
+- Scanner prefix and suffix are removed by the server, so every scanner and the camera are treated alike.
+- `/scan/resolve/` is a POST (a scanned value stays out of URLs and access logs) and needs `inventory.stock.view`.
+- How a line was entered is recorded on document and transfer lines. It is a note for audit and proves nothing.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

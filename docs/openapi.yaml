@@ -5658,6 +5658,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Role'
           description: ''
+  /api/v1/scan/resolve/:
+    post:
+      operationId: v1_scan_resolve_create
+      description: 'A POST although it only reads: a scanned value does not belong
+        in a URL or an access log.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Found'
+          description: ''
   /api/v1/sessions/:
     get:
       operationId: v1_sessions_list
@@ -9456,6 +9476,15 @@ components:
         remarks:
           type: string
           maxLength: 500
+        identification_method:
+          $ref: '#/components/schemas/IdentificationMethodEnum'
+        scanned_values:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 500
       required:
       - item
       - qty
@@ -10061,6 +10090,72 @@ components:
       description: |-
         * `PDF` - PDF
         * `ZPL` - ZPL
+    Found:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/TargetTypeE90Enum'
+        value:
+          type: string
+        item_id:
+          type: string
+          format: uuid
+          nullable: true
+        item_code:
+          type: string
+        item_name_en:
+          type: string
+        item_name_bn:
+          type: string
+        tracking_mode:
+          type: string
+        lot_id:
+          type: string
+          format: uuid
+          nullable: true
+        lot_no:
+          type: string
+        unit_id:
+          type: string
+          format: uuid
+          nullable: true
+        oid:
+          type: string
+        location_id:
+          type: string
+          format: uuid
+          nullable: true
+        location_code:
+          type: string
+        warehouse_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - item_code
+      - item_id
+      - item_name_bn
+      - item_name_en
+      - location_code
+      - location_id
+      - lot_id
+      - lot_no
+      - oid
+      - target_type
+      - tracking_mode
+      - unit_id
+      - value
+      - warehouse_id
+    IdentificationMethodEnum:
+      enum:
+      - MANUAL
+      - SCAN
+      - CAMERA
+      type: string
+      description: |-
+        * `MANUAL` - MANUAL
+        * `SCAN` - SCAN
+        * `CAMERA` - CAMERA
     Identifier:
       type: object
       properties:
@@ -10070,7 +10165,7 @@ components:
           readOnly: true
         target_type:
           allOf:
-          - $ref: '#/components/schemas/TargetTypeEnum'
+          - $ref: '#/components/schemas/TargetTypeDefEnum'
           readOnly: true
         target_id:
           type: string
@@ -10114,7 +10209,7 @@ components:
       type: object
       properties:
         target_type:
-          $ref: '#/components/schemas/TargetTypeEnum'
+          $ref: '#/components/schemas/TargetTypeDefEnum'
         target_id:
           type: string
           format: uuid
@@ -14765,6 +14860,15 @@ components:
       - event_type
       - name
       - recipients
+    ScanRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - value
     ScopeModeEnum:
       enum:
       - INHERIT
@@ -15154,14 +15258,14 @@ components:
       type: object
       properties:
         type:
-          $ref: '#/components/schemas/TargetTypeEnum'
+          $ref: '#/components/schemas/TypeE90Enum'
         id:
           type: string
           format: uuid
       required:
       - id
       - type
-    TargetTypeEnum:
+    TargetTypeDefEnum:
       enum:
       - ITEM
       - LOT
@@ -15173,6 +15277,18 @@ components:
         * `LOT` - Lot
         * `UNIT` - Unit
         * `LOCATION` - Location
+    TargetTypeE90Enum:
+      enum:
+      - ITEM
+      - LOT
+      - UNIT
+      - LOCATION
+      type: string
+      description: |-
+        * `ITEM` - ITEM
+        * `LOT` - LOT
+        * `UNIT` - UNIT
+        * `LOCATION` - LOCATION
     TeamGroup:
       type: object
       properties:
@@ -15906,6 +16022,15 @@ components:
         remarks:
           type: string
           maxLength: 500
+        identification_method:
+          $ref: '#/components/schemas/IdentificationMethodEnum'
+        scanned_values:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 500
       required:
       - from_location
       - item
@@ -15954,6 +16079,18 @@ components:
         * `WORKSHOP` - Workshop
         * `DEPOT` - Depot
         * `OFFICE` - Office
+    TypeE90Enum:
+      enum:
+      - ITEM
+      - LOT
+      - UNIT
+      - LOCATION
+      type: string
+      description: |-
+        * `ITEM` - ITEM
+        * `LOT` - LOT
+        * `UNIT` - UNIT
+        * `LOCATION` - LOCATION
     TypeRule:
       type: object
       properties:
