@@ -22,7 +22,7 @@ export const routes = [
     ),
     errorElement: <ErrorPage />,
     children: [
-      { index: true, lazy: () => import('./DashboardPage') },
+      { index: true, lazy: () => import('@/features/analytics/DashboardPage') },
       {
         path: 'admin/organization',
         lazy: () => import('@/features/organizations/OrganizationPage'),

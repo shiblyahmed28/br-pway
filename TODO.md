@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 8.1 is done (2026-12-19). Next: `/start-task 8.2`.
+- [ ] none — 8.2 is done (2026-12-19). Next: `/start-task 8.3`.
 
 ## Due now
-- `/start-task 8.2`.
+- `/start-task 8.3`.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -107,7 +107,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ### Phase 8 — Dashboards, reports and v1.0 release · milestone `v1.0.0`
 - [x] 8.1 Dashboard engine (backend) (2026-12-19, D-073). Left TBD: item and location filters; screens (8.2)
-- [ ] 8.2 Screens: dashboards
+- [x] 8.2 Screens: dashboards (2026-12-19, D-074). Left TBD: a screen for role default layouts
 - [ ] 8.3 Report engine: formats, column selection, access, background runs
 - [ ] 8.4 Screens: report list and runner
 - [ ] 8.5 Standard report pack

@@ -388,6 +388,13 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - D-045 (7): the item API returns `standard_cost` only to who holds `inventory.stock.view_value` (any scope) or
   creates or edits items. The Excel export of items needs those item permissions already.
 
+### D-074: Dashboard screens  (2026-12-19, sub-phase 8.2)
+- Charts: **ECharts** 6 (Apache-2.0), only the bar chart and its parts, SVG renderer, bundled; no wrapper package.
+- Drag and resize: **react-grid-layout** 3 (MIT), loaded only in edit mode. Outside it the cards are a CSS grid, one
+  column below 900 px.
+- Colours come from the theme tokens: receipts `--chart-1`, stock `--chart-2`, issues `--chart-3`.
+- Setting the default layout of a role has an API (D-073) and no screen yet.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

@@ -9,6 +9,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.warehouses import selectors as warehouses
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError, PermissionDeniedError
 from core.organizations.api.views import OrgScopedViewSet
@@ -63,6 +64,7 @@ class DashboardViewSet(OrgScopedViewSet):
                 continue
             found = selectors.layout_for(organization, actor, dashboard)
             visible = data.visible_warehouses(actor, organization, dashboard.permission)
+            options = warehouses.warehouses(organization).filter(pk__in=visible).order_by("code")
             if "warehouses" in found["filters"]:  # a warehouse taken away since it was saved is dropped
                 kept = [x for x in found["filters"]["warehouses"] if x in {str(v) for v in visible}]
                 found["filters"] = {**found["filters"], "warehouses": kept}
@@ -81,6 +83,10 @@ class DashboardViewSet(OrgScopedViewSet):
                     "layout": found["layout"],
                     "layout_source": found["source"],
                     "filters": found["filters"],
+                    # what the warehouse filter offers: exactly what the widgets count
+                    "warehouses": [
+                        {"id": str(x.pk), "code": x.code, "name_en": x.name_en, "name_bn": x.name_bn} for x in options
+                    ],
                 }
             )  # fmt: skip
         return Response({"results": shown})

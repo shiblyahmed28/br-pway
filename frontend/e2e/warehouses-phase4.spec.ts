@@ -74,6 +74,8 @@ test('a store keeper sees only their own warehouse and gets "not found" for anot
 
   const abul = await signedInContext(browser, 'abul');
   await link(abul.page, 'Warehouses').click();
+  // the dashboard it leaves has rows naming WH-A too
+  await expect(abul.page.getByRole('heading', { name: 'Warehouses', level: 1 })).toBeVisible();
   await expect(abul.page.getByRole('row', { name: /WH-A/ })).toBeVisible();
   await expect(abul.page.getByRole('row', { name: /WH-B/ })).toHaveCount(0);
   await expect(abul.page.getByRole('row', { name: /WH-C/ })).toHaveCount(0);

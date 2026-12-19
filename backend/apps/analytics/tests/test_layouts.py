@@ -46,6 +46,8 @@ def test_the_built_in_layout_fits_twelve_columns():
         layout = widgets.default_layout(dashboard)
         assert [x["code"] for x in layout] == list(dashboard.widgets)
         assert all(x["x"] + x["w"] <= 12 for x in layout)
+        rows = {x["y"] for x in layout}
+        assert all(sum(x["w"] for x in layout if x["y"] == y) == 12 for y in rows)
 
 
 def test_a_saved_layout_is_mine_and_can_be_reset(two_orgs, world):
@@ -94,3 +96,10 @@ def test_bad_layouts_and_unknown_dashboards_are_refused(two_orgs, world):
     grant(user, world.org, [VIEW])
     managing = f"{LIST}management/layout/"
     assert client_for(user, world.org).patch(managing, {"layout": []}, format="json").status_code == 403
+
+
+def test_the_list_names_the_warehouses_the_widgets_count(two_orgs, world):
+    assert [x["code"] for x in shown(two_orgs.a.client)["warehouses"]] == ["WH-A"]
+    user = two_orgs.new_user()
+    grant(user, world.org, [VIEW])  # no sight of stock: nothing to filter by
+    assert shown(client_for(user, world.org))["warehouses"] == []

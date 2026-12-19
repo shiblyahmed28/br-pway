@@ -185,7 +185,7 @@ export interface Identifier {
   is_active: boolean;
 }
 
-type Query = Record<string, string | number | undefined>;
+type Query = Record<string, string | number | string[] | undefined>;
 
 /** One read of the active organization. `key` names the resource, so a reversal can refresh all of them. */
 export function useStockQuery<T>(key: string, path: string, query: Query = {}, enabled = true) {

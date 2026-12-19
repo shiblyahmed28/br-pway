@@ -12,9 +12,13 @@ for (const username of ['orgadmin', 'abul', 'demo2admin']) {
     await page.locator('#password').fill(password);
     await page.locator('#kc-login').click();
     await expect(page.getByRole('complementary')).toBeVisible();
-    await expect(page.getByText(new RegExp(`Signed in as ${user}`))).toBeVisible();
+    await expect(page.getByTestId('user-menu')).toContainText(new RegExp(user, 'i'));
     await page.getByTestId('user-menu').click();
-    await page.getByText('Sign out').click();
+    // the menu slides open: on a page as long as the dashboard, a click in that moment can miss
+    const out = page.getByRole('menuitem', { name: 'Sign out' });
+    await expect(out).toBeVisible();
+    await expect(page.locator('.ant-dropdown')).not.toHaveClass(/ant-slide-up/);
+    await out.click();
     await page.waitForURL(/\/auth\/realms\/smart-inventory\//);
   });
 }

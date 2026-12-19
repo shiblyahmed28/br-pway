@@ -57,16 +57,6 @@
     "signInAgain": "Sign in again",
     "sessionEnded": "Your session ended. Please sign in again."
   },
-  "dashboard": {
-    "title": "Dashboard",
-    "scopeNote": "Dashboards and your warehouse scope appear here once warehouses and roles are set up.",
-    "welcome": "Welcome, {{name}}",
-    "signedInAs": "Signed in as {{username}}",
-    "emptyTitle": "Nothing to show yet",
-    "emptyText": "Stock, approvals and alerts will appear here in a later phase.",
-    "errorTitle": "Could not load your profile",
-    "errorText": "The server did not answer. Check your connection and try again."
-  },
   "placeholder": {
     "title": "Coming soon",
     "text": "This screen is built in a later phase of the project."

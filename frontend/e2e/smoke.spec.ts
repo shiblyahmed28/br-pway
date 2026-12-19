@@ -40,7 +40,7 @@ test.describe('app shell', () => {
     // --- login through Keycloak (Authorization Code + PKCE) and land in the shell
     await signIn(page);
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByText(/Welcome,/)).toBeVisible();
+    await expect(page.locator('[data-widget="items_in_stock"]')).toBeVisible();
     await expect(page.getByTestId('user-menu')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden(); // desktop: sidebar always shown
 

@@ -307,12 +307,20 @@ DASHBOARDS: dict[str, Dashboard] = {
 
 
 def default_layout(dashboard: Dashboard) -> list[dict[str, Any]]:
-    """The widgets left to right, a new row when the next one does not fit."""
-    placed, x, y, tallest = [], 0, 0, 0
+    """The widgets left to right, a new row when the next one does not fit. A row that is not full is stretched to
+    twelve columns, so no hole is left for a later card to slip into."""
+    rows: list[list[str]] = [[]]
     for code in dashboard.widgets:
-        width, height = WIDGETS[code].size
-        if x + width > 12:
-            x, y, tallest = 0, y + tallest, 0
-        placed.append({"code": code, "x": x, "y": y, "w": width, "h": height, "hidden": False})
-        x, tallest = x + width, max(tallest, height)
+        if sum(WIDGETS[x].size[0] for x in rows[-1]) + WIDGETS[code].size[0] > 12:
+            rows.append([])
+        rows[-1].append(code)
+    placed, y = [], 0
+    for row in rows:
+        spare, extra = divmod(12 - sum(WIDGETS[x].size[0] for x in row), len(row))
+        x = 0
+        for number, code in enumerate(row):
+            width = WIDGETS[code].size[0] + spare + (1 if number < extra else 0)
+            placed.append({"code": code, "x": x, "y": y, "w": width, "h": WIDGETS[code].size[1], "hidden": False})
+            x += width
+        y += max(WIDGETS[code].size[1] for code in row)
     return placed

@@ -622,3 +622,132 @@
     border-radius: 0;
   }
 }
+
+/* ---------------------------------------------------------------- dashboards (8.2) */
+.dash-bar {
+  margin-bottom: 16px;
+}
+.dash-filter {
+  min-width: 190px;
+}
+.dash-hint {
+  margin-bottom: 12px;
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: 72px;
+  gap: 16px;
+}
+.dash-cell {
+  grid-column: var(--col) / span var(--span);
+  grid-row: var(--row) / span var(--rows);
+  min-width: 0;
+}
+.dash-grid .card + .card {
+  margin-top: 0;
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.widget-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 0;
+}
+.widget-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.widget-link {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.widget-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 16px 12px;
+}
+.kpi-value {
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpi-value.long {
+  font-size: 20px;
+}
+.kpi-value.warn {
+  color: var(--color-warning);
+}
+.dash-chart {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+}
+.widget-table {
+  overflow-x: auto;
+}
+.widget-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.widget-table th,
+.widget-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+.widget-table th {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.widget-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.activity li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.activity-tag {
+  margin-left: 8px;
+}
+.dash-edit .widget-head {
+  cursor: move;
+}
+.dash-edit .react-grid-item.react-grid-placeholder {
+  background: var(--color-primary);
+  opacity: 0.15;
+}
+@media (max-width: 900px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .dash-cell {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .dash-chart {
+    height: 240px;
+  }
+  .dash-filter {
+    min-width: 150px;
+  }
+}

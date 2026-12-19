@@ -25,7 +25,7 @@ const API_BASE = import.meta.env.VITE_API_BASE ?? '';
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined>;
+  query?: Record<string, string | number | boolean | string[] | undefined>;
   /** Required by docs/API.md for POSTs that post stock, approve, issue, receive or create documents. */
   idempotencyKey?: string;
   ifMatch?: string;
@@ -58,7 +58,8 @@ async function readJson(response: Response): Promise<unknown> {
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const url = new URL(`${API_BASE}${path}`, window.location.origin);
   for (const [k, v] of Object.entries(options.query ?? {})) {
-    if (v !== undefined) url.searchParams.set(k, String(v));
+    if (Array.isArray(v)) v.forEach((one) => url.searchParams.append(k, one));
+    else if (v !== undefined) url.searchParams.set(k, String(v));
   }
   let response: Response;
   try {

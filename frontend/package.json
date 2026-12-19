@@ -21,10 +21,12 @@
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "antd": "^6.7.4",
+    "echarts": "^6.1.0",
     "i18next": "^27.2.13",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-grid-layout": "^3.1.0",
     "react-i18next": "^18.0.3",
     "react-router": "^8.5.4"
   },

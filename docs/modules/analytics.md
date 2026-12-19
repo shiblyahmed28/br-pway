@@ -55,5 +55,10 @@ for approval, on the way, receipts and issues today, receipts/issues trend, stoc
 activity. Management: stock value, value trend, stock by category (top branch), most issued, ABC split, with some of the
 operational ones. Trends are per day up to 62 days, then per month. Reversed documents count nowhere in the flows.
 
+## Screens as built (8.2, D-074)
+`/`: the operational and, with the permission, the management dashboard; period, warehouse and category filters; edit
+mode (drag by the title, resize, hide, show again, save, back to the default). Saved with the layout: the filters.
+
 ## Open points
+- No screen for the default layout of a role (API only): TBD.
 - Item filter and location filter (CONCEPT §70) are not offered: TBD.
