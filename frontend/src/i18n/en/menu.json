@@ -39,6 +39,7 @@
     "stockIn": "Stock in",
     "returns": "Returns",
     "adjustments": "Adjustments",
-    "statusChanges": "Status changes"
+    "statusChanges": "Status changes",
+    "transfers": "Transfers"
   }
 }

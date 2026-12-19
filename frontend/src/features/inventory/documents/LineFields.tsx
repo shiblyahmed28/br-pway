@@ -50,7 +50,10 @@ export function LineFields({
   error,
   onChange,
   onRemove,
+  forTransfer,
 }: {
+  /** A transfer line: the same fields as an issue, without the note about returning it. */
+  forTransfer?: boolean;
   kind: DocKind;
   line: Line;
   number: number;
@@ -249,7 +252,7 @@ export function LineFields({
         )}
         {serialized && !outgoing && kind !== 'returns' && text('serial_no', 'text')}
       </Row>
-      {item?.is_returnable && kind === 'stock-out' && (
+      {item?.is_returnable && kind === 'stock-out' && !forTransfer && (
         <div className="muted">{t('doc.returnable')}</div>
       )}
       {error && (

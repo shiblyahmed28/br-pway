@@ -293,5 +293,68 @@
     "decision": "Decision",
     "qty": "Quantity",
     "column": "Waiting for inspection"
+  },
+  "transfer": {
+    "title": "Transfers",
+    "new": "New transfer",
+    "note": "Goods moving from one warehouse to another. They are on the road until received.",
+    "source": "From warehouse",
+    "destination": "To warehouse",
+    "from": "From location",
+    "approve": "Approve",
+    "dispatch": "Dispatch",
+    "cancel": "Cancel transfer",
+    "receive": "Receive",
+    "resolve": "Settle shortage",
+    "hint": "Saving reserves nothing. Approving reserves the stock; dispatching sends it on the road.",
+    "done": {
+      "approve": "Approved; the stock is reserved.",
+      "dispatch": "Dispatched.",
+      "cancel": "Transfer cancelled."
+    },
+    "states": {
+      "DRAFT": "Draft",
+      "APPROVED": "Approved",
+      "DISPATCHED": "On the road",
+      "PARTIALLY_RECEIVED": "Partly received",
+      "RECEIVED": "Received",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "events": {
+      "DISPATCH": "Dispatched",
+      "RECEIVE": "Received",
+      "RETURN": "Returned to the source",
+      "WRITE_OFF": "Written off"
+    },
+    "actions": {
+      "WRITE_OFF": "Write off as lost",
+      "RETURN": "Return to the source"
+    },
+    "created": "Prepared by {{by}}, {{at}}",
+    "approved": "Approved by {{by}}, {{at}}",
+    "timeline": "Progress",
+    "short": "Not everything has arrived; the rest is still on the road.",
+    "received": "Received",
+    "returned": "Returned",
+    "writtenOff": "Written off",
+    "outstanding": "On the road",
+    "receiveTitle": "Receive {{number}}",
+    "receiveOk": "Record receipt",
+    "receiveNote": "Leave the quantity empty for all that is on the road; enter 0 for a line that did not arrive.",
+    "onRoad": "On the road: {{qty}}",
+    "arrived": "Quantity arrived",
+    "putAt": "Put at",
+    "resolveTitle": "Settle the shortage of {{number}}",
+    "resolveOk": "Settle",
+    "search": "Search number or reference",
+    "empty": "No transfers yet",
+    "emptyText": "Transfers between warehouses appear here.",
+    "loadError": "The transfer could not be loaded.",
+    "inTransit": "In transit",
+    "inTransitNote": "Goods that left one warehouse and have not arrived at the other.",
+    "nothingOnRoad": "Nothing is on the road",
+    "left": "Left on",
+    "age": "Days on the road"
   }
 }

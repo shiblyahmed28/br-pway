@@ -55,7 +55,9 @@ stateDiagram-v2
 | Document form (header, lines, lot and unit pickers, available hint, Save draft / Post / Cancel draft) | `…/new`, `…/:id` while a draft | theme.html#issue | `POST`, `PATCH`, `DELETE`, `…/post/`, `/inventory-statuses/`, `/adjustment-reasons/` | 6.4 |
 | Document page (lines, movements, attachments, audit, Reverse, Print; Inspect on a return) | `…/:id` | detail pattern | `…/{id}/`, `/transactions/{id}/`, `/returns/{id}/inspect/` | 6.4 |
 | Warehouse Stock tab and location capacity meter | `/warehouses/:id` | theme.html#warehouse | `/stock/`, `/location-usage/` | 6.4 |
-| Transfers (+ receive screen) | TBD | theme.html#issue + #requisition | `/stock-transfers/` | 6.x |
+| Transfers: list (number, warehouses, state) | `/transfers` | list pattern | `GET /stock-transfers/` | 6.6 |
+| Transfer form and page (Approve, Dispatch, Cancel; progress timeline; Receive dialog with quantity, place and condition per line; Settle shortage dialog) | `/transfers/new`, `/transfers/:id` | theme.html#requisition | `/stock-transfers/…`, `/stock-transfers/destinations/` | 6.6 |
+| In transit, oldest first, by destination | `/transfers/in-transit` | list pattern | `/stock-transfers/in-transit/` | 6.6 |
 | Reorder events | TBD | list pattern | `/reorder-events/` | 6.7 |
 
 A document menu entry needs the permission that posts that kind; reading the lists needs `inventory.stock.view`. The scan box is a placeholder until 7.2; Print is the browser's print of the page until the templates of 13.3.

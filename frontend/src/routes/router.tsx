@@ -145,6 +145,19 @@ export const routes = [
             path: 'stock/transactions/:id',
             lazy: () => import('@/features/inventory/TransactionPage'),
           },
+          { path: 'transfers', lazy: () => import('@/features/inventory/transfers/TransfersPage') },
+          {
+            path: 'transfers/in-transit',
+            lazy: () => import('@/features/inventory/transfers/InTransitPage'),
+          },
+          {
+            path: 'transfers/new',
+            lazy: () => import('@/features/inventory/transfers/TransferPage'),
+          },
+          {
+            path: 'transfers/:id',
+            lazy: () => import('@/features/inventory/transfers/TransferPage'),
+          },
           ...DOCUMENT_PATHS.flatMap((path) => [
             { path, lazy: documentsPage },
             { path: `${path}/new`, lazy: documentPage },

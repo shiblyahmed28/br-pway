@@ -7,6 +7,8 @@ export interface PostedStock {
   serialized: { id: string; sku: string; oid: string };
   lot: { id: string; lotNo: string; sku: string };
   receipt: string;
+  /** The WH-A location the stock was received into. */
+  place: string;
 }
 
 // There are no stock document screens yet (6.x), so the test posts its own stock the only way there is: the posting
@@ -55,7 +57,7 @@ unit = InventoryUnit.objects.get(pk=serial_receipt.lines.get().unit_id)
 print("E2E-STOCK " + json.dumps({
     "stamp": stamp, "bulk": {"id": str(bulk.pk), "sku": bulk.code},
     "serialized": {"id": str(serial.pk), "sku": serial.code, "oid": unit.oid},
-    "lot": {"id": str(lot.pk), "lotNo": lot.lot_no, "sku": lotted.code}, "receipt": receipt.number,
+    "lot": {"id": str(lot.pk), "lotNo": lot.lot_no, "sku": lotted.code}, "receipt": receipt.number, "place": place.full_code,
 }))
 `;
 

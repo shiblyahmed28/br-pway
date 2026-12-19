@@ -73,6 +73,13 @@ export const NAV: NavGroup[] = [
         labelKey: 'statusChanges',
         anyOf: ['inventory.status.change'],
       },
+      {
+        id: 'transfers',
+        path: '/transfers',
+        icon: 'stock',
+        labelKey: 'transfers',
+        anyOf: ['inventory.stock.view'],
+      },
       { id: 'scan', path: '/mass-out', icon: 'scan', labelKey: 'massOut' },
     ],
   },

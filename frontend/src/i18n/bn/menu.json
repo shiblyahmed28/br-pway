@@ -39,6 +39,7 @@
     "stockIn": "মাল গ্রহণ",
     "returns": "ফেরত",
     "adjustments": "সমন্বয়",
-    "statusChanges": "অবস্থা পরিবর্তন"
+    "statusChanges": "অবস্থা পরিবর্তন",
+    "transfers": "স্থানান্তর"
   }
 }
