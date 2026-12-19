@@ -56,6 +56,7 @@ from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
 
+from .. import selectors
 from ..models import (
     AdjustmentReason,
     InventoryBalance,
@@ -448,17 +449,6 @@ def _resolve(request: PostingRequest) -> list[_Line]:
 
 
 # ---------------------------------------------------------------- capacity
-def _in_unit(unit: UOM, quantities: dict[uuid.UUID, Decimal], items: dict[uuid.UUID, Item]) -> Decimal | None:
-    """The quantities of several items added up in one unit; None when none of them converts to it."""
-    amounts = []
-    for item_id, qty in quantities.items():
-        try:
-            amounts.append(masterdata.convert(qty, items[item_id].base_uom, unit, items[item_id]))
-        except ValidationFailed:
-            continue
-    return sum(amounts, ZERO) if amounts else None
-
-
 def _capacity_warnings(lines: list[_Line]) -> list[str]:
     """Quantity capacity of the destinations (weight and volume are unknown: items carry neither). Only items with a
     conversion to the location's capacity unit count. HARD refuses (422 `capacity_exceeded`), SOFT warns."""
@@ -486,8 +476,8 @@ def _capacity_warnings(lines: list[_Line]) -> list[str]:
             others[row.item_id] = row.item
         result = warehouse_selectors.ensure_capacity(
             location,
-            current=warehouse_selectors.Usage(qty=_in_unit(unit, held, others)),
-            adding=warehouse_selectors.Usage(qty=_in_unit(unit, adding[pk], items)),
+            current=warehouse_selectors.Usage(qty=selectors.in_unit(unit, held, others)),
+            adding=warehouse_selectors.Usage(qty=selectors.in_unit(unit, adding[pk], items)),
         )
         if not result.fits:
             warnings.append(f"capacity_exceeded:{location.full_code}")

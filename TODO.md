@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 6.3 is done (2026-12-19). Next: `/start-task 6.4`.
+- [ ] none — 6.4 is done (2026-12-19). Next: `/start-task 6.5`.
 
 ## Due now
-- `/start-task 6.4`.
+- `/start-task 6.5`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -66,7 +66,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | Item | Owner | When |
 |---|---|---|
 | Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
-| Capacity-use meter on locations (needs stock balances) | build | 6.4 |
 | Reorder alerts read policy min / reorder point / reorder qty | build | 6.7 |
 | Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 6.7, 8.5 |
 | Location barcode / QR | build | 7.1 |
@@ -95,7 +94,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
 ### Phase 6 — Stock documents and transfers
-- [ ] 6.4 Screens: stock in, stock out, return, adjustment, status change
 - [ ] 6.5 Reservations and transfers with in-transit (backend)
 - [ ] 6.6 Screens: transfers and in-transit
 - [ ] 6.7 Reorder events, expiry alerts, low-stock notifications
@@ -212,6 +210,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 6.4 Screens for the five stock documents, warehouse Stock tab, capacity meter (2026-12-19). Left TBD: scanning (7.2); print templates (13.3); weight and volume use stays unknown while items carry neither.
 - [x] 6.3 Returns with inspection, adjustments, status changes, backend (2026-12-19, D-065). Left TBD: screens (6.4); returns not matched to the original issue; disposal of scrap-pending (12.4); approval engine (9.1). No browser walk: no screens.
 - [x] 6.2 Stock in and stock out documents, backend (2026-12-19, D-064). Left TBD: screens (6.4); approval (9.1); issue against a requisition (9.4); GRN (10.3); scanning (7.2); choosing an organization's own issuable status has no picker yet (6.4). No browser walk: no screens in this sub-phase.
 - [x] 6.1 Opening stock, manual and Excel (2026-12-19, D-063). Left TBD: the import posts each row once to check it, so large files are slow (14.4); the screen takes 500 lines per posting; a refusal on a line is in the general Bangla wording; demo opening stock only on request.

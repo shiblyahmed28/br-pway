@@ -9,16 +9,21 @@ import { formatDateTime } from '@/components/datetime';
 import { MoneyText, QtyText } from '@/components/MoneyText';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { WarehousePicker } from '@/components/WarehousePicker';
-import { TxnLink } from './common';
+import { itemName, TxnLink } from './common';
 import { DateFilter } from './filters';
 import { MovementList } from './MovementTable';
 
 /** The stock of one item, per location, lot and status, with its total. */
 export function ItemStockTab({ itemId }: { itemId: string }) {
-  const { t } = useTranslation('inventory');
+  return <StockTable filter={{ item: itemId }} />;
+}
+
+/** The stock of one item or of one warehouse, row by row, with its total. */
+export function StockTable({ filter }: { filter: { item: string } | { warehouse: string } }) {
+  const { t, i18n } = useTranslation('inventory');
   const [page, setPage] = useState(1);
   const stock = useStockQuery<Page<StockRow> & { totals: StockTotals }>('stock', '/api/v1/stock/', {
-    item: itemId,
+    ...filter,
     page,
     page_size: 25,
   });
@@ -44,6 +49,19 @@ export function ItemStockTab({ itemId }: { itemId: string }) {
         onChange: setPage,
       }}
       columns={[
+        ...('warehouse' in filter
+          ? [
+              {
+                title: t('columns.item'),
+                key: 'item',
+                render: (_: unknown, r: StockRow) => (
+                  <>
+                    <span className="mono">{r.item_code}</span> {itemName(r, i18n.language)}
+                  </>
+                ),
+              },
+            ]
+          : []),
         {
           title: t('columns.place'),
           key: 'place',
@@ -85,20 +103,20 @@ export function ItemStockTab({ itemId }: { itemId: string }) {
       ]}
       summary={() => (
         <Table.Summary.Row>
-          <Table.Summary.Cell index={0} colSpan={3}>
+          <Table.Summary.Cell index={0} colSpan={'warehouse' in filter ? 4 : 3}>
             <b>{t('stock.totals')}</b>
           </Table.Summary.Cell>
-          <Table.Summary.Cell index={3} align="right">
+          <Table.Summary.Cell index={3 + ('warehouse' in filter ? 1 : 0)} align="right">
             <QtyText value={totals.on_hand} />
           </Table.Summary.Cell>
-          <Table.Summary.Cell index={4} align="right">
+          <Table.Summary.Cell index={4 + ('warehouse' in filter ? 1 : 0)} align="right">
             <QtyText value={totals.reserved} />
           </Table.Summary.Cell>
-          <Table.Summary.Cell index={5} align="right">
+          <Table.Summary.Cell index={5 + ('warehouse' in filter ? 1 : 0)} align="right">
             <QtyText value={totals.available} />
           </Table.Summary.Cell>
-          <Table.Summary.Cell index={6} />
-          <Table.Summary.Cell index={7} align="right">
+          <Table.Summary.Cell index={6 + ('warehouse' in filter ? 1 : 0)} />
+          <Table.Summary.Cell index={7 + ('warehouse' in filter ? 1 : 0)} align="right">
             <MoneyText value={totals.value} />
           </Table.Summary.Cell>
         </Table.Summary.Row>

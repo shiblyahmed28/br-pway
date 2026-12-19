@@ -27,8 +27,12 @@ from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 
 from apps.masterdata import selectors as masterdata
+from apps.masterdata.models import UOM, Item
+from apps.masterdata.services import convert
 from apps.warehouses.models import Location
+from apps.warehouses.selectors import locations as warehouse_locations
 from core.accounts.models import User
+from core.common.exceptions import ValidationFailed
 from core.files.owners import OwnerRecord
 from core.organizations.models import Organization
 
@@ -491,3 +495,59 @@ def document_owner(organization: Organization, pk: uuid.UUID) -> OwnerRecord | N
     """For attachments: who may reach a document's files is decided by its warehouse."""
     found = StockDocument.objects.for_org(organization).select_related("warehouse").filter(pk=pk).first()
     return OwnerRecord(found, found.warehouse.org_unit_id, found.warehouse_id) if found else None
+
+
+def in_unit(unit: UOM, quantities: Mapping[uuid.UUID, Decimal], items: Mapping[uuid.UUID, Item]) -> Decimal | None:
+    """The quantities of several items added up in one unit; None when none of them converts to it."""
+    amounts = []
+    for item_id, qty in quantities.items():
+        try:
+            amounts.append(convert(qty, items[item_id].base_uom, unit, items[item_id]))
+        except ValidationFailed:
+            continue
+    return sum(amounts, Decimal(0)) if amounts else None
+
+
+def location_usage(organization: Organization, warehouse_id: uuid.UUID) -> list[dict[str, Any]]:
+    """What each location with a capacity holds of it: the stock in the location itself, as the posting check counts
+    it. `used` is null when unknown: items carry no weight or volume, and a quantity that does not convert to the
+    capacity unit cannot be counted."""
+    places = list(
+        warehouse_locations(organization)
+        .filter(warehouse_id=warehouse_id)
+        .filter(Q(capacity_qty__isnull=False) | Q(capacity_weight__isnull=False) | Q(capacity_volume__isnull=False))
+    )
+    held: dict[uuid.UUID, dict[uuid.UUID, Decimal]] = {}
+    items: dict[uuid.UUID, Item] = {}
+    for row in InventoryBalance.objects.select_related("item__base_uom").filter(
+        organization=organization, location__in=places, on_hand__gt=0
+    ):
+        per_item = held.setdefault(row.location_id, {})
+        per_item[row.item_id] = per_item.get(row.item_id, Decimal(0)) + row.on_hand
+        items[row.item_id] = row.item
+    rows = []
+    for place in places:
+        stock = held.get(place.pk, {})
+        unit = place.capacity_uom
+        qty = None
+        if place.capacity_qty is not None and unit is not None:
+            used = in_unit(unit, stock, items) if stock else Decimal(0)
+            qty = {"capacity": place.capacity_qty, "used": used, "uom_code": unit.code}
+        unknown = None if stock else Decimal(0)
+        rows.append(
+            {
+                "location": place.pk,
+                "qty": qty,
+                "weight": (
+                    None
+                    if place.capacity_weight is None
+                    else {"capacity": place.capacity_weight, "used": unknown, "uom_code": "kg"}
+                ),
+                "volume": (
+                    None
+                    if place.capacity_volume is None
+                    else {"capacity": place.capacity_volume, "used": unknown, "uom_code": "m3"}
+                ),
+            }
+        )
+    return rows

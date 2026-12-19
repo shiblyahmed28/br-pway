@@ -9,6 +9,7 @@ import { useCan } from '@/auth/useCan';
 import { AuditTrail } from '@/components/AuditTrail';
 import { PageHead } from '@/components/PageHead';
 import { ErrorState, LoadingState } from '@/components/states';
+import { StockTable } from '@/features/inventory/ItemTabs';
 import { FieldValue } from '@/features/masterdata/FieldValue';
 import { localizeDigits } from '@/i18n/digits';
 import { LocationsTab } from './LocationsTab';
@@ -17,10 +18,9 @@ import { StatusChip } from './StatusChip';
 import { TeamTab } from './TeamTab';
 import { WarehouseForm } from './WarehouseForm';
 
-// FUTURE(6.4): a Stock tab (on hand, reserved, available per location) joins this list with the stock screens.
-const TABS = ['locations', 'team', 'policies', 'audit'] as const;
+const TABS = ['locations', 'stock', 'team', 'policies', 'audit'] as const;
 
-/** One warehouse: Locations (tree) · Team · Policies · Audit. The server answers 404 for a warehouse outside the
+/** One warehouse: Locations (tree) · Stock · Team · Policies · Audit. The server answers 404 for a warehouse outside the
  * person's scope or of another organization; this page then says "not found" and nothing else. */
 export default function WarehouseDetailPage() {
   const { id } = useParams();
@@ -138,6 +138,15 @@ export default function WarehouseDetailPage() {
               label: t('tabs.locations'),
               children: <LocationsTab warehouse={row} />,
             },
+            ...(can('inventory.stock.view', row.id)
+              ? [
+                  {
+                    key: 'stock',
+                    label: t('tabs.stock'),
+                    children: <StockTable filter={{ warehouse: row.id }} />,
+                  },
+                ]
+              : []),
             { key: 'team', label: t('tabs.team'), children: <TeamTab warehouse={row} /> },
             {
               key: 'policies',

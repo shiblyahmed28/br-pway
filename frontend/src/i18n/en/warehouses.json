@@ -52,7 +52,8 @@
     "locations": "Locations",
     "team": "Team",
     "policies": "Item policies",
-    "audit": "History"
+    "audit": "History",
+    "stock": "Stock"
   },
   "detail": {
     "note": "Locations, the people who work here and what each item may do in this warehouse.",
@@ -90,7 +91,6 @@
     "receivable": "Receivable",
     "capacity": "Capacity",
     "noCapacity": "Not set",
-    "usedLater": "Use of the capacity shows once stock is held.",
     "kg": "kg",
     "m3": "m³",
     "parent": "Inside",
@@ -103,7 +103,13 @@
     "capacityWeight": "Capacity (kg)",
     "capacityVolume": "Capacity (m³)",
     "newParent": "Move inside",
-    "newParentHint": "Leave empty to make it a top-level place."
+    "newParentHint": "Leave empty to make it a top-level place.",
+    "measure": {
+      "qty": "Quantity",
+      "weight": "Weight",
+      "volume": "Volume"
+    },
+    "usedUnknown": "Use is not known: items carry no weight or volume, or the unit does not convert."
   },
   "bulk": {
     "title": "Add many locations",

@@ -1,0 +1,98 @@
+import type { DocKind, DocumentLine, LineBody, Status } from '@/api/documents';
+
+export interface Line {
+  id: string;
+  item: string | null;
+  location: string | null;
+  qty: string;
+  uom: string;
+  direction: 'IN' | 'OUT';
+  status: string;
+  to_status: string;
+  lot: string;
+  lot_no: string;
+  mfg_date: string;
+  expiry_date: string;
+  unit: string;
+  serial_no: string;
+  unit_cost: string;
+}
+
+export const emptyLine = (): Line => ({
+  id: crypto.randomUUID(),
+  item: null,
+  location: null,
+  qty: '',
+  uom: '',
+  direction: 'IN',
+  status: '',
+  to_status: '',
+  lot: '',
+  lot_no: '',
+  mfg_date: '',
+  expiry_date: '',
+  unit: '',
+  serial_no: '',
+  unit_cost: '',
+});
+
+const plain = (qty: string) => (qty.includes('.') ? qty.replace(/\.?0+$/, '') : qty);
+
+export const fromServer = (line: DocumentLine): Line => ({
+  id: line.id,
+  item: line.item,
+  location: line.location,
+  qty: plain(line.qty),
+  uom: line.uom,
+  direction: line.direction === 'OUT' ? 'OUT' : 'IN',
+  status: line.status ?? '',
+  to_status: line.to_status ?? '',
+  lot: line.lot ?? '',
+  lot_no: line.lot_no,
+  mfg_date: line.mfg_date ?? '',
+  expiry_date: line.expiry_date ?? '',
+  unit: line.unit ?? '',
+  serial_no: line.serial_no,
+  unit_cost: line.unit_cost ? plain(line.unit_cost) : '',
+});
+
+/** Does the line take stock that is already there (and so picks an existing lot or unit)? */
+export const takes = (kind: DocKind, line: Line): boolean =>
+  kind === 'stock-out' ||
+  kind === 'status-changes' ||
+  (kind === 'adjustments' && line.direction === 'OUT');
+
+/** The status a line reads or writes when it names none. */
+export const statusOf = (kind: DocKind, line: Line, statuses: Status[]): string =>
+  line.status ||
+  (statuses.find((s) => s.code === (kind === 'returns' ? 'RETURNED' : 'AVAILABLE'))?.id ?? '');
+
+export const ready = (kind: DocKind, line: Line): boolean =>
+  Boolean(line.item && /[1-9]/.test(line.qty)) &&
+  // stock in and returns have a place of their own when none is chosen
+  (kind === 'stock-in' || kind === 'returns' || Boolean(line.location)) &&
+  (kind !== 'status-changes' || Boolean(line.to_status));
+
+export function toBody(kind: DocKind, line: Line, statuses: Status[]): LineBody {
+  const incoming = !takes(kind, line);
+  const status = statusOf(kind, line, statuses);
+  const all: LineBody = {
+    item: line.item as string,
+    qty: line.qty,
+    uom: line.uom,
+    location: line.location ?? '',
+    ...(kind === 'adjustments' && { direction: line.direction }),
+    ...(kind !== 'stock-in' && kind !== 'stock-out' && { status }),
+    ...(kind === 'status-changes' && { to_status: line.to_status }),
+    ...(line.lot && { lot: line.lot }),
+    ...(line.unit && { unit: line.unit }),
+    ...(incoming && {
+      lot_no: line.lot_no,
+      mfg_date: line.mfg_date,
+      expiry_date: line.expiry_date,
+      serial_no: line.serial_no,
+      unit_cost: line.unit_cost,
+    }),
+  };
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== ''));
+}

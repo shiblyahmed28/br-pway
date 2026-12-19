@@ -1,7 +1,7 @@
 from django.urls import URLPattern, path
 from rest_framework.viewsets import GenericViewSet
 
-from . import views, views_documents, views_stock, views_units
+from . import views, views_documents, views_reference, views_stock, views_units
 
 UnitViews = views_units.UnitViewSet
 
@@ -77,3 +77,16 @@ urlpatterns += [
 ]
 urlpatterns += document_urls("adjustments", "adjustment", views_documents.AdjustmentViewSet)
 urlpatterns += document_urls("status-changes", "status-change", views_documents.StatusChangeViewSet)
+urlpatterns += [
+    path(
+        "inventory-statuses/",
+        views_reference.ReferenceViewSet.as_view({"get": "statuses"}),
+        name="inventory-status-list",
+    ),
+    path(
+        "adjustment-reasons/",
+        views_reference.ReferenceViewSet.as_view({"get": "reasons"}),
+        name="adjustment-reason-list",
+    ),
+    path("location-usage/", views_reference.LocationUsageViewSet.as_view({"get": "list"}), name="location-usage"),
+]

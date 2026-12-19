@@ -51,12 +51,17 @@ stateDiagram-v2
 | Lots with expiry filter | `/stock/lots` | list pattern | `/lots/` | 5.6 |
 | Item Stock tab; Ledger tab with bin card | `/items/:id?tab=stock` / `ledger` | theme.html#item | `/stock/`, `/movements/`, `/items/{id}/bin-card/` | 5.6 |
 | Opening stock (grid; Import from Excel) | `/opening-stock` | theme.html#issue | `/opening-stock/` | 6.1 |
-| Stock in / Stock out / Return / Adjustment / Status change | TBD | theme.html#issue | `/stock-in/`, `/stock-out/`, … | 6.x |
+| Stock in, Stock out, Returns, Adjustments, Status changes: list (search, warehouse, state) | `/stock-in`, `/stock-out`, `/returns`, `/adjustments`, `/status-changes` | list pattern | `GET` on each | 6.4 |
+| Document form (header, lines, lot and unit pickers, available hint, Save draft / Post / Cancel draft) | `…/new`, `…/:id` while a draft | theme.html#issue | `POST`, `PATCH`, `DELETE`, `…/post/`, `/inventory-statuses/`, `/adjustment-reasons/` | 6.4 |
+| Document page (lines, movements, attachments, audit, Reverse, Print; Inspect on a return) | `…/:id` | detail pattern | `…/{id}/`, `/transactions/{id}/`, `/returns/{id}/inspect/` | 6.4 |
+| Warehouse Stock tab and location capacity meter | `/warehouses/:id` | theme.html#warehouse | `/stock/`, `/location-usage/` | 6.4 |
 | Transfers (+ receive screen) | TBD | theme.html#issue + #requisition | `/stock-transfers/` | 6.x |
 | Reorder events | TBD | list pattern | `/reorder-events/` | 6.7 |
 
+A document menu entry needs the permission that posts that kind; reading the lists needs `inventory.stock.view`. The scan box is a placeholder until 7.2; Print is the browser's print of the page until the templates of 13.3.
+
 The menu entry and every route above need `inventory.stock.view`; Reverse shows only with `inventory.transaction.reverse`; values show only where the API sends them. The API checks all of it again.
-Shared components: `components/QtyInput` (decimal string, unit select, base-unit hint; used from 6.x) and `components/MoneyText` (৳, lakh/crore grouping, Bangla digits). Numbers are formatted as strings, never as floats (`i18n/decimal.ts`).
+Shared components: `components/QtyInput` (decimal string, unit select, base-unit hint; used from 6.1) and `components/MoneyText` (৳, lakh/crore grouping, Bangla digits). Numbers are formatted as strings, never as floats (`i18n/decimal.ts`).
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

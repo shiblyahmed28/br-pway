@@ -210,7 +210,7 @@ export default function TransactionPage() {
 }
 export { TransactionPage as Component };
 
-function Reverse({ txn }: { txn: TransactionDetail }) {
+export function Reverse({ txn }: { txn: TransactionDetail }) {
   const { t } = useTranslation('inventory');
   const { message } = AntApp.useApp();
   const [open, setOpen] = useState(false);

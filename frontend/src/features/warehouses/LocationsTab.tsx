@@ -1,3 +1,5 @@
+import { useLocationUsage } from '@/api/documents';
+import { CapacityMeter } from './CapacityMeter';
 import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space, Switch, Tree } from 'antd';
 import type { DataNode } from 'antd/es/tree';
 import { useMemo, useState } from 'react';
@@ -191,6 +193,7 @@ export function LocationsTab({ warehouse }: { warehouse: Warehouse }) {
         <div className="card">
           {node ? (
             <LocationDetail
+              warehouseId={warehouse.id}
               node={node}
               canManage={canManage && !node.system_type}
               onEdit={() => setDialog({ kind: 'edit', id: node.id })}
@@ -232,6 +235,7 @@ export function LocationsTab({ warehouse }: { warehouse: Warehouse }) {
 }
 
 function LocationDetail({
+  warehouseId,
   node,
   canManage,
   onEdit,
@@ -239,6 +243,7 @@ function LocationDetail({
   onDeactivate,
   onReactivate,
 }: {
+  warehouseId: string;
   node: LocationNode;
   canManage: boolean;
   onEdit: () => void;
@@ -250,6 +255,14 @@ function LocationDetail({
   const level = (i18n.language === 'bn' && node.level_name_bn) || node.level_name_en;
   const digits = (v: string | number) => localizeDigits(v, i18n.language);
   const num = (v: string | null) => (v === null ? '—' : digits(Number(v)));
+  const can = useCan();
+  const allUsage = useLocationUsage(warehouseId, can('inventory.stock.view', warehouseId));
+  const usage = allUsage.data?.find((u) => u.location === node.id);
+  const measures = [
+    { key: 'qty', capacity: node.capacity_qty, unit: node.capacity_uom_code ?? '' },
+    { key: 'weight', capacity: node.capacity_weight, unit: t('loc.kg') },
+    { key: 'volume', capacity: node.capacity_volume, unit: t('loc.m3') },
+  ] as const;
   return (
     <>
       <Descriptions
@@ -290,23 +303,20 @@ function LocationDetail({
                 t('loc.noCapacity')
               ) : (
                 <div>
-                  {node.capacity_qty !== null && (
-                    <div>
-                      {num(node.capacity_qty)} {node.capacity_uom_code}
-                    </div>
+                  {measures.map(({ key, capacity, unit }) =>
+                    capacity === null ? null : usage?.[key] ? (
+                      <CapacityMeter
+                        key={key}
+                        label={t(`loc.measure.${key}`)}
+                        measure={usage[key]}
+                        unit={unit}
+                      />
+                    ) : (
+                      <div key={key}>
+                        {num(capacity)} {unit}
+                      </div>
+                    ),
                   )}
-                  {node.capacity_weight !== null && (
-                    <div>
-                      {num(node.capacity_weight)} {t('loc.kg')}
-                    </div>
-                  )}
-                  {node.capacity_volume !== null && (
-                    <div>
-                      {num(node.capacity_volume)} {t('loc.m3')}
-                    </div>
-                  )}
-                  {/* FUTURE(6.4): how much of the capacity stock uses (a meter), from the stock balances. */}
-                  <div className="muted">{t('loc.usedLater')}</div>
                 </div>
               ),
           },

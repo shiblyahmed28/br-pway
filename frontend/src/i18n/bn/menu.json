@@ -35,6 +35,10 @@
     "customFields": "কাস্টম ঘর",
     "imports": "এক্সেল ইম্পোর্ট / এক্সপোর্ট",
     "setupChecklist": "সেটআপ চেকলিস্ট",
-    "openingStock": "প্রারম্ভিক মজুদ"
+    "openingStock": "প্রারম্ভিক মজুদ",
+    "stockIn": "মাল গ্রহণ",
+    "returns": "ফেরত",
+    "adjustments": "সমন্বয়",
+    "statusChanges": "অবস্থা পরিবর্তন"
   }
 }
