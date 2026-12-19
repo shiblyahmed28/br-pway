@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import type { Key } from 'react';
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
+import { useCan } from '@/auth/useCan';
 import { Button } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +21,8 @@ export default function LotsPage() {
   const { t, i18n } = useTranslation('inventory');
   const lang = i18n.language;
   const list = useListState<LotFilters>({});
+  const can = useCan();
+  const [picked, setPicked] = useState<Key[]>([]);
   const rows = usePagedList<Lot>('lots', '/api/v1/lots/', list.params);
   const columns: TableColumnsType<Lot> = [
     {
@@ -54,7 +60,18 @@ export default function LotsPage() {
   ];
   return (
     <>
-      <PageHead title={t('lots.title')} note={t('lots.note')} />
+      <PageHead
+        title={t('lots.title')}
+        note={t('lots.note')}
+        actions={
+          picked.length > 0 && (
+            <PrintLabelsButton
+              showCount
+              targets={picked.map((id) => ({ type: 'LOT', id: String(id) }))}
+            />
+          )
+        }
+      />
       <StockNav />
       <div className="card">
         <FilterBar
@@ -76,6 +93,9 @@ export default function LotsPage() {
         </FilterBar>
         <DataTable<Lot>
           caption={t('lots.title')}
+          selection={
+            can('identification.label.print') ? { keys: picked, onChange: setPicked } : undefined
+          }
           columns={columns}
           rows={rows.data?.results}
           rowKey={(r) => r.id}

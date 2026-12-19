@@ -87,6 +87,13 @@ export const NAV: NavGroup[] = [
         labelKey: 'reorder',
         anyOf: ['inventory.stock.view'],
       },
+      {
+        id: 'labels',
+        path: '/labels',
+        icon: 'scan',
+        labelKey: 'labels',
+        anyOf: ['identification.label.print'],
+      },
       { id: 'scan', path: '/mass-out', icon: 'scan', labelKey: 'massOut' },
     ],
   },

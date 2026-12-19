@@ -143,6 +143,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | inventory_in_transit (**6.5**: a selector, `selectors.in_transit`, no table) | transfer line, qty_dispatched − qty_received − qty_written_off | 6.5 |
 | reorder_events (**built in 6.7**, `inventory_reorderevent`) | org, item, warehouse, available_at_trigger, reorder_point, reorder_qty NULL, state (OPEN/ACKNOWLEDGED/RESOLVED), acknowledged_at/by, resolved_at, resolved_by_transaction NULL. Partial UNIQUE (org, item, warehouse) WHERE state <> RESOLVED (D-067). INDEX(org, warehouse, state) | 6.7 |
 
+**Labels (built in 7.1, app `identification`, migrations `identification.0001`–`0002`):** `identification_labeltemplate` (org, code UNIQUE per org, name_en/bn, layout SINGLE|SHEET, width_mm, height_mm, columns, rows, symbology, language, fields JSON, is_active, version; CHECK sizes > 0), `identification_labelprintjob` (org, template, format, targets JSON, copies, label_count, created_by; rows only added). 0002 gives existing organizations the three standard templates.
+
 ## 5. Workflow, procurement, outbound, operations
 
 | Table | Phase |

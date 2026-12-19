@@ -9,6 +9,7 @@ Labels and scanning on top of the identifier abstraction (BARCODE/QR/RFID/BLUETO
 | Role / permission | Can |
 |---|---|
 | `identification.label.print` | print labels |
+| `identification.template.manage` | change label templates (organization-wide) |
 | `identification.identifier.manage` | register external barcodes |
 | `identification.policy.manage` | set Disabled/Optional/Required |
 | `inventory.mass_stock_in.post`, `mass_stock_out.post` | mass sessions |
@@ -16,6 +17,13 @@ Labels and scanning on top of the identifier abstraction (BARCODE/QR/RFID/BLUETO
 ## Entities
 LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationPolicy (technology, level org/warehouse/item type/item, value DISABLED/OPTIONAL/REQUIRED), ScanSession (+ lines with result VALID/ALREADY_ISSUED/NOT_FOUND/OUT_OF_SCOPE).
 (Full columns: `docs/DATABASE.md`.)
+
+## As built (7.1, D-069)
+- `services/codes.py` (Code 128 by python-barcode, QR by segno), `services/printing.py`, `services/templates.py`; templates SMALL 50×25, LARGE 100×50, A4-3X8.
+- An item's barcode is its SKU, a lot's `LOT-<12 hex>`; both are made the first time a label needs them and become the primary identifier. Units (OID) and locations (`LOC-…`) have theirs from creation.
+- External barcodes are added on the item page (tab Barcodes) through `/identifiers/`; a value already in use is refused.
+- Printing: item list, item page, lot list, unit page and drawer, location tree (a place and everything under it), posted stock-in documents.
+- Adapter `LabelPrinterAdapter` (`file`, `mock`; env `LABEL_PRINTER_ADAPTER`). ZPL prints Bangla only on a printer with a Bangla font: TBD until a device is chosen.
 
 ## Workflow
 No document state machine in this module.

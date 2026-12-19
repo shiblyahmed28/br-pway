@@ -13,6 +13,7 @@ import { applyServerErrors, required } from '@/components/formHelpers';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { UomSelect } from '@/features/masterdata/selects';
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
 import { BulkLocationsDialog } from './BulkLocationsDialog';
 import { StatusChip } from './StatusChip';
 
@@ -322,6 +323,13 @@ function LocationDetail({
           },
         ]}
       />
+      <Space wrap style={{ marginTop: 12 }}>
+        {/* this place and everything under it */}
+        <PrintLabelsButton
+          showCount
+          targets={subtreeIds(node).map((id) => ({ type: 'LOCATION', id }))}
+        />
+      </Space>
       {canManage && (
         <Space wrap style={{ marginTop: 12 }}>
           <Button onClick={onEdit}>{t('edit', { ns: 'common' })}</Button>

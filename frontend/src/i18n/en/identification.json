@@ -1,0 +1,78 @@
+{
+  "print": "Print labels",
+  "printCount": "Print labels ({{n}})",
+  "template": "Template",
+  "format": "Format",
+  "copies": "Copies of each",
+  "download": "Download",
+  "printFailed": "The labels could not be made.",
+  "zplHint": "ZPL goes to a label printer. Bangla prints only from the PDF unless the printer has a Bangla font.",
+  "title": "Labels",
+  "note": "Label templates and what has been printed. Print from the item, lot, unit, location or stock-in screens.",
+  "tabs": {
+    "templates": "Templates",
+    "history": "Print history"
+  },
+  "newTemplate": "New template",
+  "editTemplate": "Edit template {{code}}",
+  "noTemplates": "No templates",
+  "templatesError": "The templates could not be loaded.",
+  "code": "Code",
+  "nameEn": "Name (English)",
+  "nameBn": "Name (Bangla)",
+  "layout": "Paper",
+  "layouts": {
+    "SINGLE": "One label per page",
+    "SHEET": "A4 sheet"
+  },
+  "width": "Label width (mm)",
+  "height": "Label height (mm)",
+  "columns": "Columns",
+  "rows": "Rows",
+  "symbology": "Code picture",
+  "symbologies": {
+    "CODE128": "Code 128",
+    "QR": "QR code",
+    "BOTH": "Code 128 and QR"
+  },
+  "language": "Language",
+  "languages": {
+    "en": "English",
+    "bn": "Bangla",
+    "both": "English and Bangla"
+  },
+  "fields": "What to print",
+  "fieldNames": {
+    "name": "Name",
+    "value": "Barcode value",
+    "code": "Code",
+    "sku": "SKU",
+    "category": "Category",
+    "lot_no": "Lot number",
+    "expiry_date": "Expiry date",
+    "serial_no": "Serial number",
+    "location_path": "Location"
+  },
+  "inUse": "In use",
+  "preview": "Preview",
+  "previewError": "Fill in the form to see the preview.",
+  "history": {
+    "when": "Printed",
+    "by": "By",
+    "labels": "Labels",
+    "empty": "Nothing printed yet"
+  },
+  "barcodes": {
+    "tab": "Barcodes",
+    "note": "The system's own barcode stays the primary one; add the maker's or supplier's barcode here so scanning finds the item.",
+    "value": "Barcode",
+    "type": "Type",
+    "internal": "Internal",
+    "external": "Added",
+    "add": "Add barcode",
+    "remove": "Remove",
+    "empty": "No barcodes yet",
+    "error": "The barcodes could not be loaded."
+  },
+  "name": "Name"
+}

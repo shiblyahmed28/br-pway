@@ -41,6 +41,7 @@
     "adjustments": "Adjustments",
     "statusChanges": "Status changes",
     "transfers": "Transfers",
-    "reorder": "Low stock"
+    "reorder": "Low stock",
+    "labels": "Labels"
   }
 }

@@ -135,6 +135,10 @@ export const routes = [
         ],
       },
       {
+        element: <RequirePermission anyOf={['identification.label.print']} />,
+        children: [{ path: 'labels', lazy: () => import('@/features/identification/LabelsPage') }],
+      },
+      {
         element: <RequirePermission anyOf={['inventory.stock.view']} />,
         children: [
           { path: 'stock', lazy: () => import('@/features/inventory/StockPage') },

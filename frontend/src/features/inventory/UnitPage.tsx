@@ -1,3 +1,4 @@
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
 import { Button, Descriptions, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,11 @@ function UnitView({ id }: { id: string }) {
   const row = unit.data;
   return (
     <>
-      <PageHead title={row.oid} note={`${row.item_code} · ${itemName(row, lang)}`} />
+      <PageHead
+        title={row.oid}
+        note={`${row.item_code} · ${itemName(row, lang)}`}
+        actions={<PrintLabelsButton targets={[{ type: 'UNIT', id: row.id }]} />}
+      />
       <div className="item-badges">
         <Tag color={row.in_stock ? 'success' : 'default'}>
           {t(row.in_stock ? 'unit.inStock' : 'unit.notInStock')}

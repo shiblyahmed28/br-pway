@@ -156,7 +156,11 @@ export function useImportAction(action: 'commit' | 'discard') {
 /** Fetch a file with the bearer token and hand it to the browser as a download. */
 export async function downloadFile(path: string, fileName: string): Promise<void> {
   const blob = await apiBlob(path);
-  if (!blob) return;
+  if (blob) saveBlob(blob, fileName);
+}
+
+/** Hand bytes to the browser as a download. */
+export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

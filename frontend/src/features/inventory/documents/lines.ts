@@ -1,3 +1,4 @@
+import type { LabelTarget } from '@/api/labels';
 import type { DocKind, DocumentLine, LineBody, Status } from '@/api/documents';
 
 export interface Line {
@@ -111,4 +112,20 @@ export function totalQty(lines: Line[]): string | null {
     .padStart(6, '0')
     .replace(/0+$/, '');
   return `${sum / 1_000_000n}${part && `.${part}`}`;
+}
+
+/** What a receipt puts on the shelf, each once: the unit where there is one, else the lot, else the item. */
+export function labelTargets(
+  lines: readonly { item: string; lot: string | null; unit: string | null }[],
+): LabelTarget[] {
+  const found = new Map<string, LabelTarget>();
+  for (const line of lines) {
+    const target: LabelTarget = line.unit
+      ? { type: 'UNIT', id: line.unit }
+      : line.lot
+        ? { type: 'LOT', id: line.lot }
+        : { type: 'ITEM', id: line.item };
+    found.set(target.id, target);
+  }
+  return [...found.values()];
 }

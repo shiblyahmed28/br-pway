@@ -2613,6 +2613,192 @@ paths:
               schema:
                 $ref: '#/components/schemas/UOM'
           description: ''
+  /api/v1/label-templates/:
+    get:
+      operationId: v1_label_templates_list
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTemplateList'
+          description: ''
+    post:
+      operationId: v1_label_templates_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/label-templates/{id}/:
+    get:
+      operationId: v1_label_templates_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    patch:
+      operationId: v1_label_templates_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTemplateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/labels/jobs/:
+    get:
+      operationId: v1_labels_jobs_list
+      description: One's own print history; whoever manages the templates for the
+        organization sees everybody's.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJobList'
+          description: ''
+  /api/v1/labels/preview/:
+    post:
+      operationId: v1_labels_preview_create
+      description: A template as typed, on a sample record. Nothing is saved.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+          description: ''
+  /api/v1/labels/print/:
+    post:
+      operationId: v1_labels_print_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrintRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/location-levels/:
     get:
       operationId: v1_location_levels_list
@@ -9803,6 +9989,28 @@ components:
           nullable: true
       required:
       - enabled
+    FieldsEnum:
+      enum:
+      - name
+      - value
+      - code
+      - sku
+      - category
+      - lot_no
+      - expiry_date
+      - serial_no
+      - location_path
+      type: string
+      description: |-
+        * `name` - name
+        * `value` - value
+        * `code` - code
+        * `sku` - sku
+        * `category` - category
+        * `lot_no` - lot_no
+        * `expiry_date` - expiry_date
+        * `serial_no` - serial_no
+        * `location_path` - location_path
     FiscalYear:
       type: object
       properties:
@@ -9845,6 +10053,14 @@ components:
       - code
       - end_date
       - start_date
+    FormatEnum:
+      enum:
+      - PDF
+      - ZPL
+      type: string
+      description: |-
+        * `PDF` - PDF
+        * `ZPL` - ZPL
     Identifier:
       type: object
       properties:
@@ -10533,6 +10749,40 @@ components:
       - value
       - warehouse
       - warehouse_code
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        template_code:
+          type: string
+        format:
+          $ref: '#/components/schemas/FormatEnum'
+        copies:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        label_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        targets: {}
+        printed_by:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - format
+      - id
+      - label_count
+      - printed_by
+      - template_code
     KindEnum:
       enum:
       - STOCK_IN
@@ -10555,14 +10805,14 @@ components:
       description: |-
         * `en` - English
         * `bn` - বাংলা
-    Language958Enum:
+    LayoutEnum:
       enum:
-      - en
-      - bn
+      - SINGLE
+      - SHEET
       type: string
       description: |-
-        * `en` - En
-        * `bn` - Bn
+        * `SINGLE` - One label per page
+        * `SHEET` - A4 sheet
     LevelEnum:
       enum:
       - SYSTEM
@@ -11435,7 +11685,7 @@ components:
           type: string
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/TypeC97Enum'
         parent:
           type: string
           format: uuid
@@ -11512,7 +11762,7 @@ components:
           type: string
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/TypeC97Enum'
         parent:
           type: string
           format: uuid
@@ -11541,7 +11791,7 @@ components:
           type: string
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/TypeC97Enum'
         parent:
           type: string
           format: uuid
@@ -12245,6 +12495,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ItemValuation'
+    PaginatedJobList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
     PaginatedLocationList:
       type: object
       required:
@@ -13392,7 +13665,7 @@ components:
           type: string
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/TypeC97Enum'
         head_user:
           type: string
           format: uuid
@@ -13611,13 +13884,55 @@ components:
         custom_fields:
           type: object
           additionalProperties: {}
+    PatchedTemplateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        width_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        height_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        columns:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        rows:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        symbology:
+          $ref: '#/components/schemas/SymbologyEnum'
+        language:
+          $ref: '#/components/schemas/TemplateLanguageEnum'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldsEnum'
+        is_active:
+          type: boolean
     PatchedTemplateUpdateRequest:
       type: object
       properties:
         channel:
           $ref: '#/components/schemas/ChannelEnum'
         language:
-          $ref: '#/components/schemas/Language958Enum'
+          $ref: '#/components/schemas/TemplateUpdateLanguageEnum'
         subject:
           type: string
           minLength: 1
@@ -13782,6 +14097,35 @@ components:
         dashboard_layout_id:
           type: string
           maxLength: 64
+    Preview:
+      type: object
+      properties:
+        html:
+          type: string
+      required:
+      - html
+    PrintRequest:
+      type: object
+      properties:
+        template:
+          type: string
+          format: uuid
+        format:
+          allOf:
+          - $ref: '#/components/schemas/FormatEnum'
+          default: PDF
+        copies:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/TargetRequest'
+      required:
+      - targets
+      - template
     Reason:
       type: object
       properties:
@@ -14784,6 +15128,16 @@ components:
       - rating
       - tin
       - updated_at
+    SymbologyEnum:
+      enum:
+      - CODE128
+      - QR
+      - BOTH
+      type: string
+      description: |-
+        * `CODE128` - Code 128
+        * `QR` - QR code
+        * `BOTH` - Code 128 and QR
     SystemTypeEnum:
       enum:
       - RECEIVING
@@ -14796,6 +15150,17 @@ components:
         * `DISPATCH` - Dispatch
         * `IN_TRANSIT` - In transit
         * `QUARANTINE` - Quarantine
+    TargetRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TargetTypeEnum'
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - type
     TargetTypeEnum:
       enum:
       - ITEM
@@ -14889,26 +15254,64 @@ components:
           type: string
           format: uuid
           readOnly: true
-        event_type:
+        version:
+          type: integer
+          readOnly: true
+        code:
           type: string
-          maxLength: 120
-        channel:
-          $ref: '#/components/schemas/ChannelEnum'
+          maxLength: 30
+        name_en:
+          type: string
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        width_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        height_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        columns:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        rows:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        symbology:
+          $ref: '#/components/schemas/SymbologyEnum'
         language:
-          $ref: '#/components/schemas/Language958Enum'
-        subject:
-          type: string
-          maxLength: 300
-        body:
-          type: string
-          maxLength: 10000
+          $ref: '#/components/schemas/TemplateLanguageEnum'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldsEnum'
+        is_active:
+          type: boolean
       required:
-      - body
-      - channel
-      - event_type
+      - code
+      - fields
+      - height_mm
       - id
-      - language
-      - subject
+      - name_en
+      - version
+      - width_mm
+    TemplateLanguageEnum:
+      enum:
+      - en
+      - bn
+      - both
+      type: string
+      description: |-
+        * `en` - English
+        * `bn` - Bangla
+        * `both` - English and Bangla
     TemplatePreviewRequest:
       type: object
       properties:
@@ -14931,28 +15334,59 @@ components:
     TemplateRequest:
       type: object
       properties:
-        event_type:
+        code:
           type: string
           minLength: 1
-          maxLength: 120
-        channel:
-          $ref: '#/components/schemas/ChannelEnum'
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        layout:
+          $ref: '#/components/schemas/LayoutEnum'
+        width_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        height_mm:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        columns:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        rows:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        symbology:
+          $ref: '#/components/schemas/SymbologyEnum'
         language:
-          $ref: '#/components/schemas/Language958Enum'
-        subject:
-          type: string
-          minLength: 1
-          maxLength: 300
-        body:
-          type: string
-          minLength: 1
-          maxLength: 10000
+          $ref: '#/components/schemas/TemplateLanguageEnum'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldsEnum'
+        is_active:
+          type: boolean
       required:
-      - body
-      - channel
-      - event_type
-      - language
-      - subject
+      - code
+      - fields
+      - height_mm
+      - name_en
+      - width_mm
+    TemplateUpdateLanguageEnum:
+      enum:
+      - en
+      - bn
+      type: string
+      description: |-
+        * `en` - En
+        * `bn` - Bn
     Terminology:
       type: object
       properties:
@@ -15502,7 +15936,7 @@ components:
         * `STATUS_CHANGE` - Status change
         * `DISPOSAL` - Disposal
         * `REVERSAL` - Reversal
-    TypeEnum:
+    TypeC97Enum:
       enum:
       - HQ
       - DIVISION

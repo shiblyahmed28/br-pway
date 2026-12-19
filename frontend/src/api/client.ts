@@ -84,12 +84,14 @@ async function finish<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-/** A binary GET with the bearer token (e.g. the organization logo); null when the server answers 204. */
-export async function apiBlob(path: string): Promise<Blob | null> {
+/** A binary answer (GET unless told otherwise) with the bearer token (e.g. the organization logo); null when the server answers 204. */
+export async function apiBlob(path: string, options: RequestOptions = {}): Promise<Blob | null> {
   let response: Response;
   try {
     response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
-      headers: buildHeaders({}),
+      method: options.method ?? 'GET',
+      headers: buildHeaders(options),
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
     throw networkError();

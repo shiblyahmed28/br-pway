@@ -7,6 +7,7 @@ import type { StockRow, Unit } from '@/api/inventory';
 import type { Page } from '@/api/paged';
 import { EmptyState, ErrorState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
 import { itemName } from './common';
 
 /** Drill-down of one serialized stock row: the units of that item at that location in that status. */
@@ -26,6 +27,13 @@ export function UnitsDrawer({ row, onClose }: { row: StockRow; onClose: () => vo
       open
       onClose={onClose}
       title={`${itemName(row, i18n.language)} · ${row.warehouse_code} / ${row.location_code}`}
+      extra={
+        <PrintLabelsButton
+          size="small"
+          showCount
+          targets={(units.data?.results ?? []).map((u) => ({ type: 'UNIT', id: u.id }))}
+        />
+      }
     >
       {units.isError ? (
         <ErrorState title={t('units.error')} onRetry={() => void units.refetch()} />

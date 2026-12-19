@@ -1,3 +1,5 @@
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
+import { labelTargets } from './lines';
 import { Alert, Button, Descriptions, Space, Table, Tabs, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -205,6 +207,9 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
               <Button type="primary" onClick={() => setInspecting(true)}>
                 {t('inspect.action')}
               </Button>
+            )}
+            {config.kind === 'stock-in' && document.state === 'POSTED' && !document.reversed && (
+              <PrintLabelsButton targets={labelTargets(document.lines)} />
             )}
             {/* FUTURE(13.3): print templates replace the browser print of this page */}
             <Button onClick={() => window.print()}>{t('doc.print')}</Button>

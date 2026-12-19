@@ -4,6 +4,10 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_COMPILE_BYTECODE=0 \
     PATH=/opt/venv/bin:$PATH
 RUN pip install --no-cache-dir uv==0.13.9
+# WeasyPrint (labels, later reports) lays out text with Pango; the fonts it prints with are in the repository.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig \
+    && rm -rf /var/lib/apt/lists/*
 # Same uid as the usual host developer so the bind-mounted source stays writable.
 ARG UID=1000
 RUN useradd --create-home --uid ${UID} app

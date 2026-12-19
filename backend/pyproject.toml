@@ -17,6 +17,9 @@ dependencies = [
     "pyjwt[crypto]>=2.15.1",
     "maxminddb>=2.6",
     "openpyxl>=3.1.5",
+    "weasyprint>=66",
+    "segno>=1.6",
+    "python-barcode>=0.16",
 ]
 
 [dependency-groups]
@@ -32,6 +35,9 @@ dev = [
     "import-linter>=2.1",
     "pytest-xdist>=3.9.0",
     "hypothesis>=6.177.1",
+    "zxing-cpp>=2.3",
+    "pypdf>=6",
+    "pypdfium2>=4",
 ]
 
 [tool.uv]
@@ -89,7 +95,7 @@ forbidden_modules = ["apps"]
 [[tool.importlinter.contracts]]
 name = "only the inventory app touches the ledger models"
 type = "forbidden"
-source_modules = ["core", "apps.masterdata", "apps.warehouses", "apps.imports"]
+source_modules = ["core", "apps.masterdata", "apps.warehouses", "apps.imports", "apps.identification"]
 forbidden_modules = ["apps.inventory.models"]
 # Calling the inventory services and selectors is the way in (D-063): only a direct import of the models is refused.
 allow_indirect_imports = true

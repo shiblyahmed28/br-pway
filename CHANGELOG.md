@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 7.1: Code 128 and QR labels for items, lots, units and locations as PDF or ZPL, label templates with preview, print history, supplier barcodes on the item page.
 - Phase 6 closed (2026-12-19, tag `phase-6`): stock in and out, returns, adjustments, status changes, reservations, transfers with in-transit, low-stock and expiry warnings.
 - Phase 6 review (2026-12-19): **Fixed** a replayed receive or settlement could be counted twice on a transfer. **Changed** documents cannot move in-transit stock; a status change cannot write stock off or back (use an adjustment); anyone who ever edited an adjustment draft cannot post it when a second person is required; `ledger_verify` also compares held quantities with the reservations (D-068).
 - Phase 6 audit (2026-12-19): **Fixed** editing the lines of a transfer whose dispatch had been reversed returned a server error; a reversal and a receipt of one transfer could deadlock; a repeated expiry run sent the digest twice; people named on the low-stock or expiry rule were not mailed; no Approve button for an approver who cannot write drafts. **Added** the total quantity on document drafts.

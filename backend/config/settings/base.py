@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.masterdata",
     "apps.warehouses",
     "apps.inventory",
+    "apps.identification",
     "apps.imports",
 ]
 
@@ -167,6 +168,7 @@ ADAPTERS = {
     "keycloak_admin": env_str("KEYCLOAK_ADMIN_ADAPTER", "mock"),  # `http` in the dev stack (compose) so seed_demo works
     "keycloak_events": env_str("KEYCLOAK_EVENTS_ADAPTER", env_str("KEYCLOAK_ADMIN_ADAPTER", "mock")),
     "file_storage": env_str("FILE_STORAGE_ADAPTER", "local"),
+    "label_printer": env_str("LABEL_PRINTER_ADAPTER", "file"),
 }
 
 # Sessions (2.1): how long a force-logged-out session stays on the deny list. Not shorter than the realm's
@@ -234,5 +236,8 @@ LOGGING = {
     "formatters": {"json": {"()": "core.common.logging.JsonFormatter"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json", "filters": ["request_id"]}},
     "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO")},
-    "loggers": {"django.server": {"level": "WARNING"}},
+    "loggers": {
+        "django.server": {"level": "WARNING"},
+        "fontTools": {"level": "WARNING"},  # WeasyPrint's font subsetting logs every table at INFO
+    },
 }

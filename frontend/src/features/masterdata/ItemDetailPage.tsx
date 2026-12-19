@@ -1,3 +1,4 @@
+import { BarcodesTab } from '@/features/identification/BarcodesTab';
 import { Alert, Button, Descriptions, Space, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -102,6 +103,15 @@ export default function ItemDetailPage() {
               label: t('items.tabs.audit'),
               children: <AuditTrail objectType="masterdata.item" objectId={row.id} />,
             },
+            ...(can('inventory.stock.view')
+              ? [
+                  {
+                    key: 'barcodes',
+                    label: t('barcodes.tab', { ns: 'identification' }),
+                    children: <BarcodesTab itemId={row.id} />,
+                  },
+                ]
+              : []),
             ...(can('inventory.stock.view')
               ? [
                   {

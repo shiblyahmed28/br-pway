@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -60,7 +60,47 @@ def _invalid(field: str, en: str, bn: str, code: str) -> ValidationFailed:
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
 
 
-def _check_target(organization: Organization, target: str, target_id: uuid.UUID, scope: Scope | None) -> None:
+def primary_values(organization: Organization, target: str, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The barcode each of these targets is scanned by: its internal one, else none."""
+    rows = InventoryIdentifier.objects.for_org(organization).filter(
+        target_type=target, target_id__in=ids, is_internal=True, is_active=True, technology=INTERNAL_TECHNOLOGY
+    )
+    return dict(rows.values_list("target_id", "value"))
+
+
+@transaction.atomic
+def ensure_internal(
+    actor: User | None, organization: Organization, target: str, target_id: uuid.UUID, preferred: str
+) -> str:
+    """The internal barcode of an item or lot, made the first time a label needs it (units and locations get theirs when
+    they are created): `preferred` when it can be a Code 128 and nothing else uses it. It becomes the primary
+    identifier (D-062)."""
+    found = primary_values(organization, target, [target_id])
+    if found:
+        return found[target_id]
+    prefix = {IdentifierTarget.ITEM: "ITM", IdentifierTarget.LOT: "LOT"}[IdentifierTarget(target)]
+    fallback = f"{prefix}-{target_id.hex[-12:].upper()}"
+    usable = preferred and preferred.isascii() and preferred.isprintable() and len(preferred) <= 40
+    InventoryIdentifier.objects.for_org(organization).filter(
+        target_type=target, target_id=target_id, is_primary=True
+    ).update(is_primary=False)
+    for value in (preferred, fallback) if usable else (fallback,):
+        try:
+            with transaction.atomic():
+                create_internal(organization, target, target_id, value, actor)
+            return value
+        except IntegrityError:  # taken, or made by a concurrent print
+            found = primary_values(organization, target, [target_id])
+            if found:
+                return found[target_id]
+    raise ConflictError(
+        "No barcode could be made for this record.",
+        message_bn="এই রেকর্ডের বারকোড তৈরি করা যায়নি।",
+        code="duplicate_identifier",
+    )
+
+
+def check_target(organization: Organization, target: str, target_id: uuid.UUID, scope: Scope | None) -> None:
     """The target is the organization's and, when it sits in a warehouse, in the caller's scope; else 404."""
     queries: dict[IdentifierTarget, QuerySet[Any]] = {
         IdentifierTarget.ITEM: Item.objects.filter(organization=organization),
@@ -83,7 +123,7 @@ def _check_value(organization: Organization, value: str) -> str:
     if not value:
         raise _invalid("value", "A value is required.", "মান আবশ্যক।", "required")
     prefix = re.escape(str(settings_selectors.get("inventory.oid_prefix", org=organization)))
-    if re.match(rf"^(LOC-[0-9A-F]{{12}}|{prefix}-\d{{4}}-\d{{6,}})$", value):
+    if re.match(rf"^((LOC|ITM|LOT)-[0-9A-F]{{12}}|{prefix}-\d{{4}}-\d{{6,}})$", value):
         raise _invalid(
             "value",
             "This looks like an internal code, which only the system creates.",
@@ -100,7 +140,7 @@ def register(
     """Add an external identifier. 409 `duplicate_identifier` while another active one of the same technology has the
     value. A new primary one takes over from the old, except from an internal barcode: that stays primary (D-062),
     409 `internal_is_primary`."""
-    _check_target(organization, data["target_type"], data["target_id"], scope)
+    check_target(organization, data["target_type"], data["target_id"], scope)
     if data["target_type"] == "LOT":
         units.ensure_lot_in_scope(organization.pk, data["target_id"], scope)
     value = _check_value(organization, data["value"])

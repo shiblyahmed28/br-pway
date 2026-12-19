@@ -33,6 +33,8 @@ interface Props<T> {
   onRowClick?: (row: T) => void;
   /** A footer row: a total under each column that has one, the label under the columns before the first. */
   totals?: { label: ReactNode; cells: Record<string, ReactNode> };
+  /** Tick boxes for a bulk action; the ticks stay while paging. */
+  selection?: { keys: Key[]; onChange: (keys: Key[]) => void };
 }
 
 /** Server-side paging and sorting, a column chooser, and the three states every list page needs. */
@@ -52,6 +54,7 @@ export function DataTable<T extends object>({
   hiddenByDefault = [],
   onRowClick,
   totals,
+  selection,
 }: Props<T>) {
   const { t, i18n } = useTranslation();
   const digits = (value: string | number) => localizeDigits(value, i18n.language);
@@ -149,6 +152,13 @@ export function DataTable<T extends object>({
       <Table<T>
         aria-label={caption}
         rowKey={rowKey}
+        rowSelection={
+          selection && {
+            selectedRowKeys: selection.keys,
+            onChange: selection.onChange,
+            preserveSelectedRowKeys: true,
+          }
+        }
         columns={shown}
         dataSource={rows ?? []}
         loading={{ spinning: loading, 'aria-label': t('loading') } as never}

@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 6 is closed (2026-12-19, tag `phase-6`). Next: `/start-task 7.1`.
+- [ ] none — 7.1 is done (2026-12-19). Next: `/start-task 7.2`.
 
 ## Due now
-- `/start-task 7.1` (labels).
+- `/start-task 7.2` (scan input).
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
@@ -66,7 +66,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 |---|---|---|
 | Editor for a role's default scope and default warehouse list (the API takes `default_warehouses`; the role page lists it read-only since 4.4; no screen edits a role's default scope at all) | owner decides | no prompt owns it |
 | Stock parts of the reference scenario (Sumi's report 100 + 200 = 300, her dashboard) and TC-SCOPE-03 | build | 8.5 |
-| Location barcode / QR | build | 7.1 |
 | Putaway uses the policy's default location; pick uses the pickable / receivable flags | build | 12.1, 11.1 |
 | API to set warehouse-level and item-level setting overrides (tables exist; `SettingValue.warehouse_id` / `item_id`) | owner decides | no prompt owns it |
 | Warehouse events (created, moved, deactivated) are not published yet | build | when a consumer needs them |
@@ -92,10 +91,10 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
 ### Phase 6 — Stock documents and transfers
-- [ ] Phase 6 close: audit + tag `phase-6`
+- [x] Phase 6 close: audit, review, tag `phase-6` (2026-12-19)
 
 ### Phase 7 — Barcode, QR and scanning
-- [ ] 7.1 Barcode/QR generation and label printing
+- [x] 7.1 Barcode/QR generation and label printing (2026-12-19, D-069). Left TBD: ZPL Bangla font and paper test with a real printer and scanner.
 - [ ] 7.2 Scan input, camera scanner and scan resolve
 - [ ] 7.3 Identification policies (Disabled / Optional / Required)
 - [ ] 7.4 Mass stock in / out sessions and PWA scan screens

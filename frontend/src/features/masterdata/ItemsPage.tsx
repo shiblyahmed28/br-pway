@@ -1,4 +1,6 @@
 import { Button, Select } from 'antd';
+import { useState } from 'react';
+import type { Key } from 'react';
 import type { TableColumnsType } from 'antd';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +13,7 @@ import { FilterBar } from '@/components/FilterBar';
 import { PageHead } from '@/components/PageHead';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
 import { useListState } from '@/components/useListState';
+import { PrintLabelsButton } from '@/features/identification/PrintLabelsButton';
 import { RecordName } from './RecordName';
 import { BrandSelect, CategoryTreeSelect, ItemTypeSelect } from './selects';
 
@@ -28,6 +31,7 @@ export default function ItemsPage() {
   const navigate = useNavigate();
   const can = useCan();
   const list = useListState<Filters>({});
+  const [picked, setPicked] = useState<Key[]>([]);
   const items = usePagedList<Item>('items', '/api/v1/items/', list.params);
 
   const columns: TableColumnsType<Item> = [
@@ -97,6 +101,12 @@ export default function ItemsPage() {
         note={t('items.note')}
         actions={
           <>
+            {picked.length > 0 && (
+              <PrintLabelsButton
+                showCount
+                targets={picked.map((id) => ({ type: 'ITEM', id: String(id) }))}
+              />
+            )}
             {can('imports.job.run') && (
               <Button onClick={() => navigate('/admin/imports')}>{t('items.import')}</Button>
             )}
@@ -160,6 +170,9 @@ export default function ItemsPage() {
         </FilterBar>
         <DataTable<Item>
           caption={t('items.title')}
+          selection={
+            can('identification.label.print') ? { keys: picked, onChange: setPicked } : undefined
+          }
           rowKey={(i) => i.id}
           columns={columns}
           rows={items.data?.results}

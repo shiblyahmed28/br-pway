@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/v1/", include("apps.warehouses.api.urls")),
     path("api/v1/", include("apps.imports.api.urls")),
     path("api/v1/", include("apps.inventory.api.urls")),
+    path("api/v1/", include("apps.identification.api.urls")),
     # Outside /api/v1/: public, and only serves what a short-lived signed token names.
     path("api/files/download/<str:token>/", AttachmentDownloadView.as_view(), name="attachment-download"),
     # FUTURE(1.2+): every module adds its `api/urls.py` here.

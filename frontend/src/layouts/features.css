@@ -453,3 +453,11 @@
 .doc-head .ant-select {
   width: 100%;
 }
+
+/* One page of labels as the server draws it (7.1). The page is white paper in every theme. */
+.label-preview {
+  width: 100%;
+  min-height: 320px;
+  border: 1px solid var(--ant-color-border);
+  background: white;
+}

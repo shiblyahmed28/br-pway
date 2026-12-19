@@ -1,0 +1,141 @@
+"""Label templates, printing and the print history (7.1). Thin: the rules are in `services/`."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import mixins, status
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from core.accounts.models import User
+from core.common.exceptions import NotFoundError, PermissionDeniedError
+from core.organizations.api.views import OrgScopedViewSet
+from core.organizations.models import Organization
+from core.rbac.selectors import effective_scope
+
+from .. import selectors
+from ..adapters.pdf import html
+from ..models import LabelPrintJob, LabelTemplate
+from ..services import printing, templates
+from . import serializers as s
+
+PRINT = "identification.label.print"
+MANAGE = "identification.template.manage"
+
+
+def _actor(request: Request) -> User:
+    assert isinstance(request.user, User)  # RequiresPermission lets nobody else through
+    return request.user
+
+
+def _preview_data(body: Any) -> dict[str, Any]:
+    typed = dict(body.items()) if isinstance(body, dict) else {}
+    return {"code": "PREVIEW", "name_en": "Preview"} | typed
+
+
+class OrganizationWideMixin(OrgScopedViewSet):
+    """Templates are shared by every warehouse: changing them needs the permission organization-wide."""
+
+    def ensure_everything(self) -> None:
+        scope = effective_scope(_actor(self.request), self.organization(), MANAGE)
+        if not scope.everything:
+            raise PermissionDeniedError(
+                "This needs the permission for the whole organization.",
+                message_bn="এর জন্য পুরো প্রতিষ্ঠানের অনুমতি প্রয়োজন।",
+                code="scope_too_narrow",
+            )
+
+
+class TemplateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, OrganizationWideMixin):
+    serializer_class = s.TemplateSerializer
+    queryset = LabelTemplate.objects.none()
+    required_permission = {"list": PRINT, "retrieve": PRINT, "create": MANAGE, "partial_update": MANAGE}
+    filter_fields = ("code", "is_active")
+    search_fields = ("code", "name_en", "name_bn")
+    ordering_fields = ("code", "name_en")
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        return selectors.templates(organization)
+
+    def apply_scope(self, queryset: Any) -> Any:
+        return queryset  # organization-wide: no warehouse narrows them
+
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        self.ensure_everything()
+        serializer = s.TemplateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        template = templates.create(_actor(request), self.organization(), dict(serializer.validated_data))
+        return Response(
+            s.TemplateSerializer(template).data, status=status.HTTP_201_CREATED, headers={"ETag": template.etag}
+        )
+
+    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        template = self.get_object()
+        return Response(s.TemplateSerializer(template).data, headers={"ETag": template.etag})
+
+    def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        self.ensure_everything()
+        template = self.get_object()
+        serializer = s.TemplateSerializer(template, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        saved = templates.update(_actor(request), template, data, request.headers.get("If-Match"))
+        return Response(s.TemplateSerializer(saved).data, headers={"ETag": saved.etag})
+
+
+class LabelViewSet(OrgScopedViewSet):
+    queryset = LabelPrintJob.objects.none()
+    required_permission = {"print_labels": PRINT, "preview": PRINT}
+
+    def apply_scope(self, queryset: Any) -> Any:
+        return queryset
+
+    @extend_schema(request=s.PrintSerializer, responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    def print_labels(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
+        serializer = s.PrintSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        template = selectors.templates(self.organization()).filter(pk=data["template"]).first()
+        if template is None:
+            raise NotFoundError()
+        targets = [printing.Target(x["type"], x["id"]) for x in data["targets"]]
+        rendered, _ = printing.print_labels(
+            _actor(request), self.organization(), template, targets, data["format"], data["copies"]
+        )
+        response = HttpResponse(rendered.content, content_type=rendered.content_type)
+        response["Content-Disposition"] = f'attachment; filename="{rendered.filename}"'
+        return response
+
+    @extend_schema(request=s.TemplateSerializer, responses=s.PreviewSerializer)
+    def preview(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        """A template as typed, on a sample record. Nothing is saved."""
+        serializer = s.TemplateSerializer(data=_preview_data(request.data))
+        serializer.is_valid(raise_exception=True)
+        template = templates.check(
+            LabelTemplate(organization=self.organization(), **dict(serializer.validated_data))
+        )  # fmt: skip
+        count = template.columns * template.rows
+        # a label is shown about 400 px wide, a whole A4 sheet smaller than the paper
+        zoom = 0.6 if count > 1 else min(3.0, 105 / float(template.width_mm))
+        return Response({"html": html(template, [printing.SAMPLE] * count, zoom=zoom)})
+
+
+class JobViewSet(mixins.ListModelMixin, OrgScopedViewSet):
+    """One's own print history; whoever manages the templates for the organization sees everybody's."""
+
+    serializer_class = s.JobSerializer
+    queryset = LabelPrintJob.objects.none()
+    required_permission = {"list": PRINT}
+    ordering_fields = ("created_at",)
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        actor = _actor(self.request)
+        everything = effective_scope(actor, organization, MANAGE).everything
+        return selectors.print_jobs(organization, None if everything else actor.pk)
+
+    def apply_scope(self, queryset: Any) -> Any:
+        return queryset

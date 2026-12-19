@@ -162,6 +162,7 @@ copied off-host. Restore drill documented and timed.
 | EMAIL_ADAPTER | `smtp` or `mock` (in memory, tests): how notification e-mails leave (2.3) | `smtp` |
 | ADMIN_NOTIFICATION_EMAIL | address added as BCC to system notification e-mails; empty = no copy (2.3, D-014) | empty |
 | KEYCLOAK_EVENTS_ADAPTER | `mock` or `http`: where login history is read from (2.1) | value of `KEYCLOAK_ADMIN_ADAPTER` |
+| LABEL_PRINTER_ADAPTER | `file` (PDF / ZPL download) or `mock` (tests): how labels come out (7.1). The backend image installs Pango for WeasyPrint | `file` |
 | FILE_STORAGE_ADAPTER | `local` or `mock` (in memory, tests): where attachment bytes live (2.1) | `local` |
 | ATTACHMENTS_ROOT | directory of the `local` attachment storage; must be on a persistent volume in production (2.1) | `backend/var/attachments` |
 | GEOIP_DB_PATH | optional GeoLite2 City `.mmdb` file for country/city in the login history (2.1) | `backend/var/geoip/GeoLite2-City.mmdb` |

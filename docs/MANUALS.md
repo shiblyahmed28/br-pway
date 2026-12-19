@@ -307,6 +307,16 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-IMP-10 | As `demo2admin`, open an import job of Spectrum Demo (detail, rows, error file, commit, discard) | 404 for each; never listed | PASS (`test_another_organizations_job_is_404_and_never_listed`, `test_imports_isolation.py`) |
 | TC-IMP-11 | Import 1,000 items; for the record 10,000 | 1,000 items check and import within the test's budget (100 ms an item; 30-44 ms measured); 10,000 took 594 s and 563 s (about 58 ms an item): the prompt's "under 2 minutes" is not met, see D-048 (10) | PASS for 1,000 (`test_volume.py`); known gap for 10,000 (measured 2026-12-18) |
 
+### Labels (7.1)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-LBL-01 | Items: tick an item, Print labels, PDF then ZPL | A file downloads; Print history lists both | PASS (live: `e2e/labels-phase7.spec.ts`) |
+| TC-LBL-02 | Scan the printed Code 128 and QR | Same value as the label shows | PASS by software decoding (`test_the_codes_on_the_printed_page_scan`); not tried with a scanner or on paper |
+| TC-LBL-03 | Labels: edit a template as `orgadmin` | The preview shows the label | PASS (live) |
+| TC-LBL-04 | Bangla item name on a PDF label | Bangla shaped correctly | PASS (`test_bangla_text_can_be_taken_from_the_pdf`; page image checked by eye) |
+| TC-LBL-05 | Item page, Barcodes: add a supplier barcode twice, on two items | The second is refused | PASS (`test_a_supplier_barcode_that_is_taken_is_refused`) |
+| TC-LBL-06 | Labels page in Bangla, four themes, 360 px | No sideways scrolling | PASS (live) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

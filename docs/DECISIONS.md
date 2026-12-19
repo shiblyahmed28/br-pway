@@ -341,6 +341,13 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - A status change works only between statuses that count as stock; writing off or back is an adjustment, with its permission and second-person rule.
 - With `inventory.adjustment_approval` on, nobody who ever created or edited the draft may post it (from the audit trail). This replaces the rule in D-065 (6).
 
+### D-069: Labels  (2026-12-19, sub-phase 7.1)
+- New dependencies: `weasyprint` (PDF, already in the stack list; the image gets Pango), `segno` (QR) and `python-barcode` (Code 128), both pure Python. Tests only: `zxing-cpp`, `pypdfium2`, `pypdf` read the printed codes and text back with a different library from the one that wrote them.
+- Fonts (Inter, Noto Sans Bengali) are copied into the app and embedded in each page: nothing is fetched at print time.
+- Item barcode = SKU (else `ITM-<hex>`), lot barcode = `LOT-<hex>`, made at first print; `ITM-`, `LOT-`, `LOC-` and unit OIDs cannot be typed in as external barcodes.
+- New permission `identification.template.manage`, organization-wide, because templates are shared by every warehouse.
+- The preview is the server's own HTML in a sandboxed frame, so it cannot differ in layout rules from the PDF.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 
