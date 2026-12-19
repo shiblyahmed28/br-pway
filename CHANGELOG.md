@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 6.5 reservations and transfers, backend (2026-12-19, D-066): **Added** `/stock-transfers/` with approval, dispatch, partial receipt, shortage write-off or return, in-transit list; `/reservations/` with hourly expiry; setting `inventory.transfer_approval`; three transfer notifications (migration `inventory.0012`).
 - 6.4 document screens (2026-12-19): **Added** list, form and detail screens for stock in, stock out, returns (with inspection), adjustments and status changes; the warehouse Stock tab; the location capacity meter; `GET /inventory-statuses/`, `/adjustment-reasons/`, `/location-usage/`.
 - 6.3 returns, adjustments, status changes, backend (2026-12-19, D-065): **Added** `/returns/` with inspection, `/adjustments/`, `/status-changes/` (migration `inventory.0011`), permissions `inventory.return.post`, `inventory.adjustment.post`, `inventory.status.change`, status SCRAP_PENDING, setting `inventory.adjustment_approval`, event `inventory.adjusted`.
 - 6.2 stock in and stock out documents, backend (2026-12-19, D-064): **Added** editable drafts, `/stock-in/` and `/stock-out/` with posting, cancel and `If-Match` (migration `inventory.0010`), permission `inventory.stock_out.post`, events `inventory.received` / `inventory.issued`, attachments on documents. **Changed** the default store roles may view and attach files (run `seed_demo` or the role editor on an existing database).

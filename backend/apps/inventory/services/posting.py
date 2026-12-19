@@ -19,7 +19,7 @@ warehouse as destination).
 
 # Money comes from `services/valuation.py` (the organization's method), inside the same transaction.
 # Lots and serialized units (their rules, their official place) are in `services/tracking.py`.
-# FUTURE(6.5): an issue against a reservation consumes `reserved`.
+# A line that names a reservation consumes it; `change_reserved` is how reservations.py holds and gives back.
 # FUTURE(7.3): the identification policy of an item type is validated here.
 """
 
@@ -64,6 +64,8 @@ from ..models import (
     InventoryStatus,
     InventoryTransaction,
     ReasonDirection,
+    ReservationState,
+    StockReservation,
     TransactionLine,
     TransactionState,
     TransactionType,
@@ -124,6 +126,7 @@ class PostingLine:
     remarks: str = ""
     serial_no: str = ""  # of a unit this line creates
     cascaded: bool = False  # set by the service: a unit moved along with the one it is inside
+    reservation_id: uuid.UUID | None = None  # an outgoing line: the reservation this quantity was held by
 
 
 @dataclass(frozen=True)
@@ -164,6 +167,7 @@ class _Line:
     remarks: str
     serial_no: str = ""
     cascaded: bool = False
+    reservation_id: uuid.UUID | None = None
 
     def sides(self) -> list[tuple[Location, InventoryStatus, Decimal]]:
         sides = []
@@ -429,7 +433,7 @@ def _resolve(request: PostingRequest) -> list[_Line]:
             _check_cost(line.unit_cost, f"{field}.unit_cost")
         checked = _Line(
             item, qty, uom, base_qty, source, target, from_status, to_status, line.lot_id, line.unit_id,
-            line.unit_cost, line.remarks, line.serial_no, line.cascaded,
+            line.unit_cost, line.remarks, line.serial_no, line.cascaded, line.reservation_id,
         )  # fmt: skip
 
         if source is not None:
@@ -512,8 +516,71 @@ def _lock_balances(organization: Organization, keys: list[Key], actor: User | No
     return {(r.warehouse_id, r.location_id, r.item_id, r.lot_id, r.unit_id, r.status_id): r for r in rows}
 
 
+def _consume(organization: Organization, lines: list[_Line], actor: User | None) -> dict[Key, Decimal]:
+    """Use up the reservations the lines name, before the balances are locked. Returns what each balance holds less."""
+    wanted = [x for x in lines if x.reservation_id is not None]
+    if not wanted:
+        return {}
+    found = {
+        x.pk: x
+        for x in StockReservation.objects.for_org(organization)
+        .select_for_update()
+        .filter(pk__in={x.reservation_id for x in wanted})
+        .order_by("id")
+    }
+    consumed: dict[Key, Decimal] = defaultdict(lambda: ZERO)
+    for line in wanted:
+        row = found.get(line.reservation_id)  # type: ignore[arg-type]
+        if row is None:
+            raise NotFoundError()
+        held = (row.warehouse_id, row.location_id, row.item_id, row.lot_id, row.unit_id, row.status_id)
+        if (
+            row.state != ReservationState.ACTIVE
+            or line.source is None
+            or line.from_status is None
+            or _key(line, line.source, line.from_status) != held
+            or line.base_qty > row.qty - row.used
+        ):
+            raise InvalidState("The reservation does not cover this.", message_bn="সংরক্ষণটি এই পরিমাণের জন্য নয়।")
+        row.used += line.base_qty
+        consumed[held] += line.base_qty
+    for row in found.values():
+        row.state = ReservationState.CONSUMED if row.used == row.qty else row.state
+        row.updated_by = actor
+        row.save(update_fields=["used", "state", "updated_by", "updated_at"])
+    return consumed
+
+
+def change_reserved(organization: Organization, changes: dict[Key, Decimal], actor: User | None) -> None:
+    """Hold back (positive) or give back (negative) stock of some balances, under the posting locks. 422
+    `insufficient_stock` when a balance has less free than asked; nothing is written then. Only for
+    `services/reservations.py`, inside its transaction."""
+    rows = _lock_balances(organization, list(changes), actor)
+    short: list[dict[str, object]] = []
+    for number, (key, change) in enumerate(changes.items()):
+        row = rows[key]
+        if change > 0 and row.reserved + change > row.on_hand:
+            en = f"Not enough stock: {change:f} needed, {max(row.on_hand - row.reserved, ZERO):f} available."
+            short.append({"field": f"lines[{number}]", "code": "insufficient_stock", "message": en})
+    if short:
+        raise UnprocessableError(
+            "Not enough stock.", message_bn="পর্যাপ্ত মজুত নেই।", code="insufficient_stock", details=short
+        )
+    for key, change in changes.items():
+        InventoryBalance.objects.filter(pk=rows[key].pk).update(
+            reserved=F("reserved") + change,
+            version=F("version") + 1,
+            updated_at=timezone.now(),
+            updated_by=actor,
+        )
+
+
 def _check_availability(
-    lines: list[_Line], net: dict[Key, Decimal], rows: dict[Key, InventoryBalance], allowed: dict[Key, bool]
+    lines: list[_Line],
+    net: dict[Key, Decimal],
+    rows: dict[Key, InventoryBalance],
+    allowed: dict[Key, bool],
+    consumed: dict[Key, Decimal],
 ) -> None:
     """A balance that goes down must not end below what is reserved, unless the warehouse allows negative stock (and
     then nothing may be reserved)."""
@@ -521,13 +588,14 @@ def _check_availability(
     for key, change in net.items():
         row = rows[key]
         after = row.on_hand + change
-        if change >= 0 or after >= row.reserved or (allowed[key] and row.reserved == 0):
+        reserved = row.reserved - consumed.get(key, ZERO)
+        if change >= 0 or after >= reserved or (allowed[key] and reserved == 0):
             continue
         number, line = next(
             (n, x) for n, x in enumerate(lines) if x.source is not None and x.from_status is not None
             and _key(x, x.source, x.from_status) == key
         )  # fmt: skip
-        available = row.on_hand - row.reserved
+        available = row.on_hand - reserved
         en = f"Not enough stock of {line.item.code}: {-change} needed, {available} available."
         short.append({"field": f"lines[{number}]", "code": "insufficient_stock", "message": en})
     if short:
@@ -610,8 +678,9 @@ def _write(
     }
     # A reversal never takes a balance below zero, and a serialized item never goes below zero.
     allowed = {k: setting[k[0]] and k not in serialized and not reversing for k in net}
+    consumed = _consume(organization, lines, actor)
     rows = _lock_balances(organization, list(net), actor)
-    _check_availability(lines, net, rows, allowed)
+    _check_availability(lines, net, rows, allowed, consumed)
 
     now: datetime = timezone.now()
     warehouse = Warehouse.objects.for_org(organization).get(pk=request.warehouse_id)
@@ -664,6 +733,7 @@ def _write(
         after = running[balance_key]
         InventoryBalance.objects.filter(pk=row.pk).update(
             on_hand=after,
+            reserved=F("reserved") - consumed.get(balance_key, ZERO),
             value=F("value") + worth[balance_key],
             # stays set while the row is below zero, so switching the setting off does not block the receipts that
             # bring it back
@@ -705,6 +775,15 @@ def _write(
         )  # fmt: skip
         events.publish("inventory.negative_stock_warning", **payload)
     return PostingResult(txn, warnings=tuple(warnings))
+
+
+type ReversalHook = Callable[[InventoryTransaction, InventoryTransaction, User | None], None]
+_reversal_hooks: dict[str, ReversalHook] = {}
+
+
+def on_reversal(source_doc_type: str, hook: ReversalHook) -> None:
+    """`hook(original, reversal, actor)` runs inside the reversal of that kind of document; raising refuses it."""
+    _reversal_hooks[source_doc_type] = hook
 
 
 # ---------------------------------------------------------------- the two public functions
@@ -805,6 +884,9 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
         events.publish(
             "inventory.reversed", organization_id=original.organization_id, transaction_id=original.pk
         )  # fmt: skip
+        hook = _reversal_hooks.get(original.source_doc_type)
+        if hook is not None:
+            hook(original, reversal, actor)
         return result
 
     return _retrying(work)

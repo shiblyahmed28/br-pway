@@ -15,6 +15,13 @@ register(
     PermissionDef("inventory.return.post", "Take returns and inspect them", "ফেরত গ্রহণ ও পরিদর্শন"),
     PermissionDef("inventory.adjustment.post", "Adjust stock", "মজুত সমন্বয়", sensitive=True),
     PermissionDef("inventory.status.change", "Change stock status", "মজুতের অবস্থা পরিবর্তন"),
+    PermissionDef("inventory.transfer.create", "Write transfers", "স্থানান্তর তৈরি"),
+    PermissionDef(
+        "inventory.transfer.approve", "Approve transfers and settle shortages", "স্থানান্তর অনুমোদন ও ঘাটতি নিষ্পত্তি"
+    ),
+    PermissionDef("inventory.transfer.dispatch", "Dispatch transfers", "স্থানান্তর পাঠানো"),
+    PermissionDef("inventory.transfer.receive", "Receive transfers", "স্থানান্তর গ্রহণ"),
+    PermissionDef("inventory.reservation.manage", "Reserve stock by hand", "হাতে মজুত সংরক্ষণ"),
     PermissionDef(
         "inventory.transaction.reverse",
         "Reverse a posted stock transaction",

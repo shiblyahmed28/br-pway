@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 6.4 is done (2026-12-19). Next: `/start-task 6.5`.
+- [ ] none — 6.5 is done (2026-12-19). Next: `/start-task 6.6`.
 
 ## Due now
-- `/start-task 6.5`.
+- `/start-task 6.6`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -94,7 +94,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
 ### Phase 6 — Stock documents and transfers
-- [ ] 6.5 Reservations and transfers with in-transit (backend)
 - [ ] 6.6 Screens: transfers and in-transit
 - [ ] 6.7 Reorder events, expiry alerts, low-stock notifications
 - [ ] 6.8 Phase 6 manual tests and docs check
@@ -210,6 +209,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 6.5 Reservations and transfers with in-transit, backend (2026-12-19, D-066). Left TBD: screens (6.6); multi-step approval (9.1); partial shipment of one transfer; reserving the contents of a parent unit.
 - [x] 6.4 Screens for the five stock documents, warehouse Stock tab, capacity meter (2026-12-19). Left TBD: scanning (7.2); print templates (13.3); weight and volume use stays unknown while items carry neither.
 - [x] 6.3 Returns with inspection, adjustments, status changes, backend (2026-12-19, D-065). Left TBD: screens (6.4); returns not matched to the original issue; disposal of scrap-pending (12.4); approval engine (9.1). No browser walk: no screens.
 - [x] 6.2 Stock in and stock out documents, backend (2026-12-19, D-064). Left TBD: screens (6.4); approval (9.1); issue against a requisition (9.4); GRN (10.3); scanning (7.2); choosing an organization's own issuable status has no picker yet (6.4). No browser walk: no screens in this sub-phase.

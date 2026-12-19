@@ -319,6 +319,14 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 ### D-065: Returns, adjustments, status changes  (2026-12-19) · Status: accepted
 (1) They are stock documents (kinds `RETURN`, `ADJUSTMENT`, `STATUS_CHANGE`; D-064). The return service is `returns.py` (`return` is a Python keyword). (2) A return arrives as RETURNED or QUARANTINED and names who brings it back. It is not checked against the original issue (TBD). (3) Inspection (`/returns/{id}/inspect/`, permission `inventory.return.post`) posts a `STATUS_CHANGE` in the same place to AVAILABLE, DAMAGED or SCRAP_PENDING, in parts; what waits is worked out from the posted inspections, so a reversed one waits again. (4) "Scrap pending" is a ninth system status (counts as stock, not issuable); 12.4 disposes of it. (5) Adjustments and status changes need a reason code from the adjustment reasons. (6) The optional one-step approval is `inventory.adjustment_approval` (default off): the poster is neither the creator nor the last editor of the draft. No approval table; the engine of 9.1 replaces it.
 
+
+### D-066: Reservations and transfers  (2026-12-19, sub-phase 6.5)
+- A reservation holds one balance (location, item, lot, unit, status). The balance is written only by the posting module (`change_reserved`, and consumption inside a posting), so invariant 7 keeps one writer.
+- A transfer line's dispatched / received / returned / written-off quantities are sums of history rows over POSTED transactions, not counters: the existing reverse endpoint stays usable and a hook moves the transfer back (or refuses).
+- Only AVAILABLE stock is transferred. A whole transfer is dispatched at once; partial shipment is done by writing a smaller transfer (CONCEPT §54 "partial shipment").
+- Settling a shortage is the destination's decision (it holds the goods in transit): `inventory.transfer.approve` there; writing off also needs `inventory.adjustment.post`.
+- Approval is one optional step (`inventory.transfer_approval`, default off) until 9.1; self-approval is not blocked yet.
+- Reserving a serialized parent unit holds the parent only, not the units inside it (dispatching it still moves them).
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

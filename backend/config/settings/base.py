@@ -118,6 +118,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "audit.sync_login_events",
         "schedule": crontab(minute="*/5"),
     },
+    "expire-reservations": {
+        "task": "inventory.expire_reservations",
+        "schedule": crontab(minute=10),  # hourly
+    },
     # FUTURE(5.x+): each module adds its own entries (snapshots, reorder scan, notification digests).
 }
 USE_I18N = True

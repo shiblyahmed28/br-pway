@@ -9,7 +9,7 @@ from typing import Any
 
 from core.notifications.registry import DefaultRule, EventContext, EventTypeDef, Text, register
 
-from .models import InventoryTransaction
+from .models import InventoryTransaction, StockTransfer
 
 VARIABLES = ("number", "txn_type", "warehouse_name", "organization_name", "recipient_name")
 STORE_TEAM = {"roles": ["ORG_ADMIN"], "warehouse_roles": ["STORE_INCHARGE"]}
@@ -35,6 +35,73 @@ def _transaction_context(payload: Mapping[str, Any]) -> EventContext | None:
         link=f"/stock/transactions/{transaction.pk}",
     )
 
+
+def _transfer_context(payload: Mapping[str, Any]) -> EventContext | None:
+    """Told at the destination: it is the end that has something to do."""
+    transfer = (
+        StockTransfer.objects.filter(
+            pk=uuid.UUID(str(payload["transfer_id"])), organization_id=uuid.UUID(str(payload["organization_id"]))
+        )
+        .select_related("source_warehouse", "destination_warehouse")
+        .first()
+    )
+    if transfer is None:
+        return None
+    return EventContext(
+        data={
+            "number": transfer.number,
+            "warehouse_name": transfer.destination_warehouse.name_en,
+            "source_name": transfer.source_warehouse.name_en,
+        },
+        warehouse_id=transfer.destination_warehouse_id,
+        link=f"/transfers/{transfer.pk}",
+    )
+
+
+TRANSFER_VARIABLES = ("number", "warehouse_name", "source_name", "organization_name", "recipient_name")
+
+
+def _transfer_event(code: str, names: tuple[str, str], channels: tuple[str, ...], en: Text, bn: Text) -> EventTypeDef:
+    return EventTypeDef(
+        code=code,
+        name_en=names[0],
+        name_bn=names[1],
+        build=_transfer_context,
+        variables=TRANSFER_VARIABLES,
+        default_rule=DefaultRule(channels, STORE_TEAM),
+        templates={"en": en, "bn": bn},
+    )
+
+
+register(
+    _transfer_event(
+        "transfer.dispatched",
+        ("Transfer dispatched", "স্থানান্তর পাঠানো হয়েছে"),
+        ("IN_APP",),
+        Text("On the way: {{ number }}", "{{ number }} left {{ source_name }} for {{ warehouse_name }}."),
+        Text("পথে আছে: {{ number }}", "{{ number }} {{ source_name }} থেকে {{ warehouse_name }} গুদামে রওনা হয়েছে।"),
+    ),
+    _transfer_event(
+        "transfer.received",
+        ("Transfer received", "স্থানান্তর গৃহীত হয়েছে"),
+        ("IN_APP",),
+        Text("Received: {{ number }}", "Goods of {{ number }} were received in {{ warehouse_name }}."),
+        Text("গৃহীত: {{ number }}", "{{ number }} এর মাল {{ warehouse_name }} গুদামে গৃহীত হয়েছে।"),
+    ),
+    _transfer_event(
+        "transfer.discrepancy",
+        ("Transfer short", "স্থানান্তরে ঘাটতি"),
+        ("IN_APP", "EMAIL"),
+        Text(
+            "Short delivery: {{ number }}",
+            "Not everything of {{ number }} arrived in {{ warehouse_name }}. The rest is still in transit.",
+        ),
+        Text(
+            "ঘাটতি: {{ number }}",
+            "{{ number }} এর সব মাল {{ warehouse_name }} গুদামে পৌঁছেনি। বাকিটা এখনো পথে আছে।",
+        ),
+    ),
+)
 
 register(
     EventTypeDef(

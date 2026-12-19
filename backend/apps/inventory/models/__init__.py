@@ -3,6 +3,15 @@ from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
 from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
 from .transaction import InventoryTransaction, TransactionLine, TransactionState, TransactionType
+from .transfer import (
+    ReservationState,
+    StockReservation,
+    StockTransfer,
+    StockTransferEvent,
+    StockTransferLine,
+    TransferEventKind,
+    TransferState,
+)
 from .units import (
     IdentifierTarget,
     IdentifierTechnology,
@@ -31,10 +40,17 @@ __all__ = [
     "LedgerImmutableError",
     "LineDirection",
     "ReasonDirection",
+    "ReservationState",
     "StatusCode",
     "StockDocument",
     "StockDocumentLine",
+    "StockReservation",
+    "StockTransfer",
+    "StockTransferEvent",
+    "StockTransferLine",
     "TransactionLine",
     "TransactionState",
     "TransactionType",
+    "TransferEventKind",
+    "TransferState",
 ]

@@ -37,6 +37,17 @@ register(
 
 register(
     SettingDef(
+        "inventory.transfer_approval",
+        SettingType.BOOL,
+        False,
+        "A transfer is approved before it can be dispatched; approving reserves the stock",
+        "স্থানান্তর পাঠানোর আগে অনুমোদন লাগে; অনুমোদনে মজুত সংরক্ষিত হয়",
+        levels=frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE}),
+    ),
+)
+
+register(
+    SettingDef(
         "valuation.average_scope",
         SettingType.CHOICE,
         "ORGANIZATION",

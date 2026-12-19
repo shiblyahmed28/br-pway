@@ -96,6 +96,7 @@ stateDiagram-v2
   RECEIVED --> CLOSED: discrepancy resolved (write-off LOST or return to source)
   DRAFT --> CANCELLED
   APPROVED --> CANCELLED: releases reservation
+  DISPATCHED --> DRAFT: dispatch reversed (nothing received)
 ```
 
 ## As built (5.1, tables and protections only; no API, no screens)
@@ -175,6 +176,9 @@ An existing database gets the new permission on the default roles from `seed_dem
 
 ## As built (6.3, returns, adjustments, status changes; D-065)
 `services/documents/returns.py` (and `inspect()`), `adjustment.py`, `status_change.py`, on the drafts of 6.2. Returned stock waits as RETURNED or QUARANTINED until inspected; SCRAP_PENDING is a new system status. Adjustment and status change need a reason; `inventory.adjustment_approval` asks for a second person. Event `inventory.adjusted`.
+
+## As built (6.5, reservations and transfers; D-066)
+`services/reservations.py` (reserve, release, expire; hourly task `inventory.expire_reservations`) and `services/transfers.py`. A balance is still written only by `services/posting.py`: `change_reserved()` holds and gives back, and a posting line that names a reservation consumes it. Transfers: dispatch moves source → destination IN_TRANSIT; receive moves IN_TRANSIT → a place of the destination (default: the item's usual place, else RECEIVING) as AVAILABLE or DAMAGED; what is left is written off (ADJUSTMENT, reason THEFT by default) or returned to the location it left. Line quantities come from `StockTransferEvent` rows whose transaction is still POSTED; reversing a transfer transaction (`/transactions/{id}/reverse/`) moves the transfer back, and a dispatch with anything already received, returned or written off cannot be reversed. Events `transfer.dispatched`, `.received`, `.discrepancy` notify the destination's store team. Not yet: several approval steps (9.1), requisition reservations (9.4), gate pass (12.5).
 
 ## Open points
 - A return is not matched against the issue it came from (quantity or serial): TBD.

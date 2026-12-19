@@ -49,9 +49,14 @@ from .models import (
     ItemValuation,
     StockDocument,
     StockDocumentLine,
+    StockReservation,
+    StockTransfer,
+    StockTransferEvent,
+    StockTransferLine,
     TransactionLine,
     TransactionState,
     TransactionType,
+    TransferEventKind,
 )
 
 
@@ -551,3 +556,83 @@ def location_usage(organization: Organization, warehouse_id: uuid.UUID) -> list[
             }
         )
     return rows
+
+
+def transfers(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[StockTransfer]:
+    """A transfer is visible from either end."""
+    rows = StockTransfer.objects.for_org(organization)
+    if warehouse_ids is not None:
+        rows = rows.filter(Q(source_warehouse_id__in=warehouse_ids) | Q(destination_warehouse_id__in=warehouse_ids))
+    for name in ("state", "source_warehouse", "destination_warehouse"):
+        if filters.get(name) not in (None, ""):
+            rows = rows.filter(**{name: filters[name]})
+    if filters.get("search"):
+        term = filters["search"]
+        rows = rows.filter(Q(number__icontains=term) | Q(reference_no__icontains=term))
+    return rows.select_related("source_warehouse", "destination_warehouse", "created_by", "approved_by").order_by("-id")
+
+
+def transfer_lines(transfer: StockTransfer) -> QuerySet[StockTransferLine]:
+    return (
+        StockTransferLine.objects.filter(transfer=transfer, organization_id=transfer.organization_id)
+        .select_related("item", "uom", "from_location", "lot", "unit")
+        .order_by("line_no")
+    )
+
+
+def transfer_events(transfer: StockTransfer) -> QuerySet[StockTransferEvent]:
+    return (
+        StockTransferEvent.objects.filter(transfer=transfer, organization_id=transfer.organization_id)
+        .select_related("transaction")
+        .order_by("id")
+    )
+
+
+def transfer_totals(transfer: StockTransfer) -> dict[uuid.UUID, dict[str, Decimal]]:
+    """Per line: what was dispatched, received, returned and written off, by postings that are not reversed."""
+    totals: dict[uuid.UUID, dict[str, Decimal]] = {}
+    rows = (
+        StockTransferEvent.objects.filter(
+            transfer=transfer,
+            organization_id=transfer.organization_id,
+            transaction__state=TransactionState.POSTED,
+        )
+        .values("line_id", "kind")
+        .annotate(total=Sum("qty"))
+    )
+    for row in rows:
+        line = totals.setdefault(row["line_id"], dict.fromkeys(TransferEventKind.values, Decimal(0)))
+        line[row["kind"]] = row["total"]
+    return totals
+
+
+def outstanding(totals: Mapping[str, Decimal] | None) -> Decimal:
+    """What of a line is still on the road, in the base unit."""
+    if not totals:
+        return Decimal(0)
+    return totals["DISPATCH"] - totals["RECEIVE"] - totals["RETURN"] - totals["WRITE_OFF"]
+
+
+def in_transit(organization: Organization, warehouse_ids: Collection[uuid.UUID] | None) -> list[dict[str, Any]]:
+    """Every transfer line with something still on the road, from or to these warehouses."""
+    open_rows = transfers(organization, warehouse_ids, {}).filter(state__in=("DISPATCHED", "PARTIALLY_RECEIVED"))
+    found = []
+    for transfer in open_rows:
+        totals = transfer_totals(transfer)
+        for line in transfer_lines(transfer):
+            left = outstanding(totals.get(line.pk))
+            if left > 0:
+                found.append({"transfer": transfer, "line": line, "qty": left})
+    return found
+
+
+def reservations(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[StockReservation]:
+    rows = _scoped(StockReservation.objects.for_org(organization), warehouse_ids)
+    for name in ("warehouse", "item", "state"):
+        if filters.get(name) not in (None, ""):
+            rows = rows.filter(**{name: filters[name]})
+    return rows.select_related("warehouse", "location", "item__base_uom", "lot", "unit", "status").order_by("-id")

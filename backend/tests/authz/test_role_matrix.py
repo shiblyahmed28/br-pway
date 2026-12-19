@@ -48,6 +48,11 @@ ADJ = "inventory.adjustment.post"
 STC = "inventory.status.change"
 IDM = "identification.identifier.manage"
 REV = "inventory.transaction.reverse"
+TRC = "inventory.transfer.create"
+TRA = "inventory.transfer.approve"
+TRD = "inventory.transfer.dispatch"
+TRR = "inventory.transfer.receive"
+RSV = "inventory.reservation.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -239,6 +244,20 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/inventory-statuses/", "get"): STV,
     ("api/v1/adjustment-reasons/", "get"): STV,
     ("api/v1/location-usage/", "get"): STV,
+    ("api/v1/stock-transfers/", "get"): STV,
+    ("api/v1/stock-transfers/", "post"): TRC,
+    ("api/v1/stock-transfers/in-transit/", "get"): STV,
+    ("api/v1/stock-transfers/destinations/", "get"): TRC,
+    ("api/v1/stock-transfers/<uuid:pk>/", "get"): STV,
+    ("api/v1/stock-transfers/<uuid:pk>/", "patch"): TRC,
+    ("api/v1/stock-transfers/<uuid:pk>/approve/", "post"): TRA,
+    ("api/v1/stock-transfers/<uuid:pk>/dispatch/", "post"): TRD,
+    ("api/v1/stock-transfers/<uuid:pk>/receive/", "post"): TRR,
+    ("api/v1/stock-transfers/<uuid:pk>/resolve-discrepancy/", "post"): TRA,
+    ("api/v1/stock-transfers/<uuid:pk>/cancel/", "post"): TRC,
+    ("api/v1/reservations/", "get"): STV,
+    ("api/v1/reservations/", "post"): RSV,
+    ("api/v1/reservations/<uuid:pk>/release/", "post"): RSV,
     ("api/v1/item-valuations/", "get"): VV,
     ("api/v1/item-valuations/<uuid:pk>/", "get"): VV,
     ("api/v1/stock/", "get"): STV,
@@ -328,11 +347,14 @@ EVERY = "every permission"
 HELD: dict[str, tuple[str, set[str] | str]] = {
     "orgadmin": ("SPECTRUM-DEMO", EVERY),
     "demo2admin": ("DEMO-2", EVERY),
-    "nazrul": ("SPECTRUM-DEMO", {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, REV}),
-    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM}),
+    "nazrul": (
+        "SPECTRUM-DEMO",
+        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, REV, TRC, TRD, TRR, TRA, RSV},
+    ),
+    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),
+    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),
+    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),
+    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),
     "sumi": ("SPECTRUM-DEMO", {EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
     "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),

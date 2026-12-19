@@ -1,7 +1,7 @@
 from django.urls import URLPattern, path
 from rest_framework.viewsets import GenericViewSet
 
-from . import views, views_documents, views_reference, views_stock, views_units
+from . import views, views_documents, views_reference, views_stock, views_transfers, views_units
 
 UnitViews = views_units.UnitViewSet
 
@@ -89,4 +89,29 @@ urlpatterns += [
         name="adjustment-reason-list",
     ),
     path("location-usage/", views_reference.LocationUsageViewSet.as_view({"get": "list"}), name="location-usage"),
+]
+
+Transfers = views_transfers.TransferViewSet
+Reservations = views_transfers.ReservationViewSet
+urlpatterns += [
+    path("stock-transfers/", Transfers.as_view({"get": "list", "post": "create"}), name="transfer-list"),
+    path("stock-transfers/destinations/", Transfers.as_view({"get": "destinations"}), name="transfer-destinations"),
+    path("stock-transfers/in-transit/", Transfers.as_view({"get": "in_transit"}), name="transfer-in-transit"),
+    path(
+        "stock-transfers/<uuid:pk>/",
+        Transfers.as_view({"get": "retrieve", "patch": "partial_update"}),
+        name="transfer-detail",
+    ),
+    *[
+        path(f"stock-transfers/<uuid:pk>/{route}/", Transfers.as_view({"post": name}), name=f"transfer-{route}")
+        for route, name in (
+            ("approve", "approve"),
+            ("dispatch", "dispatch_goods"),
+            ("receive", "receive"),
+            ("resolve-discrepancy", "resolve_discrepancy"),
+            ("cancel", "cancel"),
+        )
+    ],
+    path("reservations/", Reservations.as_view({"get": "list", "post": "create"}), name="reservation-list"),
+    path("reservations/<uuid:pk>/release/", Reservations.as_view({"post": "release"}), name="reservation-release"),
 ]

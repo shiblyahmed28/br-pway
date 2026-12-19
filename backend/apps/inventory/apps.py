@@ -16,6 +16,7 @@ class InventoryConfig(AppConfig):
 
         from . import handlers, selectors
         from .presence import DatabaseStockPresence, has_postings
+        from .services import transfers  # noqa: F401  (registers its reversal hook)
         from .services.identifiers import on_locations_created
 
         register_stock_presence(DatabaseStockPresence())
