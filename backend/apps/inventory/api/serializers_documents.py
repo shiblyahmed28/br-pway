@@ -10,7 +10,7 @@ from rest_framework import serializers
 from core.common.api.fields import UTCDateTimeField
 
 from .. import selectors
-from ..models import DocumentState, StockDocument, StockDocumentLine, TransactionState
+from ..models import DocumentState, LineDirection, StockDocument, StockDocumentLine, TransactionState
 from .serializers_stock import _money, _sees_value
 
 
@@ -29,6 +29,8 @@ class DocumentLineInputSerializer(serializers.Serializer[dict[str, object]]):
     uom = serializers.UUIDField(required=False, allow_null=True)
     location = serializers.UUIDField(required=False, allow_null=True)
     status = serializers.UUIDField(required=False, allow_null=True)
+    to_status = serializers.UUIDField(required=False, allow_null=True)
+    direction = serializers.ChoiceField(choices=["IN", "OUT"], required=False)
     lot = serializers.UUIDField(required=False, allow_null=True)
     lot_no = serializers.CharField(required=False, allow_blank=True, max_length=60)
     mfg_date = serializers.DateField(required=False, allow_null=True)
@@ -48,6 +50,7 @@ class DocumentSerializerIn(serializers.Serializer[dict[str, object]]):
     warehouse = serializers.UUIDField()
     supplier = serializers.UUIDField(required=False, allow_null=True)
     counterparty = serializers.UUIDField(required=False, allow_null=True)
+    reason_code = serializers.CharField(required=False, allow_blank=True, max_length=40)
     reference_no = serializers.CharField(required=False, allow_blank=True, max_length=80)
     purpose = serializers.CharField(required=False, allow_blank=True, max_length=300)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=1000)
@@ -80,9 +83,9 @@ class DocumentListSerializer(serializers.ModelSerializer):
         model = StockDocument
         fields = (
             "id", "kind", "state", "number", "warehouse", "warehouse_code", "supplier", "supplier_name_en",
-            "supplier_name_bn", "counterparty", "counterparty_name_en", "counterparty_name_bn", "reference_no",
-            "purpose", "remarks", "transaction", "transaction_state", "reversed", "total_value", "version",
-            "created_at", "created_by", "created_by_name", "posted_at",
+            "supplier_name_bn", "counterparty", "counterparty_name_en", "counterparty_name_bn", "reason_code",
+            "reference_no", "purpose", "remarks", "transaction", "transaction_state", "reversed", "total_value",
+            "version",            "created_at", "created_by", "created_by_name", "posted_at",
         )  # fmt: skip
         read_only_fields = fields
 
@@ -108,15 +111,18 @@ class DocumentLineSerializer(serializers.ModelSerializer):
     status_code = serializers.CharField(source="status.code", read_only=True, default=None)
     lot_number = serializers.SerializerMethodField()
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
+    to_status_code = serializers.CharField(source="to_status.code", read_only=True, default=None)
     unit_cost = serializers.SerializerMethodField()
     available = serializers.SerializerMethodField()
+    waiting = serializers.SerializerMethodField()
 
     class Meta:
         model = StockDocumentLine
         fields = (
             "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "tracking_mode", "qty", "uom",
-            "uom_code", "location", "location_code", "status", "status_code", "lot", "lot_no", "lot_number",
-            "mfg_date", "expiry_date", "unit", "oid", "serial_no", "unit_cost", "available", "remarks",
+            "uom_code", "location", "location_code", "status", "status_code", "to_status",
+            "to_status_code", "direction", "lot", "lot_no", "lot_number",
+            "mfg_date", "expiry_date", "unit", "oid", "serial_no", "unit_cost", "available", "waiting", "remarks",
         )  # fmt: skip
         read_only_fields = fields
 
@@ -128,9 +134,25 @@ class DocumentLineSerializer(serializers.ModelSerializer):
 
     def get_available(self, row: StockDocumentLine) -> str | None:
         """A hint for a draft issue: what the picked location can give, in the item's base unit."""
-        if not self.context["hints"] or row.location_id is None:
+        if not self.context["hints"] or row.direction == LineDirection.IN or row.location_id is None:
             return None
         return f"{selectors.line_available(row):.6f}"
+
+    def get_waiting(self, row: StockDocumentLine) -> str | None:
+        """Of a posted return: what still waits for inspection, in the item's base unit."""
+        left = self.context["waiting"].get(row.pk)
+        return None if left is None else f"{left:.6f}"
+
+
+class InspectionLineSerializer(serializers.Serializer[dict[str, object]]):
+    line = serializers.UUIDField()
+    decision = serializers.ChoiceField(choices=["AVAILABLE", "DAMAGED", "SCRAP_PENDING"])
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
+
+
+class InspectionSerializer(serializers.Serializer[dict[str, object]]):
+    lines = serializers.ListField(child=InspectionLineSerializer(), allow_empty=False, max_length=500)
+    remarks = serializers.CharField(required=False, allow_blank=True, max_length=1000)
 
 
 class DocumentDetailSerializer(DocumentListSerializer):

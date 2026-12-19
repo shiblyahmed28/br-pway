@@ -168,7 +168,11 @@ An existing database gets the new permission on the default roles from `seed_dem
 - A posted document is corrected by reversing its transaction; it then reads `reversed`.
 - FUTURE(9.1) approval, FUTURE(9.4) issue against a requisition, FUTURE(10.3) goods receipt note.
 
+## As built (6.3, returns, adjustments, status changes; D-065)
+`services/documents/returns.py` (and `inspect()`), `adjustment.py`, `status_change.py`, on the drafts of 6.2. Returned stock waits as RETURNED or QUARANTINED until inspected; SCRAP_PENDING is a new system status. Adjustment and status change need a reason; `inventory.adjustment_approval` asks for a second person. Event `inventory.adjusted`.
+
 ## Open points
+- A return is not matched against the issue it came from (quantity or serial): TBD.
 - (phase 5 review, D-061) Totals leave out LOST / DISPOSED; a lot is changed only by someone who reaches all its stock.
 - `attach` / `detach` can deadlock with a posting that moves the same units; `attach` is not retried.
 - The lock order of D-056 (5) also takes the organization share lock and unit rows before warehouses, and the OID number series before the balances.

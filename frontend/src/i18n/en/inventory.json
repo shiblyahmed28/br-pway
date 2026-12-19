@@ -37,7 +37,8 @@
     "RETURNED": "Returned",
     "EXPIRED": "Expired",
     "LOST": "Lost",
-    "DISPOSED": "Disposed"
+    "DISPOSED": "Disposed",
+    "SCRAP_PENDING": "Scrap pending"
   },
   "txnTypes": {
     "OPENING": "Opening stock",

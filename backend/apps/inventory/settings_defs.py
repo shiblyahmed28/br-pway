@@ -26,6 +26,17 @@ register(
 
 register(
     SettingDef(
+        "inventory.adjustment_approval",
+        SettingType.BOOL,
+        False,
+        "An adjustment is posted by another person than the one who wrote it",
+        "যিনি সমন্বয় লিখেছেন তাঁর বদলে অন্য একজন সেটি পোস্ট করবেন",
+        levels=frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE}),
+    ),
+)
+
+register(
+    SettingDef(
         "valuation.average_scope",
         SettingType.CHOICE,
         "ORGANIZATION",

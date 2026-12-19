@@ -13,6 +13,15 @@ from core.common.models import BaseModel, OrgOwnedModel, VersionedModel
 class DocumentKind(models.TextChoices):
     STOCK_IN = "STOCK_IN", "Stock in"
     STOCK_OUT = "STOCK_OUT", "Stock out"
+    RETURN = "RETURN", "Return"
+    ADJUSTMENT = "ADJUSTMENT", "Adjustment"
+    STATUS_CHANGE = "STATUS_CHANGE", "Status change"
+
+
+class LineDirection(models.TextChoices):
+    IN = "IN", "Into stock"
+    OUT = "OUT", "Out of stock"
+    MOVE = "MOVE", "Between statuses"
 
 
 class DocumentState(models.TextChoices):
@@ -30,7 +39,8 @@ class StockDocument(BaseModel, OrgOwnedModel, VersionedModel):
     )  # stock in: who delivered
     counterparty = models.ForeignKey(
         "masterdata.Party", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
-    )  # stock out: the receiver; stock in: who handed it in
+    )  # stock out: the receiver; stock in and return: who handed it in
+    reason_code = models.CharField(max_length=40, blank=True, default="")  # an `AdjustmentReason.code`
     reference_no = models.CharField(max_length=80, blank=True, default="")  # challan, invoice or memo number
     purpose = models.CharField(max_length=300, blank=True, default="")
     remarks = models.CharField(max_length=1000, blank=True, default="")
@@ -58,8 +68,9 @@ class StockDocument(BaseModel, OrgOwnedModel, VersionedModel):
 
 
 class StockDocumentLine(BaseModel, OrgOwnedModel):
-    """One line as entered. `location` is where stock goes (stock in) or comes from (stock out). A lot that does not
-    exist yet is named by `lot_no` and created when the document is posted."""
+    """One line as entered. `location` is where stock goes (`direction` IN), comes from (OUT) or stays while its
+    status changes (MOVE, to `to_status`). A lot that does not exist yet is named by `lot_no` and created when the
+    document is posted."""
 
     document = models.ForeignKey(StockDocument, on_delete=models.CASCADE, related_name="lines")
     line_no = models.PositiveIntegerField()
@@ -72,6 +83,10 @@ class StockDocumentLine(BaseModel, OrgOwnedModel):
     status = models.ForeignKey(
         "inventory.InventoryStatus", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    to_status = models.ForeignKey(
+        "inventory.InventoryStatus", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    direction = models.CharField(max_length=4, choices=LineDirection.choices, default=LineDirection.IN)
     lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     lot_no = models.CharField(max_length=60, blank=True, default="")
     mfg_date = models.DateField(null=True, blank=True)

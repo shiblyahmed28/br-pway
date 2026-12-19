@@ -8,12 +8,12 @@ from functools import partial
 from core.accounts.models import User
 from core.organizations.models import Organization
 
-from ...models import DocumentKind, StockDocument, StockDocumentLine, TransactionType
+from ...models import DocumentKind, LineDirection, StockDocument, StockDocumentLine, TransactionType
 from ..posting import PostingLine
 from . import drafts
 
 
-def _posting_line(
+def posting_line_out(
     actor: User, organization: Organization, document: StockDocument, number: int, line: StockDocumentLine
 ) -> PostingLine:
     return PostingLine(
@@ -28,9 +28,10 @@ KIND = drafts.Kind(
     txn_type=TransactionType.ISSUE,
     source_doc_type="inventory.stock_out",
     event="inventory.issued",
-    incoming=False,
     receiver_required=True,
-    posting_line=_posting_line,
+    reason_required=False,
+    line_rule=drafts.as_entered(LineDirection.OUT),
+    posting_line=posting_line_out,
 )
 
 create = partial(drafts.create, KIND)

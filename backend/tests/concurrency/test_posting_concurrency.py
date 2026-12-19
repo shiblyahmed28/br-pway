@@ -19,7 +19,7 @@ from apps.inventory.models import (
     InventoryTransaction,
     InventoryUnit,
 )
-from apps.inventory.services.documents import drafts, opening, stock_out
+from apps.inventory.services.documents import drafts, opening, returns, stock_out
 from apps.inventory.services.posting import reverse_transaction
 from apps.inventory.tests.world import build_world
 from apps.warehouses import services as wh
@@ -207,3 +207,18 @@ def test_two_drafts_that_together_exceed_the_stock_exactly_one_posts(world):
     results = run_together(*[post(pk) for pk in ids])
     assert ("refused", "insufficient_stock") in results and sorted(o for o, _ in results) == ["ok", "refused"]
     assert world.on_hand() == 1 and selectors.ledger_mismatches() == []
+
+
+def test_two_inspections_of_the_same_returned_stock_exactly_one_wins(world):
+    header = {"counterparty_id": world.receiver.pk}
+    line = drafts.DocumentLine(item_id=world.item.pk, location_id=world.a.pk, qty=Decimal(4))
+    document = returns.create(world.actor, world.org, world.warehouse.pk, header, (line,))
+    returns.post(world.actor, world.org, document.pk, "1", str(uuid.uuid4()))
+    wanted = [returns.Inspection(document.lines.get().pk, "AVAILABLE", Decimal(3))]
+
+    def inspect() -> str:
+        return returns.inspect(world.actor, world.org, document.pk, wanted, str(uuid.uuid4())).transaction.number
+
+    results = run_together(inspect, inspect)
+    assert sorted(o for o, _ in results) == ["ok", "refused"], results
+    assert world.on_hand() == 3 and selectors.ledger_mismatches() == []

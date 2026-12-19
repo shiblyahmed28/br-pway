@@ -12,6 +12,9 @@ register(
     PermissionDef("inventory.opening.post", "Post opening stock", "প্রারম্ভিক মজুত পোস্ট করা", sensitive=True),
     PermissionDef("inventory.stock_in.post", "Receive stock, keep lots and units", "মজুত গ্রহণ, লট ও ইউনিট রাখা"),
     PermissionDef("inventory.stock_out.post", "Issue stock", "মজুত প্রদান"),
+    PermissionDef("inventory.return.post", "Take returns and inspect them", "ফেরত গ্রহণ ও পরিদর্শন"),
+    PermissionDef("inventory.adjustment.post", "Adjust stock", "মজুত সমন্বয়", sensitive=True),
+    PermissionDef("inventory.status.change", "Change stock status", "মজুতের অবস্থা পরিবর্তন"),
     PermissionDef(
         "inventory.transaction.reverse",
         "Reverse a posted stock transaction",

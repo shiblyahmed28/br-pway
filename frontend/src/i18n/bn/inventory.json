@@ -37,7 +37,8 @@
     "RETURNED": "ফেরত",
     "EXPIRED": "মেয়াদোত্তীর্ণ",
     "LOST": "হারানো",
-    "DISPOSED": "নিষ্পত্তিকৃত"
+    "DISPOSED": "নিষ্পত্তিকৃত",
+    "SCRAP_PENDING": "বাতিলের অপেক্ষায়"
   },
   "txnTypes": {
     "OPENING": "প্রারম্ভিক মজুদ",

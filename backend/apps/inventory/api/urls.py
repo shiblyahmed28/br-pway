@@ -69,3 +69,11 @@ urlpatterns = [
 ]
 urlpatterns += document_urls("stock-in", "stock-in", views_documents.StockInViewSet)
 urlpatterns += document_urls("stock-out", "stock-out", views_documents.StockOutViewSet)
+urlpatterns += document_urls("returns", "return", views_documents.ReturnViewSet)
+urlpatterns += [
+    path(
+        "returns/<uuid:pk>/inspect/", views_documents.ReturnViewSet.as_view({"post": "inspect"}), name="return-inspect"
+    )
+]
+urlpatterns += document_urls("adjustments", "adjustment", views_documents.AdjustmentViewSet)
+urlpatterns += document_urls("status-changes", "status-change", views_documents.StatusChangeViewSet)

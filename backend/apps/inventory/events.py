@@ -131,4 +131,22 @@ register(
             ),
         },
     ),
+    EventTypeDef(
+        code="inventory.adjusted",
+        name_en="Stock adjusted",
+        name_bn="মজুত সমন্বয় করা হয়েছে",
+        build=_transaction_context,
+        variables=VARIABLES,
+        default_rule=DefaultRule(("IN_APP",), STORE_TEAM),
+        templates={
+            "en": Text(
+                "Stock adjusted: {{ number }}",
+                "Adjustment {{ number }} changed stock in {{ warehouse_name }}.",
+            ),
+            "bn": Text(
+                "মজুত সমন্বয়: {{ number }}",
+                "{{ number }} সমন্বয়ে {{ warehouse_name }} গুদামের মজুত বদলেছে।",
+            ),
+        },
+    ),
 )

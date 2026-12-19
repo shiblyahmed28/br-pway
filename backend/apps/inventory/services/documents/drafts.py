@@ -27,12 +27,11 @@ from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
 
 from ... import selectors
-from ...models import DocumentState, StockDocument, StockDocumentLine
+from ...models import DocumentState, InventoryStatus, LineDirection, StockDocument, StockDocumentLine
 from ..posting import PostingLine, PostingRequest, PostingResult, post_transaction
 
-STATUS = "AVAILABLE"
 MAX_LINES = 500
-HEADER_FIELDS = ("supplier_id", "counterparty_id", "reference_no", "purpose", "remarks")
+HEADER_FIELDS = ("supplier_id", "counterparty_id", "reason_code", "reference_no", "purpose", "remarks")
 
 
 @dataclass(frozen=True)
@@ -48,28 +47,59 @@ class DocumentLine:
     expiry_date: date | None = None
     unit_id: uuid.UUID | None = None
     serial_no: str = ""  # stock in: of the unit this line creates
-    unit_cost: Decimal | None = None  # stock in: per entered unit
+    unit_cost: Decimal | None = None  # incoming: per entered unit
     remarks: str = ""
+    direction: str = ""  # adjustment: IN or OUT
+    to_status_id: uuid.UUID | None = None  # status change
+
+
+class Statuses:
+    """An organization's statuses, by id and by code."""
+
+    def __init__(self, organization: Organization) -> None:
+        self.by_id = {x.pk: x for x in selectors.statuses(organization)}
+        self.by_code = {x.code: x for x in self.by_id.values()}
+
+    def get(self, pk: uuid.UUID | None, default: str = "") -> InventoryStatus:
+        """The status `pk`, else the one with code `default`; 404 when there is none."""
+        found = self.by_id.get(pk) if pk else self.by_code.get(default)
+        if found is None:
+            raise NotFoundError()
+        return found
 
 
 @dataclass(frozen=True)
 class Kind:
-    """What one kind of document (`stock_in.py`, `stock_out.py`) does its own way."""
+    """What one kind of document (`stock_in.py`, `stock_out.py`, `returns.py`, ...) does its own way."""
 
     code: str
     permission: str
     txn_type: str
     source_doc_type: str
-    event: str
-    incoming: bool
+    event: str  # published after posting; "" for none
     receiver_required: bool
+    reason_required: bool
+    # (line, statuses by id, statuses by code) -> (direction, status, status after a change)
+    line_rule: Callable[[DocumentLine, Statuses, int], tuple[str, InventoryStatus, InventoryStatus | None]]
     # (actor, organization, document, line index, stored line) -> what the posting service moves
     posting_line: Callable[[User, Organization, StockDocument, int, StockDocumentLine], PostingLine]
-    default_location: Callable[[Organization, uuid.UUID, Item], Location | None] | None = None
+    # where an incoming line goes when it names no place: (organization, warehouse, item, status)
+    default_location: Callable[[Organization, uuid.UUID, Item, InventoryStatus], Location | None] | None = None
+    # one more check before posting: (actor, organization, document); raises to refuse
+    check_post: Callable[[User, Organization, StockDocument], None] | None = None
 
 
 def invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
+
+
+def as_entered(direction: str) -> Callable[[DocumentLine, Statuses, int], tuple[str, InventoryStatus, None]]:
+    """Lines all go one way, in the status given (AVAILABLE when none)."""
+
+    def rule(line: DocumentLine, statuses: Statuses, number: int) -> tuple[str, InventoryStatus, None]:
+        return direction, statuses.get(line.status_id, "AVAILABLE"), None
+
+    return rule
 
 
 def check_scope(kind: Kind, actor: User, organization: Organization, warehouse_id: uuid.UUID) -> None:
@@ -81,7 +111,17 @@ def check_scope(kind: Kind, actor: User, organization: Organization, warehouse_i
         raise NotFoundError()
 
 
+def _require_reason(organization: Organization, kind: Kind, code: str) -> None:
+    if not code:
+        if kind.reason_required:
+            raise invalid("reason_code", "A reason is required.", "কারণ আবশ্যক।", "required")
+        return
+    if not selectors.adjustment_reasons(organization).filter(code=code).exists():
+        raise invalid("reason_code", "Unknown reason.", "অজানা কারণ।", "not_found")
+
+
 def _references(organization: Organization, kind: Kind, header: dict[str, Any]) -> None:
+    _require_reason(organization, kind, header.get("reason_code", ""))
     masterdata.supplier_for_document(organization, header.get("supplier_id"))
     masterdata.party_for_document(organization, header.get("counterparty_id"))
     if kind.receiver_required and header.get("counterparty_id") is None:
@@ -89,7 +129,7 @@ def _references(organization: Organization, kind: Kind, header: dict[str, Any]) 
 
 
 def _require_receiver() -> None:
-    raise invalid("counterparty", "An issue needs a receiver.", "প্রদানের জন্য গ্রহীতা আবশ্যক।", "required")
+    raise invalid("counterparty", "Say who it goes to or comes from.", "কাকে বা কার কাছ থেকে তা লিখুন।", "required")
 
 
 def _write_lines(
@@ -109,23 +149,19 @@ def _write_lines(
             pk__in={x.location_id for x in lines if x.location_id}
         )
     }
-    statuses = {x.pk: x for x in selectors.statuses(organization)}
-    available = next((x for x in statuses.values() if x.code == STATUS), None)
+    statuses = Statuses(organization)
     lots = dict(
         selectors.lots(organization).filter(pk__in={x.lot_id for x in lines if x.lot_id}).values_list("pk", "item_id")
     )
     unit_ids = {x.unit_id for x in lines if x.unit_id}
     units = dict(selectors.units(organization).filter(pk__in=unit_ids).values_list("pk", "item_id"))
-    if available is None:
-        raise NotFoundError()
     rows = []
     for number, line in enumerate(lines):
         field = f"lines[{number}]"
         item = items.get(line.item_id)
         if item is None or (line.uom_id and line.uom_id not in uoms):
             raise NotFoundError()
-        if line.status_id and line.status_id not in statuses:
-            raise NotFoundError()
+        direction, status, to_status = kind.line_rule(line, statuses, number)
         for pk, found, what in ((line.lot_id, lots, "lot"), (line.unit_id, units, "unit")):
             if pk is None:
                 continue
@@ -145,11 +181,8 @@ def _write_lines(
                     "অবস্থানটি এই গুদামের নয়।",
                     "wrong_warehouse",
                 )
-        elif kind.default_location is not None:
-            location = kind.default_location(organization, document.warehouse_id, item)
-        status = statuses[line.status_id] if line.status_id else available
-        if kind.incoming and status.pk != available.pk:
-            raise invalid(f"{field}.status", "Stock comes in as available.", "মজুত ব্যবহারযোগ্য অবস্থায় আসে।")
+        elif kind.default_location is not None and direction == LineDirection.IN:
+            location = kind.default_location(organization, document.warehouse_id, item, status)
         rows.append(
             StockDocumentLine(
                 organization=organization,
@@ -160,13 +193,15 @@ def _write_lines(
                 uom_id=line.uom_id or item.base_uom_id,
                 location=location,
                 status=status,
+                to_status=to_status,
+                direction=direction,
                 lot_id=line.lot_id,
                 lot_no=line.lot_no.strip(),
                 mfg_date=line.mfg_date,
                 expiry_date=line.expiry_date,
                 unit_id=line.unit_id,
                 serial_no=line.serial_no.strip(),
-                unit_cost=line.unit_cost if kind.incoming else None,
+                unit_cost=line.unit_cost if direction == LineDirection.IN else None,
                 remarks=line.remarks,
                 created_by=actor,
                 updated_by=actor,
@@ -246,6 +281,8 @@ def update(
     before = _summary(document)
     wanted = {name: header.get(name, getattr(document, name)) for name in HEADER_FIELDS}
     # only what is being changed is checked again: a party deactivated since does not freeze the draft until posting
+    if "reason_code" in header:
+        _require_reason(organization, kind, header["reason_code"])
     if kind.receiver_required and wanted["counterparty_id"] is None:
         _require_receiver()
     masterdata.supplier_for_document(organization, header.get("supplier_id"))
@@ -290,7 +327,10 @@ def post(
     """Post the draft through the posting service. Any refusal leaves the draft as it was and writes nothing.
     FUTURE(9.1): a document that needs approval is posted by the approval engine."""
     document = _locked(kind, actor, organization, pk, if_match)
-    _references(organization, kind, {"supplier_id": document.supplier_id, "counterparty_id": document.counterparty_id})
+    header = {name: getattr(document, name) for name in ("supplier_id", "counterparty_id", "reason_code")}
+    _references(organization, kind, header)
+    if kind.check_post is not None:
+        kind.check_post(actor, organization, document)
     before = _summary(document)
     stored = document.lines.order_by("line_no")
     request = PostingRequest(
@@ -302,6 +342,7 @@ def post(
             for number, line in enumerate(stored)
         ),
         counterparty_id=document.counterparty_id,
+        reason_code=document.reason_code,
         remarks=document.remarks,
         source_doc_type=kind.source_doc_type,
         source_doc_id=document.pk,
@@ -311,5 +352,6 @@ def post(
     document.number, document.updated_by = result.transaction.number, actor
     document.save()
     _audit(actor, "posted", document, before)
-    events.publish(kind.event, organization_id=organization.pk, transaction_id=result.transaction.pk)
+    if kind.event:
+        events.publish(kind.event, organization_id=organization.pk, transaction_id=result.transaction.pk)
     return document, result

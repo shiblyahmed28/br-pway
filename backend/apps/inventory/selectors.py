@@ -434,6 +434,42 @@ def document_lines(document: StockDocument) -> QuerySet[StockDocumentLine]:
     )
 
 
+@dataclass
+class Waiting:
+    """One line of a posted return and what of it still waits for inspection (base unit)."""
+
+    line: StockDocumentLine
+    posted: TransactionLine  # the ledger line: its lot, unit, place and status
+    key: tuple[uuid.UUID, uuid.UUID | None, uuid.UUID | None, uuid.UUID | None, uuid.UUID | None]
+    left: Decimal
+
+
+def return_waiting(document: StockDocument) -> list[Waiting]:
+    """Inspections are not tied to a line, so the same item, lot, unit, place and status share what is left; it is
+    given to the lines in their order. A reversed inspection does not count."""
+    if document.transaction_id is None:
+        return []
+    posted = list(TransactionLine.objects.filter(txn_id=document.transaction_id, cascaded=False).order_by("line_no"))
+    inspected = TransactionLine.objects.filter(
+        organization_id=document.organization_id,
+        txn__source_doc_type="inventory.return_inspection",
+        txn__source_doc_id=document.pk,
+        txn__state=TransactionState.POSTED,
+        cascaded=False,
+    )
+    done: dict[Any, Decimal] = {}
+    for row in inspected:
+        key = (row.item_id, row.lot_id, row.unit_id, row.from_location_id, row.from_status_id)
+        done[key] = done.get(key, Decimal(0)) + row.base_qty
+    rows = []
+    for line, ledger in zip(document_lines(document), posted, strict=True):
+        key = (ledger.item_id, ledger.lot_id, ledger.unit_id, ledger.to_location_id, ledger.to_status_id)
+        used = min(done.get(key, Decimal(0)), ledger.base_qty)
+        done[key] = done.get(key, Decimal(0)) - used
+        rows.append(Waiting(line, ledger, key, ledger.base_qty - used))
+    return rows
+
+
 def line_available(line: StockDocumentLine) -> Decimal:
     """What the line's location holds and nobody reserved, of that item, status, lot and unit, in the base unit."""
     assert line.location_id is not None and line.status_id is not None

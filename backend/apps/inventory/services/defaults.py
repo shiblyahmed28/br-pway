@@ -17,6 +17,7 @@ SYSTEM_STATUSES: tuple[tuple[str, str, str, bool, bool], ...] = (
     (StatusCode.EXPIRED, "Expired", "মেয়াদোত্তীর্ণ", True, False),
     (StatusCode.RETURNED, "Returned", "ফেরত", True, False),
     (StatusCode.DISPOSED, "Disposed", "নিষ্পত্তিকৃত", False, False),
+    (StatusCode.SCRAP_PENDING, "Scrap pending", "বাতিলের অপেক্ষায়", True, False),
 )  # fmt: skip
 
 # code, name_en, name_bn, direction
@@ -32,7 +33,7 @@ SYSTEM_REASONS: tuple[tuple[str, str, str, str], ...] = (
 
 
 def ensure_default_statuses(organization: Organization) -> int:
-    """Create the eight system statuses the organization lacks. Returns how many were created."""
+    """Create the system statuses the organization lacks. Returns how many were created."""
     have = set(InventoryStatus.objects.for_org(organization).values_list("code", flat=True))
     rows = [
         InventoryStatus(

@@ -73,6 +73,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `inventory.allow_negative_stock` | bool | false | system, org, warehouse | 5.1 (built; copied to `InventoryBalance.allow_negative` and enforced by the posting service in 5.2; never for serialized items) |
 | `inventory.allow_additional_opening` | bool | false | system, org, warehouse | 6.1 (opening stock may be posted again for an item that has it in the warehouse) |
 | `valuation.average_scope` | choice ORGANIZATION / WAREHOUSE | ORGANIZATION | organization only | One average (or FIFO queue) per item for the organization or per warehouse; locked after the first posting (5.3) |
+| `inventory.adjustment_approval` | bool | false | system, org, warehouse | 6.3 (an adjustment is posted by another person than wrote it; replaced by the engine of 9.1) |
 | `inventory.oid_prefix` | text (capitals, digits, `/ _ -`, 1-20) | INV | organization only | Prefix of new OIDs (5.4) |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |

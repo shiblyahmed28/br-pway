@@ -29,6 +29,7 @@ export const STATUS_CODES = [
   'EXPIRED',
   'LOST',
   'DISPOSED',
+  'SCRAP_PENDING',
 ] as const;
 
 interface ItemNames {

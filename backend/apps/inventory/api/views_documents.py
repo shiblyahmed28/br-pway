@@ -1,4 +1,5 @@
-"""`/stock-in/` and `/stock-out/` (6.2). Thin: the documents are in `services/documents/`, reads in `selectors.py`.
+"""The stock document endpoints: stock in and out (6.2), returns, adjustments and status changes (6.3). Thin: the
+documents are in `services/documents/`, reads in `selectors.py`.
 
 Reading needs `inventory.stock.view`, writing the kind's own permission, both inside the caller's warehouses
 (anything else is 404). A posted document is corrected by reversing its transaction (`/transactions/{id}/reverse/`)."""
@@ -19,7 +20,7 @@ from core.common.idempotency import idempotent
 
 from .. import selectors
 from ..models import DocumentState, StockDocument
-from ..services.documents import drafts, stock_in, stock_out
+from ..services.documents import adjustment, drafts, returns, status_change, stock_in, stock_out
 from . import serializers_documents as s
 from .views_stock import VIEW, _LedgerViewSet
 
@@ -34,6 +35,8 @@ def _lines(raw: list[dict[str, Any]]) -> list[drafts.DocumentLine]:
             uom_id=x.get("uom"),
             location_id=x.get("location"),
             status_id=x.get("status"),
+            to_status_id=x.get("to_status"),
+            direction=x.get("direction", ""),
             lot_id=x.get("lot"),
             lot_no=x.get("lot_no", ""),
             mfg_date=x.get("mfg_date"),
@@ -48,7 +51,9 @@ def _lines(raw: list[dict[str, Any]]) -> list[drafts.DocumentLine]:
 
 
 def _header(data: dict[str, Any]) -> dict[str, Any]:
-    header: dict[str, Any] = {str(n): data[n] for n in ("reference_no", "purpose", "remarks") if n in data}
+    header: dict[str, Any] = {
+        str(n): data[n] for n in ("reason_code", "reference_no", "purpose", "remarks") if n in data
+    }
     for name in ("supplier", "counterparty"):
         if name in data:
             header[f"{name}_id"] = data[name]
@@ -69,7 +74,10 @@ class _DocumentViewSet(_LedgerViewSet):
         context["sees_cost"] = sees_value or (
             document.state == DocumentState.DRAFT and (may_post is None or document.warehouse_id in may_post)
         )
-        context["hints"] = document.state == DocumentState.DRAFT and not self.kind.incoming
+        context["hints"] = document.state == DocumentState.DRAFT
+        context["waiting"] = (
+            {x.line.pk: x.left for x in selectors.return_waiting(document)} if self.kind is returns.KIND else {}
+        )
         context["warnings"] = warnings
         return dict(s.DocumentDetailSerializer(document, context=context).data)
 
@@ -163,3 +171,36 @@ class StockInViewSet(_DocumentViewSet):
 class StockOutViewSet(_DocumentViewSet):
     kind = stock_out.KIND
     required_permission = _permissions(stock_out.KIND)
+
+
+class ReturnViewSet(_DocumentViewSet):
+    kind = returns.KIND
+    required_permission = {**_permissions(returns.KIND), "inspect": returns.KIND.permission}
+
+    @extend_schema(request=s.InspectionSerializer, responses=s.DocumentDetailSerializer)
+    @action(detail=True, methods=["post"])
+    @idempotent
+    def inspect(self, request: Request, pk: uuid.UUID) -> Response:
+        serializer = s.InspectionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        lines = [returns.Inspection(x["line"], x["decision"], x.get("qty")) for x in data["lines"]]
+        result = returns.inspect(
+            self.user(),
+            self.organization(),
+            pk,
+            lines,
+            request.headers["Idempotency-Key"],
+            data.get("remarks", ""),
+        )
+        return self.respond(pk, warnings=result.warnings)
+
+
+class AdjustmentViewSet(_DocumentViewSet):
+    kind = adjustment.KIND
+    required_permission = _permissions(adjustment.KIND)
+
+
+class StatusChangeViewSet(_DocumentViewSet):
+    kind = status_change.KIND
+    required_permission = _permissions(status_change.KIND)

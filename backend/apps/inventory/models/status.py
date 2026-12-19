@@ -22,6 +22,7 @@ class StatusCode(models.TextChoices):
     EXPIRED = "EXPIRED", "Expired"
     RETURNED = "RETURNED", "Returned"
     DISPOSED = "DISPOSED", "Disposed"
+    SCRAP_PENDING = "SCRAP_PENDING", "Scrap pending"
 
 
 class InventoryStatus(BaseModel, OrgOwnedModel, SoftDeleteModel):

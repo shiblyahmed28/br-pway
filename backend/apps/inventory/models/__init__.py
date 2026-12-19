@@ -1,4 +1,4 @@
-from .document import DocumentKind, DocumentState, StockDocument, StockDocumentLine
+from .document import DocumentKind, DocumentState, LineDirection, StockDocument, StockDocumentLine
 from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
 from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
@@ -29,6 +29,7 @@ __all__ = [
     "InventoryUnit",
     "ItemValuation",
     "LedgerImmutableError",
+    "LineDirection",
     "ReasonDirection",
     "StatusCode",
     "StockDocument",

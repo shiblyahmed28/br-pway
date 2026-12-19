@@ -12,13 +12,22 @@ from apps.warehouses.models import Location
 from core.accounts.models import User
 from core.organizations.models import Organization
 
-from ...models import DocumentKind, StockDocument, StockDocumentLine, TransactionType
+from ...models import (
+    DocumentKind,
+    InventoryStatus,
+    LineDirection,
+    StockDocument,
+    StockDocumentLine,
+    TransactionType,
+)
 from ..posting import PostingLine
 from . import drafts
 from .lots import lot_id
 
 
-def default_location(organization: Organization, warehouse_id: uuid.UUID, item: Item) -> Location | None:
+def default_location(
+    organization: Organization, warehouse_id: uuid.UUID, item: Item, status: InventoryStatus
+) -> Location | None:
     """Where stock in goes when the line does not say: the item's default location in this warehouse, if it can
     receive now, else the warehouse's receiving location."""
     policy = warehouse_selectors.item_policies(organization).filter(item=item, warehouse_id=warehouse_id).first()
@@ -29,7 +38,16 @@ def default_location(organization: Organization, warehouse_id: uuid.UUID, item: 
     return places.filter(system_type="RECEIVING").first()
 
 
-def _posting_line(
+def _line_rule(line: drafts.DocumentLine, statuses: drafts.Statuses, number: int) -> tuple[str, InventoryStatus, None]:
+    available = statuses.get(None, "AVAILABLE")
+    if statuses.get(line.status_id, "AVAILABLE").pk != available.pk:
+        raise drafts.invalid(
+            f"lines[{number}].status", "Stock comes in as available.", "মজুত ব্যবহারযোগ্য অবস্থায় আসে।"
+        )
+    return LineDirection.IN, available, None
+
+
+def posting_line_in(
     actor: User, organization: Organization, document: StockDocument, number: int, line: StockDocumentLine
 ) -> PostingLine:
     lot = lot_id(
@@ -56,9 +74,10 @@ KIND = drafts.Kind(
     txn_type=TransactionType.RECEIPT,
     source_doc_type="inventory.stock_in",
     event="inventory.received",
-    incoming=True,
     receiver_required=False,  # a receipt may have no supplier (CONCEPT §24)
-    posting_line=_posting_line,
+    reason_required=False,
+    line_rule=_line_rule,
+    posting_line=posting_line_in,
     default_location=default_location,
 )
 
