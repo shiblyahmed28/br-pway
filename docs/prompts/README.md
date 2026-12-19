@@ -95,15 +95,15 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 5.6 Screens: stock enquiry, ledger viewer, item stock tab | `phase-05-06-stock-enquiry-ui.md` | ☑ |
 |   | 5.7 Phase 5 manual tests and docs check | `phase-05-07-phase5-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 5` + `/phase-done 5` (or checklist above) | ☑ |
-| 6 Stock documents and transfers | 6.1 Opening stock (manual and Excel) | `phase-06-01-opening-stock.md` | ☐ |
-|   | 6.2 Stock in and stock out documents (backend) | `phase-06-02-stock-in-out.md` | ☐ |
-|   | 6.3 Returns with inspection, adjustments, status changes (backend) | `phase-06-03-returns-adjustments.md` | ☐ |
-|   | 6.4 Screens: stock in, stock out, return, adjustment, status change | `phase-06-04-stock-documents-ui.md` | ☐ |
-|   | 6.5 Reservations and transfers with in-transit (backend) | `phase-06-05-transfers-reservations.md` | ☐ |
-|   | 6.6 Screens: transfers and in-transit | `phase-06-06-transfers-ui.md` | ☐ |
-|   | 6.7 Reorder events, expiry alerts, low-stock notifications | `phase-06-07-reorder-expiry-alerts.md` | ☐ |
-|   | 6.8 Phase 6 manual tests and docs check | `phase-06-08-phase6-manual-tests.md` | ☐ |
-| | phase close | `/audit-phase 6` + `/phase-done 6` (or checklist above) | ☐ |
+| 6 Stock documents and transfers | 6.1 Opening stock (manual and Excel) | `phase-06-01-opening-stock.md` | ☑ |
+|   | 6.2 Stock in and stock out documents (backend) | `phase-06-02-stock-in-out.md` | ☑ |
+|   | 6.3 Returns with inspection, adjustments, status changes (backend) | `phase-06-03-returns-adjustments.md` | ☑ |
+|   | 6.4 Screens: stock in, stock out, return, adjustment, status change | `phase-06-04-stock-documents-ui.md` | ☑ |
+|   | 6.5 Reservations and transfers with in-transit (backend) | `phase-06-05-transfers-reservations.md` | ☑ |
+|   | 6.6 Screens: transfers and in-transit | `phase-06-06-transfers-ui.md` | ☑ |
+|   | 6.7 Reorder events, expiry alerts, low-stock notifications | `phase-06-07-reorder-expiry-alerts.md` | ☑ |
+|   | 6.8 Phase 6 manual tests and docs check | `phase-06-08-phase6-manual-tests.md` | ☑ |
+| | phase close | `/audit-phase 6` + `/phase-done 6` (or checklist above) | ☑ |
 | 7 Barcode, QR and scanning | 7.1 Barcode/QR generation and label printing | `phase-07-01-labels.md` | ☐ |
 |   | 7.2 Scan input, camera scanner and scan resolve | `phase-07-02-scan-components.md` | ☐ |
 |   | 7.3 Identification policies (Disabled / Optional / Required) | `phase-07-03-identification-policies.md` | ☐ |
