@@ -28,6 +28,13 @@ def _line_rule(
     before, after = statuses.get(line.status_id), statuses.get(line.to_status_id)
     if before.pk == after.pk:
         raise drafts.invalid(f"lines[{number}].to_status", "Nothing would change.", "কিছুই বদলাবে না।", "no_change")
+    if not (before.counts_as_stock and after.counts_as_stock):  # an adjustment does that, with its permission
+        raise drafts.invalid(
+            f"lines[{number}].to_status",
+            "Write stock off or back with an adjustment.",
+            "মজুত বাদ দিতে বা ফেরাতে সমন্বয় করুন।",
+            "write_off",
+        )
     return LineDirection.MOVE, before, after
 
 

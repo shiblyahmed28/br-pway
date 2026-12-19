@@ -335,6 +335,12 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - Expiry is one digest per warehouse per day (lots expiring from today to N days), not one mail per lot; already expired lots are not listed.
 - Both go to the Store In-Charge covering the warehouse with the administrator BCC, on by default.
 
+### D-068: Phase 6 review rules  (2026-12-19, phase 6 close)
+- A replayed transfer posting is returned as it is: no second event on the transfer. A replayed dispatch of a reversed transfer is refused.
+- In-transit stock (the location and the status) is moved only by its transfer. Documents and opening stock refuse it.
+- A status change works only between statuses that count as stock; writing off or back is an adjustment, with its permission and second-person rule.
+- With `inventory.adjustment_approval` on, nobody who ever created or edited the draft may post it (from the audit trail). This replaces the rule in D-065 (6).
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

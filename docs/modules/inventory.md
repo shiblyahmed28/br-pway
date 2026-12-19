@@ -147,7 +147,8 @@ stateDiagram-v2
 - Negative stock has no value; the units that later cover it are not valued.
 - Method and average scope are locked by the first posting (422 `locked_after_posting`).
 - A balance's `value` is the sum of its movements, **not** its worth: worth is on hand x average cost.
-- `ledger_verify` also checks balance values, pools against their movements and FIFO layers against their pools.
+- `ledger_verify` also checks balance values, pools against their movements, FIFO layers against their pools, and `reserved` against the active reservations.
+- In-transit stock is moved only by its transfer; a status change cannot write stock off (D-068).
 
 ## As built (5.4, lots, units, identifiers; D-058)
 Models `InventoryLot`, `InventoryUnit`, `InventoryIdentifier`; `services/tracking.py` (inside posting), `units.py` (lots, attach / detach), `identifiers.py`.

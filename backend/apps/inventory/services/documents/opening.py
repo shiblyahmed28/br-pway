@@ -123,6 +123,13 @@ def post_opening(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"opening:{organization.pk}:{warehouse_id}"]
         )
     items = _items(organization, lines)
+    transit = warehouse_selectors.locations(organization).filter(
+        pk__in={x.location_id for x in lines}, system_type="IN_TRANSIT"
+    )
+    if transit.exists():
+        raise _invalid(
+            "lines", "Opening stock cannot be put in transit.", "প্রারম্ভিক মজুত পথে রাখা যায় না।", "in_transit"
+        )
     # A replay is the posting service's to answer: the document it asks for is already there.
     if not selectors.key_used(organization, actor, idempotency_key):
         _check_costs(lines, items)

@@ -183,6 +183,11 @@ def _write_lines(
                 )
         elif kind.default_location is not None and direction == LineDirection.IN:
             location = kind.default_location(organization, document.warehouse_id, item, status)
+        if "IN_TRANSIT" in (status.code, to_status and to_status.code, location and location.system_type):
+            # stock on the road belongs to its transfer: only receiving or settling it there moves it
+            raise invalid(
+                field, "Stock in transit is moved by its transfer.", "পথের মজুত স্থানান্তর থেকেই সরে।", "in_transit"
+            )
         rows.append(
             StockDocumentLine(
                 organization=organization,

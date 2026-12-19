@@ -12,6 +12,7 @@ from hypothesis.extra.django import TestCase
 
 from apps.inventory import selectors
 from apps.inventory.models import InventoryBalance, ItemValuation
+from apps.inventory.services import reservations
 from apps.inventory.services.posting import reverse_transaction
 from core.accounts.models import User
 from core.common.exceptions import InvalidState, UnprocessableError
@@ -57,13 +58,13 @@ class LedgerProperties(TestCase):
 
         for kind, i, p, n in steps:
             item, place, other = items[i], places[p], places[1 - p]
-            if kind == "reserve":  # FUTURE(6.5): stands in for the reservation service
+            if kind == "reserve":  # holds that much more, through the reservation service
                 key = (p, i)
-                amount = min(n, stock[key])
-                InventoryBalance.objects.filter(organization=world.org, location=place, item=item).update(
-                    reserved=amount
-                )
-                reserved[key] = amount
+                amount = min(n, stock[key] - reserved[key])
+                if amount > 0:
+                    hold = reservations.Hold(place.pk, item.pk, Decimal(amount))
+                    reservations.reserve(world.actor, world.org, [hold])
+                    reserved[key] += amount
                 continue
             if kind == "reverse":
                 if not done:
@@ -107,4 +108,4 @@ class LedgerProperties(TestCase):
         for row in InventoryBalance.objects.for_org(world.org):
             key = (places.index(next(x for x in places if x.pk == row.location_id)), int(row.item_id == items[1].pk))
             assert row.on_hand == stock[key] >= 0
-            assert 0 <= row.reserved <= row.on_hand
+            assert 0 <= row.reserved == reserved[key] <= row.on_hand

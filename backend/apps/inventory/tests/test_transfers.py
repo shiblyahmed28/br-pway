@@ -417,3 +417,46 @@ def test_changing_and_cancelling_out_of_reach(two_orgs, road):
         url, {"lines": [{"qty": "1"}]}, format="json", headers={"Idempotency-Key": key(), "If-Match": '"1"'}
     )
     assert bad.status_code == 400, bad.content
+
+
+# ---------------------------------------------------------------- review of phase 6
+def test_a_replayed_posting_is_not_recorded_on_the_transfer_twice(road):
+    """The HTTP layer can lose its claim and run the service again with the same key."""
+    w = road.world
+    transfer = draft(road)
+    again = key()
+    transfers.dispatch(w.actor, w.org, transfer.pk, again)
+    line = transfer.lines.get()
+    once = key()
+    for _ in range(2):
+        transfer, result = transfers.receive(w.actor, w.org, transfer.pk, [transfers.Part(line.pk, Decimal(3))], once)
+    assert result.replayed and transfer.events.filter(kind="RECEIVE").count() == 1 and left(transfer) == 7
+    short = key()
+    for _ in range(2):
+        transfer, _ = transfers.resolve_discrepancy(
+            w.actor, w.org, transfer.pk, transfers.RETURN, [transfers.Part(line.pk, Decimal(2))], short
+        )
+    assert transfer.events.filter(kind="RETURN").count() == 1 and left(transfer) == 5
+    assert stock(road, road.transit, "IN_TRANSIT") == 5
+    verified()
+
+
+def test_an_old_dispatch_key_does_not_send_a_reversed_transfer_again(road):
+    w = road.world
+    transfer = draft(road)
+    old = key()
+    _, result = transfers.dispatch(w.actor, w.org, transfer.pk, old)
+    reverse_transaction(result.transaction, w.actor, "not sent")
+    with pytest.raises(InvalidState):
+        transfers.dispatch(w.actor, w.org, transfer.pk, old)
+    transfer.refresh_from_db()
+    assert transfer.state == "DRAFT" and stock(road, road.transit, "IN_TRANSIT") == 0
+
+
+def test_ledger_verify_compares_reserved_with_the_reservations(road):
+    w = road.world
+    reservations.reserve(w.actor, w.org, [reservations.Hold(w.a.pk, w.item.pk, Decimal(5))])
+    verified()
+    InventoryBalance.objects.filter(organization=w.org, location=w.a, item=w.item).update(reserved=3)
+    (found,) = selectors.ledger_mismatches()
+    assert (found.kind, found.expected, found.on_hand) == ("RESERVED", 5, 3)

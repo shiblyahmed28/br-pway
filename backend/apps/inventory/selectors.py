@@ -76,7 +76,7 @@ def adjustment_reasons(organization: Organization, *, active_only: bool = True) 
 
 @dataclass(frozen=True)
 class LedgerMismatch:
-    kind: str  # BALANCE, VALUATION (a pool against its movements) or LAYERS (a FIFO pool against its layers)
+    kind: str  # BALANCE, RESERVED (against the reservations), VALUATION (a pool against its movements) or LAYERS (FIFO)
     organization_id: uuid.UUID
     warehouse_id: uuid.UUID | None
     location_id: uuid.UUID | None
@@ -84,7 +84,7 @@ class LedgerMismatch:
     lot_id: uuid.UUID | None
     unit_id: uuid.UUID | None
     status_id: uuid.UUID | None
-    expected: Decimal  # quantity: the movements, or the layers
+    expected: Decimal  # quantity: the movements, the reservations or the layers
     on_hand: Decimal  # quantity: what the row says
     expected_value: Decimal
     value: Decimal
@@ -104,6 +104,20 @@ FROM (
 ) AS ledger
 GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id
 HAVING SUM(moved) <> SUM(held) OR SUM(moved_value) <> SUM(held_value)
+UNION ALL
+-- What a balance says is held is what its active reservations still hold.
+SELECT 'RESERVED', organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+       SUM(wanted), SUM(said), 0, 0
+FROM (
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+           qty - used AS wanted, 0 AS said
+    FROM inventory_stockreservation WHERE state = 'ACTIVE'
+    UNION ALL
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, 0, reserved
+    FROM inventory_inventorybalance
+) AS holds
+GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id
+HAVING SUM(wanted) <> SUM(said)
 UNION ALL
 SELECT 'VALUATION', v.organization_id, v.warehouse_id, NULL, v.item_id, v.lot_id, v.unit_id, NULL,
        COALESCE(SUM(m.qty_delta), 0), v.qty, COALESCE(SUM(m.value_delta), 0), v.value

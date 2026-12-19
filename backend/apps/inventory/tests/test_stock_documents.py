@@ -13,12 +13,12 @@ import pytest
 
 from apps.inventory import selectors
 from apps.inventory.models import InventoryLot, InventoryTransaction, InventoryUnit, StockDocument
-from apps.inventory.services.documents import drafts, stock_in, stock_out
+from apps.inventory.services.documents import drafts, opening, stock_in, stock_out
 from apps.inventory.services.posting import reverse_transaction
 from apps.warehouses import services as wh
 from core.audit.models import AuditLog
 from core.common import events
-from core.common.exceptions import ApiError
+from core.common.exceptions import ApiError, ValidationFailed
 from core.organizations.tests.fixtures import client_for, grant
 from core.settings_registry import services as settings_services
 
@@ -360,3 +360,11 @@ def test_the_same_key_with_another_body_is_409(client, world):
     assert send(client, IN, body(world), key=key).status_code == 201
     assert send(client, IN, body(world, remarks="other"), key=key).status_code == 409
     assert StockDocument.objects.count() == 1
+
+
+def test_opening_stock_is_not_put_in_transit(world):
+    transit = world.warehouse.locations.get(system_type="IN_TRANSIT")
+    line = opening.OpeningLine(item_id=world.item.pk, location_id=transit.pk, qty=Decimal(1), unit_cost=Decimal(1))
+    with pytest.raises(ValidationFailed) as raised:
+        opening.post_opening(world.actor, world.org, world.warehouse.pk, [line], str(uuid.uuid4()))
+    assert raised.value.details[0]["code"] == "in_transit"

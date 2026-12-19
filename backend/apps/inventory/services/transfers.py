@@ -415,6 +415,8 @@ def dispatch(
         ],
         idempotency_key,
     )  # fmt: skip
+    if result.replayed:  # a draft again means that dispatch was reversed: the old key sends nothing
+        raise InvalidState()
     _record(actor, transfer, TransferEventKind.DISPATCH, [(x, x.base_qty) for x in lines], result)
     transfer.dispatched_at = timezone.now()
     _move_on(actor, transfer, "dispatched", before)
@@ -491,6 +493,8 @@ def receive(
         actor, transfer, TransactionType.TRANSFER_RECEIVE, transfer.destination_warehouse_id, posting,
         idempotency_key, remarks=remarks,
     )  # fmt: skip
+    if result.replayed:  # already on the transfer: recording it again would count the goods twice
+        return transfer, result
     _record(actor, transfer, TransferEventKind.RECEIVE, moved, result)
     _move_on(actor, transfer, "received", before)
     payload = {"organization_id": organization.pk, "transfer_id": transfer.pk}
@@ -547,6 +551,8 @@ def resolve_discrepancy(
         actor, transfer, txn_type, transfer.destination_warehouse_id, posting, idempotency_key,
         reason_code=reason, remarks=remarks,
     )  # fmt: skip
+    if result.replayed:
+        return transfer, result
     _record(actor, transfer, action, moved, result)
     _move_on(actor, transfer, "resolved", before)
     return transfer, result

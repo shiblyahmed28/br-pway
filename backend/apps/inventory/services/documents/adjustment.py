@@ -8,6 +8,7 @@ from __future__ import annotations
 from functools import partial
 
 from core.accounts.models import User
+from core.audit import selectors as audit_selectors
 from core.common.exceptions import UnprocessableError
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
@@ -44,7 +45,13 @@ def _posting_line(
 def _check_second_person(actor: User, organization: Organization, document: StockDocument) -> None:
     if not settings_selectors.get(APPROVAL_SETTING, org=organization, warehouse=document.warehouse_id):
         return
-    if actor.pk in (document.created_by_id, document.updated_by_id):
+    # anyone who ever wrote it, not only the last one: a remark must not wash out the quantities someone typed
+    wrote = audit_selectors.audit_logs(organization).filter(
+        object_id=document.pk,
+        actor_id=actor.pk,
+        action__in=("inventory.adjustment.created", "inventory.adjustment.updated"),
+    )
+    if actor.pk in (document.created_by_id, document.updated_by_id) or wrote.exists():
         message = "Another person with the adjustment permission has to post this."
         raise UnprocessableError(
             message,

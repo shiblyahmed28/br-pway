@@ -309,3 +309,32 @@ def test_an_adjustment_announces_itself_and_its_changes_are_audited(world, djang
         "inventory.return.created",
         "inventory.return.posted",
     }
+
+
+# ---------------------------------------------------------------- review of phase 6
+def test_in_transit_stock_is_moved_only_by_its_transfer(world):
+    transit = world.warehouse.locations.get(system_type="IN_TRANSIT")
+    move = line(world, status_id=status(world, "IN_TRANSIT"), to_status_id=status(world, "AVAILABLE"))
+    refused("in_transit", lambda: make(status_change, world, move, reason_code="DAMAGE"))
+    there = line(world, direction="OUT", location_id=transit.pk, status_id=status(world, "IN_TRANSIT"))
+    refused("in_transit", lambda: make(adjustment, world, there))
+    refused("in_transit", lambda: make(adjustment, world, line(world, direction="IN", location_id=transit.pk)))
+
+
+@pytest.mark.parametrize("code", ["LOST", "DISPOSED"])
+def test_a_status_change_cannot_write_stock_off(world, code):
+    wanted = line(world, status_id=status(world, "AVAILABLE"), to_status_id=status(world, code))
+    refused("write_off", lambda: make(status_change, world, wanted, reason_code="DAMAGE"))
+
+
+def test_whoever_ever_edited_an_adjustment_cannot_be_its_second_person(two_orgs, world):
+    settings_services.set_value(world.actor, "inventory.adjustment_approval", True, organization=world.org)
+    other, third = two_orgs.new_user(), two_orgs.new_user()
+    for user in (other, third):
+        grant(user, world.org, ["inventory.adjustment.post"], "ORGANIZATION")
+    document = make(adjustment, world, line(world, 1, direction="IN"))
+    adjustment.update(other, world.org, document.pk, "1", {}, [line(world, 9, direction="IN")])
+    adjustment.update(world.actor, world.org, document.pk, "2", {"remarks": "ok"}, None)
+    refused("second_person_required", lambda: post(adjustment, world, document, actor=other))
+    post(adjustment, world, document, actor=third)
+    assert world.on_hand() == 9
