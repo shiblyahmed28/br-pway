@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import F, Sum
 from django.utils import timezone
@@ -155,7 +156,8 @@ def announce_expiring(today: date | None = None) -> int:
         for warehouse_id in held:
             days = settings_selectors.get(EXPIRY_SETTING, org=organization, warehouse=warehouse_id)
             lots = expiring_lots(organization, warehouse_id, today, days)
-            if lots:
+            # one digest a day, also when the task is run or retried a second time (D-067)
+            if lots and cache.add(f"inventory.expiring:{warehouse_id}:{today.isoformat()}", True, 172_800):
                 events.publish(
                     "inventory.expiring",
                     organization_id=organization.pk,

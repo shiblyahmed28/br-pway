@@ -286,6 +286,7 @@ register(
         variables=LOW_STOCK_VARIABLES,
         default_rule=_IN_CHARGE,
         admin_bcc=True,
+        permission="inventory.stock.view",
         templates={
             "en": Text(
                 "Low stock: {{ item_code }} in {{ warehouse_name }}",
@@ -307,6 +308,7 @@ register(
         variables=("warehouse_name", "count", "days", "lots", "organization_name", "recipient_name"),
         default_rule=_IN_CHARGE,
         admin_bcc=True,
+        permission="inventory.stock.view",
         templates={
             "en": Text(
                 "Expiring soon: {{ count }} lot(s) in {{ warehouse_name }}",

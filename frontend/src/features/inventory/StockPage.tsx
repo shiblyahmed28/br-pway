@@ -222,7 +222,7 @@ export default function StockPage() {
           >
             {t('stock.includeZero')}
           </Checkbox>
-          {/* FUTURE(6.7): "only below reorder point". */}
+          {/* FUTURE(8.5): "only below reorder point" (meanwhile the Low stock screen lists them). */}
           <SavedFilters
             screen="stock"
             current={{ ...list.filters, search: list.search || undefined }}

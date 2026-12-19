@@ -13,7 +13,7 @@ from apps.inventory.services import reorder, reservations, units
 from apps.warehouses.models import ItemWarehousePolicy
 from core.notifications import handlers
 from core.notifications.adapters.email import MockEmailAdapter
-from core.notifications.models import NotificationDelivery
+from core.notifications.models import NotificationDelivery, NotificationRule
 from core.notifications.services import ensure_default_rules
 from core.organizations.tests.factories import make_member
 from core.organizations.tests.fixtures import grant
@@ -166,3 +166,37 @@ def test_the_list_and_acknowledge(two_orgs, watched, django_capture_on_commit_ca
     assert done.status_code == 200 and done.json()["state"] == "ACKNOWLEDGED"
     assert done.json()["acknowledged_by_name"]
     assert here.post(one, HTTP_IDEMPOTENCY_KEY="0199a000-0000-7000-8000-000000000002").status_code == 409
+
+
+def test_a_second_run_of_the_same_day_sends_nothing_more(
+    two_orgs, road, django_capture_on_commit_callbacks  # noqa: F811
+):
+    ensure_default_rules(two_orgs.a.organization)
+    keeper(two_orgs, "a-incharge", road.world.warehouse)
+    today = timezone.localdate()
+    world = road.world
+    milk = world.new_item("Milk", tracking_mode="LOT")
+    data = {"item": milk.pk, "lot_no": "SOON", "expiry_date": today + timedelta(days=5)}
+    world.post(
+        "RECEIPT", world.line(3, item=milk, target=world.a, lot_id=units.create_lot(world.actor, world.org, data).pk)
+    )
+    for _ in range(2):
+        with django_capture_on_commit_callbacks(execute=True):
+            reorder.announce_expiring(today)
+    assert NotificationDelivery.objects.filter(event_type="inventory.expiring").count() == 1
+
+
+def test_a_person_named_in_the_rule_is_mailed_if_they_see_the_stock(
+    two_orgs, watched, django_capture_on_commit_callbacks
+):
+    ensure_default_rules(two_orgs.a.organization)
+    named = two_orgs.new_user()
+    named.email = "named@example.test"
+    named.save(update_fields=["email"])
+    grant(named, two_orgs.a.organization, [VIEW], "WAREHOUSES", default_warehouses=[watched.world.warehouse.pk])
+    rule = NotificationRule.objects.for_org(two_orgs.a.organization).get(event_type="inventory.low_stock")
+    rule.recipients = {"users": [str(named.pk)]}
+    rule.save()
+    with django_capture_on_commit_callbacks(execute=True):
+        watched.world.issue(16)
+    assert recipients("inventory.low_stock") == {named.email}

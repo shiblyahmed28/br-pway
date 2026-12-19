@@ -186,7 +186,7 @@ class ItemWarehousePolicy(BaseModel, OrgOwnedModel):
     alert, how long a refill takes, where it normally goes, and its ABC class. One row per (item, warehouse); a
     missing row means "no policy", not "not allowed" (`selectors.item_decision`). Quantities are in the item's base
     unit. Configuration, not history: a row is removed to go back to the default, and the audit entry keeps it.
-    FUTURE(6.7): reorder alerts read `reorder_point` / `reorder_qty`; FUTURE(12.1): putaway reads `default_location`."""
+    Reorder warnings (6.7) read `reorder_point` / `reorder_qty`; FUTURE(12.1): putaway reads `default_location`."""
 
     item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="item_policies")

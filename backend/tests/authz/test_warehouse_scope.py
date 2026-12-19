@@ -2,7 +2,7 @@
 
 Warehouses A, B, C. Abul and Moinal: Store Keeper at A. Hossain and Kamrul: Store Keeper at B. Sumi: Supervisor at A
 and B. Nazrul: Store In-Charge for the Head Office unit (A and C). The organization admin: the whole organization.
-The stock parts of the scenario (Sumi's stock report, her dashboard) come with 6.7 and 8.5."""
+Sumi's stock enquiry is in test_stock_scope.py; her stock report and dashboard come with 8.x."""
 
 from __future__ import annotations
 
