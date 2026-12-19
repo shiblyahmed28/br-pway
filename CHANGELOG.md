@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.8 Phase 8 test cases and demo rehearsal.
 - 8.7 Client demo: about 1,000 items and three months of history (`seed_demo --profile demo`), demo script,
   production compose overlay with security headers, backup, restore and smoke scripts. A missing or foreign
   document now says "not found". Fixed: the production image could not queue background work.

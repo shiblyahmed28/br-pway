@@ -109,3 +109,14 @@ test('both on a phone, in Bangla and every theme', async ({ page }) => {
     await page.getByRole('button', { name: 'EN', exact: true }).click();
   }
 });
+
+test('TC-SCOPE-04: another organization finds nothing of Spectrum', async ({ page }) => {
+  await signInAs(page, 'demo2admin');
+  // a receipt number and a site code that only Spectrum Demo has
+  for (const term of ['RCV-', 'A-01-R2-S3']) {
+    await box(page).fill(term);
+    await expect(page.getByText('Nothing found')).toBeVisible();
+    await box(page).press('Escape');
+    await box(page).fill('');
+  }
+});

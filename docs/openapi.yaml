@@ -6607,6 +6607,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Found'
           description: ''
+  /api/v1/search/:
+    get:
+      operationId: v1_search_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/sessions/:
     get:
       operationId: v1_sessions_list
@@ -6716,6 +6738,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Setting'
+          description: ''
+  /api/v1/snapshots/:
+    get:
+      operationId: v1_snapshots_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/snapshots/{id}/lines/:
+    get:
+      operationId: v1_snapshots_lines_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/snapshots/{id}/statement/:
+    get:
+      operationId: v1_snapshots_statement_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: file
+        schema:
+          type: string
+          enum:
+          - pdf
+          - xlsx
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: language
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/status-changes/:
     get:
@@ -15713,6 +15821,23 @@ components:
         category:
           type: string
           format: uuid
+          nullable: true
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+        days:
+          type: integer
+          maximum: 3660
+          minimum: 1
           nullable: true
         search:
           type: string

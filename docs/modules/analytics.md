@@ -17,7 +17,7 @@ One dashboard engine and one report engine, both using the same scope engine as 
 | `analytics.snapshot.view` | monthly snapshots |
 
 ## Entities
-Dashboard, DashboardWidget, SavedDashboardLayout, ReportDefinition (code-registered) + ReportColumn + ReportRoleAccess (VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), SavedReport, ReportExecution (params, rows, file, status, duration), InventoryMonthlySnapshot + lines (opening/in/out/closing qty & value; immutable).
+Dashboard, DashboardWidget, SavedDashboardLayout, ReportDefinition (code-registered) + ReportColumn + ReportRoleAccess (VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), SavedReport, ReportExecution (params, rows, file, status, duration), MonthlySnapshot + SnapshotLine + SnapshotPlace (opening/in/out/closing qty & value; immutable).
 (Full columns: `docs/DATABASE.md`.)
 
 ## Workflow
@@ -28,7 +28,7 @@ No document state machine in this module.
 2. The column chooser drives screen, PDF, XLSX and CSV identically.
 3. Large reports (> 5,000 rows or PDF > 20 pages) run in Celery and notify when ready.
 4. Every export is audited (who, what, filters, row count).
-5. Snapshots: 00:30 Asia/Dhaka on day 1 for the previous month; immutable; closing = next opening.
+5. Snapshots: 00:30 Asia/Dhaka, from the set day (default day 1), for the previous month; immutable; closing = next opening.
 6. PDFs carry organization branding and render Bangla; CSV is UTF-8 with BOM.
 
 ## Screens

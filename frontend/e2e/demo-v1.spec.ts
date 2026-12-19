@@ -167,6 +167,22 @@ test('9: the supervisor sees 100 + 200 pens and nothing of WH-C', async ({ brows
   await expect(page.getByRole('row').filter({ hasText: 'WH-C' })).toHaveCount(0);
 });
 
+// after step 9, so the pen totals there are still the story's (requisitions arrive with v1.4)
+test('6-7: until requisitions, a plain stock out', async ({ browser }) => {
+  const page = await signIn(browser, 'abul');
+  await page.goto('/stock-out/new');
+  await pick(page, 'Warehouse', 'Central Store');
+  await page.getByLabel('Receiver', { exact: true }).fill('rahim');
+  await option(page, /Rahim/i).click();
+  await page.getByLabel('Item', { exact: true }).fill(PEN);
+  await option(page, PEN).click();
+  await page.getByLabel('Location', { exact: true }).fill('A-01-R1-S2');
+  await page.locator('.ant-select-tree-title', { hasText: 'A-01-R1-S2' }).click();
+  await page.getByRole('textbox', { name: 'Quantity' }).fill('1');
+  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /ISS-/ })).toBeVisible();
+});
+
 test('10: the low-stock and month-end e-mails have arrived', async ({ request }) => {
   const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
   const inbox = async () => {

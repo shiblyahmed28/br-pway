@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 8.7 is done except the VM (2026-12-19). Next: `/start-task 8.8`.
+- [ ] none — 8.8 is done (2026-12-20). Next: `/audit-phase 8`.
 
 ## Due now
-- `/start-task 8.8`.
+- `/audit-phase 8`, then `/phase-done 8`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
@@ -114,7 +114,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 8.5 Standard report pack: 15 reports and export buttons on the list pages (2026-12-19, D-077). Left TBD: issues-register filters by receiver type, department and purpose
 - [x] 8.6 Monthly snapshots, statement e-mail, header search (2026-12-19, D-078). Left TBD: statement files are never cleaned up (14.2); advanced search (13.4)
 - [x] 8.7 v1.0.0: demo data, demo script, production stack (2026-12-19, D-079). **Pending: the VM deployment** (needs access). Left TBD: non-owner database role with `harden_privileges` in production, image digests, nightly backups (14.x)
-- [ ] 8.8 Phase 8 manual tests and docs check
+- [x] 8.8 Phase 8 manual tests and docs check (2026-12-20). Left TBD: a hand walk in a real browser by a person
 - [ ] Phase 8 close: audit + tag `phase-8`
 
 ### Phase 9 — Approvals, requisitions and custody

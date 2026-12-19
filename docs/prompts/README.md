@@ -117,7 +117,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 8.5 Standard report pack | `phase-08-05-standard-reports.md` | ☑ |
 |   | 8.6 Monthly snapshots, monthly email, global search | `phase-08-06-snapshots-search.md` | ☑ |
 |   | 8.7 v1.0.0: demo data, demo script, VM deployment | `phase-08-07-v1-demo-release.md` | ☑ |
-|   | 8.8 Phase 8 manual tests and docs check | `phase-08-08-phase8-manual-tests.md` | ☐ |
+|   | 8.8 Phase 8 manual tests and docs check | `phase-08-08-phase8-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 8` + `/phase-done 8` (or checklist above) | ☐ |
 | 9 Approvals, requisitions and custody | 9.1 Generic approval engine (backend) | `phase-09-01-approval-engine.md` | ☐ |
 |   | 9.2 Screens: approvals inbox, timeline, chain designer | `phase-09-02-approval-ui.md` | ☐ |

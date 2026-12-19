@@ -16,10 +16,10 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 | 5 Inventory engine | CLOSED (tag `phase-5`) |
 | 6 Stock documents and transfers | CLOSED (tag `phase-6`) |
 | 7 Barcode, QR and scanning | CLOSED (tag `phase-7`) |
-| 8-14 | 8.1–8.7 done, VM deployment pending (next: 8.8) |
+| 8-14 | 8.1–8.8 done, VM deployment pending (next: audit) |
 
 ## Due now
-1. `/start-task 8.8` (phase 8 manual tests and docs check).
+1. `/audit-phase 8`, then `/phase-done 8`.
 2. Needs you: demo VM address, SSH access and sub-domain; add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example` (and check `FIELD_ENCRYPTION_KEY` is listed there).
 2. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
 
@@ -39,4 +39,4 @@ Browser: the e2e specs drive a real browser; the phase 7 screens were also walke
 - Tests run on every core (D-049); lower the load with `make check JOBS=4`. On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
 
 ## Next command
-`/start-task 8.8`.
+`/audit-phase 8`.
