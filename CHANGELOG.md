@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 8 audit: the issues register filters by receiver type, department and purpose; header search lists the newest
+  documents first across transfers and transactions.
 - 8.8 Phase 8 test cases and demo rehearsal.
 - 8.7 Client demo: about 1,000 items and three months of history (`seed_demo --profile demo`), demo script,
   production compose overlay with security headers, backup, restore and smoke scripts. A missing or foreign

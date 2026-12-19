@@ -40,6 +40,10 @@ movements, transfers, returns, adjustments, three month-end snapshots, and one i
 minute after seeding: the statement e-mail is being built. The same path runs as `frontend/e2e/demo-v1.spec.ts`
 (`DEMO_STORY=1`).
 
+The walk shows less than `REQUIREMENTS.md` §2 in two places: in step 2 the custom field and in step 3 the roles are
+already there from the seed. To show them live, add a custom field (Administration › Custom fields) and a role
+(Administration › Roles › New role) by hand.
+
 Items used: A4 Paper 70 gsm `PAP-00001`, Ball Pen Blue `STA-00001`, Laptop `COM-00001`, Copper Cable 1.5 sq mm
 `CAB-00001` (no stock yet).
 
@@ -79,7 +83,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SCOPE-05 | As `nazrul`, list the warehouses and open WH-B by its URL | WH-A and WH-C (Head Office); WH-B is "Warehouse not found" | PASS (live: `phase4-cases.spec.ts` TC-SCOPE-05/06; `test_an_org_unit_scope_reaches_the_warehouses_of_the_unit_and_its_subtree`) |
 | TC-SCOPE-06 | As `sumi`, list the warehouses and open WH-C | WH-A and WH-B only; WH-C is "Warehouse not found" | PASS (live: same spec; `test_a_warehouse_list_is_the_scope`) |
 | TC-SCOPE-03 | As `sumi`, stock enquiry for a new "Ball pen, blue" received as 100 in WH-A, 200 in WH-B and 50 in WH-C | WH-A 100 + WH-B 200 = 300; WH-C absent | PASS (live: `e2e/scope-phase6.spec.ts`; `test_reference_scenario_sumi_finds_300_pens_and_nothing_of_wh_c`). The exported stock report: `apps/analytics/tests/test_reports.py` (combined export shows 300, no WH-C, 8.5) |
-| TC-SCOPE-04 | As `demo2admin`, search for a Spectrum Demo item SKU | Nothing found | PASS (pytest `test_an_item_search_never_crosses_organizations`; live as `demo2admin` in the header search, `e2e/search-phase8.spec.ts`, 2026-12-20) |
+| TC-SCOPE-04 | As `demo2admin`, search for a Spectrum Demo receipt number, then a location code | Nothing found (item codes exist in both demo organizations, so a code finds only DEMO-2's own item) | PASS (pytest `test_an_item_search_never_crosses_organizations`; live as `demo2admin` in the header search, `e2e/search-phase8.spec.ts`, 2026-12-20) |
 
 ### Organizations (sub-phases 1.1, 1.5)
 | ID | Steps | Expected | Result |
@@ -380,11 +384,11 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-DASH-01 | As `sumi`, open the dashboard | Numbers of WH-A + WH-B only, no money, no management tab | PASS (`e2e/dashboard-phase8.spec.ts`; `test_sumis_kpis_are_wh_a_and_wh_b_without_wh_c`) |
-| TC-DASH-02 | As `mgmt`, open the management dashboard | Stock value, trend, ABC and category charts | PASS (`test_management_widgets_need_the_management_permission`) |
+| TC-DASH-02 | As `mgmt`, open the management dashboard | Stock value, trend, ABC and category charts | PASS (`test_every_widget_answers_with_real_stock`, `e2e/dashboard-phase8.spec.ts`; refused without the permission: `test_management_widgets_need_the_management_permission`) |
 | TC-DASH-03 | Filter by a warehouse outside the scope (API) | 404 | PASS (`test_a_warehouse_out_of_scope_or_of_another_organization_is_not_found`) |
 | TC-DASH-04 | A sum including a warehouse whose values the person may not see | No value shown | PASS (`test_values_are_hidden_when_one_warehouse_of_the_sum_is_not_priced`) |
 | TC-DASH-05 | Reverse a receipt, look at receipts today and the trend | It counts nowhere | PASS (`test_a_reversed_receipt_counts_nowhere`) |
-| TC-DASH-06 | Edit the layout: move, resize, hide, save; reload; back to default | Kept per person; default returns | PASS (`e2e/dashboard-phase8.spec.ts`; `test_a_saved_layout_is_mine_and_can_be_reset`) |
+| TC-DASH-06 | Edit the layout: move, resize, hide, save; reload; back to default | Kept per person; default returns | PASS (`e2e/dashboard-phase8.spec.ts`; `test_a_saved_layout_is_mine_and_can_be_reset`, `test_a_resized_and_moved_card_is_kept`) |
 | TC-DASH-07 | Save filters with a warehouse, then lose that warehouse | The saved filter drops it | PASS (`test_a_saved_warehouse_that_was_taken_away_is_dropped`) |
 | TC-DASH-08 | As `guard` (no dashboard permission) | Told there is no dashboard | PASS (`e2e/dashboard-phase8.spec.ts`) |
 | TC-DASH-09 | As `mgmt`: four themes, Bangla, 360 px | Readable, no sideways scroll | PASS (`e2e/dashboard-phase8.spec.ts`) |
@@ -403,11 +407,20 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-RPT-09 | Lose the warehouse while a report is queued | Refused | PASS (`test_a_queued_report_is_refused_when_the_warehouse_was_taken_away`) |
 | TC-RPT-10 | Save a report with its choice; open History | Comes back; every export listed and audited | PASS (`e2e/reports-phase8.spec.ts`; `test_every_export_is_recorded_and_audited`) |
 | TC-RPT-11 | Open every report of the standard pack | Each opens and answers | PASS (`e2e/reports-phase8.spec.ts`; `test_the_pack_is_complete`) |
-| TC-RPT-12 | Item ledger; movement, receipts, issues registers; transfers | Running balance; reversed documents left out; in-transit shown | PASS (`test_item_ledger_carries_a_running_balance`, `test_receipts_issues_and_opening_registers`, `test_transfers_show_what_is_on_the_road`) |
+| TC-RPT-12 | Item ledger; movement, receipts, issues registers; transfers | Running balance; reversed documents left out of the registers (the movement register shows the movement and its reversal); in-transit shown | PASS (`test_item_ledger_carries_a_running_balance`, `test_receipts_issues_and_opening_registers`, `test_a_reversed_receipt_is_left_out_of_the_registers_and_cancels_in_the_ledger`, `test_transfers_show_what_is_on_the_road`) |
 | TC-RPT-13 | Low stock, near expiry, held, slow-moving, ageing | Match the stock | PASS (`test_low_stock_near_expiry_and_held`, `test_slow_moving_and_ageing`) |
-| TC-RPT-14 | User activity and audit trail without an organization-wide `audit.log.view` | Not available | PASS (`test_audit_reports_need_the_audit_permission_for_the_whole_organization`) |
-| TC-RPT-15 | Export button on stock, ledger, stock in/out, transfers, low stock | The report behind the page, with its filters | PASS (`e2e/reports-phase8.spec.ts`) |
+| TC-RPT-14 | User activity and audit trail without an organization-wide `audit.log.view` | Not available | PASS (`test_audit_reports_need_the_audit_permission_for_the_whole_organization`, `test_an_audit_permission_for_one_warehouse_is_not_enough`) |
+| TC-RPT-15 | Export button on stock, ledger, stock in/out, transfers, low stock | The report behind the page, with its filters | PASS (`e2e/reports-phase8.spec.ts`; filters: `reports.test.tsx` "exports with the filters of the page") |
 | TC-RPT-16 | Four themes, Bangla, 360 px | Readable, no sideways scroll | PASS (`e2e/reports-phase8.spec.ts`) |
+| TC-RPT-17 | Issues register: choose a receiver type, type a department, type a purpose | Only the matching issues | PASS (`test_the_receiver_filters_find_what_matches`, `reports.test.tsx` "offers a choice and free text filters") |
+
+### Release and deployment (sub-phase 8.7)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-REL-01 | Start the stack with the production overlay (`docs/DEPLOY.md`) and open it | Only Nginx is published; pages load with the security headers and no CSP violation | PASS (demo walk on the prod-like stack, 2026-12-20) |
+| TC-REL-02 | Run `deploy/scripts/backup.sh`, then `restore.sh` into a fresh stack | Database and attachments return; `ledger_verify` agrees | PASS (by hand, 2026-12-19) |
+| TC-REL-03 | Run `deploy/scripts/smoke.sh` | Every check says ok | PASS (by hand, 2026-12-19) |
 
 ### Snapshots and search (sub-phase 8.6)
 To try by hand: `manage.py backfill_snapshots --from <YYYY-MM> --org SPECTRUM-DEMO` (any finished month).
@@ -417,7 +430,7 @@ To try by hand: `manage.py backfill_snapshots --from <YYYY-MM> --org SPECTRUM-DE
 | TC-SNP-01 | Take two following months | Closing of one is the opening of the next, and matches the ledger | PASS (`test_closing_of_a_month_is_the_opening_of_the_next`, `test_the_figures_are_the_ledgers`) |
 | TC-SNP-02 | Take a month twice, or an unfinished one | Refused | PASS (`test_a_snapshot_is_taken_once_and_only_of_a_finished_month`) |
 | TC-SNP-03 | Change or delete a snapshot row in the database | Refused by the database | PASS (`test_the_database_refuses_to_change_a_snapshot`) |
-| TC-SNP-04 | Nightly run before, on and after the set day | Last month taken once, from the set day | PASS (`test_the_nightly_run_takes_last_month_once_from_the_set_day`) |
+| TC-SNP-04 | Nightly run before, on and after the set day | Last month taken once, from the set day | PASS (`test_the_nightly_run_takes_last_month_once_from_the_set_day`, `test_nothing_is_taken_before_the_set_day`) |
 | TC-SNP-05 | Take the snapshot with e-mail | PDF and XLSX, each recipient only their warehouses; nobody without stock access | PASS (`test_every_recipient_gets_only_their_own_warehouses`, `test_someone_who_sees_no_stock_is_not_written_to`; arrival seen in Mailpit (demo step 10)) |
 | TC-SNP-06 | As `mgmt`, Reports › Monthly snapshots: lines and PDF | Listed, lines shown, file downloads | PASS (`e2e/search-phase8.spec.ts`; `test_the_api_lists_shows_and_downloads_within_the_scope`) |
 | TC-SNP-07 | Without `view_value` | No money | PASS (`test_without_the_value_permission_there_is_no_money`) |
@@ -425,7 +438,7 @@ To try by hand: `manage.py backfill_snapshots --from <YYYY-MM> --org SPECTRUM-DE
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-SRCH-01 | Type part of an item code; arrow down, Enter | The item opens | PASS (`e2e/search-phase8.spec.ts`) |
-| TC-SRCH-02 | Search units, lots, documents, locations as a WH-A keeper | Only those of the warehouses in reach | PASS (`test_items_documents_and_locations_are_found_within_the_scope`, `test_lots_and_units_only_of_the_warehouses_in_reach`) |
+| TC-SRCH-02 | Search units, lots, documents, locations as a WH-A keeper | Only those of the warehouses in reach | PASS (`test_items_documents_and_locations_are_found_within_the_scope`, `test_lots_and_units_only_of_the_warehouses_in_reach`, `test_a_unit_is_found_by_its_serial_only_within_reach`) |
 | TC-SRCH-03 | A common word | Five of a kind at most | PASS (`test_five_of_a_kind_at_most`) |
 | TC-SRCH-04 | One letter; a kind without its permission; another organization | Refused or nothing | PASS (`test_the_term_is_checked_and_another_organization_sees_nothing`, `test_each_kind_needs_its_permission`) |
 | TC-SRCH-05 | On a phone, in Bangla, four themes | The box opens under the header, results readable | PASS (`e2e/search-phase8.spec.ts`) |
