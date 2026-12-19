@@ -59,7 +59,7 @@ Each phase's final sub-phase ("manual tests and docs") adds a section here. IDs:
 | TC-SCOPE-02 | As `abul`, open WH-B by its URL | "Warehouse not found" (the API answers 404) | PASS (live: same spec, opens the address orgadmin read; `test_the_list_and_the_detail_are_limited_to_the_warehouses_in_scope`) |
 | TC-SCOPE-05 | As `nazrul`, list the warehouses and open WH-B by its URL | WH-A and WH-C (Head Office); WH-B is "Warehouse not found" | PASS (live: `phase4-cases.spec.ts` TC-SCOPE-05/06; `test_an_org_unit_scope_reaches_the_warehouses_of_the_unit_and_its_subtree`) |
 | TC-SCOPE-06 | As `sumi`, list the warehouses and open WH-C | WH-A and WH-B only; WH-C is "Warehouse not found" | PASS (live: same spec; `test_a_warehouse_list_is_the_scope`) |
-| TC-SCOPE-03 | As `sumi`, stock report for "Ball pen, blue" | WH-A 100 + WH-B 200 = 300; WH-C absent | ☐ waits for stock and reports (6.7, 8.5): there is no stock yet, so it cannot be run |
+| TC-SCOPE-03 | As `sumi`, stock enquiry for a new "Ball pen, blue" received as 100 in WH-A, 200 in WH-B and 50 in WH-C | WH-A 100 + WH-B 200 = 300; WH-C absent | PASS (live: `e2e/scope-phase6.spec.ts`; `test_reference_scenario_sumi_finds_300_pens_and_nothing_of_wh_c`). The exported stock report comes with 8.5 |
 | TC-SCOPE-04 | As `demo2admin`, search for a Spectrum Demo item SKU | Nothing found | PASS (pytest `tests/isolation/test_masterdata_isolation.py` `test_an_item_search_never_crosses_organizations`; not walked live as `demo2admin`) |
 
 ### Organizations (sub-phases 1.1, 1.5)
@@ -249,6 +249,46 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-OPN-05 | Open the screen in Bangla, the four themes, at 360 px; sign in as a keeper | No sideways scrolling; the keeper has no entry and cannot post | PASS (same spec) |
 | TC-OPN-06 | Reverse an opening, then post the item again; reverse one whose stock has left | Allowed; the second is refused and nothing changes | PASS (automated: `test_a_reversed_opening_no_longer_counts`, `test_reversing_an_opening_whose_stock_has_left_writes_nothing`) |
 
+### Stock documents (sub-phases 6.2–6.4)
+"Live" is a Playwright run on the dev stack; `doc` is `e2e/documents-phase6.spec.ts`. The named tests are in `apps/inventory/tests/`.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-DOC-01 | Stock in: write a draft, look at the stock, Post | A draft moves nothing; posting gives a `RCV-` number and adds the stock; a line without a place goes to the item's default or Receiving | PASS (live: `doc`; `test_a_draft_moves_and_reserves_nothing_and_posting_receives_it`, `test_a_line_without_a_location_goes_to_the_default_or_receiving_place`) |
+| TC-DOC-02 | Stock out to a receiver; try without a receiver; try more than is there | `ISS-` number; a receiver is required; too much is refused on the line, nothing is written, the draft stays | PASS (live: `doc`; `test_an_issue_needs_a_receiver`, `test_insufficient_stock_writes_nothing_and_leaves_the_draft`, `test_a_receiver_deactivated_later_stops_posting_not_editing`) |
+| TC-DOC-03 | Post into a blocked place, a disallowed item, over a HARD and a SOFT capacity | Blocked and disallowed are refused; HARD refuses, SOFT warns | PASS (`test_a_blocked_location_is_rejected`, `test_a_disallowed_item_is_rejected`, `test_capacity_refuses_when_hard_and_warns_when_soft`) |
+| TC-DOC-04 | Change a draft in two tabs; change a posted or cancelled document; press Post twice | 412 for the stale tab; posted and cancelled are read-only; one posting | PASS (`test_a_stale_version_is_412_and_changes_nothing`, `test_a_posted_or_cancelled_document_is_not_changed`, `test_create_edit_post_and_replay_through_the_api`) |
+| TC-DOC-05 | Receive a lot and serialized items, then issue them | The lot and the OIDs are captured and can be chosen on the issue | PASS (`test_lots_and_units_are_captured_and_issued`) |
+| TC-DOC-06 | Reverse a posted document from its page | The stock is put back; the document shows the reversal | PASS (live: `doc`; `test_reversing_the_transaction_puts_the_stock_back`) |
+| TC-DOC-07 | Return, then Inspect part of it to Available and part to Damaged | Returned stock cannot be issued before inspection; no more than waits is inspected; a reversed inspection waits again | PASS (live: `doc`; `test_returned_stock_is_not_available_until_inspected`, `test_no_more_is_inspected_than_waits_and_a_reversed_inspection_waits_again`, `test_a_quarantined_return_goes_to_the_quarantine_place`) |
+| TC-DOC-08 | Adjustment up and down; without a reason; with a reason of the wrong direction; with approval switched on | A reason is required and must fit; with approval another person posts | PASS (live: `doc`; `test_an_adjustment_adds_and_removes_and_needs_a_reason`, `test_a_reason_of_the_wrong_direction_and_missing_stock_are_refused`, `test_with_approval_on_another_person_posts`) |
+| TC-DOC-09 | Status change Available to Damaged | The quantity moves between statuses, the total is unchanged; both statuses must differ and a reason is given | PASS (`test_a_status_change_moves_quantity_between_statuses_only`, `test_a_status_change_needs_two_different_statuses_and_a_reason`) |
+| TC-DOC-10 | The screens in Bangla, four themes, 360 px; as a keeper | No sideways scrolling; the keeper has no adjustment screen; 403 / 404 from the API | PASS (live: `doc`; `test_without_the_permission_it_is_403`, `test_outside_the_scope_or_organization_is_404`) |
+
+### Transfers (sub-phases 6.5, 6.6)
+`trf` is `e2e/transfers-phase6.spec.ts`; the named tests are in `test_transfers.py`.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-TRF-01 | `abul` sends 10 from WH-A to WH-B (not their warehouse); double-click Dispatch | One `TRF-`; the goods are on the road and listed in In transit | PASS (live: `trf`; `test_the_whole_road_over_the_api_and_a_replay_posts_once`) |
+| TC-TRF-02 | `hossain` receives 6 of 10 | Partly received; 4 stay on the road | PASS (live: `trf`; `test_dispatch_receive_and_write_off_leave_the_right_balances`) |
+| TC-TRF-03 | Settle the shortage: write off; in another transfer, return it | Written off leaves the books; returned goes back to the place it left | PASS (live write-off: `trf`; `test_a_shortage_can_go_back_and_a_full_delivery_is_received`) |
+| TC-TRF-04 | Send or receive more than is there | Refused, nothing written | PASS (`test_sending_or_receiving_too_much_writes_nothing`, `test_two_dispatches_at_once_one_wins`) |
+| TC-TRF-05 | With approval on: Approve, then Cancel; approve another and Dispatch | Approving reserves, cancelling releases, dispatching consumes | PASS (`test_approval_reserves_cancel_releases_and_dispatch_consumes`). The setting was not switched on in a live run |
+| TC-TRF-06 | Reverse the transactions of a transfer | Taken back in order; a partly received dispatch is not reversed | PASS (`test_reversals_take_the_transfer_back_in_order`, `test_a_partly_received_dispatch_is_not_reversed_even_with_other_stock_in_transit`) |
+| TC-TRF-07 | Act from the wrong end; without the permission; from another organization | Only the source dispatches and the destination receives; 403 / 404 | PASS (live: `trf`; `test_each_end_does_only_its_own_part`, `test_no_permission_is_403_and_other_scope_or_organization_is_404`) |
+| TC-TRF-08 | Reserve by hand, let it expire, release another; reserve the same stock twice at once | Reserved never exceeds on hand | PASS (`test_reservations_by_hand_expire_and_release`, `test_two_reservations_at_once_never_hold_more_than_is_there`, `test_reservations_over_the_api`). There is no reservation screen |
+| TC-TRF-09 | The screens in Bangla, four themes, 360 px | No sideways scrolling | PASS (live: `trf`) |
+
+### Reorder and expiry (sub-phase 6.7)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-ROR-01 | Receive below the reorder point of WH-A; open Low stock as `nazrul` | One open warning and an e-mail in Mailpit | PASS (live: `e2e/reorder-phase6.spec.ts`) |
+| TC-ROR-02 | Keep issuing, then receive above the point | Still one warning; it resolves by itself; a later fall raises a new one | PASS (`test_raised_once_however_often_it_is_posted_and_resolved_by_a_receipt`) |
+| TC-ROR-03 | Reserve below the point, then release | Raised, then resolved | PASS (`test_reserving_counts_as_taking_and_releasing_gives_back`) |
+| TC-ROR-04 | Who is mailed; who sees and acknowledges | Only the Store In-Charge of that warehouse (admin BCC); 403 / 404 for others; acknowledge once | PASS (live acknowledge: same spec; `test_low_stock_mail_reaches_only_the_in_charge_of_that_warehouse`, `test_the_list_and_acknowledge`) |
+| TC-ROR-05 | A lot that expires within `inventory.expiry_alert_days` | The daily digest names it, not the later one | PASS (`test_the_daily_digest_names_the_lots_about_to_expire`). The 07:00 schedule was not waited for |
+
 ### Imports (sub-phase 3.5)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
@@ -267,6 +307,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|
+| 2026-12-19 | 6.8 (master) | Claude (Playwright on the dev stack, pytest, vitest) | 25 passed / 0 failed (TC-DOC-01..10, TC-TRF-01..09, TC-ROR-01..05, TC-SCOPE-03) | Fixed BUG-007 and BUG-008 with tests. Claude in Chrome was not connected, so no hand walk; screens were checked by Playwright and its screenshots. |
 | 2026-12-19 | 5.7 (master) | Claude (Playwright on a copy of the dev database, pytest, vitest) | 31 passed / 0 failed (TC-LED-01..31; 01–15 live, 16–31 by the automated tests) | No product defect found by these cases. BUG-007 (search box on Custom fields, phase 3) stays open. |
 | 2026-12-18 | 4.4 (master) | Claude (live Playwright on the dev stack, Chrome, pytest, vitest) | 21 passed / 0 failed (TC-WH-01..16, TC-SCOPE-01, 02, 04, 05, 06) | Found by running the cases and fixed: a parent that got its first child stayed folded in the location tree, so a new place could not be seen (`phase4-cases.spec.ts` TC-WH-03/05); the setup checklist spec still expected "Later phase" for warehouses. Not run live: TC-WH-10 (whole flow), TC-WH-11 apart from the New button, TC-WH-12, 15, 16, TC-SCOPE-04 (automated tests only, cited). Not run at all: TC-SCOPE-03 (needs stock, 6.7). |
 | 2026-12-18 | 3.6 (master) | Claude (live Playwright on the dev stack, Chrome, pytest, vitest) | 26 passed / 0 failed (TC-MD-01..15, TC-IMP-01..11; TC-IMP-11 passes for 1,000 items, 10,000 is a known gap) | Bugs found while building 3.5 and fixed with tests: the preview showed "Waiting" rows because rows were read before the check finished (`imports.test.tsx` regression test), radio buttons laid out wrongly by a shared CSS rule; TC-USR-01 (phase 1) made robust against e2e users filling the first page. Not run live: TC-MD-03, 05, 09..13 (automated tests only, cited). |

@@ -358,3 +358,16 @@ def test_item_rules_can_be_created_through_the_conversions_endpoint(two_orgs, ba
         url("uom-conversions"), {**rule, "item": "11111111-1111-1111-1111-111111111111"}, format="json"
     )
     assert foreign.status_code == 400
+
+
+def test_custom_fields_can_be_searched_by_code_and_label(two_orgs):
+    """BUG-007: the search box of the Custom fields screen."""
+    client = two_orgs.a.client
+    for code, en, bn in (("warranty", "Warranty months", "ওয়ারেন্টি"), ("colour", "Colour", "রং")):
+        body = {"entity": "ITEM", "code": code, "label_en": en, "label_bn": bn, "data_type": "TEXT"}
+        assert client.post("/api/v1/custom-fields/", body, format="json").status_code == 201
+    for term in ("warr", "months", "ওয়ারেন্টি"):
+        reply = client.get("/api/v1/custom-fields/", {"search": term})
+        assert reply.status_code == 200, reply.content[:300]
+        found = reply.json()
+        assert [x["code"] for x in found["results"]] == ["warranty"], term

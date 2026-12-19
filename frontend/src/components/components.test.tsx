@@ -4,6 +4,7 @@ import { Form, Input } from 'antd';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/errors';
+import i18n from '@/i18n';
 import { renderApp } from '@/test/render';
 import { meFixture, perm, serveMe } from '@/test/fixtures';
 import { ConfirmDangerous } from './ConfirmDangerous';
@@ -187,3 +188,13 @@ describe('form helpers', () => {
 
 void http;
 void HttpResponse;
+
+describe('DataTable in Bangla (BUG-008)', () => {
+  it('writes the row count and the page size in Bangla', async () => {
+    await i18n.changeLanguage('bn');
+    table();
+    expect(await screen.findByText('মোট ৬০টি সারি')).toBeInTheDocument();
+    expect(await screen.findByText('২৫ / পৃষ্ঠা')).toBeInTheDocument();
+    await i18n.changeLanguage('en');
+  });
+});

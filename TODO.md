@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 6.7 is done (2026-12-19). Next: `/start-task 6.8`.
+- [ ] none — 6.8 is done (2026-12-19). Next: `/audit-phase 6`.
 
 ## Due now
-- `/start-task 6.8`.
+- `/audit-phase 6`, then `/phase-done 6`.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Human: push `master` and the tags `phase-4` and `phase-5` when you want them on the remote (nothing was pushed by the build).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
@@ -94,7 +94,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`
 
 ### Phase 6 — Stock documents and transfers
-- [ ] 6.8 Phase 6 manual tests and docs check
 - [ ] Phase 6 close: audit + tag `phase-6`
 
 ### Phase 7 — Barcode, QR and scanning
@@ -198,8 +197,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | BUG-004 | Organization page showed a stale disabled "Logo" field with the raw attachment id and "arrives with the files module" | 2.4 added a `logo` object to `organizations.json` over the old `logo` string and left the old field in place; found in 2.5 by reading the page | FIXED 2.5 (field and `logoNote` removed; `organizations.test.tsx` "OrganizationPage logo (BUG-004)") |
 | BUG-005 | A parent that got its first child stayed folded in the location tree, so the new place could not be seen | Found by TC-WH-03/05 in 4.4: Add inside selected on a place with no children; expected the child in view, got a folded parent | FIXED 4.4 (`expandedKeys` / `folded` in `LocationsTab.tsx`); regression tests: e2e `phase4-cases.spec.ts` TC-WH-03/05, vitest `warehouses.test.tsx` "shows the new child at once…" (added in the phase 4 audit) |
 | BUG-006 | e2e TC-WH-13 fails once the demo organization has more than 25 custom fields: the new warehouse field is on page 2 of the list | Every e2e run leaves a deactivated field behind; warehouse fields sort last. Found in the 5.2 e2e run (30 fields, the new one 30th; 40 of 41 specs passed). The field itself is saved correctly | FIXED 5.6 (the test filters the list to active warehouse fields) |
-| BUG-007 | The search box on the Custom fields screen does nothing | `/admin/custom-fields`: type a code and press Enter; expected a shorter list, the list is unchanged (`/custom-fields/` has no `search_fields`). Found while fixing BUG-006 (read from the code, not tried in the browser) | OPEN |
-| BUG-008 | The row count under list tables ("10 rows") stays in Latin digits while the table shows Bangla digits | Open `/stock` with Bangla selected and Bangla digits on; the shared `DataTable` passes a number straight to `table.total`. Seen in the phase 5 audit screenshots | open |
+| BUG-007 | The search box on the Custom fields screen does nothing | `/admin/custom-fields`: type a code and press Enter; expected a shorter list, the list is unchanged (`/custom-fields/` has no `search_fields`). Found while fixing BUG-006 (read from the code, not tried in the browser) | FIXED 6.8 (`search_fields` named columns the table lacks: the call was a 500) |
+| BUG-008 | The row count under list tables ("10 rows") stays in Latin digits while the table shows Bangla digits | Open `/stock` with Bangla selected and Bangla digits on; the shared `DataTable` passes a number straight to `table.total`. Seen in the phase 5 audit screenshots | FIXED 6.8 (`DataTable` pager follows the language) |
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
@@ -207,6 +206,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | — | | | | |
 
 ## Done
+- [x] 6.8 Phase 6 manual tests and docs check (2026-12-19). TC-DOC, TC-TRF, TC-ROR and TC-SCOPE-03 PASS; BUG-007 and BUG-008 fixed; openapi.yaml regenerated.
 - [x] 6.7 Reorder events, expiry alerts, low-stock notifications (2026-12-19, D-067). Left TBD: purchase requisition from a warning (10.1).
 - [x] 6.6 Transfer screens (2026-12-19). Left TBD: gate pass (12.5).
 - [x] 6.5 Reservations and transfers with in-transit, backend (2026-12-19, D-066). Left TBD: screens (6.6); multi-step approval (9.1); partial shipment of one transfer; reserving the contents of a parent unit.

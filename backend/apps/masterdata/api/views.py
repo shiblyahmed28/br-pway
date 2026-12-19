@@ -238,6 +238,7 @@ class CustomFieldViewSet(MasterViewSet):
     queryset = selectors.CustomFieldDefinition.objects.none()
     required_permission = {**MasterViewSet.permissions_for(services.MANAGE_FIELD)}
     filter_fields = ("entity", "item_type", "data_type", "code", "is_active")
+    search_fields = ("code", "label_en", "label_bn")
     ordering_fields = ("sort_order", "code", "created_at")
     input_serializer = s.CustomFieldInputSerializer
     update_serializer = s.CustomFieldUpdateSerializer

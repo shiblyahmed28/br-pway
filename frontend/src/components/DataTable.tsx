@@ -1,3 +1,4 @@
+import { localizeDigits } from '@/i18n/digits';
 import { Button, Checkbox, Dropdown, Table } from 'antd';
 import type { TableColumnsType, TablePaginationConfig } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
@@ -52,7 +53,8 @@ export function DataTable<T extends object>({
   onRowClick,
   totals,
 }: Props<T>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const digits = (value: string | number) => localizeDigits(value, i18n.language);
   const [hidden, setHidden] = useState<string[]>(hiddenByDefault);
   const keyOf = (c: { key?: Key; dataIndex?: unknown }) => String(c.key ?? c.dataIndex ?? '');
   const visible = useMemo(
@@ -159,9 +161,15 @@ export function DataTable<T extends object>({
           current: state.page,
           pageSize: state.pageSize,
           total,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 25, 50, 100],
-          showTotal: (n) => t('table.total', { count: n }),
+          showSizeChanger: {
+            options: [10, 25, 50, 100].map((n) => ({
+              value: n,
+              label: t('table.perPage', { size: digits(n) }),
+            })),
+          },
+          // BUG-008: every number of the pager follows the language
+          showTotal: (n) => digits(t('table.total', { count: n })),
+          itemRender: (page, type, element) => (type === 'page' ? <a>{digits(page)}</a> : element),
         }}
         onChange={handle}
         summary={footer ? () => footer : undefined}

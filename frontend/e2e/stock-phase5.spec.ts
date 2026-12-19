@@ -49,6 +49,9 @@ test('stock enquiry: totals, drill-down to the unit, lots and the item tabs', as
   await expect(page.getByText('Nothing is packed inside')).toBeVisible();
 
   await page.goto('/stock/lots');
+  // every earlier run left a lot expiring the same day, so ask for this one
+  await page.getByPlaceholder('Search lot or item').fill(stock.lot.lotNo);
+  await page.getByPlaceholder('Search lot or item').press('Enter');
   await page.getByLabel('Expiry from').fill('2030-01-01');
   await page.getByLabel('Expiry to').fill('2030-12-31');
   await expect(page.getByRole('table', { name: 'Lots' })).toContainText(stock.lot.lotNo);
