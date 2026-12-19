@@ -21,7 +21,7 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 ## Due now
 1. `/audit-phase 8`, then `/phase-done 8`.
 2. Needs you: demo VM address, SSH access and sub-domain; add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example` (and check `FIELD_ENCRYPTION_KEY` is listed there).
-2. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
+3. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
 
 ## Last check results (phase 7 close, 2026-12-19)
 `make check` OK (2545 backend tests + 1 timing, 256 frontend, lint, types, import-linter, i18n parity) · Playwright 78 passed (port 18080, dev database) · `ledger_verify` agrees · `make migrate-check` OK · audit CLEAN (`docs/reports/audit-phase-7.md`) · review PASS WITH FIXES, both fixed (`docs/reports/review-phase-7.md`).

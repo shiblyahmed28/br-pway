@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 8.8 is done (2026-12-20). Next: `/audit-phase 8`.
+- [ ] none — phase 8 audit is CLEAN (2026-12-20). Next: `/phase-done 8`.
 
 ## Due now
-- `/audit-phase 8`, then `/phase-done 8`.
+- `/phase-done 8`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
