@@ -1,6 +1,6 @@
 # Module: Inventory engine and stock documents
 
-Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **engine and read screens built (5.1–5.6, D-055..D-060), checked in 5.7** (`docs/MANUALS.md` TC-LED-01..30). Documents, transfers, reservations and reorder events come in 6.x.
+Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **built** (engine and read screens 5.1–5.6, checked in 5.7; documents, transfers, reservations and reorder warnings 6.1–6.7, checked in 6.8 and the phase 6 audit; test cases in `docs/MANUALS.md`).
 
 ## Purpose
 The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
@@ -18,7 +18,7 @@ The heart of the system: an immutable ledger, balances per (warehouse, location,
 ## Entities
 Reservations and transfers were built in 6.5, ReorderEvent in 6.7.
 
-InventoryStatus (AVAILABLE, IN_TRANSIT, DAMAGED, QUARANTINED, LOST, EXPIRED, RETURNED, DISPOSED + org-defined; counts_as_stock, available_for_issue), InventoryTransaction (type, state DRAFT/POSTED/REVERSED, number, source document), TransactionLine, InventoryMovement (append-only), InventoryBalance (on_hand, reserved, value), ItemValuation, CostLayer, InventoryLot, InventoryUnit (OID, parent unit, official location, last detected location), InventoryReservation, StockTransfer(+lines), ReorderEvent.
+InventoryStatus (AVAILABLE, IN_TRANSIT, DAMAGED, QUARANTINED, LOST, EXPIRED, RETURNED, DISPOSED + org-defined; counts_as_stock, available_for_issue), InventoryTransaction (type, state DRAFT/POSTED/REVERSED, number, source document), TransactionLine, InventoryMovement (append-only), InventoryBalance (on_hand, reserved, value), ItemValuation, CostLayer, InventoryLot, InventoryUnit (OID, parent unit, official location, last detected location), StockDocument(+lines), StockReservation, StockTransfer(+lines, events), ReorderEvent.
 (Full columns: `docs/DATABASE.md`.)
 
 ## Workflow
@@ -179,8 +179,17 @@ An existing database gets the new permission on the default roles from `seed_dem
 ## As built (6.3, returns, adjustments, status changes; D-065)
 `services/documents/returns.py` (and `inspect()`), `adjustment.py`, `status_change.py`, on the drafts of 6.2. Returned stock waits as RETURNED or QUARANTINED until inspected; SCRAP_PENDING is a new system status. Adjustment and status change need a reason; `inventory.adjustment_approval` asks for a second person. Event `inventory.adjusted`.
 
+## As built (6.4, document screens)
+`/stock-in`, `/stock-out`, `/returns`, `/adjustments`, `/status-changes`: list, draft form (totals: line count, and the total quantity when all lines share a unit), document page with movements, attachments, history, Reverse and browser print (FUTURE 13.3 print templates, 7.2 scanning). Warehouse Stock tab and the location capacity meter.
+
 ## As built (6.5, reservations and transfers; D-066)
 `services/reservations.py` (reserve, release, expire; hourly task `inventory.expire_reservations`) and `services/transfers.py`. A balance is still written only by `services/posting.py`: `change_reserved()` holds and gives back, and a posting line that names a reservation consumes it. Transfers: dispatch moves source → destination IN_TRANSIT; receive moves IN_TRANSIT → a place of the destination (default: the item's usual place, else RECEIVING) as AVAILABLE or DAMAGED; what is left is written off (ADJUSTMENT, reason THEFT by default) or returned to the location it left. Line quantities come from `StockTransferEvent` rows whose transaction is still POSTED; reversing a transfer transaction (`/transactions/{id}/reverse/`) moves the transfer back, and a dispatch with anything already received, returned or written off cannot be reversed. Events `transfer.dispatched`, `.received`, `.discrepancy` notify the destination's store team. Not yet: several approval steps (9.1), requisition reservations (9.4), gate pass (12.5).
+
+## As built (6.6, transfer screens)
+`/transfers`, `/transfers/new`, `/transfers/:id`, `/transfers/in-transit`. A draft is edited in the form until it has been sent once; after a reversed dispatch it is shown read-only and can be dispatched or cancelled.
+
+## As built (6.7, reorder and expiry warnings; D-067)
+`services/reorder.py`, `ReorderEvent`, `/reorder-events` (Low stock), daily `inventory.announce_expiring`.
 
 ## Open points
 - A return is not matched against the issue it came from (quantity or serial): TBD.
@@ -188,6 +197,5 @@ An existing database gets the new permission on the default roles from `seed_dem
 - `attach` / `detach` can deadlock with a posting that moves the same units; `attach` is not retried.
 - The lock order of D-056 (5) also takes the organization share lock and unit rows before warehouses, and the OID number series before the balances.
 - `make e2e` posts permanent ledger rows into the database the stack uses.
-- Stock is posted by opening stock, stock in, stock out and the reversal; each checks permission and warehouse scope before calling the posting service (D-056). No screen for stock in and out yet (6.4).
-- Reservations consume `reserved` in 6.5.
+- Stock is posted by opening stock, stock in, stock out and the reversal; each checks permission and warehouse scope before calling the posting service (D-056).
 - The totals row of the enquiry adds quantities of different units (TBD, reports 8.x). An organization's own statuses have no picker yet (TBD).

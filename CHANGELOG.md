@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 6 audit (2026-12-19): **Fixed** editing the lines of a transfer whose dispatch had been reversed returned a server error; a reversal and a receipt of one transfer could deadlock; a repeated expiry run sent the digest twice; people named on the low-stock or expiry rule were not mailed; no Approve button for an approver who cannot write drafts. **Added** the total quantity on document drafts.
 - 6.8 phase 6 manual tests (2026-12-19): **Fixed** searching custom fields returned a server error (BUG-007); the table pager stayed in English digits and words in Bangla (BUG-008). Manual test cases for stock documents, transfers and reorder; `docs/openapi.yaml` regenerated.
 - 6.7 low stock and expiry warnings (2026-12-19, D-067): **Added** reorder events with `/reorder-events/` and the Low stock screen, `inventory.low_stock` and daily `inventory.expiring` notifications, setting `inventory.expiry_alert_days`, permission `inventory.reorder.acknowledge` (migration `inventory.0013`).
 - 6.6 transfer screens (2026-12-19): **Added** transfer list, form and page with approve, dispatch, receive and shortage dialogs, and the in-transit page.

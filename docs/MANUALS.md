@@ -248,6 +248,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-OPN-04 | Import a file with a row that lacks a cost, then the fixed file | The check names the cell and nothing is written; the fixed file posts | PASS (same spec; one posting: `test_a_bad_row_shows_in_the_dry_run_and_the_fixed_file_posts_once`) |
 | TC-OPN-05 | Open the screen in Bangla, the four themes, at 360 px; sign in as a keeper | No sideways scrolling; the keeper has no entry and cannot post | PASS (same spec) |
 | TC-OPN-06 | Reverse an opening, then post the item again; reverse one whose stock has left | Allowed; the second is refused and nothing changes | PASS (automated: `test_a_reversed_opening_no_longer_counts`, `test_reversing_an_opening_whose_stock_has_left_writes_nothing`) |
+| TC-OPN-07 | Switch `inventory.allow_additional_opening` on and post the item again | Accepted | PASS (`test_the_setting_allows_another_opening`) |
 
 ### Stock documents (sub-phases 6.2–6.4)
 "Live" is a Playwright run on the dev stack; `doc` is `e2e/documents-phase6.spec.ts`. The named tests are in `apps/inventory/tests/`.
@@ -264,6 +265,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-DOC-08 | Adjustment up and down; without a reason; with a reason of the wrong direction; with approval switched on | A reason is required and must fit; with approval another person posts | PASS (live: `doc`; `test_an_adjustment_adds_and_removes_and_needs_a_reason`, `test_a_reason_of_the_wrong_direction_and_missing_stock_are_refused`, `test_with_approval_on_another_person_posts`) |
 | TC-DOC-09 | Status change Available to Damaged | The quantity moves between statuses, the total is unchanged; both statuses must differ and a reason is given | PASS (`test_a_status_change_moves_quantity_between_statuses_only`, `test_a_status_change_needs_two_different_statuses_and_a_reason`) |
 | TC-DOC-10 | The screens in Bangla, four themes, 360 px; as a keeper | No sideways scrolling; the keeper has no adjustment screen; 403 / 404 from the API | PASS (live: `doc`; `test_without_the_permission_it_is_403`, `test_outside_the_scope_or_organization_is_404`) |
+| TC-DOC-11 | On a document page: attach a file, open History, press Print | The file is listed; the changes are listed; the print view leaves out the buttons | NOT RUN by hand. Partly automated: `test_the_warehouse_scope_decides_who_attaches_files`, `test_every_change_of_a_document_is_audited`; nothing tests the print view |
 
 ### Transfers (sub-phases 6.5, 6.6)
 `trf` is `e2e/transfers-phase6.spec.ts`; the named tests are in `test_transfers.py`.
@@ -288,6 +290,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-ROR-03 | Reserve below the point, then release | Raised, then resolved | PASS (`test_reserving_counts_as_taking_and_releasing_gives_back`) |
 | TC-ROR-04 | Who is mailed; who sees and acknowledges | Only the Store In-Charge of that warehouse (admin BCC); 403 / 404 for others; acknowledge once | PASS (live acknowledge: same spec; `test_low_stock_mail_reaches_only_the_in_charge_of_that_warehouse`, `test_the_list_and_acknowledge`) |
 | TC-ROR-05 | A lot that expires within `inventory.expiry_alert_days` | The daily digest names it, not the later one | PASS (`test_the_daily_digest_names_the_lots_about_to_expire`). The 07:00 schedule was not waited for |
+| TC-ROR-06 | Low stock in Bangla, four themes, 360 px | No sideways scrolling | PASS (live: `e2e/reorder-phase6.spec.ts`) |
 
 ### Imports (sub-phase 3.5)
 | ID | Steps | Expected | Result |
