@@ -361,6 +361,7 @@ def _still_allowed(execution: ReportExecution, actor: User) -> Prepared:
     return Prepared(prepared.definition, query, prepared.columns, ())
 
 
+# FUTURE(14.3): a sweep that marks an execution left RUNNING by a crashed worker as FAILED.
 def run_queued(execution_id: str) -> ExecutionStatus:
     """The background job. Safe to deliver twice: only a queued execution is claimed."""
     with transaction.atomic():

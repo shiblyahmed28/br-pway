@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { randomInt } from 'node:crypto';
 import { demoCredentials } from './demo-users';
 
 // Sub-phase 3.5: Excel / CSV import with a dry-run check, against the seeded demo.
@@ -28,7 +27,7 @@ async function upload(page: Page, name: string, csv: string) {
 test('a file is checked first, imported on confirmation, and importing it again changes nothing', async ({
   page,
 }) => {
-  const code = `E${randomInt(100000, 999999)}`;
+  const code = `E${Date.now().toString(36).toUpperCase()}`; // never one an earlier run made
   const csv = `code,name_en,uom_class\n${code},E2E unit ${code},COUNT\n`;
   await signInAs(page, 'orgadmin');
   await page.getByRole('complementary').getByRole('link', { name: 'Items', exact: true }).click();
