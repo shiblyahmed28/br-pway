@@ -16,6 +16,7 @@ from apps.inventory.models import InventoryLot, InventoryTransaction, InventoryU
 from apps.inventory.services.documents import drafts, stock_in, stock_out
 from apps.inventory.services.posting import reverse_transaction
 from apps.warehouses import services as wh
+from core.audit.models import AuditLog
 from core.common import events
 from core.common.exceptions import ApiError
 from core.organizations.tests.fixtures import client_for, grant
@@ -333,3 +334,29 @@ def test_the_warehouse_scope_decides_who_attaches_files(two_orgs, world):
     assert near.get("/api/v1/attachments/", params).status_code == 200
     far = wh.create_warehouse(world.actor, world.org, {"code": "WH-B", "name_en": "Far"})
     assert limited(two_orgs, *codes, warehouses=[far.pk]).get("/api/v1/attachments/", params).status_code == 404
+
+
+# ---------------------------------------------------------------- audit of phase 6
+def test_every_change_of_a_document_is_audited(world):
+    document = make_out(world)
+    stock_out.update(world.actor, world.org, document.pk, "1", {"remarks": "changed"}, None)
+    stock_out.cancel(world.actor, world.org, document.pk, "2")
+    world.receive(5)
+    post(world, make_out(world))
+    post(world, make_in(world))
+    done = set(AuditLog.objects.filter(action__startswith="inventory.stock_").values_list("action", flat=True))
+    assert done >= {
+        "inventory.stock_out.created",
+        "inventory.stock_out.updated",
+        "inventory.stock_out.cancelled",
+        "inventory.stock_out.posted",
+        "inventory.stock_in.created",
+        "inventory.stock_in.posted",
+    }
+
+
+def test_the_same_key_with_another_body_is_409(client, world):
+    key = str(uuid.uuid4())
+    assert send(client, IN, body(world), key=key).status_code == 201
+    assert send(client, IN, body(world, remarks="other"), key=key).status_code == 409
+    assert StockDocument.objects.count() == 1
