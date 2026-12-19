@@ -467,7 +467,9 @@ is three permissions, not a new one. No new dependency, colour or font.
 (1) The history, the large catalogue and the snapshots run only with an explicit `seed_demo --profile demo`; plain
 `make seed` and the tests stay small. (2) The history is written through the document and posting services with the
 seed process's clock set back (`core.common.seeding.as_of`); no service or API accepts a date in the past. It runs
-once, into an empty ledger. (3) Production is an overlay on the base compose file; TLS stays with the host Nginx.
+once, into an empty ledger. Row
+`created_at` and audit times come from the database clock, so they show the seeding day, not the backdated one. The
+demo walk `e2e/demo-v1.spec.ts` needs that history, so plain `make e2e` skips it (run with `DEMO_STORY=1`). (3) Production is an overlay on the base compose file; TLS stays with the host Nginx.
 (4) `packaging` is a runtime dependency: kombu's Redis transport imports it, and only the dev tools had brought it, so
 the production image could queue nothing. (5) Store In-Charge gets `analytics.snapshot.view`, as the month-end
 e-mail already names that role.

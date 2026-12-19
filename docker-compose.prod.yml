@@ -27,6 +27,8 @@ x-backend-prod: &backend-prod
   volumes: !override
     - attachments:/app/var/attachments  # one volume: the worker writes the report files the backend serves
 
+# FUTURE(14.1): sizing for target load. FUTURE(14.3): monitoring, upgrades, offline image bundle.
+# FUTURE(14.2): pin images by digest after the security review.
 services:
   postgres:
     ports: !reset []

@@ -228,3 +228,12 @@ describe('CapacityMeter', () => {
     expect(screen.getByText(/Use is not known/)).toBeInTheDocument();
   });
 });
+
+describe('a document of another warehouse', () => {
+  it('reads as not found, with nothing to retry', async () => {
+    server.use(get('stock-in/zz/', { error: { code: 'not_found', message: 'x' } }, 404));
+    at('/stock-in/zz');
+    expect(await screen.findByText('Document not found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+});

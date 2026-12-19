@@ -169,3 +169,13 @@ describe('transfer screens', () => {
     await waitFor(() => expect(sent).toEqual([{ lines: [{ line: 'ln1', qty: '3' }] }]), SLOW);
   });
 });
+
+describe('a transfer of other warehouses', () => {
+  it('reads as not found, with nothing to retry', async () => {
+    serve(['inventory.stock.view']);
+    server.use(get('stock-transfers/zz/', { error: { code: 'not_found', message: 'x' } }, 404));
+    at('/transfers/zz');
+    expect(await screen.findByText('Transfer not found', {}, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+});
