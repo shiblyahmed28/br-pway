@@ -113,7 +113,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 | 8 Dashboards, reports and v1.0 release | 8.1 Dashboard engine (backend) | `phase-08-01-dashboard-engine.md` | ☑ |
 |   | 8.2 Screens: dashboards | `phase-08-02-dashboard-ui.md` | ☑ |
 |   | 8.3 Report engine: formats, column selection, access, background runs | `phase-08-03-report-engine.md` | ☑ |
-|   | 8.4 Screens: report list and runner | `phase-08-04-report-runner-ui.md` | ☐ |
+|   | 8.4 Screens: report list and runner | `phase-08-04-report-runner-ui.md` | ☑ |
 |   | 8.5 Standard report pack | `phase-08-05-standard-reports.md` | ☐ |
 |   | 8.6 Monthly snapshots, monthly email, global search | `phase-08-06-snapshots-search.md` | ☐ |
 |   | 8.7 v1.0.0: demo data, demo script, VM deployment | `phase-08-07-v1-demo-release.md` | ☐ |

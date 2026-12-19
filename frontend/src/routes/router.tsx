@@ -9,7 +9,7 @@ const placeholder = () => import('./PlaceholderPage');
 const DOCUMENT_PATHS = ['stock-in', 'stock-out', 'returns', 'adjustments', 'status-changes'];
 const documentsPage = () => import('@/features/inventory/documents/DocumentsPage');
 const documentPage = () => import('@/features/inventory/documents/DocumentPage');
-const PLACEHOLDER_PATHS = ['requisitions', 'reports'];
+const PLACEHOLDER_PATHS = ['requisitions'];
 
 export const routes = [
   { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
@@ -191,6 +191,21 @@ export const routes = [
             { path: `${path}/new`, lazy: documentPage },
             { path: `${path}/:id`, lazy: documentPage },
           ]),
+        ],
+      },
+      {
+        element: <RequirePermission anyOf={['analytics.report.view']} />,
+        children: [
+          { path: 'reports', lazy: () => import('@/features/analytics/reports/ReportsPage') },
+          { path: 'reports/saved', lazy: () => import('@/features/analytics/reports/SavedPage') },
+          {
+            path: 'reports/history',
+            lazy: () => import('@/features/analytics/reports/HistoryPage'),
+          },
+          {
+            path: 'reports/run/:code',
+            lazy: () => import('@/features/analytics/reports/RunnerPage'),
+          },
         ],
       },
       {

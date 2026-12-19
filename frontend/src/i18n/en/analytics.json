@@ -53,5 +53,66 @@
     "STATUS_CHANGE": "Status change",
     "DISPOSAL": "Disposal"
   },
-  "reversed": "Reversed"
+  "reversed": "Reversed",
+  "report": {
+    "title": "Reports",
+    "note": "Choose a report, its filters and its columns.",
+    "report": "Report",
+    "loadError": "The reports could not be loaded.",
+    "none": "No report is open to you.",
+    "noneText": "Ask your administrator for access to a report.",
+    "unknown": "This report is not available to you.",
+    "tabs": {
+      "reports": "Reports",
+      "saved": "Saved",
+      "history": "History"
+    },
+    "format": {
+      "pdf": "PDF",
+      "xlsx": "XLSX",
+      "csv": "CSV"
+    },
+    "formatColumn": "Format",
+    "export": "Export",
+    "saveAs": "Save as…",
+    "save": "Save",
+    "saveTitle": "Save this report",
+    "name": "Name",
+    "nameRequired": "Enter a name.",
+    "saved": "Report saved.",
+    "remove": "Remove",
+    "removeNamed": "Remove {{name}}",
+    "noSaved": "No saved reports",
+    "noSavedText": "Open a report, set it up and choose “Save as…”.",
+    "when": "When",
+    "rows": "Rows",
+    "status": "Status",
+    "statuses": {
+      "QUEUED": "Waiting",
+      "RUNNING": "Being made",
+      "DONE": "Ready",
+      "FAILED": "Failed"
+    },
+    "failures": {
+      "not_allowed": "You may no longer see this data.",
+      "error": "Something went wrong while making it."
+    },
+    "download": "Download",
+    "gone": "This file can no longer be downloaded.",
+    "noHistory": "Nothing exported yet",
+    "noHistoryText": "Files you export are listed here.",
+    "queuedHistory": "This report is large. You will be told when it is ready; it will be under Reports → History.",
+    "separate": "By warehouse",
+    "combined": "Combined",
+    "search": "Item code or name",
+    "run": "Run",
+    "columnsNote": "Columns (the same columns go to the screen, PDF, XLSX and CSV)",
+    "chooseColumn": "Choose at least one column.",
+    "empty": "Nothing matches",
+    "emptyText": "Change the filters and run again.",
+    "total": "Total",
+    "rowCount": "Rows: {{count}}",
+    "counted": "Only warehouses in your scope are counted: {{names}}",
+    "blockedFilters": "Clear the filters the export does not have (location, status, expiry, zero stock) to export."
+  }
 }

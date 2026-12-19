@@ -10,6 +10,7 @@ import type { CategoryNode } from '@/api/masterdata';
 import { localName } from '@/api/masterdata';
 import type { Page } from '@/api/paged';
 import { DataTable } from '@/components/DataTable';
+import { ExportButton } from '@/components/ExportButton';
 import { FilterBar } from '@/components/FilterBar';
 import { LocationTreeSelect } from '@/components/LocationTreeSelect';
 import { MoneyText, QtyText } from '@/components/MoneyText';
@@ -63,6 +64,10 @@ export default function StockPage() {
     ordering: undefined,
   });
   const totals = stock.data?.totals;
+  // the report has no such filters: a file would hold more than the screen shows
+  const unexportable = (
+    ['location', 'status_code', 'expiry_from', 'expiry_to', 'include_zero'] as const
+  ).some((key) => Boolean(list.filters[key]));
 
   const columns: TableColumnsType<StockRow> = [
     {
@@ -152,15 +157,15 @@ export default function StockPage() {
         title={t('stock.title')}
         note={t('stock.note')}
         actions={
-          <>
-            {/* FUTURE(8.4): export the enquiry to XLSX and PDF. */}
-            <Button disabled title={t('stock.exportLater')}>
-              XLSX
-            </Button>
-            <Button disabled title={t('stock.exportLater')}>
-              PDF
-            </Button>
-          </>
+          <ExportButton
+            report="stock_balance"
+            filters={{
+              warehouses: list.filters.warehouse ? [list.filters.warehouse] : undefined,
+              category: list.filters.category,
+              search: list.search || undefined,
+            }}
+            blocked={unexportable ? t('report.blockedFilters', { ns: 'analytics' }) : undefined}
+          />
         }
       />
       <StockNav />

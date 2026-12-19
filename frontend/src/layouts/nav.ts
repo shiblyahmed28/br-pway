@@ -186,7 +186,15 @@ export const NAV: NavGroup[] = [
   },
   {
     groupKey: 'reports',
-    items: [{ id: 'reports', path: '/reports', icon: 'reports', labelKey: 'reports' }],
+    items: [
+      {
+        id: 'reports',
+        path: '/reports',
+        icon: 'reports',
+        labelKey: 'reports',
+        anyOf: ['analytics.report.view'],
+      },
+    ],
   },
   {
     groupKey: 'admin',

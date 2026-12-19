@@ -101,6 +101,27 @@ export async function apiBlob(path: string, options: RequestOptions = {}): Promi
   return response.status === 204 ? null : response.blob();
 }
 
+/** A POST that answers with a file, or with JSON when the file will come later (report exports). */
+export async function apiFileOrJson<T>(
+  path: string,
+  body: unknown,
+): Promise<{ file: Blob; name: string } | { json: T }> {
+  let response: Response;
+  try {
+    response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
+      method: 'POST',
+      headers: buildHeaders({ body }),
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw networkError();
+  }
+  const disposition = response.headers.get('Content-Disposition');
+  if (!response.ok || !disposition) return { json: await finish<T>(response) };
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'download';
+  return { file: await response.blob(), name };
+}
+
 /** A `multipart/form-data` POST (file uploads); the browser sets the content type with its boundary. */
 export async function apiUpload<T>(
   path: string,

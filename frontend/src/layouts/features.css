@@ -751,3 +751,45 @@
     min-width: 150px;
   }
 }
+
+/* Reports (8.4) */
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.report-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.report-columns {
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0 0 14px;
+}
+.report-filters > .dash-filter {
+  width: 220px;
+}
+.report-columns legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.report-columns .ant-checkbox-group {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.report-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0 0;
+}

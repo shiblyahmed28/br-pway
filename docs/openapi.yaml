@@ -15632,6 +15632,10 @@ components:
           type: string
         failure:
           type: string
+        kept:
+          type: boolean
+          readOnly: true
+          description: A file is kept and can be downloaded again.
         params: {}
         created_at:
           type: string
@@ -15647,6 +15651,7 @@ components:
       - finished_at
       - format
       - id
+      - kept
       - language
       - params
       - report

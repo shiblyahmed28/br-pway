@@ -436,3 +436,11 @@ link is outside `/api/v1/`, signed and short-lived, like attachments. (7) The bu
 `core/common/fonts` so labels and reports share them. (8) WeasyPrint draws `#1F4E79` table headers as the import
 workbooks do; no new dependency.
 
+### D-076: Report screens  (2026-12-19, sub-phase 8.4)
+(1) `/reports` (list), `/reports/saved`, `/reports/history` and `/reports/run/{code}`. (2) An export first runs the
+ticked choice, so the file holds what the screen shows. (3) The **Export** button of a list page uses the report's
+default columns and the page's warehouse, category and search; it is off, with the reason, while the page filters by
+something the report cannot (location, status, expiry, zero stock). Only the stock enquiry has it: other list pages get
+it with their reports (8.5). (4) A small export is saved at once and not kept; the history offers a download only for
+files made in the background. No new dependency, colour or font.
+

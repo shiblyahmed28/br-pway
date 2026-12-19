@@ -216,6 +216,7 @@ def test_every_export_is_recorded_and_audited(site, keeper):
     export(site, keeper, "csv")
     execution = ReportExecution.objects.get()
     assert (execution.status, execution.row_count, execution.file) == ("DONE", 2, "")
+    assert site.client(keeper).get(f"/api/v1/report-executions/{execution.pk}/").json()["kept"] is False
     assert AuditLog.objects.filter(action="analytics.report.exported", actor_id=keeper.pk).count() == 1
 
 

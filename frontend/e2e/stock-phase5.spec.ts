@@ -38,7 +38,7 @@ test('stock enquiry: totals, drill-down to the unit, lots and the item tabs', as
   await expect(table.getByRole('row', { name: new RegExp(stock.bulk.sku) })).toContainText('1,500');
   await expect(table).toContainText('৳18,51,750.00'); // 1500 x 1234.5, grouped the Bangladeshi way
   await expect(page.locator('.data-table tfoot')).toContainText('৳18,51,750.00');
-  await expect(page.getByRole('button', { name: 'XLSX' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeEnabled();
 
   await search(page, stock.serialized.sku);
   await table.getByRole('button', { name: 'Units' }).click();

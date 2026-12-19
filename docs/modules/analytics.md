@@ -35,7 +35,8 @@ No document state machine in this module.
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
 | Dashboard (operational / management) | / | theme.html#dashboard | `/dashboards/`, `/dashboard-widgets/{code}/data/` |
-| Report list and runner | /reports | theme.html#reports | `/reports/`, `/reports/{code}/data/`, `/reports/{code}/export/`, `/report-executions/` |
+| Report list, saved, history | /reports, /reports/saved, /reports/history | list pattern | `/reports/`, `/saved-reports/`, `/report-executions/` |
+| Report runner | /reports/run/{code} | theme.html#reports | `/reports/{code}/data/`, `/reports/{code}/export/`, `/saved-reports/` |
 | Monthly snapshots | /reports/snapshots | list pattern | `/snapshots/` |
 | Global search (header) | all pages | theme.html header | `/search/` |
 
@@ -73,8 +74,13 @@ mode (drag by the title, resize, hide, show again, save, back to the default). S
   A PDF stops at 20,000 rows and a workbook at 500,000; CSV has no limit.
 - Every export is an execution row and an audit entry.
 
+## Report screens (8.4, D-076)
+The runner: by warehouse or combined, warehouses, category, search, the column ticks, **Run**; CSV/XLSX/PDF only for the
+formats the person has; **Save as…**; totals, row count and which warehouses are counted. The stock enquiry has an
+**Export** button.
+
 ## Open points
 - Background report files are kept; no expiry or clean-up yet: TBD (14.2).
-- No screen for report access (API only) until 8.4 or later: TBD.
+- No screen for report access (API only): TBD.
 - No screen for the default layout of a role (API only): TBD.
 - Item filter and location filter (CONCEPT §70) are not offered: TBD.

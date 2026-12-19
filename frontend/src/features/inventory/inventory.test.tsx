@@ -140,7 +140,8 @@ describe('stock enquiry', () => {
     // the totals are the footer of the same table, under their own columns
     expect(within(table).getAllByText('1,23,456', { selector: 'tfoot td .num' })).toHaveLength(2); // on hand, available
     expect(within(table).getByText('Total (warehouses in scope)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'XLSX' })).toBeDisabled();
+    // no permission to export reports: no button (the report screens' tests cover the button itself)
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
     await i18n.changeLanguage('bn');
     expect(await within(table).findAllByText('৳১৮,৪৭,৩৫০.০০')).toHaveLength(2);
   });

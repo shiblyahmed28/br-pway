@@ -1,13 +1,12 @@
-import { App, Button, Segmented, Select, Space, Tag, TreeSelect } from 'antd';
+import { App, Button, Segmented, Select, Space, Tag } from 'antd';
 import { lazy, Suspense, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboards, useLayoutActions } from '@/api/analytics';
 import type { Dashboard, Placed, SavedFilters } from '@/api/analytics';
-import { useCategoryTree } from '@/api/masterdata';
-import type { CategoryNode } from '@/api/masterdata';
 import { ApiError } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
+import { CategorySelect } from '@/components/CategorySelect';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
@@ -60,36 +59,6 @@ export function Component() {
   const board = boards.find((b) => b.code === chosen) ?? boards[0];
   if (!board) return <EmptyState title={t('noAccess')} />;
   return <Board key={board.code} board={board} boards={boards} onChoose={setChosen} />;
-}
-
-interface TreeOption {
-  value: string;
-  title: string;
-  children: TreeOption[];
-}
-
-function CategoryFilter({ value, onChange }: { value?: string; onChange: (v?: string) => void }) {
-  const { t, i18n } = useTranslation('analytics');
-  const tree = useCategoryTree(false);
-  const options = (nodes: CategoryNode[]): TreeOption[] =>
-    nodes.map((n) => ({
-      value: n.id,
-      title: (i18n.language === 'bn' && n.name_bn) || n.name_en,
-      children: options(n.children),
-    }));
-  return (
-    <TreeSelect
-      className="dash-filter"
-      aria-label={t('category')}
-      placeholder={t('allCategories')}
-      allowClear
-      treeDefaultExpandAll
-      popupMatchSelectWidth={false}
-      treeData={options(tree.data ?? [])}
-      value={value}
-      onChange={(v: string | undefined) => onChange(v)}
-    />
-  );
 }
 
 function Board({
@@ -193,7 +162,15 @@ function Board({
             label: `${w.code} · ${(lang === 'bn' && w.name_bn) || w.name_en}`,
           }))}
         />
-        {can('masterdata.item.view') && <CategoryFilter value={category} onChange={setCategory} />}
+        {can('masterdata.item.view') && (
+          <CategorySelect
+            className="dash-filter"
+            value={category}
+            onChange={setCategory}
+            label={t('category')}
+            placeholder={t('allCategories')}
+          />
+        )}
         {draft === null ? (
           <Button onClick={() => setDraft(board.layout)}>{t('edit')}</Button>
         ) : (

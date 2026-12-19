@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.4 Report screens: run a report, tick its columns, export CSV, Excel or PDF, save it, see the history; an Export
+  button on the stock enquiry.
 - 8.3 Report engine: choose columns, combined or per warehouse, PDF, Excel and CSV (Bangla), access per role and
   report, large reports in the background with a notification. One sample report: stock balance.
 - 8.2 Dashboard screens: cards, charts in the theme colours, filters, a layout each person can change and keep.

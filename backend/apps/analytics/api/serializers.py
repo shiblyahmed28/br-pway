@@ -88,9 +88,13 @@ class ReportExecutionSerializer(serializers.Serializer):
     row_count = serializers.IntegerField()
     file_name = serializers.CharField()
     failure = serializers.CharField()
+    kept = serializers.SerializerMethodField(help_text="A file is kept and can be downloaded again.")
     params = serializers.JSONField()
     created_at = serializers.DateTimeField()
     finished_at = serializers.DateTimeField(allow_null=True)
+
+    def get_kept(self, execution: Any) -> bool:
+        return bool(execution.file)
 
 
 class SavedReportOutputSerializer(serializers.Serializer):
