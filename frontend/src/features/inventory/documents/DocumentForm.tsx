@@ -11,10 +11,11 @@ import { PartyPicker } from '@/components/PartyPicker';
 import { ErrorState, LoadingState } from '@/components/states';
 import { SupplierPicker } from '@/components/SupplierPicker';
 import { WarehousePicker } from '@/components/WarehousePicker';
+import { formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
 import type { KindConfig } from './config';
 import { LineFields, statusName } from './LineFields';
-import { emptyLine, fromServer, ready, toBody } from './lines';
+import { emptyLine, fromServer, ready, toBody, totalQty } from './lines';
 import type { Line } from './lines';
 
 export interface Failure {
@@ -75,6 +76,7 @@ export function DocumentForm({
   const [failure, setFailure] = useState<Failure | undefined>(initialFailure);
 
   // anything edited makes it another request
+  const total = totalQty(lines);
   const edited = () => {
     saveKey.renew();
     postKey.renew();
@@ -279,7 +281,10 @@ export function DocumentForm({
           }
         />
       ))}
-      <div className="muted">{t('doc.total', { count: localizeDigits(lines.length, lang) })}</div>
+      <div className="muted">
+        {t('doc.total', { count: localizeDigits(lines.length, lang) })}
+        {total && ` · ${t('doc.totalQty', { qty: formatQty(total, lang) })}`}
+      </div>
       {failure && <Alert type="error" showIcon title={failure.text} />}
       <Space wrap>
         <Button

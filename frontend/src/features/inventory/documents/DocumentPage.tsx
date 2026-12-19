@@ -206,6 +206,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
                 {t('inspect.action')}
               </Button>
             )}
+            {/* FUTURE(13.3): print templates replace the browser print of this page */}
             <Button onClick={() => window.print()}>{t('doc.print')}</Button>
             {txn.data &&
               txn.data.state === 'POSTED' &&

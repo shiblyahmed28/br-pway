@@ -282,7 +282,8 @@
     "emptyText": "Drafts and posted documents appear here.",
     "loadError": "The document could not be loaded.",
     "notAllowed": "You may not make this kind of document.",
-    "attachments": "Attachments"
+    "attachments": "Attachments",
+    "totalQty": "Total quantity: {{qty}}"
   },
   "inspect": {
     "action": "Inspect",

@@ -96,3 +96,19 @@ export function toBody(kind: DocKind, line: Line, statuses: Status[]): LineBody 
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== ''));
 }
+
+/** The sum of the quantities typed, when they are all in one unit; null when they cannot be added. */
+export function totalQty(lines: Line[]): string | null {
+  const filled = lines.filter((l) => /[1-9]/.test(l.qty));
+  const units = new Set(filled.map((l) => l.uom || `base of ${l.item}`));
+  if (units.size !== 1) return null;
+  let sum = 0n; // millionths: quantities have six decimal places
+  for (const { qty } of filled) {
+    const [whole = '', part = ''] = qty.split('.');
+    sum += BigInt(whole || '0') * 1_000_000n + BigInt(part.padEnd(6, '0').slice(0, 6));
+  }
+  const part = String(sum % 1_000_000n)
+    .padStart(6, '0')
+    .replace(/0+$/, '');
+  return `${sum / 1_000_000n}${part && `.${part}`}`;
+}

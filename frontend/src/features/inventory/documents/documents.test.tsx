@@ -8,7 +8,7 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import DocumentPage from './DocumentPage';
 import DocumentsPage from './DocumentsPage';
-import { emptyLine, ready, toBody } from './lines';
+import { emptyLine, ready, toBody, totalQty } from './lines';
 
 const SLOW = { timeout: 8000 };
 const statuses = [
@@ -190,6 +190,18 @@ describe('document screens', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Inspect' }, SLOW));
     expect(await screen.findByText('Waiting: 2', {}, SLOW)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record inspection' })).toBeDisabled();
+  });
+});
+
+describe('draft totals', () => {
+  const at1 = (qty: string, uom = 'u1', item = 'i1') => ({ ...emptyLine(), item, uom, qty });
+
+  it('adds quantities of one unit and refuses to add different ones', () => {
+    expect(totalQty([at1('0.1'), at1('0.2'), at1('')])).toBe('0.3');
+    expect(totalQty([at1('12'), at1('1.5')])).toBe('13.5');
+    expect(totalQty([at1('1'), at1('1', 'u2')])).toBeNull();
+    expect(totalQty([at1('1', ''), at1('1', '', 'i2')])).toBeNull();
+    expect(totalQty([at1('')])).toBeNull();
   });
 });
 
