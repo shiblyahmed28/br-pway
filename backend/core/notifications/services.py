@@ -6,6 +6,7 @@ import html
 import logging
 import uuid
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import timedelta
 from typing import Any, cast
 
@@ -27,6 +28,7 @@ from core.common.exceptions import (
     ServiceUnavailable,
     ValidationFailed,
 )
+from core.files import selectors as file_selectors
 from core.organizations import selectors as organization_selectors
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
@@ -471,6 +473,12 @@ def fan_out(code: str, event_id: uuid.UUID, payload: Mapping[str, Any]) -> list[
             ]
             targets += [(None, address, organization.default_language) for address in addresses]
             for user, address, language in targets:
+                files: list[registry.Attached] = []
+                if definition.attachments is not None:
+                    found = definition.attachments(payload, user, language) if user is not None else None
+                    if found is None:  # nothing here that this person may see
+                        continue
+                    files = found
                 data = {
                     **context.data,
                     "organization_name": (organization.name_bn if language == "bn" else "") or organization.name_en,
@@ -508,6 +516,7 @@ def fan_out(code: str, event_id: uuid.UUID, payload: Mapping[str, Any]) -> list[
                             "subject": subject,
                             "body_text": text,
                             "body_html": markup,
+                            "attachments": [asdict(x) for x in files],
                             "status": DeliveryStatus.SKIPPED if skipped else DeliveryStatus.QUEUED,
                         },
                     )
@@ -516,6 +525,11 @@ def fan_out(code: str, event_id: uuid.UUID, payload: Mapping[str, Any]) -> list[
             "id", flat=True
         )
     )
+
+
+def _read(attached: Mapping[str, str]) -> tuple[str, str, bytes]:
+    with file_selectors.storage().open(attached["key"]) as handle:
+        return attached["name"], attached["content_type"], handle.read()
 
 
 def attempt_delivery(delivery_id: uuid.UUID) -> bool:
@@ -538,10 +552,14 @@ def attempt_delivery(delivery_id: uuid.UUID) -> bool:
                 text=delivery.body_text,
                 html=delivery.body_html,
                 bcc=config.admin_bcc if definition is not None and definition.admin_bcc else "",
+                attachments=tuple(_read(x) for x in delivery.attachments),
             )
             delivery.provider_message_id = _adapter().send(config, message)[:300]
-        except (EmailDeliveryError, ImproperlyConfigured) as exc:
-            delivery.error = exc.reason if isinstance(exc, EmailDeliveryError) else "not_configured"
+        except (EmailDeliveryError, ImproperlyConfigured, OSError) as exc:
+            if isinstance(exc, OSError):
+                delivery.error = "attachment_unreadable"
+            else:
+                delivery.error = exc.reason if isinstance(exc, EmailDeliveryError) else "not_configured"
             if delivery.attempts >= MAX_ATTEMPTS:
                 delivery.status = DeliveryStatus.FAILED
             logger.warning(

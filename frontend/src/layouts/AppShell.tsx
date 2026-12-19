@@ -1,3 +1,4 @@
+import { GlobalSearch } from './GlobalSearch';
 import { App as AntApp, Dropdown } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,15 +109,7 @@ export function AppShell() {
             <Icon name="menu" />
           </button>
           <OrgSwitcher />
-          {/* FUTURE(8.6): global search */}
-          <div className="search">
-            <Icon name="search" />
-            <input
-              type="search"
-              placeholder={t('shell.searchPlaceholder')}
-              aria-label={t('shell.search')}
-            />
-          </div>
+          <GlobalSearch />
           <div className="spacer" />
           <LanguageToggle />
           <NotificationBell />

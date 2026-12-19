@@ -70,7 +70,7 @@ describe('AppShell', () => {
     expect(
       within(themeBox as HTMLElement).getAllByRole('button', { pressed: undefined }).length,
     ).toBeGreaterThanOrEqual(4);
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
     expect(await screen.findByText('Alice Akter')).toBeInTheDocument();
   });

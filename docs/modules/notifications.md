@@ -59,6 +59,7 @@ flowchart LR
 | `accounts.user.password_reset_sent` | an administrator sends a reset link | the person | yes | yes |
 | `rbac.assignment.created` | a role is assigned | the person | no | yes |
 | `analytics.report.ready` / `analytics.report.failed` | a background report is made, or could not be (8.3) | the person who asked | no | no |
+| `inventory.monthly_snapshot_ready` | a month's snapshot is taken (8.6); PDF and XLSX attached, scoped per recipient | roles ORG_ADMIN, STORE_INCHARGE, MANAGEMENT | yes | no |
 | `inventory.posted` (5.1; published from 5.2) | a stock transaction is posted | warehouse `STORE_INCHARGE` and `ORG_ADMIN`, in-app; **created switched off** (one per posting: an organization turns it on) | no | no |
 | `inventory.reversed` (5.1) | a stock transaction is reversed | the same, in-app + e-mail | no | no |
 | `inventory.negative_stock_warning` (5.1) | a posting takes a balance below zero in a warehouse that allows it | the same, in-app + e-mail | no | no |

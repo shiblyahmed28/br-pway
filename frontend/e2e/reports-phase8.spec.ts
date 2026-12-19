@@ -44,6 +44,8 @@ test('run, change the columns and export: the files hold only what was chosen', 
 
   for (const name of ['Warehouse', 'Item', 'Unit', 'Reserved', 'Available'])
     await page.getByRole('checkbox', { name, exact: true }).uncheck();
+  // few rows: a PDF over the page limit is made in the background, and stock grows with every run
+  await page.getByPlaceholder('Item code or name').fill('CAB-0000');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(header.getByText('Reserved')).toHaveCount(0);
 

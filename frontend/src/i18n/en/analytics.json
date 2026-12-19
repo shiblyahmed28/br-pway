@@ -65,7 +65,8 @@
     "tabs": {
       "reports": "Reports",
       "saved": "Saved",
-      "history": "History"
+      "history": "History",
+      "snapshots": "Monthly snapshots"
     },
     "format": {
       "pdf": "PDF",
@@ -115,5 +116,25 @@
     "blockedFilters": "Clear the filters the report does not have to export.",
     "days": "Days",
     "pick": "Choose: {{name}}"
+  },
+  "snapshot": {
+    "month": "Month",
+    "taken": "Taken",
+    "value": "Closing value",
+    "lines": "View lines",
+    "linesOf": "Lines of {{month}}",
+    "pdf": "PDF",
+    "xlsx": "XLSX",
+    "warehouse": "Warehouse",
+    "item": "Item",
+    "unit": "Unit",
+    "opening": "Opening",
+    "in": "In",
+    "out": "Out",
+    "closing": "Closing",
+    "empty": "No snapshots yet",
+    "emptyText": "At the start of each month, last month’s stock is kept here.",
+    "failed": "The file could not be made.",
+    "note": "Month-end stock of the warehouses in your scope. It never changes afterwards."
   }
 }

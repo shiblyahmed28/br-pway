@@ -113,3 +113,59 @@ class ReportExecution(BaseModel, OrgOwnedModel):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["organization", "user", "-created_at"], name="analytics_execution_mine")]
+
+
+class MonthlySnapshot(BaseModel, OrgOwnedModel):
+    """The stock of one finished month, taken once (8.6, B17). Neither it nor its lines are ever changed or deleted:
+    a trigger in the database sees to that too."""
+
+    period_start = models.DateField()  # the first of the month
+    period_end = models.DateField()
+    taken_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-period_start"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "period_start"], name="analytics_snapshot_once"),
+        ]
+
+
+class SnapshotLine(BaseModel, OrgOwnedModel):
+    """One item and lot in one warehouse over the month. Opening + in - out + revaluation = closing."""
+
+    snapshot = models.ForeignKey(MonthlySnapshot, on_delete=models.PROTECT, related_name="lines")
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    opening_qty = models.DecimalField(max_digits=18, decimal_places=6)
+    in_qty = models.DecimalField(max_digits=18, decimal_places=6)
+    out_qty = models.DecimalField(max_digits=18, decimal_places=6)
+    closing_qty = models.DecimalField(max_digits=18, decimal_places=6)
+    opening_value = models.DecimalField(max_digits=20, decimal_places=6)
+    in_value = models.DecimalField(max_digits=20, decimal_places=6)
+    out_value = models.DecimalField(max_digits=20, decimal_places=6)
+    revaluation_value = models.DecimalField(max_digits=20, decimal_places=6)
+    closing_value = models.DecimalField(max_digits=20, decimal_places=6)
+    # reservations have no history: unknown (null) for a month snapshotted later than its turn
+    reserved_qty = models.DecimalField(max_digits=18, decimal_places=6, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["snapshot", "warehouse", "item", "lot"],
+                name="analytics_snapshot_line_once",
+                nulls_distinct=False,
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "snapshot", "warehouse"], name="analytics_snapshot_line_wh")]
+
+
+class SnapshotPlace(BaseModel, OrgOwnedModel):
+    """Where the closing quantity of a line lay."""
+
+    line = models.ForeignKey(SnapshotLine, on_delete=models.PROTECT, related_name="places")
+    location = models.ForeignKey("warehouses.Location", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["line", "location"], name="analytics_snapshot_place_once")]

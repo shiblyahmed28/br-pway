@@ -106,3 +106,17 @@ class SavedReportOutputSerializer(serializers.Serializer):
     report = serializers.CharField(source="report_code")
     name = serializers.CharField()
     params = serializers.JSONField()
+
+
+class SnapshotLinesQuerySerializer(serializers.Serializer):
+    warehouse = serializers.UUIDField(required=False)
+
+
+class SnapshotStatementQuerySerializer(serializers.Serializer):
+    # not `format`: DRF keeps that name for choosing a renderer
+    file = serializers.ChoiceField(choices=["pdf", "xlsx"], default="pdf")
+    language = serializers.ChoiceField(choices=["en", "bn"], default="en")
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(min_length=2, max_length=80)

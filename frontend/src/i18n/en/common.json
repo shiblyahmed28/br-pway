@@ -145,5 +145,16 @@
     "qty": "Quantity",
     "uom": "Unit",
     "base": "= {{qty}} {{uom}}"
+  },
+  "search": {
+    "none": "Nothing found",
+    "error": "The search failed",
+    "types": {
+      "items": "Items",
+      "units": "Units",
+      "lots": "Lots",
+      "documents": "Documents",
+      "locations": "Locations"
+    }
   }
 }

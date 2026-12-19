@@ -128,7 +128,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "inventory.announce_expiring",
         "schedule": crontab(hour=7, minute=0),  # every morning
     },
-    # FUTURE(5.x+): each module adds its own entries (snapshots, notification digests).
+    "monthly-snapshots": {
+        "task": "analytics.monthly_snapshots",
+        "schedule": crontab(hour=0, minute=30),  # nightly; it acts from `analytics.monthly_snapshot_day` on
+    },
+    # FUTURE(5.x+): each module adds its own entries (notification digests).
 }
 USE_I18N = True
 LANGUAGE_CODE = "en"

@@ -101,6 +101,7 @@ class NotificationDelivery(BaseModel, OrgOwnedModel):
     subject = models.CharField(max_length=300)
     body_text = models.TextField()
     body_html = models.TextField()
+    attachments = models.JSONField(default=list, blank=True)  # [{name, content_type, key}] in the file storage
     status = models.CharField(max_length=10, choices=DeliveryStatus.choices, default=DeliveryStatus.QUEUED)
     attempts = models.PositiveSmallIntegerField(default=0)
     provider_message_id = models.CharField(max_length=300, blank=True, default="")

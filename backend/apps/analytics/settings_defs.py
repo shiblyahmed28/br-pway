@@ -22,3 +22,15 @@ register(
         minimum=1,
     ),
 )
+
+register(
+    SettingDef(
+        "analytics.monthly_snapshot_day",
+        SettingType.INT,
+        1,
+        "Day of the month on which last month's stock snapshot is taken and sent",
+        "মাসের যে দিনে গত মাসের মজুতের স্ন্যাপশট নেওয়া ও পাঠানো হয়",
+        minimum=1,
+        maximum=28,
+    )
+)

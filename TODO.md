@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 8.5 is done (2026-12-19). Next: `/start-task 8.6`.
+- [ ] none — 8.6 is done (2026-12-19). Next: `/start-task 8.7`.
 
 ## Due now
-- `/start-task 8.6`.
+- `/start-task 8.7`.
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
@@ -111,7 +111,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 8.3 Report engine: formats, column selection, access, background runs (2026-12-19, D-075). Left TBD: clean-up of report files (14.2); screens (8.4); production must give backend and worker one attachments volume (8.7)
 - [x] 8.4 Screens: report list and runner (2026-12-19, D-076). Left TBD: a screen for report access; export buttons on other list pages (8.5)
 - [x] 8.5 Standard report pack: 15 reports and export buttons on the list pages (2026-12-19, D-077). Left TBD: issues-register filters by receiver type, department and purpose
-- [ ] 8.6 Monthly snapshots, monthly email, global search
+- [x] 8.6 Monthly snapshots, statement e-mail, header search (2026-12-19, D-078). Left TBD: statement files are never cleaned up (14.2); advanced search (13.4)
 - [ ] 8.7 v1.0.0: demo data, demo script, VM deployment
 - [ ] 8.8 Phase 8 manual tests and docs check
 - [ ] Phase 8 close: audit + tag `phase-8`

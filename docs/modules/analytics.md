@@ -73,6 +73,20 @@ Stock balance · Stock valuation · Item ledger / bin card · Movement register 
 - Export buttons: stock enquiry, ledger, stock-in, stock-out, transfers, reorder. Off, with the reason, while the page
   filters by something the report cannot; the registers then cover the last 30 days.
 
+## Snapshots and search as built (8.6, D-078)
+- A snapshot is one finished month: per warehouse, item and lot the opening, in, out and closing quantity and value,
+  what was reserved, and where the closing quantity lay. Figures come from the ledger; a transaction counts by what it
+  changed for the line (a move between shelves or statuses is neither in nor out). Value is quantity x average cost at
+  that moment; what averaging moved besides is `revaluation_value`, so opening + in - out + revaluation = closing.
+- Beat runs `analytics.monthly_snapshots` at 00:30; from `analytics.monthly_snapshot_day` (default 1) on it takes last
+  month's if missing. `manage.py backfill_snapshots --from YYYY-MM [--to] [--org]` takes older months (no e-mail,
+  reservations unknown).
+- `inventory.monthly_snapshot_ready` mails a PDF and an XLSX statement (per warehouse, then consolidated) to the rule's
+  recipients, each with their own warehouses only; people with the same reach share one file. Outside addresses get
+  nothing.
+- Header search: items (SKU, names, legacy code), units (OID, serial), lots, documents and transfers (number), locations
+  (code). FUTURE(13.4): the advanced search page.
+
 ## KPIs (8.1)
 Stock value, items in stock, low-stock count, near-expiry count, pending approvals, transfers in transit, today's receipts/issues, damaged/quarantined; charts: receipts vs issues trend, top issued items, stock by category/warehouse, ABC split.
 

@@ -194,8 +194,12 @@ export const routes = [
         ],
       },
       {
-        element: <RequirePermission anyOf={['analytics.report.view']} />,
+        element: <RequirePermission anyOf={['analytics.report.view', 'analytics.snapshot.view']} />,
         children: [
+          {
+            path: 'reports/snapshots',
+            lazy: () => import('@/features/analytics/reports/SnapshotsPage'),
+          },
           { path: 'reports', lazy: () => import('@/features/analytics/reports/ReportsPage') },
           { path: 'reports/saved', lazy: () => import('@/features/analytics/reports/SavedPage') },
           {

@@ -38,6 +38,19 @@ class DefaultRule:
 
 
 @dataclass(frozen=True)
+class Attached:
+    """A file that goes with an e-mail: already in the file storage under `key`."""
+
+    name: str
+    content_type: str
+    key: str
+
+
+# (payload, recipient, language) -> the files of exactly this person, or None: this event is nothing for them
+AttachmentBuilder = Callable[[Mapping[str, Any], Any, str], "list[Attached] | None"]
+
+
+@dataclass(frozen=True)
 class EventTypeDef:
     code: str
     name_en: str
@@ -49,6 +62,8 @@ class EventTypeDef:
     permission: str | None = None  # what a named user must hold for the event's unit or warehouse to receive it
     admin_bcc: bool = False  # a system notification: its e-mails carry the administrator copy (D-014)
     variables: tuple[str, ...] = field(default=())  # names available to templates, for the editor
+    # an event with files of its own for each person: nobody outside the organization receives it
+    attachments: AttachmentBuilder | None = None
 
     @property
     def module(self) -> str:

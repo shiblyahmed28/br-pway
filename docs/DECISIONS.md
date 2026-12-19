@@ -454,3 +454,11 @@ therefore restarts the age in the destination. (5) "Slow-moving" means not issue
 arrived. (6) Stock in transit is not listed as held; the transfers report shows it. (7) Rows that need finishing in
 Python are still counted, paged and totalled by the database; item ledger, ageing and the audit reports are built in
 memory (bounded by one item, the items on hand, and the period). No new dependency, colour or font.
+
+### D-078: Snapshots, statement e-mail and header search  (2026-12-19, sub-phase 8.6)
+(1) Lines are per warehouse, item and lot, with the closing quantity by location beside them: flows per location would
+count every internal move as a receipt and an issue. (2) Value is quantity x average cost at month end, with the
+difference averaging makes kept as `revaluation_value`. (3) Reservations have no history, so only the month just ended
+records them. (4) The beat runs nightly and acts from the set day on, so a server that was off catches up. (5) An event
+type may build attachments per recipient; who has nothing to see gets neither e-mail nor notice. (6) The header search
+is three permissions, not a new one. No new dependency, colour or font.

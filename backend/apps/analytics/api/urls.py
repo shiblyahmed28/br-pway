@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import report_views, views
+from . import report_views, snapshot_views, views
 
 urlpatterns = [
     path("dashboards/", views.DashboardViewSet.as_view({"get": "list"}), name="dashboard-list"),
@@ -50,4 +50,16 @@ urlpatterns = [
         report_views.SavedReportViewSet.as_view({"delete": "destroy"}),
         name="saved-report-detail",
     ),
+    path("snapshots/", snapshot_views.SnapshotViewSet.as_view({"get": "list"}), name="snapshot-list"),
+    path(
+        "snapshots/<uuid:pk>/lines/",
+        snapshot_views.SnapshotViewSet.as_view({"get": "lines"}),
+        name="snapshot-lines",
+    ),
+    path(
+        "snapshots/<uuid:pk>/statement/",
+        snapshot_views.SnapshotViewSet.as_view({"get": "statement"}),
+        name="snapshot-statement",
+    ),
+    path("search/", snapshot_views.SearchViewSet.as_view({"get": "list"}), name="search"),
 ]

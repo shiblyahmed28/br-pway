@@ -6,7 +6,7 @@ export async function findWarehouse(page: Page, code: string) {
   const box = page.getByRole('searchbox', { name: 'Search code or name' });
   await box.fill(code);
   await box.press('Enter'); // the list searches on Enter
-  const row = page.getByRole('row', { name: new RegExp(code) });
+  const row = page.getByRole('row', { name: new RegExp(`${code}(?!\\d)`) }); // not E2E-38940
   await expect(row).toBeVisible();
   return row;
 }

@@ -10,3 +10,10 @@ def run_report(execution_id: str, actor_id: str | None = None) -> str:
     from .services import reports
 
     return str(reports.run_queued(execution_id))
+
+
+@shared_task(base=BaseTask, name="analytics.monthly_snapshots")
+def monthly_snapshots(actor_id: str | None = None) -> int:
+    from .services import snapshots
+
+    return len(snapshots.run_due())

@@ -536,3 +536,109 @@ def stock_ageing(
         buckets["age_older"] += max(left, Decimal(0))
         row.update(buckets)
     return rows
+
+
+# ---------------------------------------------------------------- month-end snapshots (8.6)
+# the grain of a statement line and of the place it lies in: (warehouse, item, lot) and (…, location)
+LineKey = tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]
+_NIL = Decimal(0)
+
+
+def _cents(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.000001"))
+
+
+def _day_start(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=timezone.get_current_timezone())
+
+
+def _held_at(organization: Organization, before: datetime) -> tuple[dict[Any, Decimal], dict[Any, Decimal]]:
+    """What the ledger says stood at that moment: quantity per (warehouse, location, item, lot, valuation pool), and
+    the average cost of every pool then."""
+    rows = InventoryMovement.objects.filter(organization_id=organization.pk, posted_at__lt=before).order_by()
+    pools = {
+        row["valuation_id"]: (row["qty"], row["value"])
+        for row in rows.values("valuation_id").annotate(qty=Sum("qty_delta"), value=Sum("value_delta"))
+    }
+    costs = {pool: (value / qty if qty > 0 else _NIL) for pool, (qty, value) in pools.items()}
+    held = {
+        (r["warehouse_id"], r["location_id"], r["item_id"], r["lot_id"], r["valuation_id"]): r["qty"]
+        for r in rows.values("warehouse_id", "location_id", "item_id", "lot_id", "valuation_id").annotate(
+            qty=Sum("qty_delta")
+        )
+    }
+    return held, costs
+
+
+def period_ledger(
+    organization: Organization, first: date, last: date
+) -> tuple[dict[LineKey, dict[str, Decimal]], dict[tuple[LineKey, uuid.UUID], Decimal]]:
+    """Opening, in, out and closing of every (warehouse, item, lot) over the days `first`..`last`, and where the
+    closing quantity lay. A transaction counts by what it changed for the line as a whole, so a move between two
+    shelves is neither in nor out. `revaluation_value` is what averaging moved besides: opening + in - out +
+    revaluation = closing."""
+    start, end = _day_start(first), _day_start(last + timedelta(days=1))
+    lines: dict[LineKey, dict[str, Decimal]] = {}
+    places: dict[tuple[LineKey, uuid.UUID], Decimal] = {}
+
+    def line(key: LineKey) -> dict[str, Decimal]:
+        return lines.setdefault(
+            key,
+            dict.fromkeys(
+                (
+                    "opening_qty",
+                    "in_qty",
+                    "out_qty",
+                    "closing_qty",
+                    "opening_value",
+                    "in_value",
+                    "out_value",
+                    "closing_value",
+                ),
+                _NIL,
+            ),
+        )
+
+    for moment, name in ((start, "opening"), (end, "closing")):
+        held, costs = _held_at(organization, moment)
+        for (warehouse, location, item, lot, pool), qty in held.items():
+            if not qty:
+                continue
+            found = line((warehouse, item, lot))
+            found[f"{name}_qty"] += qty
+            found[f"{name}_value"] += _cents(max(qty, _NIL) * costs.get(pool, _NIL))
+            if name == "closing":
+                spot = ((warehouse, item, lot), location)
+                places[spot] = places.get(spot, _NIL) + qty
+    changes = (
+        InventoryMovement.objects.filter(organization_id=organization.pk, posted_at__gte=start, posted_at__lt=end)
+        .order_by()
+        .values("txn_id", "warehouse_id", "item_id", "lot_id")
+        .annotate(qty=Sum("qty_delta"), value=Sum("value_delta"))
+    )
+    for change in changes.iterator():
+        found = line((change["warehouse_id"], change["item_id"], change["lot_id"]))
+        qty, value = change["qty"], change["value"]
+        if qty > 0 or (not qty and value > 0):
+            found["in_qty"] += qty
+            found["in_value"] += value
+        else:
+            found["out_qty"] -= qty
+            found["out_value"] -= value
+    for found in lines.values():
+        found["revaluation_value"] = found["closing_value"] - (
+            found["opening_value"] + found["in_value"] - found["out_value"]
+        )
+    return lines, {spot: qty for spot, qty in places.items() if qty}
+
+
+def reserved_by_line(organization: Organization) -> dict[LineKey, Decimal]:
+    """What is reserved now, per statement line."""
+    rows = (
+        InventoryBalance.objects.for_org(organization)
+        .filter(reserved__gt=0)
+        .order_by()
+        .values("warehouse_id", "item_id", "lot_id")
+        .annotate(qty=Sum("reserved"))
+    )
+    return {(r["warehouse_id"], r["item_id"], r["lot_id"]): r["qty"] for r in rows}

@@ -368,3 +368,8 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | 2026-12-18 | 2.5 (master) | Claude (live calls on the dev stack, Playwright, pytest, vitest) | 33 passed / 0 failed after fixes (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01) | BUG-004 (stale Logo field and a clashing translation key on the Organization page; fixed with a test). Not run live: TC-AUD-09 on the dev database (automated test only), TC-NTF-09 saving a password (the dev `.env` has no `FIELD_ENCRYPTION_KEY`; set it, see DEPLOY.md). |
 | 2026-12-18 | Phase 2 audit | Claude (pytest, vitest) | 40 passed / 0 failed (adds TC-AUD-13..15, TC-SET-11, TC-NTF-11..13) | Gaps found by the audit: screens without a functional case, audit rows of terminology/number series not asserted; fixed with tests |
 | 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 18 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |
+
+## Monthly snapshots and search (8.6)
+1. `docker compose exec backend python manage.py backfill_snapshots --from 2026-11 --org SPECTRUM-DEMO` (any finished month).
+2. As `mgmt`: Reports › Monthly snapshots shows the month; open its lines and download the PDF.
+3. Header search: type part of a code, a document number or a location; arrows and Enter open a result.

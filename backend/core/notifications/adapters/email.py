@@ -36,6 +36,7 @@ class OutgoingEmail:
     text: str
     html: str
     bcc: str = ""
+    attachments: tuple[tuple[str, str, bytes], ...] = ()  # (file name, content type, content)
 
 
 class EmailDeliveryError(Exception):
@@ -62,6 +63,9 @@ def build(config: SmtpConfig, message: OutgoingEmail) -> EmailMessage:
     mail["Message-ID"] = make_msgid()
     mail.set_content(message.text)
     mail.add_alternative(message.html, subtype="html")
+    for name, content_type, content in message.attachments:
+        maintype, _, subtype = content_type.split(";")[0].partition("/")
+        mail.add_attachment(content, maintype=maintype, subtype=subtype, filename=name)
     return mail
 
 

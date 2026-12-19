@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.6 Monthly stock snapshots (immutable) with a scoped PDF and Excel statement by e-mail, a Snapshots tab under
+  Reports, and the header search (items, units, lots, documents, locations).
 - 8.5 Standard report pack: valuation, item ledger, movement, receipts, issues, opening and transfer registers, low
   stock, near expiry, held stock, slow-moving, ageing, user activity and audit trail; period, item and days filters;
   Export buttons on the ledger, stock-in, stock-out, transfer and reorder pages.

@@ -192,7 +192,7 @@ export const NAV: NavGroup[] = [
         path: '/reports',
         icon: 'reports',
         labelKey: 'reports',
-        anyOf: ['analytics.report.view'],
+        anyOf: ['analytics.report.view', 'analytics.snapshot.view'],
       },
     ],
   },

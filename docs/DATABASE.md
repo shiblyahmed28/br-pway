@@ -173,7 +173,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 |---|---|
 | analytics_saveddashboardlayout (**built in 8.1**): org, dashboard code, user XOR role (CHECK), layout JSONB, filters JSONB; unique per (org, dashboard, user) and (org, dashboard, role). Dashboards and widgets are code (D-073) | 8.1 |
 | report_definitions, report_columns, report_role_access (VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), saved_reports, report_executions (params, row_count, file, status, duration) | 8.3 |
-| inventory_monthly_snapshots, inventory_monthly_snapshot_lines (opening, in, out, closing qty & value per item/warehouse/status) — immutable | 8.6 |
+| analytics_monthlysnapshot, analytics_snapshotline, analytics_snapshotplace (**built in 8.6**, below) — immutable | 8.6 |
 | report_subscriptions | 13.4 |
 | integration_systems (client_id → Keycloak client), external_id_mappings, webhook_endpoints, webhook_deliveries | 13.1 |
 | **import_jobs** (built in 3.5): organization, entity, mode, status, file_name, file_hash (SHA-256), columns (JSON), row_count, created/updated/unchanged/error counts, warnings (JSON), failure, validated_at, started_at (set once when a commit begins), committed_at; index (organization, entity, file_hash). **import_job_rows** (3.5): job (CASCADE), row_number, data (JSON, the canonical cell values), outcome (PENDING, CREATE, UPDATE, UNCHANGED, ERROR), errors (JSON), record_id; unique (job, row_number); CHECK: errors only on an ERROR row. The file itself is not kept, only its hash and rows. | 3.5 |
@@ -194,11 +194,22 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 Report definitions and their columns are code (`apps/analytics/reports/`), not tables.
 
+**Built in 8.6** (migrations `analytics.0003_monthly_snapshots`, `0004_snapshot_immutable`,
+`notifications.0002_delivery_attachments`; all have `organization_id`):
+
+| Table | Columns | Constraints |
+|---|---|---|
+| `analytics_monthlysnapshot` | period_start, period_end, taken_at | unique (org, period_start); no UPDATE or DELETE (trigger) |
+| `analytics_snapshotline` | snapshot, warehouse, item, lot, opening/in/out/closing qty and value, revaluation_value, reserved_qty (null when taken late) | unique (snapshot, warehouse, item, lot); no UPDATE or DELETE |
+| `analytics_snapshotplace` | line, location, qty (closing) | unique (line, location); no UPDATE or DELETE |
+
+`notifications_notificationdelivery.attachments` (JSONB): `[{name, content_type, key}]` in the file storage.
+
 
 ## 7. Triggers and constraints (must exist, tested)
 
 - `prevent_mutation()` trigger: BEFORE UPDATE OR DELETE on `inventory_movements`, `audit_logs`,
-  `inventory_monthly_snapshot_lines`, `hardware_events`; and on `inventory_transactions` when `OLD.state='POSTED'`
+  the snapshot tables (8.6: `analytics_snapshot_immutable()`), `hardware_events`; and on `inventory_transactions` when `OLD.state='POSTED'`
   except the single allowed transition POSTED→REVERSED setting `reversed_by_id` (checked column-by-column); the link must be that transaction's own REVERSAL in the same organization (migration 0008).
 - CHECKs on `inventory_balances` (see above), on quantities > 0 in lines, on valid status/type values.
 - Partial unique indexes: open reorder events, active identifiers, one default membership per user, one active

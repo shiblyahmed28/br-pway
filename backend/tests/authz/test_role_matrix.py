@@ -23,6 +23,8 @@ from core.rbac import registry
 
 pytestmark = pytest.mark.django_db
 
+SNV = "analytics.snapshot.view"
+SEARCH = ("masterdata.item.view", "inventory.stock.view", "warehouses.warehouse.view")
 AUTH, MEMBER, SUPER = "auth", "member", "super"  # signed in / any member of the organization / super admin only
 UNIT, ORG = "orgs.unit.manage", "orgs.organization.manage"
 UV, UC, UE, UD, UR = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate", "reset_password"))
@@ -64,7 +66,7 @@ DBM = "analytics.dashboard.management_view"
 DBA = "analytics.dashboard.manage"
 RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.report.manage"
 
-REQUIRES: dict[tuple[str, str], str] = {
+REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/me/", "get"): AUTH,
     ("api/v1/me/preferences/", "get"): AUTH,
     ("api/v1/me/preferences/", "patch"): AUTH,
@@ -392,6 +394,10 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/reports/<str:code>/access/", "get"): RPM,
     ("api/v1/reports/<str:code>/access/", "patch"): RPM,
     ("api/v1/report-executions/", "get"): RPV,
+    ("api/v1/snapshots/", "get"): SNV,
+    ("api/v1/snapshots/<uuid:pk>/lines/", "get"): SNV,
+    ("api/v1/snapshots/<uuid:pk>/statement/", "get"): SNV,
+    ("api/v1/search/", "get"): SEARCH,
     ("api/v1/report-executions/<uuid:pk>/", "get"): RPV,
     ("api/v1/report-executions/<uuid:pk>/download-url/", "post"): RPX,
     ("api/v1/saved-reports/", "get"): RPV,
@@ -442,7 +448,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "kamrul": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
     "sumi": ("SPECTRUM-DEMO", {DBV, RPV, RPX, EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {DBV, MV}),
-    "mgmt": ("SPECTRUM-DEMO", {DBV, RPV, RPX, DBM, WV, VV, STV}),
+    "mgmt": ("SPECTRUM-DEMO", {SNV, DBV, RPV, RPX, DBM, WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 
@@ -497,6 +503,8 @@ def test_every_demo_role_gets_exactly_what_it_holds(seeded):
                 ok = True
             elif needs == SUPER:
                 ok = False
+            elif isinstance(needs, tuple):  # any one of them
+                ok = any(code in allowed for code in needs)
             else:
                 ok = needs in allowed
             if (ok and res.status_code in (401, 403)) or res.status_code >= 500:

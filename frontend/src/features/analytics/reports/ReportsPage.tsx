@@ -10,17 +10,20 @@ import {
   useSavedReports,
 } from '@/api/reports';
 import type { Execution, ReportInfo, SavedReport } from '@/api/reports';
+import { useCan } from '@/auth/useCan';
 import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { nameOf } from './names';
+import { Snapshots } from './Snapshots';
 
-export type ReportsTab = 'reports' | 'saved' | 'history';
+export type ReportsTab = 'reports' | 'saved' | 'history' | 'snapshots';
 const PATHS: Record<ReportsTab, string> = {
   reports: '/reports',
   saved: '/reports/saved',
   history: '/reports/history',
+  snapshots: '/reports/snapshots',
 };
 const STATUS_COLOR = {
   QUEUED: 'default',
@@ -177,7 +180,9 @@ function History({ reports }: { reports: ReportInfo[] }) {
 export function ReportsPage({ tab }: { tab: ReportsTab }) {
   const { t } = useTranslation('analytics');
   const navigate = useNavigate();
-  const reports = useReports();
+  const can = useCan();
+  const reporting = can('analytics.report.view');
+  const reports = useReports(reporting);
   const known = reports.data?.results ?? [];
   return (
     <>
@@ -185,16 +190,33 @@ export function ReportsPage({ tab }: { tab: ReportsTab }) {
       <div className="card">
         <Tabs
           className="report-tabs"
-          activeKey={tab}
+          activeKey={reporting ? tab : 'snapshots'}
           onChange={(key) => void navigate(PATHS[key as ReportsTab])}
           items={[
-            { key: 'reports', label: t('report.tabs.reports'), children: <ReportList /> },
-            { key: 'saved', label: t('report.tabs.saved'), children: <Saved reports={known} /> },
-            {
-              key: 'history',
-              label: t('report.tabs.history'),
-              children: <History reports={known} />,
-            },
+            ...(reporting
+              ? [
+                  { key: 'reports', label: t('report.tabs.reports'), children: <ReportList /> },
+                  {
+                    key: 'saved',
+                    label: t('report.tabs.saved'),
+                    children: <Saved reports={known} />,
+                  },
+                  {
+                    key: 'history',
+                    label: t('report.tabs.history'),
+                    children: <History reports={known} />,
+                  },
+                ]
+              : []),
+            ...(can('analytics.snapshot.view')
+              ? [
+                  {
+                    key: 'snapshots',
+                    label: t('report.tabs.snapshots'),
+                    children: <Snapshots />,
+                  },
+                ]
+              : []),
           ]}
           destroyOnHidden
         />
