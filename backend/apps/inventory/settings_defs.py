@@ -69,3 +69,16 @@ register(
         pattern=r"[A-Z0-9][A-Z0-9/_-]{0,19}",
     ),
 )
+
+register(
+    SettingDef(
+        "inventory.expiry_alert_days",
+        SettingType.INT,
+        30,
+        "Warn this many days before a lot expires",
+        "লটের মেয়াদ শেষের কত দিন আগে সতর্ক করা হবে",
+        levels=frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE}),
+        minimum=1,
+        maximum=730,
+    ),
+)

@@ -141,7 +141,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | stock_transfer_lines (**built in 6.5**) | org, transfer (CASCADE: draft lines are replaced), line_no, item, qty + uom as entered, base_qty, from_location, lot NULL, unit NULL, reservation NULL, remarks. UNIQUE(transfer, line_no); CHECK quantities > 0 | 6.5 |
 | stock_transfer_events (**built in 6.5**) | org, transfer, line, kind (DISPATCH/RECEIVE/RETURN/WRITE_OFF), qty (base), transaction. A line's quantities are the sum over events whose transaction is POSTED | 6.5 |
 | inventory_in_transit | view or table: transfer line, qty_dispatched − qty_received − qty_written_off | 6.5 |
-| reorder_events | org, item, warehouse, available_at_trigger, reorder_point, state (OPEN/ACKNOWLEDGED/RESOLVED), resolved_by_doc. Partial UNIQUE (org, item, warehouse) WHERE state='OPEN' (dedup) | 6.7 |
+| reorder_events (**built in 6.7**, `inventory_reorderevent`) | org, item, warehouse, available_at_trigger, reorder_point, reorder_qty NULL, state (OPEN/ACKNOWLEDGED/RESOLVED), acknowledged_at/by, resolved_at, resolved_by_transaction NULL. Partial UNIQUE (org, item, warehouse) WHERE state <> RESOLVED (D-067). INDEX(org, warehouse, state) | 6.7 |
 
 ## 5. Workflow, procurement, outbound, operations
 

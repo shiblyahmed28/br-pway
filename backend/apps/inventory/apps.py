@@ -16,7 +16,7 @@ class InventoryConfig(AppConfig):
 
         from . import handlers, selectors
         from .presence import DatabaseStockPresence, has_postings
-        from .services import transfers  # noqa: F401  (registers its reversal hook)
+        from .services import reorder, transfers  # noqa: F401  (transfers registers its reversal hook)
         from .services.identifiers import on_locations_created
 
         register_stock_presence(DatabaseStockPresence())
@@ -27,3 +27,4 @@ class InventoryConfig(AppConfig):
             "valuation.average_scope", lambda pk: ledger_lock.ensure_no_postings(pk, "valuation.average_scope")
         )
         events.subscribe("organizations.organization.created", handlers.on_organization_created)
+        reorder.connect()

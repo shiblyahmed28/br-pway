@@ -74,3 +74,9 @@ flowchart LR
 
 ## Open points
 - SMS: 13.5. Inventory events: 5.x onward.
+
+## Inventory warnings (built in 6.7)
+| Event | When | Default rule |
+|---|---|---|
+| `inventory.low_stock` | a posting or reservation leaves available (on hand less reserved, issuable statuses) at or below the warehouse's reorder point; once per unresolved warning | in-app + e-mail to `STORE_INCHARGE` covering the warehouse, admin BCC |
+| `inventory.expiring` | daily at 07:00, one digest per warehouse holding lots that expire within `inventory.expiry_alert_days` | same |

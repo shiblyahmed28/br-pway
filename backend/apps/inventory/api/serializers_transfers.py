@@ -10,7 +10,7 @@ from rest_framework import serializers
 from core.common.api.fields import UTCDateTimeField
 
 from .. import selectors
-from ..models import ReservationState, StockReservation, StockTransfer, StockTransferLine, TransferState
+from ..models import ReorderState, ReservationState, StockReservation, StockTransfer, StockTransferLine, TransferState
 
 
 class TransferQuerySerializer(serializers.Serializer):
@@ -223,3 +223,28 @@ class ReservationSerializer(serializers.ModelSerializer):
             "source_doc_type", "source_doc_id", "expires_at", "remarks", "created_at",
         )  # fmt: skip
         read_only_fields = fields
+
+
+class ReorderEventSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    item = serializers.UUIDField(source="item_id")
+    item_code = serializers.CharField(source="item.code")
+    item_name_en = serializers.CharField(source="item.name_en")
+    item_name_bn = serializers.CharField(source="item.name_bn")
+    uom_code = serializers.CharField(source="item.base_uom.code")
+    warehouse = serializers.UUIDField(source="warehouse_id")
+    warehouse_code = serializers.CharField(source="warehouse.code")
+    state = serializers.ChoiceField(choices=ReorderState.choices)
+    available_at_trigger = serializers.DecimalField(max_digits=18, decimal_places=6)
+    reorder_point = serializers.DecimalField(max_digits=18, decimal_places=6)
+    reorder_qty = serializers.DecimalField(max_digits=18, decimal_places=6, allow_null=True)
+    created_at = UTCDateTimeField()
+    acknowledged_at = UTCDateTimeField(allow_null=True)
+    acknowledged_by_name = serializers.CharField(source="acknowledged_by.display_name", default=None, allow_null=True)
+    resolved_at = UTCDateTimeField(allow_null=True)
+
+
+class ReorderQuerySerializer(serializers.Serializer):
+    state = serializers.ChoiceField(choices=ReorderState.choices, required=False)
+    warehouse = serializers.UUIDField(required=False)
+    item = serializers.UUIDField(required=False)

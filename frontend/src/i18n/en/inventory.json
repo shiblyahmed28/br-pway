@@ -356,5 +356,21 @@
     "nothingOnRoad": "Nothing is on the road",
     "left": "Left on",
     "age": "Days on the road"
+  },
+  "reorder": {
+    "title": "Low stock",
+    "note": "Items at or below their reorder point. A warning closes by itself when stock comes in.",
+    "available": "Available then",
+    "point": "Reorder point",
+    "quantity": "Suggested order",
+    "since": "Since",
+    "acknowledge": "Acknowledge",
+    "states": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    },
+    "empty": "Nothing is running low",
+    "emptyText": "Warnings appear when stock falls to a reorder point set for a warehouse."
   }
 }

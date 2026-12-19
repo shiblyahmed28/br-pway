@@ -122,7 +122,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "inventory.expire_reservations",
         "schedule": crontab(minute=10),  # hourly
     },
-    # FUTURE(5.x+): each module adds its own entries (snapshots, reorder scan, notification digests).
+    "announce-expiring-stock": {
+        "task": "inventory.announce_expiring",
+        "schedule": crontab(hour=7, minute=0),  # every morning
+    },
+    # FUTURE(5.x+): each module adds its own entries (snapshots, notification digests).
 }
 USE_I18N = True
 LANGUAGE_CODE = "en"

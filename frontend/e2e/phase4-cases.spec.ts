@@ -35,7 +35,7 @@ async function deactivateCurrent(page: Page) {
 test('TC-WH-01/02/06: a warehouse is added with its system places, a repeated code is refused, and it is deactivated and reactivated', async ({
   page,
 }) => {
-  const code = `E2E-${randomInt(1000, 9999)}`;
+  const code = `E2E-${randomInt(100_000, 999_999)}`;
   await signInAs(page, 'orgadmin');
   const form = await newWarehouse(page, code, `Case store ${code}`);
   await form.getByRole('button', { name: 'Save' }).click();
@@ -60,7 +60,7 @@ test('TC-WH-01/02/06: a warehouse is added with its system places, a repeated co
 test('TC-WH-03/05: a location is added inside another and the Move dialog leaves out its own subtree', async ({
   page,
 }) => {
-  const code = `E2E-${randomInt(1000, 9999)}`;
+  const code = `E2E-${randomInt(100_000, 999_999)}`;
   await signInAs(page, 'orgadmin');
   const form = await newWarehouse(page, code, `Case tree ${code}`);
   await form.getByRole('button', { name: 'Save' }).click();
@@ -102,7 +102,7 @@ test('TC-WH-03/05: a location is added inside another and the Move dialog leaves
 });
 
 test('TC-WH-07: a warehouse gets its own level names, and its tree uses them', async ({ page }) => {
-  const code = `E2E-${randomInt(1000, 9999)}`;
+  const code = `E2E-${randomInt(100_000, 999_999)}`;
   await signInAs(page, 'orgadmin');
   const form = await newWarehouse(page, code, `Case levels ${code}`);
   await form.getByRole('button', { name: 'Save' }).click();
@@ -174,7 +174,7 @@ test('TC-WH-13: a warehouse custom field is asked for in the form and shown on t
   const stamp = randomInt(100000, 999999);
   const field = `e2e_wh_${stamp}`;
   const label = `E2E fire certificate ${stamp}`;
-  const code = `E2E-${randomInt(1000, 9999)}`;
+  const code = `E2E-${randomInt(100_000, 999_999)}`;
   await signInAs(page, 'orgadmin');
   await link(page, 'Custom fields').click();
   await page.getByRole('button', { name: 'New field' }).click();

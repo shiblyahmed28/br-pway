@@ -327,6 +327,14 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - Settling a shortage is the destination's decision (it holds the goods in transit): `inventory.transfer.approve` there; writing off also needs `inventory.adjustment.post`.
 - Approval is one optional step (`inventory.transfer_approval`, default off) until 9.1; self-approval is not blocked yet.
 - Reserving a serialized parent unit holds the parent only, not the units inside it (dispatching it still moves them).
+
+### D-067: Reorder and expiry warnings  (2026-12-19, sub-phase 6.7)
+- "Available" is on hand less reserved in issuable statuses. A posting or a reservation can raise or resolve a warning, always after commit, so it never blocks stock work.
+- An ACKNOWLEDGED warning is still unresolved: the partial unique index covers every state but RESOLVED, so acknowledging does not invite a second mail.
+- A removed reorder point resolves the warning at the next movement of that item.
+- Expiry is one digest per warehouse per day (lots expiring from today to N days), not one mail per lot; already expired lots are not listed.
+- Both go to the Store In-Charge covering the warehouse with the administrator BCC, on by default.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

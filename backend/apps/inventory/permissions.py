@@ -22,6 +22,7 @@ register(
     PermissionDef("inventory.transfer.dispatch", "Dispatch transfers", "স্থানান্তর পাঠানো"),
     PermissionDef("inventory.transfer.receive", "Receive transfers", "স্থানান্তর গ্রহণ"),
     PermissionDef("inventory.reservation.manage", "Reserve stock by hand", "হাতে মজুত সংরক্ষণ"),
+    PermissionDef("inventory.reorder.acknowledge", "Acknowledge reorder warnings", "পুনঃক্রয় সতর্কতা স্বীকার"),
     PermissionDef(
         "inventory.transaction.reverse",
         "Reverse a posted stock transaction",

@@ -35,7 +35,8 @@ TEMPLATES: tuple[RoleTemplate, ...] = (
         "STORE_INCHARGE", "Store In-Charge", "স্টোর ইনচার্জ", ScopeType.WAREHOUSES,
         (
             *_STOCK_OPS, "inventory.adjustment.post", "inventory.transaction.reverse", "inventory.reservation.manage",
-            "inventory.transfer.approve", "warehouses.warehouse.view", "warehouses.location.manage",
+            "inventory.transfer.approve", "inventory.reorder.acknowledge",
+            "warehouses.warehouse.view", "warehouses.location.manage",
             "warehouses.policy.manage",
             "masterdata.item.view", "analytics.dashboard.view", "analytics.report.view", "analytics.report.export",
             "workflow.requisition.view", "workflow.requisition.approve", "workflow.requisition.issue",

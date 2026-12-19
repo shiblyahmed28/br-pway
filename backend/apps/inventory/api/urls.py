@@ -93,6 +93,7 @@ urlpatterns += [
 
 Transfers = views_transfers.TransferViewSet
 Reservations = views_transfers.ReservationViewSet
+ReorderEvents = views_transfers.ReorderEventViewSet
 urlpatterns += [
     path("stock-transfers/", Transfers.as_view({"get": "list", "post": "create"}), name="transfer-list"),
     path("stock-transfers/destinations/", Transfers.as_view({"get": "destinations"}), name="transfer-destinations"),
@@ -114,4 +115,10 @@ urlpatterns += [
     ],
     path("reservations/", Reservations.as_view({"get": "list", "post": "create"}), name="reservation-list"),
     path("reservations/<uuid:pk>/release/", Reservations.as_view({"post": "release"}), name="reservation-release"),
+    path("reorder-events/", ReorderEvents.as_view({"get": "list"}), name="reorder-event-list"),
+    path(
+        "reorder-events/<uuid:pk>/acknowledge/",
+        ReorderEvents.as_view({"post": "acknowledge"}),
+        name="reorder-event-acknowledge",
+    ),
 ]

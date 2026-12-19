@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 6.7 low stock and expiry warnings (2026-12-19, D-067): **Added** reorder events with `/reorder-events/` and the Low stock screen, `inventory.low_stock` and daily `inventory.expiring` notifications, setting `inventory.expiry_alert_days`, permission `inventory.reorder.acknowledge` (migration `inventory.0013`).
 - 6.6 transfer screens (2026-12-19): **Added** transfer list, form and page with approve, dispatch, receive and shortage dialogs, and the in-transit page.
 - 6.5 reservations and transfers, backend (2026-12-19, D-066): **Added** `/stock-transfers/` with approval, dispatch, partial receipt, shortage write-off or return, in-transit list; `/reservations/` with hourly expiry; setting `inventory.transfer_approval`; three transfer notifications (migration `inventory.0012`).
 - 6.4 document screens (2026-12-19): **Added** list, form and detail screens for stock in, stock out, returns (with inspection), adjustments and status changes; the warehouse Stock tab; the location capacity meter; `GET /inventory-statuses/`, `/adjustment-reasons/`, `/location-usage/`.

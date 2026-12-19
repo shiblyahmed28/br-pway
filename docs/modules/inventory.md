@@ -16,7 +16,7 @@ The heart of the system: an immutable ledger, balances per (warehouse, location,
 | `inventory.reservation.manage` | manual reservations |
 
 ## Entities
-InventoryReservation (6.5), StockTransfer (6.4) and ReorderEvent (6.7) are planned, not built.
+Reservations and transfers were built in 6.5, ReorderEvent in 6.7.
 
 InventoryStatus (AVAILABLE, IN_TRANSIT, DAMAGED, QUARANTINED, LOST, EXPIRED, RETURNED, DISPOSED + org-defined; counts_as_stock, available_for_issue), InventoryTransaction (type, state DRAFT/POSTED/REVERSED, number, source document), TransactionLine, InventoryMovement (append-only), InventoryBalance (on_hand, reserved, value), ItemValuation, CostLayer, InventoryLot, InventoryUnit (OID, parent unit, official location, last detected location), InventoryReservation, StockTransfer(+lines), ReorderEvent.
 (Full columns: `docs/DATABASE.md`.)
@@ -39,7 +39,7 @@ stateDiagram-v2
 5. Valuation: Weighted Average default, FIFO, Specific; locked after first posting.
 6. Serialized lines are qty 1 per unit; LOT items need a lot; issuing a parent unit moves its children.
 7. Posting never touches `last_detected_*` fields (hardware only).
-8. (6.7, not built) Reorder evaluation runs after commit; one OPEN event per item+warehouse (partial unique index).
+8. Reorder evaluation runs after commit, on postings and reservations; one unresolved event per item+warehouse (partial unique index); it resolves when available rises above the point (6.7).
 
 ## Screens
 | Screen | Route | Mockup | API used | Built |
@@ -58,7 +58,7 @@ stateDiagram-v2
 | Transfers: list (number, warehouses, state) | `/transfers` | list pattern | `GET /stock-transfers/` | 6.6 |
 | Transfer form and page (Approve, Dispatch, Cancel; progress timeline; Receive dialog with quantity, place and condition per line; Settle shortage dialog) | `/transfers/new`, `/transfers/:id` | theme.html#requisition | `/stock-transfers/…`, `/stock-transfers/destinations/` | 6.6 |
 | In transit, oldest first, by destination | `/transfers/in-transit` | list pattern | `/stock-transfers/in-transit/` | 6.6 |
-| Reorder events | TBD | list pattern | `/reorder-events/` | 6.7 |
+| Low stock (reorder warnings, acknowledge) | `/reorder-events` | list pattern | `/reorder-events/` | 6.7 |
 
 A document menu entry needs the permission that posts that kind; reading the lists needs `inventory.stock.view`. The scan box is a placeholder until 7.2; Print is the browser's print of the page until the templates of 13.3.
 

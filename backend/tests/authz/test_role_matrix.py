@@ -53,6 +53,7 @@ TRA = "inventory.transfer.approve"
 TRD = "inventory.transfer.dispatch"
 TRR = "inventory.transfer.receive"
 RSV = "inventory.reservation.manage"
+RAK = "inventory.reorder.acknowledge"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -255,6 +256,8 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/stock-transfers/<uuid:pk>/receive/", "post"): TRR,
     ("api/v1/stock-transfers/<uuid:pk>/resolve-discrepancy/", "post"): TRA,
     ("api/v1/stock-transfers/<uuid:pk>/cancel/", "post"): TRC,
+    ("api/v1/reorder-events/", "get"): STV,
+    ("api/v1/reorder-events/<uuid:pk>/acknowledge/", "post"): RAK,
     ("api/v1/reservations/", "get"): STV,
     ("api/v1/reservations/", "post"): RSV,
     ("api/v1/reservations/<uuid:pk>/release/", "post"): RSV,
@@ -349,7 +352,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "demo2admin": ("DEMO-2", EVERY),
     "nazrul": (
         "SPECTRUM-DEMO",
-        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, REV, TRC, TRD, TRR, TRA, RSV},
+        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, REV, TRC, TRD, TRR, TRA, RSV, RAK},
     ),
     "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),
     "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, TRC, TRD, TRR}),

@@ -24,6 +24,7 @@ from apps.inventory.services import units
 from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
 from apps.masterdata import services as md
 from apps.masterdata.models import Item
+from apps.warehouses import services as wh
 from apps.warehouses.models import Location
 from core.accounts.models import User
 from core.organizations.models import Organization
@@ -50,6 +51,10 @@ def receive(thing, qty, **extra):
     request = PostingRequest(organization=org, txn_type="RECEIPT", lines=(line,), warehouse_id=place.warehouse_id)
     return post_transaction(request, actor, str(uuid.uuid4())).transaction
 
+point = "__REORDER_POINT__"
+if point:
+    wh.create_item_policy(actor, place.warehouse, {"item": bulk.pk, "reorder_point": point})
+
 receipt = receive(bulk, 1500)
 serial_receipt = receive(serial, 1)
 receive(lotted, 7, lot_id=lot.pk)
@@ -61,7 +66,8 @@ print("E2E-STOCK " + json.dumps({
 }))
 `;
 
-export function postStock(): PostedStock {
+/** With `reorderPoint`, WH-A wants at least that many of the bulk item, so the receipt of 1500 can raise a warning. */
+export function postStock(options: { reorderPoint?: number } = {}): PostedStock {
   const out = execFileSync(
     'docker',
     [
@@ -75,7 +81,7 @@ export function postStock(): PostedStock {
       'manage.py',
       'shell',
       '-c',
-      SCRIPT,
+      SCRIPT.replace('__REORDER_POINT__', String(options.reorderPoint ?? '')),
     ],
     { cwd: resolve(process.cwd(), '..'), encoding: 'utf8' },
   );

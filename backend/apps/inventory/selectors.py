@@ -47,6 +47,7 @@ from .models import (
     InventoryTransaction,
     InventoryUnit,
     ItemValuation,
+    ReorderEvent,
     StockDocument,
     StockDocumentLine,
     StockReservation,
@@ -636,3 +637,13 @@ def reservations(
         if filters.get(name) not in (None, ""):
             rows = rows.filter(**{name: filters[name]})
     return rows.select_related("warehouse", "location", "item__base_uom", "lot", "unit", "status").order_by("-id")
+
+
+def reorder_events(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID] | None, filters: Mapping[str, Any]
+) -> QuerySet[ReorderEvent]:
+    rows = _scoped(ReorderEvent.objects.filter(organization_id=organization.pk), warehouse_ids)
+    for name, lookup in (("state", "state"), ("warehouse", "warehouse_id"), ("item", "item_id")):
+        if filters.get(name):
+            rows = rows.filter(**{lookup: filters[name]})
+    return rows.select_related("item", "item__base_uom", "warehouse", "acknowledged_by").order_by("-created_at", "-id")

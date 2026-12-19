@@ -142,3 +142,22 @@ def test_a_transaction_that_reaches_another_warehouse_needs_that_one_too(stock):
     seen = get(stock, "nazrul", f"/api/v1/transactions/{dispatch.pk}/")
     assert {m["warehouse_code"] for m in seen["movements"]} == {"WH-A"}
     assert seen["lines"][0]["to_location_code"] is None
+
+
+def test_reference_scenario_sumi_finds_300_pens_and_nothing_of_wh_c(stock):
+    """CONCEPT §59-§60: Pen 100 at WH-A, 200 at WH-B, some at WH-C; Sumi's enquiry says 300 and has no WH-C."""
+    stock.item = masterdata.create_item(
+        stock.admin,
+        stock.org,
+        {
+            "name_en": "Pen",
+            "category": stock.item.category_id,
+            "item_type": stock.item.item_type_id,
+            "tracking_mode": "BULK",
+        },
+    )
+    for code, qty in (("WH-A", 100), ("WH-B", 200), ("WH-C", 50)):
+        stock.receive(code, qty)
+    found = get(stock, "sumi", f"/api/v1/stock/?item={stock.item.pk}&page_size=200")
+    assert found["totals"]["on_hand"] == "300.000000"
+    assert {r["warehouse_code"] for r in found["results"]} == {"WH-A", "WH-B"}

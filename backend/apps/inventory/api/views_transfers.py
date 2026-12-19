@@ -20,7 +20,7 @@ from core.common.idempotency import idempotent
 
 from .. import selectors
 from ..models import StockTransfer
-from ..services import reservations, transfers
+from ..services import reorder, reservations, transfers
 from . import serializers_transfers as s
 from .views_stock import VIEW, _LedgerViewSet
 
@@ -242,3 +242,28 @@ class ReservationViewSet(_LedgerViewSet):
             raise InvalidState("Release it through its document.", message_bn="নথির মাধ্যমে এই সংরক্ষণ ছাড়ুন।")
         reservations.release(self.user(), self.organization(), pk)
         return self._one(pk)
+
+
+class ReorderEventViewSet(_LedgerViewSet):
+    serializer_class = s.ReorderEventSerializer
+    queryset = StockTransfer.objects.none()
+    http_method_names = ["get", "post", "head", "options"]
+    required_permission = {"list": VIEW, "acknowledge": reorder.ACKNOWLEDGE}
+
+    @extend_schema(parameters=[s.ReorderQuerySerializer], responses=s.ReorderEventSerializer(many=True))
+    def list(self, request: Request) -> Response:
+        filters = self.query(s.ReorderQuerySerializer)
+        rows = selectors.reorder_events(self.organization(), self.visible(), filters)
+        page = self.paginate_queryset(rows)
+        return self.get_paginated_response(s.ReorderEventSerializer(page, many=True).data)
+
+    @extend_schema(request=None, responses=s.ReorderEventSerializer)
+    @action(detail=True, methods=["post"])
+    @idempotent
+    def acknowledge(self, request: Request, pk: uuid.UUID) -> Response:
+        organization = self.organization()
+        if not selectors.reorder_events(organization, self.visible(), {}).filter(pk=pk).exists():
+            raise NotFoundError()
+        reorder.acknowledge(self.user(), organization, pk)
+        row = selectors.reorder_events(organization, None, {}).get(pk=pk)
+        return Response(s.ReorderEventSerializer(row).data)

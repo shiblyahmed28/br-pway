@@ -145,6 +145,7 @@ export const routes = [
             path: 'stock/transactions/:id',
             lazy: () => import('@/features/inventory/TransactionPage'),
           },
+          { path: 'reorder-events', lazy: () => import('@/features/inventory/ReorderPage') },
           { path: 'transfers', lazy: () => import('@/features/inventory/transfers/TransfersPage') },
           {
             path: 'transfers/in-transit',

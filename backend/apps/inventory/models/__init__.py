@@ -1,6 +1,7 @@
 from .document import DocumentKind, DocumentState, LineDirection, StockDocument, StockDocumentLine
 from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
+from .reorder import ReorderEvent, ReorderState
 from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
 from .transaction import InventoryTransaction, TransactionLine, TransactionState, TransactionType
 from .transfer import (
@@ -40,6 +41,8 @@ __all__ = [
     "LedgerImmutableError",
     "LineDirection",
     "ReasonDirection",
+    "ReorderEvent",
+    "ReorderState",
     "ReservationState",
     "StatusCode",
     "StockDocument",

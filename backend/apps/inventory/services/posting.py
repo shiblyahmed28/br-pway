@@ -573,6 +573,8 @@ def change_reserved(organization: Organization, changes: dict[Key, Decimal], act
             updated_at=timezone.now(),
             updated_by=actor,
         )
+    pairs = [(key[2], key[0]) for key in changes]  # (item, warehouse)
+    events.publish("inventory.reserved_changed", organization_id=organization.pk, pairs=pairs)
 
 
 def _check_availability(
