@@ -26,6 +26,29 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/reports/download/{token}/:
+    get:
+      operationId: reports_download_retrieve
+      description: 'The signed link is the credential: it lasts minutes and is checked
+        against what its owner may see now.'
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - reports
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/adjustment-reasons/:
     get:
       operationId: v1_adjustment_reasons_list
@@ -5657,6 +5680,213 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReorderEvent'
           description: ''
+  /api/v1/report-executions/:
+    get:
+      operationId: v1_report_executions_list
+      description: A person's own exports.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReportExecutionList'
+          description: ''
+  /api/v1/report-executions/{id}/:
+    get:
+      operationId: v1_report_executions_retrieve
+      description: A person's own exports.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportExecution'
+          description: ''
+  /api/v1/report-executions/{id}/download-url/:
+    post:
+      operationId: v1_report_executions_download_url_create
+      description: A person's own exports.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/:
+    get:
+      operationId: v1_reports_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/{code}/access/:
+    get:
+      operationId: v1_reports_access_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_reports_access_partial_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportAccessRequest'
+      responses:
+        '204':
+          description: No response body
+  /api/v1/reports/{code}/data/:
+    post:
+      operationId: v1_reports_data_create
+      description: One page of the report as JSON. A POST because the choice is a
+        document, not an address.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequestRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/reports/{code}/export/:
+    post:
+      operationId: v1_reports_export_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportExportRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/reservations/:
     get:
       operationId: v1_reservations_list
@@ -6279,6 +6509,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/Role'
           description: ''
+  /api/v1/saved-reports/:
+    get:
+      operationId: v1_saved_reports_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSavedReportOutputList'
+          description: ''
+    post:
+      operationId: v1_saved_reports_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedReportRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedReportOutput'
+          description: ''
+  /api/v1/saved-reports/{id}/:
+    delete:
+      operationId: v1_saved_reports_destroy
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/scan/resolve/:
     post:
       operationId: v1_scan_resolve_create
@@ -8989,6 +9297,18 @@ components:
       description: |-
         * `WRITE_OFF` - WRITE_OFF
         * `RETURN` - RETURN
+    ActionsEnum:
+      enum:
+      - view
+      - export_pdf
+      - export_xlsx
+      - export_csv
+      type: string
+      description: |-
+        * `view` - view
+        * `export_pdf` - export_pdf
+        * `export_xlsx` - export_xlsx
+        * `export_csv` - export_csv
     ActorTypeEnum:
       enum:
       - USER
@@ -10711,7 +11031,7 @@ components:
       - code
       - end_date
       - start_date
-    FormatEnum:
+    Format4aeEnum:
       enum:
       - PDF
       - ZPL
@@ -10872,7 +11192,7 @@ components:
           readOnly: true
         mode:
           allOf:
-          - $ref: '#/components/schemas/ModeEnum'
+          - $ref: '#/components/schemas/ModeAeaEnum'
           readOnly: true
         status:
           allOf:
@@ -11002,7 +11322,7 @@ components:
           $ref: '#/components/schemas/EntityEb7Enum'
         mode:
           allOf:
-          - $ref: '#/components/schemas/ModeEnum'
+          - $ref: '#/components/schemas/ModeAeaEnum'
           default: ALL_OR_NOTHING
         file:
           type: string
@@ -11487,7 +11807,7 @@ components:
         template_code:
           type: string
         format:
-          $ref: '#/components/schemas/FormatEnum'
+          $ref: '#/components/schemas/Format4aeEnum'
         copies:
           type: integer
           maximum: 32767
@@ -12125,7 +12445,7 @@ components:
         * `MANUAL` - MANUAL
         * `SCAN` - SCAN
         * `CAMERA` - CAMERA
-    ModeEnum:
+    ModeAeaEnum:
       enum:
       - ALL_OR_NOTHING
       - PER_ROW
@@ -12133,6 +12453,14 @@ components:
       description: |-
         * `ALL_OR_NOTHING` - All or nothing
         * `PER_ROW` - Row by row
+    ModeFcbEnum:
+      enum:
+      - separate
+      - combined
+      type: string
+      description: |-
+        * `separate` - separate
+        * `combined` - combined
     Movement:
       type: object
       properties:
@@ -13566,6 +13894,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReorderEvent'
+    PaginatedReportExecutionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportExecution'
     PaginatedReservationList:
       type: object
       required:
@@ -13658,6 +14009,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Rule'
+    PaginatedSavedReportOutputList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedReportOutput'
     PaginatedSessionList:
       type: object
       required:
@@ -14561,6 +14935,16 @@ components:
         dashboard_layout_id:
           type: string
           maxLength: 64
+    PatchedReportAccessRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          format: uuid
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionsEnum'
     PatchedRoleAssignmentUpdateRequest:
       type: object
       properties:
@@ -15088,7 +15472,7 @@ components:
           format: uuid
         format:
           allOf:
-          - $ref: '#/components/schemas/FormatEnum'
+          - $ref: '#/components/schemas/Format4aeEnum'
           default: PDF
         copies:
           type: integer
@@ -15228,6 +15612,124 @@ components:
         * `OPEN` - Open
         * `ACKNOWLEDGED` - Acknowledged
         * `RESOLVED` - Resolved
+    ReportExecution:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        report:
+          type: string
+        format:
+          type: string
+        language:
+          type: string
+        status:
+          type: string
+        row_count:
+          type: integer
+        file_name:
+          type: string
+        failure:
+          type: string
+        params: {}
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - failure
+      - file_name
+      - finished_at
+      - format
+      - id
+      - language
+      - params
+      - report
+      - row_count
+      - status
+    ReportExportFormatEnum:
+      enum:
+      - pdf
+      - xlsx
+      - csv
+      type: string
+      description: |-
+        * `pdf` - pdf
+        * `xlsx` - xlsx
+        * `csv` - csv
+    ReportExportLanguageEnum:
+      enum:
+      - en
+      - bn
+      type: string
+      description: |-
+        * `en` - en
+        * `bn` - bn
+    ReportExportRequest:
+      type: object
+      description: 'What is asked of a report: which columns, combined or by warehouse,
+        and the filters.'
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+          maxItems: 60
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeFcbEnum'
+          default: separate
+        filters:
+          $ref: '#/components/schemas/ReportFiltersRequest'
+        format:
+          $ref: '#/components/schemas/ReportExportFormatEnum'
+        language:
+          allOf:
+          - $ref: '#/components/schemas/ReportExportLanguageEnum'
+          default: en
+      required:
+      - format
+    ReportFiltersRequest:
+      type: object
+      properties:
+        warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        search:
+          type: string
+          maxLength: 100
+    ReportRequestRequest:
+      type: object
+      description: 'What is asked of a report: which columns, combined or by warehouse,
+        and the filters.'
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+          maxItems: 60
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeFcbEnum'
+          default: separate
+        filters:
+          $ref: '#/components/schemas/ReportFiltersRequest'
     Reservation:
       type: object
       description: '`qty` and `used` are in the item''s base unit.'
@@ -15770,6 +16272,51 @@ components:
           type: string
           format: uuid
           nullable: true
+    SavedReportOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        report:
+          type: string
+        name:
+          type: string
+        params: {}
+      required:
+      - id
+      - name
+      - params
+      - report
+    SavedReportRequest:
+      type: object
+      description: 'What is asked of a report: which columns, combined or by warehouse,
+        and the filters.'
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+          maxItems: 60
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeFcbEnum'
+          default: separate
+        filters:
+          $ref: '#/components/schemas/ReportFiltersRequest'
+        report:
+          type: string
+          minLength: 1
+          maxLength: 60
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - name
+      - report
     ScanAnswer:
       type: object
       properties:

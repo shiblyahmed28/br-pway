@@ -46,3 +46,55 @@ def plain(filters: dict[str, Any]) -> dict[str, Any]:
     if kept.get("category"):
         kept["category"] = str(kept["category"])
     return kept
+
+
+class ReportFiltersSerializer(serializers.Serializer):
+    warehouses = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=200)
+    category = serializers.UUIDField(required=False, allow_null=True)
+    search = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+
+class ReportRequestSerializer(serializers.Serializer):
+    """What is asked of a report: which columns, combined or by warehouse, and the filters."""
+
+    columns = serializers.ListField(child=serializers.CharField(max_length=60), required=False, max_length=60)
+    mode = serializers.ChoiceField(choices=("separate", "combined"), required=False, default="separate")
+    filters = ReportFiltersSerializer(required=False, default=dict)
+
+
+class ReportExportSerializer(ReportRequestSerializer):
+    format = serializers.ChoiceField(choices=("pdf", "xlsx", "csv"))
+    language = serializers.ChoiceField(choices=("en", "bn"), required=False, default="en")
+
+
+class SavedReportSerializer(ReportRequestSerializer):
+    report = serializers.CharField(max_length=60)
+    name = serializers.CharField(max_length=120)
+
+
+class ReportAccessSerializer(serializers.Serializer):
+    role = serializers.UUIDField()
+    actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=("view", "export_pdf", "export_xlsx", "export_csv")), allow_empty=True
+    )
+
+
+class ReportExecutionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    report = serializers.CharField(source="report_code")
+    format = serializers.CharField()
+    language = serializers.CharField()
+    status = serializers.CharField()
+    row_count = serializers.IntegerField()
+    file_name = serializers.CharField()
+    failure = serializers.CharField()
+    params = serializers.JSONField()
+    created_at = serializers.DateTimeField()
+    finished_at = serializers.DateTimeField(allow_null=True)
+
+
+class SavedReportOutputSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    report = serializers.CharField(source="report_code")
+    name = serializers.CharField()
+    params = serializers.JSONField()

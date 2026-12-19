@@ -76,6 +76,8 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `inventory.adjustment_approval` | bool | false | system, org, warehouse | 6.3 (an adjustment is posted by another person than wrote it; replaced by the engine of 9.1) |
 | `inventory.transfer_approval` | bool | false | system, org, warehouse (source) | 6.5 (a transfer is approved, which reserves, before dispatch; replaced by the engine of 9.1) |
 | `inventory.expiry_alert_days` | int 1–730 | 30 | system, org, warehouse | 6.7 (daily expiry digest) |
+| `analytics.report_async_rows` | int ≥1 | 5000 | system, org | 8.3 (bigger reports run in the background) |
+| `analytics.report_pdf_pages` | int ≥1 | 20 | system, org | 8.3 |
 | `inventory.oid_prefix` | text (capitals, digits, `/ _ -`, 1-20) | INV | organization only | Prefix of new OIDs (5.4) |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
 | `workflow.reservation_expiry_days` | int | 7 | org, warehouse | 9.4 |

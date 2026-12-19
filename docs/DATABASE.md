@@ -184,6 +184,17 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | ai_forecasts, ai_anomalies, ai_conversations, ai_tool_calls, ai_eval_runs | 15.x |
 | hardware_devices, hardware_adapters, hardware_events (raw, tag, reader, antenna, rssi, received_at, idempotency hash), location_mismatches | 16.x |
 
+**Built in 8.3** (migration `analytics.0002_reports`; all have `organization_id`):
+
+| Table | Columns | Constraints |
+|---|---|---|
+| `analytics_reportroleaccess` | role, report_code, can_view, can_export_pdf, can_export_xlsx, can_export_csv | unique (org, role, report_code); an export needs `can_view`. No row: the report's default for the role code |
+| `analytics_savedreport` | user, report_code, name, params `{columns, mode, filters}` | unique (org, user, report_code, name) |
+| `analytics_reportexecution` | user, report_code, format, language, params, warehouse_ids, status QUEUED/RUNNING/DONE/FAILED, row_count, file (storage key), file_name, failure, finished_at | index (org, user, -created_at) |
+
+Report definitions and their columns are code (`apps/analytics/reports/`), not tables.
+
+
 ## 7. Triggers and constraints (must exist, tested)
 
 - `prevent_mutation()` trigger: BEFORE UPDATE OR DELETE on `inventory_movements`, `audit_logs`,

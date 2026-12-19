@@ -11,7 +11,8 @@ One dashboard engine and one report engine, both using the same scope engine as 
 | `analytics.dashboard.view` | operational dashboard |
 | `analytics.dashboard.management_view` | management dashboard (values, trends) |
 | `analytics.dashboard.manage` | the default layout of a role |
-| `analytics.report.view` / `export` | run / export reports (per format via report role access) |
+| `analytics.report.view` | the report screens and data |
+| `analytics.report.export` | any file; on top of the role's per-format access to the report |
 | `analytics.report.manage` | report access and defaults |
 | `analytics.snapshot.view` | monthly snapshots |
 
@@ -34,7 +35,7 @@ No document state machine in this module.
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
 | Dashboard (operational / management) | / | theme.html#dashboard | `/dashboards/`, `/dashboard-widgets/{code}/data/` |
-| Report list and runner | /reports | theme.html#reports | `/reports/`, `/reports/{code}/run/`, `/report-executions/` |
+| Report list and runner | /reports | theme.html#reports | `/reports/`, `/reports/{code}/data/`, `/reports/{code}/export/`, `/report-executions/` |
 | Monthly snapshots | /reports/snapshots | list pattern | `/snapshots/` |
 | Global search (header) | all pages | theme.html header | `/search/` |
 
@@ -59,6 +60,21 @@ operational ones. Trends are per day up to 62 days, then per month. Reversed doc
 `/`: the operational and, with the permission, the management dashboard; period, warehouse and category filters; edit
 mode (drag by the title, resize, hide, show again, save, back to the default). Saved with the layout: the filters.
 
+## Report engine (8.3, D-075)
+- A report is a definition in code (`reports/`): columns (type, default, money permission), filters, default access by
+  role code, and a function that returns its rows for the warehouses given. One sample: **Stock balance**.
+- Per role and report: VIEW, EXPORT_PDF, EXPORT_XLSX, EXPORT_CSV. A role with no row of its own has the report's
+  default (stock balance: ORG_ADMIN, STORE_INCHARGE, SUPERVISOR, MANAGEMENT all; STORE_KEEPER and AUDITOR view).
+- An action reaches only the warehouses of the assignments whose role grants it, within what the person sees.
+- Money columns are offered only when the person may see values in every warehouse counted.
+- `separate`: a section and subtotal per warehouse. `combined`: one row per item over all of them.
+- More than `analytics.report_async_rows` rows (5,000), or a PDF over `analytics.report_pdf_pages` (20, at 30 rows a
+  page): made by the worker, announced in-app (`analytics.report.ready` / `.failed`), downloaded by signed link.
+  A PDF stops at 20,000 rows and a workbook at 500,000; CSV has no limit.
+- Every export is an execution row and an audit entry.
+
 ## Open points
+- Background report files are kept; no expiry or clean-up yet: TBD (14.2).
+- No screen for report access (API only) until 8.4 or later: TBD.
 - No screen for the default layout of a role (API only): TBD.
 - Item filter and location filter (CONCEPT §70) are not offered: TBD.

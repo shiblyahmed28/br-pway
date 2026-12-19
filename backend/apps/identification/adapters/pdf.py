@@ -1,37 +1,21 @@
-"""Labels as HTML, and as a PDF made from that HTML (WeasyPrint). Fonts come from this app's `fonts/` folder and are
-put into the page as data URIs, so nothing is fetched from anywhere (air-gapped installs)."""
+"""Labels as HTML, and as a PDF made from that HTML (WeasyPrint). Fonts are the bundled ones (core.common.fonts),
+so nothing is fetched from anywhere (air-gapped installs)."""
 
 from __future__ import annotations
 
 import base64
 from collections.abc import Sequence
-from functools import lru_cache
 from html import escape
-from pathlib import Path
+
+from core.common.fonts import font_faces
 
 from ..models import LabelLanguage, LabelTemplate, Layout, Symbology
 from ..services.codes import code128_svg, printable_in_code128, qr_svg
 from . import Label
 
-FONTS = Path(__file__).resolve().parent.parent / "fonts"
-FACES = (
-    ("LabelLatin", "inter-latin-wght-normal.woff2", "100 900"),
-    ("LabelBangla", "noto-sans-bengali-bengali-400-normal.woff2", "400"),
-    ("LabelBangla", "noto-sans-bengali-bengali-700-normal.woff2", "700"),
-)
-
 
 def _data(mime: str, content: bytes) -> str:
     return f"data:{mime};base64,{base64.b64encode(content).decode()}"
-
-
-@lru_cache(maxsize=1)
-def _faces() -> str:
-    return "".join(
-        f"@font-face{{font-family:{family};font-weight:{weight};"
-        f"src:url({_data('font/woff2', (FONTS / name).read_bytes())}) format('woff2')}}"
-        for family, name, weight in FACES
-    )
 
 
 def _lines(template: LabelTemplate, label: Label, field: str) -> list[str]:
@@ -82,7 +66,7 @@ def html(template: LabelTemplate, labels: Sequence[Label], *, zoom: float = 1) -
         pages.append(f'<div class="page">{cells}</div>')
     return (
         '<!doctype html><html><head><meta charset="utf-8"><style>'
-        f"{_faces()}@page{{size:{page_w}mm {page_h}mm;margin:0}}"
+        f"{font_faces('LabelLatin', 'LabelBangla')}@page{{size:{page_w}mm {page_h}mm;margin:0}}"
         "html,body{margin:0;padding:0}body{font-family:LabelLatin,LabelBangla;color:#000;background:#fff}"
         f".page{{position:relative;width:{page_w}mm;height:{page_h - 0.1:.2f}mm;overflow:hidden;break-after:page}}"
         ".page:last-child{break-after:auto}"

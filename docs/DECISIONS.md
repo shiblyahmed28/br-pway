@@ -424,3 +424,15 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 | B23 | §13–§14 scope on the role vs per-user assignments (owner's examples) | Both: role has a default scope; assignment inherits or overrides (D-008). |
 | B24 | §11 permission names like `STOCK_IN` | Stored as dotted codes (`inventory.stock_in.post`); the concept names are kept as aliases in the catalogue seed and shown in the UI. `DASHBOARD_VIEW` and `MANAGEMENT_DASHBOARD_VIEW` stay distinct. |
 | B22 | Railway terminology and forms | Out of this product; separate BR edition later (D-021). Generic terminology overrides and print templates make it possible without code. |
+
+### D-075: Report engine  (2026-12-19, sub-phase 8.3)
+(1) Definitions are code; only role access, saved reports and executions are rows. (2) Who may: the permissions
+`analytics.report.view` / `export` **and** the role's access to that report (VIEW, EXPORT_PDF/XLSX/CSV); the
+organization's row for a role replaces the default for its code. (3) Reach is per action: the warehouses of the
+assignments whose role grants it, never beyond what the person sees, so a viewing role does not lend its warehouses to
+an exporting one. (4) Data and export are POSTs: the choice of columns and filters is a document. (5) A queued report
+is checked again when it runs and when it is downloaded; losing a warehouse or the export refuses it. (6) The download
+link is outside `/api/v1/`, signed and short-lived, like attachments. (7) The bundled fonts moved to
+`core/common/fonts` so labels and reports share them. (8) WeasyPrint draws `#1F4E79` table headers as the import
+workbooks do; no new dependency.
+

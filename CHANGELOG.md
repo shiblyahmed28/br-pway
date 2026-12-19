@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 8.3 Report engine: choose columns, combined or per warehouse, PDF, Excel and CSV (Bangla), access per role and
+  report, large reports in the background with a notification. One sample report: stock balance.
 - 8.2 Dashboard screens: cards, charts in the theme colours, filters, a layout each person can change and keep.
 - 8.1 Dashboard engine: scoped KPI and chart widgets, operational and management dashboards, saved layouts.
 - Phase 7 closed. Review fix: a scanned serial number counts as the unit's barcode where scanning is required.

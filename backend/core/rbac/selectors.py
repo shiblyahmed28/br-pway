@@ -129,19 +129,32 @@ def assignment_scope(assignment: RoleAssignment, role: Role | None = None) -> Sc
     )
 
 
-def _compute_map(user: User, organization_id: uuid.UUID, today: date) -> dict[str, Scope]:
-    # A deactivated membership grants nothing, in a request or in a job (reactivating it brings the assignments back).
-    if not OrganizationMembership.objects.filter(user=user, organization_id=organization_id, is_active=True).exists():
-        return {}
-    assignments = (
+def _current_assignments(user: User, organization_id: uuid.UUID, today: date) -> QuerySet[RoleAssignment]:
+    return (
         RoleAssignment.objects.filter(organization_id=organization_id, user=user, is_active=True, role__is_active=True)
         .filter(Q(valid_from__isnull=True) | Q(valid_from__lte=today))
         .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=today))
         .select_related("role")
         .prefetch_related("warehouse_links", "role__warehouse_links")
     )
+
+
+def role_scopes(user: User, organization: Organization | uuid.UUID) -> list[tuple[Role, Scope]]:
+    """What each of the person's current assignments reaches, with its role: for what is granted per role rather than
+    by a permission code (report access). Nothing for a person who is not an active member."""
+    org_id = _org_id(organization)
+    member = OrganizationMembership.objects.filter(user=user, organization_id=org_id, is_active=True)
+    if not user.is_active or not member.exists():
+        return []
+    return [(a.role, assignment_scope(a)) for a in _current_assignments(user, org_id, timezone.localdate())]
+
+
+def _compute_map(user: User, organization_id: uuid.UUID, today: date) -> dict[str, Scope]:
+    # A deactivated membership grants nothing, in a request or in a job (reactivating it brings the assignments back).
+    if not OrganizationMembership.objects.filter(user=user, organization_id=organization_id, is_active=True).exists():
+        return {}
     by_role: dict[uuid.UUID, list[Scope]] = {}
-    for assignment in assignments:
+    for assignment in _current_assignments(user, organization_id, today):
         scope = assignment_scope(assignment)
         by_role.setdefault(assignment.role_id, []).append(scope)
     if not by_role:

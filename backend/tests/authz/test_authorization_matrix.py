@@ -142,6 +142,15 @@ EXPECTED: dict[str, int] = {
     "api/v1/dashboards/<str:code>/layout/": 403,
     "api/v1/dashboards/<str:code>/role-layout/": 403,
     "api/v1/dashboard-widgets/<str:code>/data/": 403,
+    "api/v1/reports/": 403,
+    "api/v1/reports/<str:code>/data/": 403,
+    "api/v1/reports/<str:code>/export/": 403,
+    "api/v1/reports/<str:code>/access/": 403,
+    "api/v1/report-executions/": 403,
+    "api/v1/report-executions/<uuid:pk>/": 403,
+    "api/v1/report-executions/<uuid:pk>/download-url/": 403,
+    "api/v1/saved-reports/": 403,
+    "api/v1/saved-reports/<uuid:pk>/": 403,
     "api/v1/labels/jobs/": 403,
     "api/v1/identifiers/": 403,
     "api/v1/identifiers/<uuid:pk>/": 403,
@@ -276,6 +285,8 @@ def test_authenticated_without_permissions(route, callback, auth_client):
 def test_public_routes_are_exactly_health_docs_and_the_signed_download(api_client):
     # The download route takes no bearer token: a short-lived signature is its credential (core/files/tests).
     public = {"api/health/live", "api/health/ready", "api/schema/", "api/docs/", "api/files/download/<str:token>/"}
+    public.add("api/reports/download/<str:token>/")
+    assert api_client.get("/api/reports/download/unsigned/").status_code == 404
     assert api_client.get("/api/files/download/unsigned/").status_code == 404
     assert api_client.get("/api/health/live").status_code == 200
     assert {r for r, _ in _routes(get_resolver().url_patterns) if not r.startswith("api/v1/")} == public

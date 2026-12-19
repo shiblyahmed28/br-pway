@@ -1,14 +1,19 @@
-"""Reads of the dashboards (8.1): which layout a person gets."""
+"""Reads of analytics: which dashboard layout a person gets, and their reports (8.1, 8.3)."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from decimal import Decimal
 from typing import Any
+
+from django.db.models import QuerySet, Sum
 
 from core.accounts.models import User
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac
 
-from .models import SavedDashboardLayout
+from .models import ReportExecution, SavedDashboardLayout, SavedReport
+from .reports import Column
 from .widgets import Dashboard, default_layout
 
 
@@ -36,3 +41,18 @@ def layout_for(organization: Organization, user: User, dashboard: Dashboard) -> 
     bottom = max((x["y"] + x["h"] for x in placed), default=0)
     placed += [{**x, "y": x["y"] + bottom} for x in built_in if x["code"] not in have]
     return {"source": "user" if own else "role", "layout": placed, "filters": found.filters}
+
+
+def report_summary(rows: Any, columns: Sequence[Column]) -> tuple[int, dict[str, Any]]:
+    """How many rows the whole report has, and the sums of the columns that add up (not of one page)."""
+    wanted = {c.key: Sum(c.source or c.key) for c in columns if c.total}
+    sums = rows.aggregate(**{f"total_{key}": value for key, value in wanted.items()}) if wanted else {}
+    return rows.count(), {key: sums[f"total_{key}"] or Decimal(0) for key in wanted}
+
+
+def executions(organization: Organization, user: User) -> QuerySet[ReportExecution]:
+    return ReportExecution.objects.for_org(organization).filter(user=user)
+
+
+def saved_reports(organization: Organization, user: User) -> QuerySet[SavedReport]:
+    return SavedReport.objects.for_org(organization).filter(user=user).order_by("report_code", "name")

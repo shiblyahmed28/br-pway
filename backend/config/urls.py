@@ -3,6 +3,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
+from apps.analytics.api.report_views import ReportDownloadView
 from core.common.api import health
 from core.common.api.exceptions import json_404, json_500
 from core.files.api.views import AttachmentDownloadView
@@ -25,6 +26,7 @@ urlpatterns = [
     path("api/v1/", include("apps.analytics.api.urls")),
     # Outside /api/v1/: public, and only serves what a short-lived signed token names.
     path("api/files/download/<str:token>/", AttachmentDownloadView.as_view(), name="attachment-download"),
+    path("api/reports/download/<str:token>/", ReportDownloadView.as_view(), name="report-download"),
     # FUTURE(1.2+): every module adds its `api/urls.py` here.
 ]
 
