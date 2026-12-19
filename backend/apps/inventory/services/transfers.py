@@ -4,7 +4,7 @@ DRAFT → (APPROVED, which reserves) → DISPATCHED → PARTIALLY_RECEIVED → R
 destination's IN_TRANSIT location; receiving takes it out of there. What never arrives stays in transit until it is
 written off or sent back (then CLOSED). Sending needs the permission and the scope of the source warehouse, receiving
 and resolving those of the destination.
-FUTURE(9.1): several approval steps. FUTURE(12.5): a gate pass for the goods on the road."""
+FUTURE(12.5): a gate pass for the goods on the road."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from apps.masterdata import services as masterdata
 from apps.masterdata.models import UOM, Item, Tracking
 from apps.warehouses import selectors as warehouse_selectors
 from apps.warehouses.models import Location
+from apps.workflow.services import engine as approvals
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common import events
@@ -53,6 +54,7 @@ from .posting import Identification, PostingLine, PostingRequest, PostingResult,
 
 SOURCE_DOC_TYPE = "inventory.stocktransfer"
 APPROVAL_SETTING = "inventory.transfer_approval"
+APPROVAL_TYPE = "transfer"
 CREATE = "inventory.transfer.create"
 APPROVE = "inventory.transfer.approve"
 DISPATCH = "inventory.transfer.dispatch"
@@ -256,17 +258,13 @@ def update(
             )
         transfer.lines.all().delete()
         _write_lines(actor, organization, transfer, lines)
+    approvals.withdraw(actor, organization, APPROVAL_TYPE, transfer.pk)
     _audit(actor, "updated", transfer, before)
     return transfer
 
 
-@transaction.atomic
-def approve(actor: User, organization: Organization, pk: uuid.UUID) -> StockTransfer:
-    """One step: the source's approver says yes and the stock is held for this transfer."""
-    transfer = _locked(organization, pk)
-    check_scope(actor, organization, APPROVE, transfer.source_warehouse_id)
-    if transfer.state != TransferState.DRAFT:
-        raise InvalidState()
+def _hold(actor: User, organization: Organization, transfer: StockTransfer) -> None:
+    """Approved: the stock is held for this transfer."""
     before = _summary(transfer)
     lines = list(transfer.lines.order_by("line_no"))
     held = reservations.reserve(
@@ -284,7 +282,34 @@ def approve(actor: User, organization: Organization, pk: uuid.UUID) -> StockTran
     transfer.updated_by = actor
     transfer.save()
     _audit(actor, "approved", transfer, before)
-    return transfer
+
+
+@transaction.atomic
+def approve(actor: User, organization: Organization, pk: uuid.UUID) -> StockTransfer:
+    """The caller's yes. Where the warehouse requires approval it goes through the approval chain, and the transfer
+    stays a draft until the last step; otherwise "approve" only holds the stock."""
+    transfer = _locked(organization, pk)
+    check_scope(actor, organization, APPROVE, transfer.source_warehouse_id)
+    if transfer.state != TransferState.DRAFT:
+        raise InvalidState()
+    if settings_selectors.get(APPROVAL_SETTING, org=organization, warehouse=transfer.source_warehouse_id):
+        approvals.approve_now(actor, organization, APPROVAL_TYPE, transfer.pk)
+    else:
+        _hold(actor, organization, transfer)
+    return _locked(organization, pk)
+
+
+def approved(actor: User, organization: Organization, pk: uuid.UUID, comment: str) -> None:
+    """Called by the approval engine after the last step."""
+    _hold(actor, organization, _locked(organization, pk))
+
+
+def rejected(actor: User, organization: Organization, pk: uuid.UUID, comment: str) -> None:
+    transfer = _locked(organization, pk)
+    before = _summary(transfer)
+    transfer.state, transfer.updated_by = TransferState.CANCELLED, actor
+    transfer.save()
+    _audit(actor, "cancelled", transfer, before)
 
 
 @transaction.atomic
@@ -296,6 +321,7 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> StockTrans
         raise InvalidState()
     before = _summary(transfer)
     reservations.release_for(actor, organization, SOURCE_DOC_TYPE, transfer.pk)
+    approvals.withdraw(actor, organization, APPROVAL_TYPE, transfer.pk)
     transfer.state, transfer.updated_by = TransferState.CANCELLED, actor
     transfer.save()
     _audit(actor, "cancelled", transfer, before)
@@ -400,6 +426,7 @@ def dispatch(
     if transfer.state == TransferState.DRAFT and needs:
         raise _refused("approval_required", "This transfer needs approval first.", "আগে অনুমোদন প্রয়োজন।", "state")
     before = _summary(transfer)
+    approvals.withdraw(actor, organization, APPROVAL_TYPE, transfer.pk)
     transit = _in_transit(organization, transfer)
     statuses = {x.code: x.pk for x in selectors.statuses(organization)}
     lines = list(transfer.lines.select_related("item").order_by("line_no"))
@@ -470,6 +497,7 @@ def receive(
     if transfer.state not in OPEN:
         raise InvalidState()
     before = _summary(transfer)
+    approvals.withdraw(actor, organization, APPROVAL_TYPE, transfer.pk)
     transit = _in_transit(organization, transfer)
     statuses = {x.code: x for x in selectors.statuses(organization)}
     places = warehouse_selectors.locations(organization).filter(warehouse_id=transfer.destination_warehouse_id)
@@ -534,6 +562,7 @@ def resolve_discrepancy(
     if transfer.state not in OPEN:
         raise InvalidState()
     before = _summary(transfer)
+    approvals.withdraw(actor, organization, APPROVAL_TYPE, transfer.pk)
     transit = _in_transit(organization, transfer)
     statuses = {x.code: x.pk for x in selectors.statuses(organization)}
     moved, posting = [], []

@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.1`.
+- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.2`.
 
 ## Due now
-- `/start-task 9.1`.
+- `/start-task 9.2`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
   the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
@@ -16,6 +16,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
   check can pass before the realm import has finished on a first production start (seen 2026-12-20).
   Also: check `DEV_ORIGIN_A..C` of the production overlay automatically (N10), index the audit log by organization
   and time (N11, 14.1), and run a saved report in its test (N12).
+- Watch (9.1): an existing production organization gets the default notification rules of new events only from a seed
+  command (`approval.*` since 9.1); give upgrades a command for it (`FUTURE(14.3)`).
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
@@ -125,7 +127,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] Phase 8 closed (2026-12-20): audit CLEAN, review fixed, tags `phase-8` and `v1.0.0`. The VM deployment is still pending
 
 ### Phase 9 — Approvals, requisitions and custody
-- [ ] 9.1 Generic approval engine (backend)
+- [x] 9.1 Generic approval engine (2026-12-20, D-080). Left TBD: screens and timeline (9.2); until then a transfer or
+  adjustment with more than one step is followed only by its own buttons and the notifications
 - [ ] 9.2 Screens: approvals inbox, timeline, chain designer
 - [ ] 9.3 Requisitions and entitlements (backend)
 - [ ] 9.4 Reserve on approval, issue against requisition, collection, handover

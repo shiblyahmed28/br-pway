@@ -33,7 +33,25 @@ export function usePagedList<T>(key: string, path: string, params: ListParams, e
   });
 }
 
-/** Every row of a (small) master list, e.g. roles for a dropdown. */
+/** Every row of a (small) master list, e.g. roles for a dropdown: all pages, so nothing falls off the end. */
 export function useAllRows<T>(key: string, path: string, params: ListParams = {}, enabled = true) {
-  return usePagedList<T>(key, path, { page_size: 200, ...params }, enabled);
+  const org = useActiveOrganizationId();
+  const query = clean({ page_size: 200, ...params });
+  return useQuery({
+    queryKey: [key, org, 'all', query],
+    queryFn: async ({ signal }): Promise<Page<T>> => {
+      const results: T[] = [];
+      for (let page = 1; ; page += 1) {
+        const answer = await apiFetch<Page<T>>(path, {
+          query: page === 1 ? query : { ...query, page },
+          signal,
+        });
+        results.push(...answer.results);
+        if (!answer.next) return { ...answer, previous: null, results };
+      }
+    },
+    placeholderData: keepPreviousData,
+    enabled,
+    meta: { silent: true },
+  });
 }

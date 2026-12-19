@@ -19,6 +19,7 @@ from apps.masterdata import services as masterdata
 from apps.masterdata.models import UOM, Item
 from apps.warehouses import selectors as warehouse_selectors
 from apps.warehouses.models import Location
+from apps.workflow.services import engine as approvals
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common import events
@@ -87,8 +88,10 @@ class Kind:
     posting_line: Callable[[User, Organization, StockDocument, int, StockDocumentLine], PostingLine]
     # where an incoming line goes when it names no place: (organization, warehouse, item, status)
     default_location: Callable[[Organization, uuid.UUID, Item, InventoryStatus], Location | None] | None = None
-    # one more check before posting: (actor, organization, document); raises to refuse
-    check_post: Callable[[User, Organization, StockDocument], None] | None = None
+    # one more check before posting: (actor, organization, document); raises to refuse, False when the post was
+    # taken as an approval and more are needed
+    check_post: Callable[[User, Organization, StockDocument], bool] | None = None
+    approval_type: str = ""  # the kind the approval engine knows it by, when it can need approval
 
 
 def invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -303,6 +306,8 @@ def update(
     if lines is not None:
         document.lines.all().delete()
         _write_lines(actor, organization, kind, document, lines)
+    if kind.approval_type:
+        approvals.withdraw(actor, organization, kind.approval_type, document.pk)
     _audit(actor, "updated", document, before)
     return document
 
@@ -314,8 +319,18 @@ def cancel(kind: Kind, actor: User, organization: Organization, pk: uuid.UUID, i
     before = _summary(document)
     document.state, document.updated_by = DocumentState.CANCELLED, actor
     document.save()
+    if kind.approval_type:
+        approvals.withdraw(actor, organization, kind.approval_type, document.pk)
     _audit(actor, "cancelled", document, before)
     return document
+
+
+def cancel_rejected(kind: Kind, actor: User, document: StockDocument) -> None:
+    """The approval engine's refusal: the draft is cancelled."""
+    before = _summary(document)
+    document.state, document.updated_by = DocumentState.CANCELLED, actor
+    document.save()
+    _audit(actor, "cancelled", document, before)
 
 
 def _placed(number: int, line: StockDocumentLine) -> StockDocumentLine:
@@ -332,14 +347,14 @@ def post(
     pk: uuid.UUID,
     if_match: str | None,
     idempotency_key: str,
-) -> tuple[StockDocument, PostingResult]:
-    """Post the draft through the posting service. Any refusal leaves the draft as it was and writes nothing.
-    FUTURE(9.1): a document that needs approval is posted by the approval engine."""
+) -> tuple[StockDocument, PostingResult | None]:
+    """Post the draft through the posting service. Any refusal leaves the draft as it was and writes nothing. No
+    result: the document needs more approvals; the caller's was recorded and it is still a draft."""
     document = _locked(kind, actor, organization, pk, if_match)
     header = {name: getattr(document, name) for name in ("supplier_id", "counterparty_id", "reason_code")}
     _references(organization, kind, header)
-    if kind.check_post is not None:
-        kind.check_post(actor, organization, document)
+    if kind.check_post is not None and not kind.check_post(actor, organization, document):
+        return document, None
     before = _summary(document)
     stored = document.lines.order_by("line_no")
     request = PostingRequest(

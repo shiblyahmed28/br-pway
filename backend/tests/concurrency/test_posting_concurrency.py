@@ -188,6 +188,7 @@ def test_one_draft_posted_twice_at_once_exactly_one_wins(world):
 
     def post() -> str:
         _, result = stock_out.post(world.actor, world.org, document.pk, "1", str(uuid.uuid4()))
+        assert result is not None
         return str(result.transaction.pk)
 
     results = run_together(post, post)

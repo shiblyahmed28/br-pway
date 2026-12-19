@@ -178,7 +178,8 @@
   },
   "warnings": {
     "negative_stock": "Stock is now below zero.",
-    "capacity_exceeded": "The location is over its capacity."
+    "capacity_exceeded": "The location is over its capacity.",
+    "approval_pending": "Your approval is recorded. More approvals are needed before this is posted."
   },
   "openingStock": {
     "title": "Opening stock",

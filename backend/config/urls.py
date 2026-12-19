@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/v1/", include("apps.inventory.api.urls")),
     path("api/v1/", include("apps.identification.api.urls")),
     path("api/v1/", include("apps.analytics.api.urls")),
+    path("api/v1/", include("apps.workflow.api.urls")),
     # Outside /api/v1/: public, and only serves what a short-lived signed token names.
     path("api/files/download/<str:token>/", AttachmentDownloadView.as_view(), name="attachment-download"),
     path("api/reports/download/<str:token>/", ReportDownloadView.as_view(), name="report-download"),

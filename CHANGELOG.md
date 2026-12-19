@@ -5,6 +5,9 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- 9.1 Approval engine: chains with any-one, everyone or N-of-M steps, conditions, delegation and reminders;
+  adjustments and transfers use it when their approval setting is on. Changed: nobody approves a transfer they wrote.
+- Fixed: dropdowns of warehouses and other master lists now show every row, not only the first 200.
 ## v1.0.0 (2026-12-20)
 
 - Phase 8 review: saving a report with a period no longer fails, and a saved report keeps only the chosen dates; the

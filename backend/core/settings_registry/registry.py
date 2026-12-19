@@ -33,7 +33,7 @@ class SettingType(StrEnum):
     MULTI_CHOICE = "multi_choice"
 
 
-KEY_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+KEY_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$")  # module.name, or module.kind.name (9.1)
 
 
 class InvalidValue(ValueError):
@@ -123,7 +123,7 @@ def guard_of(key: str) -> Callable[[uuid.UUID], None] | None:
 def register(*definitions: SettingDef) -> None:
     for definition in definitions:
         if not KEY_RE.match(definition.key):
-            raise ValueError(f"Setting key {definition.key!r} must look like module.name")
+            raise ValueError(f"Setting key {definition.key!r} must look like module.name or module.kind.name")
         existing = _settings.get(definition.key)
         if existing is not None and existing != definition:
             raise ValueError(f"Setting key {definition.key!r} is already registered differently")

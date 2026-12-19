@@ -475,3 +475,16 @@ demo walk `e2e/demo-v1.spec.ts` needs that history, so plain `make e2e` skips it
 the production image could queue nothing. (5) Store In-Charge gets `analytics.snapshot.view`, as the month-end
 e-mail already names that role. (6) The realm file's localhost redirect addresses are variables (`DEV_ORIGIN_A..C`)
 which the production overlay sets to `APP_PUBLIC_URL`, so a production realm accepts the public address only.
+
+### D-080: Approval engine  (2026-12-20, sub-phase 9.1)
+(1) The engine (`apps/workflow`) imports no document app: each registers a document type with a loader and callbacks
+(`apps/inventory/approvals.py`). (2) The two warehouse settings stay the on/off switch; with a setting off, nothing
+changes. (3) The first time adjustments or transfers meet the engine, an organization gets a one-step chain "anyone who
+may approve that document in that warehouse", so the one-step behaviour continues; it is an ordinary chain, and
+switched off it is not made again. (4) Who acts needs the document type's own permission for its warehouse (no new
+"approve" code); a named person without it is not an approver. (5) Self-approval is refused for the requester and for
+everyone who ever wrote the document. This is new for transfers. (6) An approval is bound to the draft's version: a
+change withdraws it. (7) An adjustment is posted by the next post: the second person's post is their approval; with
+more steps it answers 200, still DRAFT, warning `approval_pending`. (8) Approvers are fixed at the start unless
+`workflow.reresolve_approvers`; it is applied when somebody answers and by the hourly reminder job. (9) A value that
+is not known satisfies a "value of at least" condition. (10) Setting keys may have a third part.

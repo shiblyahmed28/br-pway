@@ -142,19 +142,21 @@ def test_sending_or_receiving_too_much_writes_nothing(road):
     verified()
 
 
-def test_approval_reserves_cancel_releases_and_dispatch_consumes(road):
+def test_approval_reserves_cancel_releases_and_dispatch_consumes(road, two_orgs):
     w = road.world
+    approver = two_orgs.new_user()  # nobody approves what they wrote themselves (9.1)
+    grant(approver, w.org, ["inventory.transfer.approve"])
     settings_services.set_value(w.actor, "inventory.transfer_approval", True, organization=w.org)
     first = draft(road, 8)
     with pytest.raises(UnprocessableError) as refused:
         transfers.dispatch(w.actor, w.org, first.pk, key())
     assert refused.value.code == "approval_required"
-    transfers.approve(w.actor, w.org, first.pk)
+    transfers.approve(approver, w.org, first.pk)
     assert held(road) == (20, 8)
     with pytest.raises(UnprocessableError):  # the held stock cannot be issued to anyone else
         w.issue(13)
     second = draft(road, 12)
-    transfers.approve(w.actor, w.org, second.pk)
+    transfers.approve(approver, w.org, second.pk)
     assert held(road) == (20, 20)
     transfers.cancel(w.actor, w.org, first.pk)
     assert held(road) == (20, 12)
@@ -163,7 +165,7 @@ def test_approval_reserves_cancel_releases_and_dispatch_consumes(road):
     assert StockReservation.objects.get(source_doc_id=second.pk).state == "CONSUMED"
     third = draft(road, 9)
     with pytest.raises(UnprocessableError) as short:
-        transfers.approve(w.actor, w.org, third.pk)
+        transfers.approve(approver, w.org, third.pk)
     assert short.value.code == "insufficient_stock" and held(road) == (8, 0)
     verified()
 

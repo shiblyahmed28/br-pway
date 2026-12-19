@@ -66,7 +66,19 @@ DBM = "analytics.dashboard.management_view"
 DBA = "analytics.dashboard.manage"
 RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.report.manage"
 
+WFM = "workflow.approval.manage"
+
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
+    ("api/v1/approval-workflows/", "get"): WFM,
+    ("api/v1/approval-workflows/", "post"): WFM,
+    ("api/v1/approval-workflows/<uuid:pk>/", "get"): WFM,
+    ("api/v1/approval-workflows/<uuid:pk>/", "patch"): WFM,
+    ("api/v1/approval-workflows/<uuid:pk>/", "delete"): WFM,
+    ("api/v1/approval-workflows/<uuid:pk>/reactivate/", "post"): WFM,
+    ("api/v1/approvals/", "post"): MEMBER,
+    ("api/v1/approvals/inbox/", "get"): MEMBER,
+    ("api/v1/approvals/<uuid:pk>/", "get"): MEMBER,
+    ("api/v1/approvals/<uuid:pk>/act/", "post"): MEMBER,
     ("api/v1/me/", "get"): AUTH,
     ("api/v1/me/preferences/", "get"): AUTH,
     ("api/v1/me/preferences/", "patch"): AUTH,

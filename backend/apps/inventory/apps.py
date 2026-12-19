@@ -14,7 +14,7 @@ class InventoryConfig(AppConfig):
         from core.organizations import ledger_lock
         from core.settings_registry import registry as settings_registry
 
-        from . import handlers, selectors
+        from . import approvals, handlers, selectors
         from .presence import DatabaseStockPresence, has_postings
         from .services import reorder, transfers  # noqa: F401  (transfers registers its reversal hook)
         from .services.identifiers import on_locations_created
@@ -28,3 +28,4 @@ class InventoryConfig(AppConfig):
         )
         events.subscribe("organizations.organization.created", handlers.on_organization_created)
         reorder.connect()
+        approvals.register()

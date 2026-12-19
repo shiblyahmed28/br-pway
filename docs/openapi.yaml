@@ -252,6 +252,270 @@ paths:
               schema:
                 $ref: '#/components/schemas/DocumentDetail'
           description: ''
+  /api/v1/approval-workflows/:
+    get:
+      operationId: v1_approval_workflows_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: document_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowList'
+          description: ''
+    post:
+      operationId: v1_approval_workflows_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+  /api/v1/approval-workflows/{id}/:
+    get:
+      operationId: v1_approval_workflows_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+    patch:
+      operationId: v1_approval_workflows_partial_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkflowInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+    delete:
+      operationId: v1_approval_workflows_destroy
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/approval-workflows/{id}/reactivate/:
+    post:
+      operationId: v1_approval_workflows_reactivate_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+  /api/v1/approvals/:
+    post:
+      operationId: v1_approvals_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceDetail'
+          description: ''
+  /api/v1/approvals/{id}/:
+    get:
+      operationId: v1_approvals_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceDetail'
+          description: ''
+  /api/v1/approvals/{id}/act/:
+    post:
+      operationId: v1_approvals_act_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceDetail'
+          description: ''
+  /api/v1/approvals/inbox/:
+    get:
+      operationId: v1_approvals_inbox_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInstanceList'
+          description: ''
   /api/v1/attachments/:
     get:
       operationId: v1_attachments_list
@@ -9397,14 +9661,66 @@ components:
         * `A` - A
         * `B` - B
         * `C` - C
-    ActionEnum:
+    ActRequest:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionBf8Enum'
+        comment:
+          type: string
+          default: ''
+          maxLength: 500
+        delegate_to:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - action
+    Action:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        step:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        actor:
+          type: string
+          format: uuid
+        actor_name:
+          type: string
+        action:
+          $ref: '#/components/schemas/ActionBf8Enum'
+        comment:
+          type: string
+          maxLength: 500
+        delegated_to_name:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - action
+      - actor
+      - actor_name
+      - at
+      - id
+      - step
+    ActionBf8Enum:
       enum:
-      - WRITE_OFF
+      - APPROVE
+      - REJECT
       - RETURN
+      - DELEGATE
       type: string
       description: |-
-        * `WRITE_OFF` - WRITE_OFF
-        * `RETURN` - RETURN
+        * `APPROVE` - Approve
+        * `REJECT` - Reject
+        * `RETURN` - Return
+        * `DELEGATE` - Delegate
     ActionsEnum:
       enum:
       - view
@@ -11506,6 +11822,123 @@ components:
           maxLength: 1000
       required:
       - lines
+    Instance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        document_type:
+          type: string
+          maxLength: 40
+        document_id:
+          type: string
+          format: uuid
+        document_number:
+          type: string
+          maxLength: 60
+        warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        warehouse_code:
+          type: string
+        requester:
+          type: string
+          format: uuid
+          nullable: true
+        requester_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status604Enum'
+        current_step:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        step_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        link:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - document_id
+      - document_type
+      - id
+      - link
+      - step_count
+    InstanceDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        document_type:
+          type: string
+          maxLength: 40
+        document_id:
+          type: string
+          format: uuid
+        document_number:
+          type: string
+          maxLength: 60
+        warehouse:
+          type: string
+          format: uuid
+          nullable: true
+        warehouse_code:
+          type: string
+        requester:
+          type: string
+          format: uuid
+          nullable: true
+        requester_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status604Enum'
+        current_step:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        step_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        link:
+          type: string
+          readOnly: true
+        steps: {}
+        waiting_on:
+          type: array
+          items:
+            type: string
+            format: uuid
+        mine:
+          type: boolean
+          readOnly: true
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+      required:
+      - actions
+      - created_at
+      - document_id
+      - document_type
+      - id
+      - link
+      - mine
+      - step_count
+      - steps
+      - waiting_on
     Item:
       type: object
       properties:
@@ -12553,6 +12986,16 @@ components:
         * `MANUAL` - MANUAL
         * `SCAN` - SCAN
         * `CAMERA` - CAMERA
+    Mode246Enum:
+      enum:
+      - ANY_ONE
+      - ALL_REQUIRED
+      - MIN_N_OF_M
+      type: string
+      description: |-
+        * `ANY_ONE` - Any one approver
+        * `ALL_REQUIRED` - Every approver
+        * `MIN_N_OF_M` - At least N of the approvers
     ModeAeaEnum:
       enum:
       - ALL_OR_NOTHING
@@ -13573,6 +14016,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InTransit'
+    PaginatedInstanceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instance'
     PaginatedItemList:
       type: object
       required:
@@ -14481,6 +14947,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warehouse'
+    PaginatedWorkflowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflow'
     PartRequest:
       type: object
       properties:
@@ -15378,6 +15867,31 @@ components:
           additionalProperties: {}
         status:
           $ref: '#/components/schemas/StatusBceEnum'
+    PatchedWorkflowInputRequest:
+      type: object
+      properties:
+        document_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        priority:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        conditions:
+          type: object
+          additionalProperties: {}
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepInputRequest'
     Permission:
       type: object
       properties:
@@ -16051,6 +16565,14 @@ components:
         * `CONSUMED` - Consumed
         * `RELEASED` - Released
         * `EXPIRED` - Expired
+    ResolveActionEnum:
+      enum:
+      - WRITE_OFF
+      - RETURN
+      type: string
+      description: |-
+        * `WRITE_OFF` - WRITE_OFF
+        * `RETURN` - RETURN
     ResolveRequest:
       type: object
       properties:
@@ -16063,7 +16585,7 @@ components:
           type: string
           maxLength: 1000
         action:
-          $ref: '#/components/schemas/ActionEnum'
+          $ref: '#/components/schemas/ResolveActionEnum'
         reason_code:
           type: string
           maxLength: 40
@@ -16909,6 +17431,20 @@ components:
       - id
       - name_bn
       - name_en
+    Status604Enum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      - RETURNED
+      - CANCELLED
+      type: string
+      description: |-
+        * `PENDING` - Waiting
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+        * `RETURNED` - Returned
+        * `CANCELLED` - Withdrawn
     StatusBceEnum:
       enum:
       - ACTIVE
@@ -16921,6 +17457,67 @@ components:
         * `INACTIVE` - Inactive
         * `MAINTENANCE` - Under maintenance
         * `BLOCKED` - Blocked
+    Step:
+      type: object
+      properties:
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        mode:
+          $ref: '#/components/schemas/Mode246Enum'
+        min_approvals:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        org_unit_head:
+          type: boolean
+        permission_holders:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        users:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - order
+      - roles
+      - users
+    StepInputRequest:
+      type: object
+      properties:
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/Mode246Enum'
+          default: ANY_ONE
+        min_approvals:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 1
+        org_unit_head:
+          type: boolean
+          default: false
+        permission_holders:
+          type: boolean
+          default: false
+        roles:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+        users:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
     StockPage:
       type: object
       properties:
@@ -17047,6 +17644,19 @@ components:
       - on_hand
       - reserved
       - value
+    SubmitRequest:
+      type: object
+      properties:
+        document_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        document_id:
+          type: string
+          format: uuid
+      required:
+      - document_id
+      - document_type
     Supplier:
       type: object
       properties:
@@ -18638,3 +19248,69 @@ components:
         * `SITE` - Site store
         * `VIRTUAL_TRANSIT` - Virtual (in transit)
         * `QUARANTINE` - Quarantine
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        document_type:
+          type: string
+          maxLength: 40
+        name_en:
+          type: string
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        priority:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        conditions: {}
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          readOnly: true
+      required:
+      - document_type
+      - id
+      - name_en
+      - steps
+    WorkflowInputRequest:
+      type: object
+      properties:
+        document_type:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_bn:
+          type: string
+          maxLength: 200
+        priority:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        conditions:
+          type: object
+          additionalProperties: {}
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepInputRequest'
+      required:
+      - document_type
+      - name_en
+      - steps

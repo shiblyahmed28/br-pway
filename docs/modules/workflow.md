@@ -20,6 +20,23 @@ A generic approval engine reused by every document type; requisitions with entit
 ApprovalWorkflow (document type, priority, conditions), ApprovalStep (order, mode ANY_ONE/ALL_REQUIRED/MIN_N_OF_M, n), step roles/users, ApprovalInstance (resolved approvers snapshot), ApprovalAction (APPROVE/REJECT/RETURN/DELEGATE, comment); Requisition (+ lines requested/approved/issued/returned), EntitlementRule (who × what × qty per period × mode WARN/BLOCK/EXTRA_APPROVAL), CollectionSlot, HandoverConfirmation (OTP/PIN/signature), CustodyRecord.
 (Full columns: `docs/DATABASE.md`.)
 
+## Approval engine (built in 9.1)
+A document type registers itself (`adjustment`, `transfer` so far) with what the engine needs: warehouse, value,
+categories, who wrote it, its approve and write permissions, and what to do when approved, rejected or returned.
+
+| Rule | |
+|---|---|
+| Chain | the active one with the lowest `priority` whose conditions all hold; none: 422 `no_approval_workflow`, or approved at once with `workflow.<doc>.auto_approve_if_no_rule` |
+| Approvers of a step | named users, holders of named roles, the requester's unit head, and/or everyone who may approve that document; only active members who may approve it in that warehouse. Too few: 422 `no_approver` |
+| Completion | any one, every one, or N different people |
+| Own work | refused for the requester and all authors unless `workflow.allow_self_approval` |
+| Return / reject | need a comment. Return: the document stays a draft. Reject: the document is cancelled |
+| Change of the draft | withdraws the waiting approval |
+| Delegation | with `workflow.allow_delegation`, to another person who may approve there |
+| Reminders | every `workflow.reminder_hours` (hourly job) |
+
+Adjustments and transfers use it when `inventory.adjustment_approval` / `inventory.transfer_approval` is on (D-080).
+
 ## Workflow
 ```mermaid
 stateDiagram-v2

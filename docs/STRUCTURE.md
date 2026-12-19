@@ -104,7 +104,7 @@ smart-inventory/
 | Inventory | `apps/inventory` | `features/inventory` | masterdata, warehouses | `modules/inventory.md` |
 | Identification | `apps/identification` | `features/identification` | inventory | `modules/identification.md` |
 | Analytics | `apps/analytics` | `features/analytics` | inventory | `modules/analytics.md` |
-| Workflow | `apps/workflow` | `features/workflow` | inventory, rbac | `modules/workflow.md` |
+| Workflow | `apps/workflow` | `features/workflow` | rbac, masterdata, warehouses (document apps register with it, D-080) | `modules/workflow.md` |
 | Procurement | `apps/procurement` | `features/procurement` | workflow, inventory | `modules/procurement.md` |
 | Outbound | `apps/outbound` | `features/outbound` | workflow, inventory | `modules/outbound.md` |
 | Warehouse ops | `apps/warehouse_ops` | `features/warehouse_ops` | workflow, inventory | `modules/warehouse_ops.md` |

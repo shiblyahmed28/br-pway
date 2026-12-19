@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "core.notifications",
     "apps.masterdata",
     "apps.warehouses",
+    "apps.workflow",
     "apps.inventory",
     "apps.identification",
     "apps.imports",
@@ -131,6 +132,10 @@ CELERY_BEAT_SCHEDULE = {
     "monthly-snapshots": {
         "task": "analytics.monthly_snapshots",
         "schedule": crontab(hour=0, minute=30),  # nightly; it acts from `analytics.monthly_snapshot_day` on
+    },
+    "approval-reminders": {
+        "task": "workflow.remind_approvers",
+        "schedule": crontab(minute=25),  # hourly
     },
     # FUTURE(5.x+): each module adds its own entries (notification digests).
 }

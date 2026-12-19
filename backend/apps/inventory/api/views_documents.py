@@ -151,7 +151,7 @@ class _DocumentViewSet(_LedgerViewSet):
             request.headers.get(IF_MATCH),
             request.headers["Idempotency-Key"],
         )
-        return self.respond(pk, warnings=result.warnings)
+        return self.respond(pk, warnings=result.warnings if result else ("approval_pending",))
 
 
 def _permissions(kind: drafts.Kind) -> dict[str, str]:

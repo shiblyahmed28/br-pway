@@ -119,7 +119,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 8.7 v1.0.0: demo data, demo script, VM deployment | `phase-08-07-v1-demo-release.md` | ☑ |
 |   | 8.8 Phase 8 manual tests and docs check | `phase-08-08-phase8-manual-tests.md` | ☑ |
 | | phase close | `/audit-phase 8` + `/phase-done 8` (or checklist above) | ☑ |
-| 9 Approvals, requisitions and custody | 9.1 Generic approval engine (backend) | `phase-09-01-approval-engine.md` | ☐ |
+| 9 Approvals, requisitions and custody | 9.1 Generic approval engine (backend) | `phase-09-01-approval-engine.md` | ☑ |
 |   | 9.2 Screens: approvals inbox, timeline, chain designer | `phase-09-02-approval-ui.md` | ☐ |
 |   | 9.3 Requisitions and entitlements (backend) | `phase-09-03-requisitions-entitlements.md` | ☐ |
 |   | 9.4 Reserve on approval, issue against requisition, collection, handover | `phase-09-04-requisition-issue.md` | ☐ |

@@ -142,7 +142,10 @@ export function DocumentForm({
           version: saved?.version ?? version,
           key: postKey.key(),
         });
-        void message.success(t('doc.posted', { number: posted.number }));
+        // a chain with more steps: the approval was recorded and the draft waits for the next person
+        if (posted.state !== 'DRAFT') {
+          void message.success(t('doc.posted', { number: posted.number }));
+        }
         posted.warnings.forEach(
           (warning) => void message.warning(t(`warnings.${warning.split(':')[0]}`, warning)),
         );

@@ -155,7 +155,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Phase |
 |---|---|
-| approval_workflows, approval_steps (mode ANY_ONE/ALL_REQUIRED/MIN_N, n, order, conditions JSONB e.g. value > X), approval_step_roles, approval_step_users, approval_instances, approval_actions (APPROVE/REJECT/RETURN/DELEGATE, comment, at) | 9.1 |
+| (**built in 9.1**) workflow_approvalworkflow (org, document_type, priority, conditions JSONB, is_active, version), workflow_approvalstep (unique workflow+order; mode, min_approvals ≥ 1, org_unit_head, permission_holders), workflow_approvalsteprole / …stepuser (unique per step), workflow_approvalinstance (document_type+id+version, warehouse, requester, authors[], steps JSONB snapshot, current_step, waiting_on[] with GIN index, status; unique one PENDING per document), workflow_approvalaction (APPROVE/REJECT/RETURN/DELEGATE, comment; unique one APPROVE per instance, step and person) | 9.1 |
 | requisitions, requisition_lines (requested/approved/issued/returned qty), entitlement_rules (role/designation/org_unit × item/category × qty per period) | 9.3 |
 | requisition_issues (link txn ↔ requisition line), collection_slots, handover_confirmations (OTP/PIN/signature attachment) | 9.4 |
 | custody_records (unit or qty with party, issued_txn, due_date, returned_txn, state) | 9.6 |
