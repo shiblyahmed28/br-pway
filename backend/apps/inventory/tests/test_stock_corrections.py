@@ -14,6 +14,8 @@ from apps.inventory.models import InventoryTransaction, StockDocument
 from apps.inventory.services.documents import adjustment, drafts, returns, status_change
 from apps.inventory.services.posting import reverse_transaction
 from apps.warehouses import services as wh
+from core.audit.models import AuditLog
+from core.common import events
 from core.common.exceptions import ApiError
 from core.organizations.tests.fixtures import client_for, grant
 from core.settings_registry import services as settings_services
@@ -283,3 +285,27 @@ def test_permission_scope_and_organization(two_orgs, world, url):
             assert send(other, f"{url}{pk}/inspect/", wanted).status_code == 404
     if url == RET:
         assert send(reader, f"{url}{pk}/inspect/", {}).status_code == 403
+
+
+# ---------------------------------------------------------------- audit of phase 6
+def test_an_adjustment_announces_itself_and_its_changes_are_audited(world, django_capture_on_commit_callbacks):
+    seen: list[dict] = []
+    events.subscribe("inventory.adjusted", lambda **payload: seen.append(payload))
+    world.receive(5)
+    document = make(adjustment, world, line(world, 2, direction="OUT"))
+    adjustment.cancel(world.actor, world.org, document.pk, "1")
+    with django_capture_on_commit_callbacks(execute=True):
+        post(adjustment, world, make(adjustment, world, line(world, 1, direction="OUT")))
+    assert len(seen) == 1
+    seen.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        returned(world, 1)  # posts a return
+    assert seen == []
+    done = set(AuditLog.objects.filter(action__startswith="inventory.").values_list("action", flat=True))
+    assert done >= {
+        "inventory.adjustment.created",
+        "inventory.adjustment.cancelled",
+        "inventory.adjustment.posted",
+        "inventory.return.created",
+        "inventory.return.posted",
+    }
