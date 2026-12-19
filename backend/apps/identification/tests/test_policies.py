@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from apps.identification.services import policies
+from apps.identification.services import policies, sessions
 from apps.inventory import selectors as inventory_selectors
 from apps.inventory.services import identifiers, transfers
 from apps.inventory.services.documents import drafts, stock_in, stock_out
@@ -195,3 +195,29 @@ def test_a_unit_is_proven_by_its_own_code_not_the_items(world):
     with pytest.raises(UnprocessableError):
         issue(router.code)
     issue(unit.oid)
+
+
+def test_a_scanned_serial_proves_its_unit_in_and_out(world):
+    router = world.new_item("ONU-1", tracking_mode="SERIALIZED")
+    say(world, "REQUIRED")
+    one = sessions.start(world.actor, world.org, "IN", world.warehouse.pk, {})
+    fields = {"item_id": router.pk, "location_id": world.a.pk, "serial_no": "SN-1", "unit_cost": Decimal(5)}
+    sessions.add_rows(world.actor, world.org, one.pk, fields=fields, value="SN-1", method="SCAN")
+    sessions.post(world.actor, world.org, "IN", one.pk, _key())
+    out = sessions.start(world.actor, world.org, "OUT", world.warehouse.pk, {"counterparty_id": world.receiver.pk})
+    row, _ = sessions.scan_out(world.actor, world.org, out.pk, "SN-1", "SCAN")
+    assert row.result == "VALID"
+    sessions.post(world.actor, world.org, "OUT", out.pk, _key())
+    assert inventory_selectors.units(world.org).get(serial_no="SN-1").current_location is None
+
+
+def test_a_serial_proves_no_qr_code(world):
+    router = world.new_item("ONU-2", tracking_mode="SERIALIZED")
+    say(world, "REQUIRED", technology="QR")
+    line = drafts.DocumentLine(
+        item_id=router.pk, qty=Decimal(1), location_id=world.a.pk, serial_no="SN-2", unit_cost=Decimal(5),
+        identification_method="SCAN", scanned_values=("SN-2",),
+    )  # fmt: skip
+    document = stock_in.create(world.actor, world.org, world.warehouse.pk, {}, [line])
+    with pytest.raises(UnprocessableError):
+        stock_in.post(world.actor, world.org, document.pk, "1", _key())

@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 7 closed. Review fix: a scanned serial number counts as the unit's barcode where scanning is required.
 - Phase 7 audit fixes: both required technologies are now needed; only barcode/QR identifiers prove a scan; expired
   mass sessions can be discarded; every session change takes an `Idempotency-Key`; reserved units and rows that could
   not post are refused early; a deleted or inactive scan target is not found; one failed scan no longer stops the next.

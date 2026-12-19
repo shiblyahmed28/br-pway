@@ -342,6 +342,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-POL-05 | Barcode and QR both required: scan only one label | Refused; both labels on the line post | PASS (`test_two_required_technologies_need_both`) |
 | TC-POL-06 | Every policy Disabled: run the document screens | Everything posts as before | PASS (full `make e2e` with both Disabled, 2026-12-19) |
 | TC-POL-07 | Dispatch a transfer of a required item without a scan | Refused | PASS (the check is the posting service's: `test_policies.py`; transfer dispatch gives it the line's scans) |
+| TC-POL-08 | Required: mass stock in and out by scanning serial numbers | Posts; a required QR code is not proven by a serial | PASS (`test_a_scanned_serial_proves_its_unit_in_and_out`) |
 
 ### Mass stock in and out (7.4)
 | ID | Steps (phone width) | Expected | Result |

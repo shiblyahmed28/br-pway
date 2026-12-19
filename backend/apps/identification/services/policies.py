@@ -112,7 +112,9 @@ class Resolver:
         return str(PolicyValue.OPTIONAL)
 
 
-def _proven(organization: Organization, line: PostingLine, required: Sequence[str], item_code: str) -> bool:
+def _proven(
+    organization: Organization, line: PostingLine, required: Sequence[str], item_code: str, serial: str
+) -> bool:
     """Does every required technology have a code among those given that names this line: the unit where there is
     one, else the item or its lot?"""
     entered = line.identification
@@ -127,6 +129,10 @@ def _proven(organization: Organization, line: PostingLine, required: Sequence[st
         value, kind = clean(organization, raw)
         technology = Technology.QR if kind else Technology.BARCODE
         if technology not in required or technology in named:
+            continue
+        # a device's own serial number is the barcode on its body (D-071)
+        if technology == Technology.BARCODE and serial and value == serial:
+            named.add(technology)
             continue
         if not line.unit_id and value == item_code and kind in ("", "ITEM"):
             named.add(technology)
@@ -151,6 +157,11 @@ def check_lines(request: PostingRequest) -> None:
     items = {
         x.pk: x for x in masterdata_selectors.items(request.organization).filter(pk__in={x.item_id for _, x in entered})
     }
+    serials = dict(
+        inventory_selectors.units(request.organization)
+        .filter(pk__in={x.unit_id for _, x in entered if x.unit_id})
+        .values_list("pk", "serial_no")
+    )
     details: list[dict[str, object]] = []
     for number, line in entered:
         item = items[line.item_id]
@@ -162,7 +173,8 @@ def check_lines(request: PostingRequest) -> None:
             )
             == PolicyValue.REQUIRED
         ]
-        if required and not _proven(request.organization, line, required, item.code):
+        serial = serials.get(line.unit_id, "") if line.unit_id else line.serial_no
+        if required and not _proven(request.organization, line, required, item.code, serial):
             details.append(
                 {
                     "field": f"lines[{number}]",

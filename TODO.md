@@ -4,11 +4,11 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — 7.5 is done (2026-12-19). Next: `/phase-done 7`.
+- [ ] none — 7.5 is done (2026-12-19). Phase 7 is closed. Next: `/start-task 8.1`.
 
 ## Due now
-- `/phase-done 7`.
-- Owner (optional): the phase 7 audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits.
+- `/start-task 8.1`.
+- Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
 - Owner (optional): this audit ran on Sonnet 5.5; CLAUDE.md asks for Opus for audits, so rerun `/audit-phase 4` after `/model opus` if you want that.
 - Owner: confirm that missing the 3.5 "10,000 items in under 2 minutes" criterion is acceptable until `FUTURE(14.4)` (D-048 (10)).
@@ -88,6 +88,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 5.5 Stock enquiry, ledger, bin card and reverse APIs (2026-12-18, D-059)
 - [x] 5.6 Screens: stock enquiry, ledger viewer, item stock tab (2026-12-18, D-060)
 - [x] 5.7 Phase 5 manual tests and docs check (2026-12-19)
+- [ ] Backlog (phase 7 review): scan and REQUIRED check on transfer receiving; one query for all scanned values of a large required posting.
+- [x] Phase 7 close: audit CLEAN + review PASS WITH FIXES (fixed) + tag `phase-7` (2026-12-19)
 - [x] Phase 7 audit (2026-12-19): CLEAN after fixes, see `docs/reports/audit-phase-7.md`
 - [x] Phase 5 audit (2026-12-19): CLEAN after fixes, see `docs/reports/audit-phase-5.md`
 - [x] Phase 5 close (2026-12-19): review PASS WITH FIXES, the five "should fix" items fixed (D-061); tag `phase-5`. See `docs/reports/review-phase-5.md`

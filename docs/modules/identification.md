@@ -70,4 +70,5 @@ No document state machine in this module.
 - ZPL prints Bangla only on a printer with a Bangla font: TBD until a device is chosen.
 - No scan box on transfer receiving or return inspection: TBD.
 - A scan counts up in the unit of measure the line shows.
+- In ZPL a template with both languages prints English only.
 - Real USB scanner, phone camera and install on a phone: not tried (no devices).

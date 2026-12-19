@@ -360,6 +360,10 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - The server cannot know that a device read a code. REQUIRED demands a SCAN/CAMERA line with a code that names it; a client that lies can type one. It is a working discipline, not proof of presence.
 - Changing policies needs `identification.policy.manage` organization-wide.
 - With barcode and QR both required, a line needs a code of each. Only barcode and QR identifiers count as proof.
+- A unit's scanned serial number counts as its barcode (never as its QR). A generated serial was not scanned, so a
+  required item cannot be received with generated serials; scan the devices or leave the item Optional.
+- `Disabled` posts and looks like `Optional`: it exists to switch a wider `Required` off for one warehouse, type or
+  item. The scan box stays, because scanning never does harm (departure from CONCEPT §35).
 - A transit write-off is not asked for a scan: what is written off is gone.
 
 ### D-072: Mass stock in and out  (2026-12-19, sub-phase 7.4)
