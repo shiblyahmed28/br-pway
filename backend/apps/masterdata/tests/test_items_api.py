@@ -371,3 +371,16 @@ def test_custom_fields_can_be_searched_by_code_and_label(two_orgs):
         assert reply.status_code == 200, reply.content[:300]
         found = reply.json()
         assert [x["code"] for x in found["results"]] == ["warranty"], term
+
+
+def test_the_standard_cost_is_for_those_who_see_values_or_keep_items(two_orgs, base):
+    owner = two_orgs.a.client
+    made = owner.post(url("items"), body(base, standard_cost="12.50"), format="json")
+    assert made.status_code == 201 and made.json()["standard_cost"] == "12.500000"
+    viewer = two_orgs.new_user()
+    grant(viewer, two_orgs.a.organization, [VIEW])
+    client = client_for(viewer, two_orgs.a.organization)
+    assert client.get(url("items", made.json()["id"])).json()["standard_cost"] is None
+    assert client.get(url("items")).json()["results"][0]["standard_cost"] is None
+    grant(viewer, two_orgs.a.organization, ["inventory.stock.view_value"])
+    assert client.get(url("items", made.json()["id"])).json()["standard_cost"] == "12.500000"

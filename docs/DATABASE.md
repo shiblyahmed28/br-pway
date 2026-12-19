@@ -171,7 +171,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Phase |
 |---|---|
-| dashboards, dashboard_widgets, saved_dashboard_layouts | 8.1 |
+| analytics_saveddashboardlayout (**built in 8.1**): org, dashboard code, user XOR role (CHECK), layout JSONB, filters JSONB; unique per (org, dashboard, user) and (org, dashboard, role). Dashboards and widgets are code (D-073) | 8.1 |
 | report_definitions, report_columns, report_role_access (VIEW/EXPORT_PDF/EXPORT_XLSX/EXPORT_CSV), saved_reports, report_executions (params, row_count, file, status, duration) | 8.3 |
 | inventory_monthly_snapshots, inventory_monthly_snapshot_lines (opening, in, out, closing qty & value per item/warehouse/status) — immutable | 8.6 |
 | report_subscriptions | 13.4 |

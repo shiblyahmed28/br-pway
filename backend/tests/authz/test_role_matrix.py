@@ -59,6 +59,9 @@ TRD = "inventory.transfer.dispatch"
 TRR = "inventory.transfer.receive"
 RSV = "inventory.reservation.manage"
 RAK = "inventory.reorder.acknowledge"
+DBV = "analytics.dashboard.view"
+DBM = "analytics.dashboard.management_view"
+DBA = "analytics.dashboard.manage"
 
 REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/me/", "get"): AUTH,
@@ -312,6 +315,12 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/identification-policies/", "post"): IPM,
     ("api/v1/identification-policies/<uuid:pk>/", "delete"): IPM,
     ("api/v1/labels/preview/", "post"): LBL,
+    ("api/v1/dashboards/", "get"): DBV,
+    # an unknown dashboard or widget code is a 404 for any member; the known ones are in apps/analytics/tests
+    ("api/v1/dashboards/<str:code>/layout/", "patch"): MEMBER,
+    ("api/v1/dashboards/<str:code>/layout/", "delete"): MEMBER,
+    ("api/v1/dashboards/<str:code>/role-layout/", "patch"): DBA,
+    ("api/v1/dashboard-widgets/<str:code>/data/", "get"): MEMBER,
     ("api/v1/labels/jobs/", "get"): LBL,
     ("api/v1/identifiers/", "get"): STV,
     ("api/v1/identifiers/", "post"): IDM,
@@ -385,16 +394,16 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "demo2admin": ("DEMO-2", EVERY),
     "nazrul": (
         "SPECTRUM-DEMO",
-        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, LBL, REV, TRC, TRD, TRR, TRA, RSV, RAK}
+        {DBV, UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, LBL, REV, TRC, TRD, TRR, TRA, RSV, RAK}
         | {MSI, MSO},
     ),
-    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
-    "sumi": ("SPECTRUM-DEMO", {EV, MV, WV, STV}),
-    "rahima": ("SPECTRUM-DEMO", {MV}),
-    "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),
+    "abul": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "moinal": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "hossain": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "kamrul": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "sumi": ("SPECTRUM-DEMO", {DBV, EV, MV, WV, STV}),
+    "rahima": ("SPECTRUM-DEMO", {DBV, MV}),
+    "mgmt": ("SPECTRUM-DEMO", {DBV, DBM, WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 

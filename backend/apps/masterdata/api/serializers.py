@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from core.rbac.selectors import effective_scope
+
 from ..models import (
     UOM,
     Brand,
@@ -183,6 +185,23 @@ class ItemSerializer(serializers.ModelSerializer[Item]):
 
             values = selectors.custom_values_for([obj])
         return dict(values.get(obj.pk, {}))
+
+    def to_representation(self, instance: Item) -> dict[str, object]:
+        data = dict(super().to_representation(instance))
+        if not self._sees_cost(instance):
+            data["standard_cost"] = None
+        return data
+
+    def _sees_cost(self, item: Item) -> bool:
+        """Money: for who may see stock values, and for who maintains items (D-045 (7), D-073). Without a request
+        (an internal call) it is left out."""
+        request = self.context.get("request")
+        if request is None:
+            return False
+        return any(
+            effective_scope(request.user, item.organization_id, code).granted
+            for code in ("inventory.stock.view_value", "masterdata.item.create", "masterdata.item.edit")
+        )
 
 
 class ItemInputSerializer(serializers.Serializer[None]):

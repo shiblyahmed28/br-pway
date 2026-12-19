@@ -10,6 +10,7 @@ One dashboard engine and one report engine, both using the same scope engine as 
 |---|---|
 | `analytics.dashboard.view` | operational dashboard |
 | `analytics.dashboard.management_view` | management dashboard (values, trends) |
+| `analytics.dashboard.manage` | the default layout of a role |
 | `analytics.report.view` / `export` | run / export reports (per format via report role access) |
 | `analytics.report.manage` | report access and defaults |
 | `analytics.snapshot.view` | monthly snapshots |
@@ -48,5 +49,11 @@ Stock balance · Stock valuation · Item ledger / bin card · Movement register 
 ## KPIs (8.1)
 Stock value, items in stock, low-stock count, near-expiry count, pending approvals, transfers in transit, today's receipts/issues, damaged/quarantined; charts: receipts vs issues trend, top issued items, stock by category/warehouse, ABC split.
 
+## As built (8.1, D-073)
+Operational widgets: items in stock, warehouses, low stock, out of stock, expiring soon, damaged or quarantined, waiting
+for approval, on the way, receipts and issues today, receipts/issues trend, stock by warehouse, items to reorder, recent
+activity. Management: stock value, value trend, stock by category (top branch), most issued, ABC split, with some of the
+operational ones. Trends are per day up to 62 days, then per month. Reversed documents count nowhere in the flows.
+
 ## Open points
-- none
+- Item filter and location filter (CONCEPT §70) are not offered: TBD.

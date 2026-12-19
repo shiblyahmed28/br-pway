@@ -1079,6 +1079,122 @@ paths:
               schema:
                 $ref: '#/components/schemas/UOM'
           description: ''
+  /api/v1/dashboard-widgets/{code}/data/:
+    get:
+      operationId: v1_dashboard_widgets_data_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: warehouse
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/dashboards/:
+    get:
+      operationId: v1_dashboards_retrieve
+      description: The list needs one of the two dashboard permissions and shows the
+        dashboards they open.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/dashboards/{code}/layout/:
+    patch:
+      operationId: v1_dashboards_layout_partial_update
+      description: The list needs one of the two dashboard permissions and shows the
+        dashboards they open.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLayoutRequest'
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: v1_dashboards_layout_destroy
+      description: The list needs one of the two dashboard permissions and shows the
+        dashboards they open.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/dashboards/{code}/role-layout/:
+    patch:
+      operationId: v1_dashboards_role_layout_partial_update
+      description: The list needs one of the two dashboard permissions and shows the
+        dashboards they open.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRoleLayoutRequest'
+      responses:
+        '204':
+          description: No response body
   /api/v1/display-settings/:
     get:
       operationId: display_settings_retrieve
@@ -14245,6 +14361,16 @@ components:
         custom_fields:
           type: object
           additionalProperties: {}
+    PatchedLayoutRequest:
+      type: object
+      properties:
+        layout:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlacedRequest'
+          maxItems: 100
+        filters:
+          $ref: '#/components/schemas/SavedFiltersRequest'
     PatchedLocationUpdateRequest:
       type: object
       properties:
@@ -14460,6 +14586,19 @@ components:
         reason:
           type: string
           maxLength: 300
+    PatchedRoleLayoutRequest:
+      type: object
+      properties:
+        layout:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlacedRequest'
+          maxItems: 100
+        filters:
+          $ref: '#/components/schemas/SavedFiltersRequest'
+        role:
+          type: string
+          format: uuid
     PatchedRoleUpdateRequest:
       type: object
       properties:
@@ -14774,6 +14913,38 @@ components:
       - module
       - name_bn
       - name_en
+    PlacedRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        x:
+          type: integer
+          maximum: 11
+          minimum: 0
+        y:
+          type: integer
+          maximum: 500
+          minimum: 0
+        w:
+          type: integer
+          maximum: 12
+          minimum: 1
+        h:
+          type: integer
+          maximum: 20
+          minimum: 1
+        hidden:
+          type: boolean
+          default: false
+      required:
+      - code
+      - h
+      - w
+      - x
+      - y
     Policy:
       type: object
       properties:
@@ -15582,6 +15753,23 @@ components:
       - event_type
       - name
       - recipients
+    SavedFiltersRequest:
+      type: object
+      properties:
+        days:
+          type: integer
+          maximum: 1098
+          minimum: 1
+        warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+        category:
+          type: string
+          format: uuid
+          nullable: true
     ScanAnswer:
       type: object
       properties:

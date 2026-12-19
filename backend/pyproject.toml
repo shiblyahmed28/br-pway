@@ -98,7 +98,7 @@ forbidden_modules = ["apps"]
 [[tool.importlinter.contracts]]
 name = "only the inventory app touches the ledger models"
 type = "forbidden"
-source_modules = ["core", "apps.masterdata", "apps.warehouses", "apps.imports", "apps.identification"]
+source_modules = ["core", "apps.masterdata", "apps.warehouses", "apps.imports", "apps.identification", "apps.analytics"]
 forbidden_modules = ["apps.inventory.models"]
 # Calling the inventory services and selectors is the way in (D-063): only a direct import of the models is refused.
 allow_indirect_imports = true

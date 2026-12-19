@@ -16,10 +16,10 @@ Details: `TODO.md` (board), `CHANGELOG.md` (history), `docs/reports/` (audits an
 | 5 Inventory engine | CLOSED (tag `phase-5`) |
 | 6 Stock documents and transfers | CLOSED (tag `phase-6`) |
 | 7 Barcode, QR and scanning | CLOSED (tag `phase-7`) |
-| 8-14 | not started (next: 8.1) |
+| 8-14 | 8.1 done (next: 8.2) |
 
 ## Due now
-1. `/start-task 8.1` (dashboard engine).
+1. `/start-task 8.2` (dashboard screens).
 2. Owner: decide whether missing the 3.5 criterion "10,000 items imported in under 2 minutes" is acceptable until phase 14 (D-048 (10)).
 
 ## Last check results (phase 7 close, 2026-12-19)
@@ -38,4 +38,4 @@ Browser: the e2e specs drive a real browser; the phase 7 screens were also walke
 - Tests run on every core (D-049); lower the load with `make check JOBS=4`. On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
 
 ## Next command
-`/start-task 8.1`.
+`/start-task 8.2`.

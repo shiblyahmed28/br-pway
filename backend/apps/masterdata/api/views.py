@@ -62,7 +62,7 @@ class MasterViewSet(
         }  # fmt: skip
 
     def _out(self, row: Any) -> Any:
-        return cast(type[Any], self.serializer_class)(row).data
+        return cast(type[Any], self.serializer_class)(row, context=self.get_serializer_context()).data
 
     def _call(self, name: str, *args: Any) -> Any:
         return getattr(type(self), name)(*args)

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.identification",
     "apps.imports",
+    "apps.analytics",
 ]
 
 MIDDLEWARE = [

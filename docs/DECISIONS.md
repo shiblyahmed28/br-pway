@@ -375,6 +375,19 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - An expired session leaves the list and takes no more scans; its owner can still discard it.
 - 500-unit postings: transaction lines are inserted, and alike balance and unit rows updated, in bulk inside the posting service. Tests marked `timing` run on their own (`make check`, CI), so other test workers do not skew them.
 
+### D-073: Dashboard engine  (2026-12-19, sub-phase 8.1)
+- Dashboards and widgets are registered in code (`apps/analytics/widgets.py`); the only table is the saved layout
+  (of a person, or the default of a role). The planned `dashboards` and `dashboard_widgets` tables are not built.
+- A widget counts only the warehouses where the person holds both its dashboard permission and `inventory.stock.view`.
+- Money is shown only when every warehouse in the sum is value-visible (`inventory.stock.view_value`); else null.
+- "Total stock quantity" (CONCEPT §70) is left out: adding metres to pieces means nothing. "Items in stock" counts items.
+- "Critical" is low stock with nothing available. "Pending approvals" counts transfers until requisitions (9.x).
+- ABC is by value issued in the chosen period (80 / 15 / 5).
+- Widget data is cached for 60 s under the warehouses, value sight and filters, so a change of scope takes another key.
+- New permission `analytics.dashboard.manage` sets the layout of a role.
+- D-045 (7): the item API returns `standard_cost` only to who holds `inventory.stock.view_value` (any scope) or
+  creates or edits items. The Excel export of items needs those item permissions already.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 
