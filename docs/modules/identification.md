@@ -36,6 +36,13 @@ LabelTemplate (size, fields, language), LabelPrintJob (history), IdentificationP
 - Not asked: opening stock, returns inspection, transfer receiving, reversals, system postings.
 - DISABLED means not required, the same as OPTIONAL at posting; the scan box stays.
 
+## As built (7.4, D-072)
+- A session collects scans on the server and becomes one ordinary RECEIPT or ISSUE (reference = session number).
+- Out: serialized units only, by OID or serial number. Already issued rows name the document it left on. Invalid rows are left out only when the person confirms.
+- In: the first valid row's item, location, lot and cost apply to blank fields of later rows (lot and cost only for the same item); an override stays on its row. Serialized rows with no serial get only an OID.
+- A session holds 500 rows and expires after `identification.scan_session_hours` (12).
+- PWA: `manifest.webmanifest`, `sw.js` stores the page and built files for `/scan/*`; no offline posting.
+
 ## Workflow
 No document state machine in this module.
 

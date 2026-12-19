@@ -19,17 +19,20 @@ export function ScanInput({
   onScan,
   disabled,
   label,
+  keepDefault = false,
 }: {
   onScan: (value: string, method: ScanMethod) => Promise<ScanOutcome>;
   disabled?: boolean;
   label: string;
+  /** Start with the box kept ready, as on the phone scan screens. */
+  keepDefault?: boolean;
 }) {
   const { t } = useTranslation('identification');
   const input = useRef<InputRef>(null);
   const burst = useRef(noBurst());
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [text, setText] = useState('');
-  const [keep, setKeep] = useState(false);
+  const [keep, setKeep] = useState(keepDefault);
   const [camera, setCamera] = useState(false);
   const [result, setResult] = useState<ScanOutcome | null>(null);
 
@@ -61,6 +64,7 @@ export function ScanInput({
       <Space.Compact block>
         <Input
           ref={input}
+          autoFocus={keepDefault}
           aria-label={label}
           placeholder={label}
           className="mono"

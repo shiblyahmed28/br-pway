@@ -94,7 +94,20 @@ export const NAV: NavGroup[] = [
         labelKey: 'labels',
         anyOf: ['identification.label.print'],
       },
-      { id: 'scan', path: '/mass-out', icon: 'scan', labelKey: 'massOut' },
+      {
+        id: 'mass-in',
+        path: '/scan/in',
+        icon: 'scan',
+        labelKey: 'massIn',
+        anyOf: ['inventory.mass_stock_in.post'],
+      },
+      {
+        id: 'scan',
+        path: '/scan/out',
+        icon: 'scan',
+        labelKey: 'massOut',
+        anyOf: ['inventory.mass_stock_out.post'],
+      },
     ],
   },
   {

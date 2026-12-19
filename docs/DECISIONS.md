@@ -360,6 +360,13 @@ Owner's decision. A unit or location keeps its internal barcode as primary: regi
 - The server cannot know that a device read a code. REQUIRED demands a SCAN/CAMERA line with a code that names it; a client that lies can type one. It is a working discipline, not proof of presence.
 - Changing policies needs `identification.policy.manage` organization-wide.
 
+### D-072: Mass stock in and out  (2026-12-19, sub-phase 7.4)
+- A session posts through the normal document services, so numbering, identification policies, events and reversal are the document's. It needs the mass permission and the document's.
+- Mass out takes serialized units only; other items go on a stock-out document with the scan box.
+- CONCEPT §48 says invalid scans are resolved before posting: the server refuses until they are removed or the person confirms they are left out.
+- Propagation is from the first row, not the row above, so one override never spreads.
+- 500-unit postings: transaction lines are inserted, and alike balance and unit rows updated, in bulk inside the posting service. Tests marked `timing` run on their own (`make check`, CI), so other test workers do not skew them.
+
 ## Resolved ambiguities in the concept (CONCEPT §113 step 2)
 
 

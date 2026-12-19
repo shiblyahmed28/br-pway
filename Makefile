@@ -62,7 +62,8 @@ check-lint:
 check-backend:
 	@echo "== backend: pytest on $(JOBS) workers (needs postgres + redis, started here) =="
 	$(COMPOSE) up -d --wait postgres redis mailpit
-	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS)
+	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS) -m "not timing"
+	$(COMPOSE) run --rm -T backend pytest -m timing
 
 check-frontend:
 	@echo "== frontend =="
@@ -70,7 +71,8 @@ check-frontend:
 
 test: ## Backend + frontend unit tests only
 	$(COMPOSE) up -d --wait postgres redis mailpit
-	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS)
+	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS) -m "not timing"
+	$(COMPOSE) run --rm -T backend pytest -m timing
 	cd frontend && pnpm test
 
 e2e: ## Playwright against the seeded, running stack (make seed first). E2E_BASE_URL defaults to :8080; E2E_USER+E2E_PASSWORD override the demo users

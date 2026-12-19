@@ -50,6 +50,8 @@ IDM = "identification.identifier.manage"
 LBL = "identification.label.print"
 LTM = "identification.template.manage"
 IPM = "identification.policy.manage"
+MSI = "inventory.mass_stock_in.post"
+MSO = "inventory.mass_stock_out.post"
 REV = "inventory.transaction.reverse"
 TRC = "inventory.transfer.create"
 TRA = "inventory.transfer.approve"
@@ -289,6 +291,23 @@ REQUIRES: dict[tuple[str, str], str] = {
     ("api/v1/label-templates/<uuid:pk>/", "patch"): LTM,
     ("api/v1/labels/print/", "post"): LBL,
     ("api/v1/scan/resolve/", "post"): STV,
+    ("api/v1/mass-stock-in/", "get"): MSI,
+    ("api/v1/mass-stock-in/", "post"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/", "get"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/", "patch"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/", "delete"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/scans/", "post"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/lines/<uuid:line_id>/", "delete"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/post/", "post"): MSI,
+    ("api/v1/mass-stock-in/<uuid:pk>/lines/<uuid:line_id>/", "patch"): MSI,
+    ("api/v1/mass-stock-out/", "get"): MSO,
+    ("api/v1/mass-stock-out/", "post"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/", "get"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/", "patch"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/", "delete"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/scans/", "post"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/lines/<uuid:line_id>/", "delete"): MSO,
+    ("api/v1/mass-stock-out/<uuid:pk>/post/", "post"): MSO,
     ("api/v1/identification-policies/", "get"): IPM,
     ("api/v1/identification-policies/", "post"): IPM,
     ("api/v1/identification-policies/<uuid:pk>/", "delete"): IPM,
@@ -366,12 +385,13 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "demo2admin": ("DEMO-2", EVERY),
     "nazrul": (
         "SPECTRUM-DEMO",
-        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, LBL, REV, TRC, TRD, TRR, TRA, RSV, RAK},
+        {UV, EV, MV, WV, LM, WP, STV, STI, STO, RTN, STC, ADJ, FV, FU, IDM, LBL, REV, TRC, TRD, TRR, TRA, RSV, RAK}
+        | {MSI, MSO},
     ),
-    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR}),
-    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR}),
-    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR}),
-    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR}),
+    "abul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "moinal": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "hossain": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
+    "kamrul": ("SPECTRUM-DEMO", {EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO}),
     "sumi": ("SPECTRUM-DEMO", {EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {MV}),
     "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),

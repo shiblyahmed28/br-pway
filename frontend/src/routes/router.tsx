@@ -9,7 +9,7 @@ const placeholder = () => import('./PlaceholderPage');
 const DOCUMENT_PATHS = ['stock-in', 'stock-out', 'returns', 'adjustments', 'status-changes'];
 const documentsPage = () => import('@/features/inventory/documents/DocumentsPage');
 const documentPage = () => import('@/features/inventory/documents/DocumentPage');
-const PLACEHOLDER_PATHS = ['mass-out', 'requisitions', 'reports'];
+const PLACEHOLDER_PATHS = ['requisitions', 'reports'];
 
 export const routes = [
   { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
@@ -137,6 +137,20 @@ export const routes = [
       {
         element: <RequirePermission anyOf={['identification.label.print']} />,
         children: [{ path: 'labels', lazy: () => import('@/features/identification/LabelsPage') }],
+      },
+      {
+        element: <RequirePermission anyOf={['inventory.mass_stock_in.post']} />,
+        children: ['scan/in', 'scan/in/:id'].map((path) => ({
+          path,
+          lazy: () => import('@/features/identification/MassInPage'),
+        })),
+      },
+      {
+        element: <RequirePermission anyOf={['inventory.mass_stock_out.post']} />,
+        children: ['scan/out', 'scan/out/:id'].map((path) => ({
+          path,
+          lazy: () => import('@/features/identification/MassOutPage'),
+        })),
       },
       {
         element: <RequirePermission anyOf={['identification.policy.manage']} />,

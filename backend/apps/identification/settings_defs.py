@@ -14,3 +14,14 @@ for part, word_en, word_bn in (("prefix", "before", "আগে"), ("suffix", "af
             pattern=r".{0,10}",
         ),
     )
+register(
+    SettingDef(
+        "identification.scan_session_hours",
+        SettingType.INT,
+        12,
+        "Hours an unposted scan session is kept open",
+        "পোস্ট না করা স্ক্যান সেশন কত ঘণ্টা খোলা থাকবে",
+        minimum=1,
+        maximum=168,
+    ),
+)

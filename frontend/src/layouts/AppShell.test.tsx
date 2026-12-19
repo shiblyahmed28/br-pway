@@ -35,7 +35,10 @@ const me = {
     dashboard_layout_id: '',
   },
   organizations: [],
-  permissions: [],
+  // the Inventory group of the menu needs something to show
+  permissions: [
+    { code: 'inventory.stock.view', everything: true, warehouse_ids: [], org_unit_ids: [] },
+  ],
   permissions_organization: null,
 };
 
@@ -59,7 +62,7 @@ describe('AppShell', () => {
   it('has the mockup structure: sidebar with grouped menu, theme switcher at its bottom, header controls', async () => {
     shell();
     const sidebar = screen.getByRole('complementary', { name: /main navigation/i });
-    expect(within(sidebar).getByText('Inventory')).toBeInTheDocument();
+    expect(await within(sidebar).findByText('Inventory')).toBeInTheDocument();
     expect(within(sidebar).getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
     const themeBox = sidebar.querySelector('.theme-box');
     expect(themeBox).not.toBeNull();
@@ -104,7 +107,7 @@ describe('AppShell', () => {
   it('toggles the language and the visible strings change', async () => {
     const user = userEvent.setup();
     shell();
-    expect(screen.getByText('Inventory')).toBeInTheDocument();
+    expect(await screen.findByText('Inventory')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'বাং' }));
     expect(await screen.findByText('ইনভেন্টরি')).toBeInTheDocument();
     expect(screen.queryByText('Inventory')).not.toBeInTheDocument();

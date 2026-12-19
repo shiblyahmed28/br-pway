@@ -45,6 +45,10 @@ test('an item with a custom field is created, then found by its Bangla name', as
   await dialog.getByLabel('Code').fill(code);
   await dialog.getByLabel('Label (English)').fill(label);
   await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  // earlier runs leave their fields behind: look for this one rather than expect it on the first page
+  await page.getByPlaceholder('Search code or label…').fill(code);
+  await page.getByPlaceholder('Search code or label…').press('Enter');
   await expect(page.getByRole('cell', { name: code })).toBeVisible();
 
   // 2. create an item that uses it
@@ -79,6 +83,8 @@ test('an item with a custom field is created, then found by its Bangla name', as
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await expect(page.getByRole('button', { name: 'Reactivate' })).toBeVisible();
   await link(page, 'Custom fields').click();
+  await page.getByPlaceholder('Search code or label…').fill(code);
+  await page.getByPlaceholder('Search code or label…').press('Enter');
   await page
     .getByRole('row', { name: new RegExp(code) })
     .getByRole('button', { name: 'Deactivate' })

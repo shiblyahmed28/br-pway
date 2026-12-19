@@ -661,3 +661,13 @@ def reorder_events(
         if filters.get(name):
             rows = rows.filter(**{lookup: filters[name]})
     return rows.select_related("item", "item__base_uom", "warehouse", "acknowledged_by").order_by("-created_at", "-id")
+
+
+def units_with_serial(organization: Organization, serial_no: str) -> QuerySet[InventoryUnit]:
+    return units(organization).filter(serial_no=serial_no)
+
+
+def last_transaction_number(unit: InventoryUnit) -> str:
+    """The number of the last posting that moved this unit ("" when nothing has)."""
+    movement = unit_history(unit, None).last()
+    return str(movement.txn.number) if movement else ""

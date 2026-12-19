@@ -43,6 +43,7 @@
     "transfers": "Transfers",
     "reorder": "Low stock",
     "labels": "Labels",
-    "identificationPolicies": "Identification"
+    "identificationPolicies": "Identification",
+    "massIn": "Mass stock in"
   }
 }

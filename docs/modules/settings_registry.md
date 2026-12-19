@@ -92,3 +92,4 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 - Warehouse and item overrides resolve already, and the tables they name exist (3.2, 4.1), but no API sets them yet: TBD, no prompt owns it (`SettingValue.warehouse_id` / `item_id` stay plain ids, D-050).
 
 - Identification (7.2): `identification.scan_prefix`, `identification.scan_suffix` (TEXT; system, organization): what a scanner adds before and after a code.
+- Identification (7.4): `identification.scan_session_hours` (INT 1–168, default 12).

@@ -715,13 +715,17 @@ def _write(
     running = {k: rows[k].on_hand for k in net}
     worth: dict[Key, Decimal] = defaultdict(lambda: ZERO)
     movements = []
-    for number, line in enumerate(lines, start=1):
-        stored = TransactionLine.objects.create(
+    # in one statement: a mass issue has hundreds of lines (7.4)
+    stored_lines = TransactionLine.objects.bulk_create(
+        TransactionLine(
             organization=organization, txn=txn, line_no=number, item=line.item, qty=line.qty, uom=line.uom,
             base_qty=line.base_qty, from_location=line.source, to_location=line.target, from_status=line.from_status,
             to_status=line.to_status, lot_id=line.lot_id, unit_id=line.unit_id, unit_cost=line.unit_cost,
             remarks=line.remarks, cascaded=line.cascaded, created_by=actor, updated_by=actor,
-        )  # fmt: skip
+        )
+        for number, line in enumerate(lines, start=1)
+    )  # fmt: skip
+    for number, (line, stored) in enumerate(zip(lines, stored_lines, strict=True), start=1):
         for location, status, change in line.sides():
             balance_key = _key(line, location, status)
             running[balance_key] += change
@@ -739,16 +743,22 @@ def _write(
     InventoryMovement.objects.bulk_create(movements)
     valuation.save(txn)
 
-    # what leaves first: a unit must never be in two places, not even between two of these statements
-    for balance_key, row in sorted(rows.items(), key=lambda pair: net[pair[0]]):
+    # what leaves first: a unit must never be in two places, not even between two of these statements. Rows that
+    # change alike (the hundreds of units of a mass issue) are changed by one statement.
+    alike: dict[tuple[Decimal, Decimal, Decimal, Decimal, bool], list[uuid.UUID]] = defaultdict(list)
+    for balance_key, row in rows.items():
         after = running[balance_key]
-        InventoryBalance.objects.filter(pk=row.pk).update(
+        # stays set while the row is below zero, so switching the setting off does not block the receipts that
+        # bring it back
+        negative = balance_key not in serialized and (setting[balance_key[0]] or after < 0)
+        change_of_row = (net[balance_key], after, consumed.get(balance_key, ZERO), worth[balance_key], negative)
+        alike[change_of_row].append(row.pk)
+    for (_, after, used, value_change, negative), pks in sorted(alike.items(), key=lambda pair: pair[0][0]):
+        InventoryBalance.objects.filter(pk__in=pks).update(
             on_hand=after,
-            reserved=F("reserved") - consumed.get(balance_key, ZERO),
-            value=F("value") + worth[balance_key],
-            # stays set while the row is below zero, so switching the setting off does not block the receipts that
-            # bring it back
-            allow_negative=balance_key not in serialized and (setting[balance_key[0]] or after < 0),
+            reserved=F("reserved") - used,
+            value=F("value") + value_change,
+            allow_negative=negative,
             last_movement_at=now,
             version=F("version") + 1,
             updated_at=now,

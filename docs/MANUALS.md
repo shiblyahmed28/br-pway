@@ -334,6 +334,15 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-POL-03 | Precedence: item over item type over warehouse over organization | Most specific wins | PASS (`test_the_most_specific_level_wins`) |
 | TC-POL-04 | Policy screen in Bangla at 360 px | No sideways scroll | PASS (live) |
 
+### Mass stock in and out (7.4)
+| ID | Steps (phone width) | Expected | Result |
+|---|---|---|---|
+| TC-MAS-01 | Mass stock in: item and location on the first row, scan serials, Post | One receipt, one unit per row | PASS (live: `e2e/mass-phase7.spec.ts`) |
+| TC-MAS-02 | Mass stock out: scan units and an unknown code, reload, Post | Counters right, session kept, unknown left out after confirming | PASS (live) |
+| TC-MAS-03 | Scan an issued unit again | "Already issued on ISS-…", not posted | PASS (live) |
+| TC-MAS-04 | 500 units in one issue | Under 3 s | PASS (`test_500_units_are_issued_in_under_three_seconds`) |
+| TC-MAS-05 | Install the app on a phone over HTTPS | It installs; scan screens open | NOT RUN (needs a phone and a trusted certificate) |
+
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |------|-------------|--------|-----------------|---------------------|

@@ -115,6 +115,10 @@ def check_structure(lines: Sequence[Any], units: dict[uuid.UUID, InventoryUnit])
             )
         if line.source is None or line.target is None or line.source.pk != line.target.pk:
             moving[unit_id] = line
+    contents: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for u in units.values():
+        if u.parent_unit_id is not None:
+            contents.setdefault(u.parent_unit_id, []).append(u.pk)
     for unit_id, line in moving.items():
         unit = units[unit_id]
         parent = unit.parent_unit_id
@@ -125,8 +129,7 @@ def check_structure(lines: Sequence[Any], units: dict[uuid.UUID, InventoryUnit])
                 f"{unit.oid} অন্য ইউনিটের ভেতরে আছে। আগে আলাদা করুন।",
                 "unit_has_parent",
             )
-        inside = [u for u in units.values() if u.parent_unit_id == unit_id]
-        if any(u.pk not in moving for u in inside):
+        if any(pk not in moving for pk in contents.get(unit_id, ())):
             raise _refused(
                 "lines",
                 f"Something is inside {unit.oid} that this document does not move. Detach it first.",
@@ -218,6 +221,7 @@ def record(
 
     `costs` holds the value of the units this posting created. Only the official fields are written."""
     now = timezone.now()
+    alike: dict[tuple[tuple[str, Any], ...], list[uuid.UUID]] = {}  # units that change alike change together
     for line in lines:
         if line.unit_id is not None:
             place = line.target or line.source
@@ -234,6 +238,8 @@ def record(
                 change["custodian_party_id"] = custodian_id
             if line.unit_id in costs:
                 change["acquired_cost"] = costs[line.unit_id]
-            InventoryUnit.objects.filter(pk=line.unit_id).update(**change)
+            alike.setdefault(tuple(change.items()), []).append(line.unit_id)
+    for values, unit_ids in alike.items():
+        InventoryUnit.objects.filter(pk__in=unit_ids).update(**dict(values))
     arrived = {x.lot_id for x in lines if x.lot_id and x.source is None}
     InventoryLot.objects.filter(pk__in=arrived, received_txn__isnull=True).update(received_txn=txn, updated_at=now)

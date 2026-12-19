@@ -60,7 +60,10 @@ test('receive, issue, return, inspect and adjust leave the expected stock', asyn
   const sku = stock.bulk.sku;
   const reference = `E2E-${stock.stamp}`;
 
-  await page.getByRole('complementary').getByRole('link', { name: 'Stock in' }).click();
+  await page
+    .getByRole('complementary')
+    .getByRole('link', { name: 'Stock in', exact: true })
+    .click();
   await page.getByRole('button', { name: 'New stock in' }).click();
   await fillLine(page, sku, '10');
   await page.getByLabel('Unit cost').fill('20');
@@ -161,7 +164,7 @@ test('Bangla, the four themes and a 360 px screen', async ({ page }) => {
 test('a warehouse shows its stock, and a keeper has no adjustment screen', async ({ page }) => {
   await signInAs(page, 'abul');
   const menu = page.getByRole('complementary');
-  await expect(menu.getByRole('link', { name: 'Stock in' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Stock in', exact: true })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Adjustments' })).toHaveCount(0);
   await page.goto('/warehouses');
   await page.getByRole('cell', { name: 'WH-A', exact: true }).click();

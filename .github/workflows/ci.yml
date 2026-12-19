@@ -17,7 +17,8 @@ jobs:
         run: |
           printf 'POSTGRES_USER=ci\nPOSTGRES_PASSWORD=ci-password\nKC_DB_PASSWORD=ci-password\nKC_BOOTSTRAP_ADMIN_USERNAME=ci\nKC_BOOTSTRAP_ADMIN_PASSWORD=ci-password\nKEYCLOAK_ADMIN_CLIENT_SECRET=ci-secret\n' > .env
           docker compose --profile dev up -d --wait postgres redis mailpit
-          docker compose --profile dev run --rm --build -T backend pytest
+          docker compose --profile dev run --rm --build -T backend pytest -m "not timing"
+          docker compose --profile dev run --rm -T backend pytest -m timing
 
   frontend:
     runs-on: ubuntu-latest

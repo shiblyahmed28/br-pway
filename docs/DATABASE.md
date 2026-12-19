@@ -149,6 +149,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 **Identification policies (built in 7.3, `identification.0003`):** `identification_identificationpolicy`: `organization_id`, `technology` (BARCODE, QR), `level` (ORGANIZATION, WAREHOUSE, ITEM_TYPE, ITEM), `target_id` (NULL only for ORGANIZATION), `value` (DISABLED, OPTIONAL, REQUIRED). Unique `(organization, technology, level, target_id)`, NULLs not distinct; CHECK ties `target_id` to the level.
 
+**Mass scan sessions (built in 7.4, `identification.0004`):** `identification_scansession` (`number` from the series `identification.scansession` `SCN-…`, `direction` IN/OUT, `state` OPEN/POSTED/DISCARDED, warehouse, supplier, counterparty, `expires_at`, `document_id`, `document_number`; unique `(organization, number)`) and `identification_scanline` (`row_no`, `value`, `method`, `scanned_values`, `result` VALID/ALREADY_ISSUED/NOT_FOUND/OUT_OF_SCOPE, `reason`, `note`, item, unit, location, `lot_no`, `serial_no`, `qty`, `unit_cost`; unique `(session, row_no)` and `(session, unit)`).
+
 ## 5. Workflow, procurement, outbound, operations
 
 | Table | Phase |

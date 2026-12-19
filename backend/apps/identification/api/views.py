@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from django.http import HttpResponse
@@ -13,14 +14,15 @@ from rest_framework.response import Response
 
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError, PermissionDeniedError
+from core.common.idempotency import idempotent
 from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
 
 from .. import selectors
 from ..adapters.pdf import html
-from ..models import IdentificationPolicy, LabelPrintJob, LabelTemplate
-from ..services import policies, printing, scanning, templates
+from ..models import Direction, IdentificationPolicy, LabelPrintJob, LabelTemplate, ScanSession
+from ..services import policies, printing, scanning, sessions, templates
 from . import serializers as s
 
 PRINT = "identification.label.print"
@@ -194,3 +196,104 @@ class PolicyViewSet(mixins.ListModelMixin, OrganizationWideMixin):
         self.ensure_everything()
         policies.remove(_actor(request), self.get_object())
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class _SessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, OrgScopedViewSet):
+    """Mass stock in or out: the caller's own sessions."""
+
+    direction = ""
+    queryset = ScanSession.objects.none()
+    filter_fields = ("state",)
+
+    def get_serializer_class(self) -> Any:
+        return s.SessionDetailSerializer if self.action == "retrieve" else s.SessionSerializer
+
+    def scoped_queryset(self, organization: Organization) -> Any:
+        return selectors.sessions_of(organization, _actor(self.request), self.direction)
+
+    def apply_scope(self, queryset: Any) -> Any:
+        scope = effective_scope(
+            _actor(self.request), self.organization(), sessions.PERMISSIONS[Direction(self.direction)][0]
+        )
+        return queryset if scope.everything else queryset.filter(warehouse_id__in=scope.warehouse_ids)
+
+    def _detail(self) -> Any:
+        return s.SessionDetailSerializer(self.get_object()).data
+
+    def _body(self, serializer_class: Any) -> dict[str, Any]:
+        serializer = serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        return dict(serializer.validated_data)
+
+    @extend_schema(request=s.SessionStartSerializer, responses=s.SessionDetailSerializer)
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        data = self._body(s.SessionStartSerializer)
+        warehouse = data.pop("warehouse")
+        session = sessions.start(_actor(request), self.organization(), self.direction, warehouse, data)
+        return Response(s.SessionDetailSerializer(session).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=s.SessionChangeSerializer, responses=s.SessionDetailSerializer)
+    def partial_update(self, request: Request, pk: uuid.UUID) -> Response:
+        data = self._body(s.SessionChangeSerializer)
+        sessions.update(_actor(request), self.organization(), self.direction, pk, data)
+        return Response(self._detail())
+
+    def destroy(self, request: Request, pk: uuid.UUID) -> Response:
+        sessions.discard(_actor(request), self.organization(), self.direction, pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(request=None, responses=s.SessionDetailSerializer)
+    def remove_line(self, request: Request, pk: uuid.UUID, line_id: uuid.UUID) -> Response:
+        sessions.remove_row(_actor(request), self.organization(), self.direction, pk, line_id)
+        return Response(self._detail())
+
+    @extend_schema(request=s.SessionPostSerializer, responses=s.SessionDetailSerializer)
+    @idempotent
+    def post_session(self, request: Request, pk: uuid.UUID) -> Response:
+        data = self._body(s.SessionPostSerializer)
+        sessions.post(
+            _actor(request),
+            self.organization(),
+            self.direction,
+            pk,
+            request.headers["Idempotency-Key"],
+            exclude_invalid=data["exclude_invalid"],
+        )
+        return Response(self._detail())
+
+    def _answer(self, line: Any, duplicate: bool) -> Response:
+        return Response({"line": str(line.pk), "duplicate": duplicate, "session": self._detail()})
+
+
+def _session_permissions(code: str) -> dict[str, str]:
+    actions = ("list", "retrieve", "create", "partial_update", "destroy", "remove_line", "post_session")
+    return dict.fromkeys((*actions, "scan", "change_line"), code)
+
+
+class MassStockInViewSet(_SessionViewSet):
+    direction = Direction.IN
+    required_permission = _session_permissions("inventory.mass_stock_in.post")
+
+    @extend_schema(request=s.ScanInSerializer, responses=s.ScanAnswerSerializer)
+    def scan(self, request: Request, pk: uuid.UUID) -> Response:
+        data = self._body(s.ScanInSerializer)
+        given = {k: data.pop(k) for k in ("value", "method", "count") if k in data}
+        line, duplicate = sessions.add_rows(_actor(request), self.organization(), pk, fields=data, **given)
+        return self._answer(line, duplicate)
+
+    @extend_schema(request=s.RowFieldsSerializer, responses=s.SessionDetailSerializer)
+    def change_line(self, request: Request, pk: uuid.UUID, line_id: uuid.UUID) -> Response:
+        data = self._body(s.RowFieldsSerializer)
+        sessions.change_row(_actor(request), self.organization(), pk, line_id, data)
+        return Response(self._detail())
+
+
+class MassStockOutViewSet(_SessionViewSet):
+    direction = Direction.OUT
+    required_permission = _session_permissions("inventory.mass_stock_out.post")
+
+    @extend_schema(request=s.ScanOutSerializer, responses=s.ScanAnswerSerializer)
+    def scan(self, request: Request, pk: uuid.UUID) -> Response:
+        data = self._body(s.ScanOutSerializer)
+        line, duplicate = sessions.scan_out(_actor(request), self.organization(), pk, data["value"], data["method"])
+        return self._answer(line, duplicate)
