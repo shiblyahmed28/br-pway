@@ -6,6 +6,7 @@ import uuid
 from decimal import Decimal
 
 from apps.inventory import selectors as inventory
+from apps.warehouses import selectors as warehouses
 from core.organizations.models import Organization
 
 from . import registry
@@ -47,6 +48,9 @@ def load(organization: Organization, pk: uuid.UUID) -> registry.DocumentInfo | N
         category_ids=frozenset(x.item.category_id for x in lines),
         org_unit_id=requisition.org_unit_id,
         extra_steps=tuple(extra),
+        qty_ratio=warehouses.qty_ratio(
+            organization, requisition.warehouse_id, [(x.item_id, x.base_qty) for x in lines]
+        ),
     )
 
 

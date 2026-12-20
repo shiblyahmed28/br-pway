@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from apps.masterdata import services as masterdata
+from apps.warehouses import selectors as warehouses
 from apps.workflow import registry
 from core.audit import selectors as audit_selectors
 from core.organizations.models import Organization
@@ -67,6 +68,7 @@ def load_adjustment(organization: Organization, pk: uuid.UUID) -> registry.Docum
     if document is None:
         return None
     lines = list(document.lines.select_related("item__base_uom", "uom"))
+    asked = [(x.item_id, masterdata.convert(x.qty, x.uom, x.item.base_uom, x.item)) for x in lines]
     return registry.DocumentInfo(
         number=document.number,
         title=f"Adjustment {document.reference_no or document.created_at:%Y-%m-%d}".strip(),
@@ -78,9 +80,10 @@ def load_adjustment(organization: Organization, pk: uuid.UUID) -> registry.Docum
         value=_value(
             organization,
             document.warehouse_id,
-            [(x.item_id, masterdata.convert(x.qty, x.uom, x.item.base_uom, x.item), _stated(x)) for x in lines],
+            [(item, qty, _stated(x)) for (item, qty), x in zip(asked, lines, strict=True)],
         ),
         category_ids=frozenset(x.item.category_id for x in lines),
+        qty_ratio=warehouses.qty_ratio(organization, document.warehouse_id, asked),
     )
 
 
@@ -99,6 +102,9 @@ def load_transfer(organization: Organization, pk: uuid.UUID) -> registry.Documen
         authors=_authors(organization, transfer, "inventory.transfer"),
         value=_value(organization, transfer.source_warehouse_id, [(x.item_id, x.base_qty, None) for x in lines]),
         category_ids=frozenset(x.item.category_id for x in lines),
+        qty_ratio=warehouses.qty_ratio(
+            organization, transfer.source_warehouse_id, [(x.item_id, x.base_qty) for x in lines]
+        ),
     )
 
 

@@ -13,6 +13,11 @@ urlpatterns = [
         name="approval-workflow-list",
     ),
     path(
+        "approval-workflows/resolvers/",
+        views.WorkflowViewSet.as_view({"get": "resolvers"}),
+        name="approval-resolvers",
+    ),
+    path(
         "approval-workflows/preview/",
         views.WorkflowViewSet.as_view({"post": "preview"}),
         name="approval-workflow-preview",

@@ -58,6 +58,11 @@ class ApprovalStep(BaseModel, OrgOwnedModel):
     min_approvals = models.PositiveIntegerField(default=1)  # used by MIN_N_OF_M
     org_unit_head = models.BooleanField(default=False)  # the head of the requester's organization unit
     permission_holders = models.BooleanField(default=False)  # whoever may approve this document in its warehouse
+    resolver = models.CharField(max_length=60, blank=True, default="")  # a registered resolver's code (CR-105)
+    # the step applies from this value, or from this many times the warehouse's limit; neither: it always applies
+    min_amount = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
+    min_qty_factor = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    optional = models.BooleanField(default=False)  # first step only: a warehouse may switch it off
 
     class Meta:
         ordering = ["order"]

@@ -113,6 +113,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/approvals/inbox/", "get"): MEMBER,
     ("api/v1/approvals/document/", "get"): MEMBER,
     ("api/v1/approval-workflows/preview/", "post"): WFM,
+    ("api/v1/approval-workflows/resolvers/", "get"): WFM,
     ("api/v1/approvals/<uuid:pk>/", "get"): MEMBER,
     ("api/v1/approvals/<uuid:pk>/act/", "post"): MEMBER,
     ("api/v1/approvals/<uuid:pk>/delegates/", "get"): MEMBER,

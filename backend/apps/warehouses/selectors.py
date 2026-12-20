@@ -343,3 +343,18 @@ def ensure_item_allowed(item: Any, warehouse: Warehouse | uuid.UUID) -> None:
             message_bn="এই গুদামে এই পণ্য রাখা যাবে না।",
             code="item_not_allowed",
         )
+
+
+def qty_ratio(
+    organization: Organization, warehouse_id: uuid.UUID, lines: Iterable[tuple[uuid.UUID, Decimal]]
+) -> Decimal | None:
+    """The largest share of the warehouse's limit (maximum stock, else reorder quantity) that the (item, base
+    quantity) lines ask for, an item's lines added up. None when some item has neither limit."""
+    asked: dict[uuid.UUID, Decimal] = {}
+    for item_id, qty in lines:
+        asked[item_id] = asked.get(item_id, Decimal(0)) + abs(qty)
+    rows = item_policies(organization).filter(warehouse_id=warehouse_id, item_id__in=list(asked))
+    limits = {x.item_id: x.max_qty or x.reorder_qty for x in rows}
+    if not asked or any(not limits.get(item) for item in asked):
+        return None
+    return max(qty / limits[item] for item, qty in asked.items())  # type: ignore[operator]

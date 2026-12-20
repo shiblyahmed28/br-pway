@@ -97,9 +97,23 @@ def _conditions(organization: Organization, raw: Mapping[str, Any]) -> dict[str,
     return kept
 
 
+def _conditional(step: Mapping[str, Any]) -> bool:
+    return bool(step.get("optional") or step.get("min_amount") is not None or step.get("min_qty_factor") is not None)
+
+
+def _decimal_text(value: Decimal | None) -> str | None:
+    return None if value is None else f"{value:f}"
+
+
 def _write_steps(organization: Organization, workflow: ApprovalWorkflow, steps: Sequence[Mapping[str, Any]]) -> None:
     if not 1 <= len(steps) <= MAX_STEPS:
         raise invalid("steps", f"A chain has 1 to {MAX_STEPS} steps.", "ধাপ ১ থেকে ১০টি।")
+    if all(_conditional(x) for x in steps):  # else some documents would have nobody left to ask
+        raise invalid(
+            "steps",
+            "At least one step must apply to every document: no threshold and not optional.",
+            "অন্তত একটি ধাপ সব ডকুমেন্টে প্রযোজ্য হতে হবে: কোনো সীমা ছাড়া ও ঐচ্ছিক নয়।",
+        )
     for order, step in enumerate(steps, start=1):
         field = f"steps[{order - 1}]"
         mode = step.get("mode", StepMode.ANY_ONE)
@@ -107,14 +121,25 @@ def _write_steps(organization: Organization, workflow: ApprovalWorkflow, steps: 
         roles = _ids(step.get("roles"), f"{field}.roles")
         users = _ids(step.get("users"), f"{field}.users")
         head, holders = bool(step.get("org_unit_head")), bool(step.get("permission_holders"))
-        if not (roles or users or head or holders):
+        resolver = str(step.get("resolver") or "")
+        if resolver and registry.resolver(resolver) is None:
+            raise invalid(
+                f"{field}.resolver", "Unknown way of choosing approvers.", "অনুমোদনকারী বাছাইয়ের অজানা উপায়।"
+            )
+        optional = bool(step.get("optional"))
+        if optional and order != 1:
+            raise invalid(
+                f"{field}.optional", "Only the first step can be optional.", "শুধু প্রথম ধাপ ঐচ্ছিক হতে পারে।"
+            )
+        if not (roles or users or head or holders or resolver):
             raise invalid(f"{field}.users", "Say who approves this step.", "এই ধাপে কে অনুমোদন দেবেন তা বলুন।")
         _all_known(roles, rbac.roles(organization), f"{field}.roles")
         if set(users) - selectors.active_members(organization, users):
             raise invalid(f"{field}.users", "Not found.", "পাওয়া যায়নি।", "not_found")
         made = ApprovalStep.objects.create(
             organization=organization, workflow=workflow, order=order, mode=mode, min_approvals=least,
-            org_unit_head=head, permission_holders=holders,
+            org_unit_head=head, permission_holders=holders, resolver=resolver, optional=optional,
+            min_amount=step.get("min_amount"), min_qty_factor=step.get("min_qty_factor"),
         )  # fmt: skip
         ApprovalStepRole.objects.bulk_create(
             [ApprovalStepRole(organization=organization, step=made, role_id=x) for x in roles]
@@ -136,6 +161,10 @@ def _summary(workflow: ApprovalWorkflow) -> dict[str, Any]:
                 "min_approvals": s.min_approvals,
                 "org_unit_head": s.org_unit_head,
                 "permission_holders": s.permission_holders,
+                "resolver": s.resolver,
+                "optional": s.optional,
+                "min_amount": _decimal_text(s.min_amount),
+                "min_qty_factor": _decimal_text(s.min_qty_factor),
                 "roles": sorted(str(x.role_id) for x in s.roles.all()),
                 "users": sorted(str(x.user_id) for x in s.users.all()),
             }

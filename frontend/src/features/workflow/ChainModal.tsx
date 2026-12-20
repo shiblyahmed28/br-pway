@@ -12,7 +12,7 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DOCUMENT_TYPES, useChainActions } from '@/api/approvals';
+import { DOCUMENT_TYPES, useChainActions, useResolvers } from '@/api/approvals';
 import type { Chain, ChainBody, ChainStep, Conditions, StepMode } from '@/api/approvals';
 import { useIdempotencyKey } from '@/api/idempotency';
 import { applyServerErrors, required } from '@/components/formHelpers';
@@ -28,9 +28,13 @@ const NEW_STEP: ChainStep = {
   permission_holders: false,
   roles: [],
   users: [],
+  resolver: '',
+  optional: false,
 };
 
 type ChainForm = Omit<ChainBody, 'conditions'> & Conditions;
+
+const amount = (v: unknown) => (v == null || v === '' ? null : String(v));
 
 /** Conditions left empty are not conditions. */
 function body(values: ChainForm): ChainBody {
@@ -45,8 +49,12 @@ function body(values: ChainForm): ChainBody {
     ...rest,
     name_bn: rest.name_bn ?? '',
     conditions,
-    steps: rest.steps.map(({ order: _order, ...step }) => ({
+    steps: rest.steps.map(({ order: _order, ...step }, index) => ({
       ...step,
+      resolver: step.resolver ?? '',
+      optional: index === 0 && Boolean(step.optional),
+      min_amount: amount(step.min_amount),
+      min_qty_factor: amount(step.min_qty_factor),
       min_approvals: step.min_approvals ?? 1,
       roles: step.roles ?? [],
       users: step.users ?? [],
@@ -59,6 +67,7 @@ export function ChainModal({ chain, onClose }: { chain: Chain | null; onClose: (
   const lang = i18n.language;
   const choices = useChoices(lang);
   const actions = useChainActions();
+  const resolvers = useResolvers().data ?? [];
   const idempotency = useIdempotencyKey();
   const [form] = Form.useForm<ChainForm>();
   const [problem, setProblem] = useState<string | null>(null);
@@ -179,6 +188,37 @@ export function ChainModal({ chain, onClose }: { chain: Chain | null; onClose: (
                   <Form.Item name={[name, 'roles']} label={t('chains.roles')}>
                     <Select {...many} options={choices.roles} />
                   </Form.Item>
+                  {(resolvers.length > 0 || Boolean(steps?.[name]?.resolver)) && (
+                    <Form.Item name={[name, 'resolver']} label={t('chains.resolver')}>
+                      <Select
+                        options={[
+                          { value: '', label: t('chains.noResolver') },
+                          ...resolvers.map((r) => ({
+                            value: r.code,
+                            label: (lang === 'bn' && r.name_bn) || r.name_en,
+                          })),
+                        ]}
+                      />
+                    </Form.Item>
+                  )}
+                  <Space wrap align="start">
+                    <Form.Item name={[name, 'min_amount']} label={t('chains.minAmount')}>
+                      <InputNumber min="0" stringMode style={{ width: 200 }} />
+                    </Form.Item>
+                    <Form.Item name={[name, 'min_qty_factor']} label={t('chains.minQtyFactor')}>
+                      <InputNumber min="0" stringMode style={{ width: 200 }} />
+                    </Form.Item>
+                  </Space>
+                  <div className="muted">{t('chains.thresholdHint')}</div>
+                  {index === 0 && (
+                    <Form.Item
+                      name={[name, 'optional']}
+                      valuePropName="checked"
+                      extra={t('chains.optionalHint')}
+                    >
+                      <Checkbox>{t('chains.optional')}</Checkbox>
+                    </Form.Item>
+                  )}
                   <Form.Item name={[name, 'org_unit_head']} valuePropName="checked" noStyle>
                     <Checkbox>{t('chains.head')}</Checkbox>
                   </Form.Item>

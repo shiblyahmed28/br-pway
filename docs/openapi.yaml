@@ -430,6 +430,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/PreviewResult'
           description: ''
+  /api/v1/approval-workflows/resolvers/:
+    get:
+      operationId: v1_approval_workflows_resolvers_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: document_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResolverList'
+          description: ''
   /api/v1/approvals/:
     post:
       operationId: v1_approvals_create
@@ -15977,6 +16027,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Reservation'
+    PaginatedResolverList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resolver'
     PaginatedRoleAssignmentOutList:
       type: object
       required:
@@ -17764,6 +17837,11 @@ components:
             type: string
             format: uuid
           maxItems: 50
+        qty_ratio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
       required:
       - document_type
       - warehouse
@@ -18617,6 +18695,19 @@ components:
           maxLength: 40
       required:
       - action
+    Resolver:
+      type: object
+      properties:
+        code:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+      required:
+      - code
+      - name_bn
+      - name_en
     ResultEnum:
       enum:
       - VALID
@@ -19618,6 +19709,21 @@ components:
           items:
             type: string
           readOnly: true
+        resolver:
+          type: string
+          maxLength: 60
+        optional:
+          type: boolean
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
+        min_qty_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
       required:
       - order
       - roles
@@ -19652,6 +19758,22 @@ components:
             type: string
             format: uuid
           maxItems: 50
+        resolver:
+          type: string
+          maxLength: 60
+        optional:
+          type: boolean
+          default: false
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+          nullable: true
+        min_qty_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
     StepPeople:
       type: object
       properties:
