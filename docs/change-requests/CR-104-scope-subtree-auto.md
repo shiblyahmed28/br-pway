@@ -6,7 +6,7 @@
 |---|---|
 | Requested by | BR P-Way MMS edition (Shibly) |
 | Date | 2026-12-17 |
-| Status | approved |
+| Status | done |
 | When | If not already provided by SI phase 1/2 — verify first. |
 | Area | rbac, effective_scope |
 
@@ -36,10 +36,17 @@ A role's warehouse scope can be 'all warehouses under org unit X', automatically
 First check whether the product already does this. If it does, only add the missing tests and record "already supported" in this file.
 
 ## Acceptance criteria
-- [ ] New warehouse under the subtree is visible without editing the role (test)
-- [ ] Excluded warehouse never visible (test)
-- [ ] All existing tests pass; new tests cover every new behaviour
-- [ ] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
+- [x] New warehouse under the subtree is visible without editing the role (test)
+- [x] Excluded warehouse never visible (test)
+- [x] All existing tests pass; new tests cover every new behaviour
+- [x] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Done notes (2026-12-20, v1.1.1)
+Branch `cr/104-scope-subtree-auto`. Already there before: subtree scope including later warehouses. Added: extra and
+excluded warehouses (`test_scope_exclusions.py`). Fixed on the way: a warehouse permission is no longer accepted by the
+warehouse's unit when the scope's warehouse list leaves it out; the user page's role table scrolls at 360 px.
+Limits: an exclusion holds for its assignment only; records kept by unit (audit history, unit requisitions) stay
+visible by unit (docs/modules/rbac.md). The assignment dialog only creates; lists are changed through the API.

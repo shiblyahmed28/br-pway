@@ -28,7 +28,9 @@
     "INHERIT": "Role default",
     "ORGANIZATION": "Whole organization",
     "ORG_UNIT": "Organization unit",
-    "WAREHOUSES": "Warehouses"
+    "WAREHOUSES": "Warehouses",
+    "plus": "+ {{code}}",
+    "except": "except {{code}}"
   },
   "assign": {
     "button": "Assign",
@@ -44,6 +46,10 @@
     "grantNote": "You can only grant permissions and scopes that you hold yourself.",
     "warehouses": "Warehouses",
     "warehousesHint": "Choose the warehouses this role applies to. You can only choose warehouses you reach yourself.",
-    "warehousesRequired": "Choose at least one warehouse."
+    "warehousesRequired": "Choose at least one warehouse.",
+    "extraWarehouses": "Also these warehouses",
+    "extraHint": "Outside the unit, reached as well.",
+    "excludedWarehouses": "Except these warehouses",
+    "excludedHint": "Not reached through this assignment. Another assignment may still reach them."
   }
 }

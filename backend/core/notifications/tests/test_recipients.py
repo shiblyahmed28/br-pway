@@ -64,10 +64,10 @@ def warehouse_scopes(monkeypatch):
     reach: dict[str, frozenset[uuid.UUID]] = {}
     real = rbac_selectors.scope_of_assignment
 
-    def fake(organization_id, scope_mode, org_unit_id, role: Role, *lists):
+    def fake(organization_id, scope_mode, org_unit_id, role: Role, *lists, **named):
         if role.code in reach:
             return Scope(granted=True, warehouse_ids=reach[role.code])
-        return real(organization_id, scope_mode, org_unit_id, role, *lists)
+        return real(organization_id, scope_mode, org_unit_id, role, *lists, **named)
 
     monkeypatch.setattr(rbac_selectors, "scope_of_assignment", fake)
     return reach

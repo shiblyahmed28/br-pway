@@ -903,4 +903,18 @@ describe('role assignments with warehouses', () => {
     expect(screen.getByText('WH-A')).toBeInTheDocument();
     expect(screen.getByText('WH-B')).toBeInTheDocument();
   });
+  it('names what a unit scope adds and leaves out (CR-104)', () => {
+    renderApp(
+      <ScopeChip
+        assignment={{
+          scope_mode: 'ORG_UNIT',
+          org_unit: 'u1',
+          extra_warehouses: [{ id: 'w1', code: 'WH-B' }],
+          excluded_warehouses: [{ id: 'w2', code: 'WH-C' }],
+        }}
+      />,
+    );
+    expect(screen.getByText('+ WH-B')).toBeInTheDocument();
+    expect(screen.getByText('except WH-C')).toBeInTheDocument();
+  });
 });

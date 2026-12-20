@@ -57,6 +57,10 @@ function AssignDialog({ open, user, role, onClose }: Props) {
               scope_mode: values.scope_mode,
               org_unit: values.scope_mode === 'ORG_UNIT' ? values.org_unit : null,
               warehouses: values.scope_mode === 'WAREHOUSES' ? values.warehouses : undefined,
+              extra_warehouses:
+                values.scope_mode === 'ORG_UNIT' ? values.extra_warehouses : undefined,
+              excluded_warehouses:
+                values.scope_mode === 'ORG_UNIT' ? values.excluded_warehouses : undefined,
               valid_to: values.valid_to || null,
               reason: values.reason || undefined,
             });
@@ -128,6 +132,24 @@ function AssignDialog({ open, user, role, onClose }: Props) {
           >
             <UnitSelect allowClear={false} />
           </Form.Item>
+        )}
+        {mode === 'ORG_UNIT' && (
+          <>
+            <Form.Item
+              name="extra_warehouses"
+              label={t('assign.extraWarehouses')}
+              extra={t('assign.extraHint')}
+            >
+              <WarehousePicker multiple />
+            </Form.Item>
+            <Form.Item
+              name="excluded_warehouses"
+              label={t('assign.excludedWarehouses')}
+              extra={t('assign.excludedHint')}
+            >
+              <WarehousePicker multiple />
+            </Form.Item>
+          </>
         )}
         {mode === 'WAREHOUSES' && (
           <Form.Item

@@ -100,3 +100,10 @@ Automated since 4.2 for the warehouse-visibility parts (`backend/tests/authz/tes
 - **Team and notifications:** `selectors.assignments_reaching_warehouse` (the people in force today whose scope reaches a warehouse; `/warehouses/{id}/team/` groups it by role; it takes the warehouse's `org_unit_id`, reads the unit tree once with `units_reaching_unit`, and the query count does not grow with the number of assignments (a test compares 3 with 30); a test also checks it against `assignment_scope` for every kind of scope; phase 4 review S1, D-054) and `user_ids_with_role_in_scope(warehouse_id=…)` give the same answer; the latter still builds a scope per assignment with `assignment_scope` (a background job, not a screen).
 - **Demo:** `DEMO_ASSIGNMENTS` carry warehouse codes; the warehouses seeder runs first (order 38). An assignment seeded before 4.2 without a list gets it on the next `seed_demo`.
 - **Tests:** `apps/warehouses/tests/test_scope.py` (lists, units, later warehouses, roles, guard, API), `tests/authz/test_warehouse_scope.py` (reference scenario), `tests/isolation/test_warehouses_isolation.py`, the authorization and role matrices.
+
+## Added and excluded warehouses (CR-104, D-086)
+A unit scope (`scope_mode` ORG_UNIT) reaches the warehouses of the unit and below, including ones created later. The
+assignment may also name warehouses to add (`extra_warehouses`) and to leave out (`excluded_warehouses`); a warehouse
+cannot be in both. Nobody can add a warehouse they do not reach. An exclusion holds for that assignment only: scopes add
+up (D-008), so another assignment of the same person can still reach the warehouse. Records that belong to the unit
+rather than to a warehouse (audit history of the unit, requisitions made for it) stay visible by the unit.

@@ -71,6 +71,8 @@ class RoleAssignmentSerializer(serializers.Serializer):
     scope_mode = serializers.ChoiceField(choices=ScopeMode.choices, required=False)
     org_unit = serializers.UUIDField(allow_null=True, required=False)
     warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
+    extra_warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
+    excluded_warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_to = serializers.DateField(allow_null=True, required=False)
     reason = serializers.CharField(max_length=300, allow_blank=True, required=False)
@@ -80,6 +82,8 @@ class RoleAssignmentUpdateSerializer(serializers.Serializer):
     scope_mode = serializers.ChoiceField(choices=ScopeMode.choices, required=False)
     org_unit = serializers.UUIDField(allow_null=True, required=False)
     warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
+    extra_warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
+    excluded_warehouses = serializers.ListField(child=serializers.UUIDField(), required=False)
     valid_from = serializers.DateField(allow_null=True, required=False)
     valid_to = serializers.DateField(allow_null=True, required=False)
     reason = serializers.CharField(max_length=300, allow_blank=True, required=False)
@@ -94,6 +98,8 @@ class RoleAssignmentOutSerializer(serializers.Serializer):
     scope_mode = serializers.CharField()
     org_unit = serializers.UUIDField(allow_null=True)
     warehouses = serializers.ListField(child=serializers.DictField())
+    extra_warehouses = serializers.ListField(child=serializers.DictField())
+    excluded_warehouses = serializers.ListField(child=serializers.DictField())
     valid_from = serializers.DateField(allow_null=True)
     valid_to = serializers.DateField(allow_null=True)
     reason = serializers.CharField(allow_blank=True)
@@ -107,7 +113,9 @@ def assignment_payloads(assignments: Iterable[RoleAssignment]) -> list[dict[str,
     rows = list(assignments)
     wanted: dict[Any, set[Any]] = {}
     for assignment in rows:
-        wanted.setdefault(assignment.organization_id, set()).update(selectors.assignment_warehouse_ids(assignment))
+        wanted.setdefault(assignment.organization_id, set()).update(
+            selectors.assignment_warehouse_ids(assignment) | selectors.assignment_excluded_ids(assignment)
+        )
     codes: dict[Any, str] = {}
     for organization_id, ids in wanted.items():
         codes.update(selectors.warehouse_codes(organization_id, ids))
@@ -117,8 +125,14 @@ def assignment_payloads(assignments: Iterable[RoleAssignment]) -> list[dict[str,
 def assignment_payload(assignment: RoleAssignment, codes: Mapping[Any, str] | None = None) -> dict[str, Any]:
     """`codes` maps warehouse ids to codes when the caller already has them for many assignments."""
     ids = selectors.assignment_warehouse_ids(assignment)
+    excluded = selectors.assignment_excluded_ids(assignment)
     if codes is None:
-        codes = selectors.warehouse_codes(assignment.organization_id, ids)
+        codes = selectors.warehouse_codes(assignment.organization_id, ids | excluded)
+    by_unit = assignment.scope_mode == ScopeMode.ORG_UNIT
+
+    def listed(wanted: Iterable[Any]) -> list[dict[str, str]]:
+        return [{"id": str(i), "code": codes.get(i, "")} for i in sorted(wanted, key=lambda i: codes.get(i, ""))]
+
     return {
         "id": assignment.pk,
         "user": assignment.user_id,
@@ -127,7 +141,9 @@ def assignment_payload(assignment: RoleAssignment, codes: Mapping[Any, str] | No
         "role_code": assignment.role.code,
         "scope_mode": assignment.scope_mode,
         "org_unit": assignment.org_unit_id,
-        "warehouses": [{"id": str(i), "code": codes.get(i, "")} for i in sorted(ids, key=lambda i: codes.get(i, ""))],
+        "warehouses": [] if by_unit else listed(ids),
+        "extra_warehouses": listed(ids) if by_unit else [],
+        "excluded_warehouses": listed(excluded),
         "valid_from": assignment.valid_from,
         "valid_to": assignment.valid_to,
         "reason": assignment.reason,

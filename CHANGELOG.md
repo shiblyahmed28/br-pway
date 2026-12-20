@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-104, Added: warehouses added to or left out of an organization-unit role assignment.
 - CR-106, Added: number patterns with month, day, warehouse and `{###}` tokens; monthly and never-restarting
   counters; a counter per warehouse; Bangla digits for shown and printed numbers.
 - Impact analysis for change requests CR-101 to CR-106 (no code).
