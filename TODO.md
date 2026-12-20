@@ -4,9 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 9 closed (2026-12-20). Stopped here at the owner's request. Next: `/start-task 10.1`.
+- [ ] CR-101..106: impact analysis written (2026-12-20), waiting for approval. No code yet. Resume: after approval build in the order 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>`.
 
 ## Due now
+- Owner: approve CR-101..106 and choose what `value_factor` does (CR-101, choice a or b).
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Still open from the reviews: split `report_selectors.py` (phase 8 N7, 14.1).
@@ -211,7 +212,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
 |----|-------|---------------------|--------|-----|
-| — | | | | |
+| CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-101-stock-pool-grade.md` |
+| CR-102 | Six stock states | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-102-six-stock-states.md` |
+| CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-103-uom-display-format.md` |
+| CR-104 | Scope by unit subtree: extra and excluded warehouses | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-104-scope-subtree-auto.md` |
+| CR-105 | Approval engine extensions | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-105-approval-engine-extensions.md` |
+| CR-106 | Number series patterns and Bangla digits | BR edition (Shibly), 2026-12-17 | analysis | `docs/change-requests/CR-106-number-series-patterns.md` |
 
 ## Done
 - [x] 6.8 Phase 6 manual tests and docs check (2026-12-19). TC-DOC, TC-TRF, TC-ROR and TC-SCOPE-03 PASS; BUG-007 and BUG-008 fixed; openapi.yaml regenerated.

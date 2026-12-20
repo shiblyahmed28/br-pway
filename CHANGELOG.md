@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Impact analysis for change requests CR-101 to CR-106 (no code).
 - Gaps closed after phase 9. Added: hand an approval to someone else; screens for entitlement limits, report access and a
   role's default dashboard; `manage.py sync_notification_rules` for upgrades.
   Fixed: the secret scan failing on pull requests; Keycloak reported healthy before its realm was imported; report

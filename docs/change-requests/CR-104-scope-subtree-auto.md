@@ -16,14 +16,18 @@ A role's warehouse scope can be 'all warehouses under org unit X', automatically
 ## Impact analysis (the agent fills this in before writing code)
 | Area | Affected | Detail |
 |---|---|---|
-| Modules | | |
-| Database / migrations | | |
-| API endpoints | | |
-| Screens | | |
-| Tests | | |
-| Docs to update | | |
+| Modules | yes | rbac (assignment model, scope resolution, grant guard) |
+| Database / migrations | yes | `RoleAssignmentWarehouse.excluded` flag (or a second table); extras and exclusions allowed with unit scope |
+| API endpoints | yes | Role assignment create / update take `extra_warehouses` and `excluded_warehouses` |
+| Screens | yes | Assignment editor: two pickers when the scope is an organization unit |
+| Tests | yes | New warehouse under the subtree; excluded never visible (list, detail, report, export); can't-grant guard; cache invalidation; other organization |
+| Docs to update | yes | modules/rbac, DATABASE, API, DECISIONS, TODO, CHANGELOG |
 
-**Risk:** … **Effort:** S / M / L
+**Risk:** medium, because it changes `effective_scope()` (AGENTS invariant 12). **Effort:** S / M
+
+**Already supported, partly:** unit scope already includes the whole subtree and warehouses added later, and the cache is invalidated on warehouse and unit changes (D-051). **Missing:** extra and excluded warehouses on one assignment.
+
+**Assumption:** an exclusion applies to its own assignment only. Another assignment of the same person can still reach the warehouse, because scopes add up (D-008). "Excluded never visible" is true for that assignment.
 
 ## Task
 1. Verify current behaviour; if supported, only add tests.

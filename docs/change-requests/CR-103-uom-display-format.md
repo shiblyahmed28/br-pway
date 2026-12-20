@@ -16,14 +16,18 @@ Some units are stored as decimals but entered and printed in a compound format �
 ## Impact analysis (the agent fills this in before writing code)
 | Area | Affected | Detail |
 |---|---|---|
-| Modules | | |
-| Database / migrations | | |
-| API endpoints | | |
-| Screens | | |
-| Tests | | |
-| Docs to update | | |
+| Modules | yes | masterdata (UOM), shared quantity input and formatter, analytics report rendering, imports, requisition note |
+| Database / migrations | yes | `UOM.display_format` (`decimal` default, `ft-in`) |
+| API endpoints | yes | UOM CRUD takes and returns the field; rows that carry a unit code also carry its format. Stored and sent quantities stay decimals |
+| Screens | yes | UOM form; `QtyInput` and every quantity column |
+| Tests | yes | Parse / format round trips (backend and frontend, same cases), input, PDF and Excel rendering |
+| Docs to update | yes | DATABASE, API, modules/masterdata, DECISIONS, MANUALS, TODO, CHANGELOG |
 
-**Risk:** … **Effort:** S / M / L
+**Risk:** medium, because many tables and exports show quantities and a missed one shows plain decimals. **Effort:** M
+
+**Already supported:** no.
+
+**Assumptions:** the stored number is in feet; `712-6` means 712 feet 6 inches; inches may be decimal (`712′-6.5″`); a value that does not fit six decimals is rounded half up and may differ by under 0.001 mm; Excel keeps the numeric value in a cell and adds the ft-in text, so sums still work.
 
 ## Task
 1. `UnitOfMeasure.display_format` (`decimal` default, `ft-in`).

@@ -16,14 +16,28 @@ Approval chains per document type with steps resolved at runtime by **pluggable 
 ## Impact analysis (the agent fills this in before writing code)
 | Area | Affected | Detail |
 |---|---|---|
-| Modules | | |
-| Database / migrations | | |
-| API endpoints | | |
-| Screens | | |
-| Tests | | |
-| Docs to update | | |
+| Modules | yes | workflow (engine, design, registry, settings); inventory and workflow document types |
+| Database / migrations | yes | `ApprovalStep.resolver`, `min_amount`, `min_qty_factor`; an optional-first-step flag and its per-warehouse, per-type setting |
+| API endpoints | yes | Chain create / update / preview take the new step fields; a resolver list for the designer |
+| Screens | yes | Chain designer: resolver, thresholds, optional step |
+| Tests | yes | Resolver registered from another app; threshold selects steps; warehouse override wins; optional step on / off; child document helper |
+| Docs to update | yes | modules/workflow, DATABASE, API, settings_registry, DECISIONS, TODO, CHANGELOG |
 
-**Risk:** … **Effort:** S / M / L
+**Risk:** medium, because it extends a working engine; existing chains must behave as before. **Effort:** M
+
+**Already supported:**
+| Asked | Today (9.1) |
+|---|---|
+| chains per document type, tier by value | yes (`priority`, `min_value`) |
+| per-warehouse override | yes (`warehouse_ids` condition with a lower `priority`); add the test |
+| any one of N / all of N | yes (`ANY_ONE`, `ALL_REQUIRED`, plus `MIN_N_OF_M`) |
+| approver inbox across types | yes (`/approvals/inbox/`); add the test |
+| pluggable resolvers | **missing** (four fixed sources) |
+| thresholds per step, by quantity | **missing** |
+| optional first step per warehouse and type | **missing** |
+| child document helper | **missing** |
+
+**Assumptions:** `min_qty_factor` compares the requested quantity with the item's `max_qty` (else reorder quantity) in that warehouse, and applies when neither is set. The BR wording "chain from settings" is met by the existing chain tables, not by a second definition in settings. No document type splits today, so the split helper ships with a test only.
 
 ## Task
 1. Resolver registry: `register_resolver(code, fn(document) -> list[user])` so editions add their own (BR adds office_in_charge, sub_division, division, zone).

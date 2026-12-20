@@ -16,14 +16,28 @@ Stock quantities must be reported in six states: **unrestricted, reserved, quali
 ## Impact analysis (the agent fills this in before writing code)
 | Area | Affected | Detail |
 |---|---|---|
-| Modules | | |
-| Database / migrations | | |
-| API endpoints | | |
-| Screens | | |
-| Tests | | |
-| Docs to update | | |
+| Modules | yes | inventory (statuses, stock enquiry, stock balance report, status change), analytics |
+| Database / migrations | yes | `InventoryStatus.stock_state` (which state a status counts in) with a data migration; a system status `QUALITY_INSPECTION` per organization. No new balance columns: the six figures are computed from balances |
+| API endpoints | yes | Stock enquiry and stock balance report return the six quantities; status master takes `stock_state` |
+| Screens | yes | Six columns (or a breakdown row) on stock enquiry and the report, loading / empty / error states, both languages, 360 px |
+| Tests | yes | One produce-and-release test per state; property test sum of states = on hand; report export |
+| Docs to update | yes | DATABASE, API, modules/inventory, MANUALS, DECISIONS, TODO, CHANGELOG |
 
-**Risk:** … **Effort:** S / M / L
+**Risk:** medium, because reports and availability figures change meaning; the ledger itself does not. **Effort:** M
+
+**Already supported, partly:**
+| State | Today |
+|---|---|
+| unrestricted | on hand in an issuable status, less reserved |
+| reserved | `InventoryBalance.reserved` (6.5) |
+| in transfer | `IN_TRANSIT` stock at the destination after dispatch (6.5) |
+| blocked | `DAMAGED`, `QUARANTINED`, `EXPIRED`, `SCRAP_PENDING`, through status change (6.3) |
+| returns | `RETURNED` until inspected (6.3) |
+| quality inspection | **missing**: stock in always arrives `AVAILABLE` |
+
+**Plan for quality inspection:** the new status is produced and released by the existing status change document, and returns inspection is unchanged. Holding *receipts* for inspection is prompt 10.3 (goods receipt), which is not built here; a `FUTURE(10.3)` comment marks the point.
+
+**Assumptions:** a return placed in `QUARANTINED` counts as blocked; `LOST` and `DISPOSED` are in no state (not stock). The six states add up to on hand, with reserved taken out of unrestricted.
 
 ## Task
 1. Make sure balances (or a balance view) expose the six quantities per stock line; reserved from reservations, in transfer from dispatched-not-received transfers, QI from receipts awaiting inspection, blocked from damage/quarantine moves, returns from return receipts pending put-back.

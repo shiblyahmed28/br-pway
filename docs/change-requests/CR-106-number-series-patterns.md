@@ -16,14 +16,19 @@ Document numbers follow organisation patterns, e.g. `REQ/{YYYY}/{MM}/{DD}/{####}
 ## Impact analysis (the agent fills this in before writing code)
 | Area | Affected | Detail |
 |---|---|---|
-| Modules | | |
-| Database / migrations | | |
-| API endpoints | | |
-| Screens | | |
-| Tests | | |
-| Docs to update | | |
+| Modules | yes | settings_registry (number series) |
+| Database / migrations | yes | `NumberSeries` gets `reset`, `warehouse_id`, `digits`, and a period key replacing fiscal year in the unique constraint; data migration keeps every counter |
+| API endpoints | yes | Number-series create / update take the new fields and tokens |
+| Screens | yes | Number-series admin form and preview; document numbers shown in Bangla digits where the series says so |
+| Tests | yes | 100 parallel allocations, resets (month, year, never), per warehouse, Bangla rendering, old patterns unchanged, rollback leaves no gap |
+| Docs to update | yes | DATABASE, API, modules/settings_registry, DECISIONS, TODO, CHANGELOG |
 
-**Risk:** … **Effort:** S / M / L
+**Risk:** medium, because a wrong migration or reset rule would repeat a document number. **Effort:** M
+
+**Already supported, partly:** row-locked gap-free allocation (tested with 20 threads), `{PREFIX}`, `{FY}`, `{YYYY}`, `{SEQ:n}`, yearly reset by fiscal year.
+**Missing:** `{YY}`, `{MM}`, `{DD}`, `{####}`, monthly and never reset, per-warehouse series, Bangla digits, Bangla literal text in a pattern.
+
+**Assumptions:** `{####}` is another spelling of `{SEQ:4}`; yearly means fiscal year (AGENTS invariant 15) and `{YYYY}` keeps meaning the fiscal year's start year when reset is yearly, the calendar year when monthly; a pattern must hold enough date tokens to stay unique for its reset; numbers are stored in Latin digits.
 
 ## Task
 1. Pattern tokens `{YYYY} {YY} {MM} {DD} {#…}` + literal text; reset policy (never/yearly/monthly); per-warehouse series option; `digits: latin|bangla` for display (stored canonical latin).
