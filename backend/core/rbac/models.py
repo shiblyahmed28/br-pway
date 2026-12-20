@@ -135,11 +135,13 @@ class RoleWarehouseScope(BaseModel):
 
 
 class RoleAssignmentWarehouse(BaseModel):
-    """One warehouse of an assignment's own list (`scope_mode` WAREHOUSES). Replaced as a whole when the assignment's
-    scope changes; the assignment's audit entries keep the earlier lists."""
+    """One warehouse an assignment names: of its own list (`scope_mode` WAREHOUSES), or added to / taken out of its
+    organization unit (`scope_mode` ORG_UNIT, `excluded`). Replaced as a whole when the assignment's scope changes;
+    the assignment's audit entries keep the earlier lists."""
 
     assignment = models.ForeignKey(RoleAssignment, on_delete=models.CASCADE, related_name="warehouse_links")
     warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+    excluded = models.BooleanField(default=False)  # CR-104: a warehouse of the unit this assignment does not reach
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["assignment", "warehouse"], name="uniq_assignment_warehouse")]

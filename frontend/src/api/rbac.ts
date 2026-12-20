@@ -43,6 +43,9 @@ export interface AssignmentInput {
   org_unit?: string | null;
   /** Warehouse ids; only with scope_mode WAREHOUSES (at least one). */
   warehouses?: string[];
+  /** Warehouse ids added to / taken out of the unit; only with scope_mode ORG_UNIT. */
+  extra_warehouses?: string[];
+  excluded_warehouses?: string[];
   valid_from?: string | null;
   valid_to?: string | null;
   reason?: string;

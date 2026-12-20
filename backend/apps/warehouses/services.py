@@ -127,9 +127,10 @@ def _guard(
         raise PermissionDeniedError()
     if scope.everything:
         return
-    if (org_unit_id is not None and org_unit_id in scope.org_unit_ids) or (
-        warehouse_id is not None and warehouse_id in scope.warehouse_ids
-    ):
+    if warehouse_id is not None:  # the list of warehouses decides: a unit scope may exclude one (CR-104)
+        if warehouse_id in scope.warehouse_ids:
+            return
+    elif org_unit_id is not None and org_unit_id in scope.org_unit_ids:
         return
     raise PermissionDeniedError(
         "This is outside the part of the organization your role covers.",

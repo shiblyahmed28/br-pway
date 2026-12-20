@@ -193,6 +193,7 @@ function MembershipsTab({ id }: { id: string }) {
       loading={memberships.isLoading}
       pagination={false}
       dataSource={memberships.data?.results ?? []}
+      scroll={{ x: 'max-content' }}
       locale={{ emptyText: <EmptyState title={t('detail.noMemberships')} /> }}
       columns={[
         { title: t('detail.membership'), dataIndex: 'username', key: 'username' },
@@ -246,6 +247,7 @@ function RolesTab({ user }: { user: UserRow }) {
         rowKey="id"
         pagination={false}
         dataSource={rows}
+        scroll={{ x: 'max-content' }}
         locale={{ emptyText: <EmptyState title={t('detail.noRoles')} /> }}
         columns={[
           {

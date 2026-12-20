@@ -8,7 +8,10 @@ import { flattenUnits } from '@/features/orgUnits';
 export function ScopeChip({
   assignment,
 }: {
-  assignment: Pick<Assignment, 'scope_mode' | 'org_unit' | 'warehouses'>;
+  assignment: Pick<
+    Assignment,
+    'scope_mode' | 'org_unit' | 'warehouses' | 'extra_warehouses' | 'excluded_warehouses'
+  >;
 }) {
   const { t, i18n } = useTranslation('rbac');
   const tree = useOrgUnitTree(true);
@@ -28,5 +31,19 @@ export function ScopeChip({
         ))}
       </>
     );
-  return <Tag className="chip">{label}</Tag>;
+  return (
+    <>
+      <Tag className="chip">{label}</Tag>
+      {assignment.extra_warehouses?.map((w) => (
+        <Tag key={w.id} className="chip">
+          {t('scope.plus', { code: w.code })}
+        </Tag>
+      ))}
+      {assignment.excluded_warehouses?.map((w) => (
+        <Tag key={w.id} className="chip">
+          {t('scope.except', { code: w.code })}
+        </Tag>
+      ))}
+    </>
+  );
 }

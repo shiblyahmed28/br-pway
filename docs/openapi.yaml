@@ -17124,6 +17124,16 @@ components:
           items:
             type: string
             format: uuid
+        extra_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+        excluded_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
         valid_from:
           type: string
           format: date
@@ -18693,6 +18703,16 @@ components:
           items:
             type: object
             additionalProperties: {}
+        extra_warehouses:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        excluded_warehouses:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
         valid_from:
           type: string
           format: date
@@ -18714,6 +18734,8 @@ components:
           format: date-time
           nullable: true
       required:
+      - excluded_warehouses
+      - extra_warehouses
       - granted_by
       - id
       - is_active
@@ -18745,6 +18767,16 @@ components:
           format: uuid
           nullable: true
         warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+        extra_warehouses:
+          type: array
+          items:
+            type: string
+            format: uuid
+        excluded_warehouses:
           type: array
           items:
             type: string

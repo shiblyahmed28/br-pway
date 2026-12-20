@@ -62,6 +62,9 @@ export interface Assignment {
   org_unit: string | null;
   /** The warehouses of a WAREHOUSES assignment (4.2); empty for the other modes. */
   warehouses?: { id: string; code: string }[];
+  /** Added to / taken out of the unit of an ORG_UNIT assignment (CR-104). */
+  extra_warehouses?: { id: string; code: string }[];
+  excluded_warehouses?: { id: string; code: string }[];
   valid_from: string | null;
   valid_to: string | null;
   reason: string;

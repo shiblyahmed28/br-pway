@@ -514,6 +514,11 @@ issued cannot be a plain adjustment: the stock has left the books. Approval post
 (4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
 `workflow.custody.clearance`, because a clean answer must cover every warehouse.
 
+### D-086: Extra and excluded warehouses on a unit scope (CR-104)  (2026-12-20) · Status: accepted
+- Stored as rows of the assignment's warehouse list with an `excluded` mark, not a second table.
+- An exclusion is per assignment; a deny that overrides other assignments would break the union rule (D-008).
+- A warehouse permission is now checked against the warehouse list only, never also by the warehouse's unit.
+
 ### D-085: Number series patterns (CR-106)  (2026-12-20) · Status: accepted
 - One table, config repeated on every row of a type: a separate format table would have changed the API for no gain.
 - A counter per warehouse follows from `{WH}` in the pattern; there is no second switch that could disagree with it.

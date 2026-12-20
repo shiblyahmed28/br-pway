@@ -88,7 +88,12 @@ def role_warehouse_ids(role: Role) -> frozenset[uuid.UUID]:
 
 
 def assignment_warehouse_ids(assignment: RoleAssignment) -> frozenset[uuid.UUID]:
-    return frozenset(link.warehouse_id for link in assignment.warehouse_links.all())
+    """The warehouses the assignment names as reached: its list, or the ones added to its organization unit."""
+    return frozenset(link.warehouse_id for link in assignment.warehouse_links.all() if not link.excluded)
+
+
+def assignment_excluded_ids(assignment: RoleAssignment) -> frozenset[uuid.UUID]:
+    return frozenset(link.warehouse_id for link in assignment.warehouse_links.all() if link.excluded)
 
 
 def scope_of_assignment(
@@ -98,21 +103,26 @@ def scope_of_assignment(
     role: Role,
     warehouse_ids: Collection[uuid.UUID] | None = None,
     role_warehouse_override: Collection[uuid.UUID] | None = None,
+    excluded_ids: Collection[uuid.UUID] = (),
 ) -> Scope:
     """The scope a (mode, unit, warehouses) triple gives with this role's defaults (effective access and the can't-grant
     guard). `warehouse_ids` is the assignment's own list (mode WAREHOUSES); with INHERIT and a role whose default is
-    WAREHOUSES the role's list is used (`role_warehouse_override` replaces it for a role not saved yet)."""
+    WAREHOUSES the role's list is used (`role_warehouse_override` replaces it for a role not saved yet). With mode
+    ORG_UNIT `warehouse_ids` are added to the unit's warehouses and `excluded_ids` taken out; an exclusion holds for
+    this assignment only, because scopes add up."""
     if scope_mode == ScopeMode.INHERIT:
+        excluded_ids = ()
         scope_mode, org_unit_id = str(role.default_scope_type), role.default_org_unit_id
         warehouse_ids = role_warehouse_override if role_warehouse_override is not None else role_warehouse_ids(role)
+        if role.default_scope_type == ScopeType.ORG_UNIT:
+            warehouse_ids = ()
     if scope_mode == ScopeType.ORGANIZATION:
         return EVERYTHING
     if scope_mode == ScopeType.ORG_UNIT:
         units = unit_with_descendants(organization_id, org_unit_id) if org_unit_id else frozenset()
         # Warehouses are looked up now, not stored: one added to the unit later is in reach with the next version bump.
-        return Scope(
-            granted=True, org_unit_ids=units, warehouse_ids=directory.warehouses().in_units(organization_id, units)
-        )
+        reached = directory.warehouses().in_units(organization_id, units) | frozenset(warehouse_ids or ())
+        return Scope(granted=True, org_unit_ids=units, warehouse_ids=reached - frozenset(excluded_ids))
     if scope_mode == ScopeType.WAREHOUSES:
         return Scope(granted=True, warehouse_ids=frozenset(warehouse_ids or ()))
     return Scope(granted=True)  # NONE: the permission is held, nothing is in reach
@@ -126,6 +136,7 @@ def assignment_scope(assignment: RoleAssignment, role: Role | None = None) -> Sc
         assignment.org_unit_id,
         role or assignment.role,
         assignment_warehouse_ids(assignment),
+        excluded_ids=assignment_excluded_ids(assignment),
     )
 
 
@@ -324,7 +335,9 @@ def assignments_reaching_warehouse(
         if mode == ScopeType.ORGANIZATION:
             reaches = include_organization_wide
         elif mode == ScopeType.ORG_UNIT:
-            reaches = unit_id is not None and unit_id in reaching_units
+            own = assignment.scope_mode != ScopeMode.INHERIT  # only an assignment's own unit scope adds or excludes
+            reaches = (unit_id is not None and unit_id in reaching_units) or (own and warehouse_id in listed)
+            reaches = reaches and not (own and warehouse_id in assignment_excluded_ids(assignment))
         elif mode == ScopeType.WAREHOUSES:
             reaches = warehouse_id in listed
         else:  # NONE: the permission is held, nothing is in reach
