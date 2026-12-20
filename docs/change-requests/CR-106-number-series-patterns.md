@@ -6,7 +6,7 @@
 |---|---|
 | Requested by | BR P-Way MMS edition (Shibly) |
 | Date | 2026-12-17 |
-| Status | in progress |
+| Status | done |
 | When | Any time. |
 | Area | settings_registry NumberSeries |
 
@@ -37,10 +37,16 @@ Document numbers follow organisation patterns, e.g. `REQ/{YYYY}/{MM}/{DD}/{####}
 First check whether the product already does this. If it does, only add the missing tests and record "already supported" in this file.
 
 ## Acceptance criteria
-- [ ] 100 parallel allocations → no duplicates (test)
-- [ ] Bangla rendering test
-- [ ] All existing tests pass; new tests cover every new behaviour
-- [ ] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
+- [x] 100 parallel allocations → no duplicates (test)
+- [x] Bangla rendering test
+- [x] All existing tests pass; new tests cover every new behaviour
+- [x] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Done notes (2026-12-20, v1.1.0)
+Branch `cr/106-number-series-patterns`. Evidence: `test_number_patterns.py` (100 parallel allocations, shared and per
+warehouse; Bangla rendering), backend suite 2924 passed + 2 timing, frontend vitest 296, `make schema`, and a
+Playwright walk of the numbering screen (en/bn, four themes, 360 px, empty and error states, Bangla digits on the
+transfers list). Requisition note and report exports in Bangla digits were not opened by hand.

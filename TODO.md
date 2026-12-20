@@ -5,12 +5,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  **Resume here: CR-106 on branch `cr/106-number-series-patterns` (WIP commit, not merged, not pushed).**
-  - Done: model, migration `settings_registry.0002`, services, API, screen, Bangla display, translations, tests, DATABASE / API / module / DECISIONS (D-085) / CHANGELOG.
-  - Passed: mypy, import-linter (2 kept), tsc, eslint + prettier, vitest (296), the 18 new pattern tests, the settings tests (105, before the later edits), migrate from zero.
-  - **Not verified: the full backend suite.** The last run started two pytest processes on the same test databases, so its 2045 errors mean nothing. Run one at a time: `make test` (or `make check`).
-  - Left: ruff + black once more (auto-fixes applied after the last check), `make schema` (docs/openapi.yaml), `make migrate` on the dev stack (the running backend has the new code; the new migration has not been applied by hand), browser walk of `/admin/settings/numbering` and the number screens (en/bn, four themes, 360 px), CR-106 "Done notes" and status, merge, tag.
-  - Also left for 106: a test for the `/number-series/` and `/display-settings/` API fields, and `i18n:check`.
+  CR-106 done (`v1.1.0`). **Resume here: CR-104** (scope: extra and excluded warehouses).
 
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
@@ -222,7 +217,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-103-uom-display-format.md` |
 | CR-104 | Scope by unit subtree: extra and excluded warehouses | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-104-scope-subtree-auto.md` |
 | CR-105 | Approval engine extensions | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-105-approval-engine-extensions.md` |
-| CR-106 | Number series patterns and Bangla digits | BR edition (Shibly), 2026-12-17 | in progress | `docs/change-requests/CR-106-number-series-patterns.md` |
+| CR-106 | Number series patterns and Bangla digits | BR edition (Shibly), 2026-12-17 | done (v1.1.0) | `docs/change-requests/CR-106-number-series-patterns.md` |
 
 ## Done
 - [x] 6.8 Phase 6 manual tests and docs check (2026-12-19). TC-DOC, TC-TRF, TC-ROR and TC-SCOPE-03 PASS; BUG-007 and BUG-008 fixed; openapi.yaml regenerated.

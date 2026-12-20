@@ -40,7 +40,7 @@
   },
   "numbering": {
     "title": "Numbering",
-    "note": "How document numbers look. Counting restarts every fiscal year.",
+    "note": "How document numbers look, and when their counters start again.",
     "add": "New series",
     "editTitle": "Edit series",
     "docType": "Document type",

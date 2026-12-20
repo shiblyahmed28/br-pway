@@ -246,6 +246,19 @@ class TestNumberSeries:
         assert response.json() == {**series, "prefix": "PR", "pattern": "{PREFIX}/{FY}/{SEQ:4}"}
         assert AuditLog.objects.filter(action="settings.number_series.updated").count() == 1
 
+    def test_reset_and_digits_are_set_and_returned(self, two_orgs, series):
+        assert (series["reset"], series["digits"], series["warehouse"]) == ("FISCAL_YEAR", "latin", None)
+        body = {"pattern": "{YYYY}{MM}-{###}", "reset": "MONTH", "digits": "bangla"}
+        response = two_orgs.a.client.patch(f"{self.URL}{series['id']}/", body, format="json")
+        assert response.status_code == 200, response.content
+        changed = response.json()
+        assert (changed["reset"], changed["digits"], changed["pattern"]) == ("MONTH", "bangla", body["pattern"])
+
+    @pytest.mark.parametrize("body", [{"reset": "WEEK"}, {"digits": "roman"}, {"reset": "MONTH"}])
+    def test_a_reset_or_digits_that_cannot_be_is_400(self, two_orgs, series, body):
+        response = two_orgs.a.client.patch(f"{self.URL}{series['id']}/", body, format="json")
+        assert response.status_code == 400
+
     def test_a_second_series_for_the_type_is_409(self, two_orgs, series):
         assert two_orgs.a.client.post(self.URL, self.BODY, format="json").status_code == 409
 

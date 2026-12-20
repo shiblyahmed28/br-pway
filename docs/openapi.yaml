@@ -11712,6 +11712,14 @@ components:
       - id
       - name_bn
       - name_en
+    DigitsEnum:
+      enum:
+      - latin
+      - bangla
+      type: string
+      description: |-
+        * `latin` - Latin
+        * `bangla` - Bangla
     Direction84cEnum:
       enum:
       - IN
@@ -11727,8 +11735,13 @@ components:
           type: string
         bangla_digits:
           type: boolean
+        bangla_numbers:
+          type: array
+          items:
+            type: string
       required:
       - bangla_digits
+      - bangla_numbers
       - date_format
     DocumentApprovals:
       type: object
@@ -14532,12 +14545,22 @@ components:
         fiscal_year:
           type: string
           readOnly: true
+        period:
+          type: string
+          readOnly: true
+        warehouse:
+          type: string
+          readOnly: true
         prefix:
           type: string
           maxLength: 20
         pattern:
           type: string
           maxLength: 100
+        reset:
+          $ref: '#/components/schemas/ResetEnum'
+        digits:
+          $ref: '#/components/schemas/DigitsEnum'
         next_value:
           type: integer
           readOnly: true
@@ -14546,7 +14569,9 @@ components:
       - fiscal_year
       - id
       - next_value
+      - period
       - prefix
+      - warehouse
     NumberSeriesRequest:
       type: object
       properties:
@@ -14562,6 +14587,10 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        reset:
+          $ref: '#/components/schemas/ResetEnum'
+        digits:
+          $ref: '#/components/schemas/DigitsEnum'
       required:
       - doc_type
       - prefix
@@ -16924,6 +16953,10 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        reset:
+          $ref: '#/components/schemas/ResetEnum'
+        digits:
+          $ref: '#/components/schemas/DigitsEnum'
     PatchedOrgUnitUpdateRequest:
       type: object
       properties:
@@ -18520,6 +18553,16 @@ components:
         * `CONSUMED` - Consumed
         * `RELEASED` - Released
         * `EXPIRED` - Expired
+    ResetEnum:
+      enum:
+      - FISCAL_YEAR
+      - MONTH
+      - NEVER
+      type: string
+      description: |-
+        * `FISCAL_YEAR` - Every fiscal year
+        * `MONTH` - Every month
+        * `NEVER` - Never
     ResolveActionEnum:
       enum:
       - WRITE_OFF
