@@ -9,6 +9,7 @@ from django.utils.safestring import mark_safe
 
 from apps.masterdata import selectors as masterdata
 from core.common.fonts import font_faces
+from core.settings_registry import selectors as settings_selectors
 
 from .models import Requisition
 
@@ -36,10 +37,11 @@ def _day(value: object) -> str:
 
 def html(requisition: Requisition) -> str:
     organization = requisition.organization
+    shown = settings_selectors.number_display(organization)
     lines = requisition.lines.select_related("item__base_uom").order_by("line_no")
     units = {x.pk: x.code for x in masterdata.uoms(organization)}
     facts = (
-        ("Number / নম্বর", requisition.number),
+        ("Number / নম্বর", shown(requisition.number)),
         ("State / অবস্থা", requisition.get_state_display()),
         ("Requester / অনুরোধকারী", requisition.requester.display_name),
         ("Unit / দপ্তর", requisition.org_unit.name_en if requisition.org_unit else ""),
@@ -63,7 +65,7 @@ def html(requisition: Requisition) -> str:
         "",
         "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
         (
-            (x.transaction.number, _day(x.created_at), x.issued_by.display_name, _day(x.confirmed_at))
+            (shown(x.transaction.number), _day(x.created_at), x.issued_by.display_name, _day(x.confirmed_at))
             for x in requisition.issues.filter(reversed_at__isnull=True).select_related("transaction", "issued_by")
         ),
     )
@@ -79,7 +81,7 @@ def html(requisition: Requisition) -> str:
             "<th>Received / বুঝে পেয়েছেন</th></tr></thead><tbody>{}</tbody></table>"
             "<div class=signs><div>Requester / অনুরোধকারী</div><div>Approver / অনুমোদনকারী</div>"
             "<div>Store / ভাণ্ডার</div></div></body></html>",
-            requisition.number,
+            shown(requisition.number),
             # the style sheet holds quotes that must not be escaped; it is ours, nothing a person typed
             mark_safe(font_faces("NoteLatin", "NoteBangla") + CSS),  # noqa: S308
             organization.name_en,

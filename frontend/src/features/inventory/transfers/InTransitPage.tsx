@@ -9,7 +9,7 @@ import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { itemName } from '../common';
 import { ageDays } from './common';
 
@@ -29,7 +29,7 @@ export default function InTransitPage() {
       key: 'number',
       render: (_, r) => (
         <Link className="mono" to={`/transfers/${r.transfer}`}>
-          {r.number}
+          {formatDocNo(r.number)}
         </Link>
       ),
     },

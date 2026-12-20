@@ -42,8 +42,12 @@ export interface NumberSeries {
   id: string;
   doc_type: string;
   fiscal_year: string;
+  period: string;
+  warehouse: string | null;
   prefix: string;
   pattern: string;
+  reset: 'FISCAL_YEAR' | 'MONTH' | 'NEVER';
+  digits: 'latin' | 'bangla';
   next_value: number;
 }
 
@@ -52,7 +56,9 @@ export function useDisplaySettingsQuery() {
   return useQuery({
     queryKey: ['display-settings', org],
     queryFn: () =>
-      apiFetch<{ date_format: string; bangla_digits: boolean }>('/api/v1/display-settings/'),
+      apiFetch<{ date_format: string; bangla_digits: boolean; bangla_numbers?: string[] }>(
+        '/api/v1/display-settings/',
+      ),
     staleTime: 5 * 60_000,
     meta: { silent: true },
   });
@@ -140,13 +146,18 @@ export function useNumberSeriesActions() {
   const done = () => client.invalidateQueries({ queryKey: ['number-series'] });
   return {
     create: useMutation({
-      mutationFn: (body: { doc_type: string; prefix: string; pattern?: string }) =>
-        apiFetch<NumberSeries>('/api/v1/number-series/', { method: 'POST', body }),
+      mutationFn: (
+        body: Pick<NumberSeries, 'doc_type' | 'prefix'> &
+          Partial<Pick<NumberSeries, 'pattern' | 'reset' | 'digits'>>,
+      ) => apiFetch<NumberSeries>('/api/v1/number-series/', { method: 'POST', body }),
       meta: { silent: true },
       onSuccess: done,
     }),
     update: useMutation({
-      mutationFn: ({ id, ...body }: { id: string; prefix: string; pattern: string }) =>
+      mutationFn: ({
+        id,
+        ...body
+      }: Pick<NumberSeries, 'id' | 'prefix' | 'pattern' | 'reset' | 'digits'>) =>
         apiFetch<NumberSeries>(`/api/v1/number-series/${id}/`, { method: 'PATCH', body }),
       meta: { silent: true },
       onSuccess: done,

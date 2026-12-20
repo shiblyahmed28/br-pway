@@ -89,19 +89,42 @@ class TerminologyOverride(BaseModel, OrgOwnedModel, SoftDeleteModel):
         return self.key
 
 
+class NumberReset(models.TextChoices):
+    FISCAL_YEAR = "FISCAL_YEAR", "Every fiscal year"
+    MONTH = "MONTH", "Every month"
+    NEVER = "NEVER", "Never"
+
+
+class NumberDigits(models.TextChoices):
+    LATIN = "latin", "Latin"
+    BANGLA = "bangla", "Bangla"
+
+
 class NumberSeries(BaseModel, OrgOwnedModel):
-    """The counter of one document type in one fiscal year. Numbers are taken with `services.next_number`."""
+    """One counter of a document type: per period (`reset`), and per warehouse when the pattern holds `{WH}`.
+    `prefix`, `pattern`, `reset` and `digits` are the same on every row of a document type. Numbers are taken with
+    `services.next_number`."""
 
     doc_type = models.CharField(max_length=60)
     fiscal_year = models.ForeignKey("organizations.FiscalYear", on_delete=models.PROTECT, related_name="+")
     prefix = models.CharField(max_length=20)
     pattern = models.CharField(max_length=100)
     next_value = models.PositiveBigIntegerField(default=1)
+    reset = models.CharField(max_length=12, choices=NumberReset.choices, default=NumberReset.FISCAL_YEAR)
+    digits = models.CharField(max_length=6, choices=NumberDigits.choices, default=NumberDigits.LATIN)  # display only
+    warehouse = models.ForeignKey(
+        "warehouses.Warehouse", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    period = models.CharField(max_length=10)  # the fiscal year's code, "YYYY-MM", or "ALL"
 
     class Meta:
         ordering = ["doc_type", "-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "doc_type", "fiscal_year"], name="uniq_number_series"),
+            models.UniqueConstraint(
+                fields=["organization", "doc_type", "period", "warehouse"],
+                name="uniq_number_series_period",
+                nulls_distinct=False,
+            ),
             models.CheckConstraint(condition=Q(next_value__gte=1), name="number_series_next_value_gte_1"),
         ]
 

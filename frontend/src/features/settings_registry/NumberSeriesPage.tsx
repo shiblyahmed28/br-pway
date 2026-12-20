@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Input, Modal } from 'antd';
+import { Alert, Button, Form, Input, Modal, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,12 +23,28 @@ export default function NumberSeriesPage() {
 
   const columns: TableColumnsType<NumberSeries> = [
     { title: t('numbering.docType'), dataIndex: 'doc_type', key: 'doc_type', sorter: true },
-    { title: t('numbering.year'), dataIndex: 'fiscal_year', key: 'fiscal_year' },
+    {
+      title: t('numbering.period'),
+      key: 'period',
+      render: (_, row) =>
+        row.period === 'ALL' ? t('numbering.ever') : localizeDigits(row.period, i18n.language),
+    },
+    { title: t('numbering.warehouse'), key: 'warehouse', render: (_, row) => row.warehouse ?? '—' },
     { title: t('numbering.prefix'), dataIndex: 'prefix', key: 'prefix' },
     {
       title: t('numbering.pattern'),
       key: 'pattern',
       render: (_, row) => <span className="mono">{row.pattern}</span>,
+    },
+    {
+      title: t('numbering.reset'),
+      key: 'reset',
+      render: (_, row) => t(`numbering.resets.${row.reset}`),
+    },
+    {
+      title: t('numbering.digits'),
+      key: 'digits',
+      render: (_, row) => t(`numbering.digitKinds.${row.digits}`),
     },
     {
       title: t('numbering.next'),
@@ -89,7 +105,8 @@ export { NumberSeriesPage as Component };
 function SeriesModal({ row, onClose }: { row: NumberSeries | null; onClose: () => void }) {
   const { t } = useTranslation('settings');
   const actions = useNumberSeriesActions();
-  const [form] = Form.useForm<{ doc_type: string; prefix: string; pattern: string }>();
+  const [form] =
+    Form.useForm<Pick<NumberSeries, 'doc_type' | 'prefix' | 'pattern' | 'reset' | 'digits'>>();
   const [problem, setProblem] = useState<string | null>(null);
 
   const submit = async () => {
@@ -102,6 +119,8 @@ function SeriesModal({ row, onClose }: { row: NumberSeries | null; onClose: () =
           id: row.id,
           prefix: values.prefix,
           pattern: values.pattern,
+          reset: values.reset,
+          digits: values.digits,
         });
       else await actions.create.mutateAsync(values);
       onClose();
@@ -124,7 +143,9 @@ function SeriesModal({ row, onClose }: { row: NumberSeries | null; onClose: () =
       <Form
         form={form}
         layout="vertical"
-        initialValues={row ?? { pattern: '{PREFIX}-{YYYY}-{SEQ:6}' }}
+        initialValues={
+          row ?? { pattern: '{PREFIX}-{YYYY}-{SEQ:6}', reset: 'FISCAL_YEAR', digits: 'latin' }
+        }
       >
         <Form.Item name="doc_type" label={t('numbering.docType')} rules={[required(t)]}>
           <Input disabled={row !== null} maxLength={60} />
@@ -139,6 +160,22 @@ function SeriesModal({ row, onClose }: { row: NumberSeries | null; onClose: () =
           rules={[required(t)]}
         >
           <Input maxLength={100} className="mono" />
+        </Form.Item>
+        <Form.Item name="reset" label={t('numbering.reset')}>
+          <Select
+            options={(['FISCAL_YEAR', 'MONTH', 'NEVER'] as const).map((value) => ({
+              value,
+              label: t(`numbering.resets.${value}`),
+            }))}
+          />
+        </Form.Item>
+        <Form.Item name="digits" label={t('numbering.digits')} extra={t('numbering.digitsHint')}>
+          <Select
+            options={(['latin', 'bangla'] as const).map((value) => ({
+              value,
+              label: t(`numbering.digitKinds.${value}`),
+            }))}
+          />
         </Form.Item>
       </Form>
     </Modal>

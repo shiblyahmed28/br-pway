@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, App as AntApp, Button, Input, Modal, Select, Space } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -83,7 +84,7 @@ function AnswerDialog({
   return (
     <Modal
       open
-      title={t(`confirm.${answer}`, { number: approval.document_number })}
+      title={t(`confirm.${answer}`, { number: formatDocNo(approval.document_number) })}
       okText={t(`act.${answer}`)}
       okButtonProps={{
         danger: answer === 'REJECT',

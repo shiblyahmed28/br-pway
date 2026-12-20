@@ -104,3 +104,21 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 
 - Identification (7.2): `identification.scan_prefix`, `identification.scan_suffix` (TEXT; system, organization): what a scanner adds before and after a code.
 - Identification (7.4): `identification.scan_session_hours` (INT 1–168, default 12).
+
+## Number patterns (CR-106, D-085)
+Tokens: `{PREFIX}`, `{FY}`, `{YYYY}`, `{YY}`, `{MM}`, `{DD}`, `{WH}` (warehouse code; each warehouse then counts on its
+own), and exactly one counter `{SEQ:n}` or `{###}`. Fixed text may be English or Bangla letters and digits, `/ _ . -`;
+Bangla digits typed into a pattern are saved as Latin ones.
+
+| Reset | The pattern must hold | `{YYYY}` / `{YY}` means |
+|---|---|---|
+| every fiscal year (default) | `{FY}`, `{YYYY}` or `{YY}` | the year the fiscal year starts in; the calendar year if the pattern has `{MM}` |
+| every month | `{MM}` and a year | the calendar year |
+| never | nothing | the calendar year |
+
+A document type has one series. Changing prefix, pattern, reset or digits changes all its rows. Changing the reset
+policy or adding/removing `{WH}` carries on from the highest counter, so a number cannot repeat (it may leave a gap).
+Numbers are at most 40 characters and are stored with Latin digits; with digits "Bangla" the screens, the requisition
+note and report exports show them in Bangla (in every language), and a whole number pasted in Bangla can be searched.
+Object IDs (`inventory.unit`) stay Latin because they are printed as barcodes. Callers pass the document's warehouse to
+`next_number(..., warehouse_id=…)`.

@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, Input, Modal, Radio, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,7 +80,7 @@ export function ReceiveDialog({
   return (
     <Modal
       open
-      title={t('transfer.receiveTitle', { number: transfer.number })}
+      title={t('transfer.receiveTitle', { number: formatDocNo(transfer.number) })}
       okText={t('transfer.receiveOk')}
       okButtonProps={{ disabled: lines.length === 0 }}
       confirmLoading={step.pending}
@@ -147,7 +148,7 @@ export function ResolveDialog({
   return (
     <Modal
       open
-      title={t('transfer.resolveTitle', { number: transfer.number })}
+      title={t('transfer.resolveTitle', { number: formatDocNo(transfer.number) })}
       okText={t('transfer.resolveOk')}
       confirmLoading={step.pending}
       onCancel={onClose}

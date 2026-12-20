@@ -279,7 +279,9 @@ def ask_write_off(
     qty = _amount(record, qty)
     if not reason.strip():
         raise invalid("reason", "Say what happened.", "কী হয়েছে তা লিখুন।", "required")
-    number = settings_services.next_number(organization, NUMBER_TYPE, timezone.localdate(), default_prefix="CWO")
+    number = settings_services.next_number(
+        organization, NUMBER_TYPE, timezone.localdate(), default_prefix="CWO", warehouse_id=record.warehouse_id
+    )
     wanted = CustodyWriteOff.objects.create(
         organization=organization, number=number, record=record, qty=qty, reason=reason.strip()[:500],
         created_by=actor, updated_by=actor,

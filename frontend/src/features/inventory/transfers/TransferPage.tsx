@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, App as AntApp, Button, Descriptions, Space, Table, Tag, Timeline } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -56,7 +57,10 @@ export default function TransferPage() {
   ) {
     return (
       <>
-        <PageHead title={`${transfer.number} · ${t('states.DRAFT')}`} note={t('transfer.note')} />
+        <PageHead
+          title={`${formatDocNo(transfer.number)} · ${t('states.DRAFT')}`}
+          note={t('transfer.note')}
+        />
         <TransferForm key={transfer.id} transfer={transfer} />
         <Approvals transfer={transfer} />
       </>
@@ -172,7 +176,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
         <>
           {t(`transfer.events.${event.kind}`)}{' '}
           <Link className="mono" to={`/stock/transactions/${event.transaction}`}>
-            {event.number}
+            {formatDocNo(event.number)}
           </Link>{' '}
           <span className="muted">{at(event.posted_at)}</span>
           {event.state === 'REVERSED' && <Tag>{t('states.REVERSED')}</Tag>}
@@ -184,7 +188,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
   return (
     <>
       <PageHead
-        title={transfer.number}
+        title={formatDocNo(transfer.number)}
         note={`${transfer.source_warehouse_code} → ${transfer.destination_warehouse_code}`}
         actions={
           <Space wrap className="no-print">

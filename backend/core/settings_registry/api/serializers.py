@@ -62,19 +62,24 @@ class TerminologyUpdateSerializer(serializers.ModelSerializer[TerminologyOverrid
 class NumberSeriesSerializer(serializers.ModelSerializer[NumberSeries]):
     fiscal_year = serializers.CharField(source="fiscal_year.code", read_only=True)
     pattern = serializers.CharField(max_length=100, required=False)
+    warehouse = serializers.CharField(source="warehouse.code", read_only=True, default=None)
 
     class Meta:
         model = NumberSeries
-        fields = ["id", "doc_type", "fiscal_year", "prefix", "pattern", "next_value"]
-        read_only_fields = ["id", "next_value"]
+        fields = [
+            "id", "doc_type", "fiscal_year", "period", "warehouse",
+            "prefix", "pattern", "reset", "digits", "next_value",
+        ]  # fmt: skip
+        read_only_fields = ["id", "next_value", "period"]
         validators: list = []
 
 
 class NumberSeriesUpdateSerializer(NumberSeriesSerializer):
     class Meta(NumberSeriesSerializer.Meta):
-        read_only_fields = ["id", "next_value", "doc_type"]
+        read_only_fields = ["id", "next_value", "period", "doc_type"]
 
 
 class DisplaySettingsSerializer(serializers.Serializer[Any]):
     date_format = serializers.CharField()
     bangla_digits = serializers.BooleanField()
+    bangla_numbers = serializers.ListField(child=serializers.CharField())

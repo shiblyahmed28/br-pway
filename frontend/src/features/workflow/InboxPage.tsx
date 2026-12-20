@@ -9,7 +9,7 @@ import { DataTable } from '@/components/DataTable';
 import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { useListState } from '@/components/useListState';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 
 /** What waits for my approval, oldest first. */
 export default function InboxPage() {
@@ -25,7 +25,7 @@ export default function InboxPage() {
       render: (_, row) => (
         <>
           <Link className="mono" to={row.link}>
-            {row.document_number}
+            {formatDocNo(row.document_number)}
           </Link>
           <div className="muted">{t(`types.${row.document_type}`)}</div>
         </>

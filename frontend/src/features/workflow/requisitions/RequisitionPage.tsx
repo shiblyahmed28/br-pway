@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, App as AntApp, Button, Descriptions, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -106,7 +107,7 @@ function Detail({ requisition, mine }: { requisition: RequisitionDetail; mine: b
   return (
     <>
       <PageHead
-        title={`${requisition.number} · ${t(`req.states.${state}`)}`}
+        title={`${formatDocNo(requisition.number)} · ${t(`req.states.${state}`)}`}
         note={requisition.purpose}
         actions={
           <Space wrap className="no-print">

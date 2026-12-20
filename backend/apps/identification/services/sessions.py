@@ -76,7 +76,11 @@ def start(
     _party(organization, header)
     hours = int(settings_selectors.get("identification.scan_session_hours", org=organization))
     number = settings_services.next_number(
-        organization, SERIES, timezone.localdate(timezone.now()), default_prefix="SCN"
+        organization,
+        SERIES,
+        timezone.localdate(timezone.now()),
+        default_prefix="SCN",
+        warehouse_id=warehouse_id,
     )
     return ScanSession.objects.create(
         organization=organization,

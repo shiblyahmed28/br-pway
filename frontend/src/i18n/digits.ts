@@ -27,3 +27,21 @@ export function groupBangladeshi(value: number, language = 'en'): string {
   const text = `${value < 0 ? '-' : ''}${head}${frac ? `.${frac}` : ''}`;
   return localizeDigits(text, language);
 }
+
+let banglaNumbers: RegExp[] = [];
+
+/** The document numbers the organization shows with Bangla digits, as patterns (from their number series). */
+export function setBanglaNumberShapes(shapes: string[]): void {
+  banglaNumbers = shapes.map((shape) => new RegExp(shape));
+}
+
+/** A document number as its series says to show it. It is stored, sent and typed back with Latin digits. */
+export function formatDocNo(number: string): string {
+  return banglaNumbers.some((shape) => shape.test(number)) ? toBanglaDigits(number) : number;
+}
+
+/** What to search for when a whole number was typed or pasted with Bangla digits. */
+export function canonicalSearch(text: string): string {
+  const latin = text.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+  return banglaNumbers.some((shape) => shape.test(latin)) ? latin : text;
+}

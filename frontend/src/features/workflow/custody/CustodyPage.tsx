@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { App as AntApp, Button, Input, Select, Space, Switch } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -41,7 +42,7 @@ export default function CustodyPage() {
           {r.waiting_write_offs.map((x) => (
             <div key={x.number} className="muted">
               {t('custody.waiting', {
-                number: x.number,
+                number: formatDocNo(x.number),
                 qty: formatQty(x.qty, lang),
                 reason: x.reason,
               })}

@@ -12,7 +12,7 @@ import { ScanInput } from '@/components/scan/ScanInput';
 import type { ScanMethod, ScanOutcome } from '@/components/scan/ScanInput';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { counters, effective } from './sessionView';
 
 const PATHS = { IN: '/scan/in', OUT: '/scan/out' };
@@ -49,7 +49,7 @@ export function SessionStart({ direction, form }: { direction: Direction; form: 
             {open.data.results.map((s) => (
               <li key={s.id}>
                 <div>
-                  <b className="mono">{s.number}</b>
+                  <b className="mono">{formatDocNo(s.number)}</b>
                   <div className="muted">{s.warehouse_code}</div>
                 </div>
                 <Link className="scan-row-end" to={`${PATHS[direction]}/${s.id}`}>
@@ -125,7 +125,7 @@ export function SessionScreen({ direction, id, head, extra, onScan, onEdit, bloc
       <div className="phone phone-section">
         <h2>
           {data.state === 'POSTED'
-            ? t('mass.posted', { number: data.document_number })
+            ? t('mass.posted', { number: formatDocNo(data.document_number) })
             : t('mass.expired')}
         </h2>
         {data.document_id && (
@@ -195,7 +195,7 @@ export function SessionScreen({ direction, id, head, extra, onScan, onEdit, bloc
   return (
     <div className="phone">
       <div className="phone-top">
-        <b className="mono">{data.number}</b> · {data.warehouse_code}
+        <b className="mono">{formatDocNo(data.number)}</b> · {data.warehouse_code}
         <div>{head(data)}</div>
       </div>
       <div className="phone-section">

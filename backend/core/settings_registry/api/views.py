@@ -82,6 +82,7 @@ class DisplaySettingsViewSet(OrgScopedViewSet):
             {
                 "date_format": selectors.get("org.date_format", org=organization),
                 "bangla_digits": selectors.get("org.bangla_digits", org=organization),
+                "bangla_numbers": selectors.bangla_number_shapes(organization),
             }
         )
 

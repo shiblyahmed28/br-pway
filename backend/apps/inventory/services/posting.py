@@ -776,6 +776,7 @@ def _write(
         f"inventory.{txn_type.lower()}",
         timezone.localdate(now),
         default_prefix=NUMBER_PREFIXES[txn_type],
+        warehouse_id=txn.warehouse_id,
     )
     txn.state, txn.posted_at, txn.posted_by = TransactionState.POSTED, now, actor
     txn.total_value = money(total)

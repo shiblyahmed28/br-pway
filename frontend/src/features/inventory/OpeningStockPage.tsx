@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, Button, Input, Space, message } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +61,7 @@ export function OpeningStockPage() {
       {
         onSuccess: (txn) => {
           renew();
-          void message.success(t('openingStock.posted', { number: txn.number }));
+          void message.success(t('openingStock.posted', { number: formatDocNo(txn.number) }));
           if (can('inventory.stock.view', warehouse)) navigate(`/stock/transactions/${txn.id}`);
           else setLines([emptyLine()]);
         },

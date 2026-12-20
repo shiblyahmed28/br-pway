@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
@@ -42,7 +43,7 @@ export function custodyColumns(
       render: (_, r) => (
         <>
           <div>{formatDateTime(r.received_at, language)}</div>
-          <div className="muted mono">{r.issue_number}</div>
+          <div className="muted mono">{formatDocNo(r.issue_number)}</div>
         </>
       ),
     },

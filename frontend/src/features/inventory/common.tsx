@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 
 export const itemName = (
   row: { item_name_en: string; item_name_bn: string },
@@ -19,7 +19,7 @@ export const formatDelta = (value: string, language: string): string =>
 export function TxnLink({ id, number }: { id: string; number: string }) {
   return (
     <Link className="mono" to={`/stock/transactions/${id}`}>
-      {number}
+      {formatDocNo(number)}
     </Link>
   );
 }
