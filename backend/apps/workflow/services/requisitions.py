@@ -139,7 +139,9 @@ def create(
     employee = accounts.employees_of(organization).filter(user=actor, is_active=True).first()
     unit = _org_unit(actor, organization, header.get("org_unit"), employee.org_unit_id if employee else None)
     store = _store(organization, warehouse_id)
-    number = settings_services.next_number(organization, DOC_TYPE, timezone.localdate(), default_prefix="REQ")
+    number = settings_services.next_number(
+        organization, DOC_TYPE, timezone.localdate(), default_prefix="REQ", warehouse_id=store.pk
+    )
     requisition = Requisition.objects.create(
         organization=organization, number=number, warehouse=store, requester=actor, employee=employee,
         org_unit=unit, created_by=actor, updated_by=actor,

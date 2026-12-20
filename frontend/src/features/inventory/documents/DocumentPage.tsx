@@ -18,7 +18,7 @@ import { MoneyText, QtyText } from '@/components/MoneyText';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { ApiError } from '@/api/client';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { itemName } from '../common';
 import { useMovementColumns } from '../MovementTable';
 import { Reverse } from '../TransactionPage';
@@ -217,7 +217,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
   return (
     <>
       <PageHead
-        title={document.number || t(`doc.titles.${config.kind}`)}
+        title={formatDocNo(document.number) || t(`doc.titles.${config.kind}`)}
         note={t(`doc.titles.${config.kind}`)}
         actions={
           <Space wrap className="no-print">
@@ -275,7 +275,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
                     ) : (
                       <>
                         <Link className="mono" to={`/stock/transactions/${document.transaction}`}>
-                          {document.number}
+                          {formatDocNo(document.number)}
                         </Link>
                         <Table
                           aria-label={t('txn.movements')}

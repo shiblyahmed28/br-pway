@@ -40,17 +40,31 @@
   },
   "numbering": {
     "title": "Numbering",
-    "note": "How document numbers look. Counting restarts every fiscal year.",
+    "note": "How document numbers look, and when their counters start again.",
     "add": "New series",
     "editTitle": "Edit series",
     "docType": "Document type",
-    "year": "Fiscal year",
     "prefix": "Prefix",
     "pattern": "Pattern",
     "next": "Next number",
-    "patternHint": "Use {PREFIX}, {FY} or {YYYY}, and one {SEQ:6}.",
+    "patternHint": "Tokens: {PREFIX}, {FY}, {YYYY}, {YY}, {MM}, {DD}, {WH} (count per warehouse), and one {SEQ:6} or {####}.",
     "emptyTitle": "No number series yet",
-    "emptyText": "A series is created when the first document of a type is numbered."
+    "emptyText": "A series is created when the first document of a type is numbered.",
+    "period": "Period",
+    "ever": "All time",
+    "warehouse": "Warehouse",
+    "reset": "Counter restarts",
+    "resets": {
+      "FISCAL_YEAR": "Every fiscal year",
+      "MONTH": "Every month",
+      "NEVER": "Never"
+    },
+    "digits": "Digits shown",
+    "digitKinds": {
+      "latin": "0-9",
+      "bangla": "Bangla"
+    },
+    "digitsHint": "Numbers are stored with 0-9; this only changes how they are shown and printed."
   },
   "terminology": {
     "title": "Terminology",

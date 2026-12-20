@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Button, Input, Select, Space, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,7 @@ export default function DocumentsPage() {
       key: 'number',
       render: (_, row) => (
         <Link className="mono" to={`/${kind}/${row.id}`}>
-          {row.number || t('states.DRAFT')}
+          {formatDocNo(row.number) || t('states.DRAFT')}
         </Link>
       ),
     },

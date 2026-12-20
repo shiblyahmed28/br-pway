@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Button, Input, Select, Space, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +33,7 @@ export default function TransfersPage() {
       key: 'number',
       render: (_, r) => (
         <Link className="mono" to={`/transfers/${r.id}`}>
-          {r.number}
+          {formatDocNo(r.number)}
         </Link>
       ),
     },

@@ -12,7 +12,7 @@ import { ErrorState, LoadingState } from '@/components/states';
 import { SupplierPicker } from '@/components/SupplierPicker';
 import { WarehousePicker } from '@/components/WarehousePicker';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import type { KindConfig } from './config';
 import { LineFields, statusName } from './LineFields';
 import { LineScanner } from './LineScanner';
@@ -144,7 +144,7 @@ export function DocumentForm({
         });
         // a chain with more steps: the approval was recorded and the draft waits for the next person
         if (posted.state !== 'DRAFT') {
-          void message.success(t('doc.posted', { number: posted.number }));
+          void message.success(t('doc.posted', { number: formatDocNo(posted.number) }));
         }
         posted.warnings.forEach(
           (warning) => void message.warning(t(`warnings.${warning.split(':')[0]}`, warning)),

@@ -219,7 +219,9 @@ def create(
     check_scope(actor, organization, CREATE, source_id)
     source, destination = _warehouses(organization, source_id, destination_id)
     day = timezone.localdate()
-    number = settings_services.next_number(organization, SOURCE_DOC_TYPE, day, default_prefix="TRF")
+    number = settings_services.next_number(
+        organization, SOURCE_DOC_TYPE, day, default_prefix="TRF", warehouse_id=source.pk
+    )
     transfer = StockTransfer.objects.create(
         organization=organization, number=number, source_warehouse=source, destination_warehouse=destination,
         created_by=actor, updated_by=actor, **{n: header[n] for n in HEADER_FIELDS if n in header},

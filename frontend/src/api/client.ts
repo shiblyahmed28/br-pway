@@ -1,3 +1,4 @@
+import { canonicalSearch } from '@/i18n/digits';
 import i18n from '@/i18n';
 import { ApiError, networkError, parseErrorResponse } from './errors';
 
@@ -59,7 +60,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const url = new URL(`${API_BASE}${path}`, window.location.origin);
   for (const [k, v] of Object.entries(options.query ?? {})) {
     if (Array.isArray(v)) v.forEach((one) => url.searchParams.append(k, one));
-    else if (v !== undefined) url.searchParams.set(k, String(v));
+    else if (v !== undefined)
+      url.searchParams.set(k, k === 'search' ? canonicalSearch(String(v)) : String(v));
   }
   let response: Response;
   try {

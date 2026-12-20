@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, App as AntApp, Button, Input, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,7 +80,7 @@ function Picking({ requisition }: { requisition: RequisitionDetail }) {
   return (
     <>
       <PageHead
-        title={t('req.issueTitle', { number: requisition.number })}
+        title={t('req.issueTitle', { number: formatDocNo(requisition.number) })}
         note={`${requisition.requester_name} · ${requisition.warehouse_code}`}
         actions={
           <Link to={back}>

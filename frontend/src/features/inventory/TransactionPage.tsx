@@ -14,7 +14,7 @@ import { formatDateTime } from '@/components/datetime';
 import { MoneyText, QtyText } from '@/components/MoneyText';
 import { PageHead } from '@/components/PageHead';
 import { ErrorState, LoadingState } from '@/components/states';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { itemName, TxnLink } from './common';
 import { useMovementColumns } from './MovementTable';
 
@@ -86,7 +86,7 @@ export default function TransactionPage() {
   return (
     <>
       <PageHead
-        title={row.number}
+        title={formatDocNo(row.number)}
         note={t(`txnTypes.${row.txn_type}`)}
         actions={
           can('inventory.transaction.reverse', row.warehouse) &&
@@ -229,7 +229,7 @@ export function Reverse({ txn }: { txn: TransactionDetail }) {
       </Button>
       <ConfirmDangerous
         open={open}
-        title={t('reverse.title', { number: txn.number })}
+        title={t('reverse.title', { number: formatDocNo(txn.number) })}
         text={t('reverse.text')}
         reasonLabel={t('reverse.reason')}
         confirmWord={txn.number}
@@ -242,7 +242,7 @@ export function Reverse({ txn }: { txn: TransactionDetail }) {
             {
               onSuccess: (done) => {
                 setOpen(false);
-                void message.success(t('reverse.done', { number: done.number }));
+                void message.success(t('reverse.done', { number: formatDocNo(done.number) }));
                 done.warnings.forEach(
                   (warning) => void message.warning(t(`warnings.${warning}`, warning)),
                 );

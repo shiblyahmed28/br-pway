@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Alert, Input, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +41,7 @@ export function InspectModal({
   return (
     <Modal
       open
-      title={t('inspect.title', { number: document.number })}
+      title={t('inspect.title', { number: formatDocNo(document.number) })}
       okText={t('inspect.ok')}
       okButtonProps={{ disabled: lines.length === 0 }}
       confirmLoading={inspect.isPending}

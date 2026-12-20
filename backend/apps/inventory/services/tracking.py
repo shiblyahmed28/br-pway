@@ -191,7 +191,9 @@ def resolve(
 
 def _create(organization: Organization, line: Any, actor: User | None, day: date, field: str) -> InventoryUnit:
     prefix = str(settings_selectors.get(OID_PREFIX_SETTING, org=organization))
-    oid = settings_services.next_number(organization, OID_SERIES, day, default_prefix=prefix, prefix=prefix)
+    oid = settings_services.next_number(
+        organization, OID_SERIES, day, default_prefix=prefix, prefix=prefix, warehouse_id=line.target.warehouse_id
+    )
     try:
         with transaction.atomic():
             unit = InventoryUnit.objects.create(

@@ -206,9 +206,13 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
     organization = query.organization
     bn = language == "bn"
     codes = _warehouse_names(organization, query.warehouse_ids)
+    shown = settings_registry.number_display(organization)
+
+    def line(row: dict[str, Any]) -> list[Any]:  # document numbers as their series shows them
+        return [shown(x) if isinstance(x, str) else x for x in cells(row, columns, language)]
 
     if query.combined or "warehouse_key" not in (rows[0] if rows else {}):
-        sections = [render.Section("", [cells(row, columns, language) for row in rows])]
+        sections = [render.Section("", [line(row) for row in rows])]
     else:
         by_warehouse: dict[uuid.UUID, list[dict[str, Any]]] = {}
         for row in rows:
@@ -219,7 +223,7 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
             sections.append(
                 render.Section(
                     f"{found[0]['warehouse_code']} · {name}",
-                    [cells(row, columns, language) for row in found],
+                    [line(row) for row in found],
                     totals_of(found, columns),
                 )
             )

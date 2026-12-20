@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Button, Input, Modal, Select, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ export function Issues({
       {requisition.issues.map((issue) => (
         <div key={issue.id}>
           <Link className="mono" to={`/stock/transactions/${issue.transaction}`}>
-            {issue.number}
+            {formatDocNo(issue.number)}
           </Link>{' '}
           · {formatDateTime(issue.issued_at, lang)} · {issue.issued_by_name}{' '}
           {issue.reversed_at ? (

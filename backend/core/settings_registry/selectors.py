@@ -10,7 +10,9 @@ decrypted secret is never put into the cache.
 
 from __future__ import annotations
 
+import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,7 +22,7 @@ from django.db.models import Q, QuerySet
 from core.organizations.models import Organization
 
 from . import registry
-from .models import FeatureFlag, NumberSeries, SettingValue, TerminologyOverride
+from .models import FeatureFlag, NumberDigits, NumberSeries, SettingValue, TerminologyOverride
 from .registry import Level
 
 VERSION_KEY = "settings_registry:version"
@@ -182,3 +184,41 @@ def terminology(organization: Organization) -> QuerySet[TerminologyOverride]:
 
 def number_series(organization: Organization) -> QuerySet[NumberSeries]:
     return NumberSeries.objects.for_org(organization).select_related("fiscal_year")
+
+
+# ---------------------------------------------------------------- how document numbers are shown
+_TWO = r"\d{2}"
+_TOKEN_SHAPES = {"FY": r"\d{4}-\d{2}", "YYYY": r"\d{4}", "YY": _TWO, "MM": _TWO, "DD": _TWO, "WH": "[A-Z0-9._-]+"}
+_BANGLA_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def _shape(pattern: str, prefix: str) -> str:
+    """A regular expression (read by Python and the browser) for the numbers a pattern makes."""
+    parts = []
+    for index, piece in enumerate(re.split(r"\{([A-Z]+(?::\d+)?|#+)\}", pattern)):
+        if index % 2 == 0:
+            parts.append(re.escape(piece))
+        elif piece == "PREFIX":
+            parts.append(re.escape(prefix))
+        elif piece in _TOKEN_SHAPES:
+            parts.append(_TOKEN_SHAPES[piece])
+        else:
+            width = len(piece) if piece.startswith("#") else int(piece.split(":")[1])
+            parts.append(rf"\d{{{width},}}")
+    return f"^{''.join(parts)}$"
+
+
+def bangla_number_shapes(organization: Organization) -> list[str]:
+    """The numbers this organization shows with Bangla digits. Numbers are stored with Latin digits."""
+    rows = NumberSeries.objects.for_org(organization).filter(digits=NumberDigits.BANGLA)
+    return sorted({_shape(pattern, prefix) for pattern, prefix in rows.values_list("pattern", "prefix")})
+
+
+def number_display(organization: Organization) -> Callable[[str], str]:
+    """For printed documents: a number as its series says to show it."""
+    shapes = [re.compile(x, re.ASCII) for x in bangla_number_shapes(organization)]
+
+    def shown(number: str) -> str:
+        return number.translate(_BANGLA_DIGITS) if any(x.match(number) for x in shapes) else number
+
+    return shown

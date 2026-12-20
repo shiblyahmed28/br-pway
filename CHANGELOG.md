@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-106, Added: number patterns with month, day, warehouse and `{###}` tokens; monthly and never-restarting
+  counters; a counter per warehouse; Bangla digits for shown and printed numbers.
 - Impact analysis for change requests CR-101 to CR-106 (no code).
 - Gaps closed after phase 9. Added: hand an approval to someone else; screens for entitlement limits, report access and a
   role's default dashboard; `manage.py sync_notification_rules` for upgrades.

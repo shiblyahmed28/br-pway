@@ -1,3 +1,4 @@
+import { formatDocNo } from '@/i18n/digits';
 import { Button, Input, Segmented, Select, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +30,7 @@ export default function RequisitionsPage() {
       render: (_, r) => (
         <>
           <Link className="mono" to={`/requisitions/${r.id}`}>
-            {r.number}
+            {formatDocNo(r.number)}
           </Link>
           {r.purpose && <div className="muted">{r.purpose}</div>}
         </>

@@ -514,6 +514,13 @@ issued cannot be a plain adjustment: the stock has left the books. Approval post
 (4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
 `workflow.custody.clearance`, because a clean answer must cover every warehouse.
 
+### D-085: Number series patterns (CR-106)  (2026-12-20) · Status: accepted
+- One table, config repeated on every row of a type: a separate format table would have changed the API for no gain.
+- A counter per warehouse follows from `{WH}` in the pattern; there is no second switch that could disagree with it.
+- "Yearly" is the fiscal year (invariant 15). With `{MM}` the year printed is the calendar year.
+- Numbers stay Latin in the database and API; Bangla digits are a display rule (`bangla_numbers` in `/display-settings/`).
+- CR releases are tagged `v1.1.0`, `v1.1.1`, … (v1.4.0 and later are kept for the planned phase milestones).
+
 ### D-084: Choices confirmed by the phase 9 audit  (2026-12-20, phase 9)
 (1) "Required by" is one date on the requisition, not one per line: a request is collected at one time. (2) The list of
 collection times is not limited to the reader's warehouses, like the list of stores (D-081): anyone may ask any store.

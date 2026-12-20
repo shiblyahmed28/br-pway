@@ -13,7 +13,7 @@ import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { useListState } from '@/components/useListState';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { formatDay } from '../../inventory/common';
 import { STATE_COLORS } from './common';
 
@@ -30,7 +30,7 @@ export default function QueuePage() {
       key: 'number',
       render: (_, r) => (
         <Link className="mono" to={`/requisitions/${r.id}`}>
-          {r.number}
+          {formatDocNo(r.number)}
         </Link>
       ),
     },

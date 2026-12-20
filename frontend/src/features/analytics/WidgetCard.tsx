@@ -9,7 +9,7 @@ import { formatDateTime } from '@/components/datetime';
 import { MoneyText, QtyText } from '@/components/MoneyText';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatMoney } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bars, ISSUES, RECEIPTS, STOCK } from './chartOptions';
 
@@ -183,7 +183,7 @@ function Content({ code, title, data }: { code: string; title: string; data: Wid
         {rows.map((r) => (
           <li key={String(r.id)}>
             <Link to={`/stock/transactions/${r.id}`} className="mono">
-              {r.number}
+              {formatDocNo(String(r.number ?? ''))}
             </Link>{' '}
             · {t(`types.${r.type}`)} · {r.warehouse}
             {r.state === 'REVERSED' && <Tag className="activity-tag">{t('reversed')}</Tag>}

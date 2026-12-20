@@ -167,6 +167,8 @@ describe('NumberSeriesPage', () => {
         doc_type: 'requisition',
         prefix: 'REQ',
         pattern: '{PREFIX}-{YYYY}-{SEQ:6}',
+        reset: 'FISCAL_YEAR',
+        digits: 'latin',
       }),
     );
   });
