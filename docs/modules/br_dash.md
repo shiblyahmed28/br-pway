@@ -1,0 +1,43 @@
+# Module: Dashboards
+
+Backend app: `backend/apps/br_dash/` · Frontend: `frontend/src/features/br-dash/` · Built in: Phase 7 · Status: see TODO.md
+
+## Purpose
+Provides the scope-aware KPI services and the eight dashboards: HQ, DEN, AEN/SAEN monitoring, SSAE In-Charge, Store Keeper and Admin. Every dashboard has pending-tasks and out-of-stock/reorder widgets. Monitoring users can narrow the SSAE/WAY offices they see.
+
+## Users and permissions
+| Permission / role | Can |
+|---|---|
+| dashboard type of the role | HQ, DEN, SUBDIV, INCHARGE, KEEPER, ADMIN |
+
+## Entities
+No new tables except `br_dash_dailysnapshot` (office, date, value, items, below_reorder, out_of_stock, receipts_qty, issues_qty) filled nightly to keep trends fast. Full columns: `docs/DATABASE.md`.
+
+## Workflow
+```mermaid
+flowchart LR
+  L[core ledger + balances] --> S[nightly snapshot job]
+  L --> Q[live KPI selectors]
+  S --> T[trend endpoints]
+  Q --> D[dashboard API by type, ?offices= filtered to scope]
+```
+
+## Business rules
+1. `?offices=` is intersected with the caller's scope and is never widened.
+2. KPIs: stock value (Σ qty × weighted average rate; S/H and U/S at the rate factors `br.value.grade_factor`), item lines, below reorder, out of stock, pending approvals (for me), transfers in transit, returns submitted x/y, receipts vs issues (12 months), value by pool, most used (12 months by issue qty), dead stock (no movement in `br.dead_stock.months`).
+3. The HQ dashboard adds value by zone and DEN and return status by DEN. The Admin dashboard shows offices, users, roles, items, failed logins, deliveries and the audit log tail.
+4. Every number links to the report that explains it.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Dashboards (6 role variants) | /br/dashboard | theme.html#dash with the Demo bar | /br/dashboard/{type}/ |
+
+## Settings (core settings registry)
+| Key | Default | Meaning |
+|---|---|---|
+| `br.dead_stock.months` | 12 |  |
+| `br.value.grade_factor` | `{"NEW":1,"SH":0.6,"US":0.2}` | valuation display |
+
+## Open points
+- none

@@ -1,0 +1,651 @@
+{
+ "note": "Seed for br_org. Source: BR-Organogram-7-with-code.pdf + SSAE/WAY Cumilla (from the ToR list). Status: E existing, P proposed, L piloted. Codes are BR station-style codes; system keys add a level prefix (see DECISIONS D-BR-004).",
+ "hq": {
+  "code": "HQ",
+  "en": "Rail Bhaban HQ",
+  "bn": "রেল ভবন (সদর দপ্তর)",
+  "roles": [
+   "DG",
+   "ADG (Infrastructure)"
+  ],
+  "lat": 23.735,
+  "lon": 90.405
+ },
+ "zones": [
+  {
+   "code": "CE-E",
+   "en": "Chief Engineer East",
+   "bn": "প্রধান প্রকৌশলী (পূর্ব)",
+   "dens": [
+    {
+     "code": "DEN1-DA",
+     "en": "DEN-1 Dhaka",
+     "bn": "বিভাগীয় প্রকৌশলী-১ ঢাকা",
+     "station": "DA",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "DA",
+       "en": "Dhaka",
+       "bn": "ঢাকা",
+       "station": "DA",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "DA",
+         "en": "Kamalapur",
+         "bn": "কমলাপুর",
+         "status": "L",
+         "station": "DA"
+        },
+        {
+         "code": "TGI",
+         "en": "Tongi",
+         "bn": "টঙ্গী",
+         "status": "E",
+         "station": "TGI"
+        }
+       ]
+      },
+      {
+       "code": "JLX",
+       "en": "Jamalpur",
+       "bn": "জামালপুর",
+       "station": "JLX",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "DWB",
+         "en": "Dewanganj",
+         "bn": "দেওয়ানগঞ্জ",
+         "status": "E",
+         "station": "DWB"
+        },
+        {
+         "code": "JLX",
+         "en": "Jamalpur",
+         "bn": "জামালপুর",
+         "status": "E",
+         "station": "JLX"
+        },
+        {
+         "code": "TKND",
+         "en": "Tarakandi",
+         "bn": "তারাকান্দি",
+         "status": "P",
+         "station": "TKND"
+        }
+       ]
+      },
+      {
+       "code": "MYM",
+       "en": "Mymensingh",
+       "bn": "ময়মনসিংহ",
+       "station": "MYM",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "SZG",
+         "en": "Shyamganj",
+         "bn": "শ্যামগঞ্জ",
+         "status": "E",
+         "station": "SZG"
+        },
+        {
+         "code": "KYTO",
+         "en": "Kewatkhali",
+         "bn": "কেওয়াটখালী",
+         "status": "E",
+         "station": "KYTO"
+        },
+        {
+         "code": "GFN",
+         "en": "Gafargaon",
+         "bn": "গফরগাঁও",
+         "status": "E",
+         "station": "GFN"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN2-DA",
+     "en": "DEN-2 Dhaka",
+     "bn": "বিভাগীয় প্রকৌশলী-২ ঢাকা",
+     "station": "DA",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "AKA",
+       "en": "Akhaura",
+       "bn": "আখাউড়া",
+       "station": "AKA",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "AKA",
+         "en": "Akhaura",
+         "bn": "আখাউড়া",
+         "status": "E",
+         "station": "AKA"
+        },
+        {
+         "code": "SSJ",
+         "en": "Shaistaganj",
+         "bn": "শায়েস্তাগঞ্জ",
+         "status": "E",
+         "station": "SSJ"
+        }
+       ]
+      },
+      {
+       "code": "BCI",
+       "en": "Bhairab Bazar",
+       "bn": "ভৈরব বাজার",
+       "station": "BCI",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "KFJ",
+         "en": "Kishoreganj",
+         "bn": "কিশোরগঞ্জ",
+         "status": "E",
+         "station": "KFJ"
+        },
+        {
+         "code": "NRC",
+         "en": "Narsingdi",
+         "bn": "নরসিংদী",
+         "status": "E",
+         "station": "NRC"
+        }
+       ]
+      },
+      {
+       "code": "SYT",
+       "en": "Sylhet",
+       "bn": "সিলেট",
+       "station": "SYT",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "SRG",
+         "en": "Sreemangal",
+         "bn": "শ্রীমঙ্গল",
+         "status": "E",
+         "station": "SRG"
+        },
+        {
+         "code": "KRF",
+         "en": "Kulaura",
+         "bn": "কুলাউড়া",
+         "status": "E",
+         "station": "KRF"
+        },
+        {
+         "code": "SYT",
+         "en": "Sylhet",
+         "bn": "সিলেট",
+         "status": "E",
+         "station": "SYT"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN3-DA",
+     "en": "DEN-3 Dhaka",
+     "bn": "বিভাগীয় প্রকৌশলী-৩ ঢাকা",
+     "station": "DA",
+     "proposed": false,
+     "subs": []
+    },
+    {
+     "code": "DEN1-CTG",
+     "en": "DEN-1 Chattogram",
+     "bn": "বিভাগীয় প্রকৌশলী-১ চট্টগ্রাম",
+     "station": "CTG",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "CTG",
+       "en": "Chattogram",
+       "bn": "চট্টগ্রাম",
+       "station": "CTG",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "SLHR",
+         "en": "Sholashahar",
+         "bn": "ষোলশহর",
+         "status": "E",
+         "station": "SLHR"
+        },
+        {
+         "code": "CTG",
+         "en": "Chattogram",
+         "bn": "চট্টগ্রাম",
+         "status": "E",
+         "station": "CTG"
+        }
+       ]
+      },
+      {
+       "code": "FNI",
+       "en": "Feni",
+       "bn": "ফেনী",
+       "station": "FNI",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "CNKA",
+         "en": "Chinki Astana",
+         "bn": "চিনকী আস্তানা",
+         "status": "E",
+         "station": "CNKA"
+        },
+        {
+         "code": "FNI",
+         "en": "Feni",
+         "bn": "ফেনী",
+         "status": "E",
+         "station": "FNI"
+        }
+       ]
+      },
+      {
+       "code": "CML",
+       "en": "Cumilla",
+       "bn": "কুমিল্লা",
+       "station": "CML",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "LKM",
+         "en": "Laksam",
+         "bn": "লাকসাম",
+         "status": "E",
+         "station": "LKM"
+        },
+        {
+         "code": "CML",
+         "en": "Cumilla",
+         "bn": "কুমিল্লা",
+         "status": "E",
+         "station": "CML"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN2-CTG",
+     "en": "DEN-2 Chattogram",
+     "bn": "বিভাগীয় প্রকৌশলী-২ চট্টগ্রাম",
+     "station": "CTG",
+     "proposed": false,
+     "subs": []
+    },
+    {
+     "code": "DEN3-CTG",
+     "en": "DEN-3 Chattogram",
+     "bn": "বিভাগীয় প্রকৌশলী-৩ চট্টগ্রাম",
+     "station": "CGD",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "CGD",
+       "en": "CGD Chattogram",
+       "bn": "সিজিডি চট্টগ্রাম",
+       "station": "CGD",
+       "proposed": false,
+       "aen_code_override": "CHT",
+       "ssae": [
+        {
+         "code": "CGD",
+         "en": "CGD",
+         "bn": "সিজিডি",
+         "status": "E",
+         "station": "CGD"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN4-CXBZR",
+     "en": "DEN-4 Cox's Bazar",
+     "bn": "বিভাগীয় প্রকৌশলী-৪ কক্সবাজার",
+     "station": "CXBZR",
+     "proposed": true,
+     "subs": [
+      {
+       "code": "CXBZR",
+       "en": "Cox's Bazar",
+       "bn": "কক্সবাজার",
+       "station": "CXBZR",
+       "proposed": true,
+       "ssae": [
+        {
+         "code": "CHKRA",
+         "en": "Chakaria",
+         "bn": "চকরিয়া",
+         "status": "P",
+         "station": "CHKRA"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "CE-W",
+   "en": "Chief Engineer West",
+   "bn": "প্রধান প্রকৌশলী (পশ্চিম)",
+   "dens": [
+    {
+     "code": "DEN1-PEY",
+     "en": "DEN-1 Paksey",
+     "bn": "বিভাগীয় প্রকৌশলী-১ পাকশী",
+     "station": "PEY",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "RB",
+       "en": "Rajbari",
+       "bn": "রাজবাড়ী",
+       "station": "RB",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "RB",
+         "en": "Rajbari",
+         "bn": "রাজবাড়ী",
+         "status": "E",
+         "station": "RB"
+        },
+        {
+         "code": "KST",
+         "en": "Kushtia",
+         "bn": "কুষ্টিয়া",
+         "status": "E",
+         "station": "KST"
+        },
+        {
+         "code": "KSNI",
+         "en": "Kashiani",
+         "bn": "কাশিয়ানী",
+         "status": "P",
+         "station": "KSNI"
+        }
+       ]
+      },
+      {
+       "code": "JS",
+       "en": "Jashore",
+       "bn": "যশোর",
+       "station": "JS",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "JS",
+         "en": "Jashore",
+         "bn": "যশোর",
+         "status": "E",
+         "station": "JS"
+        },
+        {
+         "code": "KLN",
+         "en": "Khulna",
+         "bn": "খুলনা",
+         "status": "E",
+         "station": "KLN"
+        },
+        {
+         "code": "MOGA",
+         "en": "Mongla",
+         "bn": "মোংলা",
+         "status": "P",
+         "station": "MOGA"
+        }
+       ]
+      },
+      {
+       "code": "CO",
+       "en": "Chuadanga",
+       "bn": "চুয়াডাঙ্গা",
+       "station": "CO",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "CO",
+         "en": "Chuadanga",
+         "bn": "চুয়াডাঙ্গা",
+         "status": "E",
+         "station": "CO"
+        },
+        {
+         "code": "BYM",
+         "en": "Bheramara",
+         "bn": "ভেড়ামারা",
+         "status": "E",
+         "station": "BYM"
+        },
+        {
+         "code": "MBRG",
+         "en": "Mobarakganj",
+         "bn": "মোবারকগঞ্জ",
+         "status": "E",
+         "station": "MBRG"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN2-PEY",
+     "en": "DEN-2 Paksey",
+     "bn": "বিভাগীয় প্রকৌশলী-২ পাকশী",
+     "station": "PEY",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "PEY",
+       "en": "Paksey",
+       "bn": "পাকশী",
+       "station": "PEY",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "ISD",
+         "en": "Ishwardi",
+         "bn": "ঈশ্বরদী",
+         "status": "E",
+         "station": "ISD"
+        },
+        {
+         "code": "SJYB",
+         "en": "Sirajganj Bazar",
+         "bn": "সিরাজগঞ্জ বাজার",
+         "status": "E",
+         "station": "SJYB"
+        }
+       ]
+      },
+      {
+       "code": "RJHI",
+       "en": "Rajshahi",
+       "bn": "রাজশাহী",
+       "station": "RJHI",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "RJHI",
+         "en": "Rajshahi",
+         "bn": "রাজশাহী",
+         "status": "E",
+         "station": "RJHI"
+        },
+        {
+         "code": "STU",
+         "en": "Santahar",
+         "bn": "সান্তাহার",
+         "status": "E",
+         "station": "STU"
+        },
+        {
+         "code": "AUA",
+         "en": "Amnura",
+         "bn": "আমনূরা",
+         "status": "E",
+         "station": "AUA"
+        }
+       ]
+      },
+      {
+       "code": "PBT",
+       "en": "Parbatipur",
+       "bn": "পার্বতীপুর",
+       "station": "PBT",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "SDP",
+         "en": "Saidpur",
+         "bn": "সৈয়দপুর",
+         "status": "E",
+         "station": "SDP"
+        },
+        {
+         "code": "PBT",
+         "en": "Parbatipur",
+         "bn": "পার্বতীপুর",
+         "status": "E",
+         "station": "PBT"
+        },
+        {
+         "code": "HL",
+         "en": "Hili",
+         "bn": "হিলি",
+         "status": "E",
+         "station": "HL"
+        }
+       ]
+      },
+      {
+       "code": "JYR",
+       "en": "Joydebpur",
+       "bn": "জয়দেবপুর",
+       "station": "JYR",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "JYR",
+         "en": "Joydebpur",
+         "bn": "জয়দেবপুর",
+         "status": "E",
+         "station": "JYR"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "code": "DEN-LMH",
+     "en": "DEN Lalmonirhat",
+     "bn": "বিভাগীয় প্রকৌশলী লালমনিরহাট",
+     "station": "LMH",
+     "proposed": false,
+     "subs": [
+      {
+       "code": "LMH",
+       "en": "Lalmonirhat",
+       "bn": "লালমনিরহাট",
+       "station": "LMH",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "LMH",
+         "en": "Lalmonirhat",
+         "bn": "লালমনিরহাট",
+         "status": "E",
+         "station": "LMH"
+        },
+        {
+         "code": "TTA",
+         "en": "Teesta",
+         "bn": "তিস্তা",
+         "status": "E",
+         "station": "TTA"
+        },
+        {
+         "code": "BMV",
+         "en": "Bamondanga",
+         "bn": "বামনডাঙ্গা",
+         "status": "E",
+         "station": "BMV"
+        }
+       ]
+      },
+      {
+       "code": "DGP",
+       "en": "Dinajpur",
+       "bn": "দিনাজপুর",
+       "station": "DGP",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "RNP",
+         "en": "Rangpur",
+         "bn": "রংপুর",
+         "status": "E",
+         "station": "RNP"
+        },
+        {
+         "code": "DGP",
+         "en": "Dinajpur",
+         "bn": "দিনাজপুর",
+         "status": "E",
+         "station": "DGP"
+        },
+        {
+         "code": "THRD",
+         "en": "Thakurgaon",
+         "bn": "ঠাকুরগাঁও",
+         "status": "E",
+         "station": "THRD"
+        }
+       ]
+      },
+      {
+       "code": "BGC",
+       "en": "Bogura",
+       "bn": "বগুড়া",
+       "station": "BGC",
+       "proposed": false,
+       "ssae": [
+        {
+         "code": "BGC",
+         "en": "Bogura",
+         "bn": "বগুড়া",
+         "status": "E",
+         "station": "BGC"
+        },
+        {
+         "code": "BNPR2",
+         "en": "Bonarpara",
+         "bn": "বোনারপাড়া",
+         "status": "E",
+         "station": "BNPR2"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

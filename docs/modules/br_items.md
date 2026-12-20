@@ -1,0 +1,59 @@
+# Module: BR items, pools, grades and opening stock
+
+Backend app: `backend/apps/br_items/` · Frontend: `frontend/src/features/br-items/` · Built in: Phase 3 · Status: see TODO.md
+
+## Purpose
+Adds BR attributes to core items: gauge, rail section, allowed pools, sanction scale (default plus per-office override), reorder level per pool (default plus per-office override), specification and procurement attachments. It also provides the clean-up tool that turns the 526-row pilot list into one unique item master, and per-office opening stock (on-screen grid or Excel) with approval and lock.
+
+## Users and permissions
+| Permission / role | Can |
+|---|---|
+| `br.items.manage` | item master, clean-up, reorder, sanction (Admin / HQ store cell) |
+| `br.opening.enter` | enter opening stock (SK, SSAE) |
+| `br.opening.approve` | approve / lock opening stock (SSAE when enforced, AEN/SAEN) |
+
+## Entities
+BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line. Pools and grades are core tables (SI-CR-01). Full columns: `docs/DATABASE.md`.
+
+## Workflow
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT
+  DRAFT --> SUBMITTED: SK/SSAE submit
+  SUBMITTED --> DRAFT: send back
+  SUBMITTED --> APPROVED: approval chain br.chain.opening
+  APPROVED --> LOCKED: posts one core opening document per office
+  LOCKED --> [*]
+```
+
+## Business rules
+1. Item codes come from the number series `br.item_code` (`PW-{GROUP}-{####}`). Names must be unique after normalisation (spaces, hyphens, ষ্ট/স্ট, ই/ঈ variants and the broken ফসি প্লটে → ফিস প্লেট).
+2. Pools seeded: IMP Imprest, SAR S A Return, CON Consumable, PET Petty, RLF Relief Train. Grades seeded: NEW, SH, US. An item can only be stocked in its allowed pools.
+3. Sanction scale = authorised maximum holding (Q1). The office value overrides the default. The current stock page warns when stock is above it.
+4. Reorder level resolution: office+pool, then default+pool, then none. Dropping below it emits `br.stock.below_reorder` once per crossing.
+5. Clean-up: rows with the same normalised key and condition become one item with several pools. Rows with condition `[NULL]` get grade NEW and are flagged. Nothing is imported until the Admin approves the mapping.
+6. Opening stock: one session per office. Lines are item × pool × grade × qty × unit rate. Excel import validates every row and shows errors per row. Approval posts one core opening document. After lock the session is read-only and transactions are allowed.
+7. Units with display format `ft-in` accept inputs like `712'-0"` or `712.5` and show `712′-6″`.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Item master list + drawer | /br/items | theme.html#items | core items + /br/items/{id}/profile/ |
+| Item clean-up review | /br/items/cleanup | (table + decision column) | /br/item-cleanup/ |
+| Opening stock (grid / Excel tabs, stepper) | /br/opening | theme.html#opening | /br/opening/{office}/ |
+
+## Settings (core settings registry)
+| Key | Default | Meaning |
+|---|---|---|
+| `br.chain.opening` | `[office_in_charge, sub_division]` | approval chain |
+| `br.stock.over_sanction_warn` | true | warn above sanction scale |
+
+## Events (notification catalogue)
+| Event code | Default recipients |
+|---|---|
+| `br.opening.submitted` | approver |
+| `br.opening.locked` | SSAE, SK, AEN/SAEN |
+| `br.stock.below_reorder` | SSAE, SK, AEN/SAEN (matrix) |
+
+## Open points
+- The difference between 612 (pilot) and 526 (list) items will be resolved with BR during clean-up.

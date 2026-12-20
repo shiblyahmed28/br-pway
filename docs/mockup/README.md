@@ -1,105 +1,81 @@
-# Mockups and theme: Smart Inventory
+# UI mockup — P-Way Material Management System (Bangladesh Railway)
 
-**Main theme file:** `theme.html` — one self-contained HTML file (no CDN, no web fonts, works offline).
-Open it in a browser; use the sidebar to move between screens, the theme switcher at the bottom of the sidebar,
-and EN / বাং in the header. Every agent builds the UI to match it.
+**These two files are the theme.** Every screen any agent builds must look and behave like them. Do not add new colours, fonts or UI libraries unless `docs/DECISIONS.md` records why.
 
-The real app uses **Ant Design 6** (CSS-variables mode). The mockup is plain HTML/CSS so any model can read it;
-the table below says which antd token each value becomes. Put the four theme objects in
-`frontend/src/theme/` and nowhere else. Agents add no new colours, fonts or UI libraries unless
-`docs/DECISIONS.md` approves it.
+| File | What it shows |
+|---|---|
+| `theme.html` | Web app (desktop and laptop). It has a login screen, the dashboards for 6 roles, the rail map, the organogram, store operations, reports, the B.R.E/1730 monthly return, the challan, the item master, users and roles, and master settings. Open it in Chrome and use the yellow **Demo** bar to switch roles. |
+| `mobile.html` | Mobile app (PWA) in phone frames. It has 6 requester screens (Mate, Keyman, Wayman) and 3 screens for the SSAE and officers. |
 
-## Design tokens (per theme)
+Both files are self-contained: fonts and map outline are embedded, so they work offline. The demo data in them is made up, and the station positions are approximate.
 
-| Token | Classic (default) | Light | Dark | Green | antd token / use |
-|---|---|---|---|---|---|
-| --color-primary | #1F4E79 | #1677FF | #4096FF | #2E7D32 | `colorPrimary` — buttons, active nav, links |
-| --color-primary-dark | #163A5B | #0958D9 | #1677FF | #1B5E20 | hover/active of primary |
-| --color-primary-soft | #E6EEF6 | #E6F0FF | #15263D | #E7F3E8 | `colorPrimaryBg` — selected rows, chips |
-| --color-secondary | #C8102E | #13A8A8 | #36CFC9 | #C8102E | accents only (logo mark, highlights) |
-| --color-bg | #F3F5F8 | #F5F7FA | #121417 | #F2F7F2 | `colorBgLayout` |
-| --color-surface | #FFFFFF | #FFFFFF | #1C1F24 | #FFFFFF | `colorBgContainer` — cards, tables |
-| --color-surface-2 | #F8FAFC | #FAFBFC | #23272E | #F7FBF7 | table header, inputs on grey |
-| --color-text | #1B2430 | #1F2329 | #E6E9EE | #1C2A1E | `colorText` |
-| --color-muted | #5B6878 | #646A73 | #9AA3AF | #5A6B5C | `colorTextSecondary` |
-| --color-border | #DDE3EA | #E4E7EC | #2F353D | #D8E5D9 | `colorBorder` / `colorSplit` |
-| --color-sidebar-bg | #0F2740 | #FFFFFF | #0B0D10 | #123A1A | `Layout.siderBg`, `Menu.darkItemBg` |
-| --color-sidebar-text | #C9D6E3 | #3D4450 | #AEB6C2 | #C7DCC9 | menu item text |
-| --color-sidebar-active-bg | #1F4E79 | #E6F0FF | #1F3A5F | #2E7D32 | `Menu.itemSelectedBg` |
-| --color-success / warning / danger / info | #2E7D32 / #B26A00 / #C62828 / #1565C0 | same | #5BB974 / #E3A33B / #F07171 / #69A7F5 | same as Classic | `colorSuccess` / `colorWarning` / `colorError` / `colorInfo` |
-| --chart-1 … 5 | #1F4E79 #3B8EA5 #C99A2E #8C5A9E #5B8C3A | #1677FF #13A8A8 #FAAD14 #722ED1 #52C41A | #4096FF #36CFC9 #E3B341 #B37FEB #73D13D | #2E7D32 #00838F #C99A2E #6D4C9F #8D6E63 | chart series, in this order, same meaning in every chart |
+## Logo and emblem: action needed
 
-Shared tokens (all themes):
+The mockup loads the logo from `docs/images/br-logo.png`. If that file is missing, it shows a neutral placeholder (a green disc with a track icon). Before any demo:
+1. Put the **official Bangladesh Railway logo** at `docs/images/br-logo.png` (square PNG, transparent background, at least 256 px).
+2. Put the **Government of Bangladesh emblem** at `docs/images/gov-emblem.png`. The challan, monthly return and report headers have a dashed circle where it goes.
+3. Get the client's permission before using either one in anything public.
 
-| Token | Value | antd token |
+## Design tokens
+
+| Token | Value | Use |
 |---|---|---|
-| --font-sans | "Inter", "Segoe UI", "Noto Sans", **"Noto Sans Bengali"**, system-ui, sans-serif | `fontFamily` (fonts bundled locally in `frontend/public/fonts/`) |
-| --font-mono | "JetBrains Mono", Consolas, monospace | codes: SKU, OID, location codes |
-| font size | 14px body, 20px page title, 16px card title, 12px table header/hints | `fontSize: 14` |
-| --radius | 8px (cards) / 6px (inputs, buttons, tags) | `borderRadiusLG: 8`, `borderRadius: 6` |
-| --spacing-unit | 8px; page padding 20px (12px on mobile); card padding 16px | `padding: 16`, `margin: 16` |
-| control height | 34px desktop; 44px on scan screens | `controlHeight: 34` |
-| sidebar width | 240px; header 56px | `Layout.siderWidth`, `Layout.headerHeight` |
+| `--g-700` | `#006A4E` | Primary: buttons, active menu, links |
+| `--g-800` / `--g-900` | `#00553D` / `#00412F` | Government top strip, page titles, mobile header |
+| `--g-50` / `--g-100` | `#EEF8F3` / `#D7F0E5` | Selected rows, info panels |
+| `--red-600` | `#D7263D` | Alerts, badges, below-reorder, piloted office; red end of the header stripe |
+| `--gold-600` / `--gold-50` | `#C98A00` / `#FFF6DB` | Pending, draft, warning boxes |
+| `--blue-600` | `#1D63D8` | Info, metre gauge (map line `#1F5FAD`) |
+| `--violet-600` | `#6D3FD6` | Transfer, monitoring roles, dual gauge (map line `#7A3FD1`) |
+| `--orange-600` | `#E0610F` | Direct stock out, DEN marker, broad gauge (map line `#D9480F`) |
+| `--ink` / `--muted` | `#1C2430` / `#6B7584` | Text |
+| `--bg` / `--card` / `--line` | `#F3F6F4` / `#FFFFFF` / `#E3E8E5` | Page, cards, borders |
+| `--radius` / `--radius-sm` | `12px` / `8px` | Cards / inputs |
+| Font | **Hind Siliguri** 400/500/600/700 (Bangla + Latin), fallback Noto Sans Bengali | Everything. Bundle it locally; no CDN. |
+| Base size | `15px`; users can switch to 13–19 px with A- / A / A+ | Body text. Inputs and buttons are 44 px tall (48 px for the main action). |
 
-Organization brand colour (Master Settings › Branding) replaces `--color-primary` in every theme only if its
-contrast against white is ≥ 4.5:1. Users can also change primary/background/text in "Customize colours…";
-the same contrast rule applies.
+**Stock category colours** (used the same way everywhere): Imprest `#0F766E` · S A Return `#7C3AED` · Consumable `#D97706` · Petty `#2563EB` · Relief Train `#DC2626`.
 
-## Mapping notes (as built in 0.4)
-
-- Tokens live in `frontend/src/theme/tokens.ts`; `ThemeProvider` writes them as CSS variables named exactly as in the mockup
-  (`--color-primary`, `--color-sidebar-active-bg`, `--chart-1` ...) and as `data-theme` on `<html>`; `antd.ts` maps them to Ant Design 6 tokens.
-- Tokens the mockup CSS has but the table above omits are kept as in `theme.html`: `--color-sidebar-active` (text on the active menu item),
-  `--color-success/warning/danger/info-soft`. Light, Dark and Green override only what `theme.html` overrides; the rest cascades from Classic.
-- Mapping choices beyond the table: `colorPrimaryHover` = `--color-primary-dark`; `colorBgElevated` = `--color-surface`; `colorSplit` = `--color-border`;
-  `Table.headerBg` = `--color-surface-2`; Dark uses antd's dark algorithm with these tokens on top.
-- **Known deviation:** Light's primary `#1677FF` has a contrast of about 3.98:1 on white (below 4.5:1). It is kept because it is the mockup value
-  (Ant Design's blue). The 4.5:1 rule is enforced for brand and user colours (`contrast.ts`), not for the built-in themes.
-- A brand colour replaces the primary and the active menu background in Classic, Light and Green; Dark keeps its own primary (light-on-dark).
-- Fonts: Inter (variable, latin + latin-ext) and Noto Sans Bengali (400/500/600/700) are bundled in `frontend/public/fonts/` (SIL OFL). JetBrains Mono is listed
-  in `--font-mono` but not bundled yet; the stack falls back to Consolas / system monospace until a screen needs codes (SKU, OID).
-- The mockup's `#login` screen is the Keycloak `spectrum` theme (0.3), so the React app has no login page: signed-out visitors are redirected to Keycloak.
+**Office status colours** (organogram and map): existing `#BFE3FA` (green pin on the map) · proposed `#F59E0B` · piloted `#D7263D`.
 
 ## Layout rules
 
-- **Shell:** fixed left sidebar (grouped menu, filtered by permission), **theme switcher pinned at the bottom of
-  the sidebar**; header with menu button (mobile), organization switcher, global search, EN/বাং toggle,
-  notification bell with count, user name + role and scope.
-- **Page head:** breadcrumb, title (+ status badge for documents), one-line scope/context note, actions on the
-  right (primary action last and filled).
-- **Tables:** header row on `--color-surface-2`, numbers right-aligned with tabular digits, status as badges,
-  row actions in the last column, totals in `tfoot`, pager under the table. Server-side paging/filtering.
-- **Forms:** three columns on desktop, two at ≤ 1100px, one on mobile; required fields marked with red `*`;
-  document lines in an editable grid with a scan box above it; show available qty and base qty beside quantity.
-- **Status badges:** success = OK/Approved/Active, warning = Low/Pending/Maintenance, danger = Rejected/Not
-  found/over limit, info = Lot/informational, primary = Serialized/selected, muted = Draft/System.
-- **Scan screens:** mobile-first, 44px controls, always-focused scan input, four counters
-  (Scanned · Valid · Already issued · Not found), result list with ✓ / ! / ✕, sticky action bar.
-- **Scope is always visible:** dashboards and reports say which warehouses are included and that others are
-  not (e.g. "WH-C is outside your scope").
-- **Language:** every static label has bn/en; data shows `name_bn` in Bangla mode when present; Bangla digits
-  for display in Bangla mode (setting). Money: `৳` with Bangladeshi grouping (`18,47,350.00`), `Cr`/`Lakh` on KPIs.
-- **Dates:** `DD-MM-YYYY`, times 24h, Asia/Dhaka.
+- **Header:** a thin dark-green government strip with the date and A- / A / A+ text-size buttons. Under it, a white header with the logo, system name, global search, a **বাংলা/EN** switch, the bell, and the user chip. The header has a 3 px green-and-red stripe along its bottom edge, like the national flag.
+- **Sidebar:** 252 px, white. The user's office card sits at the top. Menus are grouped (daily work, stock and reports, monitoring, administration). Each role sees only its own menu (`navFor()` in the mockup).
+- **Pages** open with: breadcrumb, then title and one-line explanation, with the actions on the right. The main action is the green button.
+- **Service tiles** follow land.gov.bd: a white card with a coloured top border, a large icon in a tinted square, a title and a sub-line. Field roles see them on the dashboard.
+- **Forms** are numbered sections (1, 2, 3, 4), one question per section, and each has a stepper at the top. Use large radio cards instead of small radio buttons. Use live stock chips beside quantity fields. Warnings appear inline (gold), never as pop-up alerts.
+- **Status** always has colour, a dot and words. Never use colour alone.
+- **Tables:** sticky header, numbers right-aligned in Bangla digits when the language is Bangla, and Excel/PDF buttons in the card header.
+- **Drawers** open from the right for details and edit forms, so the user never loses the page. **Modals** are only for OTP and for confirming a result.
+- **Bangla first.** Every label exists in Bangla and English. Numbers, dates and BDT follow the language, with lakh/crore grouping (`৳ ৭.১৯ কোটি` / `BDT 7.19 Cr`).
+- **Scope:** every dashboard, table, report and map popup shows only the SSAE/WAY offices the user's role is allowed to see. Monitoring users can narrow that further with the "Showing data of" picker.
 
-## Screens in the mockup
+## Screens in `theme.html` (route → purpose)
 
-| Route in theme.html | Screen | Pattern it defines | Status |
-|---|---|---|---|
-| `#login` | Sign in + verification code (styled for the Keycloak login theme) | auth pages | ☑ |
-| `#dashboard` | Operational dashboard, scope note, KPIs, trend chart, low stock, activity | dashboard | ☑ |
-| `#stock` | Stock enquiry with filters, saved filter, totals, export | list page | ☑ |
-| `#item` | Item detail with tabs, locked fields notice, custom fields | detail page | ☑ |
-| `#issue` | New stock out: header form, scan box, editable lines, custody warning | document form | ☑ |
-| `#scan` | Mass stock out on a phone | scan screen | ☑ |
-| `#requisition` | Requisition approval with entitlement badges and approval timeline | workflow detail | ☑ |
-| `#warehouse` | Location tree with capacity, team derived from role assignments | tree + detail | ☑ |
-| `#reports` | Report runner: combined mode, column chooser, scope footnote | report page | ☑ |
-| `#settings` | Master Settings with inherited level shown, write-only secret | settings page | ☑ |
-| `#roles` | Role editor with grouped permissions, sensitive flags, scoped assignments | admin editor | ☑ |
+| Route | Screen | Roles |
+|---|---|---|
+| `#login` | Password, then OTP (SMS and email) | all |
+| `#dash` | Six dashboards: HQ, DEN, AEN/SAEN, SSAE (Store In-Charge), Store Keeper, Admin. Each has pending tasks, reorder/out-of-stock, trends, value by category, most-used items and dead stock. | all |
+| `#map` | Rail map: lines by gauge (double lines dashed), stations, SSAE/WAY, AEN/SAEN, DEN and HQ markers, colouring by jurisdiction, search. Clicking a track, station or office shows its details and the users who hold the roles. Admins can edit details and attachments. | per role permission |
+| `#org` | Organogram in level bands like the BR chart. Clicking an office shows its roles (`SSAE-CML`, `SK-CML`, `AEN-CML`…), the users in them and their access. Admins can add or edit offices. | all view, admin edits |
+| `#out` | Direct stock out: receiver → items → work (section, line, km, work type) → check and issue with OTP. Shows issue-limit escalation and the recovered-material flag. | SSAE, SK |
+| `#in` | Stock in from PR, project/contract (S A Return source), recovered material or direct; unit rate and value; attachments | SSAE, SK |
+| `#reqs` / `#approvals` | Requisition inbox with partial approval and timeline / approvals for monitoring roles | store / monitoring |
+| `#transfer` | Store-to-store workflow, the "where is it in stock" finder, the transfer order with carrier and optional inspection | all |
+| `#returns`, `#pr`, `#audit` | Return / recovered / damage, purchase requisition (SSAE → AEN/SAEN → DEN), physical audit | |
+| `#stock`, `#opening` | Current stock in 6 buckets; opening stock entered on screen or from Excel | |
+| `#monthly` | B.R.E/1730 monthly return: draft, submit, lock, auto-send. Monitoring roles see each office's submission status. | |
+| `#challan` | Bangla government challan (number, recipient, quantity in figures and words, order text, 3 signatures, QR code) | |
+| `#reports` | 20+ reports grouped by type, plus scheduled email reports | |
+| `#items`, `#users`, `#settings` | Item master, users and roles (mini HRM), master settings (In-Charge and inspection enforcement, issue limits, approval chains, return dates, notification matrix, OTP, number series) | admin |
 
-Screens not drawn here (transfers, GRN, physical audit, gate pass, etc.) reuse these patterns.
-Demo names and numbers in the mockup are illustrative; real demo data comes from `seed_demo`.
+## Mobile (`mobile.html`)
 
-## Images
+Phone width is 360 px. The header and the bottom navigation bar (Home, Requests, Alerts, Profile) are dark green. Use one large main button per screen. Choices are chips and +/− steppers instead of typing. Request progress looks like parcel tracking. Sign-in is by mobile number and an SMS code, with no password. Build it as an installable PWA from the same React code (see `docs/DECISIONS.md`); a Flutter app can come later.
 
-Logo and other images go in `docs/images/` (the mockup uses an "SI" placeholder mark).
+## For agents
+
+- Copy the tokens above into `frontend/src/theme/` and build Ant Design components on them.
+- Use the screen structure and Bangla wording from the mockup as the default text in `i18n/bn`. Do not invent new labels when the mockup already has one.
+- The mockup draws its own charts and map in SVG so it can be one file. The real app uses the chart and map libraries recorded in `docs/DECISIONS.md`, styled to match.
