@@ -473,9 +473,12 @@ def fan_out(code: str, event_id: uuid.UUID, payload: Mapping[str, Any]) -> list[
             ]
             targets += [(None, address, organization.default_language) for address in addresses]
             for user, address, language in targets:
+                by_mail = bool(address) and Channel.EMAIL in rule.channels
+                skipped = by_mail and _throttled(rule, NotificationDelivery, recipient=address.lower())
                 files: list[registry.Attached] = []
                 if definition.attachments is not None:
-                    found = definition.attachments(payload, user, language) if user is not None else None
+                    send = by_mail and not skipped
+                    found = definition.attachments(payload, user, language, send) if user is not None else None
                     if found is None:  # nothing here that this person may see
                         continue
                     files = found
@@ -500,11 +503,10 @@ def fan_out(code: str, event_id: uuid.UUID, payload: Mapping[str, Any]) -> list[
                             "link": context.link,
                         },
                     )
-                if address and Channel.EMAIL in rule.channels:
+                if by_mail:
                     subject, text, markup = _render(
                         _wording(organization.pk, definition, Channel.EMAIL, language), data
                     )
-                    skipped = _throttled(rule, NotificationDelivery, recipient=address.lower())
                     NotificationDelivery.objects.get_or_create(
                         event_id=event_id,
                         channel=Channel.EMAIL,
@@ -555,11 +557,16 @@ def attempt_delivery(delivery_id: uuid.UUID) -> bool:
                 attachments=tuple(_read(x) for x in delivery.attachments),
             )
             delivery.provider_message_id = _adapter().send(config, message)[:300]
-        except (EmailDeliveryError, ImproperlyConfigured, OSError) as exc:
+        except Exception as exc:  # whatever breaks counts as an attempt: nothing stays queued for ever
             if isinstance(exc, OSError):
                 delivery.error = "attachment_unreadable"
+            elif isinstance(exc, EmailDeliveryError):
+                delivery.error = exc.reason
+            elif isinstance(exc, ImproperlyConfigured):
+                delivery.error = "not_configured"
             else:
-                delivery.error = exc.reason if isinstance(exc, EmailDeliveryError) else "not_configured"
+                delivery.error = "unexpected"
+                logger.exception("notification e-mail broke", extra={"delivery_id": str(delivery.pk)})
             if delivery.attempts >= MAX_ATTEMPTS:
                 delivery.status = DeliveryStatus.FAILED
             logger.warning(

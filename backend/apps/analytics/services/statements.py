@@ -185,7 +185,7 @@ def file_name(snapshot: MonthlySnapshot, fmt: str) -> str:
     return f"stock-statement-{snapshot.period_start:%Y-%m}.{fmt}"
 
 
-def attachments(payload: Mapping[str, Any], user: User, language: str) -> list[Attached] | None:
+def attachments(payload: Mapping[str, Any], user: User, language: str, send: bool = True) -> list[Attached] | None:
     """The files of the announcement e-mail to one person; None: nothing of this month is theirs to see."""
     snapshot = MonthlySnapshot.objects.filter(
         pk=uuid.UUID(str(payload["snapshot_id"])), organization_id=uuid.UUID(str(payload["organization_id"]))
@@ -196,12 +196,14 @@ def attachments(payload: Mapping[str, Any], user: User, language: str) -> list[A
     at = reach(user, organization)
     if not at.warehouse_ids:
         return None
+    if not send:
+        return []
     language = "bn" if language == "bn" else "en"
     # everything that changes what is in the file is in its name
     scope = hashlib.sha256(f"{at.money}|{language}|{','.join(map(str, at.warehouse_ids))}".encode()).hexdigest()[:32]
     made = []
     for fmt, content_type in CONTENT_TYPES.items():
-        key = f"reports/snapshots/{snapshot.pk}/{scope}.{fmt}"
+        key = f"{organization.pk}/reports/snapshots/{snapshot.pk}/{scope}.{fmt}"
         try:
             files.storage().open(key).close()
         except FileNotFoundError:

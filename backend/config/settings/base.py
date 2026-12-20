@@ -133,6 +133,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "analytics.monthly_snapshots",
         "schedule": crontab(hour=0, minute=30),  # nightly; it acts from `analytics.monthly_snapshot_day` on
     },
+    "abandoned-reports": {
+        "task": "analytics.close_abandoned_reports",
+        "schedule": crontab(minute=40),  # hourly
+    },
     "approval-reminders": {
         "task": "workflow.remind_approvers",
         "schedule": crontab(minute=25),  # hourly

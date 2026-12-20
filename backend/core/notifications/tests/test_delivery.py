@@ -64,3 +64,21 @@ def test_other_events_do_not(delivery, outbox, settings):
     NotificationDelivery.objects.update(event_type="testing.not.a.system.event")
     services.attempt_delivery(delivery.pk)
     assert outbox[0].message.bcc == ""
+
+
+def test_a_send_that_breaks_unexpectedly_is_also_given_up(delivery, outbox):
+    MockEmailAdapter.send = broken  # type: ignore[method-assign]
+    try:
+        for _ in range(services.MAX_ATTEMPTS):
+            services.attempt_delivery(delivery.pk)
+    finally:
+        MockEmailAdapter.send = SEND  # type: ignore[method-assign]
+    delivery.refresh_from_db()
+    assert (delivery.status, delivery.attempts, delivery.error) == ("FAILED", services.MAX_ATTEMPTS, "unexpected")
+
+
+SEND = MockEmailAdapter.send
+
+
+def broken(*args: object, **kwargs: object) -> str:
+    raise RuntimeError("the library broke")

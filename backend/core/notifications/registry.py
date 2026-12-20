@@ -46,8 +46,9 @@ class Attached:
     key: str
 
 
-# (payload, recipient, language) -> the files of exactly this person, or None: this event is nothing for them
-AttachmentBuilder = Callable[[Mapping[str, Any], Any, str], "list[Attached] | None"]
+# (payload, recipient, language, send) -> the files of exactly this person, or None: this event is nothing for them.
+# With `send` false no mail will leave: only say whether it is theirs (an empty list), build nothing.
+AttachmentBuilder = Callable[[Mapping[str, Any], Any, str, bool], "list[Attached] | None"]
 
 
 @dataclass(frozen=True)

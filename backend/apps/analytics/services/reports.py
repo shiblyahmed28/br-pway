@@ -361,7 +361,28 @@ def _still_allowed(execution: ReportExecution, actor: User) -> Prepared:
     return Prepared(prepared.definition, query, prepared.columns, ())
 
 
-# FUTURE(14.3): a sweep that marks an execution left RUNNING by a crashed worker as FAILED.
+ABANDONED_AFTER = timedelta(hours=1)  # no export takes this long
+
+
+def close_abandoned() -> int:
+    """Exports a crashed worker left RUNNING are marked failed, so their owner is told."""
+    limit = timezone.now() - ABANDONED_AFTER
+    with transaction.atomic():
+        stale = list(
+            ReportExecution.objects.select_for_update(skip_locked=True).filter(
+                status=ExecutionStatus.RUNNING, updated_at__lt=limit
+            )
+        )
+        for execution in stale:
+            execution.status, execution.failure = ExecutionStatus.FAILED, "error"
+            execution.finished_at = timezone.now()
+            execution.save(update_fields=["status", "failure", "finished_at", "updated_at"])
+            events.publish(
+                "analytics.report.failed", organization_id=execution.organization_id, execution_id=execution.pk
+            )
+    return len(stale)
+
+
 def run_queued(execution_id: str) -> ExecutionStatus:
     """The background job. Safe to deliver twice: only a queued execution is claimed."""
     with transaction.atomic():

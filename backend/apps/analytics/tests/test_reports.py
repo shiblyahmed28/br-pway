@@ -5,12 +5,14 @@ from __future__ import annotations
 import csv
 import io
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pypdf
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.analytics.models import ReportExecution, ReportRoleAccess
@@ -348,3 +350,27 @@ def test_a_report_with_a_period_is_saved_with_only_the_dates_chosen(site, keeper
     made = client.post("/api/v1/saved-reports/", dated, format="json")
     assert made.status_code == 201, made.content
     assert made.json()["params"]["filters"] == {"date_from": "2026-12-01"}
+
+
+def test_an_export_left_running_is_closed_as_failed(site, keeper):
+    """A worker that dies leaves the execution RUNNING: nobody is told and it never ends."""
+    execution = ReportExecution.objects.create(
+        organization=site.world.org, user=keeper, report_code="stock_balance", format="csv", status="RUNNING"
+    )
+    fresh = ReportExecution.objects.create(
+        organization=site.world.org, user=keeper, report_code="stock_balance", format="csv", status="RUNNING"
+    )
+    ReportExecution.objects.filter(pk=execution.pk).update(updated_at=timezone.now() - timedelta(hours=3))
+    assert engine.close_abandoned() == 1
+    execution.refresh_from_db()
+    fresh.refresh_from_db()
+    assert (execution.status, execution.failure, fresh.status) == ("FAILED", "error", "RUNNING")
+
+
+def test_a_saved_report_runs_as_it_was_saved(site, keeper):
+    client = site.client(keeper)
+    body = {"report": "stock_balance", "name": "Mine", "columns": ["sku", "on_hand"], "mode": "combined"}
+    saved = client.post("/api/v1/saved-reports/", body, format="json").json()
+    answer = export(site, keeper, "csv", **saved["params"])
+    assert answer.status_code == 200, answer.content
+    assert text_of("csv", answer.content).splitlines()[0].count(",") == 1  # the two columns saved

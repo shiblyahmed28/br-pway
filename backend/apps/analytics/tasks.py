@@ -17,3 +17,10 @@ def monthly_snapshots(actor_id: str | None = None) -> int:
     from .services import snapshots
 
     return len(snapshots.run_due())
+
+
+@shared_task(base=BaseTask, name="analytics.close_abandoned_reports")
+def close_abandoned_reports(actor_id: str | None = None) -> int:
+    from .services import reports
+
+    return reports.close_abandoned()

@@ -406,3 +406,29 @@ def test_the_places_of_a_store_are_shown_only_to_who_works_with_it(store):
     seen = client_for(store.asker, store.world.org).get(f"{URL}{made['id']}/").json()
     assert seen["holds"] == []
     assert client_for(store.keeper, store.world.org).get(f"{URL}{made['id']}/").json()["holds"]
+
+
+def test_the_holding_job_leaves_a_fully_held_requisition_alone(store, monkeypatch):
+    store.approved("10")
+    taken: list[Any] = []
+
+    def spy(*args: Any) -> Decimal:
+        taken.append(args)
+        return Decimal(0)
+
+    monkeypatch.setattr(fulfilment, "_hold", spy)
+    assert fulfilment.hold_waiting() == 0 and taken == []
+
+
+def test_a_note_attached_before_the_issue_does_not_confirm_it(store):
+    made = store.approved("10")
+    signer = store.person([*STORE, "files.attachment.upload", "files.attachment.view"])
+    upload = {
+        "owner_type": "workflow.requisition", "owner_id": made["id"],
+        "file": SimpleUploadedFile("early.pdf", b"%PDF-1.4\n%%EOF\n"),
+    }  # fmt: skip
+    old = client_for(signer, store.world.org).post("/api/v1/attachments/", upload, format="multipart")
+    assert old.status_code == 201, old.content
+    assert store.post(made, "issue").status_code == 200
+    body = {"attachment": old.json()["id"]}
+    assert store.post(made, "handover", body, user=signer).status_code == 404

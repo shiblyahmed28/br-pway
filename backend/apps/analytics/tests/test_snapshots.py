@@ -236,3 +236,21 @@ def test_nothing_is_taken_before_the_set_day(months):
     assert not taken()
     snapshots.run_due(date(2026, 10, 5))
     assert taken()
+
+
+def test_statement_files_are_kept_under_their_organization(months):
+    snapshot = snapshots.take(months.world.org, date(2026, 9, 1))
+    reader = months.reader(CODES, [months.a], "STORE_INCHARGE")
+    payload = {"snapshot_id": str(snapshot.pk), "organization_id": str(months.world.org.pk)}
+    made = statements.attachments(payload, reader, "en") or []
+    assert made and all(x.key.startswith(f"{months.world.org.pk}/") for x in made)
+
+
+def test_no_file_is_built_when_no_mail_will_leave(months, monkeypatch):
+    snapshot = snapshots.take(months.world.org, date(2026, 9, 1))
+    reader = months.reader(CODES, [months.a], "STORE_INCHARGE")
+    payload = {"snapshot_id": str(snapshot.pk), "organization_id": str(months.world.org.pk)}
+    monkeypatch.setattr(statements, "content", lambda *args: pytest.fail("a file was built"))
+    assert statements.attachments(payload, reader, "en", send=False) == []
+    blind = months.reader(["analytics.snapshot.view"], [months.a], "SUPERVISOR")
+    assert statements.attachments(payload, blind, "en", send=False) is None

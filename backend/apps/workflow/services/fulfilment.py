@@ -410,7 +410,8 @@ def confirm_handover(
             return requisition
         if attachment is not None:
             found = files.attachments_of(actor, organization, SOURCE_DOC_TYPE, requisition.pk)
-            if attachment not in {x.pk for x in found}:
+            since = _unconfirmed(requisition).order_by("created_at").values_list("created_at", flat=True)[0]
+            if attachment not in {x.pk for x in found if x.created_at >= since}:  # signed for this handover
                 raise NotFoundError()
             _confirm(actor, requisition, HandoverMethod.ATTACHMENT, attachment)
             return requisition
@@ -536,6 +537,12 @@ def expire_due(now: datetime | None = None) -> int:
     return done
 
 
+def _short(requisition: Requisition) -> bool:
+    """Something owed is not held yet."""
+    owed = sum((x.approved_base_qty - x.issued_base_qty for x in _lines(requisition)), ZERO)
+    return owed > sum((x.qty - x.used for x in held(requisition.organization, requisition)), ZERO)
+
+
 def hold_waiting() -> int:
     """Stock may have arrived for requests that wait for it: oldest first."""
     done = 0
@@ -548,7 +555,9 @@ def hold_waiting() -> int:
                 .filter(pk=pk, state__in=OPEN)
                 .first()
             )
-            if requisition is not None and _hold(None, requisition.organization, requisition):
+            if requisition is None or not _short(requisition):
+                continue
+            if _hold(None, requisition.organization, requisition):
                 done += 1
     return done
 
