@@ -533,6 +533,13 @@ Adding and removing times stays with that store's issuers. (3) A period's entitl
 the period, less returns. (4) What was written off still counts against the entitlement: the person did draw it.
 (5) The document-approvals card answers "not found" for a store the reader does not work with and is then not shown.
 
+### D-088: Approval steps: resolvers, thresholds, one that always applies (CR-105)  (2026-12-20) · Status: accepted
+**Context:** editions need approvers chosen by their own organization structure, and steps only for large requests.
+**Decision:** resolvers are registered in code and still pass the permission and warehouse check. A step's thresholds
+are met by either value or quantity share; an unknown value or limit counts as met. Every chain keeps at least one
+unconditional step, so thresholds and switches can never approve a document with nobody asked.
+**Consequences:** existing chains behave as before. "Chain from settings" stays the chain tables (no second definition).
+
 ### D-087: Feet and inches is a way of writing a quantity, not a unit of its own (CR-103)  (2026-12-20) · Status: accepted
 **Context:** lengths such as cable runs are written `712'-6"`, but the ledger, sums and conversions need one number.
 **Decision:** `UOM.display_format = ft-in`, only on a length unit that allows decimals, whose number is feet. Parsing

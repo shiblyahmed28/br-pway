@@ -39,7 +39,10 @@ class StepSerializer(serializers.ModelSerializer[ApprovalStep]):
 
     class Meta:
         model = ApprovalStep
-        fields = ("order", "mode", "min_approvals", "org_unit_head", "permission_holders", "roles", "users")
+        fields = (
+            "order", "mode", "min_approvals", "org_unit_head", "permission_holders", "roles", "users", "resolver",
+            "optional", "min_amount", "min_qty_factor",
+        )  # fmt: skip
 
     def get_roles(self, step: ApprovalStep) -> list[str]:
         return sorted(str(x.role_id) for x in step.roles.all())
@@ -65,6 +68,20 @@ class StepInputSerializer(serializers.Serializer[dict[str, Any]]):
     permission_holders = serializers.BooleanField(default=False)
     roles = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=50)
     users = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=50)
+    resolver = serializers.CharField(required=False, allow_blank=True, max_length=60)
+    optional = serializers.BooleanField(default=False)
+    min_amount = serializers.DecimalField(
+        max_digits=20, decimal_places=6, min_value=Decimal(0), required=False, allow_null=True, default=None
+    )
+    min_qty_factor = serializers.DecimalField(
+        max_digits=12, decimal_places=6, min_value=Decimal(0), required=False, allow_null=True, default=None
+    )
+
+
+class ResolverSerializer(serializers.Serializer[dict[str, Any]]):
+    code = serializers.CharField()
+    name_en = serializers.CharField()
+    name_bn = serializers.CharField()
 
 
 class WorkflowInputSerializer(serializers.Serializer[dict[str, Any]]):
@@ -147,6 +164,9 @@ class PreviewSerializer(serializers.Serializer[dict[str, Any]]):
     requester = serializers.UUIDField(required=False, allow_null=True, default=None)
     value = serializers.DecimalField(max_digits=20, decimal_places=6, required=False, allow_null=True, default=None)
     category_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list, max_length=50)
+    qty_ratio = serializers.DecimalField(
+        max_digits=20, decimal_places=6, min_value=Decimal(0), required=False, allow_null=True, default=None
+    )
 
 
 class PreviewResultSerializer(serializers.Serializer[dict[str, Any]]):

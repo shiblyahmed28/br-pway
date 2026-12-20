@@ -38,6 +38,18 @@ categories, who wrote it, its approve and write permissions, and what to do when
 
 Adjustments and transfers use it when `inventory.adjustment_approval` / `inventory.transfer_approval` is on (D-080).
 
+### Resolvers, thresholds, optional first step (CR-105, D-088)
+- **Resolver:** an app or edition calls `registry.register_resolver(Resolver(code, name_en, name_bn, resolve))` in
+  `ready()`; a step may name the code. `resolve(ResolveContext)` returns user ids. They are filtered like everyone
+  else: an active member holding the approve permission for the warehouse.
+- **Thresholds per step:** `min_amount` (document value) and `min_qty_factor` (largest share any item's quantity takes
+  of the warehouse's maximum stock, else reorder quantity). Either one reached is enough; unknown counts as reached.
+- **Optional first step:** left out in a warehouse whose `workflow.<type>.optional_first_step` is off.
+- A chain must keep one step that always applies. A warehouse's own chain is a chain with a warehouse condition and a
+  lower priority number. Running approvals keep the steps they started with.
+- **Child documents:** `services/split.spawn_children` groups a document's lines by matching chain and starts an
+  approval for each child the document's app creates. No built-in document splits yet.
+
 ## Requisitions (backend built in 9.3)
 Draft → submit (entitlements checked) → the approval engine (document type `requisition`; default chain: anyone who may
 approve requisitions for that store or for the requester's unit) → approved. Return puts it back to draft, reject ends

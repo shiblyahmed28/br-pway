@@ -124,6 +124,8 @@ def _resolve(
     requester_id: uuid.UUID | None,
     excluded: set[uuid.UUID],
     org_unit_id: uuid.UUID | None = None,
+    document_type: str = "",
+    document_id: uuid.UUID | None = None,
 ) -> list[str]:
     """The people of one step: those named, those of the named roles, the requester's head and/or every holder of the
     approval permission, kept only when they are active members who may approve in this warehouse."""
@@ -136,6 +138,12 @@ def _resolve(
             found.add(head)
     if step["holders"]:
         found |= _holders(organization, kind, warehouse_id, org_unit_id)
+    named = registry.resolver(step.get("resolver", ""))  # a resolver no longer installed names nobody
+    if named is not None:
+        context = registry.ResolveContext(
+            organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id
+        )
+        found.update(named.resolve(context))
     members = selectors.active_members(organization, found - excluded)
     return sorted(
         str(u.pk)
@@ -182,7 +190,15 @@ def _reresolve(instance: ApprovalInstance, organization: Organization, kind: reg
     for index in range(instance.current_step, len(instance.steps)):
         step = instance.steps[index]
         found = _resolve(
-            organization, kind, step, instance.warehouse_id, instance.requester_id, excluded, instance.org_unit_id
+            organization,
+            kind,
+            step,
+            instance.warehouse_id,
+            instance.requester_id,
+            excluded,
+            instance.org_unit_id,
+            instance.document_type,
+            instance.document_id,
         )
         step["approvers"] = found
     instance.waiting_on = _waiting(instance)
@@ -265,12 +281,21 @@ def start(actor: User, organization: Organization, document_type: str, document_
         return instance
 
     instance.workflow = workflow
-    steps = _steps_of(workflow) if workflow else []
+    steps = _applying(organization, kind, workflow, info) if workflow else []
     steps += [_extra(len(steps) + n, role_id) for n, role_id in enumerate(info.extra_steps, start=1)]
     excluded = _excluded(organization, info.requester_id, info.authors)
-    for step in steps:
+    for order, step in enumerate(steps, start=1):
+        step["order"] = order
         step["approvers"] = _resolve(
-            organization, kind, step, info.warehouse_id, info.requester_id, excluded, info.org_unit_id
+            organization,
+            kind,
+            step,
+            info.warehouse_id,
+            info.requester_id,
+            excluded,
+            info.org_unit_id,
+            document_type,
+            document_id,
         )
         if not step["approvers"] or len(step["approvers"]) < _needed(step):
             raise _refused(
@@ -329,7 +354,8 @@ def preview(
         return None, bool(_setting(organization, kind.auto_approve_setting)), []
     excluded = _excluded(organization, sample.requester_id, sample.authors)
     steps = []
-    for step in _steps_of(workflow):
+    for order, step in enumerate(_applying(organization, kind, workflow, sample), start=1):
+        step["order"] = order
         step["approvers"] = _resolve(
             organization, kind, step, sample.warehouse_id, sample.requester_id, excluded, sample.org_unit_id
         )
@@ -340,7 +366,7 @@ def preview(
 def _extra(order: int, role_id: uuid.UUID) -> dict[str, Any]:
     return {
         "order": order, "mode": StepMode.ANY_ONE, "n": 1, "roles": [str(role_id)], "users": [],
-        "head": False, "holders": False,
+        "head": False, "holders": False, "resolver": "",
     }  # fmt: skip
 
 
@@ -354,9 +380,38 @@ def _steps_of(workflow: ApprovalWorkflow) -> list[dict[str, Any]]:
             "users": [str(x.user_id) for x in row.users.all()],
             "head": row.org_unit_head,
             "holders": row.permission_holders,
+            "resolver": row.resolver,
+            "optional": row.optional,
+            "min_amount": row.min_amount,
+            "min_qty_factor": row.min_qty_factor,
         }
         for row in workflow.steps.all()
     ]
+
+
+def _reached(step: dict[str, Any], info: registry.DocumentInfo) -> bool:
+    """A step with no threshold always applies. With thresholds, meeting any one is enough, and what is not known
+    counts as met: a missing cost or limit must not remove an approver."""
+    amount, factor = step["min_amount"], step["min_qty_factor"]
+    if amount is None and factor is None:
+        return True
+    by_value = amount is not None and (info.value is None or info.value >= amount)
+    by_quantity = factor is not None and (info.qty_ratio is None or info.qty_ratio >= factor)
+    return by_value or by_quantity
+
+
+def _applying(
+    organization: Organization,
+    kind: registry.DocumentType,
+    workflow: ApprovalWorkflow,
+    info: registry.DocumentInfo,
+) -> list[dict[str, Any]]:
+    """The chain's steps for this document: thresholds reached, and the optional step only where it is switched on."""
+    wanted = settings_selectors.get(kind.optional_step_setting, org=organization, warehouse=info.warehouse_id)
+    steps = [s for s in _steps_of(workflow) if _reached(s, info) and (wanted or not s["optional"])]
+    for step in steps:  # the instance keeps who approves, not why the step is there
+        del step["optional"], step["min_amount"], step["min_qty_factor"]
+    return steps
 
 
 def needed(step: dict[str, Any]) -> int:

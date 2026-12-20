@@ -90,6 +90,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `workflow.reminder_hours` | int 0–720 | 24 | org | 9.1 |
 | `workflow.adjustment.auto_approve_if_no_rule` | bool | false | org | 9.1 |
 | `workflow.transfer.auto_approve_if_no_rule` | bool | false | org | 9.1 |
+| `workflow.<document type>.optional_first_step` | bool | true | org, warehouse | CR-105 |
 | `notifications.admin_bcc` | email | from `ADMIN_NOTIFICATION_EMAIL` | system, org | 2.3 |
 
 ## As built (2.2, backend; screens in 2.4)

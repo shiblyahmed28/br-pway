@@ -100,7 +100,14 @@
     "removeStep": "Remove step",
     "choicesFailed": "The lists of people and roles could not be loaded.",
     "emptyTitle": "No chains yet",
-    "emptyText": "A one-step chain is made the first time approval is needed."
+    "emptyText": "A one-step chain is made the first time approval is needed.",
+    "resolver": "Chosen by",
+    "noResolver": "Only the choices below",
+    "minAmount": "Only from this value",
+    "minQtyFactor": "Only from this share of maximum stock",
+    "thresholdHint": "Leave both empty for a step that always applies. With both, either one is enough; 0.5 means half of the warehouse’s maximum stock (else its reorder quantity). What is not known counts as reached.",
+    "optional": "Optional first step",
+    "optionalHint": "Each warehouse can switch it off in Settings."
   },
   "conditions": {
     "min_value": "Value at least (৳)",
@@ -115,7 +122,8 @@
     "auto": "No chain fits: it would be approved at once.",
     "none": "No chain fits: asking for approval would be refused.",
     "nobody": "Nobody",
-    "tooFew": "Too few people: asking for approval would be refused."
+    "tooFew": "Too few people: asking for approval would be refused.",
+    "qtyRatio": "Share of maximum stock"
   },
   "req": {
     "title": "Requisitions",

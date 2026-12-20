@@ -79,6 +79,16 @@ export interface ChainStep {
   permission_holders: boolean;
   roles: string[];
   users: string[];
+  resolver?: string;
+  optional?: boolean;
+  min_amount?: string | null;
+  min_qty_factor?: string | null;
+}
+
+export interface Resolver {
+  code: string;
+  name_en: string;
+  name_bn: string;
 }
 
 export interface Conditions {
@@ -108,6 +118,7 @@ export interface PreviewBody {
   requester?: string | null;
   value?: string | null;
   category_ids?: string[];
+  qty_ratio?: string | null;
 }
 
 export interface Preview {
@@ -121,6 +132,9 @@ const CHAINS = '/api/v1/approval-workflows/';
 
 export const useInbox = (query: Record<string, string | number | undefined>) =>
   useStockQuery<Page<ApprovalRow>>('approvals', `${BASE}inbox/`, query);
+
+/** Ways of choosing approvers that an app or an edition added; none in the plain product. */
+export const useResolvers = () => useStockQuery<Resolver[]>('approvals', `${CHAINS}resolvers/`, {});
 
 export const useApproval = (id: string | undefined) =>
   useStockQuery<Approval>('approvals', `${BASE}${id}/`, {}, Boolean(id));

@@ -6,7 +6,7 @@
 |---|---|
 | Requested by | BR P-Way MMS edition (Shibly) |
 | Date | 2026-12-17 |
-| Status | approved |
+| Status | done |
 | When | Verify against SI phase 9 (workflow); extend if missing. |
 | Area | workflow/approvals |
 
@@ -49,11 +49,19 @@ Approval chains per document type with steps resolved at runtime by **pluggable 
 First check whether the product already does this. If it does, only add the missing tests and record "already supported" in this file.
 
 ## Acceptance criteria
-- [ ] Custom resolver registered from another app is used (test)
-- [ ] Threshold selects the right chain (test)
-- [ ] Per-warehouse override wins (test)
-- [ ] All existing tests pass; new tests cover every new behaviour
-- [ ] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
+- [x] Custom resolver registered from another app is used (test)
+- [x] Threshold selects the right chain (test)
+- [x] Per-warehouse override wins (test)
+- [x] All existing tests pass; new tests cover every new behaviour
+- [x] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Done notes (2026-12-20, v1.1.3)
+Already there: chains per type with value tiers, per-warehouse override by condition, any-one / all-of-N, the inbox
+across types (tests added for the last three). Added: resolver registry, per-step value and quantity thresholds, the
+optional first step per warehouse and type, the child-document helper (D-088). Tests:
+`apps/inventory/tests/test_approval_rules.py`. No resolver ships with the product, so the designer's "Chosen by"
+list only appears once an edition registers one (not seen in the browser). A quantity threshold is per item: the
+largest share among the items, an item's lines added up.

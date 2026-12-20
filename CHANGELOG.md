@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-105, Added: approval steps can use an edition's own way of choosing approvers, apply only from a value or a
+  share of maximum stock, and the first step can be optional per warehouse.
 - CR-103, Added: a length unit can be written as feet and inches (`712′-6″`) on screens, quantity boxes, report
   PDF and Excel files and the requisition note.
 - CR-104, Added: warehouses added to or left out of an organization-unit role assignment.

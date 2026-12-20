@@ -38,6 +38,7 @@ class WorkflowViewSet(OrgScopedViewSet):
         "list": design.MANAGE, "retrieve": design.MANAGE, "create": design.MANAGE,
         "partial_update": design.MANAGE, "destroy": design.MANAGE, "reactivate": design.MANAGE,
         "preview": design.MANAGE,
+        "resolvers": design.MANAGE,
     }  # fmt: skip
 
     def _actor(self) -> User:
@@ -70,6 +71,11 @@ class WorkflowViewSet(OrgScopedViewSet):
             raise NotFoundError()
         return self._respond(pk)
 
+    @extend_schema(responses=s.ResolverSerializer(many=True))
+    def resolvers(self, request: Request) -> Response:
+        design.ensure_may_manage(self._actor(), self.organization())
+        return Response(s.ResolverSerializer(cast(Any, registry.resolvers()), many=True).data)
+
     @extend_schema(request=s.PreviewSerializer, responses=s.PreviewResultSerializer)
     def preview(self, request: Request) -> Response:  # asks nothing of anyone, so no Idempotency-Key
         data = s.PreviewSerializer(data=request.data)
@@ -84,7 +90,7 @@ class WorkflowViewSet(OrgScopedViewSet):
         info = registry.DocumentInfo(
             number="", title="", version=0, open_for_approval=True, warehouse_id=warehouse.pk,
             requester_id=requester, authors=frozenset({requester} if requester else ()), value=sample["value"],
-            category_ids=frozenset(sample["category_ids"]),
+            category_ids=frozenset(sample["category_ids"]), qty_ratio=sample["qty_ratio"],
         )  # fmt: skip
         chain, auto, steps = engine.preview(self._actor(), organization, sample["document_type"], info)
         return Response(

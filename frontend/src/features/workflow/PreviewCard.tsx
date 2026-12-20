@@ -18,6 +18,7 @@ export function PreviewCard() {
   const [warehouse, setWarehouse] = useState<string | null>(null);
   const [requester, setRequester] = useState<string>();
   const [value, setValue] = useState<string | null>(null);
+  const [ratio, setRatio] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const result = preview.data;
   const n = (number: number) => localizeDigits(number, lang);
@@ -83,6 +84,18 @@ export function PreviewCard() {
           </div>
         </div>
         <div>
+          <label htmlFor="preview-ratio">{t('preview.qtyRatio')}</label>
+          <div>
+            <InputNumber
+              id="preview-ratio"
+              min="0"
+              stringMode
+              value={ratio}
+              onChange={changed(setRatio)}
+            />
+          </div>
+        </div>
+        <div>
           <label htmlFor="preview-categories">{t('conditions.category_ids')}</label>
           <div>
             <TreeSelect
@@ -107,6 +120,7 @@ export function PreviewCard() {
               warehouse: warehouse as string,
               requester: requester ?? null,
               value,
+              qty_ratio: ratio,
               category_ids: categories,
             })
           }
