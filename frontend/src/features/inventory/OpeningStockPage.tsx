@@ -28,6 +28,8 @@ const body = (line: Line): OpeningLineBody => ({
   ...(line.mfg_date && { mfg_date: line.mfg_date }),
   ...(line.expiry_date && { expiry_date: line.expiry_date }),
   ...(line.serial_no && { serial_no: line.serial_no }),
+  ...(line.pool && { pool: line.pool }),
+  ...(line.grade && { grade: line.grade }),
 });
 
 /** Opening stock by hand: the lines of one warehouse, posted as one transaction. */

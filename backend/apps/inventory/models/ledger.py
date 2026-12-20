@@ -1,7 +1,8 @@
 """The ledger proper (5.1): immutable movements and the balances projected from them.
 
 `InventoryMovement` rows are only ever inserted, by `post_transaction()` (5.2). `InventoryBalance` is the running total
-per (warehouse, location, item, lot, unit, status); it can always be rebuilt from the movements (`make ledger-verify`,
+per (warehouse, location, item, lot, unit, status, pool, grade); it can always be rebuilt from the movements
+(`make ledger-verify`,
 5.2) and is protected by CHECK constraints, so a bug in the posting code cannot leave a negative or over-reserved row.
 """
 
@@ -37,6 +38,8 @@ class InventoryMovement(OrgOwnedModel):
         "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
     qty_delta = models.DecimalField(max_digits=18, decimal_places=6)  # signed, in the item's base unit
     value_delta = models.DecimalField(max_digits=20, decimal_places=6, default=0)  # signed money
     # the pool the money belongs to (5.3); NULL only on rows written before valuation existed
@@ -85,6 +88,8 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
         "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
     on_hand = models.DecimalField(max_digits=18, decimal_places=6, default=0)
     reserved = models.DecimalField(max_digits=18, decimal_places=6, default=0)
     # The sum of its movements' `value_delta`, not the worth of the place: that is on_hand x the pool's average cost,
@@ -98,7 +103,7 @@ class InventoryBalance(BaseModel, OrgOwnedModel):
         ordering = ["warehouse_id", "location_id", "item_id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["organization", "warehouse", "location", "item", "lot", "unit", "status"],
+                fields=["organization", "warehouse", "location", "item", "lot", "unit", "status", "pool", "grade"],
                 name="inventory_balance_key_uniq",
                 nulls_distinct=False,
             ),

@@ -50,6 +50,9 @@
     "entitlements": "প্রাপ্যতার সীমা",
     "storeQueue": "গুদামের সারি",
     "custody": "হেফাজত রেজিস্টার",
-    "myCustody": "আমার হেফাজত"
+    "myCustody": "আমার হেফাজত",
+    "poolMoves": "পুল স্থানান্তর",
+    "stockPools": "মজুত পুল",
+    "stockGrades": "মজুত গ্রেড"
   }
 }

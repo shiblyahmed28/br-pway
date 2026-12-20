@@ -13,6 +13,7 @@ export const TXN_TYPES = [
   'TRANSFER_DISPATCH',
   'TRANSFER_RECEIVE',
   'STATUS_CHANGE',
+  'POOL_MOVE',
   'ADJUSTMENT',
   'AUDIT_ADJUSTMENT',
   'DISPOSAL',
@@ -51,6 +52,10 @@ export interface StockRow extends ItemNames {
   expiry_date: string | null;
   status: string;
   status_code: string;
+  pool?: string;
+  pool_code?: string;
+  grade?: string;
+  grade_code?: string;
   on_hand: string;
   reserved: string;
   available: string;
@@ -73,6 +78,8 @@ export interface Movement extends ItemNames {
   warehouse_code: string;
   location_code: string;
   status_code: string;
+  pool_code?: string;
+  grade_code?: string;
   lot_no: string | null;
   unit: string | null;
   oid: string | null;
@@ -115,6 +122,10 @@ export interface TransactionLine extends ItemNames {
   from_location_code: string | null;
   to_location_code: string | null;
   from_status_code: string | null;
+  pool_code?: string;
+  grade_code?: string;
+  to_pool_code?: string | null;
+  to_grade_code?: string | null;
   to_status_code: string | null;
   cascaded: boolean;
 }

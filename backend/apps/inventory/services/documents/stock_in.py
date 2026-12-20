@@ -65,6 +65,7 @@ def posting_line_in(
         item_id=line.item_id, qty=line.qty, uom_id=line.uom_id, to_location_id=line.location_id,
         to_status_id=line.status_id, lot_id=lot, unit_id=line.unit_id, unit_cost=line.unit_cost,
         serial_no=line.serial_no, remarks=line.remarks,
+        pool_id=line.pool_id, grade_id=line.grade_id,
     )  # fmt: skip
 
 

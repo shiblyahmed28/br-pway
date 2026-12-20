@@ -19,6 +19,7 @@ def posting_line_out(
     return PostingLine(
         item_id=line.item_id, qty=line.qty, uom_id=line.uom_id, from_location_id=line.location_id,
         from_status_id=line.status_id, lot_id=line.lot_id, unit_id=line.unit_id, remarks=line.remarks,
+        pool_id=line.pool_id, grade_id=line.grade_id,
     )  # fmt: skip
 
 

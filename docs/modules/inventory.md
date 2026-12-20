@@ -3,7 +3,7 @@
 Backend app: `backend/apps/inventory/` · Frontend: `frontend/src/features/inventory/` · Built in: 5.1–5.6, 6.1–6.7 · Status: **built** (engine and read screens 5.1–5.6, checked in 5.7; documents, transfers, reservations and reorder warnings 6.1–6.7, checked in 6.8 and the phase 6 audit; test cases in `docs/MANUALS.md`).
 
 ## Purpose
-The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
+The heart of the system: an immutable ledger, balances per (warehouse, location, item, lot, unit, status, pool, grade), valuation, lots and serialized units with OIDs, the stock documents (opening, stock in, stock out, return, adjustment, status change), transfers with in-transit, reservations, stock enquiry, bin card and reorder events.
 
 ## Users and permissions
 | Role / permission | Can |
@@ -200,3 +200,13 @@ An existing database gets the new permission on the default roles from `seed_dem
 - `make e2e` posts permanent ledger rows into the database the stack uses.
 - Stock is posted by opening stock, stock in, stock out and the reversal; each checks permission and warehouse scope before calling the posting service (D-056).
 - The totals row of the enquiry adds quantities of different units (TBD, reports 8.x). An organization's own statuses have no picker yet (TBD).
+
+## As built (CR-101, stock pool and grade; D-089)
+Masters `StockPool`, `StockGrade` (one default each per organization, never deleted) and `ItemPool` (an item with no row
+may be held in every pool). `services/pools.py` keeps them; `services/dimensions.py` fills what a draft, reservation or
+transfer leaves out; `services/posting.py` does the same under its locks and refuses an arrival into a deactivated pool
+or grade, or a pool the item is not allowed in (422 `pool_not_allowed`). Stock already there can still leave.
+Pool moves (`services/documents/pool_move.py`): same location and status, pool and/or grade differ. Screens show pool and
+grade only where more than one is active. Permissions `inventory.pool.move`, `inventory.pool.manage`.
+Not built: pool and grade columns in the Excel opening-stock import and in the stock-balance report (both use and add up
+across pools).

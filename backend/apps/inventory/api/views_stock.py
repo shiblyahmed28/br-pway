@@ -216,6 +216,8 @@ class OpeningStockViewSet(TransactionViewSet):
                 expiry_date=x.get("expiry_date"),
                 serial_no=x.get("serial_no", ""),
                 remarks=x.get("remarks", ""),
+                pool_id=x.get("pool"),
+                grade_id=x.get("grade"),
             )
             for x in data["lines"]
         ]

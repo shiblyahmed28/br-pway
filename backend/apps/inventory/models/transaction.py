@@ -32,6 +32,7 @@ class TransactionType(models.TextChoices):
     AUDIT_ADJUSTMENT = "AUDIT_ADJUSTMENT", "Physical audit adjustment"
     STATUS_CHANGE = "STATUS_CHANGE", "Status change"
     DISPOSAL = "DISPOSAL", "Disposal"
+    POOL_MOVE = "POOL_MOVE", "Pool or grade move"
     REVERSAL = "REVERSAL", "Reversal"
 
 
@@ -157,6 +158,15 @@ class TransactionLine(BaseModel, OrgOwnedModel):
     )
     to_status = models.ForeignKey(
         "inventory.InventoryStatus", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # CR-101: the pool and grade moved from; `to_*` only when they change (None: the same)
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    to_pool = models.ForeignKey(
+        "inventory.StockPool", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    to_grade = models.ForeignKey(
+        "inventory.StockGrade", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     qty = models.DecimalField(max_digits=18, decimal_places=6)  # as entered, in `uom`
     uom = models.ForeignKey("masterdata.UOM", on_delete=models.PROTECT, related_name="+")

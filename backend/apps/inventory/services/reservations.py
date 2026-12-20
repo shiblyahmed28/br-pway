@@ -23,7 +23,8 @@ from core.organizations.models import Organization
 
 from .. import selectors
 from ..models import ReservationState, StockReservation
-from .posting import change_reserved
+from .dimensions import Resolver
+from .posting import change_reserved, key_of
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,8 @@ class Hold:
     lot_id: uuid.UUID | None = None
     unit_id: uuid.UUID | None = None
     status_id: uuid.UUID | None = None  # None: AVAILABLE
+    pool_id: uuid.UUID | None = None  # None: the unit's own, else the default (CR-101)
+    grade_id: uuid.UUID | None = None
 
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -66,6 +69,7 @@ def reserve(
         .filter(pk__in={h.unit_id for h in holds if h.unit_id})
         .values_list("pk", "item_id")
     )
+    dimensions = Resolver(organization, [h.unit_id for h in holds])
     changes: dict[tuple, Decimal] = defaultdict(Decimal)
     rows = []
     for number, hold in enumerate(holds):
@@ -85,15 +89,18 @@ def reserve(
             raise _invalid(f"{field}.unit", "Choose the unit; one per line.", "ইউনিট বেছে নিন; প্রতি লাইনে একটি।")
         if not hold.qty > 0:
             raise _invalid(f"{field}.qty", "The quantity is above zero.", "পরিমাণ শূন্যের বেশি।")
-        changes[(location.warehouse_id, location.pk, item.pk, hold.lot_id, hold.unit_id, status.pk)] += hold.qty
+        pool_id, grade_id = dimensions(hold.pool_id, hold.grade_id, hold.unit_id)
         rows.append(
             StockReservation(
                 organization=organization, warehouse_id=location.warehouse_id, location=location, item=item,
                 lot_id=hold.lot_id, unit_id=hold.unit_id, status=status, qty=hold.qty,
+                pool_id=pool_id, grade_id=grade_id,
                 source_doc_type=source_doc_type, source_doc_id=source_doc_id, expires_at=expires_at, remarks=remarks,
                 created_by=actor, updated_by=actor,
             )
         )  # fmt: skip
+    for row in rows:
+        changes[key_of(row)] += row.qty
     change_reserved(organization, changes, actor)
     made = StockReservation.objects.bulk_create(rows)
     for row in made:
@@ -104,8 +111,7 @@ def reserve(
 def _end(actor: User | None, row: StockReservation, state: str) -> None:
     """Give back what is left of a locked ACTIVE reservation."""
     left = row.qty - row.used
-    key = (row.warehouse_id, row.location_id, row.item_id, row.lot_id, row.unit_id, row.status_id)
-    change_reserved(row.organization, {key: -left}, actor)
+    change_reserved(row.organization, {key_of(row): -left}, actor)
     row.state, row.updated_by = state, actor
     row.save(update_fields=["state", "updated_by", "updated_at"])
     audit.record(actor, f"inventory.reservation.{state.lower()}", row, {"after": {"given_back": str(left)}})

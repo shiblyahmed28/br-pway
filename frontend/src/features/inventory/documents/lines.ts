@@ -11,6 +11,11 @@ export interface Line {
   direction: 'IN' | 'OUT';
   status: string;
   to_status: string;
+  /** CR-101. Empty: the default, or for a serialized unit the one it is in. */
+  pool: string;
+  grade: string;
+  to_pool: string;
+  to_grade: string;
   lot: string;
   lot_no: string;
   mfg_date: string;
@@ -31,6 +36,10 @@ export const emptyLine = (): Line => ({
   direction: 'IN',
   status: '',
   to_status: '',
+  pool: '',
+  grade: '',
+  to_pool: '',
+  to_grade: '',
   lot: '',
   lot_no: '',
   mfg_date: '',
@@ -53,6 +62,10 @@ export const fromServer = (line: DocumentLine): Line => ({
   direction: line.direction === 'OUT' ? 'OUT' : 'IN',
   status: line.status ?? '',
   to_status: line.to_status ?? '',
+  pool: line.pool ?? '',
+  grade: line.grade ?? '',
+  to_pool: line.to_pool ?? '',
+  to_grade: line.to_grade ?? '',
   lot: line.lot ?? '',
   lot_no: line.lot_no,
   mfg_date: line.mfg_date ?? '',
@@ -68,6 +81,7 @@ export const fromServer = (line: DocumentLine): Line => ({
 export const takes = (kind: DocKind, line: Line): boolean =>
   kind === 'stock-out' ||
   kind === 'status-changes' ||
+  kind === 'pool-moves' ||
   (kind === 'adjustments' && line.direction === 'OUT');
 
 /** The status a line reads or writes when it names none. */
@@ -79,7 +93,8 @@ export const ready = (kind: DocKind, line: Line): boolean =>
   Boolean(line.item && /[1-9]/.test(line.qty)) &&
   // stock in and returns have a place of their own when none is chosen
   (kind === 'stock-in' || kind === 'returns' || Boolean(line.location)) &&
-  (kind !== 'status-changes' || Boolean(line.to_status));
+  (kind !== 'status-changes' || Boolean(line.to_status)) &&
+  (kind !== 'pool-moves' || Boolean(line.to_pool || line.to_grade));
 
 export function toBody(kind: DocKind, line: Line, statuses: Status[]): LineBody {
   const incoming = !takes(kind, line);
@@ -92,6 +107,9 @@ export function toBody(kind: DocKind, line: Line, statuses: Status[]): LineBody 
     ...(kind === 'adjustments' && { direction: line.direction }),
     ...(kind !== 'stock-in' && kind !== 'stock-out' && { status }),
     ...(kind === 'status-changes' && { to_status: line.to_status }),
+    pool: line.pool,
+    grade: line.grade,
+    ...(kind === 'pool-moves' && { to_pool: line.to_pool, to_grade: line.to_grade }),
     ...(line.lot && { lot: line.lot }),
     ...(line.unit && { unit: line.unit }),
     ...(line.scanned_values.length > 0 && {

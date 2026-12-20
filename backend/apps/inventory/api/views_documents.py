@@ -20,7 +20,7 @@ from core.common.idempotency import idempotent
 
 from .. import selectors
 from ..models import DocumentState, StockDocument
-from ..services.documents import adjustment, drafts, returns, status_change, stock_in, stock_out
+from ..services.documents import adjustment, drafts, pool_move, returns, status_change, stock_in, stock_out
 from . import serializers_documents as s
 from .views_stock import VIEW, _LedgerViewSet
 
@@ -36,6 +36,10 @@ def _lines(raw: list[dict[str, Any]]) -> list[drafts.DocumentLine]:
             location_id=x.get("location"),
             status_id=x.get("status"),
             to_status_id=x.get("to_status"),
+            pool_id=x.get("pool"),
+            grade_id=x.get("grade"),
+            to_pool_id=x.get("to_pool"),
+            to_grade_id=x.get("to_grade"),
             direction=x.get("direction", ""),
             lot_id=x.get("lot"),
             lot_no=x.get("lot_no", ""),
@@ -206,3 +210,8 @@ class AdjustmentViewSet(_DocumentViewSet):
 class StatusChangeViewSet(_DocumentViewSet):
     kind = status_change.KIND
     required_permission = _permissions(status_change.KIND)
+
+
+class PoolMoveViewSet(_DocumentViewSet):
+    kind = pool_move.KIND
+    required_permission = _permissions(pool_move.KIND)

@@ -7,7 +7,14 @@ import { RequirePermission } from './RequirePermission';
 
 const placeholder = () => import('./PlaceholderPage');
 // Feature folders contribute their lazy routes below; the rest are placeholders until their phase.
-const DOCUMENT_PATHS = ['stock-in', 'stock-out', 'returns', 'adjustments', 'status-changes'];
+const DOCUMENT_PATHS = [
+  'stock-in',
+  'stock-out',
+  'returns',
+  'adjustments',
+  'status-changes',
+  'pool-moves',
+];
 const documentsPage = () => import('@/features/inventory/documents/DocumentsPage');
 const documentPage = () => import('@/features/inventory/documents/DocumentPage');
 const PLACEHOLDER_PATHS: string[] = [];
@@ -113,6 +120,16 @@ export const routes = [
           { path: 'categories', lazy: () => import('@/features/masterdata/CategoriesPage') },
           { path: 'item-types', lazy: () => import('@/features/masterdata/ItemTypesPage') },
           { path: 'brands', lazy: () => import('@/features/masterdata/BrandsPage') },
+          {
+            path: 'stock-pools',
+            lazy: () => import('@/features/masterdata/StockDimensionPages'),
+          },
+          {
+            path: 'stock-grades',
+            lazy: async () => ({
+              Component: (await import('@/features/masterdata/StockDimensionPages')).GradesPage,
+            }),
+          },
           {
             path: 'manufacturers',
             lazy: () => import('@/features/masterdata/ManufacturersPage'),

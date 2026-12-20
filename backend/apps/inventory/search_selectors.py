@@ -20,6 +20,7 @@ DOCUMENT_PATHS = {
     DocumentKind.RETURN: "returns",
     DocumentKind.ADJUSTMENT: "adjustments",
     DocumentKind.STATUS_CHANGE: "status-changes",
+    DocumentKind.POOL_MOVE: "pool-moves",
 }
 
 

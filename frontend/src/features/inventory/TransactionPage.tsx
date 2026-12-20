@@ -1,3 +1,4 @@
+import { useDimensions } from '@/api/pools';
 import { Alert, App as AntApp, Button, Descriptions, Table, Tabs, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -22,6 +23,7 @@ import { useMovementColumns } from './MovementTable';
 export default function TransactionPage() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation('inventory');
+  const dims = useDimensions();
   const lang = i18n.language;
   const can = useCan();
   const txn = useStockQuery<TransactionDetail>('transaction', `/api/v1/transactions/${id}/`);
@@ -61,6 +63,26 @@ export default function TransactionPage() {
       ),
     },
     { title: t('columns.lot'), key: 'lot', render: (_, l) => l.lot_no ?? '—' },
+    ...(dims.showPool
+      ? [
+          {
+            title: t('columns.pool'),
+            key: 'pool',
+            render: (_: unknown, l: TransactionLine) =>
+              [l.pool_code, l.to_pool_code].filter(Boolean).join(' → '),
+          },
+        ]
+      : []),
+    ...(dims.showGrade
+      ? [
+          {
+            title: t('columns.grade'),
+            key: 'grade',
+            render: (_: unknown, l: TransactionLine) =>
+              [l.grade_code, l.to_grade_code].filter(Boolean).join(' → '),
+          },
+        ]
+      : []),
     {
       title: t('columns.qty'),
       key: 'qty',

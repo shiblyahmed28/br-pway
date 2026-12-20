@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useCursorList } from '@/api/cursor';
 import type { CursorParams } from '@/api/cursor';
 import type { Movement } from '@/api/inventory';
+import { useDimensions } from '@/api/pools';
 import { CursorTable } from '@/components/CursorTable';
 import { formatDateTime } from '@/components/datetime';
 import { MoneyText } from '@/components/MoneyText';
@@ -13,6 +14,7 @@ import { formatDelta, itemName, TxnLink } from './common';
 export function useMovementColumns(hidden: string[] = []): TableColumnsType<Movement> {
   const { t, i18n } = useTranslation('inventory');
   const lang = i18n.language;
+  const dims = useDimensions();
   const columns: TableColumnsType<Movement> = [
     {
       title: t('columns.posted'),
@@ -53,6 +55,8 @@ export function useMovementColumns(hidden: string[] = []): TableColumnsType<Move
       key: 'status',
       render: (_, r) => t(`statuses.${r.status_code}`, r.status_code),
     },
+    { title: t('columns.pool'), key: 'pool', render: (_, r) => r.pool_code },
+    { title: t('columns.grade'), key: 'grade', render: (_, r) => r.grade_code },
     {
       title: t('columns.qty'),
       key: 'qty',
@@ -69,7 +73,12 @@ export function useMovementColumns(hidden: string[] = []): TableColumnsType<Move
     },
     { title: t('columns.by'), key: 'by', render: (_, r) => r.posted_by_name ?? '—' },
   ];
-  return columns.filter((c) => !hidden.includes(String(c.key)));
+  const skip = [
+    ...hidden,
+    ...(dims.showPool ? [] : ['pool']),
+    ...(dims.showGrade ? [] : ['grade']),
+  ];
+  return columns.filter((c) => !skip.includes(String(c.key)));
 }
 
 export function MovementList({ params, hidden }: { params: CursorParams; hidden?: string[] }) {

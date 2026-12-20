@@ -28,7 +28,15 @@ from core.organizations.models import Organization
 from core.rbac.selectors import effective_scope
 
 from ... import selectors
-from ...models import DocumentState, InventoryStatus, LineDirection, StockDocument, StockDocumentLine
+from ...models import (
+    DocumentState,
+    InventoryStatus,
+    LineDirection,
+    StockDocument,
+    StockDocumentLine,
+    TransactionType,
+)
+from ..dimensions import Resolver
 from ..posting import Identification, PostingLine, PostingRequest, PostingResult, post_transaction
 
 MAX_LINES = 500
@@ -52,6 +60,10 @@ class DocumentLine:
     remarks: str = ""
     direction: str = ""  # adjustment: IN or OUT
     to_status_id: uuid.UUID | None = None  # status change
+    pool_id: uuid.UUID | None = None  # None: the unit's own, else the default (CR-101)
+    grade_id: uuid.UUID | None = None
+    to_pool_id: uuid.UUID | None = None  # pool move
+    to_grade_id: uuid.UUID | None = None
     identification_method: str = "MANUAL"
     scanned_values: tuple[str, ...] = ()
 
@@ -160,6 +172,7 @@ def _write_lines(
     )
     unit_ids = {x.unit_id for x in lines if x.unit_id}
     units = dict(selectors.units(organization).filter(pk__in=unit_ids).values_list("pk", "item_id"))
+    dimensions = Resolver(organization, unit_ids)
     rows = []
     for number, line in enumerate(lines):
         field = f"lines[{number}]"
@@ -193,8 +206,20 @@ def _write_lines(
             raise invalid(
                 field, "Stock in transit is moved by its transfer.", "পথের মজুত স্থানান্তর থেকেই সরে।", "in_transit"
             )
+        unit_leaving = line.unit_id if direction != LineDirection.IN else None
+        pool_id, grade_id = dimensions(line.pool_id, line.grade_id, unit_leaving)
+        to_pool_id = to_grade_id = None
+        if kind.txn_type == TransactionType.POOL_MOVE:
+            to = dimensions(line.to_pool_id or pool_id, line.to_grade_id or grade_id)
+            if to == (pool_id, grade_id):
+                raise invalid(f"{field}.to_pool", "Nothing would change.", "কিছুই বদলাবে না।", "no_change")
+            to_pool_id, to_grade_id = to
         rows.append(
             StockDocumentLine(
+                pool_id=pool_id,
+                grade_id=grade_id,
+                to_pool_id=to_pool_id,
+                to_grade_id=to_grade_id,
                 organization=organization,
                 document=document,
                 line_no=number + 1,

@@ -56,7 +56,7 @@ First check whether the product already does this. If it does, only add the miss
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
 
-## Build plan and survey (2026-12-20; nothing built yet)
+## Build plan and survey (2026-12-20)
 Branch `cr/101-stock-pool-grade`. Release tag when done: `v1.1.4`. Choice (a) is decided.
 
 **Design**
@@ -84,3 +84,11 @@ Branch `cr/101-stock-pool-grade`. Release tag when done: `v1.1.4`. Choice (a) is
 
 **Order:** masters and migrations, posting with tests, documents / transfers / workflow / imports, API and filters,
 screens (hidden while one active pool / grade), docs.
+
+## Result (2026-12-21)
+Built as planned (D-089). Acceptance: two pools give two balances and the negative check is per pool and grade
+(`apps/inventory/tests/test_pools.py`); the API, permissions and other organization are in `test_pools_api.py` and
+`tests/authz`; existing ledger property tests pass; migrations `inventory.0017`–`0020` added, none edited, the backfill
+proved on a copy of the dev database with `ledger_verify`.
+Left out, not in the acceptance criteria: pool and grade columns in the Excel opening-stock import and in the
+stock-balance report.

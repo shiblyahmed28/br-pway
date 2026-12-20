@@ -46,6 +46,10 @@ export interface TransferLine {
   uom_code: string;
   base_qty: string;
   from_location: string;
+  pool?: string;
+  grade?: string;
+  pool_code?: string;
+  grade_code?: string;
   from_location_code: string;
   lot: string | null;
   lot_number: string;

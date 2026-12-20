@@ -37,6 +37,8 @@ class StockQuerySerializer(serializers.Serializer):
     lot = serializers.UUIDField(required=False)
     status = serializers.UUIDField(required=False)
     status_code = serializers.CharField(required=False, max_length=40)
+    pool = serializers.UUIDField(required=False)
+    grade = serializers.UUIDField(required=False)
     expiry_from = serializers.DateField(required=False)
     expiry_to = serializers.DateField(required=False)
     search = serializers.CharField(required=False, max_length=100)
@@ -50,6 +52,8 @@ class MovementQuerySerializer(_DatesSerializer):
     lot = serializers.UUIDField(required=False)
     unit = serializers.UUIDField(required=False)
     status = serializers.UUIDField(required=False)
+    pool = serializers.UUIDField(required=False)
+    grade = serializers.UUIDField(required=False)
     txn = serializers.UUIDField(required=False)
     txn_type = serializers.ChoiceField(choices=TransactionType.choices, required=False)
 
@@ -88,6 +92,10 @@ class StockRowSerializer(serializers.Serializer):
     expiry_date = serializers.DateField(source="lot__expiry_date", allow_null=True)
     status = serializers.UUIDField(source="status_id")
     status_code = serializers.CharField(source="status__code")
+    pool = serializers.UUIDField(source="pool_id")
+    pool_code = serializers.CharField(source="pool__code")
+    grade = serializers.UUIDField(source="grade_id")
+    grade_code = serializers.CharField(source="grade__code")
     on_hand = QuantityField(source="total_on_hand")
     reserved = QuantityField(source="total_reserved")
     available = serializers.SerializerMethodField()
@@ -145,6 +153,8 @@ class MovementSerializer(serializers.ModelSerializer):
     warehouse_code = serializers.CharField(source="warehouse.code", read_only=True)
     location_code = serializers.CharField(source="location.full_code", read_only=True)
     status_code = serializers.CharField(source="status.code", read_only=True)
+    pool_code = serializers.CharField(source="pool.code", read_only=True)
+    grade_code = serializers.CharField(source="grade.code", read_only=True)
     lot_no = serializers.CharField(source="lot.lot_no", read_only=True, default=None)
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
     qty_delta = QuantityField(read_only=True)
@@ -157,7 +167,8 @@ class MovementSerializer(serializers.ModelSerializer):
         model = InventoryMovement
         fields = (
             "id", "txn", "number", "txn_type", "item", "item_code", "item_name_en", "item_name_bn", "uom_code",
-            "warehouse", "warehouse_code", "location", "location_code", "status", "status_code", "lot", "lot_no",
+            "warehouse", "warehouse_code", "location", "location_code", "status", "status_code", "pool", "pool_code",
+            "grade", "grade_code", "lot", "lot_no",
             "unit", "oid", "qty_delta", "unit_cost", "value_delta", "posted_at", "posted_by", "posted_by_name",
         )  # fmt: skip
         read_only_fields = fields
@@ -234,6 +245,10 @@ class LineSerializer(serializers.ModelSerializer):
     uom_code = serializers.CharField(source="uom.code", read_only=True)
     lot_no = serializers.CharField(source="lot.lot_no", read_only=True, default=None)
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
+    pool_code = serializers.CharField(source="pool.code", read_only=True)
+    grade_code = serializers.CharField(source="grade.code", read_only=True)
+    to_pool_code = serializers.CharField(source="to_pool.code", read_only=True, default=None)
+    to_grade_code = serializers.CharField(source="to_grade.code", read_only=True, default=None)
     from_location_code = serializers.SerializerMethodField()
     to_location_code = serializers.SerializerMethodField()
     from_status_code = serializers.CharField(source="from_status.code", read_only=True, default=None)
@@ -246,7 +261,9 @@ class LineSerializer(serializers.ModelSerializer):
         fields = (
             "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "qty", "uom", "uom_code",
             "base_qty", "lot", "lot_no", "unit", "oid", "from_location", "from_location_code", "to_location",
-            "to_location_code", "from_status", "from_status_code", "to_status", "to_status_code", "remarks",
+            "to_location_code", "from_status", "from_status_code", "to_status", "to_status_code", "pool",
+            "pool_code", "grade", "grade_code", "to_pool", "to_pool_code", "to_grade",
+            "to_grade_code", "remarks",
             "cascaded",
         )  # fmt: skip
         read_only_fields = fields
@@ -291,6 +308,8 @@ class OpeningLineSerializer(serializers.Serializer[dict[str, object]]):
     mfg_date = serializers.DateField(required=False, allow_null=True)
     expiry_date = serializers.DateField(required=False, allow_null=True)
     serial_no = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    pool = serializers.UUIDField(required=False, allow_null=True)
+    grade = serializers.UUIDField(required=False, allow_null=True)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=255)
 
 

@@ -72,6 +72,8 @@ class Pick:
     unit_id: uuid.UUID | None = None
     method: str = "MANUAL"
     scanned: tuple[str, ...] = ()
+    pool_id: uuid.UUID | None = None  # None: the unit's own, else the default (CR-101)
+    grade_id: uuid.UUID | None = None
 
 
 def _refused(code: str, en: str, bn: str, field: str = "") -> UnprocessableError:
@@ -137,7 +139,7 @@ def _hold(actor: User | None, organization: Organization, requisition: Requisiti
     """Reserve what is still owed and free. Returns how much was newly held."""
     lines = _lines(requisition)
     holds = [
-        reservations.Hold(b.location_id, b.item_id, qty, b.lot_id, b.unit_id)
+        reservations.Hold(b.location_id, b.item_id, qty, b.lot_id, b.unit_id, pool_id=b.pool_id, grade_id=b.grade_id)
         for takes in _free(organization, requisition, lines)
         for b, qty in takes
     ]
@@ -223,7 +225,11 @@ def _default_picks(organization: Organization, requisition: Requisition) -> list
             take = min(wanted, left[number])
             left[number] -= take
             wanted -= take
-            picks.append(Pick(line.pk, row.location_id, take, row.lot_id, row.unit_id))
+            picks.append(
+                Pick(
+                    line.pk, row.location_id, take, row.lot_id, row.unit_id, pool_id=row.pool_id, grade_id=row.grade_id
+                )
+            )
     return picks
 
 
@@ -263,7 +269,18 @@ def issue(
     made = reservations.reserve(
         actor,
         organization,
-        [reservations.Hold(p.location_id, lines[p.line_id].item_id, p.qty, p.lot_id, p.unit_id) for p in picks],
+        [
+            reservations.Hold(
+                p.location_id,
+                lines[p.line_id].item_id,
+                p.qty,
+                p.lot_id,
+                p.unit_id,
+                pool_id=p.pool_id,
+                grade_id=p.grade_id,
+            )
+            for p in picks
+        ],
         source_doc_type=SOURCE_DOC_TYPE,
         source_doc_id=requisition.pk,
         remarks=requisition.number,
@@ -281,6 +298,7 @@ def issue(
                 item_id=lines[p.line_id].item_id, qty=p.qty, uom_id=lines[p.line_id].item.base_uom_id,
                 from_location_id=p.location_id, from_status_id=available.pk, lot_id=p.lot_id, unit_id=p.unit_id,
                 reservation_id=row.pk, identification=Identification(p.method, p.scanned),
+                pool_id=row.pool_id, grade_id=row.grade_id,
             )
             for p, row in zip(picks, made, strict=True)
         ),

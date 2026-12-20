@@ -7,7 +7,8 @@
    (share: the valuation method holds still) and the named units with everything inside them;
 2. the warehouses, then the locations and their ancestors (share locks: nothing is blocked or deactivated under us);
 3. the items on their first ever movement (`has_movements`);
-4. the balance rows in the order (warehouse, location, item, lot, unit, status), created first when missing;
+4. the balance rows in the order (warehouse, location, item, lot, unit, status, pool, grade), created first when
+   missing;
 5. the number series, last, because it serializes all postings of one type until commit.
 
 Any failure writes nothing. A deadlock or serialization error is retried once.
@@ -62,14 +63,18 @@ from ..models import (
     InventoryMovement,
     InventoryStatus,
     InventoryTransaction,
+    ItemPool,
     ReasonDirection,
     ReservationState,
+    StockGrade,
+    StockPool,
     StockReservation,
     TransactionLine,
     TransactionState,
     TransactionType,
 )
 from . import tracking
+from .defaults import default_dimension_ids
 from .valuation import Valuation, money
 
 ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
@@ -89,6 +94,7 @@ SHAPES: dict[str, str] = {
     TransactionType.TRANSFER_DISPATCH: "both",
     TransactionType.TRANSFER_RECEIVE: "both",
     TransactionType.STATUS_CHANGE: "both",
+    TransactionType.POOL_MOVE: "both",
     TransactionType.ADJUSTMENT: "one",
     TransactionType.AUDIT_ADJUSTMENT: "one",
 }
@@ -103,9 +109,14 @@ NUMBER_PREFIXES: dict[str, str] = {
     TransactionType.AUDIT_ADJUSTMENT: "AAD",
     TransactionType.STATUS_CHANGE: "STC",
     TransactionType.DISPOSAL: "DSP",
+    TransactionType.POOL_MOVE: "PMV",
     TransactionType.REVERSAL: "REV",
 }
 REASON_REQUIRED = {TransactionType.ADJUSTMENT, TransactionType.DISPOSAL}
+
+
+# a placeholder until the line's pool and grade are resolved
+NOT_RESOLVED = uuid.UUID(int=0)
 
 
 @dataclass(frozen=True)
@@ -135,6 +146,12 @@ class PostingLine:
     cascaded: bool = False  # set by the service: a unit moved along with the one it is inside
     reservation_id: uuid.UUID | None = None  # an outgoing line: the reservation this quantity was held by
     identification: Identification | None = None
+    # CR-101. None: the organization's default, or for a serialized unit the one it is held in
+    pool_id: uuid.UUID | None = None
+    grade_id: uuid.UUID | None = None
+    # a pool move only: where it goes. None: the same
+    to_pool_id: uuid.UUID | None = None
+    to_grade_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -158,6 +175,17 @@ class PostingResult:
 
 
 @dataclass(frozen=True)
+class Side:
+    """One balance a line changes, and by how much."""
+
+    location: Location
+    status: InventoryStatus
+    pool_id: uuid.UUID
+    grade_id: uuid.UUID
+    change: Decimal
+
+
+@dataclass(frozen=True)
 class _Line:
     """A checked line: everything looked up, quantity in the base unit."""
 
@@ -176,14 +204,24 @@ class _Line:
     serial_no: str = ""
     cascaded: bool = False
     reservation_id: uuid.UUID | None = None
+    # always set once resolved; `to_*` equal them unless the line is a pool move
+    pool_id: uuid.UUID = NOT_RESOLVED
+    grade_id: uuid.UUID = NOT_RESOLVED
+    to_pool_id: uuid.UUID = NOT_RESOLVED
+    to_grade_id: uuid.UUID = NOT_RESOLVED
 
-    def sides(self) -> list[tuple[Location, InventoryStatus, Decimal]]:
+    def sides(self) -> list[Side]:
         sides = []
         if self.source is not None and self.from_status is not None:
-            sides.append((self.source, self.from_status, -self.base_qty))
+            sides.append(Side(self.source, self.from_status, self.pool_id, self.grade_id, -self.base_qty))
         if self.target is not None and self.to_status is not None:
-            sides.append((self.target, self.to_status, self.base_qty))
+            sides.append(Side(self.target, self.to_status, self.to_pool_id, self.to_grade_id, self.base_qty))
         return sides
+
+    @property
+    def rebuckets(self) -> bool:
+        """It changes pool or grade."""
+        return (self.pool_id, self.grade_id) != (self.to_pool_id, self.to_grade_id)
 
     @property
     def arrives(self) -> bool:
@@ -191,16 +229,27 @@ class _Line:
         return self.target is not None and (self.source is None or self.source.pk != self.target.pk)
 
 
-# (warehouse, location, item, lot, unit, status): the key of a balance, and the order of the locks
-type Key = tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID | None, uuid.UUID | None, uuid.UUID]
+# (warehouse, location, item, lot, unit, status, pool, grade): the key of a balance, and the order of the locks
+type Key = tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID | None, uuid.UUID | None, uuid.UUID, uuid.UUID, uuid.UUID]
 
 
 def _order(key: Key) -> tuple[tuple[bool, str], ...]:
     return tuple((part is not None, str(part or "")) for part in key)  # nulls first, as the query orders them
 
 
-def _key(line: _Line, location: Location, status: InventoryStatus) -> Key:
-    return (location.warehouse_id, location.pk, line.item.pk, line.lot_id, line.unit_id, status.pk)
+def _key(line: _Line, side: Side) -> Key:
+    return (
+        side.location.warehouse_id, side.location.pk, line.item.pk, line.lot_id, line.unit_id, side.status.pk,
+        side.pool_id, side.grade_id,
+    )  # fmt: skip
+
+
+def key_of(row: InventoryBalance | StockReservation) -> Key:
+    """The balance a row is, or holds."""
+    return (
+        row.warehouse_id, row.location_id, row.item_id, row.lot_id, row.unit_id, row.status_id, row.pool_id,
+        row.grade_id,
+    )  # fmt: skip
 
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -256,12 +305,15 @@ def _same_request(stored: InventoryTransaction, request: PostingRequest) -> bool
                 if asked.serial_no.strip() != was.unit.serial_no:
                     return False
                 unit_id = was.unit_id
+        pool_id, grade_id = asked.pool_id or was.pool_id, asked.grade_id or was.grade_id
         if (
             was.item_id, was.qty, was.uom_id, was.from_location_id, was.to_location_id, was.from_status_id,
             was.to_status_id, was.lot_id, was.unit_id, was.unit_cost, was.remarks,
+            was.pool_id, was.grade_id, was.to_pool_id or was.pool_id, was.to_grade_id or was.grade_id,
         ) != (
             asked.item_id, asked.qty, asked.uom_id, asked.from_location_id, asked.to_location_id,
             asked.from_status_id, asked.to_status_id, lot_id, unit_id, asked.unit_cost, asked.remarks,
+            pool_id, grade_id, asked.to_pool_id or pool_id, asked.to_grade_id or grade_id,
         ):  # fmt: skip
             return False
     return True
@@ -274,6 +326,60 @@ def _valuation_method(organization: Organization) -> str:
             "SELECT valuation_method FROM organizations_organization WHERE id = %s FOR SHARE", [organization.pk]
         )
         return str(cursor.fetchone()[0])
+
+
+# ---------------------------------------------------------------- pools and grades (CR-101)
+class _Dimensions:
+    """The pools and grades of one posting: fills what a line leaves out and checks what it names."""
+
+    def __init__(self, request: PostingRequest) -> None:
+        organization = request.organization
+        self.default_pool, self.default_grade = default_dimension_ids(organization)
+        self.pools = {x.pk: x for x in StockPool.objects.for_org(organization)}
+        self.grades = {x.pk: x for x in StockGrade.objects.for_org(organization)}
+        self.allowed: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        for item_id, pool_id in (
+            ItemPool.objects.for_org(organization)
+            .filter(item_id__in={x.item_id for x in request.lines})
+            .values_list("item_id", "pool_id")
+        ):
+            self.allowed[item_id].add(pool_id)
+        # a unit that leaves without naming them leaves the pool and grade it is in
+        wanted = {
+            x.unit_id
+            for x in request.lines
+            if x.unit_id and x.from_location_id and (x.pool_id is None or x.grade_id is None)
+        }
+        self.held = {
+            row.unit_id: (row.pool_id, row.grade_id)
+            for row in InventoryBalance.objects.for_org(organization).filter(unit_id__in=wanted, on_hand__gt=0)
+        }
+
+    def of(self, line: PostingLine) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+        """(pool, grade, to pool, to grade) of a line, each the organization's own: else 404."""
+        held = (self.default_pool, self.default_grade)
+        if line.unit_id is not None and line.from_location_id is not None:
+            held = self.held.get(line.unit_id, held)
+        pool_id, grade_id = line.pool_id or held[0], line.grade_id or held[1]
+        found = (pool_id, grade_id, line.to_pool_id or pool_id, line.to_grade_id or grade_id)
+        if any(pk not in self.pools for pk in found[::2]) or any(pk not in self.grades for pk in found[1::2]):
+            raise NotFoundError()
+        return found
+
+    def check_arrival(self, item: Item, pool_id: uuid.UUID, grade_id: uuid.UUID, field: str) -> None:
+        """Stock entering a pool and grade: both in use, and the pool one the item may be held in."""
+        if not self.pools[pool_id].is_active:
+            raise _invalid(f"{field}.pool", "This pool is deactivated.", "এই পুলটি নিষ্ক্রিয়।", "inactive")
+        if not self.grades[grade_id].is_active:
+            raise _invalid(f"{field}.grade", "This grade is deactivated.", "এই গ্রেডটি নিষ্ক্রিয়।", "inactive")
+        if (allowed := self.allowed.get(item.pk)) and pool_id not in allowed:
+            code = self.pools[pool_id].code
+            raise _refused(
+                "pool_not_allowed",
+                f"{item.code} is not held in pool {code}.",
+                f"{item.code} {code} পুলে রাখা যায় না।",
+                field,
+            )
 
 
 # ---------------------------------------------------------------- validation and lookup
@@ -331,6 +437,16 @@ def _check_shape(txn_type: str, line: PostingLine, field: str) -> None:
     same_place = line.from_location_id == line.to_location_id
     if txn_type == TransactionType.STATUS_CHANGE and not same_place:
         raise _invalid(field, "A status change stays in one location.", "অবস্থা পরিবর্তন একই অবস্থানে হয়।")
+    if txn_type == TransactionType.POOL_MOVE:
+        if not same_place or line.from_status_id != line.to_status_id:
+            raise _invalid(
+                field, "A pool move stays in one location and status.", "পুল স্থানান্তর একই অবস্থান ও অবস্থায় হয়।"
+            )
+        return
+    if line.to_pool_id is not None or line.to_grade_id is not None:
+        raise _invalid(
+            field, "Only a pool move changes the pool or grade.", "শুধু পুল স্থানান্তরেই পুল বা গ্রেড বদলায়।"
+        )
     if has_from and has_to and same_place and line.from_status_id == line.to_status_id:
         raise _invalid(field, "Nothing would move.", "কিছুই সরবে না।", "no_change")
 
@@ -399,6 +515,7 @@ def _resolve(request: PostingRequest) -> list[_Line]:
     }
     uoms = {x.pk: x for x in UOM.objects.filter(organization=organization, pk__in={x.uom_id for x in request.lines})}
     statuses = {x.pk: x for x in InventoryStatus.objects.for_org(organization)}
+    dimensions = _Dimensions(request)
 
     result = []
     for number, line in enumerate(request.lines):
@@ -442,7 +559,13 @@ def _resolve(request: PostingRequest) -> list[_Line]:
         checked = _Line(
             item, qty, uom, base_qty, source, target, from_status, to_status, line.lot_id, line.unit_id,
             line.unit_cost, line.remarks, line.serial_no, line.cascaded, line.reservation_id,
+            *dimensions.of(line),
         )  # fmt: skip
+        if request.txn_type == TransactionType.POOL_MOVE and not checked.rebuckets and not line.cascaded:
+            raise _invalid(field, "Nothing would move.", "কিছুই সরবে না।", "no_change")
+        # an arrival is checked: stock coming in, or changing its pool or grade
+        if target is not None and (source is None or checked.rebuckets):
+            dimensions.check_arrival(item, checked.to_pool_id, checked.to_grade_id, field)
 
         if source is not None:
             warehouse_selectors.ensure_can_post_to(source, warehouse_selectors.Direction.OUT)
@@ -504,24 +627,27 @@ def _lock_balances(organization: Organization, keys: list[Key], actor: User | No
         [
             InventoryBalance(
                 organization=organization, warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit,
-                status_id=status, created_by=actor, updated_by=actor,
+                status_id=status, pool_id=pool, grade_id=grade, created_by=actor, updated_by=actor,
             )
-            for w, loc, i, lot, unit, status in keys
+            for w, loc, i, lot, unit, status, pool, grade in keys
         ],
         ignore_conflicts=True,
     )  # fmt: skip
     match = Q()
-    for w, loc, i, lot, unit, status in keys:
-        match |= Q(warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit, status_id=status)
+    for w, loc, i, lot, unit, status, pool, grade in keys:
+        match |= Q(
+            warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit, status_id=status, pool_id=pool,
+            grade_id=grade,
+        )  # fmt: skip
     rows = (
         InventoryBalance.objects.select_for_update()
         .filter(match, organization=organization)
         .order_by(
             "warehouse_id", "location_id", "item_id", F("lot_id").asc(nulls_first=True),
-            F("unit_id").asc(nulls_first=True), "status_id",
+            F("unit_id").asc(nulls_first=True), "status_id", "pool_id", "grade_id",
         )
     )  # fmt: skip
-    return {(r.warehouse_id, r.location_id, r.item_id, r.lot_id, r.unit_id, r.status_id): r for r in rows}
+    return {key_of(r): r for r in rows}
 
 
 def _consume(organization: Organization, lines: list[_Line], actor: User | None) -> dict[Key, Decimal]:
@@ -541,12 +667,12 @@ def _consume(organization: Organization, lines: list[_Line], actor: User | None)
         row = found.get(line.reservation_id)  # type: ignore[arg-type]
         if row is None:
             raise NotFoundError()
-        held = (row.warehouse_id, row.location_id, row.item_id, row.lot_id, row.unit_id, row.status_id)
+        held = key_of(row)
         if (
             row.state != ReservationState.ACTIVE
             or line.source is None
             or line.from_status is None
-            or _key(line, line.source, line.from_status) != held
+            or _key(line, line.sides()[0]) != held
             or line.base_qty > row.qty - row.used
         ):
             raise InvalidState("The reservation does not cover this.", message_bn="সংরক্ষণটি এই পরিমাণের জন্য নয়।")
@@ -603,7 +729,7 @@ def _check_availability(
             continue
         number, line = next(
             (n, x) for n, x in enumerate(lines) if x.source is not None and x.from_status is not None
-            and _key(x, x.source, x.from_status) == key
+            and _key(x, x.sides()[0]) == key
         )  # fmt: skip
         available = row.on_hand - reserved
         en = f"Not enough stock of {line.item.code}: {-change} needed, {available} available."
@@ -615,8 +741,8 @@ def _check_availability(
 
 
 # ---------------------------------------------------------------- valuation
-# (line number, location, status) -> (signed value of that movement, its pool)
-type Priced = dict[tuple[int, uuid.UUID, uuid.UUID], tuple[Decimal, Any]]
+# (line number, location, status, pool, grade) -> (signed value of that movement, its valuation pool)
+type Priced = dict[tuple[int, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID], tuple[Decimal, Any]]
 
 
 def _value(valuation: Valuation, lines: list[_Line], original: InventoryTransaction | None) -> tuple[Priced, Decimal]:
@@ -635,10 +761,12 @@ def _value(valuation: Valuation, lines: list[_Line], original: InventoryTransact
         for number, (line, (source, target)) in enumerate(zip(lines, pools, strict=True), start=1):
             cost = None if line.unit_cost is None else money(line.qty * line.unit_cost)  # per unit as entered
             out, arrived = valuation.line(line.item, line.base_qty, cost, source, target)
-            if line.source is not None and line.from_status is not None:
-                priced[(number, line.source.pk, line.from_status.pk)] = (-out, valuation.row(source))
-            if line.target is not None and line.to_status is not None:
-                priced[(number, line.target.pk, line.to_status.pk)] = (arrived, valuation.row(target))
+            for side in line.sides():
+                value, row = (-out, source) if side.change < 0 else (arrived, target)
+                priced[(number, side.location.pk, side.status.pk, side.pool_id, side.grade_id)] = (
+                    value,
+                    valuation.row(row),
+                )
             total += out if line.source is not None else arrived
         return priced, total
 
@@ -654,7 +782,8 @@ def _value(valuation: Valuation, lines: list[_Line], original: InventoryTransact
         if movement.valuation is not None:
             row = movement.valuation
             pool = valuation.row((row.item_id, row.warehouse_id, row.lot_id, row.unit_id))
-        priced[(number, movement.location_id, movement.status_id)] = (value, pool)
+        place = (number, movement.location_id, movement.status_id, movement.pool_id, movement.grade_id)
+        priced[place] = (value, pool)
         per_line[number] = max(per_line[number], abs(value))
     return priced, sum(per_line.values(), ZERO)
 
@@ -677,9 +806,9 @@ def _write(
     net: dict[Key, Decimal] = defaultdict(lambda: ZERO)
     serialized: set[Key] = set()
     for line in lines:
-        for location, status, change in line.sides():
-            balance_key = _key(line, location, status)
-            net[balance_key] += change
+        for side in line.sides():
+            balance_key = _key(line, side)
+            net[balance_key] += side.change
             if line.unit_id is not None or line.item.tracking_mode == Tracking.SERIALIZED:
                 serialized.add(balance_key)
     setting = {
@@ -720,21 +849,26 @@ def _write(
             organization=organization, txn=txn, line_no=number, item=line.item, qty=line.qty, uom=line.uom,
             base_qty=line.base_qty, from_location=line.source, to_location=line.target, from_status=line.from_status,
             to_status=line.to_status, lot_id=line.lot_id, unit_id=line.unit_id, unit_cost=line.unit_cost,
-            remarks=line.remarks, cascaded=line.cascaded, created_by=actor, updated_by=actor,
+            remarks=line.remarks, cascaded=line.cascaded, pool_id=line.pool_id, grade_id=line.grade_id,
+            to_pool_id=line.to_pool_id if line.to_pool_id != line.pool_id else None,
+            to_grade_id=line.to_grade_id if line.to_grade_id != line.grade_id else None,
+            created_by=actor, updated_by=actor,
         )
         for number, line in enumerate(lines, start=1)
     )  # fmt: skip
     for number, (line, stored) in enumerate(zip(lines, stored_lines, strict=True), start=1):
-        for location, status, change in line.sides():
-            balance_key = _key(line, location, status)
+        for side in line.sides():
+            location, status, change = side.location, side.status, side.change
+            balance_key = _key(line, side)
             running[balance_key] += change
-            value, pool = priced[(number, location.pk, status.pk)]
+            value, pool = priced[(number, location.pk, status.pk, side.pool_id, side.grade_id)]
             worth[balance_key] += value
             movements.append(
                 InventoryMovement(
                     organization=organization, txn=txn, line=stored, item=line.item,
                     warehouse_id=location.warehouse_id, location=location, lot_id=line.lot_id, unit_id=line.unit_id,
-                    status=status, qty_delta=change, value_delta=value, valuation=pool,
+                    status=status, pool_id=side.pool_id, grade_id=side.grade_id, qty_delta=change,
+                    value_delta=value, valuation=pool,
                     unit_cost=money(abs(value) / abs(change)),
                     balance_after=running[balance_key], posted_at=now, posted_by=actor,
                 )
@@ -768,7 +902,8 @@ def _write(
     for number, line in enumerate(lines, start=1):
         unit = units.get(line.unit_id) if line.unit_id else None
         if not reversing and unit is not None and unit.acquired_cost is None and line.source is None:
-            created[unit.pk] = priced[(number, line.target.pk, line.to_status.pk)][0]  # type: ignore[union-attr]
+            side = line.sides()[0]  # only a target: nothing left anywhere
+            created[unit.pk] = priced[(number, side.location.pk, side.status.pk, side.pool_id, side.grade_id)][0]
     tracking.record(lines, units, created, request.counterparty_id if not reversing else None, txn, actor)
 
     txn.number = settings_services.next_number(
@@ -906,6 +1041,8 @@ def reverse_transaction(txn: InventoryTransaction, actor: User | None, reason: s
                 target=places[x.from_location_id] if x.from_location_id else None,
                 from_status=x.to_status, to_status=x.from_status, lot_id=x.lot_id, unit_id=x.unit_id,
                 unit_cost=x.unit_cost, remarks=x.remarks, cascaded=x.cascaded,
+                pool_id=x.to_pool_id or x.pool_id, grade_id=x.to_grade_id or x.grade_id,
+                to_pool_id=x.pool_id, to_grade_id=x.grade_id,
             )
             for x in stored
         ]  # fmt: skip

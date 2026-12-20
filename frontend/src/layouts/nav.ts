@@ -9,6 +9,8 @@ export interface NavItem {
   labelKey: string;
   /** Shown only to users who hold one of these permissions (convenience: the API checks again). */
   anyOf?: string[];
+  /** Shown only where there is more than one active pool or grade (CR-101). */
+  dimensions?: boolean;
 }
 export interface NavGroup {
   /** Key in the `menu` namespace under `group.`; null = ungrouped (top). */
@@ -73,6 +75,14 @@ export const NAV: NavGroup[] = [
         icon: 'stock',
         labelKey: 'statusChanges',
         anyOf: ['inventory.status.change'],
+      },
+      {
+        id: 'pool-moves',
+        path: '/pool-moves',
+        icon: 'stock',
+        labelKey: 'poolMoves',
+        anyOf: ['inventory.pool.move'],
+        dimensions: true,
       },
       {
         id: 'transfers',
@@ -175,6 +185,20 @@ export const NAV: NavGroup[] = [
         icon: 'item',
         labelKey: 'units',
         anyOf: ['masterdata.item.view'],
+      },
+      {
+        id: 'stock-pools',
+        path: '/stock-pools',
+        icon: 'item',
+        labelKey: 'stockPools',
+        anyOf: ['inventory.pool.manage'],
+      },
+      {
+        id: 'stock-grades',
+        path: '/stock-grades',
+        icon: 'item',
+        labelKey: 'stockGrades',
+        anyOf: ['inventory.pool.manage'],
       },
       {
         id: 'brands',

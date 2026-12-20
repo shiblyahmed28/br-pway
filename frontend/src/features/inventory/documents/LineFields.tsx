@@ -1,6 +1,7 @@
 import { Button, Col, Input, Row, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useStockQuery } from '@/api/inventory';
+import { useDimensions } from '@/api/pools';
 import type { Lot, StockRow, Unit } from '@/api/inventory';
 import { useAllRows, useRecord } from '@/api/masterdata';
 import type { Item, Uom, UomConversion } from '@/api/masterdata';
@@ -16,7 +17,7 @@ import type { Line } from './lines';
 
 const COST = /^\d{0,14}(\.\d{0,6})?$/;
 
-export const statusName = (s: Status, language: string): string =>
+export const statusName = (s: Pick<Status, 'name_en' | 'name_bn'>, language: string): string =>
   (language === 'bn' && s.name_bn) || s.name_en;
 
 /** The units an item is counted in, with what each is in the base unit. */
@@ -79,8 +80,15 @@ export function LineFields({
     { item: line.item ?? undefined, location: line.location ?? undefined, page_size: 200 },
     outgoing && Boolean(line.item && line.location),
   );
+  const dims = useDimensions();
+  const pool = line.pool || dims.defaultPool;
+  const grade = line.grade || dims.defaultGrade;
   const held = (stock.data?.results ?? []).filter(
-    (r) => r.location === line.location && r.status === status,
+    (r) =>
+      r.location === line.location &&
+      r.status === status &&
+      (!dims.showPool || r.pool === pool) &&
+      (!dims.showGrade || r.grade === grade),
   );
   const match = lotTracked ? held.filter((r) => r.lot === line.lot) : held;
   const hint = outgoing && stock.data && match.length <= 1 ? (match[0]?.available ?? '0') : null;
@@ -137,6 +145,27 @@ export function LineFields({
       />
     </Col>
   );
+
+  const dimensionSelect = (field: 'pool' | 'grade' | 'to_pool' | 'to_grade') => {
+    const rows = field.endsWith('pool') ? dims.pools : dims.grades;
+    const moving = field.startsWith('to_');
+    return (
+      <Col xs={24} md={12} xl={6}>
+        {label(field)}
+        <Select
+          id={name(field)}
+          style={{ width: '100%' }}
+          allowClear
+          placeholder={t(moving ? 'doc.same' : 'doc.defaultDimension')}
+          value={line[field] || undefined}
+          onChange={(v?: string) =>
+            onChange({ [field]: v ?? '', ...(!moving && { lot: '', unit: '' }) })
+          }
+          options={rows.map((r) => ({ value: r.id, label: statusName(r, lang) }))}
+        />
+      </Col>
+    );
+  };
 
   return (
     <fieldset className="opening-line" data-testid={`doc-line-${number}`}>
@@ -199,6 +228,11 @@ export function LineFields({
             </div>
           )}
         </Col>
+        {dims.showPool && dimensionSelect('pool')}
+        {dims.showGrade && dimensionSelect('grade')}
+        {kind === 'pool-moves' && dims.showPool && dimensionSelect('to_pool')}
+        {kind === 'pool-moves' && dims.showGrade && dimensionSelect('to_grade')}
+        {kind === 'pool-moves' && statusSelect('status', status)}
         {kind === 'returns' && statusSelect('status', status, ['RETURNED', 'QUARANTINED'])}
         {kind === 'adjustments' && statusSelect('status', status)}
         {kind === 'status-changes' && statusSelect('status', status)}

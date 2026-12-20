@@ -1,7 +1,7 @@
 from django.urls import URLPattern, path
 from rest_framework.viewsets import GenericViewSet
 
-from . import views, views_documents, views_reference, views_stock, views_transfers, views_units
+from . import views, views_documents, views_pools, views_reference, views_stock, views_transfers, views_units
 
 UnitViews = views_units.UnitViewSet
 
@@ -77,6 +77,27 @@ urlpatterns += [
 ]
 urlpatterns += document_urls("adjustments", "adjustment", views_documents.AdjustmentViewSet)
 urlpatterns += document_urls("status-changes", "status-change", views_documents.StatusChangeViewSet)
+urlpatterns += document_urls("pool-moves", "pool-move", views_documents.PoolMoveViewSet)
+for prefix, name, viewset in (
+    ("stock-pools", "stock-pool", views_pools.PoolViewSet),
+    ("stock-grades", "stock-grade", views_pools.GradeViewSet),
+):
+    urlpatterns += [
+        path(f"{prefix}/", viewset.as_view({"get": "list", "post": "create"}), name=f"{name}-list"),
+        path(
+            f"{prefix}/<uuid:pk>/",
+            viewset.as_view({"get": "retrieve", "patch": "partial_update", "delete": "destroy"}),
+            name=f"{name}-detail",
+        ),
+        path(f"{prefix}/<uuid:pk>/reactivate/", viewset.as_view({"post": "reactivate"}), name=f"{name}-reactivate"),
+    ]
+urlpatterns += [
+    path(
+        "items/<uuid:pk>/pools/",
+        views_pools.ItemPoolViewSet.as_view({"get": "retrieve", "put": "update"}),
+        name="item-pools",
+    ),
+]
 urlpatterns += [
     path(
         "inventory-statuses/",

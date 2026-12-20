@@ -16,6 +16,7 @@ class DocumentKind(models.TextChoices):
     RETURN = "RETURN", "Return"
     ADJUSTMENT = "ADJUSTMENT", "Adjustment"
     STATUS_CHANGE = "STATUS_CHANGE", "Status change"
+    POOL_MOVE = "POOL_MOVE", "Pool or grade move"
 
 
 class LineDirection(models.TextChoices):
@@ -105,6 +106,14 @@ class StockDocumentLine(IdentifiedLine, BaseModel, OrgOwnedModel):  # noqa: DJ00
     )
     to_status = models.ForeignKey(
         "inventory.InventoryStatus", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    to_pool = models.ForeignKey(
+        "inventory.StockPool", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    to_grade = models.ForeignKey(
+        "inventory.StockGrade", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     direction = models.CharField(max_length=4, choices=LineDirection.choices, default=LineDirection.IN)
     lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")

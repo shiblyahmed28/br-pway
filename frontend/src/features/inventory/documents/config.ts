@@ -44,4 +44,9 @@ export const KINDS: Record<DocKind, KindConfig> = {
     party: 'none',
     reason: true,
   },
+  'pool-moves': {
+    kind: 'pool-moves',
+    permission: 'inventory.pool.move',
+    party: 'none',
+  },
 };

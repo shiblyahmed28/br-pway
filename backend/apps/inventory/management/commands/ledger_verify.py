@@ -18,7 +18,8 @@ class Command(BaseCommand):
             self.stderr.write(
                 f"{row.kind} organization={row.organization_id} warehouse={row.warehouse_id} "
                 f"location={row.location_id} item={row.item_id} lot={row.lot_id} unit={row.unit_id} "
-                f"status={row.status_id}: movements={row.expected} balance={row.on_hand} "
+                f"status={row.status_id} "
+                f"pool={row.pool_id} grade={row.grade_id}: movements={row.expected} balance={row.on_hand} "
                 f"value_expected={row.expected_value} value={row.value}"
             )
         if mismatches:

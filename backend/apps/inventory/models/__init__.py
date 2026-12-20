@@ -1,3 +1,4 @@
+from .dimensions import ItemPool, StockGrade, StockPool
 from .document import DocumentKind, DocumentState, LineDirection, StockDocument, StockDocumentLine
 from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
@@ -37,6 +38,7 @@ __all__ = [
     "InventoryStatus",
     "InventoryTransaction",
     "InventoryUnit",
+    "ItemPool",
     "ItemValuation",
     "LedgerImmutableError",
     "LineDirection",
@@ -47,6 +49,8 @@ __all__ = [
     "StatusCode",
     "StockDocument",
     "StockDocumentLine",
+    "StockGrade",
+    "StockPool",
     "StockReservation",
     "StockTransfer",
     "StockTransferEvent",

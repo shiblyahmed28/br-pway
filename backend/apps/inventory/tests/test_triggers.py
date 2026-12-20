@@ -239,7 +239,7 @@ def test_numbers_are_unique_per_organization(make_draft, org):
 
 
 # ------------------------------------------------------------------ lines
-def test_lines_of_a_posted_transaction_are_frozen(posted, item, uom, org):
+def test_lines_of_a_posted_transaction_are_frozen(posted, item, uom, org, dims):
     line = posted.lines.get()
     refused("UPDATE inventory_transactionline SET qty = 9 WHERE id = %s", line.pk, match="immutable")
     refused("DELETE FROM inventory_transactionline WHERE id = %s", line.pk, match="immutable")
@@ -247,7 +247,9 @@ def test_lines_of_a_posted_transaction_are_frozen(posted, item, uom, org):
     with pytest.raises(LedgerImmutableError):
         line.save()
     with pytest.raises(LedgerImmutableError):
-        TransactionLine.objects.create(organization=org, txn=posted, line_no=2, item=item, qty=1, uom=uom, base_qty=1)
+        TransactionLine.objects.create(
+            organization=org, txn=posted, line_no=2, item=item, qty=1, uom=uom, base_qty=1, **dims
+        )
     refused(  # past the ORM guard: a raw INSERT is refused by the trigger
         "INSERT INTO inventory_transactionline"
         " (organization_id, txn_id, line_no, item_id, qty, uom_id, base_qty, remarks)"
@@ -289,10 +291,12 @@ def test_line_quantities_must_be_positive(make_draft):
         sql("UPDATE inventory_transactionline SET unit_cost = -1 WHERE id = %s", line.pk)
 
 
-def test_two_lines_of_a_document_cannot_share_a_number(make_draft, item, uom, org):
+def test_two_lines_of_a_document_cannot_share_a_number(make_draft, item, uom, org, dims):
     draft = make_draft()
     with pytest.raises(IntegrityError, match="inventory_line_txn_no_uniq"), transaction.atomic():
-        TransactionLine.objects.create(organization=org, txn=draft, line_no=1, item=item, qty=1, uom=uom, base_qty=1)
+        TransactionLine.objects.create(
+            organization=org, txn=draft, line_no=1, item=item, qty=1, uom=uom, base_qty=1, **dims
+        )
 
 
 def test_the_migration_is_reversible():

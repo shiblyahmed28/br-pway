@@ -45,6 +45,8 @@ class OpeningLine:
     expiry_date: date | None = None
     serial_no: str = ""
     remarks: str = ""
+    pool_id: uuid.UUID | None = None  # None: the unit's own, else the default (CR-101)
+    grade_id: uuid.UUID | None = None
 
 
 def _invalid(field: str, en: str, bn: str, code: str) -> ValidationFailed:
@@ -157,6 +159,8 @@ def post_opening(
             unit_cost=line.unit_cost,
             serial_no=line.serial_no.strip(),
             remarks=line.remarks,
+            pool_id=line.pool_id,
+            grade_id=line.grade_id,
         )
         for number, line in enumerate(lines)
     )

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { errorText } from '@/api/errors';
 import { useMe } from '@/api/me';
+import { useDimensions } from '@/api/pools';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
@@ -35,6 +36,8 @@ export function AppShell() {
   const { signOut, user } = useAuth();
   const me = useMe();
   const can = useCan();
+  const dims = useDimensions();
+  const hasDimensions = dims.showPool || dims.showGrade;
   const navigate = useNavigate();
   const [navOpen, setNavOpen] = useState(false);
   const displayKey = useDisplaySettings();
@@ -70,7 +73,10 @@ export function AppShell() {
         <nav className="nav">
           {NAV.map((group) => ({
             ...group,
-            items: group.items.filter((i) => !i.anyOf || i.anyOf.some((code) => can(code))),
+            items: group.items.filter(
+              (i) =>
+                (!i.anyOf || i.anyOf.some((code) => can(code))) && (!i.dimensions || hasDimensions),
+            ),
           }))
             .filter((group) => group.items.length > 0)
             .map((group) => (

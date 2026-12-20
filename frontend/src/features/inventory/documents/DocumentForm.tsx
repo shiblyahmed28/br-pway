@@ -253,7 +253,7 @@ export function DocumentForm({
                 onChange={set(setReason)}
                 options={(reasonsQuery.data ?? []).map((r) => ({
                   value: r.code,
-                  label: statusName({ ...r, id: r.code, available_for_issue: false }, lang),
+                  label: statusName(r, lang),
                 }))}
               />
             </div>

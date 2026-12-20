@@ -5,8 +5,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`). **Resume here: CR-101** (stock pool and grade): branch `cr/101-stock-pool-grade`, design and
-  watch-list in its CR file under "Build plan and survey"; no code yet. Then CR-102 (six stock states).
+  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`), CR-101 done (`v1.1.4`). **Resume here: CR-102** (six stock states).
+  Left out of CR-101: pool/grade columns in the opening-stock import and the stock-balance report.
 
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
@@ -213,7 +213,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
 |----|-------|---------------------|--------|-----|
-| CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-101-stock-pool-grade.md` |
+| CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | done (v1.1.4) | `docs/change-requests/CR-101-stock-pool-grade.md` |
 | CR-102 | Six stock states | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-102-six-stock-states.md` |
 | CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | done (v1.1.2) | `docs/change-requests/CR-103-uom-display-format.md` |
 | CR-104 | Scope by unit subtree: extra and excluded warehouses | BR edition (Shibly), 2026-12-17 | done (v1.1.1) | `docs/change-requests/CR-104-scope-subtree-auto.md` |

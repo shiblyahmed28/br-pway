@@ -89,6 +89,8 @@ def with_contents(lines: Sequence[Any], units: dict[uuid.UUID, InventoryUnit]) -
                     remarks="",
                     cascaded=True,
                     reservation_id=None,
+                    pool_id=None,  # its own; where the move names a new one, it goes along
+                    grade_id=None,
                     from_status_id=child.status_id if line.from_location_id else None,
                     to_status_id=to_status if line.to_location_id else None,
                 )
