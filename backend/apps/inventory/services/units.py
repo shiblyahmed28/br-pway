@@ -150,3 +150,20 @@ def detach(actor: User | None, unit: InventoryUnit) -> InventoryUnit:
     child.save(update_fields=["parent_unit", "updated_by", "updated_at"])
     audit.record(actor, "inventory.unit.detached", child, {"before": {"parent": was}, "after": {"parent": None}})
     return child
+
+
+def lock_unit(organization_id: uuid.UUID, unit_id: uuid.UUID) -> None:
+    """For a caller that must hold the unit before its own rows, in the order posting takes them."""
+    InventoryUnit.objects.filter(organization_id=organization_id, pk=unit_id).select_for_update().first()
+
+
+@transaction.atomic
+def set_custodian(actor: User | None, organization_id: uuid.UUID, unit_id: uuid.UUID, party_id: uuid.UUID) -> None:
+    """A unit handed from one holder to another without any stock moving (custody, 9.6)."""
+    unit = InventoryUnit.objects.select_for_update().get(organization_id=organization_id, pk=unit_id)
+    before = str(unit.custodian_party_id)
+    unit.custodian_party_id, unit.updated_by = party_id, actor
+    unit.save(update_fields=["custodian_party", "updated_by", "updated_at"])
+    audit.record(
+        actor, "inventory.unit.handed_over", unit, {"before": {"party": before}, "after": {"party": str(party_id)}}
+    )

@@ -18,7 +18,7 @@ A generic approval engine reused by every document type; requisitions with entit
 | `workflow.custody.clearance` | clearance of an employee (organization-wide) |
 
 ## Entities
-ApprovalWorkflow (document type, priority, conditions), ApprovalStep (order, mode ANY_ONE/ALL_REQUIRED/MIN_N_OF_M, n), step roles/users, ApprovalInstance (resolved approvers snapshot), ApprovalAction (APPROVE/REJECT/RETURN/DELEGATE, comment); Requisition (+ lines requested/approved/issued/returned), EntitlementRule (who × what × qty per period × mode WARN/BLOCK/EXTRA_APPROVAL), CollectionSlot, HandoverConfirmation (OTP/PIN/signature), CustodyRecord.
+ApprovalWorkflow (document type, priority, conditions), ApprovalStep (order, mode ANY_ONE/ALL_REQUIRED/MIN_N_OF_M, n), step roles/users, ApprovalInstance (resolved approvers snapshot), ApprovalAction (APPROVE/REJECT/RETURN/DELEGATE, comment); Requisition (+ lines requested/approved/issued/returned), EntitlementRule (who × what × qty per period × mode WARN/BLOCK/EXTRA_APPROVAL), CollectionSlot, RequisitionIssue (one handover: picks, how receipt was confirmed), CustodyRecord, CustodyEvent, CustodyWriteOff. The demo profile seeds one entitlement rule (pens).
 (Full columns: `docs/DATABASE.md`.)
 
 ## Approval engine (built in 9.1)
@@ -41,7 +41,7 @@ Adjustments and transfers use it when `inventory.adjustment_approval` / `invento
 ## Requisitions (backend built in 9.3)
 Draft → submit (entitlements checked) → the approval engine (document type `requisition`; default chain: anyone who may
 approve requisitions for that store or for the requester's unit) → approved. Return puts it back to draft, reject ends
-it, the requester may cancel until it is issued. Reservation and issue arrive with 9.4, screens with 9.5.
+it, the requester may cancel until it is issued. Holding and issuing are below (9.4).
 
 | Who sees it | |
 |---|---|
@@ -138,4 +138,6 @@ stateDiagram-v2
 | OTP delivery | send code | in-app + email (Mailpit) | SMS adapter (13.5) |
 
 ## Open points
-- none
+- TBD with the client: whether handing custody to another person needs approval.
+- Not built: a screen for entitlement rules and a delegate button (API only); goods issued before 9.6 have no custody
+  record; the module flag `custody` is not enforced (no module flag is yet).

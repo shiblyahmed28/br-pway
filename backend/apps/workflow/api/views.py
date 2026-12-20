@@ -13,10 +13,12 @@ from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.warehouses import selectors as warehouses
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.common.idempotency import idempotent
 from core.organizations.api.views import OrgScopedViewSet
+from core.rbac import selectors as rbac
 from core.rbac.api.permissions import ANY_MEMBER
 
 from .. import registry, selectors
@@ -170,9 +172,21 @@ class ApprovalViewSet(OrgScopedViewSet):
             document_type=kind.code, document_id=query.validated_data["document_id"]
         )
         found = s.InstanceDetailSerializer(rows.order_by("-id")[:20], many=True, context=self.get_serializer_context())
-        return Response(
-            {"needs_approval": kind.required(organization, query.validated_data["warehouse"]), "results": found.data}
-        )
+        warehouse = query.validated_data["warehouse"]
+        self._ensure_warehouse(organization, kind, warehouse, seen=bool(found.data))
+        return Response({"needs_approval": kind.required(organization, warehouse), "results": found.data})
+
+    def _ensure_warehouse(self, organization: Any, kind: Any, warehouse: uuid.UUID, *, seen: bool) -> None:
+        """A store of the organization; where a store's setting decides (adjustment, transfer), one the caller works
+        with, unless there is an approval here they may see anyway."""
+        if not warehouses.warehouses_in_scope(organization, None).filter(pk=warehouse).exists():
+            raise NotFoundError()
+        if seen or kind.required is registry.always:
+            return
+        codes = (kind.submit_permission, kind.approve_permission, "inventory.stock.view")
+        actor = self._actor()
+        if not any(rbac.effective_scope(actor, organization, x).includes_warehouse(warehouse) for x in codes):
+            raise NotFoundError()
 
     @extend_schema(responses=s.InstanceDetailSerializer)
     def retrieve(self, request: Request, pk: uuid.UUID) -> Response:

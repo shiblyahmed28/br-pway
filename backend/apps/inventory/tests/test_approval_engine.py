@@ -10,11 +10,13 @@ from typing import Any
 import pytest
 from django.utils import timezone
 
+from apps.masterdata import services as md
 from apps.warehouses import services as wh
 from apps.workflow import selectors
 from apps.workflow.models import ApprovalAction, ApprovalInstance, InstanceStatus
 from apps.workflow.services import design, engine
 from core.accounts.models import Employee
+from core.audit.models import AuditLog
 from core.common.exceptions import (
     InvalidState,
     NotFoundError,
@@ -25,7 +27,9 @@ from core.common.exceptions import (
 from core.notifications.models import Notification
 from core.notifications.services import ensure_default_rules
 from core.organizations.services import create_org_unit
+from core.organizations.tests.factories import make_member
 from core.organizations.tests.fixtures import client_for, grant
+from core.rbac.models import RoleAssignment
 from core.settings_registry import services as settings_services
 
 from ..models import InventoryBalance, StockTransfer, TransferState
@@ -264,3 +268,52 @@ def test_the_approver_is_told_and_later_the_requester(site, django_capture_on_co
         site.act(site.one, instance)
     told = Notification.objects.get(event_type="approval.completed")
     assert told.user_id == site.writer.pk
+
+
+# ---------------------------------------------------------------- added by the phase 9 audit
+@pytest.mark.parametrize("setting", [False, True])
+def test_waiting_approvals_follow_role_changes_only_when_told_to(site, setting):
+    site.set("workflow.reresolve_approvers", setting)
+    w = site.world
+    holder = grant(site.two_orgs.new_user(), w.org, CODES, "WAREHOUSES", default_warehouses=[w.warehouse.pk])
+    site.chain({"roles": [holder.role.pk]})
+    instance = site.submit(site.transfer())
+    late = site.two_orgs.new_user()
+    make_member(late, w.org)
+    RoleAssignment.objects.create(organization=w.org, user=late, role=holder.role, scope_mode="INHERIT")
+    if setting:
+        assert site.act(late, instance).status == InstanceStatus.APPROVED
+    else:
+        with pytest.raises(PermissionDeniedError):
+            site.act(late, instance)
+
+
+def test_chains_match_by_category_and_org_unit(site):
+    w = site.world
+    unit = create_org_unit(w.actor, w.org, {"code": "OPS", "name_en": "Operations", "type": "DEPARTMENT"})
+    Employee.objects.create(organization=w.org, employee_no="E-9", name_en="Writer", org_unit=unit, user=site.writer)
+    # the lowest priority number that matches wins: a chain for another category is passed over
+    second = md.create_category(w.actor, w.org, {"code": "OTH", "name_en": "Other", "sku_prefix": "OTH"})
+    elsewhere = {"category_ids": [str(second.pk)]}
+    site.chain({"users": [site.three.pk]}, name_en="Other", priority=1, conditions=elsewhere)
+    site.chain({"users": [site.two.pk]}, name_en="Unit", priority=2, conditions={"org_unit_ids": [str(unit.pk)]})
+    site.chain(
+        {"users": [site.one.pk]}, name_en="Category", priority=3, conditions={"category_ids": [str(w.category.pk)]}
+    )
+    assert site.submit(site.transfer()).waiting_on == [site.two.pk]  # the writer is in that unit
+    Employee.objects.all().delete()
+    assert site.submit(site.transfer()).waiting_on == [site.one.pk]
+
+
+def test_approvals_delegations_and_chains_are_audited(site):
+    site.set("workflow.allow_delegation", True)
+    site.chain({"users": [site.one.pk]})
+    instance = site.submit(site.transfer())
+    site.act(site.one, instance, "DELEGATE", delegate_to=site.two.pk)
+    site.act(site.two, instance)
+    actions = set(AuditLog.objects.filter(action__startswith="workflow.").values_list("action", flat=True))
+    assert {
+        "workflow.approval_workflow.created",
+        "workflow.approval.delegate",
+        "workflow.approval.approve",
+    } <= actions, actions

@@ -2,7 +2,9 @@
 
 A chain (`ApprovalWorkflow`) is design; an `ApprovalInstance` carries its own copy of the steps and approvers, so
 editing a chain never changes an approval that is waiting.
-FUTURE: parallel branches / BPMN."""
+"""
+
+# FUTURE(after v2.0): parallel branches / BPMN would extend `ApprovalStep` here.
 
 from __future__ import annotations
 

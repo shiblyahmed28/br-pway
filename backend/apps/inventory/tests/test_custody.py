@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import threading
+import time
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.db import connections, transaction
 from django.utils import timezone
 
 from apps.inventory import selectors as inventory
-from apps.inventory.models import InventoryTransaction
+from apps.inventory.models import InventoryTransaction, InventoryUnit
+from apps.inventory.services import units
 from apps.inventory.services.posting import reverse_transaction
 from apps.masterdata import services as md
 from apps.masterdata.models import Item, ItemType
@@ -241,3 +245,72 @@ def test_the_reports(loans):
         assert found.status_code == 200, found.content
         (row,) = found.json()["results"]
         assert (row["outstanding"], row["days_over"]) == (Decimal("4").to_eng_string(), 3), row
+
+
+# ---------------------------------------------------------------- serialized units (audit of phase 9)
+def a_unit(loans: Loans, name: str, **extra: Any) -> Any:
+    w = loans.world
+    item = w.new_item(name, tracking_mode="SERIALIZED", **extra)
+    Item.objects.filter(pk=item.pk).update(is_returnable=True)
+    txn = w.receive(1, item=item).transaction
+    unit_id = txn.lines.get().unit_id
+    assert unit_id is not None
+    return InventoryUnit.objects.get(pk=unit_id)
+
+
+def lend_unit(loans: Loans, unit: Any) -> Any:
+    w = loans.world
+    line = w.line(1, item=unit.item, source=w.a, unit_id=unit.pk)
+    return w.post("ISSUE", line, counterparty_id=loans.party.pk).transaction
+
+
+def test_a_unit_opens_custody_and_handing_over_moves_the_custodian(loans):
+    unit = a_unit(loans, "Radio")
+    lend_unit(loans, unit)
+    record = loans.record()
+    assert (record.unit_id, record.outstanding) == (unit.pk, 1)
+    url = f"{URL}{record.pk}/transfer/"
+    assert loans.call(loans.keeper, "post", url, {"employee": str(loans.second.pk)}).status_code == 201
+    unit.refresh_from_db()
+    assert unit.custodian_party.employee_id == loans.second.pk
+
+
+def test_writing_off_a_container_closes_what_was_inside(loans):
+    box, inside = a_unit(loans, "Case"), a_unit(loans, "Meter")
+    units.attach(loans.world.actor, inside, box.pk)
+    lend_unit(loans, box)  # what is inside goes with it
+    assert CustodyRecord.objects.filter(state="OPEN").count() == 2
+    record = CustodyRecord.objects.get(unit_id=box.pk)
+    assert loans.call(loans.keeper, "post", f"{URL}{record.pk}/write-off/", {"reason": "lost"}).status_code == 201
+    loans.answer()
+    assert set(CustodyRecord.objects.values_list("state", flat=True)) == {"WRITTEN_OFF"}
+    assert inventory.ledger_mismatches() == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_approving_a_write_off_takes_locks_in_the_posting_order(two_orgs):
+    """Posting locks the unit, then the custody record. An approval holding the record while it waits for the unit would
+    deadlock with a return of the same unit."""
+    loans = Loans(two_orgs)
+    unit = a_unit(loans, "Radio")
+    lend_unit(loans, unit)
+    record = loans.record()
+    custody.ask_write_off(loans.keeper, loans.world.org, record.pk, "lost")
+    failed: list[BaseException] = []
+
+    def approve() -> None:
+        try:
+            loans.answer()
+        except BaseException as error:  # reported by the main thread
+            failed.append(error)
+        finally:
+            connections.close_all()
+
+    thread = threading.Thread(target=approve)
+    with transaction.atomic():
+        InventoryUnit.objects.select_for_update().get(pk=unit.pk)  # a posting of this unit, part way
+        thread.start()
+        time.sleep(2)
+        CustodyRecord.objects.select_for_update(nowait=True).get(pk=record.pk)
+    thread.join(timeout=30)
+    assert not failed and loans.record().state == "WRITTEN_OFF", failed

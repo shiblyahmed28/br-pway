@@ -1,5 +1,5 @@
 """Stock out (6.2): an issue to any receiver party, from the picked location. How a draft lives is in `drafts.py`.
-FUTURE(9.4): an issue against a requisition consumes its reservation."""
+An issue against a requisition is posted by `apps/workflow/services/fulfilment.py`."""
 
 from __future__ import annotations
 

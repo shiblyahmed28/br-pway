@@ -41,7 +41,8 @@ minute after seeding: the statement e-mail is being built. The same path runs as
 (`DEMO_STORY=1`).
 
 The walk shows less than `REQUIREMENTS.md` §2 in two places: in step 2 the custom field and in step 3 the roles are
-already there from the seed. To show them live, add a custom field (Administration › Custom fields) and a role
+already there from the seed. The demo profile also has one entitlement rule (a requisitioner may draw five blue pens a
+month; more needs the store in-charge). Steps 6 and 7 are run after step 9, so the pen totals there stay 100 + 200. To show the seeded ones live, add a custom field (Administration › Custom fields) and a role
 (Administration › Roles › New role) by hand.
 
 Items used: A4 Paper 70 gsm `PAP-00001`, Ball Pen Blue `STA-00001`, Laptop `COM-00001`, Copper Cable 1.5 sq mm
@@ -54,8 +55,8 @@ Items used: A4 Paper 70 gsm `PAP-00001`, Ball Pen Blue `STA-00001`, Laptop `COM-
 | 3 | orgadmin | Administration › Roles; Users › abul, hossain, sumi | Store Keeper for Abul (WH-A) and Hossain (WH-B), Supervisor for Sumi (A + B) |
 | 4 | orgadmin | Opening stock › Import from Excel. Upload a CSV `warehouse,location,sku,qty,unit_cost,lot_no` with location `NOWHERE`, then again with `A-01-R1-S1`, item `CAB-00001`, 40 at 120 | The check names the bad row and nothing is saved; the fixed file posts once |
 | 5 | moinal | Stock in › New, Central Store, scan or type `PAP-00001` twice, Post. Mass stock in › Central Store › Start scanning › Add by hand: `COM-00001`, `A-01-R1-S1`, cost, first serial; scan 19 more; Post. Open the document › Print labels › Download | One line with quantity 2; 20 units with OIDs; a PDF of QR labels |
-| 6 *(v1.4)* | rahima, sumi, nazrul | rahima: Requisitions › New requisition, Central Store, 5 × `PAP-00001` and 10 × `STA-00001`, Submit. sumi: open it › Approve. nazrul: open it › Approve | Ten pens are over the five a month allowed, so the store in-charge must approve too; then the stock is reserved |
-| 7 *(v1.4)* | abul, rahima | After step 9, if the pen totals must still be 100 + 200. abul: Store queue › add a collection time. rahima: choose it. abul: open the requisition › Issue › Issue these › Send code to requester. rahima: Enter handover code (the code is in her mail and notifications) | Issued against the requisition; received by one-time code; the note prints |
+| 6 *(v1.4)*, run after 9 | rahima, sumi, nazrul | rahima: Requisitions › New requisition, Central Store, 5 × `PAP-00001` and 10 × `STA-00001`, Submit. sumi: open it › Approve. nazrul: open it › Approve | Ten pens are over the five a month allowed, so the store in-charge must approve too; then the stock is reserved |
+| 7 *(v1.4)*, run after 9 | abul, rahima | abul: Store queue › add a collection time. rahima: choose it. abul: open the requisition › Issue › Issue these › Send code to requester. rahima: Enter handover code (the code is in her mail and notifications) | Issued against the requisition; received by one-time code; the note prints |
 | 8 | abul, hossain, orgadmin | abul: Transfers › New, Central Store → WH-B, `PAP-00001` from `A-01-R1-S1`, 50, Dispatch. hossain: open it › Receive › 45. orgadmin: open it › Settle shortage › Settle | On the road, partly received, 5 written off as lost |
 | 9 | sumi | Dashboard; Stock enquiry, search `STA-00001` | WH-A 100 + WH-B 200 = 300; nothing of WH-C |
 | 10 | — | Open the mail inbox (Mailpit in dev) | The low-stock alert and the month-end statement with PDF and XLSX |
@@ -315,6 +316,8 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-APR-04 | A chain of "2 of 3"; chains with conditions and priority; a document no chain matches | Completes on the second person; the highest matching chain; refused unless auto-approve is set | PASS (`test_min_two_of_three_completes_on_the_second_person_and_one_person_counts_once`, `test_conditions_and_priority_choose_the_chain`, `test_without_a_matching_chain_it_is_refused_unless_told_to_approve`) |
 | TC-APR-05 | Delegate with the setting off, then on; leave an approval waiting past the reminder hours | Refused, then allowed to one who may approve; a reminder is sent. No delegate button on screen yet (API) | PASS (`test_delegation_needs_the_setting_and_a_person_who_may_approve`, `test_reminders_after_the_hours_set`) |
 | TC-APR-06 | Change a draft that is waiting or approved | Approval is needed again | PASS (`test_a_changed_draft_takes_its_approval_back`, `test_a_change_to_an_approved_draft_needs_approval_again`) |
+| TC-APR-07 | An approver of another warehouse, and another organization, open an approval | "Not found" | PASS (`test_outside_the_warehouse_is_not_found_and_outside_the_list_is_refused`, `test_chains_and_approvals_of_another_organization_are_not_found`) |
+| TC-APR-08 | Two approvers click Approve at once | One decision is made | PASS (`tests/concurrency/test_approval_concurrency.py`) |
 
 ### Requisitions (sub-phases 9.3 to 9.5)
 | ID | Steps | Expected | Result |
@@ -329,6 +332,11 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-REQ-08 | Fill a collection time beyond its capacity | Refused | PASS (`test_collection_times`) |
 | TC-REQ-09 | Return, reject and cancel a waiting requisition | Return gives the draft back; reject ends it; cancel releases what was held | PASS (`test_return_goes_back_to_draft_and_reject_ends_it`, `test_cancel_releases`) |
 | TC-REQ-10 | Demo story steps 6 and 7 on the demo profile | As the demo script says | PASS (`demo-v1.spec.ts`) |
+| TC-REQ-11 | Reverse the issue of a requisition | The goods are owed and held again | PASS (`test_reversing_an_issue_owes_and_holds_the_goods_again`) |
+| TC-REQ-12 | Run the three requisition reports | Outstanding, issued against asked, entitlement use, for the reader's stores only | PASS (`test_the_reports`) |
+| TC-REQ-13 | The store queue at 360 px | No sideways scrolling | PASS (`requisitions-phase9.spec.ts`) |
+| TC-REQ-14 | Draw part of an entitlement last month and part now | Only this period's part counts | PASS (`test_entitlement_counts_only_what_left_the_store_in_the_period`) |
+| TC-REQ-15 | Confirm receipt with a signed note attached | Recorded as confirmed by attachment | PASS (`test_receipt_confirmed_with_a_signed_note`) |
 
 ### Custody (sub-phase 9.6)
 | ID | Steps | Expected | Result |
@@ -343,6 +351,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-CUS-08 | A keeper of another warehouse, and another organization, open the register | Nothing listed; "not found" | PASS (`test_who_may_and_who_may_not`) |
 | TC-CUS-09 | Run the reports Items in custody and Overdue custody | What each holder has, with days over | PASS (`test_the_reports`) |
 | TC-CUS-10 | The register and My custody in the four themes and in Bangla at 360 px | No sideways scrolling; texts in Bangla | PASS (`custody-phase9.spec.ts`) |
+| TC-CUS-11 | Hand a serialized unit to another employee; write off a container with a unit inside | The unit shows the new custodian; both custody records close | PASS (`test_a_unit_opens_custody_and_handing_over_moves_the_custodian`, `test_writing_off_a_container_closes_what_was_inside`) |
 
 ### Reorder and expiry (sub-phase 6.7)
 | ID | Steps | Expected | Result |

@@ -513,3 +513,10 @@ issued cannot be a plain adjustment: the stock has left the books. Approval post
 `LOST` out in one transaction, so the loss shows in the ledger and reports. (3) `LOST` is a new system adjustment reason.
 (4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
 `workflow.custody.clearance`, because a clean answer must cover every warehouse.
+
+### D-084: Choices confirmed by the phase 9 audit  (2026-12-20, phase 9)
+(1) "Required by" is one date on the requisition, not one per line: a request is collected at one time. (2) The list of
+collection times is not limited to the reader's warehouses, like the list of stores (D-081): anyone may ask any store.
+Adding and removing times stays with that store's issuers. (3) A period's entitlement use counts what left the store in
+the period, less returns. (4) What was written off still counts against the entitlement: the person did draw it.
+(5) The document-approvals card answers "not found" for a store the reader does not work with and is then not shown.

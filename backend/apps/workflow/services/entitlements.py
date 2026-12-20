@@ -7,6 +7,7 @@ own."""
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -14,7 +15,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db import transaction
-from django.db.models import F, Q, Sum
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.masterdata import selectors as masterdata
@@ -33,6 +34,7 @@ from ..models import (
     EntitlementRule,
     EntitlementWho,
     Requisition,
+    RequisitionIssue,
     RequisitionLine,
 )
 from .design import invalid
@@ -131,18 +133,31 @@ def evaluate(organization: Organization, requisition: Requisition, lines: Sequen
             if rule.item_id
             else Q(item__category__path__startswith=rule.category.path if rule.category else "")
         )
-        drawn = (
-            RequisitionLine.objects.for_org(organization)
-            .filter(theirs, what, last_issued_at__gte=since)  # everything since then is in the period
-            .aggregate(total=Sum(F("issued_base_qty") - F("returned_base_qty")))["total"]
-        )
+        lines_drawn = RequisitionLine.objects.for_org(organization).filter(theirs, what, last_issued_at__gte=since)
+        drawn = sum((qty for _, qty in drawn_since(organization, lines_drawn, since)), Decimal(0))
         hit = Hit(
-            rule=rule.pk, mode=rule.mode, period=rule.period, allowed=rule.qty, used=drawn or Decimal(0),
+            rule=rule.pk, mode=rule.mode, period=rule.period, allowed=rule.qty, used=drawn,
             asked=sum((lines[i].base_qty for i in indexes), Decimal(0)), extra_role=rule.extra_role_id,
         )  # fmt: skip
         for i in indexes:
             found[i].append(hit)
     return found
+
+
+def drawn_since(organization: Organization, lines: Any, since: datetime, *fields: str) -> list[tuple[Any, Decimal]]:
+    """What each line has drawn inside the period: issued less returned, less what left the store before `since`.
+    `lines` are those issued since then; each row carries `id`, `requisition_id` and `fields`."""
+    rows = list(lines.values("id", "requisition_id", "issued_base_qty", "returned_base_qty", *fields))
+    earlier: dict[str, Decimal] = defaultdict(Decimal)
+    before = RequisitionIssue.objects.for_org(organization).filter(
+        requisition_id__in={x["requisition_id"] for x in rows},
+        reversed_at__isnull=True,
+        transaction__posted_at__lt=since,
+    )
+    for picks in before.values_list("picks", flat=True):
+        for pick in picks:
+            earlier[pick["line"]] += Decimal(pick["qty"])
+    return [(x, max(x["issued_base_qty"] - x["returned_base_qty"] - earlier[str(x["id"])], Decimal(0))) for x in rows]
 
 
 # ---------------------------------------------------------------- design

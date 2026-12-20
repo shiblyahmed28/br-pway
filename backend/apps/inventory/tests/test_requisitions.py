@@ -296,3 +296,15 @@ def test_the_requester_may_attach_and_the_store_may_read(office):
     record = selectors.requisition_owner(office.world.org, uuid.UUID(made["id"]))
     assert record is not None and office.asker.pk in record.own_user_ids
     assert record.warehouse_id == office.world.warehouse.pk
+
+
+# ---------------------------------------------------------------- added by the phase 9 audit
+def test_the_store_is_told_of_a_submission_and_the_requester_of_a_rejection(office, django_capture_on_commit_callbacks):
+    ensure_default_rules(office.world.org)
+    incharge = office.person(["workflow.requisition.view"], code="STORE_INCHARGE")
+    with django_capture_on_commit_callbacks(execute=True):
+        sent = office.submit("3")
+    assert Notification.objects.filter(user=incharge, event_type="requisition.submitted").count() >= 1
+    with django_capture_on_commit_callbacks(execute=True):
+        office.answer(sent, "REJECT", comment="Not this month")
+    assert Notification.objects.filter(user=office.asker, event_type="requisition.rejected").exists()

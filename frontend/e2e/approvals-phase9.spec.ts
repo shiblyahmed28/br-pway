@@ -154,8 +154,14 @@ test('a two-step adjustment is approved by two different people and then posted'
   await first.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(first.getByRole('heading', { name: /^ADJ-/ })).toBeVisible();
 
-  // Bangla and the four themes on the two new screens
+  // the four themes, then Bangla on a phone, on the two new screens
   await first.goto('/admin/approval-workflows');
+  for (const theme of [0, 1, 2, 3]) {
+    await first.locator('.theme-box .swatch').nth(theme).click();
+    await first.waitForTimeout(800); // colours fade in
+    await first.screenshot({ path: `test-results/approvals-theme-${theme}.png`, fullPage: true });
+  }
+  await first.locator('.theme-box .swatch').nth(0).click();
   await first.getByRole('button', { name: 'বাং' }).click();
   await expect(first.getByRole('heading', { name: 'অনুমোদনের ধাপক্রম' })).toBeVisible();
   await first.setViewportSize({ width: 360, height: 800 });

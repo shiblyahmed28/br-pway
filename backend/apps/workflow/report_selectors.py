@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Collection, Mapping
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import F, Q, QuerySet, Sum
+from django.db.models import F, Q, QuerySet
 from django.utils import timezone
 
 from core.organizations.models import Organization
@@ -114,9 +115,8 @@ def entitlement_usage(organization: Organization) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     for rule in rules.select_related("item", "category", "role", "org_unit", "employee").order_by("id"):
         start = entitlements.period_start(organization, rule.period, today)
-        lines = RequisitionLine.objects.for_org(organization).filter(
-            last_issued_at__gte=timezone.make_aware(datetime.combine(start, time.min))
-        )
+        since = timezone.make_aware(datetime.combine(start, time.min))
+        lines = RequisitionLine.objects.for_org(organization).filter(last_issued_at__gte=since)
         if rule.item_id:
             lines = lines.filter(item_id=rule.item_id)
         else:
@@ -137,16 +137,17 @@ def entitlement_usage(organization: Organization) -> list[dict[str, Any]]:
         else:
             assert rule.role_id is not None
             lines = lines.filter(requisition__requester_id__in=rbac.user_ids_with_role(organization, rule.role_id))
-        drawn = lines.values(group).annotate(total=Sum(F("issued_base_qty") - F("returned_base_qty"))).order_by(group)
+        drawn: dict[Any, Decimal] = defaultdict(Decimal)
+        for line, qty in entitlements.drawn_since(organization, lines, since, group):
+            drawn[line[group]] += qty
         target = rule.role or rule.org_unit or rule.employee
         who = target.name_en if target else rule.designation
         what = f"{rule.item.code} {rule.item.name_en}" if rule.item else str(rule.category.name_en)  # type: ignore[union-attr]
-        for row in drawn:
-            used = row["total"] or Decimal(0)
+        for person, used in sorted(drawn.items(), key=lambda x: str(x[0])):
             found.append(
                 {
                     "rule": who,
-                    "person": "" if rule.who_type == EntitlementWho.ORG_UNIT else row[group],
+                    "person": "" if rule.who_type == EntitlementWho.ORG_UNIT else person,
                     "what": what,
                     "period": rule.period,
                     "since": start,

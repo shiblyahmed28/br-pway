@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
 from apps.inventory import selectors as inventory
@@ -273,3 +274,61 @@ def test_an_approver_may_approve_less_than_asked(store):
     assert [x["number"] for x in queue] == [sent["number"]]
     stores = store.call(store.asker, "get", f"{URL}stores/").json()
     assert {x["code"] for x in stores} == {"WH-B", store.world.warehouse.code}
+
+
+# ---------------------------------------------------------------- added by the phase 9 audit
+def test_entitlement_counts_only_what_left_the_store_in_the_period(store, monkeypatch):
+    store.rule()
+    made = store.approved("10")
+    today = timezone.now()
+    monkeypatch.setattr(timezone, "now", lambda: today - timedelta(days=45))
+    assert store.post(made, "issue", {"picks": [store.pick(made, "4")]}).status_code == 200
+    monkeypatch.setattr(timezone, "now", lambda: today)
+    assert store.post(made, "issue", {"picks": [store.pick(made, "2")]}).status_code == 200
+    asked = store.submit("1")
+    assert asked["lines"][0]["entitlement"][0]["used"] == "2.000000"  # not the 4 of last month
+
+
+def test_collection_slots_of_elsewhere_are_not_found(store):
+    start = timezone.now() + timedelta(days=1)
+    body = {
+        "warehouse": str(store.world.warehouse.pk), "starts_at": start.isoformat(),
+        "ends_at": (start + timedelta(hours=1)).isoformat(), "capacity": 1,
+    }  # fmt: skip
+    made = store.call(store.keeper, "post", SLOTS, body)
+    assert made.status_code == 201, made.content
+    url = f"{SLOTS}{made.json()['id']}/"
+    assert store.call(store.person(STORE, store.far), "delete", url).status_code == 404
+    stranger = store.two_orgs.b.client
+    headers = {"Idempotency-Key": str(uuid.uuid4())}
+    assert stranger.delete(url, headers=headers).status_code == 404
+    assert stranger.get(SLOTS).json()["results"] == []
+    lines = {"lines": [{"line": str(uuid.uuid4()), "qty": "1"}]}
+    sent = store.submit("2")
+    there = f"{URL}{sent['id']}/quantities/"
+    assert stranger.post(there, lines, format="json", headers=headers).status_code == 404
+
+
+def test_receipt_confirmed_with_a_signed_note(store):
+    made = store.approved("10")
+    assert store.post(made, "issue").status_code == 200
+    assert store.post(made, "handover", {"attachment": str(uuid.uuid4())}).status_code == 404
+    signer = store.person([*STORE, "files.attachment.upload", "files.attachment.view"])
+    upload = {
+        "owner_type": "workflow.requisition", "owner_id": made["id"],
+        "file": SimpleUploadedFile("signed.pdf", b"%PDF-1.4\n%%EOF\n"),
+    }  # fmt: skip
+    attached = client_for(signer, store.world.org).post("/api/v1/attachments/", upload, format="multipart")
+    assert attached.status_code == 201, attached.content
+    done = store.post(made, "handover", {"attachment": attached.json()["id"]}, user=signer)
+    assert done.status_code == 200, done.content
+    assert done.json()["issues"][0]["method"] == "ATTACHMENT"
+
+
+def test_the_dashboard_counts_requisitions_waiting_for_approval(store):
+    reader = store.person(["analytics.dashboard.view", "inventory.stock.view", *APPROVE])
+    url = "/api/v1/dashboard-widgets/pending_approvals/data/"
+    store.submit("2")  # asked once only: widget answers are cached
+    answer = store.call(reader, "get", url)
+    assert answer.status_code == 200, answer.content
+    assert answer.json()["data"]["value"] == 1

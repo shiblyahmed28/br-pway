@@ -13,6 +13,11 @@ from core.organizations.models import Organization
 from core.settings_registry import registry as settings_registry
 
 
+def always(organization: Organization, warehouse_id: uuid.UUID) -> bool:
+    """No setting switches approval of this kind off."""
+    return True
+
+
 @dataclass(frozen=True)
 class DocumentInfo:
     """What the engine needs to know about one document."""
@@ -46,7 +51,7 @@ class DocumentType:
     on_returned: Callback
     link: Callable[[uuid.UUID], str]  # the document's screen in the web app
     # the document app's own switch, per warehouse
-    required: Callable[[Organization, uuid.UUID], bool] = lambda organization, warehouse_id: True
+    required: Callable[[Organization, uuid.UUID], bool] = always
     by_org_unit: bool = False  # the approve permission may reach the document by its org unit, not only its store
     announces_outcome: bool = True  # False: the document app tells the requester itself
     default_step: bool = False  # create a one-step "whoever may approve it" chain the first time it is needed

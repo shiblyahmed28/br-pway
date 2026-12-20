@@ -1,4 +1,5 @@
-import { Button, Switch, Tag } from 'antd';
+import { errorText } from '@/api/errors';
+import { Button, Switch, Tag, App as AntApp } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,7 @@ import { PreviewCard } from './PreviewCard';
 /** Who approves what: the chains, and a way to try them on a sample document. */
 export default function ChainsPage() {
   const { t, i18n } = useTranslation('workflow');
+  const { message } = AntApp.useApp();
   const lang = i18n.language;
   const list = useListState({});
   const chains = usePagedList<Chain>(
@@ -65,7 +67,10 @@ export default function ChainsPage() {
           aria-label={t('chains.switch', { name: name(c) })}
           checked={c.is_active}
           onChange={(active) =>
-            actions.setActive.mutate({ id: c.id, active, key: newIdempotencyKey() })
+            actions.setActive.mutate(
+              { id: c.id, active, key: newIdempotencyKey() },
+              { onError: (error) => void message.error(errorText(error)) },
+            )
           }
         />
       ),

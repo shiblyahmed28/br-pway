@@ -230,4 +230,5 @@ def my_custody(user: User, organization: Organization) -> QuerySet[CustodyRecord
 
 def clearance(organization: Organization, employee: Any) -> QuerySet[CustodyRecord]:
     """Everything an employee still holds, anywhere."""
+    # FUTURE(13.2): the HR exit integration asks this.
     return _custody_rows(organization).filter(_held_by(employee.user_id, employee.pk), state=CustodyState.OPEN)

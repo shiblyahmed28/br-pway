@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from apps.inventory import selectors as inventory
 from apps.inventory.services import defaults as inventory_defaults
+from apps.inventory.services import units as inventory_units
 from apps.inventory.services.posting import (
     PostingLine,
     PostingRequest,
@@ -228,6 +229,9 @@ def hand_over(
     party_id: uuid.UUID | None, qty: Decimal | None = None,
 ) -> CustodyRecord:  # fmt: skip
     """To another person, at once; the record says from whom."""
+    unit_id = CustodyRecord.objects.for_org(organization).filter(pk=pk).values_list("unit_id", flat=True).first()
+    if unit_id:  # the unit before the record, as posting does
+        inventory_units.lock_unit(organization.pk, unit_id)
     record = _locked(actor, organization, pk)
     qty = _amount(record, qty)
     if bool(employee_id) == bool(party_id):
@@ -251,6 +255,8 @@ def hand_over(
         lot_id=record.lot_id, unit_id=record.unit_id, qty=qty, issued_txn=record.issued_txn,
         received_at=timezone.now(), due_date=record.due_date, created_by=actor, updated_by=actor,
     )  # fmt: skip
+    if record.unit_id:
+        inventory_units.set_custodian(actor, organization.pk, record.unit_id, party.pk)
     record.transferred_qty += qty
     record.updated_by = actor
     _settle(record, CustodyState.TRANSFERRED)
@@ -296,9 +302,7 @@ def _write_off(organization: Organization, pk: uuid.UUID) -> CustodyWriteOff:
 def approved(actor: User | None, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     """The ledger records the loss: the thing comes back on paper into quarantine and is adjusted out as LOST."""
     wanted = _write_off(organization, pk)
-    record = CustodyRecord.objects.select_for_update(of=("self",)).get(pk=wanted.record_id)
-    if record.outstanding < wanted.qty:
-        raise InvalidState("It is no longer with the holder.", message_bn="পণ্যটি আর ধারকের কাছে নেই।")
+    record = CustodyRecord.objects.get(pk=wanted.record_id)  # locked after posting: see below
     place = (
         warehouses.locations(organization).filter(warehouse_id=record.warehouse_id, system_type="QUARANTINE").first()
     )
@@ -329,16 +333,29 @@ def approved(actor: User | None, organization: Organization, pk: uuid.UUID, comm
          counterparty_id=record.party_id)  # fmt: skip
     lost = post("ADJUSTMENT", moved(from_location_id=place.pk, from_status_id=status), "out",
                 reason_code="LOST")  # fmt: skip
-    record.written_off_qty += wanted.qty
+    # Posting locks units and balances before the register follows it, so the record is locked only now.
+    record = CustodyRecord.objects.select_for_update(of=("self",)).get(pk=record.pk)
+    if record.outstanding < wanted.qty:
+        raise InvalidState("It is no longer with the holder.", message_bn="পণ্যটি আর ধারকের কাছে নেই।")
+    _record_loss(record, wanted.qty, lost, actor)
+    inside = [x.unit_id for x in inventory.transaction_lines(lost) if x.unit_id and x.unit_id != record.unit_id]
+    # what a written-off container held left the books with it
+    held = CustodyRecord.objects.for_org(organization).filter(state=CustodyState.OPEN, unit_id__in=inside)
+    for child in held.select_for_update(of=("self",)).order_by("id"):
+        _record_loss(child, child.outstanding, lost, actor)
+    wanted.state, wanted.updated_by = WriteOffState.APPROVED, actor
+    wanted.save()
+
+
+def _record_loss(record: CustodyRecord, qty: Decimal, lost: Any, actor: User | None) -> None:
+    record.written_off_qty += qty
     record.updated_by = actor
     _settle(record, CustodyState.WRITTEN_OFF)
     CustodyEvent.objects.create(
-        organization=organization, record=record, kind=CustodyEventKind.WRITE_OFF, qty=wanted.qty, transaction=lost,
+        organization=record.organization, record=record, kind=CustodyEventKind.WRITE_OFF, qty=qty, transaction=lost,
         created_by=actor, updated_by=actor,
     )  # fmt: skip
-    wanted.state, wanted.updated_by = WriteOffState.APPROVED, actor
-    wanted.save()
-    _audit(actor, "written_off", record, {"qty": str(wanted.qty), "transaction": lost.number})
+    _audit(actor, "written_off", record, {"qty": str(qty), "transaction": lost.number})
 
 
 def rejected(actor: User | None, organization: Organization, pk: uuid.UUID, comment: str) -> None:

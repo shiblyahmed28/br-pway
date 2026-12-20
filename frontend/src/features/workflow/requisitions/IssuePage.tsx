@@ -2,7 +2,7 @@ import { Alert, App as AntApp, Button, Input, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { errorText } from '@/api/errors';
+import { errorText, ApiError } from '@/api/errors';
 import { useIdempotencyKey } from '@/api/idempotency';
 import { OPEN_STATES, useRequisition, useRequisitionActions } from '@/api/requisitions';
 import type { RequisitionDetail } from '@/api/requisitions';
@@ -22,6 +22,8 @@ export default function IssuePage() {
   const { t } = useTranslation('workflow');
   const found = useRequisition(id);
   if (found.isLoading) return <LoadingState />;
+  if (found.error instanceof ApiError && found.error.status === 404)
+    return <ErrorState title={t('req.notFound')} />;
   if (found.isError || !found.data)
     return <ErrorState title={t('req.loadError')} onRetry={() => void found.refetch()} />;
   return <Picking key={found.data.version} requisition={found.data} />;

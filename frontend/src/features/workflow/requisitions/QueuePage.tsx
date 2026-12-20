@@ -144,6 +144,13 @@ function Times() {
     </label>
   );
 
+  if (stores.isLoading) return <LoadingState />;
+  if (stores.isError)
+    return (
+      <div className="card">
+        <ErrorState title={t('req.loadError')} onRetry={() => void stores.refetch()} />
+      </div>
+    );
   return (
     <section className="card stack" aria-label={t('req.times')}>
       <h3>{t('req.times')}</h3>

@@ -36,9 +36,8 @@ import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
 import { formatDay, itemName } from '../../inventory/common';
-import { amount, BADGE_COLORS, entitlementOf, STATE_COLORS } from './common';
+import { amount, BADGE_COLORS, entitlementOf, STATE_COLORS, typedCode } from './common';
 import { RequisitionForm } from './RequisitionForm';
 
 /** A new requisition, a draft of one's own, or one on its way. */
@@ -493,12 +492,12 @@ function Issues({
         cancelText={t('cancel', { ns: 'common' })}
         confirmLoading={working}
         okButtonProps={{
-          disabled: !attachment && localizeDigits(code, 'en').trim().length !== 6,
+          disabled: !attachment && code.length !== 6,
         }}
         onCancel={() => setOpen(false)}
         onOk={() => {
           act(
-            { step: 'handover', body: attachment ? { attachment } : { code: code.trim() } },
+            { step: 'handover', body: attachment ? { attachment } : { code } },
             'req.done.handover',
           );
           setOpen(false);
@@ -513,7 +512,7 @@ function Issues({
           autoComplete="one-time-code"
           maxLength={6}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+          onChange={(e) => setCode(typedCode(e.target.value))}
         />
         {files.data && files.data.results.length > 0 && (
           <Select

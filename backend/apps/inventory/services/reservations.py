@@ -1,6 +1,6 @@
 """Holding stock back (6.5, B9): reserve, release, expire. Consuming happens inside a posting, which names the
 reservation on its line. The balance itself is written only by `posting.change_reserved`, under the posting locks.
-FUTURE(9.4): an approved requisition reserves here."""
+An approved requisition reserves here (`apps/workflow/services/fulfilment.py`)."""
 
 from __future__ import annotations
 

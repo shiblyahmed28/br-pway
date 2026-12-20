@@ -135,6 +135,14 @@ test('a requisition from asking to the confirmed handover', async ({ browser }) 
   await collection.getByRole('button', { name: 'Set time' }).click();
   await expect(collection.getByText(/^Collect:/)).toBeVisible();
 
+  await abul.goto('/requisitions/queue');
+  await abul.setViewportSize({ width: 360, height: 740 });
+  await expect(abul.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(abul.locator('.ant-spin-spinning')).toHaveCount(0);
+  await abul.waitForTimeout(600);
+  expect(await overflow(abul), 'queue').toBeLessThanOrEqual(0);
+  await abul.screenshot({ path: 'test-results/req-queue-360.png', fullPage: true });
+  await abul.setViewportSize({ width: 1280, height: 720 });
   await abul.goto(url);
   await abul.getByRole('button', { name: 'Issue', exact: true }).click();
   await expect(abul.getByRole('heading', { name: `Issue ${number}` })).toBeVisible();

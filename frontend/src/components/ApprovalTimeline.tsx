@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApprovalActions, useDocumentApprovals } from '@/api/approvals';
 import type { Approval, ApprovalStatus, DocumentTypeCode } from '@/api/approvals';
-import { errorText } from '@/api/errors';
+import { errorText, ApiError } from '@/api/errors';
 import { useIdempotencyKey } from '@/api/idempotency';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
@@ -43,6 +43,8 @@ export function ApprovalTimeline(props: Props) {
   const found = useDocumentApprovals(documentType, documentId, warehouse);
 
   if (found.isLoading) return <LoadingState />;
+  // a store the reader does not work with: there is nothing here for them
+  if (found.error instanceof ApiError && found.error.status === 404) return null;
   if (found.isError || !found.data)
     return (
       <div className="card">

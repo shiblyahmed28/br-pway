@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Hold, RequisitionLine } from '@/api/requisitions';
 import type { Resolved } from '@/api/scan';
 import { applyScan, picksOf, rowsFrom } from './picking';
-import { entitlementOf } from './common';
+import { entitlementOf, typedCode } from './common';
 
 const line = (more: Partial<RequisitionLine> = {}) =>
   ({
@@ -59,5 +59,11 @@ describe('picking', () => {
     expect(entitlementOf(line({ entitlement: [hit('WARN', true), hit('BLOCK', true)] }))).toBe(
       'over',
     );
+  });
+});
+
+describe('typedCode', () => {
+  it('takes Bangla and Latin digits and nothing else', () => {
+    expect(typedCode('১২ 3-৪৫6x')).toBe('123456');
   });
 });

@@ -245,3 +245,18 @@ def test_preview_says_who_would_approve_and_asks_nobody(site):
     assert call(site.one, site, "post", url, body).status_code == 403
     assert call(admin, site, "post", url, {**body, "warehouse": str(uuid.uuid4())}).status_code == 404
     assert call(admin, site, "post", url, {"document_type": "transfer"}).status_code == 400
+
+
+def test_one_documents_approvals_answer_only_for_a_store_the_caller_works_with(site):
+    transfer = site.transfer()
+
+    def ask(user: Any, warehouse: Any, client: Any = None) -> Any:
+        url = f"{APPROVALS}document/?document_type=transfer&document_id={transfer.pk}&warehouse={warehouse}"
+        return client.get(url) if client else call(user, site, "get", url)
+
+    assert ask(site.writer, site.world.warehouse.pk).status_code == 200
+    elsewhere = site.person(site.other)
+    assert ask(elsewhere, site.world.warehouse.pk).status_code == 404
+    assert ask(site.writer, uuid.uuid4()).status_code == 404
+    assert ask(None, site.world.warehouse.pk, site.two_orgs.b.client).status_code == 404
+    assert call(site.writer, site, "get", f"{APPROVALS}document/").status_code == 400
