@@ -6,7 +6,7 @@
 |---|---|
 | Requested by | BR P-Way MMS edition (Shibly) |
 | Date | 2026-12-17 |
-| Status | analysis |
+| Status | approved |
 | When | After the SI phase that builds the inventory ledger and stock documents (before any stock data exists if possible). |
 | Area | inventory ledger, balances, stock documents |
 
@@ -31,6 +31,8 @@ A stock line must be identified by warehouse + item + **pool** + **grade** (+ lo
 - (a) *Recommended:* store it, do not use it in valuation; one average / FIFO queue per item as now. Smallest change.
 - (b) Grade joins the valuation key: each grade has its own cost; `value_factor` sets the default cost of stock entering a grade. Changes D-007.
 
+**Decided (2026-12-20, Shibly):** choice (a). `value_factor` is stored and not used in valuation.
+
 **Assumptions:** a pool move is one transaction type (`POOL_MOVE`, number prefix `PMV`) with its own permission `inventory.pool.move`; a transfer keeps pool and grade; returns may name the grade they come back in; grade changes use the same document as pool moves.
 
 ## Task
@@ -52,4 +54,4 @@ First check whether the product already does this. If it does, only add the miss
 - [ ] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
 
 ## Approval
-- [ ] Approved by Shibly (date)
+- [x] Approved by Shibly (2026-12-20)
