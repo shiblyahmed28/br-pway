@@ -1,4 +1,6 @@
 import { screen } from '@testing-library/react';
+import type { renderApp as renderAppType } from '@/test/render';
+import type { RequireAuth as RequireAuthType } from './RequireAuth';
 import { InMemoryWebStorage } from 'oidc-client-ts';
 import { oidcSettings } from './oidc';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -107,13 +109,21 @@ describe('can / useCan', () => {
 
 describe('RequireAuth', () => {
   const signIn = vi.fn();
-  afterEach(() => signIn.mockClear());
+  let status = '';
+  let RequireAuth: typeof RequireAuthType;
+  let renderApp: typeof renderAppType;
 
-  async function renderGuard(status: string) {
+  // importing the app takes seconds on a busy machine: it happens here, not inside a test's time
+  beforeAll(async () => {
     vi.resetModules();
     vi.doMock('./AuthProvider', () => ({ useAuth: () => ({ status, signIn }) }));
-    const { RequireAuth } = await import('./RequireAuth');
-    const { renderApp } = await import('@/test/render');
+    ({ RequireAuth } = await import('./RequireAuth'));
+    ({ renderApp } = await import('@/test/render'));
+  }, 90_000);
+  afterEach(() => signIn.mockClear());
+
+  function renderGuard(as: string) {
+    status = as;
     renderApp(
       <RequireAuth>
         <p>secret page</p>
@@ -121,19 +131,19 @@ describe('RequireAuth', () => {
     );
   }
 
-  it('sends a signed-out visitor to Keycloak', async () => {
-    await renderGuard('unauthenticated');
+  it('sends a signed-out visitor to Keycloak', () => {
+    renderGuard('unauthenticated');
     expect(signIn).toHaveBeenCalledWith('/');
   });
 
-  it('does not start a new sign-in while the user is signing out', async () => {
-    await renderGuard('signing-out');
+  it('does not start a new sign-in while the user is signing out', () => {
+    renderGuard('signing-out');
     expect(signIn).not.toHaveBeenCalled();
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
   });
 
-  it('shows the page only when authenticated', async () => {
-    await renderGuard('authenticated');
+  it('shows the page only when authenticated', () => {
+    renderGuard('authenticated');
     expect(screen.getByText('secret page')).toBeInTheDocument();
   });
 });
