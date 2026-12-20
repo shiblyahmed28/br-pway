@@ -20544,12 +20544,15 @@ components:
           type: string
         available_for_issue:
           type: boolean
+        stock_state:
+          type: string
       required:
       - available_for_issue
       - code
       - id
       - name_bn
       - name_en
+      - stock_state
     Status604Enum:
       enum:
       - PENDING
@@ -20771,6 +20774,26 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        unrestricted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        quality_inspection:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        blocked:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        returns:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        in_transfer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
         available:
           type: string
           readOnly: true
@@ -20780,9 +20803,11 @@ components:
           readOnly: true
       required:
       - available
+      - blocked
       - expiry_date
       - grade
       - grade_code
+      - in_transfer
       - item
       - item_code
       - item_name_bn
@@ -20794,14 +20819,51 @@ components:
       - on_hand
       - pool
       - pool_code
+      - quality_inspection
       - reserved
+      - returns
       - status
       - status_code
       - tracking_mode
+      - unrestricted
       - uom_code
       - value
       - warehouse
       - warehouse_code
+    StockStates:
+      type: object
+      properties:
+        unrestricted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        quality_inspection:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        blocked:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        returns:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        in_transfer:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+      required:
+      - blocked
+      - in_transfer
+      - quality_inspection
+      - reserved
+      - returns
+      - unrestricted
     StockTotals:
       type: object
       properties:
@@ -20821,10 +20883,13 @@ components:
           format: decimal
           pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
           nullable: true
+        states:
+          $ref: '#/components/schemas/StockStates'
       required:
       - available
       - on_hand
       - reserved
+      - states
       - value
     Store:
       type: object

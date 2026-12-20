@@ -46,6 +46,14 @@ const totals = {
   reserved: '0.000000',
   available: '123456.000000',
   value: '1847350.000000',
+  states: {
+    unrestricted: '123456.000000',
+    reserved: '0.000000',
+    quality_inspection: '0.000000',
+    blocked: '0.000000',
+    returns: '0.000000',
+    in_transfer: '0.000000',
+  },
 };
 const txn = (over = {}) => ({
   id: 't1',

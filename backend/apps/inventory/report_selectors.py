@@ -78,9 +78,14 @@ def stock_balance(
     return (
         balances.annotate(worth=selectors._worth())
         .values(**group)
-        .annotate(on_hand_sum=Sum("on_hand"), reserved_sum=Sum("reserved"), value=Sum("worth"))
         .annotate(
-            available=F("on_hand_sum") - F("reserved_sum"),
+            on_hand_sum=Sum("on_hand"),
+            reserved_sum=Sum("reserved"),
+            value=Sum("worth"),
+            **selectors.state_sums(),
+        )
+        .annotate(
+            available=F("state_unrestricted"),  # only unrestricted stock can be used (CR-102)
             unit_cost=Case(
                 When(on_hand_sum__gt=0, then=ExpressionWrapper(F("value") / F("on_hand_sum"), output_field=_MONEY)),
                 default=Value(None),

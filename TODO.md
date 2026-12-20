@@ -5,7 +5,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`), CR-101 done (`v1.1.4`). **Resume here: CR-102** (six stock states).
+  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`), CR-101 done (`v1.1.4`). **Resume here: CR-102** (six stock states). CR-102 WIP on `cr/102-six-stock-states`: code, migrations 0021-0023, `test_stock_states.py` and schema written; ruff, black, mypy, lint-imports passed; tests NOT run. Left: `make check`, migrate the dev DB, docs (DATABASE, API, modules/inventory, MANUALS, DECISIONS D-090, CHANGELOG, CR file), merge, tag `v1.1.5`, push; then BR phase 0.1 into `~/projects/br-pway-mms` (origin `shiblyahmed28/br-pway-mms`).
   Left out of CR-101: pool/grade columns in the opening-stock import and the stock-balance report.
 
 ## Due now

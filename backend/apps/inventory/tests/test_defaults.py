@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_the_nine_system_statuses_exist_with_their_flags(org):
-    assert defaults.ensure_default_statuses(org) == 9
+    assert defaults.ensure_default_statuses(org) == 10
     rows = {s.code: s for s in selectors.statuses(org)}
     assert set(rows) == {c.value for c in StatusCode}
     assert [code for code, s in rows.items() if s.available_for_issue] == ["AVAILABLE"]
@@ -57,7 +57,7 @@ def test_organizations_never_see_each_others_rows(two_orgs):
     defaults.ensure_defaults(a)
     assert selectors.statuses(b).count() == 0 and selectors.adjustment_reasons(b).count() == 0
     defaults.ensure_defaults(b)
-    assert selectors.statuses(a).count() == selectors.statuses(b).count() == 9
+    assert selectors.statuses(a).count() == selectors.statuses(b).count() == 10
     assert not set(selectors.statuses(a).values_list("pk", flat=True)) & set(
         selectors.statuses(b).values_list("pk", flat=True)
     )
@@ -73,7 +73,7 @@ def test_a_new_organization_gets_its_defaults_through_the_event(two_orgs, django
     assert selectors.statuses(org).count() == 0
     with django_capture_on_commit_callbacks(execute=True):
         events.publish("organizations.organization.created", organization_id=org.pk)
-    assert selectors.statuses(org).count() == 9 and selectors.adjustment_reasons(org).count() == 8
+    assert selectors.statuses(org).count() == 10 and selectors.adjustment_reasons(org).count() == 8
 
 
 def test_the_negative_stock_setting_is_registered_off_by_default(org, warehouse):

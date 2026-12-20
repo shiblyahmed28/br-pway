@@ -40,7 +40,8 @@
     "EXPIRED": "Expired",
     "LOST": "Lost",
     "DISPOSED": "Disposed",
-    "SCRAP_PENDING": "Scrap pending"
+    "SCRAP_PENDING": "Scrap pending",
+    "QUALITY_INSPECTION": "Quality inspection"
   },
   "txnTypes": {
     "OPENING": "Opening stock",
@@ -393,5 +394,14 @@
     "note": "Stock of this item can only enter these pools. Leave empty to allow every pool.",
     "all": "Every pool",
     "saved": "Allowed pools saved."
+  },
+  "stockStates": {
+    "title": "Stock by state",
+    "unrestricted": "Unrestricted",
+    "reserved": "Reserved",
+    "quality_inspection": "Quality inspection",
+    "blocked": "Blocked",
+    "returns": "Returns",
+    "in_transfer": "In transfer"
   }
 }

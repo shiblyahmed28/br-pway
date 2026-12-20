@@ -51,6 +51,7 @@ from .models import (
     StockDocument,
     StockDocumentLine,
     StockReservation,
+    StockState,
     StockTransfer,
     StockTransferEvent,
     StockTransferLine,
@@ -254,6 +255,32 @@ def stock_balances(
     return rows
 
 
+# response field -> the status state it sums; "reserved" comes on top, from what the reservations hold
+_STATE_FIELDS = {
+    "unrestricted": StockState.UNRESTRICTED,
+    "quality_inspection": StockState.QUALITY_INSPECTION,
+    "blocked": StockState.BLOCKED,
+    "returns": StockState.RETURNS,
+    "in_transfer": StockState.IN_TRANSFER,
+}
+STOCK_STATES = ("unrestricted", "reserved", "quality_inspection", "blocked", "returns", "in_transfer")
+
+
+def state_sums() -> dict[str, Any]:
+    """The six quantities of a group of balances as `state_<name>` aggregates (CR-102). Reserved stock is taken out of
+    its status's state, so the six add up to the on hand that counts as stock."""
+
+    def total(expression: Any, condition: Q) -> Any:
+        return Coalesce(Sum(expression, filter=condition), Value(Decimal(0)), output_field=_QTY)
+
+    sums = {
+        f"state_{name}": total(F("on_hand") - F("reserved"), Q(status__stock_state=state))
+        for name, state in _STATE_FIELDS.items()
+    }
+    sums["state_reserved"] = total(F("reserved"), Q(status__counts_as_stock=True))
+    return sums
+
+
 def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalance, dict[str, Any]]:
     """One row per warehouse, location, item, lot and status: the units of a serialized item are added up."""
     group = (
@@ -265,7 +292,9 @@ def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalanc
     return (
         balances.annotate(worth=_worth())
         .values(*group)
-        .annotate(total_on_hand=Sum("on_hand"), total_reserved=Sum("reserved"), total_value=Sum("worth"))
+        .annotate(
+            total_on_hand=Sum("on_hand"), total_reserved=Sum("reserved"), total_value=Sum("worth"), **state_sums()
+        )
         .order_by(
             "item__code",
             "warehouse__code",
@@ -285,6 +314,7 @@ class StockTotals:
     on_hand: Decimal
     reserved: Decimal
     value: Decimal | None  # None when some of the stock counted is in a warehouse whose values the caller may not see
+    states: Mapping[str, Decimal]  # the six quantities (CR-102)
 
 
 def stock_totals(
@@ -297,10 +327,15 @@ def stock_totals(
     do not count as stock (lost, disposed) are left out unless the enquiry asks for a status (D-061)."""
     if not by_status:
         balances = balances.filter(status__counts_as_stock=True)
-    sums = balances.annotate(worth=_worth()).aggregate(held=Sum("on_hand"), kept=Sum("reserved"), money=Sum("worth"))
+    sums = balances.annotate(worth=_worth()).aggregate(
+        held=Sum("on_hand"), kept=Sum("reserved"), money=Sum("worth"), **state_sums()
+    )
     hidden = value_warehouse_ids is not None and balances.exclude(warehouse_id__in=value_warehouse_ids).exists()
     return StockTotals(
-        sums["held"] or Decimal(0), sums["kept"] or Decimal(0), None if hidden else sums["money"] or Decimal(0)
+        sums["held"] or Decimal(0),
+        sums["kept"] or Decimal(0),
+        None if hidden else sums["money"] or Decimal(0),
+        {name: sums[f"state_{name}"] for name in STOCK_STATES},
     )
 
 

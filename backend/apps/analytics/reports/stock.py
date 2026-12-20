@@ -34,7 +34,14 @@ register(
             Column("unit", "Unit", "একক", source="unit_code"),
             Column("on_hand", "On hand", "হাতে আছে", QUANTITY, source="on_hand_sum"),
             Column("reserved", "Reserved", "সংরক্ষিত", QUANTITY, source="reserved_sum"),
-            Column("available", "Available", "ব্যবহারযোগ্য", QUANTITY),
+            Column("unrestricted", "Unrestricted", "ব্যবহারযোগ্য", QUANTITY, source="state_unrestricted"),
+            Column(
+                "quality_inspection", "Quality inspection", "মান পরিদর্শন", QUANTITY, source="state_quality_inspection"
+            ),
+            Column("blocked", "Blocked", "আটকানো", QUANTITY, source="state_blocked"),
+            Column("returns", "Returns", "ফেরত", QUANTITY, source="state_returns"),
+            Column("in_transfer", "In transfer", "স্থানান্তরাধীন", QUANTITY, source="state_in_transfer"),
+            Column("available", "Available", "ব্যবহারযোগ্য", QUANTITY, default=False),
             Column("unit_cost", "Average cost", "গড় মূল্য", MONEY, default=False, permission=VALUE_VIEW),
             Column("value", "Value", "মোট মূল্য", MONEY, total=True, permission=VALUE_VIEW),
         ),
