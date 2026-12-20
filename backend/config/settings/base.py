@@ -271,3 +271,5 @@ LOGGING = {
         "fontTools": {"level": "WARNING"},  # WeasyPrint's font subsetting logs every table at INFO
     },
 }
+
+from .br import *  # noqa: E402, F403  # BR edition

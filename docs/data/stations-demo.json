@@ -1,0 +1,1103 @@
+{
+ "note": "APPROXIMATE coordinates for demo only. Replace with OpenStreetMap import (phase 8.1).",
+ "stations": [
+  {
+   "code": "DA",
+   "en": "Dhaka Kamalapur",
+   "bn": "ঢাকা কমলাপুর",
+   "lat": 23.732,
+   "lon": 90.426,
+   "type": "J"
+  },
+  {
+   "code": "TJN",
+   "en": "Tejgaon",
+   "bn": "তেজগাঁও",
+   "lat": 23.758,
+   "lon": 90.394,
+   "type": "R"
+  },
+  {
+   "code": "DABB",
+   "en": "Dhaka Airport",
+   "bn": "ঢাকা বিমানবন্দর",
+   "lat": 23.852,
+   "lon": 90.408,
+   "type": "R"
+  },
+  {
+   "code": "TGI",
+   "en": "Tongi",
+   "bn": "টঙ্গী",
+   "lat": 23.898,
+   "lon": 90.405,
+   "type": "J"
+  },
+  {
+   "code": "JYR",
+   "en": "Joydebpur",
+   "bn": "জয়দেবপুর",
+   "lat": 23.997,
+   "lon": 90.418,
+   "type": "J"
+  },
+  {
+   "code": "NJ",
+   "en": "Narayanganj",
+   "bn": "নারায়ণগঞ্জ",
+   "lat": 23.618,
+   "lon": 90.5,
+   "type": "B"
+  },
+  {
+   "code": "GRS",
+   "en": "Ghorasal",
+   "bn": "ঘোড়াশাল",
+   "lat": 23.935,
+   "lon": 90.62,
+   "type": "R"
+  },
+  {
+   "code": "NRC",
+   "en": "Narsingdi",
+   "bn": "নরসিংদী",
+   "lat": 23.921,
+   "lon": 90.716,
+   "type": "R"
+  },
+  {
+   "code": "BCI",
+   "en": "Bhairab Bazar",
+   "bn": "ভৈরব বাজার",
+   "lat": 24.05,
+   "lon": 90.978,
+   "type": "J"
+  },
+  {
+   "code": "BBA",
+   "en": "Brahmanbaria",
+   "bn": "ব্রাহ্মণবাড়িয়া",
+   "lat": 23.957,
+   "lon": 91.113,
+   "type": "R"
+  },
+  {
+   "code": "AKA",
+   "en": "Akhaura",
+   "bn": "আখাউড়া",
+   "lat": 23.866,
+   "lon": 91.208,
+   "type": "J"
+  },
+  {
+   "code": "CML",
+   "en": "Cumilla",
+   "bn": "কুমিল্লা",
+   "lat": 23.462,
+   "lon": 91.18,
+   "type": "R"
+  },
+  {
+   "code": "LKM",
+   "en": "Laksam",
+   "bn": "লাকসাম",
+   "lat": 23.245,
+   "lon": 91.128,
+   "type": "J"
+  },
+  {
+   "code": "CHP",
+   "en": "Chandpur",
+   "bn": "চাঁদপুর",
+   "lat": 23.228,
+   "lon": 90.655,
+   "type": "B"
+  },
+  {
+   "code": "NKL",
+   "en": "Noakhali",
+   "bn": "নোয়াখালী",
+   "lat": 22.87,
+   "lon": 91.097,
+   "type": "B"
+  },
+  {
+   "code": "FNI",
+   "en": "Feni",
+   "bn": "ফেনী",
+   "lat": 23.01,
+   "lon": 91.397,
+   "type": "J"
+  },
+  {
+   "code": "CNKA",
+   "en": "Chinki Astana",
+   "bn": "চিনকী আস্তানা",
+   "lat": 22.78,
+   "lon": 91.535,
+   "type": "R"
+  },
+  {
+   "code": "SKD",
+   "en": "Sitakunda",
+   "bn": "সীতাকুণ্ড",
+   "lat": 22.62,
+   "lon": 91.66,
+   "type": "R"
+  },
+  {
+   "code": "CTG",
+   "en": "Chattogram",
+   "bn": "চট্টগ্রাম",
+   "lat": 22.334,
+   "lon": 91.82,
+   "type": "J"
+  },
+  {
+   "code": "SLHR",
+   "en": "Sholashahar",
+   "bn": "ষোলশহর",
+   "lat": 22.372,
+   "lon": 91.826,
+   "type": "J"
+  },
+  {
+   "code": "CGD",
+   "en": "Chattogram Goods (CGD)",
+   "bn": "চট্টগ্রাম গুডস (সিজিডি)",
+   "lat": 22.318,
+   "lon": 91.8,
+   "type": "B"
+  },
+  {
+   "code": "DHZ",
+   "en": "Dohazari",
+   "bn": "দোহাজারী",
+   "lat": 22.16,
+   "lon": 92.07,
+   "type": "R"
+  },
+  {
+   "code": "CHKRA",
+   "en": "Chakaria",
+   "bn": "চকরিয়া",
+   "lat": 21.77,
+   "lon": 92.075,
+   "type": "R"
+  },
+  {
+   "code": "CXBZR",
+   "en": "Cox's Bazar",
+   "bn": "কক্সবাজার",
+   "lat": 21.44,
+   "lon": 92.01,
+   "type": "B"
+  },
+  {
+   "code": "SSJ",
+   "en": "Shaistaganj",
+   "bn": "শায়েস্তাগঞ্জ",
+   "lat": 24.285,
+   "lon": 91.455,
+   "type": "J"
+  },
+  {
+   "code": "SRG",
+   "en": "Sreemangal",
+   "bn": "শ্রীমঙ্গল",
+   "lat": 24.307,
+   "lon": 91.73,
+   "type": "R"
+  },
+  {
+   "code": "KRF",
+   "en": "Kulaura",
+   "bn": "কুলাউড়া",
+   "lat": 24.51,
+   "lon": 92.033,
+   "type": "J"
+  },
+  {
+   "code": "SYT",
+   "en": "Sylhet",
+   "bn": "সিলেট",
+   "lat": 24.885,
+   "lon": 91.87,
+   "type": "B"
+  },
+  {
+   "code": "KFJ",
+   "en": "Kishoreganj",
+   "bn": "কিশোরগঞ্জ",
+   "lat": 24.433,
+   "lon": 90.78,
+   "type": "R"
+  },
+  {
+   "code": "GFN",
+   "en": "Gafargaon",
+   "bn": "গফরগাঁও",
+   "lat": 24.43,
+   "lon": 90.555,
+   "type": "R"
+  },
+  {
+   "code": "MYM",
+   "en": "Mymensingh",
+   "bn": "ময়মনসিংহ",
+   "lat": 24.75,
+   "lon": 90.41,
+   "type": "J"
+  },
+  {
+   "code": "KYTO",
+   "en": "Kewatkhali",
+   "bn": "কেওয়াটখালী",
+   "lat": 24.775,
+   "lon": 90.385,
+   "type": "J"
+  },
+  {
+   "code": "SZG",
+   "en": "Shyamganj",
+   "bn": "শ্যামগঞ্জ",
+   "lat": 24.84,
+   "lon": 90.61,
+   "type": "J"
+  },
+  {
+   "code": "NTK",
+   "en": "Netrokona",
+   "bn": "নেত্রকোনা",
+   "lat": 24.88,
+   "lon": 90.725,
+   "type": "R"
+  },
+  {
+   "code": "MHG",
+   "en": "Mohanganj",
+   "bn": "মোহনগঞ্জ",
+   "lat": 24.87,
+   "lon": 90.97,
+   "type": "B"
+  },
+  {
+   "code": "JLX",
+   "en": "Jamalpur",
+   "bn": "জামালপুর",
+   "lat": 24.92,
+   "lon": 89.95,
+   "type": "J"
+  },
+  {
+   "code": "DWB",
+   "en": "Dewanganj Bazar",
+   "bn": "দেওয়ানগঞ্জ বাজার",
+   "lat": 25.135,
+   "lon": 89.77,
+   "type": "B"
+  },
+  {
+   "code": "TKND",
+   "en": "Tarakandi",
+   "bn": "তারাকান্দি",
+   "lat": 24.83,
+   "lon": 89.8,
+   "type": "B"
+  },
+  {
+   "code": "TNG",
+   "en": "Tangail",
+   "bn": "টাঙ্গাইল",
+   "lat": 24.25,
+   "lon": 89.92,
+   "type": "R"
+  },
+  {
+   "code": "BBE",
+   "en": "BB Setu East",
+   "bn": "বঙ্গবন্ধু সেতু পূর্ব",
+   "lat": 24.39,
+   "lon": 89.81,
+   "type": "J"
+  },
+  {
+   "code": "BBW",
+   "en": "BB Setu West",
+   "bn": "বঙ্গবন্ধু সেতু পশ্চিম",
+   "lat": 24.385,
+   "lon": 89.69,
+   "type": "J"
+  },
+  {
+   "code": "SJYB",
+   "en": "Sirajganj Bazar",
+   "bn": "সিরাজগঞ্জ বাজার",
+   "lat": 24.455,
+   "lon": 89.705,
+   "type": "B"
+  },
+  {
+   "code": "ULP",
+   "en": "Ullapara",
+   "bn": "উল্লাপাড়া",
+   "lat": 24.315,
+   "lon": 89.57,
+   "type": "R"
+  },
+  {
+   "code": "ISD",
+   "en": "Ishwardi",
+   "bn": "ঈশ্বরদী",
+   "lat": 24.13,
+   "lon": 89.07,
+   "type": "J"
+  },
+  {
+   "code": "PEY",
+   "en": "Paksey",
+   "bn": "পাকশী",
+   "lat": 24.065,
+   "lon": 89.04,
+   "type": "R"
+  },
+  {
+   "code": "BYM",
+   "en": "Bheramara",
+   "bn": "ভেড়ামারা",
+   "lat": 24.02,
+   "lon": 88.985,
+   "type": "R"
+  },
+  {
+   "code": "PDH",
+   "en": "Poradah",
+   "bn": "পোড়াদহ",
+   "lat": 23.855,
+   "lon": 89.065,
+   "type": "J"
+  },
+  {
+   "code": "KST",
+   "en": "Kushtia",
+   "bn": "কুষ্টিয়া",
+   "lat": 23.905,
+   "lon": 89.125,
+   "type": "R"
+  },
+  {
+   "code": "RB",
+   "en": "Rajbari",
+   "bn": "রাজবাড়ী",
+   "lat": 23.76,
+   "lon": 89.645,
+   "type": "J"
+  },
+  {
+   "code": "FDP",
+   "en": "Faridpur",
+   "bn": "ফরিদপুর",
+   "lat": 23.605,
+   "lon": 89.84,
+   "type": "R"
+  },
+  {
+   "code": "BGA",
+   "en": "Bhanga",
+   "bn": "ভাঙ্গা",
+   "lat": 23.385,
+   "lon": 89.985,
+   "type": "J"
+  },
+  {
+   "code": "MWA",
+   "en": "Mawa",
+   "bn": "মাওয়া",
+   "lat": 23.47,
+   "lon": 90.26,
+   "type": "R"
+  },
+  {
+   "code": "KLKH",
+   "en": "Kalukhali",
+   "bn": "কালুখালী",
+   "lat": 23.67,
+   "lon": 89.48,
+   "type": "J"
+  },
+  {
+   "code": "KSNI",
+   "en": "Kashiani",
+   "bn": "কাশিয়ানী",
+   "lat": 23.2,
+   "lon": 89.78,
+   "type": "R"
+  },
+  {
+   "code": "GPG",
+   "en": "Gopalganj",
+   "bn": "গোপালগঞ্জ",
+   "lat": 23.005,
+   "lon": 89.825,
+   "type": "B"
+  },
+  {
+   "code": "NRL",
+   "en": "Narail",
+   "bn": "নড়াইল",
+   "lat": 23.17,
+   "lon": 89.5,
+   "type": "R"
+  },
+  {
+   "code": "CO",
+   "en": "Chuadanga",
+   "bn": "চুয়াডাঙ্গা",
+   "lat": 23.64,
+   "lon": 88.84,
+   "type": "R"
+  },
+  {
+   "code": "DSA",
+   "en": "Darshana",
+   "bn": "দর্শনা",
+   "lat": 23.53,
+   "lon": 88.8,
+   "type": "B"
+  },
+  {
+   "code": "MBRG",
+   "en": "Mobarakganj",
+   "bn": "মোবারকগঞ্জ",
+   "lat": 23.42,
+   "lon": 89.1,
+   "type": "R"
+  },
+  {
+   "code": "JS",
+   "en": "Jashore",
+   "bn": "যশোর",
+   "lat": 23.17,
+   "lon": 89.21,
+   "type": "J"
+  },
+  {
+   "code": "NWP",
+   "en": "Noapara",
+   "bn": "নওয়াপাড়া",
+   "lat": 23.01,
+   "lon": 89.415,
+   "type": "R"
+  },
+  {
+   "code": "KLN",
+   "en": "Khulna",
+   "bn": "খুলনা",
+   "lat": 22.82,
+   "lon": 89.56,
+   "type": "J"
+  },
+  {
+   "code": "MOGA",
+   "en": "Mongla",
+   "bn": "মোংলা",
+   "lat": 22.49,
+   "lon": 89.6,
+   "type": "B"
+  },
+  {
+   "code": "ABD",
+   "en": "Abdulpur",
+   "bn": "আব্দুলপুর",
+   "lat": 24.27,
+   "lon": 88.965,
+   "type": "J"
+  },
+  {
+   "code": "RJHI",
+   "en": "Rajshahi",
+   "bn": "রাজশাহী",
+   "lat": 24.37,
+   "lon": 88.6,
+   "type": "J"
+  },
+  {
+   "code": "AUA",
+   "en": "Amnura",
+   "bn": "আমনূরা",
+   "lat": 24.63,
+   "lon": 88.4,
+   "type": "J"
+  },
+  {
+   "code": "CPN",
+   "en": "Chapai Nawabganj",
+   "bn": "চাঁপাইনবাবগঞ্জ",
+   "lat": 24.595,
+   "lon": 88.27,
+   "type": "B"
+  },
+  {
+   "code": "NTR",
+   "en": "Natore",
+   "bn": "নাটোর",
+   "lat": 24.42,
+   "lon": 89,
+   "type": "R"
+  },
+  {
+   "code": "STU",
+   "en": "Santahar",
+   "bn": "সান্তাহার",
+   "lat": 24.805,
+   "lon": 88.99,
+   "type": "J"
+  },
+  {
+   "code": "JPH",
+   "en": "Joypurhat",
+   "bn": "জয়পুরহাট",
+   "lat": 25.1,
+   "lon": 89.02,
+   "type": "R"
+  },
+  {
+   "code": "HL",
+   "en": "Hili",
+   "bn": "হিলি",
+   "lat": 25.28,
+   "lon": 89.01,
+   "type": "R"
+  },
+  {
+   "code": "PBT",
+   "en": "Parbatipur",
+   "bn": "পার্বতীপুর",
+   "lat": 25.66,
+   "lon": 88.92,
+   "type": "J"
+  },
+  {
+   "code": "DGP",
+   "en": "Dinajpur",
+   "bn": "দিনাজপুর",
+   "lat": 25.63,
+   "lon": 88.64,
+   "type": "R"
+  },
+  {
+   "code": "THRD",
+   "en": "Thakurgaon",
+   "bn": "ঠাকুরগাঁও",
+   "lat": 26.03,
+   "lon": 88.46,
+   "type": "R"
+  },
+  {
+   "code": "PCG",
+   "en": "Panchagarh",
+   "bn": "পঞ্চগড়",
+   "lat": 26.335,
+   "lon": 88.555,
+   "type": "B"
+  },
+  {
+   "code": "SDP",
+   "en": "Saidpur",
+   "bn": "সৈয়দপুর",
+   "lat": 25.78,
+   "lon": 88.9,
+   "type": "R"
+  },
+  {
+   "code": "CLH",
+   "en": "Chilahati",
+   "bn": "চিলাহাটি",
+   "lat": 26.25,
+   "lon": 88.84,
+   "type": "B"
+  },
+  {
+   "code": "RNP",
+   "en": "Rangpur",
+   "bn": "রংপুর",
+   "lat": 25.75,
+   "lon": 89.25,
+   "type": "R"
+  },
+  {
+   "code": "KAU",
+   "en": "Kaunia",
+   "bn": "কাউনিয়া",
+   "lat": 25.775,
+   "lon": 89.42,
+   "type": "J"
+  },
+  {
+   "code": "TTA",
+   "en": "Teesta",
+   "bn": "তিস্তা",
+   "lat": 25.84,
+   "lon": 89.47,
+   "type": "J"
+  },
+  {
+   "code": "LMH",
+   "en": "Lalmonirhat",
+   "bn": "লালমনিরহাট",
+   "lat": 25.92,
+   "lon": 89.45,
+   "type": "J"
+  },
+  {
+   "code": "BRM",
+   "en": "Burimari",
+   "bn": "বুড়িমারী",
+   "lat": 26.41,
+   "lon": 88.95,
+   "type": "B"
+  },
+  {
+   "code": "BGC",
+   "en": "Bogura",
+   "bn": "বগুড়া",
+   "lat": 24.85,
+   "lon": 89.37,
+   "type": "R"
+  },
+  {
+   "code": "BNPR2",
+   "en": "Bonarpara",
+   "bn": "বোনারপাড়া",
+   "lat": 25.13,
+   "lon": 89.55,
+   "type": "J"
+  },
+  {
+   "code": "GBD",
+   "en": "Gaibandha",
+   "bn": "গাইবান্ধা",
+   "lat": 25.33,
+   "lon": 89.535,
+   "type": "R"
+  },
+  {
+   "code": "BMV",
+   "en": "Bamondanga",
+   "bn": "বামনডাঙ্গা",
+   "lat": 25.52,
+   "lon": 89.56,
+   "type": "R"
+  }
+ ],
+ "lines": [
+  {
+   "id": "L01",
+   "name": "Dhaka – Tongi – Joydebpur",
+   "gauge": "DG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "DA",
+    "TJN",
+    "DABB",
+    "TGI",
+    "JYR"
+   ]
+  },
+  {
+   "id": "L02",
+   "name": "Dhaka – Narayanganj",
+   "gauge": "DG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "DA",
+    "NJ"
+   ]
+  },
+  {
+   "id": "L03",
+   "name": "Tongi – Bhairab – Akhaura",
+   "gauge": "MG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "TGI",
+    "GRS",
+    "NRC",
+    "BCI",
+    "BBA",
+    "AKA"
+   ]
+  },
+  {
+   "id": "L04",
+   "name": "Akhaura – Laksam – Chattogram",
+   "gauge": "MG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "AKA",
+    "CML",
+    "LKM",
+    "FNI",
+    "CNKA",
+    "SKD",
+    "CTG"
+   ]
+  },
+  {
+   "id": "L05",
+   "name": "Chattogram – Sholashahar",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 40,
+   "stations": [
+    "CTG",
+    "SLHR"
+   ]
+  },
+  {
+   "id": "L06",
+   "name": "Chattogram – CGD",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 25,
+   "stations": [
+    "CTG",
+    "CGD"
+   ]
+  },
+  {
+   "id": "L07",
+   "name": "Chattogram – Cox's Bazar",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 100,
+   "stations": [
+    "CTG",
+    "DHZ",
+    "CHKRA",
+    "CXBZR"
+   ]
+  },
+  {
+   "id": "L08",
+   "name": "Laksam – Chandpur",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "LKM",
+    "CHP"
+   ]
+  },
+  {
+   "id": "L09",
+   "name": "Laksam – Noakhali",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "LKM",
+    "NKL"
+   ]
+  },
+  {
+   "id": "L10",
+   "name": "Akhaura – Sylhet",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "AKA",
+    "SSJ",
+    "SRG",
+    "KRF",
+    "SYT"
+   ]
+  },
+  {
+   "id": "L11",
+   "name": "Bhairab – Kishoreganj – Mymensingh",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "BCI",
+    "KFJ",
+    "MYM"
+   ]
+  },
+  {
+   "id": "L12",
+   "name": "Joydebpur – Mymensingh – Jamalpur",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "JYR",
+    "GFN",
+    "MYM",
+    "KYTO",
+    "JLX",
+    "DWB"
+   ]
+  },
+  {
+   "id": "L13",
+   "name": "Kewatkhali – Mohanganj",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "KYTO",
+    "SZG",
+    "NTK",
+    "MHG"
+   ]
+  },
+  {
+   "id": "L14",
+   "name": "Jamalpur – Tarakandi",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "JLX",
+    "TKND"
+   ]
+  },
+  {
+   "id": "L15",
+   "name": "Joydebpur – Bangabandhu Setu – Ishwardi",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "JYR",
+    "TNG",
+    "BBE",
+    "BBW",
+    "ULP",
+    "ISD"
+   ]
+  },
+  {
+   "id": "L16",
+   "name": "BB Setu West – Sirajganj Bazar",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "BBW",
+    "SJYB"
+   ]
+  },
+  {
+   "id": "L17",
+   "name": "Ishwardi – Poradah – Darshana",
+   "gauge": "BG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ISD",
+    "PEY",
+    "BYM",
+    "PDH",
+    "CO",
+    "DSA"
+   ]
+  },
+  {
+   "id": "L18",
+   "name": "Darshana – Jashore – Khulna",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "DSA",
+    "MBRG",
+    "JS",
+    "NWP",
+    "KLN"
+   ]
+  },
+  {
+   "id": "L19",
+   "name": "Khulna – Mongla",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "KLN",
+    "MOGA"
+   ]
+  },
+  {
+   "id": "L20",
+   "name": "Poradah – Rajbari – Bhanga",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PDH",
+    "KST",
+    "KLKH",
+    "RB",
+    "FDP",
+    "BGA"
+   ]
+  },
+  {
+   "id": "L21",
+   "name": "Kalukhali – Gopalganj",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "KLKH",
+    "KSNI",
+    "GPG"
+   ]
+  },
+  {
+   "id": "L22",
+   "name": "Dhaka – Mawa – Bhanga – Jashore (Padma Link)",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 120,
+   "stations": [
+    "DA",
+    "MWA",
+    "BGA",
+    "NRL",
+    "JS"
+   ]
+  },
+  {
+   "id": "L23",
+   "name": "Ishwardi – Abdulpur – Rajshahi",
+   "gauge": "BG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ISD",
+    "ABD",
+    "RJHI",
+    "AUA",
+    "CPN"
+   ]
+  },
+  {
+   "id": "L24",
+   "name": "Abdulpur – Santahar – Parbatipur",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ABD",
+    "NTR",
+    "STU",
+    "JPH",
+    "HL",
+    "PBT"
+   ]
+  },
+  {
+   "id": "L25",
+   "name": "Parbatipur – Dinajpur – Panchagarh",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PBT",
+    "DGP",
+    "THRD",
+    "PCG"
+   ]
+  },
+  {
+   "id": "L26",
+   "name": "Parbatipur – Saidpur – Chilahati",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PBT",
+    "SDP",
+    "CLH"
+   ]
+  },
+  {
+   "id": "L27",
+   "name": "Parbatipur – Rangpur – Kaunia – Lalmonirhat",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "PBT",
+    "RNP",
+    "KAU",
+    "TTA",
+    "LMH"
+   ]
+  },
+  {
+   "id": "L28",
+   "name": "Lalmonirhat – Burimari",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "LMH",
+    "BRM"
+   ]
+  },
+  {
+   "id": "L29",
+   "name": "Santahar – Bogura – Bonarpara – Kaunia",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "STU",
+    "BGC",
+    "BNPR2",
+    "GBD",
+    "BMV",
+    "KAU"
+   ]
+  }
+ ]
+}
