@@ -94,6 +94,8 @@ export const picksOf = (rows: PickRow[]): Pick[] =>
       qty: r.take,
       lot: r.lot,
       unit: r.unit,
+      pool: r.pool,
+      grade: r.grade,
       identification_method: r.method,
       scanned_values: r.scanned,
     }));

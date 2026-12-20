@@ -281,6 +281,8 @@ class PickSerializer(serializers.Serializer[dict[str, Any]]):
     qty = serializers.DecimalField(max_digits=18, decimal_places=6)  # base unit
     lot = serializers.UUIDField(required=False, allow_null=True)
     unit = serializers.UUIDField(required=False, allow_null=True)
+    pool = serializers.UUIDField(required=False, allow_null=True)
+    grade = serializers.UUIDField(required=False, allow_null=True)
     identification_method = serializers.ChoiceField(choices=["MANUAL", "SCAN", "CAMERA"], required=False)
     scanned_values = serializers.ListField(child=serializers.CharField(max_length=200), required=False, max_length=50)
 
@@ -301,6 +303,10 @@ class HoldSerializer(serializers.Serializer[Any]):
     lot = serializers.UUIDField(source="lot_id", allow_null=True)
     lot_no = serializers.CharField(source="lot.lot_no", default=None)
     unit = serializers.UUIDField(source="unit_id", allow_null=True)
+    pool = serializers.UUIDField(source="pool_id")
+    pool_code = serializers.CharField(source="pool.code")
+    grade = serializers.UUIDField(source="grade_id")
+    grade_code = serializers.CharField(source="grade.code")
     unit_oid = serializers.CharField(source="unit.oid", default=None)
     qty = serializers.SerializerMethodField()
 

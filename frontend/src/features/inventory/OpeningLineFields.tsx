@@ -1,7 +1,9 @@
-import { Button, Col, Input, Row } from 'antd';
+import { Button, Col, Input, Row, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useAllRows, useRecord } from '@/api/masterdata';
 import type { Item, Uom, UomConversion } from '@/api/masterdata';
+import { localName } from '@/api/masterdata';
+import { useDimensions } from '@/api/pools';
 import { ItemPicker } from '@/components/ItemPicker';
 import { LocationTreeSelect } from '@/components/LocationTreeSelect';
 import { QtyInput } from '@/components/QtyInput';
@@ -17,6 +19,8 @@ export interface Line {
   mfg_date: string;
   expiry_date: string;
   serial_no: string;
+  pool: string;
+  grade: string;
 }
 
 export const emptyLine = (): Line => ({
@@ -30,6 +34,8 @@ export const emptyLine = (): Line => ({
   mfg_date: '',
   expiry_date: '',
   serial_no: '',
+  pool: '',
+  grade: '',
 });
 
 const COST = /^\d{0,14}(\.\d{0,6})?$/;
@@ -50,7 +56,8 @@ export function OpeningLineFields({
   onChange: (change: Partial<Line>) => void;
   onRemove?: () => void;
 }) {
-  const { t } = useTranslation('inventory');
+  const { t, i18n } = useTranslation('inventory');
+  const dims = useDimensions();
   const item = useRecord<Item>('items', line.item).data;
   const uoms = useAllRows<Uom>('uoms', '/api/v1/uoms/').data?.results ?? [];
   const conversions =
@@ -133,6 +140,26 @@ export function OpeningLineFields({
             onChange={(e) => COST.test(e.target.value) && onChange({ unit_cost: e.target.value })}
           />
         </Col>
+        {(['pool', 'grade'] as const).map(
+          (field) =>
+            (field === 'pool' ? dims.showPool : dims.showGrade) && (
+              <Col key={field} xs={24} md={12} xl={6}>
+                <label htmlFor={name(field)}>{t(`doc.${field}`)}</label>
+                <Select
+                  id={name(field)}
+                  allowClear
+                  style={{ width: '100%' }}
+                  placeholder={t('doc.defaultDimension')}
+                  value={line[field] || undefined}
+                  onChange={(v?: string) => onChange({ [field]: v ?? '' })}
+                  options={(field === 'pool' ? dims.pools : dims.grades).map((r) => ({
+                    value: r.id,
+                    label: localName(r, i18n.language),
+                  }))}
+                />
+              </Col>
+            ),
+        )}
         {item?.tracking_mode === 'LOT' && (
           <>
             <Col xs={24} md={8}>

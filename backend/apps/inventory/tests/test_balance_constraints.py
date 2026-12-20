@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def make_balance(org, warehouse, location, item, statuses):
+def make_balance(org, warehouse, location, item, statuses, dims):
     def build(**fields) -> InventoryBalance:
         return InventoryBalance.objects.create(
             organization=org,
@@ -21,7 +21,7 @@ def make_balance(org, warehouse, location, item, statuses):
             location=fields.pop("location", location),
             item=item,
             status=fields.pop("status", statuses["AVAILABLE"]),
-            **fields,
+            **{**dims, **fields},
         )
 
     return build

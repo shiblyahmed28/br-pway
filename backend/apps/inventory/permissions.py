@@ -17,6 +17,8 @@ register(
     PermissionDef("inventory.return.post", "Take returns and inspect them", "ফেরত গ্রহণ ও পরিদর্শন"),
     PermissionDef("inventory.adjustment.post", "Adjust stock", "মজুত সমন্বয়", sensitive=True),
     PermissionDef("inventory.status.change", "Change stock status", "মজুতের অবস্থা পরিবর্তন"),
+    PermissionDef("inventory.pool.move", "Move stock between pools and grades", "পুল ও গ্রেডের মধ্যে মজুত সরানো"),
+    PermissionDef("inventory.pool.manage", "Manage stock pools and grades", "মজুত পুল ও গ্রেড ব্যবস্থাপনা"),
     PermissionDef("inventory.transfer.create", "Write transfers", "স্থানান্তর তৈরি"),
     PermissionDef(
         "inventory.transfer.approve", "Approve transfers and settle shortages", "স্থানান্তর অনুমোদন ও ঘাটতি নিষ্পত্তি"

@@ -13,6 +13,8 @@ import { PageHead } from '@/components/PageHead';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { ItemLedgerTab, ItemStockTab } from '@/features/inventory/ItemTabs';
+import { ItemPoolsTab } from '@/features/inventory/ItemPoolsTab';
+import { useDimensions } from '@/api/pools';
 import { localizeDigits } from '@/i18n/digits';
 import { ConversionForm } from './ConversionsTab';
 import { FieldValue } from './FieldValue';
@@ -24,6 +26,7 @@ export default function ItemDetailPage() {
   const { t, i18n } = useTranslation('masterdata');
   const navigate = useNavigate();
   const can = useCan();
+  const dims = useDimensions();
   const [search, setSearch] = useSearchParams();
   const item = useRecord<Item>('items', id);
   const actions = useMasterActions('items');
@@ -109,6 +112,15 @@ export default function ItemDetailPage() {
                     key: 'barcodes',
                     label: t('barcodes.tab', { ns: 'identification' }),
                     children: <BarcodesTab itemId={row.id} />,
+                  },
+                ]
+              : []),
+            ...(dims.showPool
+              ? [
+                  {
+                    key: 'pools',
+                    label: t('itemPools.label', { ns: 'inventory' }),
+                    children: <ItemPoolsTab itemId={row.id} />,
                   },
                 ]
               : []),

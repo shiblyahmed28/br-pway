@@ -30,6 +30,10 @@ class DocumentLineInputSerializer(serializers.Serializer[dict[str, object]]):
     location = serializers.UUIDField(required=False, allow_null=True)
     status = serializers.UUIDField(required=False, allow_null=True)
     to_status = serializers.UUIDField(required=False, allow_null=True)
+    pool = serializers.UUIDField(required=False, allow_null=True)
+    grade = serializers.UUIDField(required=False, allow_null=True)
+    to_pool = serializers.UUIDField(required=False, allow_null=True)
+    to_grade = serializers.UUIDField(required=False, allow_null=True)
     direction = serializers.ChoiceField(choices=["IN", "OUT"], required=False)
     lot = serializers.UUIDField(required=False, allow_null=True)
     lot_no = serializers.CharField(required=False, allow_blank=True, max_length=60)
@@ -114,6 +118,10 @@ class DocumentLineSerializer(serializers.ModelSerializer):
     lot_number = serializers.SerializerMethodField()
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
     to_status_code = serializers.CharField(source="to_status.code", read_only=True, default=None)
+    pool_code = serializers.CharField(source="pool.code", read_only=True)
+    grade_code = serializers.CharField(source="grade.code", read_only=True)
+    to_pool_code = serializers.CharField(source="to_pool.code", read_only=True, default=None)
+    to_grade_code = serializers.CharField(source="to_grade.code", read_only=True, default=None)
     unit_cost = serializers.SerializerMethodField()
     available = serializers.SerializerMethodField()
     waiting = serializers.SerializerMethodField()
@@ -123,7 +131,8 @@ class DocumentLineSerializer(serializers.ModelSerializer):
         fields = (
             "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "tracking_mode", "qty", "uom",
             "uom_code", "location", "location_code", "status", "status_code", "to_status",
-            "to_status_code", "direction", "lot", "lot_no", "lot_number",
+            "to_status_code", "pool", "pool_code", "grade", "grade_code", "to_pool", "to_pool_code", "to_grade",
+            "to_grade_code", "direction", "lot", "lot_no", "lot_number",
             "mfg_date", "expiry_date", "unit", "oid", "serial_no", "unit_cost", "available", "waiting", "remarks",
             "identification_method", "scanned_values",
         )  # fmt: skip

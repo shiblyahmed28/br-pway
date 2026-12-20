@@ -5,7 +5,8 @@ import type { Page } from './paged';
 
 // The stock documents (docs/API.md, sub-phases 6.2 to 6.4). Quantities and money are decimal strings.
 
-export type DocKind = 'stock-in' | 'stock-out' | 'returns' | 'adjustments' | 'status-changes';
+export type DocKind =
+  'stock-in' | 'stock-out' | 'returns' | 'adjustments' | 'status-changes' | 'pool-moves';
 
 export interface DocumentRow {
   id: string;
@@ -50,6 +51,14 @@ export interface DocumentLine {
   to_status: string | null;
   to_status_code: string | null;
   direction: 'IN' | 'OUT' | 'MOVE';
+  pool?: string;
+  pool_code?: string;
+  grade?: string;
+  grade_code?: string;
+  to_pool?: string | null;
+  to_pool_code?: string | null;
+  to_grade?: string | null;
+  to_grade_code?: string | null;
   lot: string | null;
   lot_no: string;
   lot_number: string;

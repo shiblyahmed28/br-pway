@@ -10,6 +10,8 @@ import { MoneyText, QtyText } from '@/components/MoneyText';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { WarehousePicker } from '@/components/WarehousePicker';
 import { itemName, TxnLink } from './common';
+import { heldIn } from './dimensions';
+import { useDimensions } from '@/api/pools';
 import { DateFilter } from './filters';
 import { MovementList } from './MovementTable';
 
@@ -21,6 +23,7 @@ export function ItemStockTab({ itemId }: { itemId: string }) {
 /** The stock of one item or of one warehouse, row by row, with its total. */
 export function StockTable({ filter }: { filter: { item: string } | { warehouse: string } }) {
   const { t, i18n } = useTranslation('inventory');
+  const dims = useDimensions();
   const [page, setPage] = useState(1);
   const stock = useStockQuery<Page<StockRow> & { totals: StockTotals }>('stock', '/api/v1/stock/', {
     ...filter,
@@ -37,7 +40,7 @@ export function StockTable({ filter }: { filter: { item: string } | { warehouse:
     <Table<StockRow>
       aria-label={t('stock.title')}
       size="small"
-      rowKey={(r) => `${r.location}:${r.lot ?? ''}:${r.status}`}
+      rowKey={(r) => `${r.location}:${r.lot ?? ''}:${r.status}:${r.pool}:${r.grade}`}
       dataSource={results}
       scroll={{ x: 'max-content' }}
       pagination={{
@@ -66,7 +69,7 @@ export function StockTable({ filter }: { filter: { item: string } | { warehouse:
           title: t('columns.place'),
           key: 'place',
           render: (_, r) => (
-            <span className="mono">{`${r.warehouse_code} / ${r.location_code}`}</span>
+            <span className="mono">{`${r.warehouse_code} / ${r.location_code}${heldIn(r, dims)}`}</span>
           ),
         },
         { title: t('columns.lot'), key: 'lot', render: (_, r) => r.lot_no ?? '—' },

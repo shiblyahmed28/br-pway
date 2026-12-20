@@ -3,9 +3,12 @@ so an organization's own wording (or a deactivated reason) survives a second run
 
 from __future__ import annotations
 
+import uuid
+
+from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from ..models import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
+from ..models import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode, StockGrade, StockPool
 
 # code, name_en, name_bn, counts_as_stock, available_for_issue
 SYSTEM_STATUSES: tuple[tuple[str, str, str, bool, bool], ...] = (
@@ -66,5 +69,39 @@ def ensure_default_reasons(organization: Organization) -> int:
     return len(rows)
 
 
+DEFAULT_POOL = ("GENERAL", "General", "সাধারণ")
+DEFAULT_GRADE = ("STANDARD", "Standard", "সাধারণ মান")
+
+
+def ensure_default_dimensions(organization: Organization) -> int:
+    """The default pool and grade (CR-101): what a stock line gets when nothing names one."""
+    made = 0
+    wanted: tuple[tuple[type[StockPool] | type[StockGrade], tuple[str, str, str]], ...] = (
+        (StockPool, DEFAULT_POOL),
+        (StockGrade, DEFAULT_GRADE),
+    )
+    for model, (code, name_en, name_bn) in wanted:
+        if not model.objects.for_org(organization).filter(is_default=True).exists():
+            model.objects.bulk_create(
+                [model(organization=organization, code=code, name_en=name_en, name_bn=name_bn, is_default=True)],  # type: ignore[list-item]
+                ignore_conflicts=True,
+            )
+            made += 1
+    return made
+
+
+def default_dimension_ids(organization: Organization) -> tuple[uuid.UUID, uuid.UUID]:
+    """(default pool, default grade), made if the organization has none yet."""
+    for _ in range(2):
+        pool = StockPool.objects.for_org(organization).filter(is_default=True).values_list("pk", flat=True).first()
+        grade = StockGrade.objects.for_org(organization).filter(is_default=True).values_list("pk", flat=True).first()
+        if pool is not None and grade is not None:
+            return pool, grade
+        ensure_default_dimensions(organization)
+    raise NotFoundError()
+
+
 def ensure_defaults(organization: Organization) -> int:
+    """Returns how many statuses and reasons were created; the default pool and grade are made too, uncounted."""
+    ensure_default_dimensions(organization)
     return ensure_default_statuses(organization) + ensure_default_reasons(organization)

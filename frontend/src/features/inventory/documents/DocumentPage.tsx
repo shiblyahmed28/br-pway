@@ -9,6 +9,7 @@ import { useDocument } from '@/api/documents';
 import type { DocKind, DocumentDetail, DocumentLine } from '@/api/documents';
 import { useStockQuery } from '@/api/inventory';
 import type { TransactionDetail } from '@/api/inventory';
+import { useDimensions } from '@/api/pools';
 import { useCan } from '@/auth/useCan';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { AttachmentList } from '@/components/AttachmentList';
@@ -20,6 +21,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { ApiError } from '@/api/client';
 import { localizeDigits, formatDocNo } from '@/i18n/digits';
 import { itemName } from '../common';
+import { dimensionColumns } from '../dimensions';
 import { useMovementColumns } from '../MovementTable';
 import { Reverse } from '../TransactionPage';
 import { KINDS } from './config';
@@ -101,6 +103,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
   const lang = i18n.language;
   const can = useCan();
   const [inspecting, setInspecting] = useState(false);
+  const dims = useDimensions();
   const txn = useStockQuery<TransactionDetail>(
     'transaction',
     `/api/v1/transactions/${document.transaction}/`,
@@ -128,6 +131,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
       ),
     },
     { title: t('columns.lot'), key: 'lot', render: (_, l) => l.lot_number || '—' },
+    ...dimensionColumns(document.lines, dims, t),
     {
       title: t('columns.qty'),
       key: 'qty',

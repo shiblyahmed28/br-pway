@@ -36,6 +36,8 @@ class StockReservation(BaseModel, OrgOwnedModel):
         "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     status = models.ForeignKey("inventory.InventoryStatus", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
     qty = _quantity()
     used = models.DecimalField(max_digits=18, decimal_places=6, default=0)
     state = models.CharField(max_length=10, choices=ReservationState.choices, default=ReservationState.ACTIVE)
@@ -95,6 +97,8 @@ class StockTransferLine(IdentifiedLine, BaseModel, OrgOwnedModel):
     uom = models.ForeignKey("masterdata.UOM", on_delete=models.PROTECT, related_name="+")
     base_qty = _quantity()
     from_location = models.ForeignKey("warehouses.Location", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
     lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     unit = models.ForeignKey(
         "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"

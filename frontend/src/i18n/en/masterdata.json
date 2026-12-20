@@ -41,7 +41,10 @@
     "decimalsHint": "Off for things counted whole (pieces); on for weights and lengths.",
     "format": "Written as",
     "formatHint": "Feet and inches is only for a length unit counted in feet that allows decimals. The stored number is always decimal.",
-    "formats": { "decimal": "Decimal number", "ft-in": "Feet and inches (712′-6″)" },
+    "formats": {
+      "decimal": "Decimal number",
+      "ft-in": "Feet and inches (712′-6″)"
+    },
     "classes": {
       "COUNT": "Count",
       "WEIGHT": "Weight",
@@ -325,5 +328,26 @@
     }
   },
   "custodyDays": "Days it may be kept",
-  "custodyDaysHint": "For returnable items. Empty: the organization setting."
+  "custodyDaysHint": "For returnable items. Empty: the organization setting.",
+  "sortOrder": "Order",
+  "poolColor": "Colour",
+  "poolColorHint": "Optional, as #RRGGBB.",
+  "valueFactor": "Value factor",
+  "valueFactorHint": "Recorded only; it does not change valuation.",
+  "stockPools": {
+    "title": "Stock pools",
+    "note": "What stock is held for.",
+    "new": "New pool",
+    "edit": "Edit pool",
+    "emptyTitle": "No pools yet",
+    "emptyText": "Add the first pool."
+  },
+  "stockGrades": {
+    "title": "Stock grades",
+    "note": "The condition stock is in.",
+    "new": "New grade",
+    "edit": "Edit grade",
+    "emptyTitle": "No grades yet",
+    "emptyText": "Add the first grade."
+  }
 }

@@ -84,6 +84,8 @@ class LedgerMismatch:
     lot_id: uuid.UUID | None
     unit_id: uuid.UUID | None
     status_id: uuid.UUID | None
+    pool_id: uuid.UUID | None
+    grade_id: uuid.UUID | None
     expected: Decimal  # quantity: the movements, the reservations or the layers
     on_hand: Decimal  # quantity: what the row says
     expected_value: Decimal
@@ -92,34 +94,36 @@ class LedgerMismatch:
 
 # One statement, so it sees one consistent moment even while postings run.
 _MISMATCHES = """
-SELECT 'BALANCE', organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+SELECT 'BALANCE', organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id,
        SUM(moved) AS expected, SUM(held) AS on_hand, SUM(moved_value), SUM(held_value)
 FROM (
-    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id,
            qty_delta AS moved, 0 AS held, value_delta AS moved_value, 0 AS held_value
     FROM inventory_inventorymovement
     UNION ALL
-    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, 0, on_hand, 0, value
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id, 0,
+           on_hand, 0, value
     FROM inventory_inventorybalance
 ) AS ledger
-GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id
+GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id
 HAVING SUM(moved) <> SUM(held) OR SUM(moved_value) <> SUM(held_value)
 UNION ALL
 -- What a balance says is held is what its active reservations still hold.
-SELECT 'RESERVED', organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+SELECT 'RESERVED', organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id,
        SUM(wanted), SUM(said), 0, 0
 FROM (
-    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id,
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id,
            qty - used AS wanted, 0 AS said
     FROM inventory_stockreservation WHERE state = 'ACTIVE'
     UNION ALL
-    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, 0, reserved
+    SELECT organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id, 0,
+           reserved
     FROM inventory_inventorybalance
 ) AS holds
-GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id
+GROUP BY organization_id, warehouse_id, location_id, item_id, lot_id, unit_id, status_id, pool_id, grade_id
 HAVING SUM(wanted) <> SUM(said)
 UNION ALL
-SELECT 'VALUATION', v.organization_id, v.warehouse_id, NULL, v.item_id, v.lot_id, v.unit_id, NULL,
+SELECT 'VALUATION', v.organization_id, v.warehouse_id, NULL, v.item_id, v.lot_id, v.unit_id, NULL, NULL, NULL,
        COALESCE(SUM(m.qty_delta), 0), v.qty, COALESCE(SUM(m.value_delta), 0), v.value
 FROM inventory_itemvaluation v LEFT JOIN inventory_inventorymovement m ON m.valuation_id = v.id
 GROUP BY v.id
@@ -127,7 +131,7 @@ HAVING COALESCE(SUM(m.qty_delta), 0) <> v.qty OR COALESCE(SUM(m.value_delta), 0)
 UNION ALL
 -- Layers never hold more than the pool (less is possible: units that came back into a deficit carry no layer), and
 -- hold exactly its value.
-SELECT 'LAYERS', v.organization_id, v.warehouse_id, NULL, v.item_id, v.lot_id, v.unit_id, NULL,
+SELECT 'LAYERS', v.organization_id, v.warehouse_id, NULL, v.item_id, v.lot_id, v.unit_id, NULL, NULL, NULL,
        COALESCE(SUM(l.remaining_qty), 0), v.qty, COALESCE(SUM(l.remaining_value), 0), v.value
 FROM inventory_itemvaluation v LEFT JOIN inventory_costlayer l ON l.valuation_id = v.id
 WHERE v.method = 'FIFO'
@@ -233,7 +237,7 @@ def stock_balances(
         rows = rows.filter(~Q(on_hand=0) | ~Q(reserved=0))
     for name, lookup in (
         ("item", "item_id"), ("warehouse", "warehouse_id"), ("lot", "lot_id"), ("status", "status_id"),
-        ("status_code", "status__code"),
+        ("status_code", "status__code"), ("pool", "pool_id"), ("grade", "grade_id"),
         ("expiry_from", "lot__expiry_date__gte"), ("expiry_to", "lot__expiry_date__lte"),
     ):  # fmt: skip
         if filters.get(name) is not None:
@@ -256,7 +260,7 @@ def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalanc
         "warehouse_id", "warehouse__code", "location_id", "location__full_code", "item_id", "item__code",
         "item__name_en", "item__name_bn", "item__tracking_mode", "item__base_uom__code",
         "lot_id", "lot__lot_no", "lot__expiry_date",
-        "status_id", "status__code",
+        "status_id", "status__code", "pool_id", "pool__code", "grade_id", "grade__code",
     )  # fmt: skip
     return (
         balances.annotate(worth=_worth())
@@ -268,6 +272,8 @@ def stock_rows(balances: QuerySet[InventoryBalance]) -> QuerySet[InventoryBalanc
             "location__full_code",
             "lot__lot_no",
             "status__code",
+            "pool__code",
+            "grade__code",
             "location_id",
             "lot_id",
         )
@@ -331,14 +337,17 @@ def movements(
     rows = _scoped(InventoryMovement.objects.filter(organization_id=organization.pk), warehouse_ids)
     for name, lookup in (
         ("item", "item_id"), ("warehouse", "warehouse_id"), ("lot", "lot_id"), ("unit", "unit_id"),
-        ("status", "status_id"), ("txn", "txn_id"), ("txn_type", "txn__txn_type"),
+        ("status", "status_id"), ("txn", "txn_id"), ("txn_type", "txn__txn_type"), ("pool", "pool_id"),
+        ("grade", "grade_id"),
     ):  # fmt: skip
         if filters.get(name) is not None:
             rows = rows.filter(**{lookup: filters[name]})
     if filters.get("location") is not None:
         rows = rows.filter(_under(organization, filters["location"]))
     rows = _between(rows, filters.get("date_from"), filters.get("date_to"))
-    return rows.select_related("txn", "item__base_uom", "warehouse", "location", "status", "lot", "unit", "posted_by")
+    return rows.select_related(
+        "txn", "item__base_uom", "warehouse", "location", "status", "pool", "grade", "lot", "unit", "posted_by"
+    )
 
 
 @dataclass(frozen=True)
@@ -400,7 +409,18 @@ def transactions(
 
 def transaction_lines(txn: InventoryTransaction) -> QuerySet[TransactionLine]:
     return txn.lines.select_related(
-        "item", "uom", "lot", "unit", "from_location", "to_location", "from_status", "to_status"
+        "item",
+        "uom",
+        "lot",
+        "unit",
+        "from_location",
+        "to_location",
+        "from_status",
+        "to_status",
+        "pool",
+        "grade",
+        "to_pool",
+        "to_grade",
     ).order_by("line_no")
 
 
@@ -453,7 +473,7 @@ def documents(
 def document_lines(document: StockDocument) -> QuerySet[StockDocumentLine]:
     return (
         StockDocumentLine.objects.filter(document=document, organization_id=document.organization_id)
-        .select_related("item", "uom", "location", "status", "lot", "unit")
+        .select_related("item", "uom", "location", "status", "lot", "unit", "pool", "grade", "to_pool", "to_grade")
         .order_by("line_no")
     )
 
@@ -464,7 +484,7 @@ class Waiting:
 
     line: StockDocumentLine
     posted: TransactionLine  # the ledger line: its lot, unit, place and status
-    key: tuple[uuid.UUID, uuid.UUID | None, uuid.UUID | None, uuid.UUID | None, uuid.UUID | None]
+    key: tuple[object, ...]  # item, lot, unit, place, status, pool, grade
     left: Decimal
 
 
@@ -483,11 +503,22 @@ def return_waiting(document: StockDocument) -> list[Waiting]:
     )
     done: dict[Any, Decimal] = {}
     for row in inspected:
-        key = (row.item_id, row.lot_id, row.unit_id, row.from_location_id, row.from_status_id)
+        key = (
+            row.item_id,
+            row.lot_id,
+            row.unit_id,
+            row.from_location_id,
+            row.from_status_id,
+            row.pool_id,
+            row.grade_id,
+        )
         done[key] = done.get(key, Decimal(0)) + row.base_qty
     rows = []
     for line, ledger in zip(document_lines(document), posted, strict=True):
-        key = (ledger.item_id, ledger.lot_id, ledger.unit_id, ledger.to_location_id, ledger.to_status_id)
+        key = (
+            ledger.item_id, ledger.lot_id, ledger.unit_id, ledger.to_location_id, ledger.to_status_id,
+            ledger.pool_id, ledger.grade_id,
+        )  # fmt: skip
         used = min(done.get(key, Decimal(0)), ledger.base_qty)
         done[key] = done.get(key, Decimal(0)) - used
         rows.append(Waiting(line, ledger, key, ledger.base_qty - used))
@@ -502,6 +533,8 @@ def line_available(line: StockDocumentLine) -> Decimal:
         location_id=line.location_id,
         item_id=line.item_id,
         status_id=line.status_id,
+        pool_id=line.pool_id,
+        grade_id=line.grade_id,
     )
     if line.lot_id:
         rows = rows.filter(lot_id=line.lot_id)
@@ -592,7 +625,7 @@ def transfers(
 def transfer_lines(transfer: StockTransfer) -> QuerySet[StockTransferLine]:
     return (
         StockTransferLine.objects.filter(transfer=transfer, organization_id=transfer.organization_id)
-        .select_related("item", "uom", "from_location", "lot", "unit")
+        .select_related("item", "uom", "from_location", "lot", "unit", "pool", "grade")
         .order_by("line_no")
     )
 
@@ -650,7 +683,9 @@ def reservations(
     for name in ("warehouse", "item", "state"):
         if filters.get(name) not in (None, ""):
             rows = rows.filter(**{name: filters[name]})
-    return rows.select_related("warehouse", "location", "item__base_uom", "lot", "unit", "status").order_by("-id")
+    return rows.select_related(
+        "warehouse", "location", "item__base_uom", "lot", "unit", "status", "pool", "grade"
+    ).order_by("-id")
 
 
 def reorder_events(
@@ -688,6 +723,8 @@ class FreeStock:
     lot_id: uuid.UUID | None
     unit_id: uuid.UUID | None
     qty: Decimal
+    pool_id: uuid.UUID
+    grade_id: uuid.UUID
 
 
 def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Collection[uuid.UUID]) -> list[FreeStock]:
@@ -706,4 +743,7 @@ def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Co
         .exclude(lot__expiry_date__lt=timezone.localdate())
         .order_by(F("lot__expiry_date").asc(nulls_last=True), "location__code", "id")
     )
-    return [FreeStock(x.location_id, x.item_id, x.lot_id, x.unit_id, x.on_hand - x.reserved) for x in rows]
+    return [
+        FreeStock(x.location_id, x.item_id, x.lot_id, x.unit_id, x.on_hand - x.reserved, x.pool_id, x.grade_id)
+        for x in rows
+    ]

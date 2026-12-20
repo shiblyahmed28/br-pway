@@ -22,7 +22,9 @@
     "number": "Number",
     "type": "Type",
     "qty": "Quantity",
-    "by": "Posted by"
+    "by": "Posted by",
+    "pool": "Pool",
+    "grade": "Grade"
   },
   "tracking": {
     "BULK": "Bulk",
@@ -51,7 +53,8 @@
     "ADJUSTMENT": "Adjustment",
     "AUDIT_ADJUSTMENT": "Count adjustment",
     "DISPOSAL": "Disposal",
-    "REVERSAL": "Reversal"
+    "REVERSAL": "Reversal",
+    "POOL_MOVE": "Pool or grade move"
   },
   "states": {
     "DRAFT": "Draft",
@@ -210,28 +213,32 @@
       "stock-out": "Stock out",
       "returns": "Returns",
       "adjustments": "Adjustments",
-      "status-changes": "Status changes"
+      "status-changes": "Status changes",
+      "pool-moves": "Pool moves"
     },
     "new": {
       "stock-in": "New stock in",
       "stock-out": "New stock out",
       "returns": "New return",
       "adjustments": "New adjustment",
-      "status-changes": "New status change"
+      "status-changes": "New status change",
+      "pool-moves": "New pool move"
     },
     "notes": {
       "stock-in": "Goods received into a warehouse.",
       "stock-out": "Goods issued to a receiver.",
       "returns": "Issued goods coming back. They wait for inspection.",
       "adjustments": "Correct stock that was found or is missing.",
-      "status-changes": "Mark stock damaged, quarantined or usable again."
+      "status-changes": "Mark stock damaged, quarantined or usable again.",
+      "pool-moves": "Move stock to another pool or grade, where it is."
     },
     "party": {
       "stock-in": "Received from",
       "stock-out": "Receiver",
       "returns": "Returned by",
       "adjustments": "Party",
-      "status-changes": "Party"
+      "status-changes": "Party",
+      "pool-moves": "Party"
     },
     "directions": {
       "IN": "Add",
@@ -283,7 +290,13 @@
     "notAllowed": "You may not make this kind of document.",
     "attachments": "Attachments",
     "totalQty": "Total quantity: {{qty}}",
-    "notFound": "Document not found"
+    "notFound": "Document not found",
+    "pool": "Pool",
+    "grade": "Grade",
+    "to_pool": "New pool",
+    "to_grade": "New grade",
+    "same": "Unchanged",
+    "defaultDimension": "Default"
   },
   "inspect": {
     "action": "Inspect",
@@ -374,5 +387,11 @@
     },
     "empty": "Nothing is running low",
     "emptyText": "Warnings appear when stock falls to a reorder point set for a warehouse."
+  },
+  "itemPools": {
+    "label": "Allowed pools",
+    "note": "Stock of this item can only enter these pools. Leave empty to allow every pool.",
+    "all": "Every pool",
+    "saved": "Allowed pools saved."
   }
 }

@@ -3689,6 +3689,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/BinCard'
           description: ''
+  /api/v1/items/{id}/pools/:
+    get:
+      operationId: v1_items_pools_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPools'
+          description: ''
+    put:
+      operationId: v1_items_pools_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPoolsRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPools'
+          description: ''
   /api/v1/items/{id}/reactivate/:
     post:
       operationId: v1_items_reactivate_create
@@ -5231,6 +5280,11 @@ paths:
           type: string
           format: date
       - in: query
+        name: grade
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: item
         schema:
           type: string
@@ -5251,6 +5305,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: pool
+        schema:
+          type: string
+          format: uuid
       - in: query
         name: status
         schema:
@@ -5275,6 +5334,7 @@ paths:
           - AUDIT_ADJUSTMENT
           - STATUS_CHANGE
           - DISPOSAL
+          - POOL_MOVE
           - REVERSAL
           type: string
           minLength: 1
@@ -5289,6 +5349,7 @@ paths:
           * `AUDIT_ADJUSTMENT` - Physical audit adjustment
           * `STATUS_CHANGE` - Status change
           * `DISPOSAL` - Disposal
+          * `POOL_MOVE` - Pool or grade move
           * `REVERSAL` - Reversal
       - in: query
         name: unit
@@ -6475,6 +6536,181 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Permission'
+          description: ''
+  /api/v1/pool-moves/:
+    get:
+      operationId: v1_pool_moves_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: query
+        name: counterparty
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: number
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 60
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - in: query
+        name: state
+        schema:
+          enum:
+          - DRAFT
+          - POSTED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `POSTED` - Posted
+          * `CANCELLED` - Cancelled
+      - in: query
+        name: supplier
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: warehouse
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentListList'
+          description: ''
+    post:
+      operationId: v1_pool_moves_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentSerializerInRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+          description: ''
+  /api/v1/pool-moves/{id}/:
+    get:
+      operationId: v1_pool_moves_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+          description: ''
+    patch:
+      operationId: v1_pool_moves_partial_update
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDocumentChangeRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+          description: ''
+    delete:
+      operationId: v1_pool_moves_destroy
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/pool-moves/{id}/post/:
+    post:
+      operationId: v1_pool_moves_post_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
           description: ''
   /api/v1/reorder-events/:
     get:
@@ -8299,6 +8535,11 @@ paths:
           type: string
           format: date
       - in: query
+        name: grade
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: include_zero
         schema:
           type: boolean
@@ -8331,6 +8572,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: pool
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: search
         schema:
           type: string
@@ -8360,6 +8606,156 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedStockPageList'
+          description: ''
+  /api/v1/stock-grades/:
+    get:
+      operationId: v1_stock_grades_list
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - stock-grades
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGradeList'
+          description: ''
+    post:
+      operationId: v1_stock_grades_create
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      tags:
+      - stock-grades
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
+          description: ''
+  /api/v1/stock-grades/{id}/:
+    get:
+      operationId: v1_stock_grades_retrieve
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-grades
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
+          description: ''
+    patch:
+      operationId: v1_stock_grades_partial_update
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-grades
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGradeRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
+          description: ''
+    delete:
+      operationId: v1_stock_grades_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-grades
+      responses:
+        '204':
+          description: No response body
+  /api/v1/stock-grades/{id}/reactivate/:
+    post:
+      operationId: v1_stock_grades_reactivate_create
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-grades
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
           description: ''
   /api/v1/stock-in/:
     get:
@@ -8711,6 +9107,156 @@ paths:
               schema:
                 $ref: '#/components/schemas/DocumentDetail'
           description: ''
+  /api/v1/stock-pools/:
+    get:
+      operationId: v1_stock_pools_list
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - stock-pools
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPoolList'
+          description: ''
+    post:
+      operationId: v1_stock_pools_create
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      tags:
+      - stock-pools
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+          description: ''
+  /api/v1/stock-pools/{id}/:
+    get:
+      operationId: v1_stock_pools_retrieve
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-pools
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+          description: ''
+    patch:
+      operationId: v1_stock_pools_partial_update
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-pools
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPoolRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+          description: ''
+    delete:
+      operationId: v1_stock_pools_destroy
+      description: Deactivates the row (it is never deleted).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-pools
+      responses:
+        '204':
+          description: No response body
+  /api/v1/stock-pools/{id}/reactivate/:
+    post:
+      operationId: v1_stock_pools_reactivate_create
+      description: 'Like the other simple masters: a paged list, create, change, deactivate
+        (DELETE) and reactivate.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock-pools
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pool'
+          description: ''
   /api/v1/stock-transfers/:
     get:
       operationId: v1_stock_transfers_list
@@ -9043,6 +9589,11 @@ paths:
           type: string
           format: date
       - in: query
+        name: grade
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: include_zero
         schema:
           type: boolean
@@ -9074,6 +9625,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: pool
+        schema:
+          type: string
+          format: uuid
       - in: query
         name: search
         schema:
@@ -9450,6 +10006,7 @@ paths:
           - AUDIT_ADJUSTMENT
           - STATUS_CHANGE
           - DISPOSAL
+          - POOL_MOVE
           - REVERSAL
           type: string
           minLength: 1
@@ -9464,6 +10021,7 @@ paths:
           * `AUDIT_ADJUSTMENT` - Physical audit adjustment
           * `STATUS_CHANGE` - Status change
           * `DISPOSAL` - Disposal
+          * `POOL_MOVE` - Pool or grade move
           * `REVERSAL` - Reversal
       - in: query
         name: warehouse
@@ -11985,6 +12543,22 @@ components:
           type: string
           format: uuid
           nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        grade:
+          type: string
+          format: uuid
+          nullable: true
+        to_pool:
+          type: string
+          format: uuid
+          nullable: true
+        to_grade:
+          type: string
+          format: uuid
+          nullable: true
         direction:
           $ref: '#/components/schemas/DocumentLineInputDirectionEnum'
         lot:
@@ -12796,6 +13370,67 @@ components:
       - unit_id
       - value
       - warehouse_id
+    Grade:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name_en:
+          type: string
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+          readOnly: true
+        value_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+      required:
+      - code
+      - id
+      - is_default
+      - name_en
+    GradeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        value_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+      required:
+      - code
+      - name_en
     HandOverRequest:
       type: object
       properties:
@@ -12843,16 +13478,30 @@ components:
           type: string
           format: uuid
           nullable: true
+        pool:
+          type: string
+          format: uuid
+        pool_code:
+          type: string
+        grade:
+          type: string
+          format: uuid
+        grade_code:
+          type: string
         unit_oid:
           type: string
         qty:
           type: string
           readOnly: true
       required:
+      - grade
+      - grade_code
       - item
       - location
       - location_code
       - lot
+      - pool
+      - pool_code
       - qty
       - unit
     IdentificationMethodEnum:
@@ -13610,6 +14259,28 @@ components:
       required:
       - item
       - warehouse
+    ItemPools:
+      type: object
+      properties:
+        pools:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+      - pools
+    ItemPoolsRequest:
+      type: object
+      properties:
+        pools:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+      - pools
     ItemType:
       type: object
       properties:
@@ -13793,6 +14464,7 @@ components:
       - RETURN
       - ADJUSTMENT
       - STATUS_CHANGE
+      - POOL_MOVE
       type: string
       description: |-
         * `STOCK_IN` - Stock in
@@ -13800,6 +14472,7 @@ components:
         * `RETURN` - Return
         * `ADJUSTMENT` - Adjustment
         * `STATUS_CHANGE` - Status change
+        * `POOL_MOVE` - Pool or grade move
     Language2a0Enum:
       enum:
       - en
@@ -14494,6 +15167,20 @@ components:
         status_code:
           type: string
           readOnly: true
+        pool:
+          type: string
+          format: uuid
+          readOnly: true
+        pool_code:
+          type: string
+          readOnly: true
+        grade:
+          type: string
+          format: uuid
+          readOnly: true
+        grade_code:
+          type: string
+          readOnly: true
         lot:
           type: string
           format: uuid
@@ -14537,6 +15224,8 @@ components:
           nullable: true
           readOnly: true
       required:
+      - grade
+      - grade_code
       - id
       - item
       - item_code
@@ -14548,6 +15237,8 @@ components:
       - lot_no
       - number
       - oid
+      - pool
+      - pool_code
       - posted_at
       - posted_by
       - posted_by_name
@@ -14700,6 +15391,14 @@ components:
         serial_no:
           type: string
           maxLength: 100
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        grade:
+          type: string
+          format: uuid
+          nullable: true
         remarks:
           type: string
           maxLength: 255
@@ -15414,6 +16113,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiscalYear'
+    PaginatedGradeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grade'
     PaginatedIdentifierList:
       type: object
       required:
@@ -15912,6 +16634,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Policy'
+    PaginatedPoolList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pool'
     PaginatedReasonList:
       type: object
       required:
@@ -16830,6 +17575,30 @@ components:
           type: string
           format: uuid
           nullable: true
+    PatchedGradeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        value_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
     PatchedItemPolicyUpdateRequest:
       type: object
       properties:
@@ -17138,6 +17907,32 @@ components:
           type: string
         notes:
           type: string
+    PatchedPoolRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        color:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9a-fA-F]{6})?$
+          - type: string
+            maxLength: 0
     PatchedPreferencesRequest:
       type: object
       description: The caller's own preferences. Every field is optional on PATCH.
@@ -17632,6 +18427,14 @@ components:
           type: string
           format: uuid
           nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        grade:
+          type: string
+          format: uuid
+          nullable: true
         identification_method:
           $ref: '#/components/schemas/IdentificationMethodEnum'
         scanned_values:
@@ -17780,6 +18583,71 @@ components:
         * `DISABLED` - Disabled
         * `OPTIONAL` - Optional
         * `REQUIRED` - Required
+    Pool:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 30
+        name_en:
+          type: string
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+          readOnly: true
+        color:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9a-fA-F]{6})?$
+          - type: string
+            maxLength: 0
+      required:
+      - code
+      - id
+      - is_default
+      - name_en
+    PoolRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name_bn:
+          type: string
+          maxLength: 100
+        sort:
+          type: integer
+          maximum: 100000
+          minimum: 0
+        is_active:
+          type: boolean
+        color:
+          oneOf:
+          - type: string
+            pattern: ^(#[0-9a-fA-F]{6})?$
+          - type: string
+            maxLength: 0
+      required:
+      - code
+      - name_en
     Preferences:
       type: object
       description: The caller's own preferences. Every field is optional on PATCH.
@@ -18538,6 +19406,20 @@ components:
         uom_code:
           type: string
           readOnly: true
+        pool:
+          type: string
+          format: uuid
+          readOnly: true
+        pool_code:
+          type: string
+          readOnly: true
+        grade:
+          type: string
+          format: uuid
+          readOnly: true
+        grade_code:
+          type: string
+          readOnly: true
         lot:
           type: string
           format: uuid
@@ -18594,6 +19476,8 @@ components:
       required:
       - created_at
       - expires_at
+      - grade
+      - grade_code
       - id
       - item
       - item_code
@@ -18604,6 +19488,8 @@ components:
       - lot
       - lot_number
       - oid
+      - pool
+      - pool_code
       - qty
       - remarks
       - source_doc_id
@@ -18633,6 +19519,14 @@ components:
           format: uuid
           nullable: true
         unit:
+          type: string
+          format: uuid
+          nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        grade:
           type: string
           format: uuid
           nullable: true
@@ -19859,6 +20753,16 @@ components:
           format: uuid
         status_code:
           type: string
+        pool:
+          type: string
+          format: uuid
+        pool_code:
+          type: string
+        grade:
+          type: string
+          format: uuid
+        grade_code:
+          type: string
         on_hand:
           type: string
           format: decimal
@@ -19877,6 +20781,8 @@ components:
       required:
       - available
       - expiry_date
+      - grade
+      - grade_code
       - item
       - item_code
       - item_name_bn
@@ -19886,6 +20792,8 @@ components:
       - lot
       - lot_no
       - on_hand
+      - pool
+      - pool_code
       - reserved
       - status
       - status_code
@@ -20809,6 +21717,14 @@ components:
           type: string
           format: uuid
           nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        grade:
+          type: string
+          format: uuid
+          nullable: true
         remarks:
           type: string
           maxLength: 500
@@ -20837,6 +21753,7 @@ components:
       - AUDIT_ADJUSTMENT
       - STATUS_CHANGE
       - DISPOSAL
+      - POOL_MOVE
       - REVERSAL
       type: string
       description: |-
@@ -20850,6 +21767,7 @@ components:
         * `AUDIT_ADJUSTMENT` - Physical audit adjustment
         * `STATUS_CHANGE` - Status change
         * `DISPOSAL` - Disposal
+        * `POOL_MOVE` - Pool or grade move
         * `REVERSAL` - Reversal
     TypeC97Enum:
       enum:

@@ -1,4 +1,4 @@
-import { Button, Checkbox, Tag, TreeSelect } from 'antd';
+import { Button, Checkbox, Select, Tag, TreeSelect } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useCategoryTree } from '@/api/masterdata';
 import type { CategoryNode } from '@/api/masterdata';
 import { localName } from '@/api/masterdata';
 import type { Page } from '@/api/paged';
+import { useDimensions } from '@/api/pools';
 import { DataTable } from '@/components/DataTable';
 import { ExportButton } from '@/components/ExportButton';
 import { FilterBar } from '@/components/FilterBar';
@@ -34,12 +35,15 @@ type StockFilters = {
   location?: string;
   category?: string;
   status_code?: string;
+  pool?: string;
+  grade?: string;
   expiry_from?: string;
   expiry_to?: string;
   include_zero?: string;
 };
 
-const rowKey = (r: StockRow) => `${r.location}:${r.item}:${r.lot ?? ''}:${r.status}`;
+const rowKey = (r: StockRow) =>
+  `${r.location}:${r.item}:${r.lot ?? ''}:${r.status}:${r.pool}:${r.grade}`;
 
 interface TreeNode {
   value: string;
@@ -58,6 +62,7 @@ export default function StockPage() {
   const lang = i18n.language;
   const list = useListState<StockFilters>({});
   const categories = useCategoryTree(false);
+  const dims = useDimensions();
   const [units, setUnits] = useState<StockRow | null>(null);
   const stock = useStockQuery<StockPageData>('stock', '/api/v1/stock/', {
     ...list.params,
@@ -66,7 +71,15 @@ export default function StockPage() {
   const totals = stock.data?.totals;
   // the report has no such filters: a file would hold more than the screen shows
   const unexportable = (
-    ['location', 'status_code', 'expiry_from', 'expiry_to', 'include_zero'] as const
+    [
+      'location',
+      'status_code',
+      'pool',
+      'grade',
+      'expiry_from',
+      'expiry_to',
+      'include_zero',
+    ] as const
   ).some((key) => Boolean(list.filters[key]));
 
   const columns: TableColumnsType<StockRow> = [
@@ -105,6 +118,24 @@ export default function StockPage() {
           '—'
         ),
     },
+    ...(dims.showPool
+      ? [
+          {
+            title: t('columns.pool'),
+            key: 'pool',
+            render: (_: unknown, r: StockRow) => r.pool_code,
+          },
+        ]
+      : []),
+    ...(dims.showGrade
+      ? [
+          {
+            title: t('columns.grade'),
+            key: 'grade',
+            render: (_: unknown, r: StockRow) => r.grade_code,
+          },
+        ]
+      : []),
     {
       title: t('columns.onHand'),
       key: 'on_hand',
@@ -211,6 +242,24 @@ export default function StockPage() {
             value={list.filters.status_code}
             onChange={(v) => list.setFilter('status_code', v)}
           />
+          {(['pool', 'grade'] as const).map(
+            (field) =>
+              (field === 'pool' ? dims.showPool : dims.showGrade) && (
+                <Select
+                  key={field}
+                  allowClear
+                  placeholder={t(`columns.${field}`)}
+                  aria-label={t(`columns.${field}`)}
+                  value={list.filters[field]}
+                  onChange={(v?: string) => list.setFilter(field, v)}
+                  style={{ minWidth: 160 }}
+                  options={(field === 'pool' ? dims.pools : dims.grades).map((r) => ({
+                    value: r.id,
+                    label: localName(r, lang),
+                  }))}
+                />
+              ),
+          )}
           <DateFilter
             label={t('stock.expiryFrom')}
             value={list.filters.expiry_from}

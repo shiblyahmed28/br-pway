@@ -77,6 +77,11 @@ export interface Hold {
   lot_no: string | null;
   unit: string | null;
   unit_oid: string | null;
+  /** CR-101 */
+  pool?: string;
+  pool_code?: string;
+  grade?: string;
+  grade_code?: string;
   qty: string;
 }
 
@@ -139,6 +144,8 @@ export interface Pick {
   qty: string;
   lot: string | null;
   unit: string | null;
+  pool?: string;
+  grade?: string;
   identification_method?: 'MANUAL' | 'SCAN' | 'CAMERA';
   scanned_values?: string[];
 }

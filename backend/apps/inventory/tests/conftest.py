@@ -35,6 +35,13 @@ def statuses(org):
 
 
 @pytest.fixture
+def dims(org):
+    """The default pool and grade, as the columns of a row built by hand."""
+    pool, grade = defaults.default_dimension_ids(org)
+    return {"pool_id": pool, "grade_id": grade}
+
+
+@pytest.fixture
 def make_warehouse(actor, org):
     def build(code: str = "WH-A"):
         return wh.create_warehouse(actor, org, {"code": code, "name_en": f"Store {code}"})
@@ -69,7 +76,7 @@ def item(actor, org, uom):
 
 
 @pytest.fixture
-def make_draft(org, warehouse, location, item, uom, statuses):
+def make_draft(org, warehouse, location, item, uom, statuses, dims):
     """A DRAFT receipt of 5 pieces at 10.00 each."""
 
     def build(number: str = "RCV-2026-000001", **extra) -> InventoryTransaction:
@@ -87,6 +94,7 @@ def make_draft(org, warehouse, location, item, uom, statuses):
             uom=uom,
             base_qty=Decimal("5"),
             unit_cost=Decimal("10"),
+            **dims,
         )
         return txn
 

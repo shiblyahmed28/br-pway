@@ -5,11 +5,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`). **Resume here: CR-101** (stock pool and grade).
+  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`), CR-101 done (`v1.1.4`). **Resume here: CR-102** (six stock states).
+  Left out of CR-101: pool/grade columns in the opening-stock import and the stock-balance report.
 
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
+- Upgrades: `sync_permissions` does not give new codes to the standard roles of existing organizations (found in the CR-101 browser check); only the demo seeder does.
 - Still open from the reviews: split `report_selectors.py` (phase 8 N7, 14.1).
 - Not decided: should receiving a transfer and inspecting a return ask for a scan when the item requires one (7.2)?
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
@@ -212,7 +214,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
 |----|-------|---------------------|--------|-----|
-| CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-101-stock-pool-grade.md` |
+| CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | done (v1.1.4) | `docs/change-requests/CR-101-stock-pool-grade.md` |
 | CR-102 | Six stock states | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-102-six-stock-states.md` |
 | CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | done (v1.1.2) | `docs/change-requests/CR-103-uom-display-format.md` |
 | CR-104 | Scope by unit subtree: extra and excluded warehouses | BR edition (Shibly), 2026-12-17 | done (v1.1.1) | `docs/change-requests/CR-104-scope-subtree-auto.md` |

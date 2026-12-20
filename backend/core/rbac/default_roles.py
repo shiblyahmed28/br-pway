@@ -23,7 +23,8 @@ class RoleTemplate:
 
 _STOCK_OPS = (
     "inventory.stock.view", "inventory.stock_in.post", "inventory.stock_out.post", "inventory.return.post",
-    "inventory.status.change", "inventory.transfer.create", "inventory.transfer.dispatch", "inventory.transfer.receive",
+    "inventory.status.change", "inventory.pool.move",
+    "inventory.transfer.create", "inventory.transfer.dispatch", "inventory.transfer.receive",
     "identification.label.print", "identification.identifier.manage", "inventory.mass_stock_in.post",
     "inventory.mass_stock_out.post", "ops.putaway.manage", "ops.gatepass.create", "files.attachment.view",
     "files.attachment.upload",

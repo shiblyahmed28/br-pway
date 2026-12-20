@@ -156,6 +156,8 @@ def inspect(
                 to_status_id=statuses.get(None, inspection.decision).pk,
                 lot_id=posted.lot_id,
                 unit_id=posted.unit_id,
+                pool_id=posted.pool_id,
+                grade_id=posted.grade_id,
             )
         )
     request = PostingRequest(

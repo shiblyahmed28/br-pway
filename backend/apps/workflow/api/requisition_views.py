@@ -141,6 +141,7 @@ class RequisitionViewSet(OrgScopedViewSet):
             fulfilment.Pick(
                 x["line"], x["location"], x["qty"], x.get("lot"), x.get("unit"),
                 x.get("identification_method", "MANUAL"), tuple(x.get("scanned_values", ())),
+                pool_id=x.get("pool"), grade_id=x.get("grade"),
             )
             for x in data.validated_data.get("picks", ())
         ]  # fmt: skip

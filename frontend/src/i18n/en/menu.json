@@ -50,6 +50,9 @@
     "entitlements": "Entitlement limits",
     "storeQueue": "Store queue",
     "custody": "Custody register",
-    "myCustody": "My custody"
+    "myCustody": "My custody",
+    "poolMoves": "Pool moves",
+    "stockPools": "Stock pools",
+    "stockGrades": "Stock grades"
   }
 }

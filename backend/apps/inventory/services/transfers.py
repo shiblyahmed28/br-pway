@@ -49,6 +49,7 @@ from ..models import (
     TransferState,
 )
 from . import reservations
+from .dimensions import Resolver
 from .documents.stock_in import default_location
 from .posting import Identification, PostingLine, PostingRequest, PostingResult, on_reversal, post_transaction
 
@@ -74,6 +75,8 @@ class TransferLine:
     lot_id: uuid.UUID | None = None
     unit_id: uuid.UUID | None = None
     remarks: str = ""
+    pool_id: uuid.UUID | None = None  # None: the unit's own, else the default (CR-101)
+    grade_id: uuid.UUID | None = None
     identification_method: str = "MANUAL"
     scanned_values: tuple[str, ...] = ()
 
@@ -153,6 +156,7 @@ def _write_lines(
         .filter(pk__in={x.unit_id for x in lines if x.unit_id})
         .values_list("pk", "item_id")
     )
+    dimensions = Resolver(organization, [x.unit_id for x in lines])
     rows = []
     for number, line in enumerate(lines):
         field = f"lines[{number}]"
@@ -183,8 +187,10 @@ def _write_lines(
             raise _invalid(f"{field}.unit", "Choose the unit; one per line.", "ইউনিট বেছে নিন; প্রতি লাইনে একটি।")
         if base <= 0:
             raise _invalid(f"{field}.qty", "The quantity is out of range.", "পরিমাণ সীমার বাইরে।", "out_of_range")
+        pool_id, grade_id = dimensions(line.pool_id, line.grade_id, line.unit_id)
         rows.append(
             StockTransferLine(
+                pool_id=pool_id, grade_id=grade_id,
                 organization=organization, transfer=transfer, line_no=number + 1, item=item, qty=line.qty, uom=uom,
                 base_qty=base, from_location=location, lot_id=line.lot_id, unit_id=line.unit_id,
                 remarks=line.remarks, identification_method=line.identification_method,
@@ -272,7 +278,12 @@ def _hold(actor: User, organization: Organization, transfer: StockTransfer) -> N
     held = reservations.reserve(
         actor,
         organization,
-        [reservations.Hold(x.from_location_id, x.item_id, x.base_qty, x.lot_id, x.unit_id) for x in lines],
+        [
+            reservations.Hold(
+                x.from_location_id, x.item_id, x.base_qty, x.lot_id, x.unit_id, pool_id=x.pool_id, grade_id=x.grade_id
+            )
+            for x in lines
+        ],
         source_doc_type=SOURCE_DOC_TYPE,
         source_doc_id=transfer.pk,
         remarks=transfer.number,
@@ -343,7 +354,10 @@ def _in_transit(organization: Organization, transfer: StockTransfer) -> Location
 
 def _base(line: StockTransferLine) -> dict[str, Any]:
     """A posting line of this transfer line: always in the base unit, so parts add up exactly."""
-    return {"item_id": line.item_id, "uom_id": line.item.base_uom_id, "lot_id": line.lot_id, "unit_id": line.unit_id}
+    return {
+        "item_id": line.item_id, "uom_id": line.item.base_uom_id, "lot_id": line.lot_id, "unit_id": line.unit_id,
+        "pool_id": line.pool_id, "grade_id": line.grade_id,
+    }  # fmt: skip
 
 
 def _post(

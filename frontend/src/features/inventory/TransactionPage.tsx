@@ -1,3 +1,5 @@
+import { useDimensions } from '@/api/pools';
+import { dimensionColumns } from './dimensions';
 import { Alert, App as AntApp, Button, Descriptions, Table, Tabs, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -22,6 +24,7 @@ import { useMovementColumns } from './MovementTable';
 export default function TransactionPage() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation('inventory');
+  const dims = useDimensions();
   const lang = i18n.language;
   const can = useCan();
   const txn = useStockQuery<TransactionDetail>('transaction', `/api/v1/transactions/${id}/`);
@@ -61,6 +64,7 @@ export default function TransactionPage() {
       ),
     },
     { title: t('columns.lot'), key: 'lot', render: (_, l) => l.lot_no ?? '—' },
+    ...dimensionColumns(row.lines, dims, t),
     {
       title: t('columns.qty'),
       key: 'qty',

@@ -103,6 +103,7 @@ TYPE_BN = {
     TransactionType.AUDIT_ADJUSTMENT: "নিরীক্ষা সমন্বয়",
     TransactionType.STATUS_CHANGE: "অবস্থা পরিবর্তন",
     TransactionType.DISPOSAL: "নিষ্পত্তি",
+    TransactionType.POOL_MOVE: "পুল বা গ্রেড স্থানান্তর",
     TransactionType.REVERSAL: "বিপরীত লেনদেন",
 }
 STATE_BN = {

@@ -141,6 +141,10 @@ docker compose exec backend python manage.py migrate
 After an upgrade, `docker compose exec backend python manage.py sync_notification_rules` gives existing organizations
 the default rule of newly added notification events (rules they have are left alone).
 
+New permission codes (for example `inventory.pool.move`, CR-101) need `docker compose exec backend python manage.py sync_permissions`.
+It fills the permission table only: the standard roles of an existing organization get the new codes from `seed_demo --only rbac`
+in the demo; elsewhere a super admin adds them to the roles (open point in `TODO.md`).
+
 From 14.3 this is wrapped in `make upgrade` (backup → images → migrate → smoke → rollback instructions).
 
 ### Roll back

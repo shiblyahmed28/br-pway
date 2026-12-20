@@ -37,6 +37,8 @@ def _lines(raw: list[dict[str, Any]]) -> list[transfers.TransferLine]:
             uom_id=x.get("uom"),
             lot_id=x.get("lot"),
             unit_id=x.get("unit"),
+            pool_id=x.get("pool"),
+            grade_id=x.get("grade"),
             remarks=x.get("remarks", ""),
             identification_method=x.get("identification_method", "MANUAL"),
             scanned_values=tuple(x.get("scanned_values", ())),
@@ -223,7 +225,10 @@ class ReservationViewSet(_LedgerViewSet):
         allowed = self.visible()  # of the manage permission
         if location is None or (allowed is not None and location.warehouse_id not in allowed):
             raise NotFoundError()
-        hold = reservations.Hold(location.pk, data["item"], data["qty"], data.get("lot"), data.get("unit"))
+        hold = reservations.Hold(
+            location.pk, data["item"], data["qty"], data.get("lot"), data.get("unit"),
+            pool_id=data.get("pool"), grade_id=data.get("grade"),
+        )  # fmt: skip
         made = reservations.reserve(
             self.user(),
             organization,

@@ -27,6 +27,8 @@ class TransferLineInputSerializer(serializers.Serializer[dict[str, object]]):
     from_location = serializers.UUIDField()
     lot = serializers.UUIDField(required=False, allow_null=True)
     unit = serializers.UUIDField(required=False, allow_null=True)
+    pool = serializers.UUIDField(required=False, allow_null=True)
+    grade = serializers.UUIDField(required=False, allow_null=True)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=500)
     identification_method = serializers.ChoiceField(choices=["MANUAL", "SCAN", "CAMERA"], required=False)
     scanned_values = serializers.ListField(child=serializers.CharField(max_length=300), required=False, max_length=500)
@@ -96,6 +98,8 @@ class TransferLineSerializer(serializers.ModelSerializer):
     item_name_bn = serializers.CharField(source="item.name_bn", read_only=True)
     uom_code = serializers.CharField(source="uom.code", read_only=True)
     from_location_code = serializers.CharField(source="from_location.full_code", read_only=True)
+    pool_code = serializers.CharField(source="pool.code", read_only=True)
+    grade_code = serializers.CharField(source="grade.code", read_only=True)
     lot_number = serializers.CharField(source="lot.lot_no", read_only=True, default="")
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
     dispatched = serializers.SerializerMethodField()
@@ -108,7 +112,8 @@ class TransferLineSerializer(serializers.ModelSerializer):
         model = StockTransferLine
         fields = (
             "id", "line_no", "item", "item_code", "item_name_en", "item_name_bn", "qty", "uom", "uom_code",
-            "base_qty", "from_location", "from_location_code", "lot", "lot_number", "unit", "oid", "remarks",
+            "base_qty", "from_location", "from_location_code", "pool", "pool_code", "grade", "grade_code", "lot",
+            "lot_number", "unit", "oid", "remarks",
             "identification_method", "scanned_values",
             "dispatched", "received", "returned", "written_off", "outstanding",
         )  # fmt: skip
@@ -200,6 +205,8 @@ class ReservationInputSerializer(serializers.Serializer[dict[str, object]]):
     qty = serializers.DecimalField(max_digits=18, decimal_places=6)
     lot = serializers.UUIDField(required=False, allow_null=True)
     unit = serializers.UUIDField(required=False, allow_null=True)
+    pool = serializers.UUIDField(required=False, allow_null=True)
+    grade = serializers.UUIDField(required=False, allow_null=True)
     expires_at = serializers.DateTimeField(required=False, allow_null=True)
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=500)
 
@@ -213,6 +220,8 @@ class ReservationSerializer(serializers.ModelSerializer):
     item_name_en = serializers.CharField(source="item.name_en", read_only=True)
     item_name_bn = serializers.CharField(source="item.name_bn", read_only=True)
     uom_code = serializers.CharField(source="item.base_uom.code", read_only=True)
+    pool_code = serializers.CharField(source="pool.code", read_only=True)
+    grade_code = serializers.CharField(source="grade.code", read_only=True)
     lot_number = serializers.CharField(source="lot.lot_no", read_only=True, default="")
     oid = serializers.CharField(source="unit.oid", read_only=True, default=None)
     status_code = serializers.CharField(source="status.code", read_only=True)
@@ -223,7 +232,8 @@ class ReservationSerializer(serializers.ModelSerializer):
         model = StockReservation
         fields = (
             "id", "warehouse", "warehouse_code", "location", "location_code", "item", "item_code", "item_name_en",
-            "item_name_bn", "uom_code", "lot", "lot_number", "unit", "oid", "status_code", "qty", "used", "state",
+            "item_name_bn", "uom_code", "pool", "pool_code", "grade", "grade_code", "lot", "lot_number", "unit", "oid",
+            "status_code", "qty", "used", "state",
             "source_doc_type", "source_doc_id", "expires_at", "remarks", "created_at",
         )  # fmt: skip
         read_only_fields = fields

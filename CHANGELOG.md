@@ -5,6 +5,9 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-101, Added: stock pool and grade on the ledger. Pool and grade masters, pool-move documents, an item's allowed
+  pools, pool and grade filters on stock and movements. Existing stock is in the default pool and grade; screens show
+  nothing new until a second active pool or grade exists.
 - CR-105, Added: approval steps can use an edition's own way of choosing approvers, apply only from a value or a
   share of maximum stock, and the first step can be optional per warehouse.
 - CR-103, Added: a length unit can be written as feet and inches (`712′-6″`) on screens, quantity boxes, report

@@ -514,6 +514,14 @@ issued cannot be a plain adjustment: the stock has left the books. Approval post
 (4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
 `workflow.custody.clearance`, because a clean answer must cover every warehouse.
 
+### D-089: Stock pool and grade are ledger dimensions (CR-101)  (2026-12-21) · Status: accepted
+Decision: every balance, movement, transaction line, document line, transfer line and reservation carries a `pool` and
+a `grade`; both are part of the balance key and the lock order. Each organization has one default of each. A line that
+names none gets the default, or, for a serialized unit, the ones it is held in. `value_factor` is stored and not used in
+valuation (CR choice a). A pool move is its own transaction type (`POOL_MOVE`, `PMV`). The backfill switches the two
+append-only triggers off inside its own migration transaction (`inventory.0018`).
+Consequences: a caller that ignores pools only ever sees and uses the default pool.
+
 ### D-086: Extra and excluded warehouses on a unit scope (CR-104)  (2026-12-20) · Status: accepted
 - Stored as rows of the assignment's warehouse list with an `excluded` mark, not a second table.
 - An exclusion is per assignment; a deny that overrides other assignments would break the union rule (D-008).

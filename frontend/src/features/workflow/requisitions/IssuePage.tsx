@@ -14,6 +14,8 @@ import type { ScanMethod } from '@/components/scan/ScanInput';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../../inventory/common';
+import { heldIn } from '../../inventory/dimensions';
+import { useDimensions } from '@/api/pools';
 import { applyScan, picksOf, rowsFrom } from './picking';
 import type { PickRow } from './picking';
 import { QtyField } from '@/components/QtyField';
@@ -34,6 +36,7 @@ export { IssuePage as Component };
 
 function Picking({ requisition }: { requisition: RequisitionDetail }) {
   const { t, i18n } = useTranslation('workflow');
+  const dims = useDimensions();
   const lang = i18n.language;
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
@@ -106,6 +109,7 @@ function Picking({ requisition }: { requisition: RequisitionDetail }) {
               <div>
                 {t('req.takeFrom')} <span className="mono">{row.location_code}</span>
                 {row.lot_no && <span className="muted"> · {row.lot_no}</span>}
+                <span className="muted">{heldIn(row, dims)}</span>
                 {row.unit_oid && <span className="mono"> · {row.unit_oid}</span>}
                 <div className="muted">
                   {t('req.held', {

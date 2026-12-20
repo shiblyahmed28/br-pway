@@ -316,11 +316,17 @@ def approved(actor: User | None, organization: Organization, pk: uuid.UUID, comm
     status = {x.code: x.pk for x in inventory.statuses(organization)}["QUARANTINED"]
     inventory_defaults.ensure_default_reasons(organization)  # LOST, for organizations set up before 9.6
     item = wanted.record.item
+    # it comes back into the pool and grade it was issued from, which the item is known to be allowed in
+    issued = next(
+        x
+        for x in inventory.transaction_lines(record.issued_txn)
+        if (x.item_id, x.lot_id, x.unit_id) == (item.pk, record.lot_id, record.unit_id)
+    )
 
     def moved(**side: Any) -> PostingLine:
         return PostingLine(
             item_id=item.pk, qty=wanted.qty, uom_id=item.base_uom_id, lot_id=record.lot_id, unit_id=record.unit_id,
-            remarks=wanted.number, **side,
+            remarks=wanted.number, pool_id=issued.pool_id, grade_id=issued.grade_id, **side,
         )  # fmt: skip
 
     def post(txn_type: str, line: PostingLine, key: str, **more: Any) -> Any:

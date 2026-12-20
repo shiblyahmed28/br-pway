@@ -146,6 +146,71 @@ describe('stock enquiry', () => {
     expect(await within(table).findAllByText('৳১৮,৪৭,৩৫০.০০')).toHaveLength(2);
   });
 
+  const dimension = (code: string, over = {}) => ({
+    id: code,
+    code,
+    name_en: code,
+    name_bn: null,
+    sort: 0,
+    is_active: true,
+    is_default: false,
+    ...over,
+  });
+
+  it('shows no pool or grade while the organization only has the defaults (CR-101)', async () => {
+    signedIn('inventory.stock.view');
+    masters();
+    let asked = 0;
+    server.use(
+      http.get('*/api/v1/stock-pools/', () => {
+        asked += 1;
+        return HttpResponse.json(
+          page([
+            dimension('GENERAL', { is_default: true }),
+            dimension('OLD', { is_active: false }),
+          ]),
+        );
+      }),
+      json('/api/v1/stock-grades/', page([dimension('STANDARD', { is_default: true })])),
+      json('/api/v1/stock/', {
+        ...page([stockRow({ pool_code: 'GENERAL', grade_code: 'STANDARD' })]),
+        totals,
+      }),
+    );
+    renderApp(<StockPage />, '/stock');
+    const table = await screen.findByRole('table', { name: 'Stock enquiry' });
+    await within(table).findByText('1,497.5', {}, SLOW);
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    expect(within(table).queryByRole('columnheader', { name: 'Pool' })).not.toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Grade' })).not.toBeInTheDocument();
+    expect(within(table).queryByText('GENERAL')).not.toBeInTheDocument();
+  });
+
+  it('shows the pool once a second one is active, with the totals still in their columns', async () => {
+    signedIn('inventory.stock.view');
+    masters();
+    server.use(
+      json(
+        '/api/v1/stock-pools/',
+        page([dimension('GENERAL', { is_default: true }), dimension('PETTY')]),
+      ),
+      json('/api/v1/stock-grades/', page([dimension('STANDARD', { is_default: true })])),
+      json('/api/v1/stock/', {
+        ...page([stockRow({ pool_code: 'PETTY', grade_code: 'STANDARD' })]),
+        totals,
+      }),
+    );
+    renderApp(<StockPage />, '/stock');
+    const table = await screen.findByRole('table', { name: 'Stock enquiry' });
+    expect(await within(table).findByText('PETTY', {}, SLOW)).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Grade' })).not.toBeInTheDocument();
+    const spanned = (cells: NodeListOf<HTMLTableCellElement>) =>
+      [...cells].reduce((sum, cell) => sum + cell.colSpan, 0);
+    expect(spanned(table.querySelectorAll('tfoot td'))).toBe(
+      spanned(table.querySelectorAll('thead th')),
+    );
+  });
+
   it('hides a value the reader may not see and drills down to the units', async () => {
     signedIn('inventory.stock.view');
     masters();
