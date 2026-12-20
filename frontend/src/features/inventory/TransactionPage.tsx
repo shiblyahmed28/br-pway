@@ -1,4 +1,5 @@
 import { useDimensions } from '@/api/pools';
+import { dimensionColumns } from './dimensions';
 import { Alert, App as AntApp, Button, Descriptions, Table, Tabs, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
@@ -63,26 +64,7 @@ export default function TransactionPage() {
       ),
     },
     { title: t('columns.lot'), key: 'lot', render: (_, l) => l.lot_no ?? '—' },
-    ...(dims.showPool
-      ? [
-          {
-            title: t('columns.pool'),
-            key: 'pool',
-            render: (_: unknown, l: TransactionLine) =>
-              [l.pool_code, l.to_pool_code].filter(Boolean).join(' → '),
-          },
-        ]
-      : []),
-    ...(dims.showGrade
-      ? [
-          {
-            title: t('columns.grade'),
-            key: 'grade',
-            render: (_: unknown, l: TransactionLine) =>
-              [l.grade_code, l.to_grade_code].filter(Boolean).join(' → '),
-          },
-        ]
-      : []),
+    ...dimensionColumns(row.lines, dims, t),
     {
       title: t('columns.qty'),
       key: 'qty',

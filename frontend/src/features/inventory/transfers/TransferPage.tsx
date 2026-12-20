@@ -16,6 +16,8 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { ApiError } from '@/api/client';
 import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../common';
+import { heldIn } from '../dimensions';
+import { useDimensions } from '@/api/pools';
 import { failureOf } from '../documents/DocumentForm';
 import { hasQty, STATE_COLORS } from './common';
 import { ReceiveDialog, ResolveDialog } from './Dialogs';
@@ -83,6 +85,7 @@ const Approvals = ({ transfer }: { transfer: TransferDetail }) => (
 
 function Detail({ transfer }: { transfer: TransferDetail }) {
   const { t, i18n } = useTranslation('inventory');
+  const dims = useDimensions();
   const lang = i18n.language;
   const can = useCan();
   const { message } = AntApp.useApp();
@@ -130,6 +133,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
           <span className="mono">{l.item_code}</span> {itemName(l, lang)}
           {l.oid && <span className="mono"> · {l.oid}</span>}
           {l.lot_number && <span className="muted"> · {l.lot_number}</span>}
+          <span className="muted">{heldIn(l, dims)}</span>
         </>
       ),
     },

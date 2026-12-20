@@ -11,6 +11,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
+- Upgrades: `sync_permissions` does not give new codes to the standard roles of existing organizations (found in the CR-101 browser check); only the demo seeder does.
 - Still open from the reviews: split `report_selectors.py` (phase 8 N7, 14.1).
 - Not decided: should receiving a transfer and inspecting a return ask for a scan when the item requires one (7.2)?
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
