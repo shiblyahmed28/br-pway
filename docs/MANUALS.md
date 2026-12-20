@@ -317,6 +317,8 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 |---|---|---|---|
 | TC-REQ-01 | Approve a requisition, then issue part and the rest | Stock held on approval, consumed by each issue, never above approved | PASS (`test_approval_holds_issue_consumes_and_never_more_than_approved`) |
 | TC-REQ-02 | Send the handover code, enter a wrong one, then the right one | Wrong is refused and audited; only the requester gets the code | PASS (`test_the_handover_code_reaches_only_the_requester`) |
+| TC-REQ-04 | Rahima asks, Sumi lowers and approves, Abul adds a time, Rahima picks it, Abul scans and issues, sends the code, Rahima enters it | Each step shows the new state; the note downloads | PASS (`requisitions-phase9.spec.ts`) |
+| TC-REQ-05 | The requisition screens in the four themes and in Bangla at 360 px | No sideways scrolling; texts in Bangla | PASS (`requisitions-phase9.spec.ts`) |
 | TC-REQ-03 | Leave an approved requisition uncollected past the expiry days | Expired, hold released, requester told | PASS (`test_expiry_releases_the_rest`) |
 
 ### Reorder and expiry (sub-phase 6.7)

@@ -300,7 +300,24 @@ class IssueSerializer(serializers.ModelSerializer[RequisitionIssue]):
         )  # fmt: skip
 
 
+class StoreSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name_en = serializers.CharField()
+    name_bn = serializers.CharField()
+
+
+class QuantityLineSerializer(serializers.Serializer[dict[str, Any]]):
+    line = serializers.UUIDField()
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6)
+
+
+class QuantitiesSerializer(serializers.Serializer[dict[str, Any]]):
+    lines = QuantityLineSerializer(many=True, allow_empty=False)
+
+
 class RequisitionDetailSerializer(RequisitionSerializer):
+    may_adjust = serializers.SerializerMethodField()  # the reader is an approver it waits for
     lines = serializers.SerializerMethodField()
     holds = serializers.SerializerMethodField()
     issues = serializers.SerializerMethodField()
@@ -308,7 +325,13 @@ class RequisitionDetailSerializer(RequisitionSerializer):
     expires_at = UTCDateTimeField(allow_null=True)
 
     class Meta(RequisitionSerializer.Meta):
-        fields = (*RequisitionSerializer.Meta.fields, "lines", "holds", "issues", "slot", "expires_at")  # type: ignore[assignment]
+        fields = (*RequisitionSerializer.Meta.fields, "lines", "holds", "issues", "slot", "expires_at", "may_adjust")  # type: ignore[assignment]
+
+    def get_may_adjust(self, requisition: Requisition) -> bool:
+        user = self.context["request"].user
+        return requisition.state == "PENDING_APPROVAL" and selectors.waits_for(
+            user, requisition.organization, requisition.pk
+        )
 
     @extend_schema_field(HoldSerializer(many=True))
     def get_holds(self, requisition: Requisition) -> Any:

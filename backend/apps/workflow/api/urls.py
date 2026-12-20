@@ -33,6 +33,7 @@ urlpatterns = [
         requisition_views.RequisitionViewSet.as_view({"get": "list", "post": "create"}),
         name="requisition-list",
     ),
+    path("requisitions/stores/", requisition_views.RequisitionViewSet.as_view({"get": "stores"}), name="stores"),
     path(
         "requisitions/<uuid:pk>/",
         requisition_views.RequisitionViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
@@ -60,6 +61,7 @@ urlpatterns = [
             ("handover-code", "handover_code"),
             ("handover", "handover"),
             ("slot", "slot"),
+            ("quantities", "quantities"),
         )
     ],
     path(

@@ -157,8 +157,6 @@ def on_approval(actor: User | None, organization: Organization, requisition: Req
     """Called inside the approval. PARTIAL: what cannot be held now is not approved (unless nothing at all can, then
     the request waits). WAIT: everything is approved and the rest is held when stock arrives."""
     lines = _lines(requisition)
-    for line in lines:
-        line.approved_base_qty = line.base_qty
     shortage = settings.get("workflow.reservation_shortage", org=organization, warehouse=requisition.warehouse_id)
     if shortage == "PARTIAL":
         takes = _free(organization, requisition, lines)

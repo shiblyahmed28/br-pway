@@ -18,13 +18,16 @@ const link = (page: Page, name: string) =>
 
 /** Open an antd Select / TreeSelect and take its first entry; returns once the list has closed again. */
 async function chooseFirst(page: Page, field: Locator) {
-  await field.click();
   const open = page.locator('.ant-select-dropdown:visible');
-  await open
-    .locator('.ant-select-item-option, .ant-select-tree-node-content-wrapper')
-    .first()
-    .click();
-  await expect(open).toHaveCount(0);
+  // a click on a list that is still moving into place can miss and leave it open: try again then
+  await expect(async () => {
+    await field.click();
+    await open
+      .locator('.ant-select-item-option, .ant-select-tree-node-content-wrapper')
+      .first()
+      .click({ timeout: 3_000 });
+    await expect(open).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';

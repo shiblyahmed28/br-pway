@@ -11,6 +11,7 @@ from typing import Any
 
 from apps.inventory import dashboard_selectors as stock
 from apps.masterdata import selectors as masterdata
+from apps.workflow import selectors as requisition_rows
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 
@@ -92,8 +93,8 @@ def near_expiry(c: Context) -> dict[str, Any]:
 
 
 def pending_approvals(c: Context) -> dict[str, Any]:
-    # FUTURE(9.5): requisitions waiting for approval are added here
-    return _number(stock.transfers_waiting(c.organization, c.warehouse_ids))
+    requisitions = requisition_rows.waiting_count(c.organization, c.warehouse_ids)
+    return _number(stock.transfers_waiting(c.organization, c.warehouse_ids) + requisitions)
 
 
 def in_transit(c: Context) -> dict[str, Any]:

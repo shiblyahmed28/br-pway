@@ -65,6 +65,17 @@ one-time code sent only to the requester (30 minutes, 5 tries, wrong tries audit
 attached to the requisition. Collection times are set by the store and chosen by the requester, who is reminded
 `workflow.collection_reminder_hours` before. Printable bilingual Requisition & Issue Note: `…/note/`.
 
+## Requisition screens (9.5)
+| Screen | Path | Who |
+|---|---|---|
+| My requisitions, and all one may see | `/requisitions` | `workflow.requisition.view` |
+| New / draft / detail: items with availability, entitlement badge and approved quantity (an approver it waits for may lower it), collection time, issues and receipt, attachments, approvals, print note | `/requisitions/new`, `/requisitions/:id` | view; writing needs `create` |
+| Store queue and collection times | `/requisitions/queue` | `workflow.requisition.issue` |
+| Issue: what is held, where to take it from, scan to mark or to take another unit | `/requisitions/:id/issue` | `issue` |
+
+The dashboard's pending approvals count includes requisitions of the stores in view. Entitlement rules have an API but
+no screen yet (TBD).
+
 ## Workflow
 ```mermaid
 stateDiagram-v2

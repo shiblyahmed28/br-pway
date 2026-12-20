@@ -10,7 +10,7 @@ const placeholder = () => import('./PlaceholderPage');
 const DOCUMENT_PATHS = ['stock-in', 'stock-out', 'returns', 'adjustments', 'status-changes'];
 const documentsPage = () => import('@/features/inventory/documents/DocumentsPage');
 const documentPage = () => import('@/features/inventory/documents/DocumentPage');
-const PLACEHOLDER_PATHS = ['requisitions'];
+const PLACEHOLDER_PATHS: string[] = [];
 
 export const routes = [
   { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
@@ -152,6 +152,29 @@ export const routes = [
           path,
           lazy: () => import('@/features/identification/MassOutPage'),
         })),
+      },
+      {
+        element: <RequirePermission anyOf={['workflow.requisition.view']} />,
+        children: ['requisitions', 'requisitions/new', 'requisitions/:id'].map((path) => ({
+          path,
+          lazy:
+            path === 'requisitions'
+              ? () => import('@/features/workflow/requisitions/RequisitionsPage')
+              : () => import('@/features/workflow/requisitions/RequisitionPage'),
+        })),
+      },
+      {
+        element: <RequirePermission anyOf={['workflow.requisition.issue']} />,
+        children: [
+          {
+            path: 'requisitions/queue',
+            lazy: () => import('@/features/workflow/requisitions/QueuePage'),
+          },
+          {
+            path: 'requisitions/:id/issue',
+            lazy: () => import('@/features/workflow/requisitions/IssuePage'),
+          },
+        ],
       },
       {
         element: <RequirePermission anyOf={APPROVE_PERMISSIONS} />,

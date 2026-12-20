@@ -16,6 +16,7 @@ from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.common.idempotency import idempotent
 from core.organizations.api.views import OrgScopedViewSet
+from core.rbac import selectors as rbac
 
 from .. import note, selectors
 from ..models import CollectionSlot, EntitlementRule, Requisition
@@ -40,6 +41,7 @@ class RequisitionViewSet(OrgScopedViewSet):
     ordering_fields = ("number", "required_by", "created_at")
     required_permission = {
         "list": VIEW, "retrieve": VIEW, "create": CREATE, "partial_update": CREATE, "submit": CREATE, "cancel": CREATE,
+        "stores": VIEW, "quantities": "workflow.requisition.approve",
         "issue": ISSUE, "reserve": ISSUE, "handover_code": ISSUE, "handover": VIEW, "slot": VIEW, "note": VIEW,
     }  # fmt: skip
 
@@ -52,6 +54,11 @@ class RequisitionViewSet(OrgScopedViewSet):
         rows = selectors.requisitions(self._actor(), self.organization())
         if self.request.query_params.get("mine") == "true":
             rows = rows.filter(requester=self._actor())
+        if self.request.query_params.get("queue") == "true":  # what the reader's stores still have to hand over
+            scope = rbac.effective_scope(self._actor(), self.organization(), ISSUE)
+            rows = rows.filter(state__in=fulfilment.OPEN)
+            if not scope.everything:
+                rows = rows.filter(warehouse_id__in=scope.warehouse_ids)
         return rows.order_by("-id")
 
     def _respond(self, pk: uuid.UUID, code: int = status.HTTP_200_OK) -> Response:
@@ -110,6 +117,19 @@ class RequisitionViewSet(OrgScopedViewSet):
     @idempotent
     def cancel(self, request: Request, pk: uuid.UUID) -> Response:
         requisitions.cancel(self._actor(), self.organization(), pk, request.headers.get("If-Match"))
+        return self._respond(pk)
+
+    @extend_schema(responses=s.StoreSerializer(many=True))
+    def stores(self, request: Request) -> Response:
+        return Response(s.StoreSerializer(selectors.stores(self.organization()), many=True).data)
+
+    @extend_schema(request=s.QuantitiesSerializer, responses=s.RequisitionDetailSerializer)
+    @idempotent
+    def quantities(self, request: Request, pk: uuid.UUID) -> Response:
+        data = s.QuantitiesSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        wanted = {x["line"]: x["qty"] for x in data.validated_data["lines"]}
+        requisitions.set_approved(self._actor(), self.organization(), pk, wanted)
         return self._respond(pk)
 
     @extend_schema(request=s.IssueInputSerializer, responses=s.RequisitionDetailSerializer)

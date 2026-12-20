@@ -231,6 +231,9 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID, if_match: str
         raise invalid("lines", "An item is deactivated.", "একটি পণ্য নিষ্ক্রিয়।", "inactive")
     before = _summary(requisition)
     _check_entitlements(organization, requisition)
+    for line in requisition.lines.all():  # what was asked, until an approver lowers it
+        line.approved_base_qty = line.base_qty
+        line.save(update_fields=["approved_base_qty", "updated_at"])
     requisition.state = RequisitionState.PENDING_APPROVAL
     requisition.submitted_at, requisition.decided_at, requisition.decision_comment = timezone.now(), None, ""
     requisition.updated_by = actor
@@ -255,6 +258,43 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID, if_match: str
     return requisition
 
 
+@transaction.atomic
+def set_approved(
+    actor: User, organization: Organization, pk: uuid.UUID, quantities: dict[uuid.UUID, Decimal]
+) -> Requisition:
+    """An approver it waits for may lower what will be approved (base units), before answering."""
+    from .. import selectors
+
+    if not selectors.requisitions(actor, organization).filter(pk=pk).exists():
+        raise NotFoundError()
+    requisition = Requisition.objects.select_for_update().get(pk=pk)
+    if requisition.state != RequisitionState.PENDING_APPROVAL:
+        raise InvalidState()
+    if not selectors.waits_for(actor, organization, pk):
+        raise PermissionDeniedError()
+    lines = {x.pk: x for x in requisition.lines.all()}
+    changes = {}
+    for line_id, qty in quantities.items():
+        line = lines.get(line_id)
+        if line is None:
+            raise NotFoundError()
+        if not 0 <= qty <= line.base_qty:
+            raise invalid(
+                "lines", "Between nothing and what was asked.", "শূন্য থেকে চাহিদার মধ্যে দিন।", "out_of_range"
+            )
+        if qty != line.approved_base_qty:
+            changes[str(line.line_no)] = [str(line.approved_base_qty), str(qty)]
+            line.approved_base_qty = qty
+            line.save(update_fields=["approved_base_qty", "updated_at"])
+    if not any(x.approved_base_qty > 0 for x in lines.values()):
+        raise invalid(
+            "lines", "To approve nothing, reject the requisition.", "কিছুই অনুমোদন না করলে প্রত্যাখ্যান করুন।"
+        )
+    if changes:
+        audit.record(actor, "workflow.requisition.quantities_changed", requisition, {"after": changes})
+    return requisition
+
+
 # ---------------------------------------------------------------- what the approval engine calls
 def _decided(actor: User | None, organization: Organization, pk: uuid.UUID, state: str, comment: str) -> Requisition:
     requisition = Requisition.objects.for_org(organization).select_for_update().get(pk=pk)
@@ -268,7 +308,6 @@ def _decided(actor: User | None, organization: Organization, pk: uuid.UUID, stat
 
 def approved(actor: User | None, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     requisition = _decided(actor, organization, pk, RequisitionState.APPROVED, comment)
-    # FUTURE(9.5): an approver may lower a quantity
     fulfilment.on_approval(actor, organization, requisition)
     _announce("approved", requisition, comment)
 

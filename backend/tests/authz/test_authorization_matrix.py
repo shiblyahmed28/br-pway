@@ -35,6 +35,8 @@ EXPECTED: dict[str, int] = {
     "api/v1/requisitions/<uuid:pk>/note/": 403,
     "api/v1/collection-slots/": 403,
     "api/v1/collection-slots/<uuid:pk>/": 403,
+    "api/v1/requisitions/stores/": 403,
+    "api/v1/requisitions/<uuid:pk>/quantities/": 403,
     "api/v1/entitlements/": 403,
     "api/v1/entitlements/<uuid:pk>/": 403,
     "api/v1/entitlements/<uuid:pk>/reactivate/": 403,

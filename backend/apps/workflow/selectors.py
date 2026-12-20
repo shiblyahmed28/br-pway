@@ -124,6 +124,20 @@ def requisitions(user: User, organization: Organization) -> QuerySet[Requisition
     )
 
 
+def waits_for(user: User, organization: Organization, pk: uuid.UUID) -> bool:
+    """The requisition's approval is waiting for this person."""
+    return (
+        ApprovalInstance.objects.for_org(organization)
+        .filter(document_type="requisition", document_id=pk, waiting_on__contains=[user.pk])
+        .exists()
+    )
+
+
+def stores(organization: Organization) -> list[Any]:
+    """Every active store may be asked (D-081)."""
+    return list(warehouses.warehouses(organization).filter(is_active=True).order_by("code"))
+
+
 def requisition_owner(organization: Organization, pk: uuid.UUID) -> OwnerRecord | None:
     """For attachments: the requester's own, and whoever's scope covers the store."""
     found = Requisition.objects.for_org(organization).filter(pk=pk).first()
@@ -168,4 +182,13 @@ def collection_slots(user: User, organization: Organization) -> QuerySet[Collect
         .select_related("warehouse")
         .annotate(taken=taken)
         .order_by("starts_at", "id")
+    )
+
+
+def waiting_count(organization: Organization, warehouse_ids: Collection[uuid.UUID]) -> int:
+    """Requisitions of these stores that wait for approval."""
+    return (
+        Requisition.objects.for_org(organization)
+        .filter(state=RequisitionState.PENDING_APPROVAL, warehouse_id__in=warehouse_ids)
+        .count()
     )

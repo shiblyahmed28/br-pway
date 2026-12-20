@@ -121,7 +121,20 @@ export const NAV: NavGroup[] = [
         labelKey: 'approvals',
         anyOf: APPROVE_PERMISSIONS,
       },
-      { id: 'requisition', path: '/requisitions', icon: 'requisition', labelKey: 'requisitions' },
+      {
+        id: 'requisition',
+        path: '/requisitions',
+        icon: 'requisition',
+        labelKey: 'requisitions',
+        anyOf: ['workflow.requisition.view'],
+      },
+      {
+        id: 'storeQueue',
+        path: '/requisitions/queue',
+        icon: 'issue',
+        labelKey: 'storeQueue',
+        anyOf: ['workflow.requisition.issue'],
+      },
     ],
   },
   {

@@ -69,6 +69,7 @@ RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.r
 WFM = "workflow.approval.manage"
 RQV, RQC, ENT = "workflow.requisition.view", "workflow.requisition.create", "workflow.entitlement.manage"
 RQI = "workflow.requisition.issue"
+RQA = "workflow.requisition.approve"
 
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/requisitions/<uuid:pk>/issue/", "post"): RQI,
@@ -81,6 +82,8 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/collection-slots/", "post"): RQI,
     ("api/v1/collection-slots/<uuid:pk>/", "delete"): RQI,
     ("api/v1/requisitions/", "get"): RQV,
+    ("api/v1/requisitions/stores/", "get"): RQV,
+    ("api/v1/requisitions/<uuid:pk>/quantities/", "post"): RQA,
     ("api/v1/requisitions/", "post"): RQC,
     ("api/v1/requisitions/<uuid:pk>/", "get"): RQV,
     ("api/v1/requisitions/<uuid:pk>/", "patch"): RQC,
@@ -479,6 +482,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             RAK,
             RQV,
             RQI,
+            RQA,
         }
         | {MSI, MSO},
     ),
@@ -498,7 +502,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
         "SPECTRUM-DEMO",
         {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
     ),
-    "sumi": ("SPECTRUM-DEMO", {RQV, DBV, RPV, RPX, EV, MV, WV, STV}),
+    "sumi": ("SPECTRUM-DEMO", {RQV, RQA, DBV, RPV, RPX, EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {RQV, RQC, DBV, MV, FV, FU}),
     "mgmt": ("SPECTRUM-DEMO", {SNV, DBV, RPV, RPX, DBM, WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),

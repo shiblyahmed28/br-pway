@@ -6717,6 +6717,34 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/requisitions/{id}/quantities/:
+    post:
+      operationId: v1_requisitions_quantities_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuantitiesRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
   /api/v1/requisitions/{id}/reserve/:
     post:
       operationId: v1_requisitions_reserve_create
@@ -6788,6 +6816,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RequisitionDetail'
+          description: ''
+  /api/v1/requisitions/stores/:
+    get:
+      operationId: v1_requisitions_stores_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: priority
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStoreList'
           description: ''
   /api/v1/reservations/:
     get:
@@ -15630,6 +15713,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockPage'
+    PaginatedStoreList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Store'
     PaginatedSupplierList:
       type: object
       required:
@@ -17239,6 +17345,28 @@ components:
       description: |-
         * `NORMAL` - Normal
         * `URGENT` - Urgent
+    QuantitiesRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuantityLineRequest'
+      required:
+      - lines
+    QuantityLineRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+      required:
+      - line
+      - qty
     Reason:
       type: object
       properties:
@@ -17690,6 +17818,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        may_adjust:
+          type: boolean
+          readOnly: true
       required:
       - created_at
       - decided_at
@@ -17698,6 +17829,7 @@ components:
       - id
       - issues
       - lines
+      - may_adjust
       - number
       - requester
       - requester_name
@@ -19163,6 +19295,23 @@ components:
       - on_hand
       - reserved
       - value
+    Store:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_en:
+          type: string
+        name_bn:
+          type: string
+      required:
+      - code
+      - id
+      - name_bn
+      - name_en
     SubmitRequest:
       type: object
       properties:

@@ -250,3 +250,26 @@ def test_the_reports(store):
     assert client.post("/api/v1/reports/requisitions_issued/data/", {}, format="json").json()["results"]
     used = client.post("/api/v1/reports/entitlement_usage/data/", {}, format="json").json()["results"]
     assert (used[0]["used"], used[0]["remaining"]) == ("4", "16")
+
+
+def test_an_approver_may_approve_less_than_asked(store):
+    sent = store.submit("10")
+    line = sent["lines"][0]["id"]
+    assert store.get(sent, store.approver).json()["may_adjust"] is True and sent["may_adjust"] is False
+    lower = {"lines": [{"line": line, "qty": "4"}]}
+    assert store.post(sent, "quantities", lower, user=store.asker).status_code == 403
+    elsewhere = store.person(APPROVE, store.far)
+    assert store.post(sent, "quantities", lower, user=elsewhere).status_code == 404
+    for bad in ("11", "-1", "0"):
+        body = {"lines": [{"line": line, "qty": bad}]}
+        assert store.post(sent, "quantities", body, user=store.approver).status_code == 400, bad
+    assert store.post(sent, "quantities", {"lines": []}, user=store.approver).status_code == 400
+    changed = store.post(sent, "quantities", lower, user=store.approver)
+    assert changed.status_code == 200 and changed.json()["lines"][0]["approved_base_qty"] == "4.000000"
+    store.answer(sent)
+    assert store.reserved() == 4
+    assert store.post(sent, "quantities", lower, user=store.approver).status_code == 409
+    queue = store.call(store.keeper, "get", f"{URL}?queue=true").json()["results"]
+    assert [x["number"] for x in queue] == [sent["number"]]
+    stores = store.call(store.asker, "get", f"{URL}stores/").json()
+    assert {x["code"] for x in stores} == {"WH-B", store.world.warehouse.code}
