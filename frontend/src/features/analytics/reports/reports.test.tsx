@@ -265,7 +265,7 @@ describe('AccessDialog', () => {
     let sent: unknown;
     serve();
     server.use(
-      http.get('*/api/v1/report-access/stock_balance/', () =>
+      http.get('*/api/v1/reports/stock_balance/access/', () =>
         HttpResponse.json({
           results: [
             {
@@ -279,7 +279,7 @@ describe('AccessDialog', () => {
           ],
         }),
       ),
-      http.patch('*/api/v1/report-access/stock_balance/', async ({ request }) => {
+      http.patch('*/api/v1/reports/stock_balance/access/', async ({ request }) => {
         sent = await request.json();
         return new HttpResponse(null, { status: 204 });
       }),

@@ -501,6 +501,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceDetail'
           description: ''
+  /api/v1/approvals/{id}/delegates/:
+    get:
+      operationId: v1_approvals_delegates_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/approvals/document/:
     get:
       operationId: v1_approvals_document_retrieve

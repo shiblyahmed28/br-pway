@@ -9,18 +9,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
-- Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
-  the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
-  organization's folder (N4); close reports left RUNNING by a crashed worker (N5, `FUTURE(14.3)`); split
-  `report_selectors.py` and work out item-list cost scope once per request (N7, N8, 14.1). Also: the Keycloak health
-  check can pass before the realm import has finished on a first production start (seen 2026-12-20).
-  Also: check `DEV_ORIGIN_A..C` of the production overlay automatically (N10), index the audit log by organization
-  and time (N11, 14.1), and run a saved report in its test (N12).
-- From the phase 9 review (`docs/reports/review-phase-9.md`), not done: the holding job also locks fully held
-  requisitions (N3); a handover can be confirmed with an attachment older than the issue (N5); split
-  `RequisitionPage.tsx` (N6).
-- Watch (9.1): an existing production organization gets the default notification rules of new events only from a seed
-  command (`approval.*` since 9.1); give upgrades a command for it (`FUTURE(14.3)`).
+- Still open from the reviews: split `report_selectors.py` (phase 8 N7, 14.1).
+- Not decided: should receiving a transfer and inspecting a return ask for a scan when the item requires one (7.2)?
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.
 - Owner (optional): the phase 7 audit and review ran on Sonnet 5.5; CLAUDE.md asks for Opus.
 - Human (production only): create the non-owner application database role and run `manage.py harden_privileges --role <role>` after each migrate (docs/DEPLOY.md, D-055).
@@ -41,7 +31,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 **Open gaps (who and when):**
 | Gap | Owner | When |
 |---|---|---|
-| CI has not been confirmed green on the remote (`origin` exists; pushes from each phase close) | human | before the first client demo |
+| Open pull request #1 (`master` into `main`): merge or close | owner | any time |
 | Browser login has no MFA (D-029) | build | 14.x |
 | ~~Warehouse scope in role edits and grants~~ built in 4.2 (D-051); the assignment editor chips come with 4.3 | build | 4.3 |
 | Profile photo upload (`UserProfile.photo_path` is unused) | owner decides | on client request |
@@ -55,7 +45,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 | Item | Owner | When |
 |---|---|---|
 | `.env.example` lacks `EMAIL_ADAPTER`, `ADMIN_NOTIFICATION_EMAIL`, `KEYCLOAK_EVENTS_ADAPTER`, `FILE_STORAGE_ADAPTER`, `ATTACHMENTS_ROOT`, `GEOIP_DB_PATH` (all in DEPLOY.md) | human | before tag use |
-| N3 SMTP call holds a row lock; an unexpected exception leaves a delivery `QUEUED` with no retry cap | build | 13.x |
+| N3 SMTP call holds a row lock while sending | build | 13.x |
 | N4 failed sign-ins with an unknown user name are visible to nobody (super-admin view of user-less events) | build | 14.x |
 | N5 download link is relative; prefix the API base if a separate API origin is introduced | build | when needed |
 | N7 number-series prefix can collide across document types | build | 13.3 |
@@ -116,13 +106,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 7.3 Identification policies (Disabled / Optional / Required) (2026-12-19, D-071)
 - [x] 7.4 Mass stock in / out sessions and PWA scan screens (2026-12-19, D-072). Left TBD: offline queue (FUTURE); install and camera on a real phone.
 - [x] 7.5 Phase 7 manual tests and docs check (2026-12-19). Not run: TC-SCN-05/06/07 (USB or Bluetooth scanner, phone camera), TC-MAS-05 (install on a phone).
-- [ ] Phase 7 close: audit + tag `phase-7`
 
 ### Phase 8 — Dashboards, reports and v1.0 release · milestone `v1.0.0`
 - [x] 8.1 Dashboard engine (backend) (2026-12-19, D-073). Left TBD: item and location filters; screens (8.2)
-- [x] 8.2 Screens: dashboards (2026-12-19, D-074). Left TBD: a screen for role default layouts
+- [x] 8.2 Screens: dashboards (2026-12-19, D-074). A screen for role default layouts was added after phase 9
 - [x] 8.3 Report engine: formats, column selection, access, background runs (2026-12-19, D-075). Left TBD: clean-up of report files (14.2); screens (8.4); production must give backend and worker one attachments volume (8.7)
-- [x] 8.4 Screens: report list and runner (2026-12-19, D-076). Left TBD: a screen for report access; export buttons on other list pages (8.5)
+- [x] 8.4 Screens: report list and runner (2026-12-19, D-076). A screen for report access was added after phase 9. Export buttons on other list pages (8.5)
 - [x] 8.5 Standard report pack: 15 reports and export buttons on the list pages (2026-12-19, D-077). The issues-register filters were added by the phase 8 audit
 - [x] 8.6 Monthly snapshots, statement e-mail, header search (2026-12-19, D-078). Left TBD: statement files are never cleaned up (14.2); advanced search (13.4)
 - [x] 8.7 v1.0.0: demo data, demo script, production stack (2026-12-19, D-079). **Pending: the VM deployment** (needs access). Left TBD: non-owner database role with `harden_privileges` in production, image digests, nightly backups (14.x)
@@ -133,16 +122,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 9.1 Generic approval engine (2026-12-20, D-080). Left TBD: screens and timeline (9.2); until then a transfer or
   adjustment with more than one step is followed only by its own buttons and the notifications
 - [x] 9.2 Screens: approvals inbox, timeline, chain designer (2026-12-20). Left TBD: handing an approval to someone else
-  (delegation) is in the API only, with no button
+  (delegation) is in the API only, with no button (button added after phase 9)
 - [x] 9.3 Requisitions and entitlements (backend) (2026-12-20, D-081). Left TBD: an approver cannot lower a quantity yet (9.5);
   requisition reports and the pending-requisitions dashboard count (9.5)
 - [x] 9.4 Reserve on approval, issue against requisition, collection, handover (2026-12-20, D-082). Left TBD: SMS code (13.5),
   editable note template (13.3), screens (9.5)
-- [x] 9.5 Screens: requisitions, store queue, collection (2026-12-20). Left TBD: no screen for entitlement rules (API only)
+- [x] 9.5 Screens: requisitions, store queue, collection (2026-12-20). Left TBD then: a screen for entitlement rules (added after phase 9)
 - [x] 9.6 Custody of returnable items (2026-12-20, D-083). Left TBD: whether a hand-over needs approval; goods issued
   before 9.6 have no custody record
 - [x] 9.7 Phase 9 manual tests and docs check (2026-12-20)
-- [ ] Phase 9 close: audit + tag `phase-9`
+- [x] Phase 9 close: audit, review, tag `phase-9` (2026-12-20)
 
 ### Phase 10 — Procurement-lite
 - [ ] 10.1 Purchase requisitions

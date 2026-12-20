@@ -318,6 +318,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-APR-06 | Change a draft that is waiting or approved | Approval is needed again | PASS (`test_a_changed_draft_takes_its_approval_back`, `test_a_change_to_an_approved_draft_needs_approval_again`) |
 | TC-APR-07 | An approver of another warehouse, and another organization, open an approval | "Not found" | PASS (`test_outside_the_warehouse_is_not_found_and_outside_the_list_is_refused`, `test_chains_and_approvals_of_another_organization_are_not_found`) |
 | TC-APR-08 | Two approvers click Approve at once | One decision is made | PASS (`tests/concurrency/test_approval_concurrency.py`) |
+| TC-APR-09 | With delegation on, an approver hands an approval to someone else | Only people who may approve it are offered; it now waits for that person | PASS (`test_who_may_take_an_approval_over_is_listed_to_its_approvers_only`, `test_delegation_needs_the_setting_and_a_person_who_may_approve`) |
 
 ### Requisitions (sub-phases 9.3 to 9.5)
 | ID | Steps | Expected | Result |
@@ -337,6 +338,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-REQ-13 | The store queue at 360 px | No sideways scrolling | PASS (`requisitions-phase9.spec.ts`) |
 | TC-REQ-14 | Draw part of an entitlement last month and part now | Only this period's part counts | PASS (`test_entitlement_counts_only_what_left_the_store_in_the_period`) |
 | TC-REQ-15 | Confirm receipt with a signed note attached | Recorded as confirmed by attachment | PASS (`test_receipt_confirmed_with_a_signed_note`) |
+| TC-REQ-16 | Administration › Entitlement limits: add, change, switch off; four themes, Bangla at 360 px | Saved as shown; no sideways scroll | PASS (`settings-screens.spec.ts`) |
 
 ### Custody (sub-phase 9.6)
 | ID | Steps | Expected | Result |
@@ -461,6 +463,7 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-RPT-15 | Export button on stock, ledger, stock in/out, transfers, low stock | The report behind the page, with its filters | PASS (`e2e/reports-phase8.spec.ts`; filters: `reports.test.tsx` "exports with the filters of the page") |
 | TC-RPT-16 | Four themes, Bangla, 360 px | Readable, no sideways scroll | PASS (`e2e/reports-phase8.spec.ts`) |
 | TC-RPT-17 | Issues register: choose a receiver type, type a department, type a purpose | Only the matching issues | PASS (`test_the_receiver_filters_find_what_matches`, `reports.test.tsx` "offers a choice and free text filters") |
+| TC-RPT-18 | On a report, "Who may use it": tick an export for a role; on the dashboard, save a layout as a role's default | Seeing is ticked with it; the default is saved | PASS (`settings-screens.spec.ts`, `AccessDialog` test) |
 
 ### Release and deployment (sub-phase 8.7)
 

@@ -33,7 +33,7 @@ categories, who wrote it, its approve and write permissions, and what to do when
 | Own work | refused for the requester and all authors unless `workflow.allow_self_approval` |
 | Return / reject | need a comment. Return: the document stays a draft. Reject: the document is cancelled |
 | Change of the draft | withdraws the waiting approval |
-| Delegation | with `workflow.allow_delegation`, to another person who may approve there |
+| Delegation | with `workflow.allow_delegation`, to another person who may approve there ("Hand to someone else") |
 | Reminders | every `workflow.reminder_hours` (hourly job) |
 
 Adjustments and transfers use it when `inventory.adjustment_approval` / `inventory.transfer_approval` is on (D-080).
@@ -139,5 +139,6 @@ stateDiagram-v2
 
 ## Open points
 - TBD with the client: whether handing custody to another person needs approval.
-- Not built: a screen for entitlement rules and a delegate button (API only); goods issued before 9.6 have no custody
-  record; the module flag `custody` is not enforced (no module flag is yet).
+- Goods issued before 9.6 have no custody record; the module flag `custody` is not enforced (no module flag is yet).
+
+Screens: entitlement limits at `/admin/entitlements` (`workflow.entitlement.manage`).

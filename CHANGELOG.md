@@ -5,6 +5,13 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Gaps closed after phase 9. Added: hand an approval to someone else; screens for entitlement limits, report access and a
+  role's default dashboard; `manage.py sync_notification_rules` for upgrades.
+  Fixed: the secret scan failing on pull requests; Keycloak reported healthy before its realm was imported; report
+  exports left running by a dead worker; e-mail retried for ever after an unexpected error; statement files built for
+  e-mails that were not sent and stored outside the organization's folder; the holding job locking fully held
+  requisitions; an old attachment confirming a new handover; repeated permission lookups in the item list; an audit log
+  index by time.
 - Phase 9 closed (2026-12-20, tag `phase-9`): approvals, requisitions with entitlement limits, and custody of returnable items.
 - Phase 9 review, Fixed: reversing a requisition issue could deadlock with another issue; line quantities have database
   checks; another store's places cannot be probed through an issue; unit conditions on chains follow the unit the

@@ -16,13 +16,13 @@ export interface AccessRow {
 }
 
 export const useReportAccess = (code: string) =>
-  useStockQuery<{ results: AccessRow[] }>('report-access', `/api/v1/report-access/${code}/`);
+  useStockQuery<{ results: AccessRow[] }>('report-access', `/api/v1/reports/${code}/access/`);
 
 export function useSetReportAccess(code: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: { role: string; actions: ReportAction[] }) =>
-      apiFetch<void>(`/api/v1/report-access/${code}/`, { method: 'PATCH', body }),
+      apiFetch<void>(`/api/v1/reports/${code}/access/`, { method: 'PATCH', body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['report-access'] }),
   });
 }

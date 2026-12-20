@@ -39,9 +39,12 @@ Browser: Playwright drives a real browser. No hand walk by a person. Not run: re
 - Labels: try a printed label with a real scanner and, for ZPL, a real printer.
 - Browser login has no MFA yet (D-029).
 - Tests run on every core (D-049); lower the load with `make check JOBS=4`. On this machine nginx is published on 18080: run `E2E_BASE_URL=http://localhost:18080 make e2e`.
-- Phase 9, TBD with the client: whether handing custody to another person needs approval. No screen yet for entitlement rules or approval delegation.
+- Phase 9, TBD with the client: whether handing custody to another person needs approval. 
 - Phase 9: goods issued before custody tracking have no custody record.
 - Production upgrade: new default notification rules come only from a seed command (`FUTURE(14.3)`).
+
+- Pull request #1 (`master` into `main`) is open on GitHub: merge or close it.
+- Decide whether receiving a transfer must scan items that require it (7.2).
 
 ## Next command
 `/start-task 10.1`
