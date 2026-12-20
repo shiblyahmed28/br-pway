@@ -16,6 +16,9 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
   check can pass before the realm import has finished on a first production start (seen 2026-12-20).
   Also: check `DEV_ORIGIN_A..C` of the production overlay automatically (N10), index the audit log by organization
   and time (N11, 14.1), and run a saved report in its test (N12).
+- From the phase 9 review (`docs/reports/review-phase-9.md`), not done: the holding job also locks fully held
+  requisitions (N3); a handover can be confirmed with an attachment older than the issue (N5); split
+  `RequisitionPage.tsx` (N6).
 - Watch (9.1): an existing production organization gets the default notification rules of new events only from a seed
   command (`approval.*` since 9.1); give upgrades a command for it (`FUTURE(14.3)`).
 - Watch (8.5): `e2e/documents-phase6.spec.ts` failed once in three full runs: the location picked on a new stock out did not stick. Passed 12 of 12 on repeat; cause not found.

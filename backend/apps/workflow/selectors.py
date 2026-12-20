@@ -127,6 +127,13 @@ def requisitions(user: User, organization: Organization) -> QuerySet[Requisition
     )
 
 
+def sees_places(user: User, requisition: Requisition) -> bool:
+    return any(
+        effective_scope(user, requisition.organization, code).includes_warehouse(requisition.warehouse_id)
+        for code in ("workflow.requisition.issue", "inventory.stock.view")
+    )
+
+
 def waits_for(user: User, organization: Organization, pk: uuid.UUID) -> bool:
     """The requisition's approval is waiting for this person."""
     return (

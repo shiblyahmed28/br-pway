@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import threading
+import time
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -10,17 +12,21 @@ from typing import Any
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, connections, transaction
 from django.utils import timezone
 
 from apps.inventory import selectors as inventory
-from apps.inventory.models import InventoryTransaction
+from apps.inventory.models import InventoryBalance, InventoryTransaction
 from apps.inventory.services.posting import reverse_transaction
-from apps.workflow.models import Requisition, RequisitionIssue
+from apps.warehouses import services as wh
+from apps.workflow.models import Requisition, RequisitionIssue, RequisitionLine
 from apps.workflow.services import fulfilment
 from core.audit.models import AuditLog
 from core.notifications.models import Notification
 from core.notifications.services import ensure_default_rules
 from core.organizations.tests.fixtures import client_for, grant
+from core.rbac.models import RoleAssignment
+from core.rbac.selectors import bump_rbac_version
 from core.settings_registry import services as settings_services
 from tests.concurrency.test_posting_concurrency import run_together
 
@@ -64,7 +70,8 @@ def store(two_orgs) -> Store:
 def test_approval_holds_issue_consumes_and_never_more_than_approved(store):
     made = store.approved("10")
     assert made["state"] == "APPROVED" and store.reserved() == 10 and made["expires_at"]
-    assert made["holds"][0]["qty"] == "10.000000"
+    seen = client_for(store.keeper, store.world.org).get(f"{URL}{made['id']}/").json()
+    assert seen["holds"][0]["qty"] == "10.000000"
     key = str(uuid.uuid4())
     body = {"picks": [store.pick(made, "4")]}
     first = store.post(made, "issue", body, key=key)
@@ -332,3 +339,70 @@ def test_the_dashboard_counts_requisitions_waiting_for_approval(store):
     answer = store.call(reader, "get", url)
     assert answer.status_code == 200, answer.content
     assert answer.json()["data"]["value"] == 1
+
+
+# ---------------------------------------------------------------- added by the phase 9 review
+@pytest.mark.django_db(transaction=True)
+def test_reversing_an_issue_locks_the_requisition_before_the_balances(two_orgs):
+    """Issuing locks the requisition, then balances. A reversal that did it the other way round could deadlock."""
+    store = Store(two_orgs)
+    made = store.approved("10")
+    assert store.post(made, "issue", {"picks": [store.pick(made, "4")]}).status_code == 200
+    txn = RequisitionIssue.objects.get().transaction
+    failed: list[BaseException] = []
+
+    def reverse() -> None:
+        try:
+            reverse_transaction(txn, store.world.actor, "wrong item")
+        except BaseException as error:  # reported by the main thread
+            failed.append(error)
+        finally:
+            connections.close_all()
+
+    thread = threading.Thread(target=reverse)
+    with transaction.atomic():
+        Requisition.objects.select_for_update().get(pk=made["id"])  # another issue of it, part way
+        thread.start()
+        time.sleep(2)
+        list(InventoryBalance.objects.select_for_update(nowait=True).filter(organization=store.world.org))
+    thread.join(timeout=30)
+    assert not failed, failed
+
+
+def test_picking_from_another_stores_place_is_not_found_whatever_it_holds(store):
+    made = store.approved("10")
+    place = wh.create_location(store.world.actor, store.far, {"code": "Z"})  # holds nothing
+    pick = {"line": made["lines"][0]["id"], "location": str(place.pk), "qty": "1"}
+    assert store.post(made, "issue", {"picks": [pick]}).status_code == 404
+
+
+def test_line_quantities_are_guarded_by_the_database(store):
+    made = store.approved("10")
+    lines = RequisitionLine.objects.filter(requisition_id=made["id"])
+    for wrong in ({"approved_base_qty": 11}, {"issued_base_qty": 11}, {"returned_base_qty": 1}):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            lines.update(**wrong)
+
+
+def test_a_reversed_issue_gets_a_new_time_to_be_collected(store):
+    made = store.approved("10")
+    assert store.post(made, "issue").status_code == 200
+    Requisition.objects.filter(pk=made["id"]).update(expires_at=timezone.now() - timedelta(days=1))
+    reverse_transaction(RequisitionIssue.objects.get().transaction, store.world.actor, "wrong item")
+    assert fulfilment.expire_due() == 0 and store.reserved() == 10
+
+
+def test_an_approver_whose_right_was_taken_away_cannot_lower_quantities(store):
+    sent = store.submit("10")
+    RoleAssignment.objects.filter(user=store.approver).delete()
+    bump_rbac_version(store.world.org.pk)
+    body = {"lines": [{"line": sent["lines"][0]["id"], "qty": "4"}]}
+    assert store.post(sent, "quantities", body, user=store.approver).status_code in (403, 404)
+    assert RequisitionLine.objects.get(requisition_id=sent["id"]).approved_base_qty == 10
+
+
+def test_the_places_of_a_store_are_shown_only_to_who_works_with_it(store):
+    made = store.approved("10")
+    seen = client_for(store.asker, store.world.org).get(f"{URL}{made['id']}/").json()
+    assert seen["holds"] == []
+    assert client_for(store.keeper, store.world.org).get(f"{URL}{made['id']}/").json()["holds"]

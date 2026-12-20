@@ -218,6 +218,18 @@ class RequisitionLine(BaseModel, OrgOwnedModel):
     class Meta:
         ordering = ["line_no"]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(approved_base_qty__gte=0, approved_base_qty__lte=models.F("base_qty")),
+                name="wf_line_approved",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(issued_base_qty__gte=0, issued_base_qty__lte=models.F("approved_base_qty")),
+                name="wf_line_issued",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(returned_base_qty__gte=0, returned_base_qty__lte=models.F("issued_base_qty")),
+                name="wf_line_returned",
+            ),
             models.UniqueConstraint(fields=["requisition", "line_no"], name="uniq_requisition_line"),
             models.CheckConstraint(condition=models.Q(qty__gt=0), name="requisition_line_qty_gt_0"),
         ]

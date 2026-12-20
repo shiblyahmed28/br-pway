@@ -5,6 +5,10 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 9 review, Fixed: reversing a requisition issue could deadlock with another issue; line quantities have database
+  checks; another store's places cannot be probed through an issue; unit conditions on chains follow the unit the
+  request is for; one built-in chain even when two approvals start at once; rollback of the approval history keeps the
+  engine's approvals; held places are shown only to who works with the store; a reversed issue gets a new expiry.
 - Phase 9 audit, Fixed: writing off a container closes the custody of what was in it; handing a unit over moves its
   custodian; approving a write-off takes locks in the posting order; entitlement use counts only what was issued in the
   period; a document's approvals answer only for a store the reader works with; handover codes accept Bangla digits.

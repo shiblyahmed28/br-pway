@@ -57,6 +57,9 @@ All acceptance criteria met. Open:
 - [x] workflow.md: stale entities list and "arrive with 9.4/9.5" line; "Open points: none" although TBDs exist.
 - [x] Stale `FUTURE(9.4)` comments (`reservations.py:3`, `stock_out.py:2`). CHANGELOG order.
 
+_Correction from the phase review: `inventory.0015` is a data migration, not a schema one; its rollback is now
+guarded by `inventory.0016`._
+
 ## Fixes (2026-12-20)
 - Real bugs, each with a test that failed first: write-off of a container left contents open; hand-over left the unit's
   custodian; write-off approval took locks against the posting order. Also: entitlement use across periods and the

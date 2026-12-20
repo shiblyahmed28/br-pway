@@ -270,7 +270,8 @@ def set_approved(
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.state != RequisitionState.PENDING_APPROVAL:
         raise InvalidState()
-    if not selectors.waits_for(actor, organization, pk):
+    # the approver list is a snapshot: the right is checked as it is now
+    if not selectors.waits_for(actor, organization, pk) or not engine.may_approve(actor, organization, requisition):
         raise PermissionDeniedError()
     lines = {x.pk: x for x in requisition.lines.all()}
     changes = {}

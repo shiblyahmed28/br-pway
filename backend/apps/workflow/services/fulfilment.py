@@ -166,9 +166,13 @@ def on_approval(actor: User | None, organization: Organization, requisition: Req
                 line.approved_base_qty = qty
     RequisitionLine.objects.bulk_update(lines, ["approved_base_qty"])
     _hold(actor, organization, requisition)
-    days = settings.get("workflow.reservation_expiry_days", org=organization, warehouse=requisition.warehouse_id)
-    requisition.expires_at = timezone.now() + timedelta(days=days) if days else None
+    requisition.expires_at = _expiry(organization, requisition)
     requisition.save(update_fields=["expires_at", "updated_at"])
+
+
+def _expiry(organization: Organization, requisition: Requisition) -> datetime | None:
+    days = settings.get("workflow.reservation_expiry_days", org=organization, warehouse=requisition.warehouse_id)
+    return timezone.now() + timedelta(days=days) if days else None
 
 
 def release_all(actor: User | None, organization: Organization, requisition: Requisition) -> None:
@@ -251,6 +255,10 @@ def issue(
                 f"{line.item.code} এর অনুমোদিত পরিমাণের বেশি।",
                 f"picks[{number}].qty",
             )
+    for pick in picks:  # before anything is held: what lies in another store is not this request's business
+        location = warehouses.locations(organization).filter(pk=pick.location_id).first()
+        if location is None or location.warehouse_id != requisition.warehouse_id:
+            raise NotFoundError()
     _release(actor, organization, requisition)
     made = reservations.reserve(
         actor,
@@ -261,10 +269,6 @@ def issue(
         remarks=requisition.number,
     )
     available = next(x for x in inventory.statuses(organization) if x.code == "AVAILABLE")
-    for pick in picks:
-        location = warehouses.locations(organization).filter(pk=pick.location_id).first()
-        if location is None or location.warehouse_id != requisition.warehouse_id:
-            raise NotFoundError()
     receiver = masterdata.party_for(
         requisition.employee or requisition.requester, organization=organization, actor=actor
     )
@@ -335,12 +339,18 @@ def _reversed(original: Any, reversal: Any, actor: User | None) -> None:
         still = any(x.issued_base_qty > 0 for x in requisition.lines.all())
         requisition.state = RequisitionState.PARTIALLY_ISSUED if still else RequisitionState.APPROVED
         requisition.updated_by = actor
+        requisition.expires_at = _expiry(requisition.organization, requisition)  # time to collect it again
         requisition.save()
         _hold(actor, requisition.organization, requisition)
     _audit(actor, "issue_reversed", requisition, {"transaction": reversal.number, "state": requisition.state})
 
 
-on_reversal(SOURCE_DOC_TYPE, _reversed)
+def _lock_for_reversal(original: Any) -> None:
+    """The requisition first, as issuing takes it: then the reversal cannot deadlock with another issue of it."""
+    Requisition.objects.select_for_update().filter(pk=original.source_doc_id).first()
+
+
+on_reversal(SOURCE_DOC_TYPE, _reversed, lock=_lock_for_reversal)
 
 
 # ---------------------------------------------------------------- handover
@@ -505,7 +515,7 @@ def choose_slot(actor: User, organization: Organization, pk: uuid.UUID, slot_id:
 def expire_due(now: datetime | None = None) -> int:
     """Let go of what was not collected in time, one transaction each."""
     now = now or timezone.now()
-    due = Requisition.objects.filter(state__in=OPEN, expires_at__lt=now)
+    due = Requisition.objects.filter(state__in=OPEN, expires_at__lt=now, organization__is_active=True)
     done = 0
     for pk in list(due.values_list("pk", flat=True)):
         with transaction.atomic():
@@ -529,7 +539,8 @@ def expire_due(now: datetime | None = None) -> int:
 def hold_waiting() -> int:
     """Stock may have arrived for requests that wait for it: oldest first."""
     done = 0
-    for pk in list(Requisition.objects.filter(state__in=OPEN).order_by("decided_at").values_list("pk", flat=True)):
+    waiting = Requisition.objects.filter(state__in=OPEN, organization__is_active=True).order_by("decided_at")
+    for pk in list(waiting.values_list("pk", flat=True)):
         with transaction.atomic():
             requisition = (
                 Requisition.objects.select_for_update(of=("self",))

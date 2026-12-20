@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.masterdata import selectors as masterdata
 from apps.warehouses import selectors as warehouses
@@ -45,6 +45,14 @@ def ensure_defaults(organization: Organization, document_type: str) -> None:
     kind = registry.get(document_type)
     if kind is None or not kind.default_step:
         return
+    with transaction.atomic(), connection.cursor() as cursor:  # two first approvals at once make one chain
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"chain:{organization.pk}:{document_type}"]
+        )
+        _ensure_chain(organization, document_type, kind)
+
+
+def _ensure_chain(organization: Organization, document_type: str, kind: registry.DocumentType) -> None:
     if ApprovalWorkflow.objects.for_org(organization).filter(document_type=document_type).exists():
         return
     workflow = ApprovalWorkflow.objects.create(

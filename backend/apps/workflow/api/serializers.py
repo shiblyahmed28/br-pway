@@ -338,6 +338,9 @@ class RequisitionDetailSerializer(RequisitionSerializer):
 
     @extend_schema_field(HoldSerializer(many=True))
     def get_holds(self, requisition: Requisition) -> Any:
+        # places, lots and units of a store are for who works with it; the lines say what is held for the others
+        if not selectors.sees_places(self.context["request"].user, requisition):
+            return []
         return HoldSerializer(selectors.holds(requisition), many=True).data
 
     @extend_schema_field(IssueSerializer(many=True))

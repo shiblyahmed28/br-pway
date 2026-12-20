@@ -13,7 +13,7 @@ from django.utils import timezone
 from apps.warehouses import services as wh
 from apps.workflow import selectors
 from apps.workflow.models import ApprovalInstance, Requisition, RequisitionLine
-from apps.workflow.services import engine, entitlements
+from apps.workflow.services import design, engine, entitlements
 from core.accounts.models import Employee
 from core.notifications.models import Notification
 from core.notifications.services import ensure_default_rules
@@ -308,3 +308,19 @@ def test_the_store_is_told_of_a_submission_and_the_requester_of_a_rejection(offi
     with django_capture_on_commit_callbacks(execute=True):
         office.answer(sent, "REJECT", comment="Not this month")
     assert Notification.objects.filter(user=office.asker, event_type="requisition.rejected").exists()
+
+
+def test_a_units_chain_follows_the_unit_the_request_is_for(office):
+    w = office.world
+    other = create_org_unit(w.actor, w.org, {"code": "OPS", "name_en": "Operations", "type": "DEPARTMENT"})
+    boss = office.person(APPROVE)
+    # one who may request for that unit too
+    grant(office.asker, w.org, ["workflow.requisition.create"], "ORG_UNIT", default_org_unit=other.pk)
+    data = {
+        "document_type": "requisition", "name_en": "Operations", "priority": 1,
+        "conditions": {"org_unit_ids": [str(other.pk)]}, "steps": [{"users": [str(boss.pk)]}],
+    }  # fmt: skip
+    design.create_workflow(w.actor, w.org, data)
+    made = office.draft("1", org_unit=str(other.pk))
+    assert office.act("submit", made).status_code == 200
+    assert ApprovalInstance.objects.get(document_id=made["id"]).waiting_on == [boss.pk]

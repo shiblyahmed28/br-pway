@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import threading
+import time
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.db import connections
 from django.utils import timezone
 
 from apps.masterdata import services as md
 from apps.warehouses import services as wh
 from apps.workflow import selectors
-from apps.workflow.models import ApprovalAction, ApprovalInstance, InstanceStatus
+from apps.workflow.models import ApprovalAction, ApprovalInstance, ApprovalWorkflow, InstanceStatus
 from apps.workflow.services import design, engine
 from core.accounts.models import Employee
 from core.audit.models import AuditLog
@@ -317,3 +320,29 @@ def test_approvals_delegations_and_chains_are_audited(site):
         "workflow.approval.delegate",
         "workflow.approval.approve",
     } <= actions, actions
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_first_approvals_at_once_make_one_built_in_chain(site, monkeypatch):
+    calls: list[str] = []
+    real = ApprovalWorkflow.objects.create
+
+    def slow(**fields: Any) -> Any:
+        calls.append("create")
+        time.sleep(1)
+        return real(**fields)
+
+    monkeypatch.setattr(ApprovalWorkflow.objects, "create", slow)
+
+    def make() -> None:
+        try:
+            design.ensure_defaults(site.world.org, "transfer")
+        finally:
+            connections.close_all()
+
+    threads = [threading.Thread(target=make) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+    assert len(calls) == 1

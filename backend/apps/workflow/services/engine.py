@@ -199,8 +199,9 @@ def _matches(workflow: ApprovalWorkflow, organization: Organization, info: regis
     if "category_ids" in wanted and not {str(x) for x in info.category_ids} & set(wanted["category_ids"]):
         return False
     if "org_unit_ids" in wanted:
-        unit = _requester_unit(organization, info.requester_id)
-        if unit is None or str(unit.pk) not in wanted["org_unit_ids"]:
+        theirs = _requester_unit(organization, info.requester_id)
+        unit_id = info.org_unit_id or (theirs.pk if theirs else None)  # the unit the document is for
+        if unit_id is None or str(unit_id) not in wanted["org_unit_ids"]:
             return False
     return True
 
@@ -505,3 +506,8 @@ def remind(now: Any = None) -> int:
                 _announce(instance)
                 told += 1
     return told
+
+
+def may_approve(user: User, organization: Organization, requisition: Any) -> bool:
+    """Whether the person holds the right to approve this requisition now."""
+    return _may_act(user, organization, _kind("requisition"), requisition.warehouse_id, requisition.org_unit_id)
