@@ -48,7 +48,12 @@ def test_chains_are_designed_by_one_who_may_for_the_whole_organization(site):
     assert made.status_code == 201, made.content
     url = f"{CHAINS}{made.json()['id']}/"
     listed = call(admin, site, "get", CHAINS).json()["results"]
-    assert {x["document_type"] for x in listed} == {"adjustment", "requisition", "transfer"}  # with the built-in ones
+    assert {x["document_type"] for x in listed} == {
+        "adjustment",
+        "custody_writeoff",
+        "requisition",
+        "transfer",
+    }  # with the built-in ones
     assert call(admin, site, "get", url).json()["steps"][0]["users"] == [str(site.one.pk)]
     stale = call(admin, site, "patch", url, {"priority": 5}, **{"If-Match": '"0"'})
     assert stale.status_code in (409, 412)

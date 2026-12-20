@@ -117,7 +117,7 @@ class ItemTypeSerializer(serializers.ModelSerializer[ItemType]):
         model = ItemType
         fields = [
             *_MASTER, "default_tracking_mode", "default_uom", "default_category", "is_returnable_default",
-            "sku_prefix",
+            "custody_days", "sku_prefix",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -128,6 +128,7 @@ class ItemTypeInputSerializer(_Names):
     default_uom = serializers.UUIDField(required=False, allow_null=True)
     default_category = serializers.UUIDField(required=False, allow_null=True)
     is_returnable_default = serializers.BooleanField(required=False)
+    custody_days = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=3650)
     sku_prefix = serializers.CharField(max_length=20, required=False, allow_blank=True)
 
 

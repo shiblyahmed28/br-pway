@@ -14,7 +14,7 @@ from django.utils import timezone
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac
 
-from .models import EntitlementRule, EntitlementWho, RequisitionLine, RequisitionState
+from .models import CustodyRecord, CustodyState, EntitlementRule, EntitlementWho, RequisitionLine, RequisitionState
 from .services import entitlements
 
 OPEN = (RequisitionState.PENDING_APPROVAL, RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)
@@ -156,3 +156,41 @@ def entitlement_usage(organization: Organization) -> list[dict[str, Any]]:
                 }
             )
     return found
+
+
+def custody(
+    organization: Organization, warehouse_ids: Collection[uuid.UUID], filters: Mapping[str, Any], *, overdue: bool
+) -> list[dict[str, Any]]:
+    """What is out with people, issued from these warehouses; `overdue` keeps what is past its date."""
+    today = timezone.localdate()
+    rows = CustodyRecord.objects.for_org(organization).filter(warehouse_id__in=warehouse_ids, state=CustodyState.OPEN)
+    if overdue:
+        rows = rows.filter(due_date__lt=today)
+    if category := filters.get("category"):
+        rows = rows.filter(item__category_id=category)
+    if text := filters.get("search"):
+        rows = rows.filter(Q(item__code__icontains=text) | Q(item__name_en__icontains=text))
+    rows = rows.select_related(
+        "warehouse", "item__base_uom", "unit", "issued_txn", "party__user", "party__employee", "party__org_unit"
+    ).order_by("warehouse__code", "due_date", "id")
+    return [
+        {
+            "warehouse_id": x.warehouse_id,
+            "warehouse_code": x.warehouse.code,
+            "warehouse_name_en": x.warehouse.name_en,
+            "warehouse_name_bn": x.warehouse.name_bn,
+            "holder_en": x.party.display_name_en,
+            "holder_bn": x.party.display_name_bn,
+            "sku": x.item.code,
+            "item_name_en": x.item.name_en,
+            "item_name_bn": x.item.name_bn,
+            "oid": x.unit.oid if x.unit else "",
+            "unit_code": x.item.base_uom.code,
+            "outstanding": x.outstanding,
+            "number": x.issued_txn.number,
+            "received_at": x.received_at,
+            "due_date": x.due_date,
+            "days_over": max((today - x.due_date).days, 0) if x.due_date else 0,
+        }
+        for x in rows
+    ]

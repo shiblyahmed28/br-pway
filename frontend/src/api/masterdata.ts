@@ -66,6 +66,7 @@ export interface ItemType extends Master {
   default_uom: string | null;
   default_category: string | null;
   is_returnable_default: boolean;
+  custody_days: number | null;
   sku_prefix: string;
 }
 export interface Brand extends Master {

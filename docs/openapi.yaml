@@ -1338,6 +1338,224 @@ paths:
               schema:
                 $ref: '#/components/schemas/CostCentre'
           description: ''
+  /api/v1/custody/:
+    get:
+      operationId: v1_custody_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: party
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustodyList'
+          description: ''
+  /api/v1/custody/{id}/:
+    get:
+      operationId: v1_custody_retrieve
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Custody'
+          description: ''
+  /api/v1/custody/{id}/transfer/:
+    post:
+      operationId: v1_custody_transfer_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandOverRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Custody'
+          description: ''
+  /api/v1/custody/{id}/write-off/:
+    post:
+      operationId: v1_custody_write_off_create
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffInputRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteOff'
+          description: ''
+  /api/v1/custody/clearance/:
+    get:
+      operationId: v1_custody_clearance_retrieve
+      description: 'For HR exit (13.2 calls it). A clean answer must cover every warehouse:
+        the whole organization only.'
+      parameters:
+      - in: query
+        name: employee
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Clearance'
+          description: ''
+  /api/v1/custody/mine/:
+    get:
+      operationId: v1_custody_mine_list
+      description: |-
+        Base for tables owned by the active organization: the queryset always starts from `request.organization`, then
+        narrows to the caller's scope. Subclasses declare `required_permission` (and `scope_field` where it applies).
+      parameters:
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: party
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: warehouse
+        in: query
+        required: false
+        schema:
+          type: string
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCustodyList'
+          description: ''
   /api/v1/custom-fields/:
     get:
       operationId: v1_custom_fields_list
@@ -10995,6 +11213,22 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    Clearance:
+      type: object
+      properties:
+        employee:
+          type: string
+          format: uuid
+        clear:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Custody'
+      required:
+      - clear
+      - employee
+      - items
     Conversion:
       type: object
       properties:
@@ -11117,6 +11351,108 @@ components:
       - id
       - is_active
       - name_en
+    Custody:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        warehouse:
+          type: string
+          format: uuid
+        warehouse_code:
+          type: string
+        party:
+          type: string
+          format: uuid
+        holder_name_en:
+          type: string
+        holder_name_bn:
+          type: string
+        item:
+          type: string
+          format: uuid
+        item_code:
+          type: string
+        item_name_en:
+          type: string
+        item_name_bn:
+          type: string
+        unit_code:
+          type: string
+        lot_no:
+          type: string
+        oid:
+          type: string
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        outstanding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        state:
+          $ref: '#/components/schemas/CustodyStateEnum'
+        issued_txn:
+          type: string
+          format: uuid
+        issue_number:
+          type: string
+        received_at:
+          type: string
+          format: date-time
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        overdue:
+          type: boolean
+          readOnly: true
+        waiting_write_offs:
+          type: array
+          items:
+            $ref: '#/components/schemas/WriteOffSummary'
+          readOnly: true
+      required:
+      - closed_at
+      - holder_name_bn
+      - holder_name_en
+      - id
+      - issue_number
+      - issued_txn
+      - item
+      - item_code
+      - item_name_bn
+      - item_name_en
+      - outstanding
+      - overdue
+      - party
+      - qty
+      - received_at
+      - unit_code
+      - waiting_write_offs
+      - warehouse
+      - warehouse_code
+    CustodyStateEnum:
+      enum:
+      - OPEN
+      - RETURNED
+      - WRITTEN_OFF
+      - TRANSFERRED
+      - CANCELLED
+      type: string
+      description: |-
+        * `OPEN` - With the holder
+        * `RETURNED` - Returned
+        * `WRITTEN_OFF` - Written off
+        * `TRANSFERRED` - Handed to another person
+        * `CANCELLED` - Issue reversed
     CustomField:
       type: object
       properties:
@@ -12361,6 +12697,22 @@ components:
       - unit_id
       - value
       - warehouse_id
+    HandOverRequest:
+      type: object
+      properties:
+        employee:
+          type: string
+          format: uuid
+          nullable: true
+        party:
+          type: string
+          format: uuid
+          nullable: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
     HandoverInputRequest:
       type: object
       properties:
@@ -13200,12 +13552,17 @@ components:
         is_returnable_default:
           type: boolean
           readOnly: true
+        custody_days:
+          type: integer
+          readOnly: true
+          nullable: true
         sku_prefix:
           type: string
           readOnly: true
       required:
       - code
       - created_at
+      - custody_days
       - default_category
       - default_tracking_mode
       - default_uom
@@ -14755,6 +15112,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CostCentre'
+    PaginatedCustodyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Custody'
     PaginatedCustomFieldList:
       type: object
       required:
@@ -16369,6 +16749,11 @@ components:
           nullable: true
         is_returnable_default:
           type: boolean
+        custody_days:
+          type: integer
+          maximum: 3650
+          minimum: 1
+          nullable: true
         sku_prefix:
           type: string
           maxLength: 20
@@ -20994,3 +21379,72 @@ components:
       - document_type
       - name_en
       - steps
+    WriteOff:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 40
+        record:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reason:
+          type: string
+          maxLength: 500
+        state:
+          $ref: '#/components/schemas/WriteOffStateEnum'
+      required:
+      - id
+      - number
+      - qty
+      - reason
+      - record
+    WriteOffInputRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - reason
+    WriteOffStateEnum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `PENDING` - Waiting for approval
+        * `APPROVED` - Written off
+        * `REJECTED` - Rejected
+    WriteOffSummary:
+      type: object
+      properties:
+        number:
+          type: string
+          maxLength: 40
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - number
+      - qty
+      - reason

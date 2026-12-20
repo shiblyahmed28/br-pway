@@ -85,3 +85,16 @@ register(
         maximum=168,
     ),
 )
+
+register(
+    SettingDef(
+        "workflow.custody_default_days",
+        SettingType.INT,
+        30,
+        "Days a returnable item may be kept when its item type names none (0: no due date)",
+        "পণ্যের ধরনে উল্লেখ না থাকলে ফেরতযোগ্য পণ্য কত দিন রাখা যাবে (০: সীমাহীন)",  # noqa: RUF001
+        levels=STORE,
+        minimum=0,
+        maximum=3650,
+    ),
+)

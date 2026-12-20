@@ -320,5 +320,7 @@
         "text": "What is on the shelves today, posted as a transaction, by hand or from Excel."
       }
     }
-  }
+  },
+  "custodyDays": "Days it may be kept",
+  "custodyDaysHint": "For returnable items. Empty: the organization setting."
 }

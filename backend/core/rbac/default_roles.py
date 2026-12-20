@@ -41,6 +41,7 @@ TEMPLATES: tuple[RoleTemplate, ...] = (
             "masterdata.item.view", "analytics.dashboard.view", "analytics.report.view", "analytics.report.export",
             "analytics.snapshot.view",
             "workflow.requisition.view", "workflow.requisition.approve", "workflow.requisition.issue",
+            "workflow.custody.manage",
             "ops.audit.create", "ops.audit.approve", "ops.gatepass.approve", "ops.gatepass.verify",
             "users.user.view", "users.employee.view",
         ),

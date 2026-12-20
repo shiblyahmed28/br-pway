@@ -39,6 +39,7 @@ PERMISSIONS = [
     "inventory.stock.view",
     "inventory.stock.view_value",
     "workflow.requisition.view",
+    "workflow.custody.manage",
 ]
 
 
@@ -142,7 +143,8 @@ def test_the_pack_is_complete():
     assert set(REPORTS) == {
         "stock_balance", "stock_valuation", "item_ledger", "movement_register", "receipts_register",
         "issues_register", "transfers", "low_stock", "near_expiry", "held_stock", "slow_moving", "stock_ageing",
-        "opening_statement", "requisitions_outstanding", "requisitions_issued", "entitlement_usage", "user_activity",
+        "opening_statement", "requisitions_outstanding", "requisitions_issued", "entitlement_usage",
+        "custody_outstanding", "custody_overdue", "user_activity",
         "audit_trail",
     }  # fmt: skip
     for definition in REPORTS.values():

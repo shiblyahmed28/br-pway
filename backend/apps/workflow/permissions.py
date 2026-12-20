@@ -14,4 +14,6 @@ register(
     PermissionDef(
         "workflow.entitlement.manage", "Manage entitlement rules", "প্রাপ্যতার নিয়ম নির্ধারণ", sensitive=True
     ),
+    PermissionDef("workflow.custody.manage", "Manage the custody register", "হেফাজত রেজিস্টার পরিচালনা"),
+    PermissionDef("workflow.custody.clearance", "Check an employee's clearance", "কর্মীর ছাড়পত্র যাচাই"),
 )

@@ -14,6 +14,7 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { StatusTag, activeStatus } from '@/components/StatusTag';
 import { UnitSelect } from '@/components/UnitSelect';
 import { useListState } from '@/components/useListState';
+import { EmployeeCustody } from '@/features/workflow/custody/EmployeeCustody';
 
 /** Employees (people who may receive stock, with or without a login). */
 export default function EmployeesPage() {
@@ -24,6 +25,8 @@ export default function EmployeesPage() {
   const employees = usePagedList<Employee>('employees', '/api/v1/employees/', list.params);
   const actions = useEmployeeActions();
   const [dialog, setDialog] = useState<{ employee?: Employee } | null>(null);
+  const [holding, setHolding] = useState<Employee | null>(null);
+  const seesCustody = can('workflow.custody.clearance');
 
   const columns: TableColumnsType<Employee> = [
     { title: t('employees.no'), dataIndex: 'employee_no', key: 'employee_no', sorter: true },
@@ -49,23 +52,31 @@ export default function EmployeesPage() {
     {
       title: '',
       key: 'actions',
-      render: (_, e) =>
-        canManage && (
-          <Space>
-            <Button size="small" onClick={() => setDialog({ employee: e })}>
-              {t('edit', { ns: 'common' })}
+      render: (_, e) => (
+        <Space wrap>
+          {seesCustody && (
+            <Button size="small" onClick={() => setHolding(e)}>
+              {t('employees.custody')}
             </Button>
-            {e.is_active ? (
-              <Button size="small" danger onClick={() => actions.deactivate.mutate(e.id)}>
-                {t('deactivate', { ns: 'common' })}
+          )}
+          {canManage && (
+            <>
+              <Button size="small" onClick={() => setDialog({ employee: e })}>
+                {t('edit', { ns: 'common' })}
               </Button>
-            ) : (
-              <Button size="small" onClick={() => actions.reactivate.mutate(e.id)}>
-                {t('reactivate', { ns: 'common' })}
-              </Button>
-            )}
-          </Space>
-        ),
+              {e.is_active ? (
+                <Button size="small" danger onClick={() => actions.deactivate.mutate(e.id)}>
+                  {t('deactivate', { ns: 'common' })}
+                </Button>
+              ) : (
+                <Button size="small" onClick={() => actions.reactivate.mutate(e.id)}>
+                  {t('reactivate', { ns: 'common' })}
+                </Button>
+              )}
+            </>
+          )}
+        </Space>
+      ),
     },
   ];
 
@@ -119,6 +130,13 @@ export default function EmployeesPage() {
         />
       </div>
       <EmployeeModal dialog={dialog} onClose={() => setDialog(null)} />
+      {holding && (
+        <EmployeeCustody
+          employee={holding.id}
+          name={(i18n.language === 'bn' && holding.name_bn) || holding.name_en}
+          onClose={() => setHolding(null)}
+        />
+      )}
     </>
   );
 }

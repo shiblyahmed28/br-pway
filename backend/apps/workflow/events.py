@@ -11,7 +11,7 @@ from django.utils import timezone
 from core.notifications.registry import DefaultRule, EventContext, EventTypeDef, Text, register
 
 from . import registry
-from .models import ApprovalInstance, Requisition
+from .models import ApprovalInstance, CustodyRecord, Requisition
 
 VARIABLES = ("number", "document_type", "status", "comment", "organization_name", "recipient_name")
 
@@ -173,4 +173,48 @@ register(
         Text("আপনার হস্তান্তর কোড", "রিকুইজিশন {{ number }} বুঝে পেয়েছেন নিশ্চিত করতে কোড: {{ code }}।"),
         private=True,
     ),
+)
+
+
+# ---------------------------------------------------------------- custody (9.6)
+def _custody(payload: Mapping[str, Any]) -> EventContext | None:
+    record = (
+        CustodyRecord.objects.filter(
+            pk=uuid.UUID(str(payload["record_id"])), organization_id=uuid.UUID(str(payload["organization_id"]))
+        )
+        .select_related("warehouse", "item", "party__user", "party__employee")
+        .first()
+    )
+    if record is None:
+        return None
+    party = record.party
+    holder = party.user_id or (party.employee.user_id if party.employee else None)
+    return EventContext(
+        data={
+            "item": f"{record.item.code} {record.item.name_en}",
+            "holder": party.display_name_en,
+            "due": record.due_date.strftime("%d/%m/%Y") if record.due_date else "",
+            "warehouse": record.warehouse.code,
+        },
+        subject_user_id=holder,
+        warehouse_id=record.warehouse_id,
+        link="/custody/mine",
+    )
+
+
+register(
+    EventTypeDef(
+        code="custody.overdue",
+        name_en="Returnable item overdue",
+        name_bn="ফেরতযোগ্য পণ্যের সময় পার",
+        build=_custody,
+        variables=("item", "holder", "due", "warehouse", "organization_name", "recipient_name"),
+        default_rule=DefaultRule(("IN_APP", "EMAIL"), {"event_user": True, "warehouse_roles": ["STORE_INCHARGE"]}),
+        templates={
+            "en": Text("Overdue: {{ item }}", "{{ item }} held by {{ holder }} was due back on {{ due }}."),
+            "bn": Text(
+                "সময় পার: {{ item }}", "{{ holder }}-এর কাছে থাকা {{ item }} {{ due }} তারিখে ফেরত দেওয়ার কথা ছিল।"
+            ),
+        },
+    )
 )

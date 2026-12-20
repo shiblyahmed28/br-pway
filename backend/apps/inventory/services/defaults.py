@@ -26,6 +26,7 @@ SYSTEM_REASONS: tuple[tuple[str, str, str, str], ...] = (
     ("FOUND", "Found stock", "পাওয়া মজুত", ReasonDirection.INCREASE),
     ("DAMAGE", "Damaged", "ক্ষতিগ্রস্ত", ReasonDirection.DECREASE),
     ("THEFT", "Theft or loss", "চুরি বা হারানো", ReasonDirection.DECREASE),
+    ("LOST", "Lost in custody", "হেফাজতে হারানো", ReasonDirection.DECREASE),
     ("EXPIRY", "Expired", "মেয়াদোত্তীর্ণ", ReasonDirection.DECREASE),
     ("DATA_ENTRY_ERROR", "Data entry error", "তথ্য প্রবেশে ভুল", ReasonDirection.EITHER),
     ("OTHER", "Other (explain in remarks)", "অন্যান্য (মন্তব্যে ব্যাখ্যা করুন)", ReasonDirection.EITHER),

@@ -177,6 +177,13 @@ export const routes = [
         ],
       },
       {
+        element: <RequirePermission anyOf={['workflow.custody.manage']} />,
+        children: [
+          { path: 'custody', lazy: () => import('@/features/workflow/custody/CustodyPage') },
+        ],
+      },
+      { path: 'custody/mine', lazy: () => import('@/features/workflow/custody/MyCustodyPage') },
+      {
         element: <RequirePermission anyOf={APPROVE_PERMISSIONS} />,
         children: [{ path: 'approvals', lazy: () => import('@/features/workflow/InboxPage') }],
       },

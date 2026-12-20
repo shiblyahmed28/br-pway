@@ -14,7 +14,8 @@ A generic approval engine reused by every document type; requisitions with entit
 | `workflow.requisition.view_all` | all requisitions in scope |
 | `workflow.approval.manage` | design approval chains |
 | `workflow.entitlement.manage` | entitlement rules |
-| `workflow.custody.manage` | custody register |
+| `workflow.custody.manage` | custody register, hand over, ask for write-off |
+| `workflow.custody.clearance` | clearance of an employee (organization-wide) |
 
 ## Entities
 ApprovalWorkflow (document type, priority, conditions), ApprovalStep (order, mode ANY_ONE/ALL_REQUIRED/MIN_N_OF_M, n), step roles/users, ApprovalInstance (resolved approvers snapshot), ApprovalAction (APPROVE/REJECT/RETURN/DELEGATE, comment); Requisition (+ lines requested/approved/issued/returned), EntitlementRule (who × what × qty per period × mode WARN/BLOCK/EXTRA_APPROVAL), CollectionSlot, HandoverConfirmation (OTP/PIN/signature), CustodyRecord.
@@ -76,6 +77,18 @@ attached to the requisition. Collection times are set by the store and chosen by
 The dashboard's pending approvals count includes requisitions of the stores in view. Entitlement rules have an API but
 no screen yet (TBD).
 
+## Custody (built 9.6)
+- Every ISSUE of a returnable item opens a record for its receiver inside the posting transaction
+  (`posting.on_posted`); every RETURN closes records oldest first: by unit for a serialized thing, else by the returning
+  party, item and lot. Reversing an issue cancels its records (refused once anything was returned, handed on or written
+  off); reversing a return reopens them. Returns of goods issued on a requisition also count back to its entitlement.
+- Due date: the item type's `custody_days`, else `workflow.custody_default_days`; 0 means none. Handing on keeps it.
+- Hand over to another employee or party is immediate and audited. Whether it needs approval: TBD.
+- A lost thing is written off through the approval engine (document type `custody_writeoff`, approver needs
+  `inventory.adjustment.post`, one default step, self-approval rules apply). Approval posts a RETURN into the
+  warehouse's quarantine place and an ADJUSTMENT out with reason LOST (D-083).
+- A daily task tells holder and store in-charge about overdue records, again every 7 days.
+
 ## Workflow
 ```mermaid
 stateDiagram-v2
@@ -115,7 +128,9 @@ stateDiagram-v2
 | My requisitions / create (mobile-friendly) | /requisitions | theme.html#issue | `/requisitions/` |
 | Requisition detail + approval timeline | /requisitions/:id | theme.html#requisition | `/requisitions/{id}/` |
 | Store queue + issue against requisition | /requisitions/queue | theme.html#issue | `/requisitions/{id}/issue/` |
-| Custody register / My custody | /custody | list pattern | `/custody/` |
+| Custody register (hand over, write off) | /custody | list pattern | `/custody/` |
+| My custody | /custody/mine | list pattern | `/custody/mine/` |
+| Employee's custody and clearance (drawer) | /admin/employees | list pattern | `/custody/clearance/` |
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |

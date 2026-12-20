@@ -149,6 +149,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.remind_collections",
         "schedule": crontab(minute="5,35"),
     },
+    "custody-overdue": {
+        "task": "workflow.notify_overdue_custody",
+        "schedule": crontab(hour=8, minute=15),
+    },
     # FUTURE(5.x+): each module adds its own entries (notification digests).
 }
 USE_I18N = True

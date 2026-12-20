@@ -64,6 +64,7 @@ Stock balance · Stock valuation · Item ledger / bin card · Movement register 
 | `stock_ageing` | on hand split into 0-30, 31-90, 91-180 and over 180 days, oldest assumed to leave first | category, item text | none |
 | `requisitions_outstanding`, `requisitions_issued` (9.4) | requisition lines waiting, or all submitted ones: asked, approved, issued, still owed; needs `workflow.requisition.view` | period, category, item text | none |
 | `entitlement_usage` (9.4) | drawn in the current period per active rule and person; needs `workflow.entitlement.manage` | none | none |
+| `custody_outstanding`, `custody_overdue` (9.6) | returnable items with people, or past their date; needs `workflow.custody.manage` | category, item text | none |
 | `user_activity`, `audit_trail` | audit log by person and action, or entry by entry; not about warehouses; need `audit.log.view` for the whole organization | period, text | none |
 
 - A period that is not given is the last 30 days (transfers 90, audit trail 7, opening statement about three years).

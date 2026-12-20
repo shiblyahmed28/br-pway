@@ -3,9 +3,12 @@ import { initialTable } from './DataTable';
 import type { TableState } from './DataTable';
 
 /** Paging, sorting, search and page-specific filters of one list page, with a reset. */
-export function useListState<F extends Record<string, string | undefined>>(initialFilters: F) {
+export function useListState<F extends Record<string, string | undefined>>(
+  initialFilters: F,
+  initialSearch = '',
+) {
   const [table, setTable] = useState<TableState>(initialTable());
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [filters, setFilters] = useState<F>(initialFilters);
   return {
     table,

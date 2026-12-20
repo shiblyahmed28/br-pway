@@ -1,4 +1,4 @@
-import { Form, Input, Select, Switch } from 'antd';
+import { Form, Input, InputNumber, Select, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { TRACKING_MODES } from '@/api/masterdata';
 import type { ItemType } from '@/api/masterdata';
@@ -48,6 +48,9 @@ export function ItemTypesPage() {
             <Form.Item name="is_returnable_default" label={t('returnable')} valuePropName="checked">
               <Switch />
             </Form.Item>
+            <Form.Item name="custody_days" label={t('custodyDays')} extra={t('custodyDaysHint')}>
+              <InputNumber min={1} max={3650} precision={0} />
+            </Form.Item>
             <Form.Item name="sku_prefix" label={t('skuPrefix')} extra={t('skuPrefixHint')}>
               <Input maxLength={20} className="mono" />
             </Form.Item>
@@ -57,6 +60,7 @@ export function ItemTypesPage() {
           ...values,
           default_uom: values.default_uom ?? null,
           default_category: values.default_category ?? null,
+          custody_days: values.custody_days ?? null,
           sku_prefix: values.sku_prefix ?? '',
         }),
       }}

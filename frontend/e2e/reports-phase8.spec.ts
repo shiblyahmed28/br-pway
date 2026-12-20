@@ -144,6 +144,8 @@ test('every report of the standard pack opens and answers', async ({ page }) => 
     'Stock ageing',
     'Opening stock statement',
     'Outstanding requisitions',
+    'Items in custody',
+    'Overdue custody',
     'Issued against requested',
     'Entitlement usage',
     'User activity',

@@ -69,7 +69,8 @@
     "hasLogin": "Has sign-in",
     "search": "Search by number, name, phone or e-mail…",
     "emptyTitle": "No employees found",
-    "emptyText": "Add the first employee."
+    "emptyText": "Add the first employee.",
+    "custody": "Custody"
   },
   "profile": {
     "title": "My profile",

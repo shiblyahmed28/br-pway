@@ -135,6 +135,14 @@ export const NAV: NavGroup[] = [
         labelKey: 'storeQueue',
         anyOf: ['workflow.requisition.issue'],
       },
+      {
+        id: 'custody',
+        path: '/custody',
+        icon: 'item',
+        labelKey: 'custody',
+        anyOf: ['workflow.custody.manage'],
+      },
+      { id: 'myCustody', path: '/custody/mine', icon: 'item', labelKey: 'myCustody' },
     ],
   },
   {

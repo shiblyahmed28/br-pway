@@ -12,7 +12,8 @@
   "types": {
     "adjustment": "Stock adjustment",
     "requisition": "Requisition",
-    "transfer": "Stock transfer"
+    "transfer": "Stock transfer",
+    "custody_writeoff": "Custody write-off"
   },
   "status": {
     "PENDING": "Pending approval",
@@ -241,5 +242,52 @@
       "issue": "Issued",
       "reserve": "Stock held"
     }
+  },
+  "custody": {
+    "title": "Custody register",
+    "note": "Returnable items people hold, from issue until they are returned or written off.",
+    "mine": "My custody",
+    "mineNote": "Returnable items you hold. Give them back to the store that issued them.",
+    "item": "Item",
+    "holder": "Holder",
+    "outstanding": "With holder",
+    "store": "Store",
+    "since": "Since",
+    "due": "Due",
+    "noDue": "No due date",
+    "overdue": "Overdue",
+    "onlyOverdue": "Overdue only",
+    "status": "Status",
+    "search": "Item, OID or issue number",
+    "empty": "Nothing in custody",
+    "emptyText": "Issuing a returnable item opens a record here.",
+    "mineEmpty": "You hold nothing that has to be returned",
+    "newHolder": "New holder",
+    "qty": "Quantity ({{unit}})",
+    "reason": "What happened",
+    "writeOffNote": "It is written off only after approval.",
+    "of": "Custody: {{name}}",
+    "clear": "Clear: nothing is held",
+    "notClear": "Not clear: these items are still held.",
+    "states": {
+      "OPEN": "With holder",
+      "RETURNED": "Returned",
+      "WRITTEN_OFF": "Written off",
+      "TRANSFERRED": "Handed on",
+      "CANCELLED": "Issue reversed"
+    },
+    "actions": {
+      "transfer": "Hand over",
+      "write-off": "Write off"
+    },
+    "titles": {
+      "transfer": "Hand over {{item}}",
+      "write-off": "Write off {{item}}"
+    },
+    "done": {
+      "transfer": "Handed over",
+      "write-off": "Sent for approval"
+    },
+    "waiting": "{{number}} waiting: write off {{qty}} · {{reason}}"
   }
 }

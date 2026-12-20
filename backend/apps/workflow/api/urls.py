@@ -2,7 +2,7 @@ from typing import Any
 
 from django.urls import path
 
-from . import requisition_views, views
+from . import custody_views, requisition_views, views
 
 _item: Any = {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
 
@@ -78,6 +78,20 @@ urlpatterns = [
         "collection-slots/<uuid:pk>/",
         requisition_views.CollectionSlotViewSet.as_view({"delete": "destroy"}),
         name="collection-slot-detail",
+    ),
+    path("custody/", custody_views.CustodyViewSet.as_view({"get": "list"}), name="custody-list"),
+    path("custody/mine/", custody_views.CustodyViewSet.as_view({"get": "mine"}), name="custody-mine"),
+    path("custody/clearance/", custody_views.CustodyViewSet.as_view({"get": "clearance"}), name="custody-clearance"),
+    path("custody/<uuid:pk>/", custody_views.CustodyViewSet.as_view({"get": "retrieve"}), name="custody-detail"),
+    path(
+        "custody/<uuid:pk>/transfer/",
+        custody_views.CustodyViewSet.as_view({"post": "transfer"}),
+        name="custody-transfer",
+    ),
+    path(
+        "custody/<uuid:pk>/write-off/",
+        custody_views.CustodyViewSet.as_view({"post": "write_off"}),
+        name="custody-write-off",
     ),
     path(
         "entitlements/",

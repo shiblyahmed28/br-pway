@@ -73,7 +73,7 @@ def test_a_new_organization_gets_its_defaults_through_the_event(two_orgs, django
     assert selectors.statuses(org).count() == 0
     with django_capture_on_commit_callbacks(execute=True):
         events.publish("organizations.organization.created", organization_id=org.pk)
-    assert selectors.statuses(org).count() == 9 and selectors.adjustment_reasons(org).count() == 7
+    assert selectors.statuses(org).count() == 9 and selectors.adjustment_reasons(org).count() == 8
 
 
 def test_the_negative_stock_setting_is_registered_off_by_default(org, warehouse):
@@ -150,6 +150,6 @@ def test_seed_demo_gives_every_organization_its_statuses_and_reasons_once(two_or
     (seeder,) = seeders("inventory")
     first = seeder.run(SeedContext(profile="demo"))
     second = seeder.run(SeedContext(profile="demo"))
-    assert first.created == 16 * 2 and first.existing == 0  # two organizations, 9 statuses + 7 reasons each
-    assert second.created == 0 and second.existing == 32
-    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 32
+    assert first.created == 17 * 2 and first.existing == 0  # two organizations, 9 statuses + 8 reasons each
+    assert second.created == 0 and second.existing == 34
+    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 34

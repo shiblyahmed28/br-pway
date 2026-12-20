@@ -317,3 +317,100 @@ class RequisitionIssue(BaseModel, OrgOwnedModel):
     class Meta:
         ordering = ["id"]
         indexes = [models.Index(fields=["organization", "requisition"], name="wf_issue_requisition")]
+
+
+class CustodyState(models.TextChoices):
+    OPEN = "OPEN", "With the holder"
+    RETURNED = "RETURNED", "Returned"
+    WRITTEN_OFF = "WRITTEN_OFF", "Written off"
+    TRANSFERRED = "TRANSFERRED", "Handed to another person"
+    CANCELLED = "CANCELLED", "Issue reversed"
+
+
+class CustodyRecord(BaseModel, OrgOwnedModel):
+    """A returnable thing somebody holds, from the issue that gave it to them until it is accounted for. Quantities are
+    in the item's base unit; what is still out is qty - returned - written off - handed on."""
+
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+    party = models.ForeignKey("masterdata.Party", on_delete=models.PROTECT, related_name="+")
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    lot = models.ForeignKey("inventory.InventoryLot", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    unit = models.ForeignKey(
+        "inventory.InventoryUnit", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+    returned_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    written_off_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    transferred_qty = models.DecimalField(max_digits=18, decimal_places=6, default=Decimal(0))
+    state = models.CharField(max_length=12, choices=CustodyState.choices, default=CustodyState.OPEN)
+    issued_txn = models.ForeignKey("inventory.InventoryTransaction", on_delete=models.PROTECT, related_name="+")
+    received_at = models.DateTimeField()  # when this holder got it
+    due_date = models.DateField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    notified_at = models.DateTimeField(null=True, blank=True)  # the last overdue notice
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(qty__gt=0), name="wf_custody_qty"),
+            models.CheckConstraint(
+                condition=models.Q(
+                    qty__gte=models.F("returned_qty") + models.F("written_off_qty") + models.F("transferred_qty")
+                ),
+                name="wf_custody_accounted",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "state", "due_date"], name="wf_custody_due"),
+            models.Index(fields=["organization", "party"], name="wf_custody_party"),
+            models.Index(fields=["organization", "issued_txn"], name="wf_custody_txn"),
+        ]
+
+    @property
+    def outstanding(self) -> Decimal:
+        return self.qty - self.returned_qty - self.written_off_qty - self.transferred_qty
+
+
+class CustodyEventKind(models.TextChoices):
+    RETURN = "RETURN", "Returned"
+    TRANSFER = "TRANSFER", "Handed on"
+    WRITE_OFF = "WRITE_OFF", "Written off"
+
+
+class CustodyEvent(BaseModel, OrgOwnedModel):
+    record = models.ForeignKey(CustodyRecord, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=10, choices=CustodyEventKind.choices)
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+    transaction = models.ForeignKey(
+        "inventory.InventoryTransaction", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    to_record = models.ForeignKey(
+        CustodyRecord, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )  # who it was handed to
+    undone = models.BooleanField(default=False)  # its return was reversed
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["organization", "transaction"], name="wf_custody_event_txn")]
+
+
+class WriteOffState(models.TextChoices):
+    PENDING = "PENDING", "Waiting for approval"
+    APPROVED = "APPROVED", "Written off"
+    REJECTED = "REJECTED", "Rejected"
+
+
+class CustodyWriteOff(BaseModel, OrgOwnedModel, VersionedModel):
+    """A request to write off something lost in custody; the approval engine decides."""
+
+    number = models.CharField(max_length=40)
+    record = models.ForeignKey(CustodyRecord, on_delete=models.PROTECT, related_name="write_offs")
+    qty = models.DecimalField(max_digits=18, decimal_places=6)
+    reason = models.CharField(max_length=500)
+    state = models.CharField(max_length=10, choices=WriteOffState.choices, default=WriteOffState.PENDING)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "number"], name="uniq_custody_writeoff_number"),
+        ]

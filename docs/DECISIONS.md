@@ -505,3 +505,11 @@ free also waits rather than approving nothing. (3) The handover code is the one-
 hashed, lasts 30 minutes and five tries, and its notification goes only to the requester. The requester may also
 confirm signed in. (4) Expiry counts from approval, not from the last issue. (5) Issue quantities are in base units.
 (6) Requisition reports need the right to see requisitions in the warehouse; access per role as for other reports.
+
+### D-083: Custody of returnable items  (2026-12-20, sub-phase 9.6)
+(1) The register is kept by a hook inside `post_transaction()` (`on_posted`), so no screen, import or requisition can
+issue a returnable item without it, and it commits or fails with the ledger. (2) A write-off of something already
+issued cannot be a plain adjustment: the stock has left the books. Approval posts RETURN into quarantine and ADJUSTMENT
+`LOST` out in one transaction, so the loss shows in the ledger and reports. (3) `LOST` is a new system adjustment reason.
+(4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
+`workflow.custody.clearance`, because a clean answer must cover every warehouse.

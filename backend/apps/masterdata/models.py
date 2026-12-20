@@ -99,6 +99,8 @@ class ItemType(_Master):
     default_uom = models.ForeignKey(UOM, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     default_category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     is_returnable_default = models.BooleanField(default=False)
+    # days an issued item of this type may be kept (9.6); empty: the organization's setting
+    custody_days = models.PositiveIntegerField(null=True, blank=True)
     sku_prefix = models.CharField(max_length=20, blank=True, default="")  # used when the category has none
     # Identification policies may name an item type; its custom fields are the definitions with `item_type` set (3.2).
 

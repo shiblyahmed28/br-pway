@@ -84,6 +84,7 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `workflow.reservation_expiry_days` | int 0–365 | 7 | org, warehouse | 9.4 |
 | `workflow.reservation_shortage` | WAIT / PARTIAL | WAIT | org, warehouse | 9.4 |
 | `workflow.collection_reminder_hours` | int 0–168 | 24 | org, warehouse | 9.4 |
+| `workflow.custody_default_days` | int 0–3650 | 30 | org, warehouse | 9.6 |
 | `workflow.allow_delegation` | bool | false | org | 9.1 |
 | `workflow.reresolve_approvers` | bool | false | org | 9.1 |
 | `workflow.reminder_hours` | int 0–720 | 24 | org | 9.1 |

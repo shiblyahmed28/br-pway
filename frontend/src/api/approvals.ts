@@ -5,8 +5,13 @@ import type { Page } from './paged';
 
 // The approval engine (docs/API.md "Approvals", sub-phases 9.1 and 9.2).
 
-export type DocumentTypeCode = 'adjustment' | 'requisition' | 'transfer';
-export const DOCUMENT_TYPES: DocumentTypeCode[] = ['adjustment', 'requisition', 'transfer'];
+export type DocumentTypeCode = 'adjustment' | 'custody_writeoff' | 'requisition' | 'transfer';
+export const DOCUMENT_TYPES: DocumentTypeCode[] = [
+  'adjustment',
+  'custody_writeoff',
+  'requisition',
+  'transfer',
+];
 /** Who may answer an approval of each kind (the API checks again, per warehouse). */
 export const APPROVE_PERMISSIONS = [
   'inventory.adjustment.post',

@@ -47,6 +47,8 @@
     "massIn": "একসাথে মাল গ্রহণ",
     "approvals": "অনুমোদন",
     "approvalChains": "অনুমোদনের ধাপক্রম",
-    "storeQueue": "গুদামের সারি"
+    "storeQueue": "গুদামের সারি",
+    "custody": "হেফাজত রেজিস্টার",
+    "myCustody": "আমার হেফাজত"
   }
 }

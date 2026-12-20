@@ -69,6 +69,8 @@ RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.r
 WFM = "workflow.approval.manage"
 RQV, RQC, ENT = "workflow.requisition.view", "workflow.requisition.create", "workflow.entitlement.manage"
 RQI = "workflow.requisition.issue"
+CM = "workflow.custody.manage"
+CC = "workflow.custody.clearance"
 RQA = "workflow.requisition.approve"
 
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
@@ -81,6 +83,12 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/collection-slots/", "get"): RQV,
     ("api/v1/collection-slots/", "post"): RQI,
     ("api/v1/collection-slots/<uuid:pk>/", "delete"): RQI,
+    ("api/v1/custody/", "get"): CM,
+    ("api/v1/custody/clearance/", "get"): CC,
+    ("api/v1/custody/mine/", "get"): MEMBER,
+    ("api/v1/custody/<uuid:pk>/", "get"): CM,
+    ("api/v1/custody/<uuid:pk>/transfer/", "post"): CM,
+    ("api/v1/custody/<uuid:pk>/write-off/", "post"): CM,
     ("api/v1/requisitions/", "get"): RQV,
     ("api/v1/requisitions/stores/", "get"): RQV,
     ("api/v1/requisitions/<uuid:pk>/quantities/", "post"): RQA,
@@ -482,6 +490,7 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             RAK,
             RQV,
             RQI,
+            CM,
             RQA,
         }
         | {MSI, MSO},

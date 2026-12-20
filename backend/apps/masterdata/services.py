@@ -52,7 +52,7 @@ UOM_FIELDS = ("code", "name_en", "name_bn", "symbol", "uom_class", "decimals_all
 CATEGORY_FIELDS = ("code", "name_en", "name_bn", "parent_id", "sku_prefix", "is_active")
 TYPE_FIELDS = (
     "code", "name_en", "name_bn", "default_tracking_mode", "default_uom_id", "default_category_id",
-    "is_returnable_default", "sku_prefix", "is_active",
+    "is_returnable_default", "custody_days", "sku_prefix", "is_active",
 )  # fmt: skip
 PARTNER_FIELDS = ("code", "name_en", "name_bn", "country", "is_active")  # brands and manufacturers
 CONVERSION_FIELDS = ("from_uom_id", "to_uom_id", "factor", "item_id", "is_active")
@@ -428,6 +428,7 @@ def create_item_type(actor: User, organization: Organization, data: dict[str, An
         name_bn=data.get("name_bn", ""), created_by=actor, updated_by=actor,
         default_tracking_mode=data.get("default_tracking_mode", "BULK"),
         is_returnable_default=data.get("is_returnable_default", False),
+        custody_days=data.get("custody_days"),
         sku_prefix=_check_prefix(data.get("sku_prefix", "")),
         **_type_references(organization, data, None),
     )  # fmt: skip
@@ -444,7 +445,7 @@ def update_item_type(actor: User, item_type: ItemType, data: dict[str, Any]) -> 
     before = audit.snapshot(item_type, TYPE_FIELDS)
     for field, row in _type_references(item_type.organization, data, item_type).items():
         setattr(item_type, field, row)
-    for name in ("name_en", "name_bn", "default_tracking_mode", "is_returnable_default"):
+    for name in ("name_en", "name_bn", "default_tracking_mode", "is_returnable_default", "custody_days"):
         if name in data:
             setattr(item_type, name, data[name])
     if "sku_prefix" in data:

@@ -321,6 +321,16 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-REQ-05 | The requisition screens in the four themes and in Bangla at 360 px | No sideways scrolling; texts in Bangla | PASS (`requisitions-phase9.spec.ts`) |
 | TC-REQ-03 | Leave an approved requisition uncollected past the expiry days | Expired, hold released, requester told | PASS (`test_expiry_releases_the_rest`) |
 
+### Custody of returnable items (sub-phase 9.6)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-CUS-01 | Issue a returnable item to `rahima`; she opens My custody | The item with quantity and due date | PASS (`custody-phase9.spec.ts`) |
+| TC-CUS-02 | `nazrul` hands part of it to another employee in the custody register | Two records, one per holder | PASS (`custody-phase9.spec.ts`) |
+| TC-CUS-03 | `nazrul` asks to write off the rest; `orgadmin` approves in Approvals | Written off; ledger shows an adjustment with reason LOST | PASS (`custody-phase9.spec.ts`, `test_a_write_off_waits_for_approval_and_posts_the_loss`) |
+| TC-CUS-04 | `orgadmin` opens Employees, Custody on the employee | "Not clear" with what is still held | PASS (`custody-phase9.spec.ts`) |
+| TC-CUS-05 | Return the item (Returns screen) | The record closes | PASS (`test_issuing_opens_custody_and_returning_closes_it_in_parts`) |
+| TC-CUS-06 | Let the due date pass | Holder and store in-charge notified, weekly | PASS (`test_overdue_tells_holder_and_store_once_a_week`) |
+
 ### Reorder and expiry (sub-phase 6.7)
 | ID | Steps | Expected | Result |
 |---|---|---|---|

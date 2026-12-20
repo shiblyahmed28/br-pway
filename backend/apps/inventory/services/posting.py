@@ -794,6 +794,8 @@ def _write(
             actor, "inventory.transaction.negative_stock", txn, {"after": summary}, org_unit_id=warehouse.org_unit_id
         )  # fmt: skip
         events.publish("inventory.negative_stock_warning", **payload)
+    for hook in _posted_hooks:
+        hook(txn, original, actor)
     return PostingResult(txn, warnings=tuple(warnings))
 
 
@@ -810,6 +812,17 @@ def on_reversal(
     _reversal_hooks[source_doc_type] = hook
     if lock is not None:
         _reversal_locks[source_doc_type] = lock
+
+
+type PostedHook = Callable[[InventoryTransaction, "InventoryTransaction | None", User | None], None]
+_posted_hooks: list[PostedHook] = []
+
+
+def on_posted(hook: PostedHook) -> None:
+    """`hook(txn, reversed_original_or_None, actor)` runs inside every posting's database transaction, after the ledger
+    is written: for records that must agree with the ledger (custody, 9.6). Raising refuses the whole posting."""
+    if hook not in _posted_hooks:
+        _posted_hooks.append(hook)
 
 
 # ---------------------------------------------------------------- the two public functions
