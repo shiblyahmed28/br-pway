@@ -47,6 +47,7 @@
     "massIn": "Mass stock in",
     "approvals": "Approvals",
     "approvalChains": "Approval chains",
+    "entitlements": "Entitlement limits",
     "storeQueue": "Store queue",
     "custody": "Custody register",
     "myCustody": "My custody"

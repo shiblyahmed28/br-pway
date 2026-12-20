@@ -197,6 +197,15 @@ export const routes = [
         ],
       },
       {
+        element: <RequirePermission anyOf={['workflow.entitlement.manage']} />,
+        children: [
+          {
+            path: 'admin/entitlements',
+            lazy: () => import('@/features/workflow/entitlements/EntitlementsPage'),
+          },
+        ],
+      },
+      {
         element: <RequirePermission anyOf={['identification.policy.manage']} />,
         children: [
           {

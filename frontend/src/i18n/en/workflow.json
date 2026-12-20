@@ -293,5 +293,39 @@
     },
     "waiting": "{{number}} waiting: write off {{qty}} · {{reason}}"
   },
-  "delegateTo": "Who decides instead"
+  "delegateTo": "Who decides instead",
+  "rules": {
+    "title": "Entitlement limits",
+    "note": "How much a person may ask for in a period, and what happens above it.",
+    "add": "Add limit",
+    "editTitle": "Edit limit",
+    "who": "For whom",
+    "what": "Of what",
+    "qty": "Quantity in the period",
+    "period": "Period",
+    "mode": "Above the limit",
+    "extraRole": "Who approves the extra",
+    "item": "Item",
+    "category": "Category",
+    "switch": "Limit on: {{name}}",
+    "emptyTitle": "No limits",
+    "emptyText": "Anyone may ask for any quantity until a limit is added.",
+    "whoType": {
+      "ROLE": "Role",
+      "DESIGNATION": "Designation",
+      "ORG_UNIT": "Organization unit",
+      "EMPLOYEE": "Employee"
+    },
+    "periods": {
+      "MONTH": "Month",
+      "QUARTER": "Quarter",
+      "YEAR": "Year",
+      "FISCAL_YEAR": "Fiscal year"
+    },
+    "modes": {
+      "WARN": "Warn",
+      "BLOCK": "Refuse",
+      "EXTRA_APPROVAL": "Ask another approval"
+    }
+  }
 }

@@ -292,6 +292,13 @@ export const NAV: NavGroup[] = [
         anyOf: ['workflow.approval.manage'],
       },
       {
+        id: 'entitlements',
+        path: '/admin/entitlements',
+        icon: 'settings',
+        labelKey: 'entitlements',
+        anyOf: ['workflow.entitlement.manage'],
+      },
+      {
         id: 'identification',
         path: '/admin/identification',
         icon: 'scan',
