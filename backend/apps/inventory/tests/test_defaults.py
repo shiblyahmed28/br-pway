@@ -40,7 +40,7 @@ def test_an_organization_may_add_a_status_of_its_own(org):
     InventoryStatus.objects.create(organization=org, code="ON_LOAN", name_en="On loan", counts_as_stock=True)
     on_loan = selectors.status_by_code(org, "ON_LOAN")
     assert on_loan is not None and on_loan.is_system is False
-    assert selectors.statuses(org).count() == 10
+    assert selectors.statuses(org).count() == 11
 
 
 def test_stock_that_does_not_count_cannot_be_issuable(org):
@@ -150,6 +150,6 @@ def test_seed_demo_gives_every_organization_its_statuses_and_reasons_once(two_or
     (seeder,) = seeders("inventory")
     first = seeder.run(SeedContext(profile="demo"))
     second = seeder.run(SeedContext(profile="demo"))
-    assert first.created == 17 * 2 and first.existing == 0  # two organizations, 9 statuses + 8 reasons each
-    assert second.created == 0 and second.existing == 34
-    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 34
+    assert first.created == 18 * 2 and first.existing == 0  # two organizations, 10 statuses + 8 reasons each
+    assert second.created == 0 and second.existing == 36
+    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 36

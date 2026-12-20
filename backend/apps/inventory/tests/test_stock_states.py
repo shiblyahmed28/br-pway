@@ -92,13 +92,12 @@ def test_the_stock_api_returns_the_six_quantities(two_orgs, world):
     world.receive(10)
     change(world, 3, "AVAILABLE", "QUALITY_INSPECTION")
     body = two_orgs.a.client.get("/api/v1/stock/").json()
-    assert body["totals"]["states"] == {
-        "unrestricted": "7", "reserved": "0", "quality_inspection": "3", "blocked": "0", "returns": "0",
-        "in_transfer": "0",
+    assert {k: Decimal(v) for k, v in body["totals"]["states"].items()} == {
+        "unrestricted": 7, "reserved": 0, "quality_inspection": 3, "blocked": 0, "returns": 0, "in_transfer": 0,
     }  # fmt: skip
-    assert body["totals"]["available"] == "7"
+    assert Decimal(body["totals"]["available"]) == 7
     held = next(r for r in body["results"] if r["status_code"] == "QUALITY_INSPECTION")
-    assert (held["available"], held["quality_inspection"]) == ("0", "3")
+    assert (Decimal(held["available"]), Decimal(held["quality_inspection"])) == (0, 3)
     assert two_orgs.b.client.get("/api/v1/stock/").json()["results"] == []
 
 

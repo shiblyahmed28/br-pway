@@ -514,6 +514,10 @@ issued cannot be a plain adjustment: the stock has left the books. Approval post
 (4) Hand-over between persons needs no approval for now (TBD with the client). (5) Clearance has its own permission,
 `workflow.custody.clearance`, because a clean answer must cover every warehouse.
 
+### D-090: Six stock states are computed from statuses (CR-102)  (2026-12-21) · Status: accepted
+Decision: a status carries `stock_state`; the six quantities (unrestricted, reserved, quality inspection, blocked, returns, in transfer) are sums over balances, no new balance column. Reserved is taken out of its status's state so the six add up to on hand. `available` is the unrestricted quantity only (was on hand less reserved over every status, which counted damaged stock). A new system status QUALITY_INSPECTION is made for every organization; holding receipts in it waits for 10.3. LOST and DISPOSED are in no state.
+Consequences: AGENTS invariant 4 reads "Available = unrestricted less reserved" in practice; the posting checks are unchanged.
+
 ### D-089: Stock pool and grade are ledger dimensions (CR-101)  (2026-12-21) · Status: accepted
 Decision: every balance, movement, transaction line, document line, transfer line and reservation carries a `pool` and
 a `grade`; both are part of the balance key and the lock order. Each organization has one default of each. A line that
