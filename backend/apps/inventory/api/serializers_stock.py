@@ -98,14 +98,28 @@ class StockRowSerializer(serializers.Serializer):
     grade_code = serializers.CharField(source="grade__code")
     on_hand = QuantityField(source="total_on_hand")
     reserved = QuantityField(source="total_reserved")
+    unrestricted = QuantityField(source="state_unrestricted")
+    quality_inspection = QuantityField(source="state_quality_inspection")
+    blocked = QuantityField(source="state_blocked")
+    returns = QuantityField(source="state_returns")
+    in_transfer = QuantityField(source="state_in_transfer")
     available = serializers.SerializerMethodField()
     value = serializers.SerializerMethodField(method_name="get_worth")  # `get_value` is a method of Field
 
     def get_available(self, row: dict[str, Any]) -> str:
-        return str(QuantityField(read_only=True).to_representation(row["total_on_hand"] - row["total_reserved"]))
+        return str(QuantityField(read_only=True).to_representation(row["state_unrestricted"]))
 
     def get_worth(self, row: dict[str, Any]) -> str | None:
         return _money(row["total_value"]) if _sees_value(self.context, row["warehouse_id"]) else None
+
+
+class StockStatesSerializer(serializers.Serializer):
+    unrestricted = QuantityField()
+    reserved = QuantityField()
+    quality_inspection = QuantityField()
+    blocked = QuantityField()
+    returns = QuantityField()
+    in_transfer = QuantityField()
 
 
 class StockTotalsSerializer(serializers.Serializer):
@@ -113,9 +127,10 @@ class StockTotalsSerializer(serializers.Serializer):
     reserved = QuantityField()
     available = serializers.SerializerMethodField()
     value = MoneyField(allow_null=True)
+    states = StockStatesSerializer()
 
     def get_available(self, totals: Any) -> str:
-        return str(QuantityField(read_only=True).to_representation(totals.on_hand - totals.reserved))
+        return str(QuantityField(read_only=True).to_representation(totals.states["unrestricted"]))
 
 
 class StockPageSerializer(serializers.Serializer):

@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-102, Added: stock in six states (unrestricted, reserved, quality inspection, blocked, returns, in transfer) on the stock enquiry, its API and the stock balance report; a Quality inspection status. Changed: available now counts unrestricted stock only.
+
 - CR-101, Added: stock pool and grade on the ledger. Pool and grade masters, pool-move documents, an item's allowed
   pools, pool and grade filters on stock and movements. Existing stock is in the default pool and grade; screens show
   nothing new until a second active pool or grade exists.

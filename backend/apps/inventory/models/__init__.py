@@ -3,7 +3,7 @@ from .document import DocumentKind, DocumentState, LineDirection, StockDocument,
 from .guards import LedgerImmutableError
 from .ledger import InventoryBalance, InventoryMovement
 from .reorder import ReorderEvent, ReorderState
-from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode
+from .status import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode, StockState
 from .transaction import InventoryTransaction, TransactionLine, TransactionState, TransactionType
 from .transfer import (
     ReservationState,
@@ -52,6 +52,7 @@ __all__ = [
     "StockGrade",
     "StockPool",
     "StockReservation",
+    "StockState",
     "StockTransfer",
     "StockTransferEvent",
     "StockTransferLine",

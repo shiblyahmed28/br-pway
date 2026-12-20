@@ -1,9 +1,9 @@
-import { Button, Checkbox, Select, Tag, TreeSelect } from 'antd';
+import { Button, Checkbox, Descriptions, Select, Tag, TreeSelect } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useStockQuery } from '@/api/inventory';
+import { STOCK_STATES, useStockQuery } from '@/api/inventory';
 import type { StockRow, StockTotals } from '@/api/inventory';
 import { useCategoryTree } from '@/api/masterdata';
 import type { CategoryNode } from '@/api/masterdata';
@@ -200,6 +200,21 @@ export default function StockPage() {
         }
       />
       <StockNav />
+      {totals && (
+        <div className="card">
+          <Descriptions
+            title={t('stockStates.title')}
+            size="small"
+            column={{ xs: 2, sm: 3, lg: 6 }}
+            layout="vertical"
+            items={STOCK_STATES.map((state) => ({
+              key: state,
+              label: t(`stockStates.${state}`),
+              children: <QtyText value={totals.states[state]} />,
+            }))}
+          />
+        </div>
+      )}
       <div className="card">
         <FilterBar
           search={list.search}

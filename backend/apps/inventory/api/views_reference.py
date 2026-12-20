@@ -21,6 +21,7 @@ class StatusSerializer(serializers.Serializer):
     name_en = serializers.CharField()
     name_bn = serializers.CharField()
     available_for_issue = serializers.BooleanField()
+    stock_state = serializers.CharField(allow_blank=True)
 
 
 class ReasonSerializer(serializers.Serializer):

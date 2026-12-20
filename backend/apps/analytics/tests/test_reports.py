@@ -120,7 +120,10 @@ def test_a_column_that_was_not_chosen_is_in_none_of_the_four_formats(site, keepe
 
 def test_the_default_columns_and_their_order(site, keeper):
     shown = site.client(keeper).post(f"{REPORT}/data/", {}, format="json").json()
-    assert shown["columns"] == ["warehouse", "sku", "item_name", "unit", "on_hand", "reserved", "available", "value"]
+    assert shown["columns"] == [
+        "warehouse", "sku", "item_name", "unit", "on_hand", "reserved", "unrestricted", "quality_inspection",
+        "blocked", "returns", "in_transfer", "value",
+    ]  # fmt: skip
     mixed = site.client(keeper).post(f"{REPORT}/data/", {"columns": ["on_hand", "sku"]}, format="json").json()
     assert mixed["columns"] == ["sku", "on_hand"]
 

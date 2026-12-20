@@ -8,19 +8,20 @@ import uuid
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from ..models import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode, StockGrade, StockPool
+from ..models import AdjustmentReason, InventoryStatus, ReasonDirection, StatusCode, StockGrade, StockPool, StockState
 
-# code, name_en, name_bn, counts_as_stock, available_for_issue
-SYSTEM_STATUSES: tuple[tuple[str, str, str, bool, bool], ...] = (
-    (StatusCode.AVAILABLE, "Available", "প্রাপ্তিসাধ্য", True, True),
-    (StatusCode.IN_TRANSIT, "In transit", "পরিবহনে", True, False),
-    (StatusCode.DAMAGED, "Damaged", "ক্ষতিগ্রস্ত", True, False),
-    (StatusCode.QUARANTINED, "Quarantined", "কোয়ারেন্টাইনে", True, False),
-    (StatusCode.LOST, "Lost", "হারানো", False, False),
-    (StatusCode.EXPIRED, "Expired", "মেয়াদোত্তীর্ণ", True, False),
-    (StatusCode.RETURNED, "Returned", "ফেরত", True, False),
-    (StatusCode.DISPOSED, "Disposed", "নিষ্পত্তিকৃত", False, False),
-    (StatusCode.SCRAP_PENDING, "Scrap pending", "বাতিলের অপেক্ষায়", True, False),
+# code, name_en, name_bn, counts_as_stock, available_for_issue, stock_state
+SYSTEM_STATUSES: tuple[tuple[str, str, str, bool, bool, str], ...] = (
+    (StatusCode.AVAILABLE, "Available", "প্রাপ্তিসাধ্য", True, True, StockState.UNRESTRICTED),
+    (StatusCode.IN_TRANSIT, "In transit", "পরিবহনে", True, False, StockState.IN_TRANSFER),
+    (StatusCode.DAMAGED, "Damaged", "ক্ষতিগ্রস্ত", True, False, StockState.BLOCKED),
+    (StatusCode.QUARANTINED, "Quarantined", "কোয়ারেন্টাইনে", True, False, StockState.BLOCKED),
+    (StatusCode.LOST, "Lost", "হারানো", False, False, ""),
+    (StatusCode.EXPIRED, "Expired", "মেয়াদোত্তীর্ণ", True, False, StockState.BLOCKED),
+    (StatusCode.RETURNED, "Returned", "ফেরত", True, False, StockState.RETURNS),
+    (StatusCode.DISPOSED, "Disposed", "নিষ্পত্তিকৃত", False, False, ""),
+    (StatusCode.SCRAP_PENDING, "Scrap pending", "বাতিলের অপেক্ষায়", True, False, StockState.BLOCKED),
+    (StatusCode.QUALITY_INSPECTION, "Quality inspection", "মান পরিদর্শন", True, False, StockState.QUALITY_INSPECTION),
 )  # fmt: skip
 
 # code, name_en, name_bn, direction
@@ -48,8 +49,9 @@ def ensure_default_statuses(organization: Organization) -> int:
             counts_as_stock=counts,
             available_for_issue=available,
             is_system=True,
+            stock_state=state,
         )
-        for code, name_en, name_bn, counts, available in SYSTEM_STATUSES
+        for code, name_en, name_bn, counts, available, state in SYSTEM_STATUSES
         if code not in have
     ]
     InventoryStatus.objects.bulk_create(rows, ignore_conflicts=True)

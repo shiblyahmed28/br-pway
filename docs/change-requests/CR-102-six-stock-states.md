@@ -54,3 +54,9 @@ First check whether the product already does this. If it does, only add the miss
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Result (2026-12-21)
+Built (D-090). Each state is produced and released by a document, and the sum of states equals on hand, in
+`apps/inventory/tests/test_stock_states.py` (status change for quality inspection and blocked, return and inspection,
+transfer approval, cancel, dispatch and receipt, and a property test). Migrations `inventory.0021`-`0023`, none edited.
+Left out: holding goods receipts for inspection (10.3); a screen to add an organization's own statuses (none exists).

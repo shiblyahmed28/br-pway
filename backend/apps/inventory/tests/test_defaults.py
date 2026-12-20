@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_the_nine_system_statuses_exist_with_their_flags(org):
-    assert defaults.ensure_default_statuses(org) == 9
+    assert defaults.ensure_default_statuses(org) == 10
     rows = {s.code: s for s in selectors.statuses(org)}
     assert set(rows) == {c.value for c in StatusCode}
     assert [code for code, s in rows.items() if s.available_for_issue] == ["AVAILABLE"]
@@ -40,7 +40,7 @@ def test_an_organization_may_add_a_status_of_its_own(org):
     InventoryStatus.objects.create(organization=org, code="ON_LOAN", name_en="On loan", counts_as_stock=True)
     on_loan = selectors.status_by_code(org, "ON_LOAN")
     assert on_loan is not None and on_loan.is_system is False
-    assert selectors.statuses(org).count() == 10
+    assert selectors.statuses(org).count() == 11
 
 
 def test_stock_that_does_not_count_cannot_be_issuable(org):
@@ -57,7 +57,7 @@ def test_organizations_never_see_each_others_rows(two_orgs):
     defaults.ensure_defaults(a)
     assert selectors.statuses(b).count() == 0 and selectors.adjustment_reasons(b).count() == 0
     defaults.ensure_defaults(b)
-    assert selectors.statuses(a).count() == selectors.statuses(b).count() == 9
+    assert selectors.statuses(a).count() == selectors.statuses(b).count() == 10
     assert not set(selectors.statuses(a).values_list("pk", flat=True)) & set(
         selectors.statuses(b).values_list("pk", flat=True)
     )
@@ -73,7 +73,7 @@ def test_a_new_organization_gets_its_defaults_through_the_event(two_orgs, django
     assert selectors.statuses(org).count() == 0
     with django_capture_on_commit_callbacks(execute=True):
         events.publish("organizations.organization.created", organization_id=org.pk)
-    assert selectors.statuses(org).count() == 9 and selectors.adjustment_reasons(org).count() == 8
+    assert selectors.statuses(org).count() == 10 and selectors.adjustment_reasons(org).count() == 8
 
 
 def test_the_negative_stock_setting_is_registered_off_by_default(org, warehouse):
@@ -150,6 +150,6 @@ def test_seed_demo_gives_every_organization_its_statuses_and_reasons_once(two_or
     (seeder,) = seeders("inventory")
     first = seeder.run(SeedContext(profile="demo"))
     second = seeder.run(SeedContext(profile="demo"))
-    assert first.created == 17 * 2 and first.existing == 0  # two organizations, 9 statuses + 8 reasons each
-    assert second.created == 0 and second.existing == 34
-    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 34
+    assert first.created == 18 * 2 and first.existing == 0  # two organizations, 10 statuses + 8 reasons each
+    assert second.created == 0 and second.existing == 36
+    assert seeder.reset is not None and seeder.reset(SeedContext(profile="demo")) == 36

@@ -31,7 +31,19 @@ export const STATUS_CODES = [
   'LOST',
   'DISPOSED',
   'SCRAP_PENDING',
+  'QUALITY_INSPECTION',
 ] as const;
+
+/** The six stock states, in the order they are shown (CR-102). */
+export const STOCK_STATES = [
+  'unrestricted',
+  'reserved',
+  'quality_inspection',
+  'blocked',
+  'returns',
+  'in_transfer',
+] as const;
+export type StockStates = Record<(typeof STOCK_STATES)[number], string>;
 
 interface ItemNames {
   item: string;
@@ -67,6 +79,7 @@ export interface StockTotals {
   reserved: string;
   available: string;
   value: string | null;
+  states: StockStates;
 }
 
 export interface Movement extends ItemNames {
