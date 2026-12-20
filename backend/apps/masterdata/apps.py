@@ -13,6 +13,7 @@ class MasterdataConfig(AppConfig):
         organization-wide master data, so an attachment on them needs an organization-wide scope."""
         from core.files import owners
         from core.organizations.models import Organization
+        from core.settings_registry import display_units
 
         from . import selectors
 
@@ -24,5 +25,6 @@ class MasterdataConfig(AppConfig):
             found = selectors.suppliers(org).filter(pk=pk).first()
             return owners.OwnerRecord(found, None) if found else None
 
+        display_units.register(selectors.ft_in_unit_codes)
         owners.register("masterdata.item", item, view_permission="masterdata.item.view")
         owners.register("masterdata.supplier", supplier, view_permission="masterdata.supplier.view")

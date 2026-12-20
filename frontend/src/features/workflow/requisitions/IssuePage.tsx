@@ -1,5 +1,5 @@
 import { formatDocNo } from '@/i18n/digits';
-import { Alert, App as AntApp, Button, Input, Space, Tag } from 'antd';
+import { Alert, App as AntApp, Button, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -16,6 +16,7 @@ import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../../inventory/common';
 import { applyScan, picksOf, rowsFrom } from './picking';
 import type { PickRow } from './picking';
+import { QtyField } from '@/components/QtyField';
 
 /** The keeper's screen, made for a phone: what to take, from where, scanned if wished. */
 export default function IssuePage() {
@@ -108,23 +109,20 @@ function Picking({ requisition }: { requisition: RequisitionDetail }) {
                 {row.unit_oid && <span className="mono"> · {row.unit_oid}</span>}
                 <div className="muted">
                   {t('req.held', {
-                    qty: formatQty(row.qty, lang),
+                    qty: formatQty(row.qty, lang, row.line.base_uom_code),
                     unit: row.line.base_uom_code,
                   })}
                 </div>
               </div>
               <Space wrap>
-                <Input
+                <QtyField
+                  uom={row.line.base_uom_code}
                   aria-label={t('req.takeQty', { item: row.line.item_code })}
-                  inputMode="decimal"
                   suffix={row.line.base_uom_code}
                   value={row.take}
-                  onChange={(e) => {
-                    if (!/^\d{0,12}(\.\d{0,6})?$/.test(e.target.value)) return;
+                  onChange={(take) => {
                     idempotency.renew();
-                    setRows((all) =>
-                      all.map((r) => (r.key === row.key ? { ...r, take: e.target.value } : r)),
-                    );
+                    setRows((all) => all.map((r) => (r.key === row.key ? { ...r, take } : r)));
                   }}
                 />
                 {row.scanned.length > 0 && <Tag color="success">{t('req.scanned')}</Tag>}

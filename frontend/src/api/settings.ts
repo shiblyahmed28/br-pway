@@ -56,9 +56,12 @@ export function useDisplaySettingsQuery() {
   return useQuery({
     queryKey: ['display-settings', org],
     queryFn: () =>
-      apiFetch<{ date_format: string; bangla_digits: boolean; bangla_numbers?: string[] }>(
-        '/api/v1/display-settings/',
-      ),
+      apiFetch<{
+        date_format: string;
+        bangla_digits: boolean;
+        bangla_numbers?: string[];
+        ft_in_units?: string[];
+      }>('/api/v1/display-settings/'),
     staleTime: 5 * 60_000,
     meta: { silent: true },
   });

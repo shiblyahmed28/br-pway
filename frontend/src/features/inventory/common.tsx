@@ -13,8 +13,8 @@ export const formatDay = (value: string | null, language: string): string =>
   value ? localizeDigits(value.split('-').reverse().join('/'), language) : '—';
 
 /** A movement quantity with its sign: +5 came in, -5 went out. */
-export const formatDelta = (value: string, language: string): string =>
-  `${value.startsWith('-') ? '' : '+'}${formatQty(value, language)}`;
+export const formatDelta = (value: string, language: string, uom?: string): string =>
+  `${value.startsWith('-') ? '' : '+'}${formatQty(value, language, uom)}`;
 
 export function TxnLink({ id, number }: { id: string; number: string }) {
   return (

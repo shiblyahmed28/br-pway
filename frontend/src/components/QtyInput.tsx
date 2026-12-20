@@ -1,6 +1,7 @@
-import { Input, Select, Space } from 'antd';
+import { Select, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { formatQty, multiplyDecimals } from '@/i18n/decimal';
+import { QtyField } from '@/components/QtyField';
 
 export interface QtyValue {
   /** As typed: a decimal string, never a number. */
@@ -24,8 +25,6 @@ interface Props {
   disabled?: boolean;
 }
 
-const TYPED = /^\d{0,12}(\.\d{0,6})?$/;
-
 /** A quantity with its unit, and what that is in the item's base unit. Works as an antd Form field. */
 export function QtyInput({ value, onChange, units, baseCode, id, disabled }: Props) {
   const { t, i18n } = useTranslation();
@@ -36,15 +35,13 @@ export function QtyInput({ value, onChange, units, baseCode, id, disabled }: Pro
   return (
     <div>
       <Space.Compact style={{ width: '100%' }}>
-        <Input
+        <QtyField
+          uom={unit?.code}
           id={id}
-          inputMode="decimal"
           disabled={disabled}
           value={current.qty}
           aria-label={t('qtyInput.qty')}
-          onChange={(e) =>
-            TYPED.test(e.target.value) && onChange?.({ ...current, qty: e.target.value })
-          }
+          onChange={(qty) => onChange?.({ ...current, qty })}
         />
         <Select
           disabled={disabled}
@@ -57,7 +54,7 @@ export function QtyInput({ value, onChange, units, baseCode, id, disabled }: Pro
       </Space.Compact>
       {base !== null && (
         <div className="muted">
-          {t('qtyInput.base', { qty: formatQty(base, i18n.language), uom: baseCode })}
+          {t('qtyInput.base', { qty: formatQty(base, i18n.language, baseCode), uom: baseCode })}
         </div>
       )}
     </div>

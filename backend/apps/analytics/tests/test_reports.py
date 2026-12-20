@@ -20,6 +20,7 @@ from apps.analytics.reports import render
 from apps.analytics.services import reports as engine
 from apps.inventory.tests.world import build_world
 from apps.masterdata import services as md
+from apps.masterdata.models import UOM
 from apps.warehouses import services as wh
 from core.audit.models import AuditLog
 from core.notifications.models import Notification
@@ -374,3 +375,16 @@ def test_a_saved_report_runs_as_it_was_saved(site, keeper):
     answer = export(site, keeper, "csv", **saved["params"])
     assert answer.status_code == 200, answer.content
     assert text_of("csv", answer.content).splitlines()[0].count(",") == 1  # the two columns saved
+
+
+def test_a_feet_inches_unit_is_written_so_in_every_file(site, keeper):
+    """CR-103: PDF shows feet and inches; Excel keeps the number for sums and adds the text beside it."""
+    world = site.world
+    UOM.objects.filter(pk=world.each.pk).update(uom_class="LENGTH", decimals_allowed=True, display_format="ft-in")
+    world.post("RECEIPT", world.line(Decimal("0.5"), target=world.a, unit_cost=Decimal(2)))
+    assert "100′-6″" in export(site, keeper, "pdf").content.decode("latin-1") + text_of(
+        "pdf", export(site, keeper, "pdf").content
+    )
+    sheet = load_workbook(io.BytesIO(export(site, keeper, "xlsx").content), read_only=True)["Report"]
+    values = [value for row in sheet.iter_rows(values_only=True) for value in row]
+    assert "100′-6″" in values and 100.5 in values and "On hand (ft-in)" in values

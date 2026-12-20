@@ -58,7 +58,7 @@ export function useMovementColumns(hidden: string[] = []): TableColumnsType<Move
       key: 'qty',
       align: 'right',
       render: (_, r) => (
-        <span className="num">{`${formatDelta(r.qty_delta, lang)} ${r.uom_code}`}</span>
+        <span className="num">{`${formatDelta(r.qty_delta, lang, r.uom_code)} ${r.uom_code}`}</span>
       ),
     },
     {

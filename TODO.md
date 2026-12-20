@@ -5,7 +5,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`). **Resume here: CR-103** (feet-inches display format).
+  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`). **Resume here: CR-105** (approval resolvers, per-step thresholds).
 
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.
@@ -214,7 +214,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 |----|-------|---------------------|--------|-----|
 | CR-101 | Stock pool and grade on the ledger | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-101-stock-pool-grade.md` |
 | CR-102 | Six stock states | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-102-six-stock-states.md` |
-| CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-103-uom-display-format.md` |
+| CR-103 | Unit display formats (feet-inches) | BR edition (Shibly), 2026-12-17 | done (v1.1.2) | `docs/change-requests/CR-103-uom-display-format.md` |
 | CR-104 | Scope by unit subtree: extra and excluded warehouses | BR edition (Shibly), 2026-12-17 | done (v1.1.1) | `docs/change-requests/CR-104-scope-subtree-auto.md` |
 | CR-105 | Approval engine extensions | BR edition (Shibly), 2026-12-17 | approved | `docs/change-requests/CR-105-approval-engine-extensions.md` |
 | CR-106 | Number series patterns and Bangla digits | BR edition (Shibly), 2026-12-17 | done (v1.1.0) | `docs/change-requests/CR-106-number-series-patterns.md` |

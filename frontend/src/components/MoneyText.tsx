@@ -9,7 +9,7 @@ export function MoneyText({ value }: { value: string | null | undefined }) {
 }
 
 /** A stock quantity with the same grouping and digits. */
-export function QtyText({ value }: { value: string }) {
+export function QtyText({ value, uom }: { value: string; uom?: string }) {
   const { i18n } = useTranslation();
-  return <span className="num">{formatQty(value, i18n.language)}</span>;
+  return <span className="num">{formatQty(value, i18n.language, uom)}</span>;
 }

@@ -28,6 +28,7 @@ export interface Uom extends Master {
   symbol: string;
   uom_class: (typeof UOM_CLASSES)[number];
   decimals_allowed: boolean;
+  display_format: 'decimal' | 'ft-in';
 }
 
 export interface UomConversion {

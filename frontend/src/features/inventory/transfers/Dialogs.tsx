@@ -11,8 +11,7 @@ import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../common';
 import { failureOf } from '../documents/DocumentForm';
 import { hasQty } from './common';
-
-const QTY = /^\d{0,12}(\.\d{0,6})?$/;
+import { QtyField } from '@/components/QtyField';
 
 function useStep(transfer: TransferDetail, step: TransferStep, onClose: () => void) {
   const { i18n } = useTranslation();
@@ -94,15 +93,15 @@ export function ReceiveDialog({
             {l.item_code} {itemName(l, lang)}
           </legend>
           <div className="muted">
-            {t('transfer.onRoad', { qty: formatQty(l.outstanding, lang) })}
+            {t('transfer.onRoad', { qty: formatQty(l.outstanding, lang, l.uom_code) })}
           </div>
           <label htmlFor={`qty-${l.id}`}>{t('transfer.arrived')}</label>
-          <Input
+          <QtyField
+            uom={l.uom_code}
             id={`qty-${l.id}`}
-            inputMode="decimal"
-            placeholder={formatQty(l.outstanding, lang)}
+            placeholder={formatQty(l.outstanding, lang, l.uom_code)}
             value={entries[l.id]?.qty ?? ''}
-            onChange={(e) => QTY.test(e.target.value) && set(l.id, { qty: e.target.value })}
+            onChange={(qty) => set(l.id, { qty })}
           />
           <label htmlFor={`place-${l.id}`}>{t('transfer.putAt')}</label>
           <div>
@@ -159,7 +158,7 @@ export function ResolveDialog({
           .filter((l) => hasQty(l.outstanding))
           .map((l) => (
             <li key={l.id}>
-              {l.item_code} {itemName(l, lang)}: {formatQty(l.outstanding, lang)}
+              {l.item_code} {itemName(l, lang)}: {formatQty(l.outstanding, lang, l.uom_code)}
             </li>
           ))}
       </ul>

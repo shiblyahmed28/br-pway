@@ -109,19 +109,19 @@ export default function StockPage() {
       title: t('columns.onHand'),
       key: 'on_hand',
       align: 'right',
-      render: (_, r) => <QtyText value={r.on_hand} />,
+      render: (_, r) => <QtyText value={r.on_hand} uom={r.uom_code} />,
     },
     {
       title: t('columns.reserved'),
       key: 'reserved',
       align: 'right',
-      render: (_, r) => <QtyText value={r.reserved} />,
+      render: (_, r) => <QtyText value={r.reserved} uom={r.uom_code} />,
     },
     {
       title: t('columns.available'),
       key: 'available',
       align: 'right',
-      render: (_, r) => <QtyText value={r.available} />,
+      render: (_, r) => <QtyText value={r.available} uom={r.uom_code} />,
     },
     { title: t('columns.uom'), key: 'uom', render: (_, r) => r.uom_code },
     {

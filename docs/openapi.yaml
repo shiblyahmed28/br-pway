@@ -11728,6 +11728,14 @@ components:
       description: |-
         * `IN` - Mass stock in
         * `OUT` - Mass stock out
+    DisplayFormatEnum:
+      enum:
+      - decimal
+      - ft-in
+      type: string
+      description: |-
+        * `decimal` - Decimal
+        * `ft-in` - Feet and inches
     DisplaySettings:
       type: object
       properties:
@@ -11739,10 +11747,15 @@ components:
           type: array
           items:
             type: string
+        ft_in_units:
+          type: array
+          items:
+            type: string
       required:
       - bangla_digits
       - bangla_numbers
       - date_format
+      - ft_in_units
     DocumentApprovals:
       type: object
       properties:
@@ -13055,6 +13068,8 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+        uom_code:
+          type: string
       required:
       - destination_warehouse_code
       - dispatched_at
@@ -13066,6 +13081,7 @@ components:
       - qty
       - source_warehouse_code
       - transfer
+      - uom_code
     InspectionLineRequest:
       type: object
       properties:
@@ -17384,6 +17400,8 @@ components:
           maxLength: 20
         decimals_allowed:
           type: boolean
+        display_format:
+          $ref: '#/components/schemas/DisplayFormatEnum'
     PatchedUserUpdateRequest:
       type: object
       description: '`username` never changes (it is the sign-in name and the audit
@@ -20838,10 +20856,15 @@ components:
         decimals_allowed:
           type: boolean
           readOnly: true
+        display_format:
+          allOf:
+          - $ref: '#/components/schemas/DisplayFormatEnum'
+          readOnly: true
       required:
       - code
       - created_at
       - decimals_allowed
+      - display_format
       - id
       - is_active
       - name_bn
@@ -20870,6 +20893,8 @@ components:
           $ref: '#/components/schemas/UomClassEnum'
         decimals_allowed:
           type: boolean
+        display_format:
+          $ref: '#/components/schemas/DisplayFormatEnum'
       required:
       - code
       - name_en

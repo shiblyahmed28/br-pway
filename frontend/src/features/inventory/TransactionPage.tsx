@@ -67,7 +67,7 @@ export default function TransactionPage() {
       align: 'right',
       render: (_, l) => (
         <>
-          <QtyText value={l.qty} /> {l.uom_code}
+          <QtyText value={l.qty} uom={l.uom_code} /> {l.uom_code}
         </>
       ),
     },

@@ -12,6 +12,7 @@ import type { Priority, RequisitionDetail } from '@/api/requisitions';
 import { ItemPicker } from '@/components/ItemPicker';
 import { ErrorState, LoadingState } from '@/components/states';
 import { failureOf } from '../../inventory/documents/DocumentForm';
+import { QtyField } from '@/components/QtyField';
 
 interface Row {
   key: number;
@@ -20,14 +21,30 @@ interface Row {
   uom?: string;
 }
 
-const TYPED = /^\d{0,12}(\.\d{0,6})?$/;
-
 /** The unit the quantity is asked in: the one the line was saved with, else the item's issue unit. */
-function Unit({ row }: { row: Row }) {
+/** The code of the unit this line is written in. */
+function useUnitCode(row: Row): string | undefined {
   const item = useRecord<Item>('items', row.item);
   const units = useAllRows<{ id: string; code: string }>('uoms', '/api/v1/uoms/');
   const id = row.uom ?? item.data?.issue_uom;
-  return <span className="muted">{units.data?.results.find((u) => u.id === id)?.code}</span>;
+  return units.data?.results.find((u) => u.id === id)?.code;
+}
+
+function Quantity({ row, onChange }: { row: Row; onChange: (qty: string) => void }) {
+  const { t } = useTranslation('workflow');
+  const code = useUnitCode(row);
+  return (
+    <>
+      <QtyField
+        uom={code}
+        aria-label={t('req.qty')}
+        placeholder={t('req.qty')}
+        value={row.qty}
+        onChange={onChange}
+      />
+      {row.item && <span className="muted">{code}</span>}
+    </>
+  );
 }
 
 /** A new requisition, or a draft being changed. Written for a phone first: one card per item. */
@@ -172,16 +189,7 @@ export function RequisitionForm({ requisition }: { requisition?: RequisitionDeta
             />
           </div>
           <Space>
-            <Input
-              aria-label={t('req.qty')}
-              placeholder={t('req.qty')}
-              inputMode="decimal"
-              value={row.qty}
-              onChange={(e) =>
-                TYPED.test(e.target.value) && change(row.key, { qty: e.target.value })
-              }
-            />
-            {row.item && <Unit row={row} />}
+            <Quantity row={row} onChange={(qty) => change(row.key, { qty })} />
           </Space>
           {rows.length > 1 && (
             <Button

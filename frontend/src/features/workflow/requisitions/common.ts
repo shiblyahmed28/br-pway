@@ -14,7 +14,7 @@ export const STATE_COLORS: Record<RequisitionState, string> = {
 };
 
 export const amount = (value: string, language: string, unit: string) =>
-  `${formatQty(value, language)} ${unit}`;
+  `${formatQty(value, language, unit)} ${unit}`;
 
 /** The strongest thing the entitlement rules say about a line. */
 export function entitlementOf(

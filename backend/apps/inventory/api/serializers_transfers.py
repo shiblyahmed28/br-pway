@@ -185,6 +185,7 @@ class InTransitSerializer(serializers.Serializer):
     item_name_en = serializers.CharField(source="line.item.name_en")
     item_name_bn = serializers.CharField(source="line.item.name_bn")
     qty = serializers.DecimalField(max_digits=18, decimal_places=6)
+    uom_code = serializers.CharField(source="line.uom.code")
 
 
 class ReservationQuerySerializer(serializers.Serializer):

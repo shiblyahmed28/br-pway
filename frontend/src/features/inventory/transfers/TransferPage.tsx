@@ -114,12 +114,12 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
     );
   };
 
-  const amount = (value: string) => formatQty(value, lang);
+  const amount = (value: string, uom: string) => formatQty(value, lang, uom);
   const column = (key: keyof TransferLine & string, title: string) => ({
     title,
     key,
     align: 'right' as const,
-    render: (_: unknown, l: TransferLine) => amount(l[key] as string),
+    render: (_: unknown, l: TransferLine) => amount(l[key] as string, l.uom_code),
   });
   const columns: TableColumnsType<TransferLine> = [
     {
@@ -142,7 +142,7 @@ function Detail({ transfer }: { transfer: TransferDetail }) {
       title: t('columns.qty'),
       key: 'qty',
       align: 'right',
-      render: (_, l) => `${amount(l.qty)} ${l.uom_code}`,
+      render: (_, l) => `${amount(l.qty, l.uom_code)} ${l.uom_code}`,
     },
     column('received', t('transfer.received')),
     column('returned', t('transfer.returned')),

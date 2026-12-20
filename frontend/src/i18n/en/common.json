@@ -142,6 +142,7 @@
     "error": "Could not load the locations."
   },
   "qtyInput": {
+    "ftInHint": "Feet and inches, e.g. 712'-6\", 712-6 or 712.5",
     "qty": "Quantity",
     "uom": "Unit",
     "base": "= {{qty}} {{uom}}"

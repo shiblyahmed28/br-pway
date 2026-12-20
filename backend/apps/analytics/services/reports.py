@@ -265,6 +265,7 @@ def document(actor: User, prepared: Prepared, rows: list[dict[str, Any]], langua
         columns=list(columns),
         sections=sections,
         totals=totals_of(rows, columns),
+        ft_in=frozenset(masterdata.ft_in_unit_codes(organization)),
     )
 
 

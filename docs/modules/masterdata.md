@@ -86,6 +86,15 @@ Suppliers and receiver parties. Writes: `create_supplier`, `update_supplier`, `s
 - **Setup checklist:** each step's Done / To do mark comes from real data (organization legal name, a fiscal year, e-mail configured, counts of units, categories, item types, items, roles). Opening stock is listed as "Later phase" (`FUTURE(6.1)`); it is never faked as done. A step links to its screen only when the person may open it.
 - Not in 3.4: import (built in 3.5; the Items page and the checklist now point to `/admin/imports`), warehouses (4.3), label printing and the stock tab (5.x).
 
+## Feet and inches (CR-103, D-087)
+A unit with `display_format = ft-in` keeps decimal feet in the database and writes them as `712′-6″` (Bangla digits in
+Bangla) on screens, in report PDFs and on the requisition note. Excel keeps the number and adds an "(ft-in)" text
+column beside it. Quantity boxes for transactions accept `712'-6"`, `712-6` or `712.5`. Code: `core/common/lengths.py`
+and `frontend/src/i18n/lengths.ts`.
+
+Not covered (still decimals): item policy limits, mass stock in, entitlement rules, conversion factors, import files,
+CSV exports and totals that may mix units.
+
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
 |---|---|---|---|

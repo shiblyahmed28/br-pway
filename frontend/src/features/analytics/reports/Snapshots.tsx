@@ -117,7 +117,7 @@ function Lines({
     title,
     key,
     align: 'right' as const,
-    render: (_: unknown, r: SnapshotLine) => formatQty(r[key], lang),
+    render: (_: unknown, r: SnapshotLine) => formatQty(r[key], lang, r.unit_code),
   });
   const columns: TableColumnsType<SnapshotLine> = [
     { title: t('snapshot.warehouse'), key: 'warehouse', dataIndex: 'warehouse_code' },

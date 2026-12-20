@@ -43,7 +43,7 @@ export default function CustodyPage() {
             <div key={x.number} className="muted">
               {t('custody.waiting', {
                 number: formatDocNo(x.number),
-                qty: formatQty(x.qty, lang),
+                qty: formatQty(x.qty, lang, r.unit_code),
                 reason: x.reason,
               })}
             </div>

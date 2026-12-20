@@ -15,7 +15,7 @@ from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.models import Organization
 from core.rbac.api.permissions import ANY_MEMBER
 
-from .. import registry, selectors, services
+from .. import display_units, registry, selectors, services
 from ..models import NumberSeries, TerminologyOverride
 from . import serializers as s
 
@@ -83,6 +83,7 @@ class DisplaySettingsViewSet(OrgScopedViewSet):
                 "date_format": selectors.get("org.date_format", org=organization),
                 "bangla_digits": selectors.get("org.bangla_digits", org=organization),
                 "bangla_numbers": selectors.bangla_number_shapes(organization),
+                "ft_in_units": display_units.ft_in_units(organization),
             }
         )
 

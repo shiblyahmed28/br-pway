@@ -100,7 +100,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 
 | Table | Key columns / notes | Phase |
 |---|---|---|
-| units_of_measure (**built in 3.1**, `masterdata_uom`) | org, code, name_en/bn, symbol, uom_class (COUNT/WEIGHT/LENGTH/VOLUME/AREA/TIME/OTHER), decimals_allowed, soft-delete columns. UNIQUE(org, code) | 3.1 |
+| units_of_measure (**built in 3.1**, `masterdata_uom`) | org, code, name_en/bn, symbol, uom_class (COUNT/WEIGHT/LENGTH/VOLUME/AREA/TIME/OTHER), decimals_allowed, display_format (`decimal` default, or `ft-in` for a length unit counted in feet, CR-103), soft-delete columns. UNIQUE(org, code) | 3.1 |
 | uom_conversions (**built in 3.1**, `masterdata_uomconversion`) | org, from_uom, to_uom (PROTECT), factor NUMERIC(24,12), item NULL (FK to items, PROTECT, since 3.2; an item-specific rule overrides the generic one), soft-delete columns. UNIQUE(org, from, to, item) NULLS NOT DISTINCT; CHECK factor > 0; CHECK from <> to | 3.1/3.2 |
 | categories (**built in 3.1**, `masterdata_category`) | org, parent_id (PROTECT), code, name_en/bn, sku_prefix (3.2), path (materialized: `/<id>/<id>/`, depth = number of ids; max depth is the setting `masterdata.category_max_depth`), soft-delete columns. UNIQUE(org, code); INDEX(org, path) | 3.1 |
 | item_types (**built in 3.1**, `masterdata_itemtype`) | org, code, name_en/bn, default_tracking_mode (BULK/LOT/SERIALIZED), default_uom (NULL), default_category (NULL; added in 3.1, D-044), is_returnable_default, custody_days (NULL: the setting; 9.6), sku_prefix (3.2), soft-delete columns. UNIQUE(org, code). Identification policy refs come with 7.3 | 3.1 |
