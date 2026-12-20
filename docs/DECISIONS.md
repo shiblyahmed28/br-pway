@@ -497,3 +497,11 @@ quantities only, as the prompt says; open approvals are not counted. (4) A rule'
 rule is a shared quota, the others per person. (5) EXTRA_APPROVAL names a role. (6) The requester is told by
 `requisition.approved` / `requisition.rejected`, not also by `approval.completed`. (7) Attachments: the requester by
 ownership, others by the store's scope; the Requisitioner role gained the two attachment permissions.
+
+### D-082: Fulfilment of requisitions  (2026-12-20, sub-phase 9.4)
+(1) Every issue exchanges the hold for one on exactly what was picked and consumes that, then holds the rest again, so a
+keeper may take another lot or place without a second code path. (2) Shortage default is WAIT; PARTIAL with nothing
+free also waits rather than approving nothing. (3) The handover code is the one-time PIN; no stored PIN is kept. It is
+hashed, lasts 30 minutes and five tries, and its notification goes only to the requester. The requester may also
+confirm signed in. (4) Expiry counts from approval, not from the last issue. (5) Issue quantities are in base units.
+(6) Requisition reports need the right to see requisitions in the warehouse; access per role as for other reports.

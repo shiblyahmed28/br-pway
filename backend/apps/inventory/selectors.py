@@ -677,3 +677,33 @@ def reserved_units(organization: Organization, unit_ids: Collection[uuid.UUID]) 
     """Which of these units are held for someone where they stand (one query, for a list of hundreds)."""
     rows = InventoryBalance.objects.filter(organization=organization, unit_id__in=unit_ids, reserved__gt=0)
     return {pk for pk in rows.values_list("unit_id", flat=True) if pk is not None}
+
+
+@dataclass(frozen=True)
+class FreeStock:
+    """A balance something can be held from, in the item's base unit."""
+
+    location_id: uuid.UUID
+    item_id: uuid.UUID
+    lot_id: uuid.UUID | None
+    unit_id: uuid.UUID | None
+    qty: Decimal
+
+
+def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Collection[uuid.UUID]) -> list[FreeStock]:
+    """What can be reserved at one warehouse, in the order it should leave: first expiry first, then oldest place.
+    Only AVAILABLE stock at pickable places; expired lots are left out."""
+    rows = (
+        InventoryBalance.objects.for_org(organization)
+        .filter(
+            warehouse_id=warehouse_id,
+            item_id__in=item_ids,
+            status__code="AVAILABLE",
+            on_hand__gt=F("reserved"),
+            location__is_virtual=False,
+            location__is_pickable=True,
+        )
+        .exclude(lot__expiry_date__lt=timezone.localdate())
+        .order_by(F("lot__expiry_date").asc(nulls_last=True), "location__code", "id")
+    )
+    return [FreeStock(x.location_id, x.item_id, x.lot_id, x.unit_id, x.on_hand - x.reserved) for x in rows]

@@ -68,8 +68,18 @@ RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.r
 
 WFM = "workflow.approval.manage"
 RQV, RQC, ENT = "workflow.requisition.view", "workflow.requisition.create", "workflow.entitlement.manage"
+RQI = "workflow.requisition.issue"
 
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
+    ("api/v1/requisitions/<uuid:pk>/issue/", "post"): RQI,
+    ("api/v1/requisitions/<uuid:pk>/reserve/", "post"): RQI,
+    ("api/v1/requisitions/<uuid:pk>/handover-code/", "post"): RQI,
+    ("api/v1/requisitions/<uuid:pk>/handover/", "post"): RQV,
+    ("api/v1/requisitions/<uuid:pk>/slot/", "post"): RQV,
+    ("api/v1/requisitions/<uuid:pk>/note/", "get"): RQV,
+    ("api/v1/collection-slots/", "get"): RQV,
+    ("api/v1/collection-slots/", "post"): RQI,
+    ("api/v1/collection-slots/<uuid:pk>/", "delete"): RQI,
     ("api/v1/requisitions/", "get"): RQV,
     ("api/v1/requisitions/", "post"): RQC,
     ("api/v1/requisitions/<uuid:pk>/", "get"): RQV,
@@ -468,24 +478,25 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             RSV,
             RAK,
             RQV,
+            RQI,
         }
         | {MSI, MSO},
     ),
     "abul": (
         "SPECTRUM-DEMO",
-        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
     ),
     "moinal": (
         "SPECTRUM-DEMO",
-        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
     ),
     "hossain": (
         "SPECTRUM-DEMO",
-        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
     ),
     "kamrul": (
         "SPECTRUM-DEMO",
-        {RQV, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
     ),
     "sumi": ("SPECTRUM-DEMO", {RQV, DBV, RPV, RPX, EV, MV, WV, STV}),
     "rahima": ("SPECTRUM-DEMO", {RQV, RQC, DBV, MV, FV, FU}),

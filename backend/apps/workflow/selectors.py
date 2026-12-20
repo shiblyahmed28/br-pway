@@ -5,8 +5,10 @@ from __future__ import annotations
 import uuid
 from collections.abc import Collection
 from decimal import Decimal
+from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import Count, Q, QuerySet
+from django.utils import timezone
 
 from apps.inventory import selectors as inventory
 from apps.warehouses import selectors as warehouses
@@ -20,6 +22,7 @@ from . import registry
 from .models import (
     ApprovalInstance,
     ApprovalWorkflow,
+    CollectionSlot,
     EntitlementRule,
     InstanceStatus,
     Requisition,
@@ -140,4 +143,29 @@ def available(
 def entitlement_rules(organization: Organization) -> QuerySet[EntitlementRule]:
     return EntitlementRule.objects.for_org(organization).select_related(
         "role", "org_unit", "employee", "item", "category", "extra_role"
+    )
+
+
+def holds(requisition: Requisition) -> list[Any]:
+    """What is set aside for it now."""
+    rows = inventory.reservations(requisition.organization, None, {"state": "ACTIVE"})
+    return list(
+        rows.filter(source_doc_type="workflow.requisition", source_doc_id=requisition.pk)
+        .select_related("location", "lot", "unit")
+        .order_by("item_id", "id")
+    )
+
+
+def collection_slots(user: User, organization: Organization) -> QuerySet[CollectionSlot]:
+    """Times still to come, at every store (a requester may ask any), with how many chose each."""
+    taken = Count(
+        "requisitions",
+        filter=Q(requisitions__state__in=(RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)),
+    )
+    return (
+        CollectionSlot.objects.for_org(organization)
+        .filter(is_active=True, ends_at__gt=timezone.now())
+        .select_related("warehouse")
+        .annotate(taken=taken)
+        .order_by("starts_at", "id")
     )

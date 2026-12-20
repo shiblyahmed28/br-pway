@@ -53,6 +53,18 @@ Entitlement rules count what was **issued** less returns in the current day, mon
 unit rule is one quota shared by the unit and those below; the others are per person. BLOCK refuses the submit,
 EXTRA_APPROVAL adds one step for the rule's role, WARN is only shown (D-081).
 
+## Holding, issuing, collecting (backend built in 9.4)
+Approval holds the stock (first expiry first). When there is not enough: `workflow.reservation_shortage` WAIT holds what
+there is and takes the rest when stock arrives (every 15 minutes, or "reserve"); PARTIAL approves only what could be
+held (if nothing could, the request waits). The store issues through the posting service: the hold becomes one on
+exactly what was picked, the ISSUE consumes it, the rest is held again; never above the approved quantity. Reversing an
+issue owes and holds the goods again. What is not collected in `workflow.reservation_expiry_days` expires.
+
+Receipt is confirmed per requisition for everything issued so far: by the requester signed in, by the store with the
+one-time code sent only to the requester (30 minutes, 5 tries, wrong tries audited), or with a signature or photo
+attached to the requisition. Collection times are set by the store and chosen by the requester, who is reminded
+`workflow.collection_reminder_hours` before. Printable bilingual Requisition & Issue Note: `…/note/`.
+
 ## Workflow
 ```mermaid
 stateDiagram-v2

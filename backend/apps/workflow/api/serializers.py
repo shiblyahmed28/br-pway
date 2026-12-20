@@ -16,12 +16,14 @@ from ..models import (
     ApprovalInstance,
     ApprovalStep,
     ApprovalWorkflow,
+    CollectionSlot,
     EntitlementMode,
     EntitlementPeriod,
     EntitlementRule,
     EntitlementWho,
     Priority,
     Requisition,
+    RequisitionIssue,
     RequisitionLine,
     StepMode,
 )
@@ -227,11 +229,95 @@ class RequisitionSerializer(serializers.ModelSerializer[Requisition]):
         )  # fmt: skip
 
 
+class SlotSerializer(serializers.ModelSerializer[CollectionSlot]):
+    warehouse_code = serializers.CharField(source="warehouse.code")
+    starts_at = UTCDateTimeField()
+    ends_at = UTCDateTimeField()
+    taken = serializers.IntegerField(default=None)  # how many open requisitions chose it (the list only)
+
+    class Meta:
+        model = CollectionSlot
+        fields = ("id", "warehouse", "warehouse_code", "starts_at", "ends_at", "capacity", "taken", "note", "is_active")
+
+
+class SlotInputSerializer(serializers.Serializer[dict[str, Any]]):
+    warehouse = serializers.UUIDField()
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    capacity = serializers.IntegerField(min_value=1, max_value=500, required=False)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True)
+
+
+class SlotChoiceSerializer(serializers.Serializer[dict[str, Any]]):
+    slot = serializers.UUIDField()
+
+
+class PickSerializer(serializers.Serializer[dict[str, Any]]):
+    line = serializers.UUIDField()
+    location = serializers.UUIDField()
+    qty = serializers.DecimalField(max_digits=18, decimal_places=6)  # base unit
+    lot = serializers.UUIDField(required=False, allow_null=True)
+    unit = serializers.UUIDField(required=False, allow_null=True)
+    identification_method = serializers.ChoiceField(choices=["MANUAL", "SCAN", "CAMERA"], required=False)
+    scanned_values = serializers.ListField(child=serializers.CharField(max_length=200), required=False, max_length=50)
+
+
+class IssueInputSerializer(serializers.Serializer[dict[str, Any]]):
+    picks = PickSerializer(many=True, required=False)  # none: everything that is held
+
+
+class HandoverInputSerializer(serializers.Serializer[dict[str, Any]]):
+    code = serializers.CharField(max_length=10, required=False, allow_blank=True)
+    attachment = serializers.UUIDField(required=False, allow_null=True)
+
+
+class HoldSerializer(serializers.Serializer[Any]):
+    item = serializers.UUIDField(source="item_id")
+    location = serializers.UUIDField(source="location_id")
+    location_code = serializers.CharField(source="location.code")
+    lot = serializers.UUIDField(source="lot_id", allow_null=True)
+    lot_no = serializers.CharField(source="lot.lot_no", default=None)
+    unit = serializers.UUIDField(source="unit_id", allow_null=True)
+    unit_oid = serializers.CharField(source="unit.oid", default=None)
+    qty = serializers.SerializerMethodField()
+
+    def get_qty(self, row: Any) -> str:
+        return f"{row.qty - row.used:.6f}"
+
+
+class IssueSerializer(serializers.ModelSerializer[RequisitionIssue]):
+    number = serializers.CharField(source="transaction.number")
+    issued_by_name = serializers.CharField(source="issued_by.display_name")
+    issued_at = UTCDateTimeField(source="created_at")
+    confirmed_at = UTCDateTimeField(allow_null=True)
+    reversed_at = UTCDateTimeField(allow_null=True)
+
+    class Meta:
+        model = RequisitionIssue
+        fields = (
+            "id", "transaction", "number", "issued_by_name", "issued_at", "picks", "confirmed_at", "method",
+            "reversed_at",
+        )  # fmt: skip
+
+
 class RequisitionDetailSerializer(RequisitionSerializer):
     lines = serializers.SerializerMethodField()
+    holds = serializers.SerializerMethodField()
+    issues = serializers.SerializerMethodField()
+    slot = SlotSerializer(allow_null=True)
+    expires_at = UTCDateTimeField(allow_null=True)
 
     class Meta(RequisitionSerializer.Meta):
-        fields = (*RequisitionSerializer.Meta.fields, "lines")  # type: ignore[assignment]
+        fields = (*RequisitionSerializer.Meta.fields, "lines", "holds", "issues", "slot", "expires_at")  # type: ignore[assignment]
+
+    @extend_schema_field(HoldSerializer(many=True))
+    def get_holds(self, requisition: Requisition) -> Any:
+        return HoldSerializer(selectors.holds(requisition), many=True).data
+
+    @extend_schema_field(IssueSerializer(many=True))
+    def get_issues(self, requisition: Requisition) -> Any:
+        rows = requisition.issues.select_related("transaction", "issued_by")
+        return IssueSerializer(rows, many=True).data
 
     @extend_schema_field(RequisitionLineSerializer(many=True))
     def get_lines(self, requisition: Requisition) -> Any:

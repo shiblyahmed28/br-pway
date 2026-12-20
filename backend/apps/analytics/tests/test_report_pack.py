@@ -33,7 +33,13 @@ from core.organizations.tests.fixtures import client_for, grant
 
 pytestmark = pytest.mark.django_db
 
-PERMISSIONS = ["analytics.report.view", "analytics.report.export", "inventory.stock.view", "inventory.stock.view_value"]
+PERMISSIONS = [
+    "analytics.report.view",
+    "analytics.report.export",
+    "inventory.stock.view",
+    "inventory.stock.view_value",
+    "workflow.requisition.view",
+]
 
 
 @dataclass
@@ -136,7 +142,8 @@ def test_the_pack_is_complete():
     assert set(REPORTS) == {
         "stock_balance", "stock_valuation", "item_ledger", "movement_register", "receipts_register",
         "issues_register", "transfers", "low_stock", "near_expiry", "held_stock", "slow_moving", "stock_ageing",
-        "opening_statement", "user_activity", "audit_trail",
+        "opening_statement", "requisitions_outstanding", "requisitions_issued", "entitlement_usage", "user_activity",
+        "audit_trail",
     }  # fmt: skip
     for definition in REPORTS.values():
         assert definition.bn and all(c.bn for c in definition.columns) and "ORG_ADMIN" in definition.default_access

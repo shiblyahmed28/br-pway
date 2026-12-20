@@ -6,6 +6,8 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+from django.utils import timezone
+
 from core.notifications.registry import DefaultRule, EventContext, EventTypeDef, Text, register
 
 from . import registry
@@ -69,13 +71,17 @@ def _requisition(payload: Mapping[str, Any]) -> EventContext | None:
         Requisition.objects.filter(
             pk=uuid.UUID(str(payload["requisition_id"])), organization_id=uuid.UUID(str(payload["organization_id"]))
         )
-        .select_related("warehouse", "requester")
+        .select_related("warehouse", "requester", "slot")
         .first()
     )
     if requisition is None:
         return None
     return EventContext(
         data={
+            "code": str(payload.get("code", "")),
+            "collection": (
+                timezone.localtime(requisition.slot.starts_at).strftime("%d/%m/%Y %H:%M") if requisition.slot else ""
+            ),
             "number": requisition.number,
             "warehouse": requisition.warehouse.code,
             "requester": requisition.requester.display_name,
@@ -87,14 +93,26 @@ def _requisition(payload: Mapping[str, Any]) -> EventContext | None:
     )
 
 
-def _requisition_type(code: str, names: tuple[str, str], rule: DefaultRule, en: Text, bn: Text) -> EventTypeDef:
+def _requisition_type(
+    code: str, names: tuple[str, str], rule: DefaultRule, en: Text, bn: Text, *, private: bool = False
+) -> EventTypeDef:
     return EventTypeDef(
         code=code,
         name_en=names[0],
         name_bn=names[1],
         build=_requisition,
-        variables=("number", "warehouse", "requester", "comment", "organization_name", "recipient_name"),
+        variables=(
+            "number",
+            "warehouse",
+            "requester",
+            "comment",
+            "collection",
+            "organization_name",
+            "recipient_name",
+            *(("code",) if private else ()),
+        ),
         default_rule=rule,
+        subject_only=private,
         templates={"en": en, "bn": bn},
     )
 
@@ -120,5 +138,39 @@ register(
         DefaultRule(("IN_APP", "EMAIL"), {"event_user": True}),
         Text("Rejected: {{ number }}", "Requisition {{ number }} was rejected. {{ comment }}"),
         Text("প্রত্যাখ্যাত: {{ number }}", "রিকুইজিশন {{ number }} প্রত্যাখ্যাত হয়েছে। {{ comment }}"),
+    ),
+    _requisition_type(
+        "requisition.issued",
+        ("Requisition issued", "রিকুইজিশন ইস্যু"),
+        DefaultRule(("IN_APP",), {"event_user": True}),
+        Text("Issued: {{ number }}", "Items of requisition {{ number }} were issued at {{ warehouse }}."),
+        Text("ইস্যু হয়েছে: {{ number }}", "রিকুইজিশন {{ number }}-এর পণ্য {{ warehouse }} থেকে ইস্যু হয়েছে।"),
+    ),
+    _requisition_type(
+        "requisition.expired",
+        ("Requisition expired", "রিকুইজিশনের মেয়াদ শেষ"),
+        DefaultRule(("IN_APP", "EMAIL"), {"event_user": True, "warehouse_roles": ["STORE_INCHARGE"]}),
+        Text("Expired: {{ number }}", "Requisition {{ number }} was not collected in time; its stock is released."),
+        Text(
+            "মেয়াদ শেষ: {{ number }}",
+            "রিকুইজিশন {{ number }} সময়মতো সংগ্রহ হয়নি; ধরে রাখা মজুত ছেড়ে দেওয়া হয়েছে।",
+        ),
+    ),
+    _requisition_type(
+        "requisition.collection_reminder",
+        ("Collection reminder", "সংগ্রহের অনুস্মারক"),
+        DefaultRule(("IN_APP", "EMAIL"), {"event_user": True}),
+        Text("Collect {{ number }}", "Collect requisition {{ number }} at {{ warehouse }} on {{ collection }}."),
+        Text(
+            "সংগ্রহ করুন: {{ number }}", "{{ collection }}-এ {{ warehouse }} থেকে রিকুইজিশন {{ number }} সংগ্রহ করুন।"
+        ),
+    ),
+    _requisition_type(
+        "requisition.handover_code",
+        ("Handover code", "হস্তান্তর কোড"),
+        DefaultRule(("IN_APP", "EMAIL"), {"event_user": True}),
+        Text("Your handover code", "Code {{ code }} confirms that you received requisition {{ number }}."),
+        Text("আপনার হস্তান্তর কোড", "রিকুইজিশন {{ number }} বুঝে পেয়েছেন নিশ্চিত করতে কোড: {{ code }}।"),
+        private=True,
     ),
 )

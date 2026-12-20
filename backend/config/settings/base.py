@@ -137,6 +137,18 @@ CELERY_BEAT_SCHEDULE = {
         "task": "workflow.remind_approvers",
         "schedule": crontab(minute=25),  # hourly
     },
+    "requisition-expiry": {
+        "task": "workflow.expire_requisitions",
+        "schedule": crontab(minute=10),  # hourly
+    },
+    "requisition-holds": {
+        "task": "workflow.hold_waiting_requisitions",
+        "schedule": crontab(minute="*/15"),
+    },
+    "collection-reminders": {
+        "task": "workflow.remind_collections",
+        "schedule": crontab(minute="5,35"),
+    },
     # FUTURE(5.x+): each module adds its own entries (notification digests).
 }
 USE_I18N = True

@@ -48,6 +48,35 @@ urlpatterns = [
         requisition_views.RequisitionViewSet.as_view({"post": "cancel"}),
         name="requisition-cancel",
     ),
+    *[
+        path(
+            f"requisitions/<uuid:pk>/{url}/",
+            requisition_views.RequisitionViewSet.as_view({"post": action}),
+            name=f"requisition-{url}",
+        )
+        for url, action in (
+            ("issue", "issue"),
+            ("reserve", "reserve"),
+            ("handover-code", "handover_code"),
+            ("handover", "handover"),
+            ("slot", "slot"),
+        )
+    ],
+    path(
+        "requisitions/<uuid:pk>/note/",
+        requisition_views.RequisitionViewSet.as_view({"get": "note"}),
+        name="requisition-note",
+    ),
+    path(
+        "collection-slots/",
+        requisition_views.CollectionSlotViewSet.as_view({"get": "list", "post": "create"}),
+        name="collection-slot-list",
+    ),
+    path(
+        "collection-slots/<uuid:pk>/",
+        requisition_views.CollectionSlotViewSet.as_view({"delete": "destroy"}),
+        name="collection-slot-detail",
+    ),
     path(
         "entitlements/",
         requisition_views.EntitlementViewSet.as_view({"get": "list", "post": "create"}),

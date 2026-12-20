@@ -171,6 +171,15 @@ class Requisition(BaseModel, OrgOwnedModel, VersionedModel):
     submitted_at = models.DateTimeField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_comment = models.CharField(max_length=500, blank=True, default="")
+    # collection (9.4)
+    slot = models.ForeignKey(
+        "workflow.CollectionSlot", null=True, blank=True, on_delete=models.PROTECT, related_name="requisitions"
+    )
+    reminded_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)  # not collected by then: the hold is given up
+    code_digest = models.CharField(max_length=64, blank=True, default="")  # of the handover code; never the code
+    code_expires_at = models.DateTimeField(null=True, blank=True)
+    code_attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-id"]
@@ -265,3 +274,46 @@ class EntitlementRule(BaseModel, OrgOwnedModel, SoftDeleteModel):
                 name="entitlement_extra_needs_role",
             ),
         ]
+
+
+class CollectionSlot(BaseModel, OrgOwnedModel, SoftDeleteModel):
+    """A time a store hands things over; requesters pick one."""
+
+    warehouse = models.ForeignKey("warehouses.Warehouse", on_delete=models.PROTECT, related_name="+")
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    capacity = models.PositiveSmallIntegerField(default=1)  # requisitions that may pick it
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        ordering = ["starts_at", "id"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="wf_slot_order"),
+            models.CheckConstraint(condition=models.Q(capacity__gt=0), name="wf_slot_capacity"),
+        ]
+        indexes = [models.Index(fields=["organization", "warehouse", "starts_at"], name="wf_slot_when")]
+
+
+class HandoverMethod(models.TextChoices):
+    CODE = "CODE", "One-time code"
+    REQUESTER = "REQUESTER", "Confirmed by the requester"
+    ATTACHMENT = "ATTACHMENT", "Signature or photo"
+
+
+class RequisitionIssue(BaseModel, OrgOwnedModel):
+    """One time goods left the store for a requisition, and whether receipt has been confirmed."""
+
+    requisition = models.ForeignKey(Requisition, on_delete=models.CASCADE, related_name="issues")
+    transaction = models.ForeignKey("inventory.InventoryTransaction", on_delete=models.PROTECT, related_name="+")
+    issued_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    # [{"line": id, "location": id, "lot": id|null, "unit": id|null, "qty": "1.000000"}]
+    picks = models.JSONField(default=list)
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    method = models.CharField(max_length=12, choices=HandoverMethod.choices, blank=True, default="")
+    attachment_id_ref = models.UUIDField(null=True, blank=True)  # the signature or photo, a `files.Attachment`
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["organization", "requisition"], name="wf_issue_requisition")]

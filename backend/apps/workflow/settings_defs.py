@@ -47,3 +47,41 @@ register(
         maximum=720,
     ),
 )
+
+STORE = frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE})
+
+register(
+    SettingDef(
+        "workflow.reservation_expiry_days",
+        SettingType.INT,
+        7,
+        "Days an approved requisition holds its stock before it expires (0: never)",
+        "অনুমোদিত রিকুইজিশন কত দিন মজুত ধরে রাখবে (০: সীমাহীন)",  # noqa: RUF001
+        levels=STORE,
+        minimum=0,
+        maximum=365,
+    ),
+)
+register(
+    SettingDef(
+        "workflow.reservation_shortage",
+        SettingType.CHOICE,
+        "WAIT",
+        "When there is not enough stock at approval: hold what there is and WAIT for the rest, or approve PARTIAL",
+        "অনুমোদনের সময় মজুত কম হলে: যা আছে ধরে বাকির অপেক্ষা (WAIT), অথবা আংশিক অনুমোদন (PARTIAL)",
+        levels=STORE,
+        choices=("WAIT", "PARTIAL"),
+    ),
+)
+register(
+    SettingDef(
+        "workflow.collection_reminder_hours",
+        SettingType.INT,
+        24,
+        "Hours before a collection time at which the requester is reminded (0: no reminder)",
+        "সংগ্রহের কত ঘণ্টা আগে অনুরোধকারীকে মনে করিয়ে দেওয়া হবে (০: নয়)",  # noqa: RUF001
+        levels=STORE,
+        minimum=0,
+        maximum=168,
+    ),
+)

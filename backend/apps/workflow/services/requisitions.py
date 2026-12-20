@@ -1,7 +1,6 @@
 """Requisitions (9.3): written by the person who needs the items, sent through the approval engine.
 
-State changes happen only here: submit, cancel and the engine's answers.
-FUTURE(9.4): approval reserves the stock, the store issues against it, unused approvals expire."""
+State changes happen here (submit, cancel, the engine's answers) and in `fulfilment.py` (issue, expiry)."""
 
 from __future__ import annotations
 
@@ -28,7 +27,7 @@ from core.rbac import selectors as rbac
 from core.settings_registry import services as settings_services
 
 from ..models import EntitlementMode, Requisition, RequisitionLine, RequisitionState
-from . import engine, entitlements
+from . import engine, entitlements, fulfilment
 from .design import invalid
 
 DOC_TYPE = "workflow.requisition"
@@ -245,16 +244,13 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID, if_match: str
 @transaction.atomic
 def cancel(actor: User, organization: Organization, pk: uuid.UUID, if_match: str | None) -> Requisition:
     requisition = _own(actor, organization, pk, if_match)
-    if requisition.state not in (
-        RequisitionState.DRAFT,
-        RequisitionState.PENDING_APPROVAL,
-        RequisitionState.APPROVED,
-    ):
+    if requisition.state not in (RequisitionState.DRAFT, RequisitionState.PENDING_APPROVAL, *fulfilment.OPEN):
         raise InvalidState()
     before = _summary(requisition)
     engine.withdraw(actor, organization, APPROVAL_TYPE, requisition.pk)
     requisition.state, requisition.updated_by = RequisitionState.CANCELLED, actor
-    requisition.save()  # FUTURE(9.4): release the reservation
+    requisition.save()
+    fulfilment.release_all(actor, organization, requisition)
     _audit(actor, "cancelled", requisition, before)
     return requisition
 
@@ -272,10 +268,8 @@ def _decided(actor: User | None, organization: Organization, pk: uuid.UUID, stat
 
 def approved(actor: User | None, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     requisition = _decided(actor, organization, pk, RequisitionState.APPROVED, comment)
-    # FUTURE(9.5): an approver may lower a quantity; until then what was asked is what is approved
-    for line in requisition.lines.all():
-        line.approved_base_qty = line.base_qty
-        line.save(update_fields=["approved_base_qty", "updated_at"])
+    # FUTURE(9.5): an approver may lower a quantity
+    fulfilment.on_approval(actor, organization, requisition)
     _announce("approved", requisition, comment)
 
 

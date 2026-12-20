@@ -6,12 +6,12 @@ from .base import ReportDefinition
 
 REPORTS: dict[str, ReportDefinition] = {}
 
-# FUTURE(9.5): requisition reports. FUTURE(10.3): procurement reports. Each registers its definitions like these.
+# FUTURE(10.3): procurement reports. Each registers its definitions like these.
 # the order of the list on screen (docs/modules/analytics.md)
 ORDER = (
     "stock_balance", "stock_valuation", "item_ledger", "movement_register", "receipts_register", "issues_register",
     "transfers", "low_stock", "near_expiry", "held_stock", "slow_moving", "stock_ageing", "opening_statement",
-    "user_activity", "audit_trail",
+    "requisitions_outstanding", "requisitions_issued", "entitlement_usage", "user_activity", "audit_trail",
 )  # fmt: skip
 
 

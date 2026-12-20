@@ -7,6 +7,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 - 9.1 Approval engine: chains with any-one, everyone or N-of-M steps, conditions, delegation and reminders;
   adjustments and transfers use it when their approval setting is on. Changed: nobody approves a transfer they wrote.
+- 9.4 Fulfilment (API): stock held on approval, issue against the requisition, collection times and reminders, handover code, expiry, printable note, three reports.
 - 9.3 Requisitions and entitlement rules (API): submit, approval, cancel, per-period limits that warn, block or add a step.
 - 9.2 Approval screens: inbox, the Approvals card on adjustments and transfers, chain designer with "who would approve".
 - Fixed: dropdowns of warehouses and other master lists now show every row, not only the first 200.

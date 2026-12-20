@@ -81,6 +81,9 @@ If a client need cannot be met by these, add a **generic** setting or feature (D
 | `analytics.monthly_snapshot_day` | int 1–28 | 1 | system, org | 8.6 (day last month is snapshotted and mailed) |
 | `inventory.oid_prefix` | text (capitals, digits, `/ _ -`, 1-20) | INV | organization only | Prefix of new OIDs (5.4) |
 | `workflow.allow_self_approval` | bool | false | org | 9.1 |
+| `workflow.reservation_expiry_days` | int 0–365 | 7 | org, warehouse | 9.4 |
+| `workflow.reservation_shortage` | WAIT / PARTIAL | WAIT | org, warehouse | 9.4 |
+| `workflow.collection_reminder_hours` | int 0–168 | 24 | org, warehouse | 9.4 |
 | `workflow.allow_delegation` | bool | false | org | 9.1 |
 | `workflow.reresolve_approvers` | bool | false | org | 9.1 |
 | `workflow.reminder_hours` | int 0–720 | 24 | org | 9.1 |

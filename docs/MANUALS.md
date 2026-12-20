@@ -312,6 +312,13 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-APR-02 | Return or reject without a reason, then with one; try to approve your own document | A reason is required; a return keeps the draft, a rejection cancels it; your own is refused | PASS (`test_return_leaves_a_draft_with_the_comment_and_reject_cancels`, `test_nobody_approves_their_own_unless_the_organization_allows_it`, `workflow.test.tsx`) |
 | TC-APR-03 | The inbox and chain designer in Bangla and at 360 px | No sideways scrolling; texts in Bangla | PASS (`approvals-phase9.spec.ts`) |
 
+### Requisition fulfilment (sub-phase 9.4, API; screens in 9.5)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-REQ-01 | Approve a requisition, then issue part and the rest | Stock held on approval, consumed by each issue, never above approved | PASS (`test_approval_holds_issue_consumes_and_never_more_than_approved`) |
+| TC-REQ-02 | Send the handover code, enter a wrong one, then the right one | Wrong is refused and audited; only the requester gets the code | PASS (`test_the_handover_code_reaches_only_the_requester`) |
+| TC-REQ-03 | Leave an approved requisition uncollected past the expiry days | Expired, hold released, requester told | PASS (`test_expiry_releases_the_rest`) |
+
 ### Reorder and expiry (sub-phase 6.7)
 | ID | Steps | Expected | Result |
 |---|---|---|---|

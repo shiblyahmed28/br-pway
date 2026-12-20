@@ -143,6 +143,9 @@ test('every report of the standard pack opens and answers', async ({ page }) => 
     'Slow-moving and non-moving stock',
     'Stock ageing',
     'Opening stock statement',
+    'Outstanding requisitions',
+    'Issued against requested',
+    'Entitlement usage',
     'User activity',
     'Audit trail',
   ];

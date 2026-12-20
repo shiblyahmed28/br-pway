@@ -5,7 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any, cast
 
-from drf_spectacular.utils import extend_schema
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -15,13 +17,14 @@ from core.common.exceptions import NotFoundError
 from core.common.idempotency import idempotent
 from core.organizations.api.views import OrgScopedViewSet
 
-from .. import selectors
-from ..models import EntitlementRule, Requisition
-from ..services import entitlements, requisitions
+from .. import note, selectors
+from ..models import CollectionSlot, EntitlementRule, Requisition
+from ..services import entitlements, fulfilment, requisitions
 from . import serializers as s
 
 VIEW = "workflow.requisition.view"
 CREATE = requisitions.CREATE
+ISSUE = fulfilment.ISSUE
 HEADER = ("priority", "required_by", "purpose", "remarks", "org_unit", "warehouse")
 
 
@@ -37,6 +40,7 @@ class RequisitionViewSet(OrgScopedViewSet):
     ordering_fields = ("number", "required_by", "created_at")
     required_permission = {
         "list": VIEW, "retrieve": VIEW, "create": CREATE, "partial_update": CREATE, "submit": CREATE, "cancel": CREATE,
+        "issue": ISSUE, "reserve": ISSUE, "handover_code": ISSUE, "handover": VIEW, "slot": VIEW, "note": VIEW,
     }  # fmt: skip
 
     def _actor(self) -> User:
@@ -107,6 +111,103 @@ class RequisitionViewSet(OrgScopedViewSet):
     def cancel(self, request: Request, pk: uuid.UUID) -> Response:
         requisitions.cancel(self._actor(), self.organization(), pk, request.headers.get("If-Match"))
         return self._respond(pk)
+
+    @extend_schema(request=s.IssueInputSerializer, responses=s.RequisitionDetailSerializer)
+    @idempotent
+    def issue(self, request: Request, pk: uuid.UUID) -> Response:
+        data = s.IssueInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        picks = [
+            fulfilment.Pick(
+                x["line"], x["location"], x["qty"], x.get("lot"), x.get("unit"),
+                x.get("identification_method", "MANUAL"), tuple(x.get("scanned_values", ())),
+            )
+            for x in data.validated_data.get("picks", ())
+        ]  # fmt: skip
+        key = request.headers["Idempotency-Key"]
+        fulfilment.issue(self._actor(), self.organization(), pk, picks or None, key)
+        return self._respond(pk)
+
+    @extend_schema(request=None, responses=s.RequisitionDetailSerializer)
+    @idempotent
+    def reserve(self, request: Request, pk: uuid.UUID) -> Response:
+        fulfilment.hold_again(self._actor(), self.organization(), pk)
+        return self._respond(pk)
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    @idempotent
+    def handover_code(self, request: Request, pk: uuid.UUID) -> Response:
+        until = fulfilment.send_code(self._actor(), self.organization(), pk)
+        return Response({"sent": True, "expires_at": until.isoformat()})
+
+    @extend_schema(request=s.HandoverInputSerializer, responses=s.RequisitionDetailSerializer)
+    @idempotent
+    def handover(self, request: Request, pk: uuid.UUID) -> Response:
+        data = s.HandoverInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        fulfilment.confirm_handover(
+            self._actor(), self.organization(), pk, values.get("code", ""), values.get("attachment")
+        )
+        return self._respond(pk)
+
+    @extend_schema(request=s.SlotChoiceSerializer, responses=s.RequisitionDetailSerializer)
+    @idempotent
+    def slot(self, request: Request, pk: uuid.UUID) -> Response:
+        data = s.SlotChoiceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        fulfilment.choose_slot(self._actor(), self.organization(), pk, data.validated_data["slot"])
+        return self._respond(pk)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("output", str, enum=["pdf", "html"])],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def note(self, request: Request, pk: uuid.UUID) -> HttpResponse:
+        requisition = selectors.requisitions(self._actor(), self.organization()).filter(pk=pk).first()
+        if requisition is None:
+            raise NotFoundError()
+        if request.query_params.get("output") == "html":
+            return HttpResponse(note.html(requisition), content_type="text/html; charset=utf-8")
+        response = HttpResponse(note.pdf(requisition), content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="{requisition.number.replace("/", "-")}.pdf"'
+        return response
+
+
+class CollectionSlotViewSet(OrgScopedViewSet):
+    serializer_class = s.SlotSerializer
+    queryset = CollectionSlot.objects.none()
+    filter_fields = ("warehouse",)
+    required_permission = {"list": VIEW, "create": ISSUE, "destroy": ISSUE}
+
+    def _actor(self) -> User:
+        return cast(User, self.request.user)
+
+    def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return CollectionSlot.objects.none()
+        return selectors.collection_slots(self._actor(), self.organization())
+
+    def list(self, request: Request) -> Response:
+        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))
+        return self.get_paginated_response(s.SlotSerializer(page, many=True).data)
+
+    @extend_schema(request=s.SlotInputSerializer, responses={201: s.SlotSerializer})
+    @idempotent
+    def create(self, request: Request) -> Response:
+        data = s.SlotInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        slot = fulfilment.create_slot(
+            self._actor(), self.organization(), values["warehouse"], values["starts_at"], values["ends_at"],
+            values.get("capacity", 1), values.get("note", ""),
+        )  # fmt: skip
+        return Response(s.SlotSerializer(slot).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=None, responses=s.SlotSerializer)
+    @idempotent
+    def destroy(self, request: Request, pk: uuid.UUID) -> Response:
+        return Response(s.SlotSerializer(fulfilment.remove_slot(self._actor(), self.organization(), pk)).data)
 
 
 class EntitlementViewSet(OrgScopedViewSet):

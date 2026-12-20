@@ -35,7 +35,8 @@ def test_every_warehouse_report_answers_quickly_on_ten_thousand_movements(two_or
     reader = two_orgs.new_user()
     grant(
         reader, world.org,
-        ["analytics.report.view", "inventory.stock.view", "inventory.stock.view_value"], code="ORG_ADMIN",
+        ["analytics.report.view", "inventory.stock.view", "inventory.stock.view_value", "workflow.requisition.view"],
+        code="ORG_ADMIN",
     )  # fmt: skip
     client = client_for(reader, world.org)
     assert client.get("/api/v1/reports/").status_code == 200  # the first request also pays for loading the app

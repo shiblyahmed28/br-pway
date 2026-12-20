@@ -1,0 +1,252 @@
+"""Reserve on approval, issue, collect, expire (9.4)."""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.utils import timezone
+
+from apps.inventory import selectors as inventory
+from apps.inventory.models import InventoryTransaction
+from apps.inventory.services.posting import reverse_transaction
+from apps.workflow.models import Requisition, RequisitionIssue
+from apps.workflow.services import fulfilment
+from core.audit.models import AuditLog
+from core.notifications.models import Notification
+from core.notifications.services import ensure_default_rules
+from core.organizations.tests.fixtures import client_for, grant
+from core.settings_registry import services as settings_services
+from tests.concurrency.test_posting_concurrency import run_together
+
+from .test_requisitions import APPROVE, URL, Office
+
+pytestmark = pytest.mark.django_db
+
+SLOTS = "/api/v1/collection-slots/"
+STORE = ["workflow.requisition.view", "workflow.requisition.issue", "files.attachment.view"]
+
+
+class Store(Office):
+    def __init__(self, two_orgs: Any) -> None:
+        super().__init__(two_orgs)
+        self.keeper = self.person(STORE)
+
+    def approved(self, qty: str = "10") -> dict[str, Any]:
+        sent = self.submit(qty)
+        self.answer(sent)
+        return self.get(sent).json()
+
+    def post(self, made: dict[str, Any], verb: str, body: Any = None, user: Any = None, key: str | None = None) -> Any:
+        return self.call(user or self.keeper, "post", f"{URL}{made['id']}/{verb}/", body or {}, key=key)
+
+    def reserved(self) -> Decimal:
+        rows = inventory.reservations(self.world.org, None, {"state": "ACTIVE"})
+        return sum((x.qty - x.used for x in rows), Decimal(0))
+
+    def set(self, key: str, value: Any) -> None:
+        settings_services.set_value(self.two_orgs.a.user, key, value, organization=self.world.org)
+
+    def pick(self, made: dict[str, Any], qty: str) -> dict[str, Any]:
+        return {"line": made["lines"][0]["id"], "location": str(self.world.a.pk), "qty": qty}
+
+
+@pytest.fixture
+def store(two_orgs) -> Store:
+    return Store(two_orgs)
+
+
+def test_approval_holds_issue_consumes_and_never_more_than_approved(store):
+    made = store.approved("10")
+    assert made["state"] == "APPROVED" and store.reserved() == 10 and made["expires_at"]
+    assert made["holds"][0]["qty"] == "10.000000"
+    key = str(uuid.uuid4())
+    body = {"picks": [store.pick(made, "4")]}
+    first = store.post(made, "issue", body, key=key)
+    assert first.status_code == 200, first.content
+    assert first.json()["state"] == "PARTIALLY_ISSUED" and store.reserved() == 6
+    assert store.world.on_hand() == 96
+    again = store.post(made, "issue", body, key=key)
+    assert again.json() == first.json() and store.world.on_hand() == 96
+    assert store.post(made, "issue", {"picks": [store.pick(made, "5")]}, key=key).status_code == 409
+    over = store.post(made, "issue", {"picks": [store.pick(made, "7")]})
+    assert over.status_code == 422 and over.json()["error"]["code"] == "over_issued"
+    assert store.world.on_hand() == 96 and store.reserved() == 6
+    done = store.post(made, "issue").json()  # no picks: what is held
+    assert done["state"] == "COMPLETED" and store.reserved() == 0 and store.world.on_hand() == 90
+    assert done["lines"][0]["issued_base_qty"] == "10.000000" and len(done["issues"]) == 2
+    assert store.post(made, "issue").status_code == 409
+
+
+def test_reversing_an_issue_owes_and_holds_the_goods_again(store):
+    made = store.approved("10")
+    store.post(made, "issue")
+    txn = RequisitionIssue.objects.get().transaction_id
+    reverse_transaction(InventoryTransaction.objects.get(pk=txn), store.world.actor, "wrong person")
+    back = store.get(made).json()
+    assert back["state"] == "APPROVED" and back["lines"][0]["issued_base_qty"] == "0.000000"
+    assert back["issues"][0]["reversed_at"] and store.reserved() == 10 and store.world.on_hand() == 100
+
+
+def test_not_enough_stock_writes_nothing(store):
+    made = store.approved("10")
+    bad = store.pick(made, "10") | {"location": str(store.world.b.pk)}  # nothing lies there
+    refused = store.post(made, "issue", {"picks": [bad]})
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "insufficient_stock"
+    assert store.world.on_hand() == 100 and store.reserved() == 10 and not RequisitionIssue.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_store_keepers_cannot_issue_more_than_approved(two_orgs):
+    store = Store(two_orgs)
+    made = store.approved("10")
+    pk, org = uuid.UUID(made["id"]), store.world.org
+    picks = [fulfilment.Pick(uuid.UUID(made["lines"][0]["id"]), store.world.a.pk, Decimal(10))]
+    other = store.person(STORE)
+    results = run_together(
+        *[lambda u=u: str(fulfilment.issue(u, org, pk, picks, str(uuid.uuid4())).pk) for u in (store.keeper, other)]
+    )
+    assert sorted(outcome for outcome, _ in results) == ["ok", "refused"], results
+    assert store.world.on_hand() == 90 and Requisition.objects.get(pk=pk).state == "COMPLETED"
+
+
+def test_cancel_releases(store):
+    made = store.approved("10")
+    assert store.act("cancel", made).status_code == 200
+    assert store.reserved() == 0
+
+
+def test_expiry_releases_the_rest(store, django_capture_on_commit_callbacks):
+    ensure_default_rules(store.world.org)
+    made = store.approved("10")
+    store.post(made, "issue", {"picks": [store.pick(made, "4")]})
+    assert fulfilment.expire_due() == 0
+    with django_capture_on_commit_callbacks(execute=True):
+        assert fulfilment.expire_due(timezone.now() + timedelta(days=8)) == 1
+    assert store.get(made).json()["state"] == "EXPIRED" and store.reserved() == 0
+    assert Notification.objects.filter(user=store.asker, event_type="requisition.expired").exists()
+
+
+def test_shortage_waits_or_approves_partly(store):
+    made = store.approved("150")
+    assert store.reserved() == 100 and made["lines"][0]["approved_base_qty"] == "150.000000"
+    issued = store.post(made, "issue").json()
+    assert issued["state"] == "PARTIALLY_ISSUED" and store.reserved() == 0
+    assert store.post(made, "issue").status_code == 422
+    store.world.receive(80)
+    assert fulfilment.hold_waiting() == 1 and store.reserved() == 50
+    assert store.post(made, "issue").json()["state"] == "COMPLETED"
+
+    store.set("workflow.reservation_shortage", "PARTIAL")
+    partly = store.approved("40")  # 30 are left
+    assert partly["lines"][0]["approved_base_qty"] == "30.000000" and store.reserved() == 30
+    assert store.post(partly, "issue").json()["state"] == "COMPLETED"
+    nothing = store.approved("5")  # none at all: approved in full, it waits
+    assert nothing["lines"][0]["approved_base_qty"] == "5.000000" and nothing["state"] == "APPROVED"
+
+
+def test_the_handover_code_reaches_only_the_requester(store, django_capture_on_commit_callbacks):
+    ensure_default_rules(store.world.org)
+    made = store.approved("10")
+    assert store.post(made, "handover-code").status_code == 409  # nothing issued yet
+    store.post(made, "issue")
+    with django_capture_on_commit_callbacks(execute=True):
+        sent = store.post(made, "handover-code")
+    assert sent.status_code == 200 and set(sent.json()) == {"sent", "expires_at"}
+    (note,) = Notification.objects.filter(event_type="requisition.handover_code")
+    assert note.user_id == store.asker.pk
+    code = re.search(r"\b\d{6}\b", note.body).group()  # type: ignore[union-attr]
+    wrong = f"{(int(code) + 1) % 1_000_000:06d}"
+    refused = store.post(made, "handover", {"code": wrong})
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "wrong_code"
+    assert AuditLog.objects.filter(action="workflow.requisition.handover_code_wrong").count() == 1
+    assert Requisition.objects.get().code_attempts == 1
+    done = store.post(made, "handover", {"code": code})
+    assert done.status_code == 200 and done.json()["issues"][0]["method"] == "CODE"
+    assert store.post(made, "handover", {"code": code}).status_code == 409
+
+
+def test_a_code_dies_after_five_wrong_tries_and_the_requester_may_confirm_themselves(store):
+    made = store.approved("10")
+    store.post(made, "issue")
+    store.post(made, "handover-code")
+    Requisition.objects.update(code_attempts=5)
+    assert store.post(made, "handover", {"code": "000000"}).status_code == 422
+    mine = store.post(made, "handover", user=store.asker)
+    assert mine.status_code == 200 and mine.json()["issues"][0]["method"] == "REQUESTER"
+
+
+def test_collection_times(store, django_capture_on_commit_callbacks):
+    ensure_default_rules(store.world.org)
+    made = store.approved("10")
+    start = timezone.now() + timedelta(hours=5)
+    body = {"warehouse": str(store.world.warehouse.pk), "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=1)).isoformat()}  # fmt: skip
+    slot = store.call(store.keeper, "post", SLOTS, body)
+    assert slot.status_code == 201, slot.content
+    assert store.call(store.asker, "post", SLOTS, body).status_code == 403
+    assert store.call(store.keeper, "post", SLOTS, body | {"ends_at": body["starts_at"]}).status_code == 400
+    assert store.call(store.keeper, "post", SLOTS, body | {"warehouse": str(store.far.pk)}).status_code == 404
+    assert store.call(store.asker, "get", SLOTS).json()["results"][0]["taken"] == 0
+    chosen = store.post(made, "slot", {"slot": slot.json()["id"]}, user=store.asker)
+    assert chosen.status_code == 200 and chosen.json()["slot"]["id"] == slot.json()["id"]
+    other = store.approved("5")
+    full = store.post(other, "slot", {"slot": slot.json()["id"]}, user=store.asker)
+    assert full.status_code == 422 and full.json()["error"]["code"] == "slot_full"
+    with django_capture_on_commit_callbacks(execute=True):
+        assert fulfilment.remind_collections() == 1
+    assert fulfilment.remind_collections() == 0
+    assert Notification.objects.filter(user=store.asker, event_type="requisition.collection_reminder").exists()
+    assert store.call(store.keeper, "delete", f"{SLOTS}{slot.json()['id']}/").status_code == 200
+    assert store.get(made).json()["slot"] is None
+
+
+def test_the_printed_note(store):
+    made = store.approved("10")
+    client_url = f"{URL}{made['id']}/note/"
+    page = store.call(store.asker, "get", f"{client_url}?output=html")
+    assert page.status_code == 200 and made["number"] in page.content.decode() and "রিকুইজিশন" in page.content.decode()
+    pdf = store.call(store.asker, "get", client_url)
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert store.call(store.person(STORE, store.far), "get", client_url).status_code == 404
+
+
+def test_who_may_do_the_stores_work(store):
+    made = store.approved("10")
+    elsewhere = store.person([*STORE, *APPROVE, "workflow.requisition.view_all"], store.far)
+    stranger = store.two_orgs.b.user
+    slot = {"slot": str(uuid.uuid4())}
+    for verb, body in (("issue", {}), ("reserve", {}), ("handover-code", {}), ("handover", {}), ("slot", slot)):
+        assert store.post(made, verb, body, user=elsewhere).status_code == 404, verb
+        client_url = f"{URL}{made['id']}/{verb}/"
+        headers = {"Idempotency-Key": str(uuid.uuid4())}
+        other = store.two_orgs.b.client.post(client_url, body, format="json", headers=headers)
+        assert other.status_code == 404, (verb, stranger)
+    for verb in ("issue", "reserve", "handover-code"):
+        assert store.post(made, verb, user=store.asker).status_code == 403, verb
+    assert store.post(made, "issue", {"picks": [{"line": "x"}]}).status_code == 400
+    assert store.post(made, "issue", {"picks": [store.pick(made, "-1")]}).status_code == 400
+    assert store.post(made, "slot", {}, user=store.asker).status_code == 400
+    assert store.post(made, "handover", {"attachment": "x"}).status_code == 400
+    assert store.post(made, "reserve").status_code == 200 and store.reserved() == 10
+
+
+def test_the_reports(store):
+    made = store.approved("10")
+    store.rule(mode="WARN", qty=Decimal(20))
+    store.post(made, "issue", {"picks": [store.pick(made, "4")]})
+    reader = store.two_orgs.new_user()
+    codes = ["analytics.report.view", "workflow.requisition.view", "workflow.entitlement.manage"]
+    grant(reader, store.world.org, codes, code="ORG_ADMIN")
+    client = client_for(reader, store.world.org)
+    owed = client.post("/api/v1/reports/requisitions_outstanding/data/", {}, format="json")
+    assert owed.status_code == 200, owed.content
+    (row,) = owed.json()["results"]
+    assert (row["asked"], row["issued"], row["outstanding"]) == ("10", "4", "6")
+    assert client.post("/api/v1/reports/requisitions_issued/data/", {}, format="json").json()["results"]
+    used = client.post("/api/v1/reports/entitlement_usage/data/", {}, format="json").json()["results"]
+    assert (used[0]["used"], used[0]["remaining"]) == ("4", "16")
