@@ -27,6 +27,7 @@ urlpatterns = [
     path("approvals/inbox/", views.ApprovalViewSet.as_view({"get": "inbox"}), name="approval-inbox"),
     path("approvals/document/", views.ApprovalViewSet.as_view({"get": "document"}), name="approval-document"),
     path("approvals/<uuid:pk>/", views.ApprovalViewSet.as_view({"get": "retrieve"}), name="approval-detail"),
+    path("approvals/<uuid:pk>/delegates/", views.ApprovalViewSet.as_view({"get": "delegates"}), name="delegates"),
     path("approvals/<uuid:pk>/act/", views.ApprovalViewSet.as_view({"post": "act"}), name="approval-act"),
     path(
         "requisitions/",

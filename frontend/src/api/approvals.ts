@@ -136,6 +136,10 @@ export const useDocumentApprovals = (
     warehouse,
   });
 
+/** Who the reader may hand a waiting approval to; empty while delegation is off. */
+export const useDelegates = (id: string) =>
+  useStockQuery<{ results: Person[] }>('approvals', `${BASE}${id}/delegates/`);
+
 export function useApprovalActions() {
   const client = useQueryClient();
   // the last approval posts, reserves or cancels: the document and the stock change with it
@@ -151,10 +155,16 @@ export function useApprovalActions() {
       onSuccess: done,
     }),
     act: useMutation({
-      mutationFn: (v: { id: string; action: ActionKind; comment: string; key: string }) =>
+      mutationFn: (v: {
+        id: string;
+        action: ActionKind;
+        comment: string;
+        delegateTo?: string;
+        key: string;
+      }) =>
         apiFetch<Approval>(`${BASE}${v.id}/act/`, {
           method: 'POST',
-          body: { action: v.action, comment: v.comment },
+          body: { action: v.action, comment: v.comment, delegate_to: v.delegateTo },
           idempotencyKey: v.key,
         }),
       onSuccess: done,

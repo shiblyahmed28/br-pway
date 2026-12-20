@@ -35,18 +35,21 @@
   "act": {
     "APPROVE": "Approve",
     "RETURN": "Return for changes",
-    "REJECT": "Reject"
+    "REJECT": "Reject",
+    "DELEGATE": "Hand to someone else"
   },
   "confirm": {
     "APPROVE": "Approve {{number}}",
     "RETURN": "Return {{number}} for changes",
-    "REJECT": "Reject {{number}}"
+    "REJECT": "Reject {{number}}",
+    "DELEGATE": "Hand {{number}} to another approver?"
   },
   "done": {
     "APPROVE": "Approval recorded.",
     "RETURN": "Returned for changes.",
     "REJECT": "Rejected.",
-    "SUBMIT": "Approval asked for."
+    "SUBMIT": "Approval asked for.",
+    "DELEGATE": "Handed over"
   },
   "did": {
     "APPROVE": "Approved by {{name}}",
@@ -289,5 +292,6 @@
       "write-off": "Sent for approval"
     },
     "waiting": "{{number}} waiting: write off {{qty}} · {{reason}}"
-  }
+  },
+  "delegateTo": "Who decides instead"
 }

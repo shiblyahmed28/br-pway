@@ -260,3 +260,21 @@ def test_one_documents_approvals_answer_only_for_a_store_the_caller_works_with(s
     assert ask(site.writer, uuid.uuid4()).status_code == 404
     assert ask(None, site.world.warehouse.pk, site.two_orgs.b.client).status_code == 404
     assert call(site.writer, site, "get", f"{APPROVALS}document/").status_code == 400
+
+
+def test_who_may_take_an_approval_over_is_listed_to_its_approvers_only(site):
+    site.chain({"users": [site.one.pk]})
+    instance = site.submit(site.transfer())
+    url = f"{APPROVALS}{instance.pk}/delegates/"
+    assert call(site.one, site, "get", url).json()["results"] == []  # delegation is off
+    site.set("workflow.allow_delegation", True)
+    found = {x["id"] for x in call(site.one, site, "get", url).json()["results"]}
+    assert str(site.two.pk) in found and not found & {str(site.one.pk), str(site.writer.pk)}
+    assert call(site.two, site, "get", url).status_code == 403  # may approve, but it does not wait for them
+    elsewhere = site.person(site.other)
+    assert call(elsewhere, site, "get", url).status_code == 404
+    stranger = client_for(site.two_orgs.b.user, site.two_orgs.b.organization)
+    assert stranger.get(url).status_code == 404
+    done = call(site.one, site, "post", f"{APPROVALS}{instance.pk}/act/",
+                {"action": "DELEGATE", "delegate_to": str(site.two.pk)})  # fmt: skip
+    assert done.status_code == 200 and done.json()["waiting_on"] == [str(site.two.pk)]

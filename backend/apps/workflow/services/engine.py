@@ -453,6 +453,29 @@ def act(
     return instance
 
 
+def delegates(actor: User, organization: Organization, pk: uuid.UUID) -> list[User]:
+    """Who the actor may hand this approval to: empty while delegation is off. For the approvers of the open step."""
+    instance = _found(organization, pk)
+    kind = _kind(instance.document_type)
+    if not rbac.effective_scope(actor, organization, kind.approve_permission).granted:
+        raise PermissionDeniedError()
+    if instance.warehouse_id is None or not _may_act(
+        actor, organization, kind, instance.warehouse_id, instance.org_unit_id
+    ):
+        raise NotFoundError()
+    if instance.status != InstanceStatus.PENDING:
+        return []
+    step = instance.steps[instance.current_step]
+    if str(actor.pk) not in step["approvers"]:
+        raise PermissionDeniedError()
+    if not _setting(organization, "workflow.allow_delegation"):
+        return []
+    excluded = _excluded(organization, instance.requester_id, instance.authors) | {actor.pk}
+    able = _holders(organization, kind, instance.warehouse_id, instance.org_unit_id) - excluded
+    able -= {uuid.UUID(x) for x in step["approvers"]}
+    return list(User.objects.filter(pk__in=able, is_active=True).order_by("display_name", "username"))
+
+
 def _delegate(
     organization: Organization,
     kind: registry.DocumentType,

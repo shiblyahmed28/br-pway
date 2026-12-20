@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, cast
 
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.request import Request
@@ -134,6 +135,7 @@ class ApprovalViewSet(OrgScopedViewSet):
     queryset = ApprovalInstance.objects.none()
     required_permission = {
         "inbox": ANY_MEMBER, "retrieve": ANY_MEMBER, "create": ANY_MEMBER, "act": ANY_MEMBER, "document": ANY_MEMBER,
+        "delegates": ANY_MEMBER,
     }  # fmt: skip
 
     def _actor(self) -> User:
@@ -202,6 +204,11 @@ class ApprovalViewSet(OrgScopedViewSet):
             data.validated_data["document_id"],
         )  # fmt: skip
         return self._respond(instance.pk, status.HTTP_201_CREATED)
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def delegates(self, request: Request, pk: uuid.UUID) -> Response:
+        found = engine.delegates(self._actor(), self.organization(), pk)
+        return Response({"results": [{"id": str(u.pk), "name": u.display_name} for u in found]})
 
     @extend_schema(request=s.ActSerializer, responses=s.InstanceDetailSerializer)
     @idempotent

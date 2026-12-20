@@ -1,22 +1,9 @@
-import {
-  Alert,
-  App as AntApp,
-  Button,
-  Descriptions,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Alert, App as AntApp, Button, Descriptions, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { errorText } from '@/api/errors';
-import { useAttachments } from '@/api/files';
 import { saveBlob } from '@/api/imports';
 import { useIdempotencyKey } from '@/api/idempotency';
 import { useMe } from '@/api/me';
@@ -25,9 +12,8 @@ import {
   requisitionNote,
   useRequisition,
   useRequisitionActions,
-  useSlots,
 } from '@/api/requisitions';
-import type { RequisitionDetail, RequisitionLine, RequisitionStep } from '@/api/requisitions';
+import type { RequisitionDetail, RequisitionStep } from '@/api/requisitions';
 import { useCan } from '@/auth/useCan';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { AttachmentList } from '@/components/AttachmentList';
@@ -35,10 +21,12 @@ import { AuditTrail } from '@/components/AuditTrail';
 import { formatDateTime } from '@/components/datetime';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
-import { formatQty } from '@/i18n/decimal';
-import { formatDay, itemName } from '../../inventory/common';
-import { amount, BADGE_COLORS, entitlementOf, STATE_COLORS, typedCode } from './common';
+import { formatDay } from '../../inventory/common';
+import { STATE_COLORS } from './common';
 import { RequisitionForm } from './RequisitionForm';
+import { Lines } from './RequisitionLines';
+import { Collection } from './RequisitionCollection';
+import { Issues } from './RequisitionIssues';
 
 /** A new requisition, a draft of one's own, or one on its way. */
 export default function RequisitionPage() {
@@ -233,299 +221,5 @@ function Detail({ requisition, mine }: { requisition: RequisitionDetail; mine: b
       />
       <AuditTrail objectType="workflow.requisition" objectId={requisition.id} />
     </>
-  );
-}
-
-type Act = (action: RequisitionStep, done: string) => void;
-
-/** The items, what the rules say about them, and for an approver what is to be approved. */
-function Lines({
-  requisition,
-  act,
-  working,
-}: {
-  requisition: RequisitionDetail;
-  act: Act;
-  working: boolean;
-}) {
-  const { t, i18n } = useTranslation('workflow');
-  const lang = i18n.language;
-  const [changed, setChanged] = useState<Record<string, string>>({});
-  const decided = !['DRAFT', 'PENDING_APPROVAL'].includes(requisition.state);
-  const trimmed = (value: string) => value.replace(/\.?0+$/, '') || '0';
-
-  const columns: TableColumnsType<RequisitionLine> = [
-    {
-      title: t('req.item'),
-      key: 'item',
-      render: (_, l) => (
-        <>
-          <span className="mono">{l.item_code}</span> {itemName(l, lang)}
-          {l.purpose && <div className="muted">{l.purpose}</div>}
-        </>
-      ),
-    },
-    {
-      title: t('req.asked'),
-      key: 'asked',
-      align: 'right',
-      render: (_, l) => amount(l.qty, lang, l.uom_code),
-    },
-    {
-      title: t('req.available'),
-      key: 'available',
-      align: 'right',
-      render: (_, l) => amount(l.available, lang, l.base_uom_code),
-    },
-    {
-      title: t('req.entitlement'),
-      key: 'entitlement',
-      render: (_, l) => {
-        const kind = entitlementOf(l);
-        if (kind === 'none') return '—';
-        const hit = l.entitlement.find((h) => h.over) ?? l.entitlement[0]!;
-        return (
-          <>
-            <Tag color={BADGE_COLORS[kind]}>{t(`req.badge.${kind}`)}</Tag>
-            <div className="muted">
-              {t('req.used', {
-                used: formatQty(hit.used, lang),
-                allowed: formatQty(hit.allowed, lang),
-                period: t(`req.periods.${hit.period}`),
-              })}
-            </div>
-          </>
-        );
-      },
-    },
-    {
-      title: t('req.approved'),
-      key: 'approved',
-      align: 'right',
-      render: (_, l) =>
-        requisition.may_adjust ? (
-          <Input
-            aria-label={t('req.approveQty', { item: l.item_code })}
-            inputMode="decimal"
-            style={{ width: 110 }}
-            suffix={l.base_uom_code}
-            value={changed[l.id] ?? trimmed(l.approved_base_qty)}
-            onChange={(e) =>
-              /^\d{0,12}(\.\d{0,6})?$/.test(e.target.value) &&
-              setChanged((all) => ({ ...all, [l.id]: e.target.value }))
-            }
-          />
-        ) : decided || requisition.state === 'PENDING_APPROVAL' ? (
-          amount(l.approved_base_qty, lang, l.base_uom_code)
-        ) : (
-          '—'
-        ),
-    },
-    {
-      title: t('req.issued'),
-      key: 'issued',
-      align: 'right',
-      render: (_, l) => amount(l.issued_base_qty, lang, l.base_uom_code),
-    },
-  ];
-  const edits = Object.entries(changed).filter(([, qty]) => qty !== '');
-
-  return (
-    <div className="card stack">
-      <Table<RequisitionLine>
-        aria-label={t('req.items')}
-        size="small"
-        rowKey="id"
-        columns={columns}
-        dataSource={requisition.lines}
-        pagination={false}
-        scroll={{ x: 'max-content' }}
-      />
-      {requisition.may_adjust && (
-        <div>
-          <Button
-            disabled={edits.length === 0}
-            loading={working}
-            onClick={() =>
-              act(
-                {
-                  step: 'quantities',
-                  body: { lines: edits.map(([line, qty]) => ({ line, qty })) },
-                },
-                'req.done.quantities',
-              )
-            }
-          >
-            {t('req.saveQuantities')}
-          </Button>
-          <div className="muted">{t('req.quantitiesNote')}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Collection({
-  requisition,
-  mine,
-  store,
-  act,
-}: {
-  requisition: RequisitionDetail;
-  mine: boolean;
-  store: boolean;
-  act: Act;
-}) {
-  const { t, i18n } = useTranslation('workflow');
-  const lang = i18n.language;
-  const slots = useSlots(requisition.warehouse);
-  const [chosen, setChosen] = useState<string>();
-  const when = (s: { starts_at: string; ends_at: string }) =>
-    `${formatDateTime(s.starts_at, lang)} – ${formatDateTime(s.ends_at, lang)}`;
-  const { slot } = requisition;
-
-  return (
-    <section className="card stack" aria-label={t('req.collection')}>
-      <h3>{t('req.collection')}</h3>
-      <div>{slot ? t('req.slotChosen', { when: when(slot) }) : t('req.noSlot')}</div>
-      {(mine || store) &&
-        (slots.isError ? (
-          <ErrorState title={t('req.loadError')} onRetry={() => void slots.refetch()} />
-        ) : slots.data && slots.data.results.length === 0 ? (
-          <div className="muted">{t('req.noSlots')}</div>
-        ) : (
-          <Space wrap>
-            <Select
-              aria-label={t('req.chooseSlot')}
-              placeholder={t('req.chooseSlot')}
-              style={{ minWidth: 260 }}
-              loading={slots.isLoading}
-              value={chosen}
-              onChange={setChosen}
-              options={slots.data?.results.map((s) => ({
-                value: s.id,
-                label: when(s),
-                disabled: (s.taken ?? 0) >= s.capacity && s.id !== slot?.id,
-              }))}
-            />
-            <Button
-              disabled={!chosen}
-              onClick={() => act({ step: 'slot', body: { slot: chosen! } }, 'req.done.slot')}
-            >
-              {t('req.setSlot')}
-            </Button>
-          </Space>
-        ))}
-    </section>
-  );
-}
-
-/** What has left the store, and the confirmation that it arrived. */
-function Issues({
-  requisition,
-  mine,
-  store,
-  unconfirmed,
-  act,
-  working,
-}: {
-  requisition: RequisitionDetail;
-  mine: boolean;
-  store: boolean;
-  unconfirmed: boolean;
-  act: Act;
-  working: boolean;
-}) {
-  const { t, i18n } = useTranslation('workflow');
-  const lang = i18n.language;
-  const can = useCan();
-  const [open, setOpen] = useState(false);
-  const [code, setCode] = useState('');
-  const [attachment, setAttachment] = useState<string>();
-  const files = useAttachments(
-    'workflow.requisition',
-    requisition.id,
-    open && can('files.attachment.view'),
-  );
-
-  return (
-    <section className="card stack" aria-label={t('req.issues')}>
-      <h3>{t('req.issues')}</h3>
-      {requisition.issues.map((issue) => (
-        <div key={issue.id}>
-          <Link className="mono" to={`/stock/transactions/${issue.transaction}`}>
-            {issue.number}
-          </Link>{' '}
-          · {formatDateTime(issue.issued_at, lang)} · {issue.issued_by_name}{' '}
-          {issue.reversed_at ? (
-            <Tag color="error">{t('req.reversed')}</Tag>
-          ) : issue.confirmed_at ? (
-            <Tag color="success">{t(`req.received.${issue.method || 'CODE'}`)}</Tag>
-          ) : (
-            <Tag color="warning">{t('req.notConfirmed')}</Tag>
-          )}
-        </div>
-      ))}
-      {unconfirmed && (
-        <Space wrap>
-          {mine && (
-            <Button
-              type="primary"
-              loading={working}
-              onClick={() => act({ step: 'handover', body: {} }, 'req.done.handover')}
-            >
-              {t('req.confirmMine')}
-            </Button>
-          )}
-          {store && !mine && (
-            <Button onClick={() => act({ step: 'handover-code' }, 'req.done.code')}>
-              {t('req.sendCode')}
-            </Button>
-          )}
-          {(store || mine) && <Button onClick={() => setOpen(true)}>{t('req.enterCode')}</Button>}
-        </Space>
-      )}
-      <Modal
-        open={open}
-        title={t('req.enterCode')}
-        okText={t('req.confirm')}
-        cancelText={t('cancel', { ns: 'common' })}
-        confirmLoading={working}
-        okButtonProps={{
-          disabled: !attachment && code.length !== 6,
-        }}
-        onCancel={() => setOpen(false)}
-        onOk={() => {
-          act(
-            { step: 'handover', body: attachment ? { attachment } : { code } },
-            'req.done.handover',
-          );
-          setOpen(false);
-          setCode('');
-          setAttachment(undefined);
-        }}
-      >
-        <label htmlFor="handover-code">{t('req.code')}</label>
-        <Input
-          id="handover-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(e) => setCode(typedCode(e.target.value))}
-        />
-        {files.data && files.data.results.length > 0 && (
-          <Select
-            aria-label={t('req.orFile')}
-            placeholder={t('req.orFile')}
-            allowClear
-            style={{ width: '100%', marginTop: 12 }}
-            value={attachment}
-            onChange={setAttachment}
-            options={files.data.results.map((f) => ({ value: f.id, label: f.original_name }))}
-          />
-        )}
-      </Modal>
-    </section>
   );
 }

@@ -1,3 +1,4 @@
+import type { RequisitionStep } from '@/api/requisitions';
 import type { RequisitionLine, RequisitionState } from '@/api/requisitions';
 import { formatQty } from '@/i18n/decimal';
 
@@ -31,3 +32,6 @@ export const BADGE_COLORS = { within: 'success', warn: 'warning', extra: 'warnin
 /** A code as typed, on a Bangla or a Latin keyboard: ASCII digits only. */
 export const typedCode = (value: string) =>
   value.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6)).replace(/\D/g, '');
+
+/** Runs one step on the open requisition and says `done`. */
+export type Act = (action: RequisitionStep, done: string) => void;
