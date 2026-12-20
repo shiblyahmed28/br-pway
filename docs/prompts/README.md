@@ -126,7 +126,7 @@ Open the next prompt file from the table below and paste: *"Execute docs/prompts
 |   | 9.5 Screens: requisitions, store queue, collection | `phase-09-05-requisitions-ui.md` | ☑ |
 |   | 9.6 Custody of returnable items | `phase-09-06-custody.md` | ☑ |
 |   | 9.7 Phase 9 manual tests and docs check | `phase-09-07-phase9-manual-tests.md` | ☑ |
-| | phase close | `/audit-phase 9` + `/phase-done 9` (or checklist above) | ☐ |
+| | phase close | `/audit-phase 9` + `/phase-done 9` (or checklist above) | ☑ |
 | 10 Procurement-lite | 10.1 Purchase requisitions | `phase-10-01-purchase-requisitions.md` | ☐ |
 |   | 10.2 Purchase orders with revisions | `phase-10-02-purchase-orders.md` | ☐ |
 |   | 10.3 Goods receipt against PO, inspection, supplier returns (backend) | `phase-10-03-goods-receipt.md` | ☐ |

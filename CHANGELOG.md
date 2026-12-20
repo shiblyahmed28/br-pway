@@ -5,6 +5,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- Phase 9 closed (2026-12-20, tag `phase-9`): approvals, requisitions with entitlement limits, and custody of returnable items.
 - Phase 9 review, Fixed: reversing a requisition issue could deadlock with another issue; line quantities have database
   checks; another store's places cannot be probed through an issue; unit conditions on chains follow the unit the
   request is for; one built-in chain even when two approvals start at once; rollback of the approval history keeps the
