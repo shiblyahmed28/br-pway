@@ -5,7 +5,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 
 ## In progress
 - [ ] CR-101..106 approved (2026-12-20, CR-101 choice a). Build order: 106, 104, 103, 105, 101, 102, each on `cr/NNN-<slug>` from `master`, merged and tagged `v1.1.0`, `v1.1.1`, …; push `master` and tags.
-  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`). **Resume here: CR-101** (stock pool and grade).
+  CR-106 done (`v1.1.0`), CR-104 done (`v1.1.1`), CR-103 done (`v1.1.2`), CR-105 done (`v1.1.3`). **Resume here: CR-101** (stock pool and grade): branch `cr/101-stock-pool-grade`, design and
+  watch-list in its CR file under "Build plan and survey"; no code yet. Then CR-102 (six stock states).
 
 ## Due now
 - `/start-task 10.1` (purchase requisitions), when the owner asks.

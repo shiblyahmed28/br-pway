@@ -55,3 +55,32 @@ First check whether the product already does this. If it does, only add the miss
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Build plan and survey (2026-12-20; nothing built yet)
+Branch `cr/101-stock-pool-grade`. Release tag when done: `v1.1.4`. Choice (a) is decided.
+
+**Design**
+- `StockPool`, `StockGrade` (with `is_default`, one per organization by partial unique index), `ItemPool`; defaults made
+  by `services/defaults.ensure_defaults` and by the data migration.
+- Non-null `pool`, `grade` on `InventoryMovement`, `InventoryBalance`, `TransactionLine`, `StockDocumentLine`,
+  `StockTransferLine`, `StockReservation`; nullable `to_pool`, `to_grade` (None: same) on posting, transaction and
+  document lines.
+- `PostingLine.pool_id/grade_id = None` means the organization's default; for a serialized unit (also cascaded
+  contents) take them from the balance that holds it.
+- Balance key and lock order: (warehouse, location, item, lot, unit, status, pool, grade). Valuation keys unchanged.
+- `POOL_MOVE` (`PMV`, permission `inventory.pool.move`): same location and status, pool and/or grade differ.
+
+**Watch out**
+- `posting.py`: `Key`, `_key`, `_lock_balances` (filter and ORDER BY), `_consume`, `_same_request`, reversal line
+  rebuild, and `_value`'s `priced` dict, keyed by (line, location, status): it collides for a pool move.
+- `selectors.py` ledger-verify SQL (two queries group by the balance key) and the reservation key in
+  `services/reservations.py`.
+- Other users of the key: `services/{transfers,reorder,units}.py`, `services/documents/*`, `dashboard_`, `presence`,
+  `search_`, `report_selectors`, `api/{views,serializers}_{stock,transfers}`, `workflow/services/{custody,fulfilment}`,
+  `identification/services/sessions.py`, opening import, seed and seed_story.
+- Migration: movements and posted transaction lines are guarded by triggers (`0002_ledger_triggers.py`). Backfill
+  inside the migration with `ALTER TABLE … DISABLE TRIGGER` / `ENABLE TRIGGER` for those two named triggers only,
+  and prove it on a copy of the dev database (and `make ledger-verify`) before running `make migrate`.
+
+**Order:** masters and migrations, posting with tests, documents / transfers / workflow / imports, API and filters,
+screens (hidden while one active pool / grade), docs.
