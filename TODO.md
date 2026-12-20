@@ -4,10 +4,10 @@ Status board. Update it at the end of every task (see the AGENTS.md doc-update m
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs/prompts/`.
 
 ## In progress
-- [ ] none — phase 8 closed (2026-12-20). Next: `/start-task 9.7`.
+- [ ] none — phase 8 closed (2026-12-20). Next: `/audit-phase 9`.
 
 ## Due now
-- `/start-task 9.7`.
+- `/audit-phase 9`.
 - Human: VM address, SSH access and sub-domain for the demo deployment (8.7); add `APP_HOSTNAME`, `APP_PUBLIC_URL`, `APP_PORT` to `.env.example`.
 - Open from the phase 8 review (`docs/reports/review-phase-8.md`): move the snapshot and dashboard list logic out of
   the views (N1, N2); build statement files only for e-mails that will be sent (N3) and store them under the
@@ -138,7 +138,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`. Prompts: `docs
 - [x] 9.5 Screens: requisitions, store queue, collection (2026-12-20). Left TBD: no screen for entitlement rules (API only)
 - [x] 9.6 Custody of returnable items (2026-12-20, D-083). Left TBD: whether a hand-over needs approval; goods issued
   before 9.6 have no custody record
-- [ ] 9.7 Phase 9 manual tests and docs check
+- [x] 9.7 Phase 9 manual tests and docs check (2026-12-20)
 - [ ] Phase 9 close: audit + tag `phase-9`
 
 ### Phase 10 — Procurement-lite

@@ -7,6 +7,7 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 - 9.1 Approval engine: chains with any-one, everyone or N-of-M steps, conditions, delegation and reminders;
   adjustments and transfers use it when their approval setting is on. Changed: nobody approves a transfer they wrote.
+- 9.7 Demo story steps 6 and 7 (requisition to handover) with a demo entitlement rule (`seed_demo --profile demo`); phase 9 manual test cases.
 - 9.6 Custody of returnable items: register, My custody, hand-over, approved write-off (ledger reason LOST), overdue notices, clearance check, two reports.
 - 9.5 Requisition screens: request, approve (lower quantities), store queue, issue with scan, collection times, handover code, note.
 - 9.4 Fulfilment (API): stock held on approval, issue against the requisition, collection times and reminders, handover code, expiry, printable note, three reports.

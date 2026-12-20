@@ -167,20 +167,99 @@ test('9: the supervisor sees 100 + 200 pens and nothing of WH-C', async ({ brows
   await expect(page.getByRole('row').filter({ hasText: 'WH-C' })).toHaveCount(0);
 });
 
-// after step 9, so the pen totals there are still the story's (requisitions arrive with v1.4)
-test('6-7: until requisitions, a plain stock out', async ({ browser }) => {
-  const page = await signIn(browser, 'abul');
-  await page.goto('/stock-out/new');
-  await pick(page, 'Warehouse', 'Central Store');
-  await page.getByLabel('Receiver', { exact: true }).fill('rahim');
-  await option(page, /Rahim/i).click();
-  await page.getByLabel('Item', { exact: true }).fill(PEN);
-  await option(page, PEN).click();
-  await page.getByLabel('Location', { exact: true }).fill('A-01-R1-S2');
-  await page.locator('.ant-select-tree-title', { hasText: 'A-01-R1-S2' }).click();
-  await page.getByRole('textbox', { name: 'Quantity' }).fill('1');
-  await page.getByRole('button', { name: 'Post', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /ISS-/ })).toBeVisible();
+// Steps 6 and 7 (v1.4) run after step 9, so the pen totals there are still the story's.
+let requisition = '';
+let requisitionNo = '';
+
+/** A time today as a `datetime-local` value, in the browser's own zone. */
+const local = (page: Page, hours: number) =>
+  page.evaluate((h) => {
+    const at = new Date(Date.now() + h * 3_600_000);
+    return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  }, hours);
+
+test('6: rahima asks for paper and pens; the pens need a second approval', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const rahima = await signIn(browser, 'rahima');
+  await rahima.getByRole('link', { name: 'Requisitions', exact: true }).click();
+  await rahima.getByRole('button', { name: 'New requisition' }).click();
+  await pick(rahima, 'Store', 'WH-A');
+  await rahima.getByLabel('Purpose').fill('Month-end stationery');
+  const line = async (n: number, sku: string, qty: string) => {
+    const item = rahima.getByRole('group', { name: `Item ${n}` });
+    await item.getByRole('combobox').fill(sku);
+    await option(rahima, sku).click();
+    await item.getByLabel('Quantity').fill(qty);
+  };
+  await line(1, PAPER, '5');
+  await rahima.getByRole('button', { name: 'Add item' }).click();
+  await line(2, PEN, '10');
+  await rahima.getByRole('button', { name: 'Submit' }).click();
+  await expect(rahima.getByRole('heading', { name: /REQ.*Waiting for approval/ })).toBeVisible();
+  requisition = new URL(rahima.url()).pathname;
+  requisitionNo = (await rahima.getByRole('heading', { level: 1 }).innerText()).split(' · ')[0]!;
+
+  for (const username of ['sumi', 'nazrul']) {
+    const page = await signIn(browser, username);
+    await page.goto(requisition);
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await rahima.goto(requisition);
+  await expect(rahima.getByRole('heading', { name: /Approved/ })).toBeVisible();
+});
+
+test('7: abul issues at the chosen time; rahima confirms with the code', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(180_000);
+  const abul = await signIn(browser, 'abul');
+  await abul.getByRole('link', { name: 'Store queue' }).click();
+  await abul.getByLabel('From', { exact: true }).fill(await local(abul, 2));
+  await abul.getByLabel('To', { exact: true }).fill(await local(abul, 3));
+  await abul.getByRole('button', { name: 'Add time' }).click();
+  await expect(abul.getByText('Time added')).toBeVisible();
+
+  const rahima = await signIn(browser, 'rahima');
+  await rahima.goto(requisition);
+  const collection = rahima.getByRole('region', { name: 'Collection' });
+  await collection.getByLabel('Choose a time').click();
+  await rahima.locator('.ant-select-dropdown:visible .ant-select-item-option').first().click();
+  await collection.getByRole('button', { name: 'Set time' }).click();
+  await expect(collection.getByText(/^Collect:/)).toBeVisible();
+
+  await abul.goto(requisition);
+  await abul.getByRole('button', { name: 'Issue', exact: true }).click();
+  await abul.getByRole('button', { name: 'Issue these' }).click();
+  await expect(abul.getByRole('heading', { name: /Completed/ })).toBeVisible();
+  await abul.getByRole('button', { name: 'Send code to requester' }).click();
+  await expect(abul.getByText('Code sent to the requester')).toBeVisible();
+
+  const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+  let code = '';
+  await expect
+    .poll(
+      async () => {
+        const found = await request.get(`${mailpit}/api/v1/search?query=${requisitionNo}`);
+        const { messages } = (await found.json()) as { messages: { ID: string }[] };
+        for (const { ID } of messages) {
+          const mail = await request.get(`${mailpit}/api/v1/message/${ID}`);
+          const text = ((await mail.json()) as { Text: string }).Text;
+          // the number of the requisition has six digits too
+          code = /(?<![\d-])\d{6}(?!\d)/.exec(text.replaceAll(requisitionNo, ''))?.[0] ?? code;
+        }
+        return code;
+      },
+      { timeout: 60_000 },
+    )
+    .not.toBe('');
+  await rahima.goto(requisition);
+  await rahima.getByRole('button', { name: 'Enter handover code' }).click();
+  await rahima.getByLabel('Six-digit code').fill(code);
+  await rahima.getByRole('button', { name: 'Confirm receipt' }).click();
+  await expect(rahima.getByText('Received (code)')).toBeVisible();
 });
 
 test('10: the low-stock and month-end e-mails have arrived', async ({ request }) => {

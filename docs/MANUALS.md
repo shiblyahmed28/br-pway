@@ -54,7 +54,8 @@ Items used: A4 Paper 70 gsm `PAP-00001`, Ball Pen Blue `STA-00001`, Laptop `COM-
 | 3 | orgadmin | Administration › Roles; Users › abul, hossain, sumi | Store Keeper for Abul (WH-A) and Hossain (WH-B), Supervisor for Sumi (A + B) |
 | 4 | orgadmin | Opening stock › Import from Excel. Upload a CSV `warehouse,location,sku,qty,unit_cost,lot_no` with location `NOWHERE`, then again with `A-01-R1-S1`, item `CAB-00001`, 40 at 120 | The check names the bad row and nothing is saved; the fixed file posts once |
 | 5 | moinal | Stock in › New, Central Store, scan or type `PAP-00001` twice, Post. Mass stock in › Central Store › Start scanning › Add by hand: `COM-00001`, `A-01-R1-S1`, cost, first serial; scan 19 more; Post. Open the document › Print labels › Download | One line with quantity 2; 20 units with OIDs; a PDF of QR labels |
-| 6–7 | abul | (requisitions arrive with v1.4) Stock out › New, Central Store, choose a receiver, add `STA-00001`, quantity 1, Post | A plain issue. After step 9 if the pen totals must still be 100 + 200 |
+| 6 *(v1.4)* | rahima, sumi, nazrul | rahima: Requisitions › New requisition, Central Store, 5 × `PAP-00001` and 10 × `STA-00001`, Submit. sumi: open it › Approve. nazrul: open it › Approve | Ten pens are over the five a month allowed, so the store in-charge must approve too; then the stock is reserved |
+| 7 *(v1.4)* | abul, rahima | After step 9, if the pen totals must still be 100 + 200. abul: Store queue › add a collection time. rahima: choose it. abul: open the requisition › Issue › Issue these › Send code to requester. rahima: Enter handover code (the code is in her mail and notifications) | Issued against the requisition; received by one-time code; the note prints |
 | 8 | abul, hossain, orgadmin | abul: Transfers › New, Central Store → WH-B, `PAP-00001` from `A-01-R1-S1`, 50, Dispatch. hossain: open it › Receive › 45. orgadmin: open it › Settle shortage › Settle | On the road, partly received, 5 written off as lost |
 | 9 | sumi | Dashboard; Stock enquiry, search `STA-00001` | WH-A 100 + WH-B 200 = 300; nothing of WH-C |
 | 10 | — | Open the mail inbox (Mailpit in dev) | The low-stock alert and the month-end statement with PDF and XLSX |
@@ -311,17 +312,25 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-APR-01 | As `orgadmin`, design a two-step chain for adjustments; ask for approval of a draft; approve; sign in as `nazrul` and approve; post | Step 2 waits for step 1; the card names who answered and who is next; the post succeeds after both | PASS (`approvals-phase9.spec.ts`) |
 | TC-APR-02 | Return or reject without a reason, then with one; try to approve your own document | A reason is required; a return keeps the draft, a rejection cancels it; your own is refused | PASS (`test_return_leaves_a_draft_with_the_comment_and_reject_cancels`, `test_nobody_approves_their_own_unless_the_organization_allows_it`, `workflow.test.tsx`) |
 | TC-APR-03 | The inbox and chain designer in Bangla and at 360 px | No sideways scrolling; texts in Bangla | PASS (`approvals-phase9.spec.ts`) |
+| TC-APR-04 | A chain of "2 of 3"; chains with conditions and priority; a document no chain matches | Completes on the second person; the highest matching chain; refused unless auto-approve is set | PASS (`test_min_two_of_three_completes_on_the_second_person_and_one_person_counts_once`, `test_conditions_and_priority_choose_the_chain`, `test_without_a_matching_chain_it_is_refused_unless_told_to_approve`) |
+| TC-APR-05 | Delegate with the setting off, then on; leave an approval waiting past the reminder hours | Refused, then allowed to one who may approve; a reminder is sent. No delegate button on screen yet (API) | PASS (`test_delegation_needs_the_setting_and_a_person_who_may_approve`, `test_reminders_after_the_hours_set`) |
+| TC-APR-06 | Change a draft that is waiting or approved | Approval is needed again | PASS (`test_a_changed_draft_takes_its_approval_back`, `test_a_change_to_an_approved_draft_needs_approval_again`) |
 
-### Requisition fulfilment (sub-phase 9.4, API; screens in 9.5)
+### Requisitions (sub-phases 9.3 to 9.5)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-REQ-01 | Approve a requisition, then issue part and the rest | Stock held on approval, consumed by each issue, never above approved | PASS (`test_approval_holds_issue_consumes_and_never_more_than_approved`) |
 | TC-REQ-02 | Send the handover code, enter a wrong one, then the right one | Wrong is refused and audited; only the requester gets the code | PASS (`test_the_handover_code_reaches_only_the_requester`) |
+| TC-REQ-03 | Leave an approved requisition uncollected past the expiry days | Expired, hold released, requester told | PASS (`test_expiry_releases_the_rest`) |
 | TC-REQ-04 | Rahima asks, Sumi lowers and approves, Abul adds a time, Rahima picks it, Abul scans and issues, sends the code, Rahima enters it | Each step shows the new state; the note downloads | PASS (`requisitions-phase9.spec.ts`) |
 | TC-REQ-05 | The requisition screens in the four themes and in Bangla at 360 px | No sideways scrolling; texts in Bangla | PASS (`requisitions-phase9.spec.ts`) |
-| TC-REQ-03 | Leave an approved requisition uncollected past the expiry days | Expired, hold released, requester told | PASS (`test_expiry_releases_the_rest`) |
+| TC-REQ-06 | Ask for more than an entitlement rule allows, with each mode | Warn says so; block refuses submit; extra approval adds a step | PASS (`test_a_block_rule_stops_the_submit_and_counts_what_was_issued`, `test_warn_only_says_and_extra_approval_adds_a_step`, demo step 6) |
+| TC-REQ-07 | Approve a requisition with too little free stock | Waits for stock, or approves partly, as the setting says; nothing is over-held | PASS (`test_shortage_waits_or_approves_partly`, `test_not_enough_stock_writes_nothing`) |
+| TC-REQ-08 | Fill a collection time beyond its capacity | Refused | PASS (`test_collection_times`) |
+| TC-REQ-09 | Return, reject and cancel a waiting requisition | Return gives the draft back; reject ends it; cancel releases what was held | PASS (`test_return_goes_back_to_draft_and_reject_ends_it`, `test_cancel_releases`) |
+| TC-REQ-10 | Demo story steps 6 and 7 on the demo profile | As the demo script says | PASS (`demo-v1.spec.ts`) |
 
-### Custody of returnable items (sub-phase 9.6)
+### Custody (sub-phase 9.6)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | TC-CUS-01 | Issue a returnable item to `rahima`; she opens My custody | The item with quantity and due date | PASS (`custody-phase9.spec.ts`) |
@@ -330,6 +339,10 @@ Live cases are in `frontend/e2e/phase5-cases.spec.ts` and `stock-phase5.spec.ts`
 | TC-CUS-04 | `orgadmin` opens Employees, Custody on the employee | "Not clear" with what is still held | PASS (`custody-phase9.spec.ts`) |
 | TC-CUS-05 | Return the item (Returns screen) | The record closes | PASS (`test_issuing_opens_custody_and_returning_closes_it_in_parts`) |
 | TC-CUS-06 | Let the due date pass | Holder and store in-charge notified, weekly | PASS (`test_overdue_tells_holder_and_store_once_a_week`) |
+| TC-CUS-07 | Reverse the issue after part was returned; then reverse the return first | Refused; then the record opens again and the issue reverses | PASS (`test_reversals_undo_the_register`) |
+| TC-CUS-08 | A keeper of another warehouse, and another organization, open the register | Nothing listed; "not found" | PASS (`test_who_may_and_who_may_not`) |
+| TC-CUS-09 | Run the reports Items in custody and Overdue custody | What each holder has, with days over | PASS (`test_the_reports`) |
+| TC-CUS-10 | The register and My custody in the four themes and in Bangla at 360 px | No sideways scrolling; texts in Bangla | PASS (`custody-phase9.spec.ts`) |
 
 ### Reorder and expiry (sub-phase 6.7)
 | ID | Steps | Expected | Result |
@@ -481,3 +494,4 @@ To try by hand: `manage.py backfill_snapshots --from <YYYY-MM> --org SPECTRUM-DE
 | 2026-12-18 | 2.5 (master) | Claude (live calls on the dev stack, Playwright, pytest, vitest) | 33 passed / 0 failed after fixes (TC-AUD-01..12, TC-SET-01..10, TC-NTF-01..10, TC-UI-01) | BUG-004 (stale Logo field and a clashing translation key on the Organization page; fixed with a test). Not run live: TC-AUD-09 on the dev database (automated test only), TC-NTF-09 saving a password (the dev `.env` has no `FIELD_ENCRYPTION_KEY`; set it, see DEPLOY.md). |
 | 2026-12-18 | Phase 2 audit | Claude (pytest, vitest) | 40 passed / 0 failed (adds TC-AUD-13..15, TC-SET-11, TC-NTF-11..13) | Gaps found by the audit: screens without a functional case, audit rows of terminology/number series not asserted; fixed with tests |
 | 2026-12-18 | 1.6 (master) | Claude (automated + vitest) | 18 passed / 0 failed after fixes | BUG-001 no "not allowed" page, BUG-002 new browser ignored server preferences, BUG-003 seeder left demo profiles without a unit (all fixed with tests). TC-AUTH-01..07 and TC-SCOPE-* belong to other phases. |
+| 2026-12-20 | 9.7 (master) | Claude (Playwright, pytest, vitest) | All TC-APR, TC-REQ and TC-CUS cases PASS; demo story 10/10 on a fresh demo profile | No BUG rows. Claude in Chrome was not used; screens were checked by Playwright and its screenshots. |
