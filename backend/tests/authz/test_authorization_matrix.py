@@ -55,6 +55,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/approval-workflows/preview/": 403,  # POST only, but refused before the method
     "api/v1/approvals/<uuid:pk>/": 403,
     "api/v1/approvals/<uuid:pk>/act/": 403,
+    "api/v1/approvals/<uuid:pk>/delegates/": 403,
     "api/v1/me/": 200,
     "api/v1/me/preferences/": 200,  # the caller's own preferences
     "api/v1/users/": 403,
