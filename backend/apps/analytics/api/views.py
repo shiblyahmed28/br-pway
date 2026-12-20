@@ -9,7 +9,6 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.warehouses import selectors as warehouses
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError, PermissionDeniedError
 from core.organizations.api.views import OrgScopedViewSet
@@ -57,38 +56,7 @@ class DashboardViewSet(OrgScopedViewSet):
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        actor, organization = _actor(request), self.organization()
-        shown = []
-        for dashboard in widgets.DASHBOARDS.values():
-            if not effective_scope(actor, organization, dashboard.permission).granted:
-                continue
-            found = selectors.layout_for(organization, actor, dashboard)
-            visible = data.visible_warehouses(actor, organization, dashboard.permission)
-            options = warehouses.warehouses(organization).filter(pk__in=visible).order_by("code")
-            if "warehouses" in found["filters"]:  # a warehouse taken away since it was saved is dropped
-                kept = [x for x in found["filters"]["warehouses"] if x in {str(v) for v in visible}]
-                found["filters"] = {**found["filters"], "warehouses": kept}
-            shown.append(
-                {
-                    "code": dashboard.code,
-                    "title_en": dashboard.title_en,
-                    "title_bn": dashboard.title_bn,
-                    "widgets": [
-                        {
-                            "code": w.code, "title_en": w.title_en, "title_bn": w.title_bn, "kind": w.kind,
-                            "params": list(w.params),
-                        }
-                        for w in (widgets.WIDGETS[code] for code in dashboard.widgets)
-                    ],
-                    "layout": found["layout"],
-                    "layout_source": found["source"],
-                    "filters": found["filters"],
-                    # what the warehouse filter offers: exactly what the widgets count
-                    "warehouses": [
-                        {"id": str(x.pk), "code": x.code, "name_en": x.name_en, "name_bn": x.name_bn} for x in options
-                    ],
-                }
-            )  # fmt: skip
+        shown = selectors.dashboards_of(_actor(request), self.organization())
         return Response({"results": shown})
 
     def _layout(self, request: Request, serializer: type[s.LayoutSerializer]) -> dict[str, Any]:

@@ -87,6 +87,7 @@ class AuditLog(models.Model):
         indexes = [
             models.Index(fields=["organization", "object_type", "object_id", "at"], name="audit_org_object_idx"),
             models.Index(fields=["organization", "id"], name="audit_org_id_idx"),
+            models.Index(fields=["organization", "at"], name="audit_org_at_idx"),
             models.Index(fields=["actor", "at"], name="audit_actor_at_idx"),
         ]
 

@@ -138,6 +138,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 docker compose exec backend python manage.py migrate
 ./deploy/scripts/smoke.sh https://<domain>
 ```
+After an upgrade, `docker compose exec backend python manage.py sync_notification_rules` gives existing organizations
+the default rule of newly added notification events (rules they have are left alone).
+
 From 14.3 this is wrapped in `make upgrade` (backup → images → migrate → smoke → rollback instructions).
 
 ### Roll back

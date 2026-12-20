@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from django.db.models import Sum
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -18,7 +17,6 @@ from core.organizations.api.views import OrgScopedViewSet
 from core.rbac.api.permissions import ANY_MEMBER
 
 from .. import search
-from ..models import MonthlySnapshot
 from ..services import statements
 from . import serializers as s
 from .report_views import _actor, _number
@@ -43,21 +41,17 @@ class SnapshotViewSet(OrgScopedViewSet):
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        organization = self.organization()
-        at = statements.reach(_actor(request), organization)
-        shown = []
-        found = MonthlySnapshot.objects.for_org(organization) if at.warehouse_ids else []
-        for snapshot in found:
-            row = {
+        at, found = statements.listing(_actor(request), self.organization())
+        shown = [
+            {
                 "id": str(snapshot.pk),
                 "period_start": snapshot.period_start.isoformat(),
                 "period_end": snapshot.period_end.isoformat(),
                 "taken_at": snapshot.taken_at.isoformat(),
+                **({} if closing is None else {"closing_value": _money(closing)}),
             }
-            if at.money:
-                mine = snapshot.lines.filter(warehouse_id__in=at.warehouse_ids)
-                row["closing_value"] = _money(mine.aggregate(total=Sum("closing_value"))["total"] or 0)
-            shown.append(row)
+            for snapshot, closing in found
+        ]
         return Response({"results": shown, "money": at.money})
 
     @extend_schema(

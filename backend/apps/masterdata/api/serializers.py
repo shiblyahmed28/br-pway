@@ -3,6 +3,8 @@ services decide everything else (own organization, active, depth, cycles)."""
 
 from __future__ import annotations
 
+import uuid
+
 from rest_framework import serializers
 
 from core.rbac.selectors import effective_scope
@@ -199,10 +201,13 @@ class ItemSerializer(serializers.ModelSerializer[Item]):
         request = self.context.get("request")
         if request is None:
             return False
-        return any(
-            effective_scope(request.user, item.organization_id, code).granted
-            for code in ("inventory.stock.view_value", "masterdata.item.create", "masterdata.item.edit")
-        )
+        asked: dict[uuid.UUID, bool] = self.__dict__.setdefault("_sees", {})  # once per answer, not per item
+        if item.organization_id not in asked:
+            asked[item.organization_id] = any(
+                effective_scope(request.user, item.organization_id, code).granted
+                for code in ("inventory.stock.view_value", "masterdata.item.create", "masterdata.item.edit")
+            )
+        return asked[item.organization_id]
 
 
 class ItemInputSerializer(serializers.Serializer[None]):

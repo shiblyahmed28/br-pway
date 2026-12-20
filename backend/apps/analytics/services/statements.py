@@ -212,6 +212,21 @@ def attachments(payload: Mapping[str, Any], user: User, language: str, send: boo
     return made
 
 
+def listing(user: User, organization: Organization) -> tuple[Reach, list[tuple[MonthlySnapshot, Decimal | None]]]:
+    """The snapshots `user` may open, each with its closing value over their warehouses (None without money)."""
+    at = reach(user, organization)
+    if not at.warehouse_ids:
+        return at, []
+    found = []
+    for snapshot in MonthlySnapshot.objects.for_org(organization):
+        closing = None
+        if at.money:
+            mine = snapshot.lines.filter(warehouse_id__in=at.warehouse_ids)
+            closing = mine.aggregate(total=Sum("closing_value"))["total"] or Decimal(0)
+        found.append((snapshot, closing))
+    return at, found
+
+
 def visible(user: User, organization: Organization, pk: uuid.UUID) -> tuple[MonthlySnapshot, Reach]:
     """One snapshot with what of it `user` may see; 404 if none of it."""
     snapshot = MonthlySnapshot.objects.for_org(organization).filter(pk=pk).first()

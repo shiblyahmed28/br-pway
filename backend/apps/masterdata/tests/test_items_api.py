@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from apps.masterdata import services as md
+from apps.masterdata.api import serializers
 from apps.masterdata.models import Item
 from core.organizations.services import create_org_unit
 from core.organizations.tests.fixtures import client_for, grant
@@ -384,3 +387,19 @@ def test_the_standard_cost_is_for_those_who_see_values_or_keep_items(two_orgs, b
     assert client.get(url("items")).json()["results"][0]["standard_cost"] is None
     grant(viewer, two_orgs.a.organization, ["inventory.stock.view_value"])
     assert client.get(url("items", made.json()["id"])).json()["standard_cost"] == "12.500000"
+
+
+def test_the_item_list_asks_about_costs_once_not_per_item(two_orgs, base, monkeypatch):
+    owner = two_orgs.a.client
+    for number in range(3):
+        assert owner.post(url("items"), body(base, name_en=f"Item {number}"), format="json").status_code == 201
+    asked: list[str] = []
+    real = serializers.effective_scope
+
+    def spy(user: Any, organization: Any, code: str) -> Any:
+        asked.append(code)
+        return real(user, organization, code)
+
+    monkeypatch.setattr(serializers, "effective_scope", spy)
+    assert len(owner.get(url("items")).json()["results"]) == 3
+    assert len(asked) == 1, asked
