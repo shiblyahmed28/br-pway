@@ -22,7 +22,11 @@ export function UnitsPage() {
                 resource: 'uoms',
                 i18n: 'units',
                 manage: 'masterdata.uom.manage',
-                newValues: { uom_class: 'COUNT', decimals_allowed: false },
+                newValues: {
+                  uom_class: 'COUNT',
+                  decimals_allowed: false,
+                  display_format: 'decimal',
+                },
                 columns: [
                   { title: t('units.symbol'), dataIndex: 'symbol', key: 'symbol' },
                   {
@@ -61,6 +65,18 @@ export function UnitsPage() {
                       extra={t('units.decimalsHint')}
                     >
                       <Switch />
+                    </Form.Item>
+                    <Form.Item
+                      name="display_format"
+                      label={t('units.format')}
+                      extra={t('units.formatHint')}
+                    >
+                      <Select
+                        options={(['decimal', 'ft-in'] as const).map((f) => ({
+                          value: f,
+                          label: t(`units.formats.${f}`),
+                        }))}
+                      />
                     </Form.Item>
                   </>
                 ),

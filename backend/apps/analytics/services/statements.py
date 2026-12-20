@@ -14,6 +14,7 @@ from typing import Any
 from django.db.models import F, QuerySet, Sum
 from django.utils import timezone
 
+from apps.masterdata import selectors as masterdata
 from apps.warehouses import selectors as warehouses
 from core.accounts.models import User
 from core.common.digits import bangla_digits
@@ -173,6 +174,7 @@ def document(snapshot: MonthlySnapshot, at: Reach, language: str) -> render.Docu
         columns=columns,
         sections=sections,
         totals=None,
+        ft_in=frozenset(masterdata.ft_in_unit_codes(organization)),
     )
 
 

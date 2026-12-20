@@ -79,19 +79,19 @@ export function StockTable({ filter }: { filter: { item: string } | { warehouse:
           title: t('columns.onHand'),
           key: 'on_hand',
           align: 'right',
-          render: (_, r) => <QtyText value={r.on_hand} />,
+          render: (_, r) => <QtyText value={r.on_hand} uom={r.uom_code} />,
         },
         {
           title: t('columns.reserved'),
           key: 'reserved',
           align: 'right',
-          render: (_, r) => <QtyText value={r.reserved} />,
+          render: (_, r) => <QtyText value={r.reserved} uom={r.uom_code} />,
         },
         {
           title: t('columns.available'),
           key: 'available',
           align: 'right',
-          render: (_, r) => <QtyText value={r.available} />,
+          render: (_, r) => <QtyText value={r.available} uom={r.uom_code} />,
         },
         { title: t('columns.uom'), key: 'uom', render: (_, r) => r.uom_code },
         {
@@ -190,8 +190,10 @@ function BinCardView({ itemId, warehouse }: { itemId: string; warehouse: string 
       ) : (
         <>
           <p>
-            {t('binCard.opening')}: <QtyText value={card.data.opening_balance} /> ·{' '}
-            {t('binCard.closing')}: <QtyText value={card.data.closing_balance} />{' '}
+            {t('binCard.opening')}:{' '}
+            <QtyText value={card.data.opening_balance} uom={card.data.uom_code} /> ·{' '}
+            {t('binCard.closing')}:{' '}
+            <QtyText value={card.data.closing_balance} uom={card.data.uom_code} />{' '}
             {card.data.uom_code}
           </p>
           <Table<BinCardLine>
@@ -229,19 +231,19 @@ function BinCardView({ itemId, warehouse }: { itemId: string; warehouse: string 
                 title: t('binCard.in'),
                 key: 'in',
                 align: 'right',
-                render: (_, r) => <QtyText value={r.qty_in} />,
+                render: (_, r) => <QtyText value={r.qty_in} uom={card.data.uom_code} />,
               },
               {
                 title: t('binCard.out'),
                 key: 'out',
                 align: 'right',
-                render: (_, r) => <QtyText value={r.qty_out} />,
+                render: (_, r) => <QtyText value={r.qty_out} uom={card.data.uom_code} />,
               },
               {
                 title: t('binCard.balance'),
                 key: 'balance',
                 align: 'right',
-                render: (_, r) => <QtyText value={r.balance} />,
+                render: (_, r) => <QtyText value={r.balance} uom={card.data.uom_code} />,
               },
             ]}
           />

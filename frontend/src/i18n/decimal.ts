@@ -1,4 +1,5 @@
 import { localizeDigits } from './digits';
+import { formatFtIn, isFtIn } from './lengths';
 
 // The API sends quantities and money as decimal strings. They are formatted as strings: a float would lose digits.
 
@@ -27,8 +28,9 @@ function group(value: string): string {
   return `${sign}${head}${frac ? `.${frac}` : ''}`;
 }
 
-/** A quantity: grouped, without trailing zeros, in the reader's digits. */
-export function formatQty(value: string, language: string): string {
+/** A quantity: grouped, without trailing zeros, in the reader's digits. A unit shown as feet-inches gets those. */
+export function formatQty(value: string, language: string, uom?: string): string {
+  if (isFtIn(uom)) return localizeDigits(formatFtIn(value), language);
   const trimmed = value.includes('.') ? value.replace(/\.?0+$/, '') : value;
   return localizeDigits(group(trimmed), language);
 }

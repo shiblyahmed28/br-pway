@@ -3,12 +3,16 @@ FUTURE(13.3): print templates an organization can edit replace this fixed layout
 
 from __future__ import annotations
 
+from decimal import Decimal
+from typing import Any
+
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from apps.masterdata import selectors as masterdata
 from core.common.fonts import font_faces
+from core.common.lengths import format_ft_in
 from core.settings_registry import selectors as settings_selectors
 
 from .models import Requisition
@@ -31,6 +35,10 @@ def _number(value: object) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def _quantity(value: Decimal, unit: Any) -> str:
+    return format_ft_in(value) if unit and unit.display_format == "ft-in" else _number(value)
+
+
 def _day(value: object) -> str:
     return timezone.localtime(value).strftime("%d/%m/%Y %H:%M") if value else ""  # type: ignore[arg-type]
 
@@ -39,7 +47,7 @@ def html(requisition: Requisition) -> str:
     organization = requisition.organization
     shown = settings_selectors.number_display(organization)
     lines = requisition.lines.select_related("item__base_uom").order_by("line_no")
-    units = {x.pk: x.code for x in masterdata.uoms(organization)}
+    units = {x.pk: x for x in masterdata.uoms(organization)}
     facts = (
         ("Number / নম্বর", shown(requisition.number)),
         ("State / অবস্থা", requisition.get_state_display()),
@@ -55,8 +63,11 @@ def html(requisition: Requisition) -> str:
         "<td class=n>{}</td><td class=n>{}</td><td class=n>{}</td></tr>",
         (
             (
-                x.line_no, x.item.code, x.item.name_en, x.item.name_bn, units.get(x.item.base_uom_id, ""),
-                _number(x.base_qty), _number(x.approved_base_qty), _number(x.issued_base_qty),
+                x.line_no, x.item.code, x.item.name_en, x.item.name_bn, x.item.base_uom.code,
+                *(
+                    _quantity(q, units.get(x.item.base_uom_id))
+                    for q in (x.base_qty, x.approved_base_qty, x.issued_base_qty)
+                ),
             )
             for x in lines
         ),

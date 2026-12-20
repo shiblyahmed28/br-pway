@@ -45,19 +45,19 @@ export default function ReorderPage() {
       title: t('reorder.available'),
       key: 'available',
       align: 'right',
-      render: (_, r) => `${formatQty(r.available_at_trigger, lang)} ${r.uom_code}`,
+      render: (_, r) => `${formatQty(r.available_at_trigger, lang, r.uom_code)} ${r.uom_code}`,
     },
     {
       title: t('reorder.point'),
       key: 'point',
       align: 'right',
-      render: (_, r) => formatQty(r.reorder_point, lang),
+      render: (_, r) => formatQty(r.reorder_point, lang, r.uom_code),
     },
     {
       title: t('reorder.quantity'),
       key: 'quantity',
       align: 'right',
-      render: (_, r) => (r.reorder_qty ? formatQty(r.reorder_qty, lang) : '—'),
+      render: (_, r) => (r.reorder_qty ? formatQty(r.reorder_qty, lang, r.uom_code) : '—'),
     },
     {
       title: t('reorder.since'),

@@ -37,10 +37,17 @@ class UomClass(models.TextChoices):
     OTHER = "OTHER", "Other"
 
 
+class DisplayFormat(models.TextChoices):
+    DECIMAL = "decimal", "Decimal"
+    FT_IN = "ft-in", "Feet and inches"
+
+
 class UOM(_Master):
     symbol = models.CharField(max_length=20, blank=True, default="")
     uom_class = models.CharField(max_length=10, choices=UomClass.choices)
     decimals_allowed = models.BooleanField(default=False)  # the posting service refuses 1.5 PCS
+    # how quantities are written and read; `ft-in` is only for a unit whose stored number is feet (CR-103)
+    display_format = models.CharField(max_length=10, choices=DisplayFormat.choices, default=DisplayFormat.DECIMAL)
 
     class Meta(_Master.Meta):
         constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_uom_code_per_org")]

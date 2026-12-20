@@ -46,7 +46,7 @@ export default function InTransitPage() {
       title: t('columns.qty'),
       key: 'qty',
       align: 'right',
-      render: (_, r) => formatQty(r.qty, lang),
+      render: (_, r) => formatQty(r.qty, lang, r.uom_code),
     },
     { title: t('transfer.source'), key: 'from', dataIndex: 'source_warehouse_code' },
     { title: t('transfer.destination'), key: 'to', dataIndex: 'destination_warehouse_code' },

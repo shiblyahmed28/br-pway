@@ -217,11 +217,11 @@ function Content({ code, title, data }: { code: string; title: string; data: Wid
               </td>
               {low && <td>{r.warehouse}</td>}
               <td className="num">
-                <QtyText value={String(low ? r.available : r.qty)} /> {r.uom}
+                <QtyText value={String(low ? r.available : r.qty)} uom={String(r.uom)} /> {r.uom}
               </td>
               <td className="num">
                 {low ? (
-                  <QtyText value={String(r.reorder_point)} />
+                  <QtyText value={String(r.reorder_point)} uom={String(r.uom)} />
                 ) : (
                   localizeDigits(Number(r.lines), lang)
                 )}

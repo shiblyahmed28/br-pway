@@ -1,4 +1,4 @@
-import { Button, Input, Table, Tag } from 'antd';
+import { Button, Table, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../../inventory/common';
 import { amount, BADGE_COLORS, entitlementOf } from './common';
 import type { Act } from './common';
+import { QtyField } from '@/components/QtyField';
 
 /** The items, what the rules say about them, and for an approver what is to be approved. */
 export function Lines({
@@ -59,8 +60,8 @@ export function Lines({
             <Tag color={BADGE_COLORS[kind]}>{t(`req.badge.${kind}`)}</Tag>
             <div className="muted">
               {t('req.used', {
-                used: formatQty(hit.used, lang),
-                allowed: formatQty(hit.allowed, lang),
+                used: formatQty(hit.used, lang, l.base_uom_code),
+                allowed: formatQty(hit.allowed, lang, l.base_uom_code),
                 period: t(`req.periods.${hit.period}`),
               })}
             </div>
@@ -74,16 +75,13 @@ export function Lines({
       align: 'right',
       render: (_, l) =>
         requisition.may_adjust ? (
-          <Input
+          <QtyField
+            uom={l.base_uom_code}
             aria-label={t('req.approveQty', { item: l.item_code })}
-            inputMode="decimal"
             style={{ width: 110 }}
             suffix={l.base_uom_code}
             value={changed[l.id] ?? trimmed(l.approved_base_qty)}
-            onChange={(e) =>
-              /^\d{0,12}(\.\d{0,6})?$/.test(e.target.value) &&
-              setChanged((all) => ({ ...all, [l.id]: e.target.value }))
-            }
+            onChange={(qty) => setChanged((all) => ({ ...all, [l.id]: qty }))}
           />
         ) : decided || requisition.state === 'PENDING_APPROVAL' ? (
           amount(l.approved_base_qty, lang, l.base_uom_code)

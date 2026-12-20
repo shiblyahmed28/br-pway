@@ -532,3 +532,11 @@ collection times is not limited to the reader's warehouses, like the list of sto
 Adding and removing times stays with that store's issuers. (3) A period's entitlement use counts what left the store in
 the period, less returns. (4) What was written off still counts against the entitlement: the person did draw it.
 (5) The document-approvals card answers "not found" for a store the reader does not work with and is then not shown.
+
+### D-087: Feet and inches is a way of writing a quantity, not a unit of its own (CR-103)  (2026-12-20) · Status: accepted
+**Context:** lengths such as cable runs are written `712'-6"`, but the ledger, sums and conversions need one number.
+**Decision:** `UOM.display_format = ft-in`, only on a length unit that allows decimals, whose number is feet. Parsing
+and formatting happen at the edges (screens, PDF, Excel text column); the API and database stay decimal. Inches are
+shown to three places. Totals that may mix units stay decimal.
+**Consequences:** nothing in posting or valuation changes. A six-decimal foot can differ from the typed inches by
+under 0.001 mm.

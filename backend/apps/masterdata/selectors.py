@@ -201,3 +201,8 @@ def filter_parties(queryset: QuerySet[Party], params: Mapping[str, str]) -> Quer
         link = Q(user__isnull=False) | Q(employee__isnull=False) | Q(org_unit__isnull=False)
         queryset = queryset.filter(link) if linked.lower() == "true" else queryset.exclude(link)
     return queryset
+
+
+def ft_in_unit_codes(organization: Organization) -> list[str]:
+    """Units written as feet and inches (CR-103)."""
+    return list(uoms(organization).filter(display_format="ft-in").values_list("code", flat=True))

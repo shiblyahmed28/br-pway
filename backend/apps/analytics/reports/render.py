@@ -19,6 +19,7 @@ from openpyxl.utils import get_column_letter
 
 from core.common.digits import bangla_digits
 from core.common.fonts import font_faces
+from core.common.lengths import format_ft_in
 
 from .base import DATE, DATETIME, MONEY, NUMBER, QUANTITY, Column
 
@@ -47,6 +48,7 @@ class Document:
     columns: list[Column]
     sections: list[Section]
     totals: list[Any] | None  # over every section
+    ft_in: frozenset[str] = frozenset()  # unit codes written as feet-inches in rows that carry their unit
 
 
 def labels(language: str) -> dict[str, str]:
@@ -71,6 +73,17 @@ def plain(value: Any, kind: str) -> str:
     if kind == DATE:
         return value.strftime("%d-%m-%Y")
     return str(value)
+
+
+def _in_feet(document: Document, cells: Sequence[Any]) -> bool:
+    """Whether this row's quantities are lengths shown as feet-inches. Totals mix units, so they stay decimal."""
+    return any(c.key == "unit" and v in document.ft_in for c, v in zip(document.columns, cells, strict=True))
+
+
+def _has_feet(document: Document) -> bool:
+    return bool(document.ft_in) and any(
+        kind == "row" and _in_feet(document, cells) for kind, cells in _every_row(document)
+    )
 
 
 def _safe(text: str) -> str:
@@ -125,8 +138,12 @@ def to_csv(document: Document) -> bytes:
 def to_xlsx(document: Document) -> bytes:
     book = Workbook(write_only=True)
     sheet = book.create_sheet("Report")
-    for n, column in enumerate(document.columns, start=1):
-        sheet.column_dimensions[get_column_letter(n)].width = 34 if column.bilingual else 18
+    twins = _has_feet(document)
+    widths = [
+        34 if c.bilingual else 18 for c in document.columns for _ in range(2 if twins and c.type == QUANTITY else 1)
+    ]
+    for n, width in enumerate(widths, start=1):
+        sheet.column_dimensions[get_column_letter(n)].width = width
 
     def cell(value: Any, *, kind: str = "text", bold: bool = False, head: bool = False) -> WriteOnlyCell:
         numeric = kind in NUMERIC and value is not None and not isinstance(value, str)
@@ -148,23 +165,32 @@ def to_xlsx(document: Document) -> bytes:
     for name, value in document.summary:
         sheet.append([cell(name), cell(value)])
     sheet.append([])
-    sheet.append([cell(column.title(document.language), head=True) for column in document.columns])
+    heads: list[WriteOnlyCell] = []
+    for column in document.columns:
+        heads.append(cell(column.title(document.language), head=True))
+        if twins and column.type == QUANTITY:
+            heads.append(cell(f"{column.title(document.language)} (ft-in)", head=True))
+    sheet.append(heads)
     for kind, cells in _every_row(document):
         if kind == "section":
             sheet.append([cell(cells[0], bold=True)])
             continue
-        sheet.append(
-            [
-                cell(value, kind=column.type, bold=kind == "total")
-                for column, value in zip(document.columns, cells, strict=True)
-            ]
-        )
+        feet = kind == "row" and _in_feet(document, cells)
+        made = []
+        for column, value in zip(document.columns, cells, strict=True):
+            made.append(cell(value, kind=column.type, bold=kind == "total"))
+            if twins and column.type == QUANTITY:
+                made.append(cell(_shown(value, column, document.language, feet=True) if feet else ""))
+        sheet.append(made)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
 
 
-def _shown(value: Any, column: Column, language: str) -> str:
+def _shown(value: Any, column: Column, language: str, *, feet: bool = False) -> str:
+    if feet and column.type == QUANTITY and value is not None and not isinstance(value, str):
+        text = format_ft_in(Decimal(value))
+        return bangla_digits(text) if language == "bn" else text
     text = plain(value, column.type)
     if column.type in NUMERIC and text and not isinstance(value, str):
         whole, _, rest = text.partition(".")
@@ -185,8 +211,9 @@ def html(document: Document) -> str:
         if kind == "section":
             body.append(f'<tr class="section"><td colspan="{width}">{escape(cells[0])}</td></tr>')
             continue
+        feet = kind == "row" and _in_feet(document, cells)
         tds = "".join(
-            f'<td class="{"num" if c.type in NUMERIC else "txt"}">{escape(_shown(v, c, language))}</td>'
+            f'<td class="{"num" if c.type in NUMERIC else "txt"}">{escape(_shown(v, c, language, feet=feet))}</td>'
             for c, v in zip(document.columns, cells, strict=True)
         )
         body.append(f'<tr class="{kind}">{tds}</tr>')

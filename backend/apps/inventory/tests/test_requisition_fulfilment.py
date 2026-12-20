@@ -18,6 +18,7 @@ from django.utils import timezone
 from apps.inventory import selectors as inventory
 from apps.inventory.models import InventoryBalance, InventoryTransaction
 from apps.inventory.services.posting import reverse_transaction
+from apps.masterdata.models import UOM
 from apps.warehouses import services as wh
 from apps.workflow.models import Requisition, RequisitionIssue, RequisitionLine
 from apps.workflow.services import fulfilment
@@ -221,6 +222,13 @@ def test_the_printed_note(store):
     pdf = store.call(store.asker, "get", client_url)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
     assert store.call(store.person(STORE, store.far), "get", client_url).status_code == 404
+
+
+def test_the_printed_note_writes_a_feet_inches_unit_so(store):
+    made = store.approved("10")
+    UOM.objects.filter(code="EACH").update(uom_class="LENGTH", decimals_allowed=True, display_format="ft-in")
+    page = store.call(store.asker, "get", f"{URL}{made['id']}/note/?output=html")
+    assert "10\u2032-0\u2033" in page.content.decode()
 
 
 def test_who_may_do_the_stores_work(store):

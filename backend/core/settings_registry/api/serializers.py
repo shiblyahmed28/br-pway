@@ -83,3 +83,4 @@ class DisplaySettingsSerializer(serializers.Serializer[Any]):
     date_format = serializers.CharField()
     bangla_digits = serializers.BooleanField()
     bangla_numbers = serializers.ListField(child=serializers.CharField())
+    ft_in_units = serializers.ListField(child=serializers.CharField())

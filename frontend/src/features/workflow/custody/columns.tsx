@@ -34,7 +34,7 @@ export function custodyColumns(
       title: t('custody.outstanding'),
       key: 'outstanding',
       align: 'right',
-      render: (_, r) => `${formatQty(r.outstanding, language)} ${r.unit_code}`,
+      render: (_, r) => `${formatQty(r.outstanding, language, r.unit_code)} ${r.unit_code}`,
     },
     { title: t('custody.store'), key: 'store', dataIndex: 'warehouse_code' },
     {

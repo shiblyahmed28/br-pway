@@ -1,5 +1,5 @@
 import { formatDocNo } from '@/i18n/digits';
-import { Alert, Input, Modal, Select } from 'antd';
+import { Alert, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocumentActions } from '@/api/documents';
@@ -8,10 +8,9 @@ import { useIdempotencyKey } from '@/api/idempotency';
 import { formatQty } from '@/i18n/decimal';
 import { itemName } from '../common';
 import { failureOf } from './DocumentForm';
+import { QtyField } from '@/components/QtyField';
 
 const DECISIONS = ['AVAILABLE', 'DAMAGED', 'SCRAP_PENDING'] as const;
-const QTY = /^\d{0,12}(\.\d{0,6})?$/;
-
 /** Decide what becomes of returned stock that still waits. An empty quantity means all that is left. */
 export function InspectModal({
   document,
@@ -66,7 +65,7 @@ export function InspectModal({
             {l.item_code} {itemName(l, lang)}
           </legend>
           <div className="muted">
-            {t('inspect.waiting', { qty: formatQty(l.waiting as string, lang) })}
+            {t('inspect.waiting', { qty: formatQty(l.waiting as string, lang, l.uom_code) })}
           </div>
           <label htmlFor={`decision-${l.id}`}>{t('inspect.decision')}</label>
           <Select
@@ -78,12 +77,12 @@ export function InspectModal({
             options={DECISIONS.map((d) => ({ value: d, label: t(`statuses.${d}`) }))}
           />
           <label htmlFor={`qty-${l.id}`}>{t('inspect.qty')}</label>
-          <Input
+          <QtyField
+            uom={l.uom_code}
             id={`qty-${l.id}`}
-            inputMode="decimal"
-            placeholder={formatQty(l.waiting as string, lang)}
+            placeholder={formatQty(l.waiting as string, lang, l.uom_code)}
             value={chosen[l.id]?.qty ?? ''}
-            onChange={(e) => QTY.test(e.target.value) && set(l.id, { qty: e.target.value })}
+            onChange={(qty) => set(l.id, { qty })}
           />
         </fieldset>
       ))}

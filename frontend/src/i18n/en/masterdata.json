@@ -39,6 +39,9 @@
     "classFixed": "The class cannot be changed after it is created.",
     "decimals": "Allows decimals",
     "decimalsHint": "Off for things counted whole (pieces); on for weights and lengths.",
+    "format": "Written as",
+    "formatHint": "Feet and inches is only for a length unit counted in feet that allows decimals. The stored number is always decimal.",
+    "formats": { "decimal": "Decimal number", "ft-in": "Feet and inches (712′-6″)" },
     "classes": {
       "COUNT": "Count",
       "WEIGHT": "Weight",

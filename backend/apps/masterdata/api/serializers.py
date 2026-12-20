@@ -15,6 +15,7 @@ from ..models import (
     Category,
     CustomEntity,
     CustomFieldDefinition,
+    DisplayFormat,
     FieldType,
     Item,
     ItemType,
@@ -34,7 +35,7 @@ _MASTER = ["id", "code", "name_en", "name_bn", "is_active", "created_at", "updat
 class UOMSerializer(serializers.ModelSerializer[UOM]):
     class Meta:
         model = UOM
-        fields = [*_MASTER, "symbol", "uom_class", "decimals_allowed"]
+        fields = [*_MASTER, "symbol", "uom_class", "decimals_allowed", "display_format"]
         read_only_fields = fields
 
 
@@ -48,6 +49,7 @@ class UOMInputSerializer(_Names):
     symbol = serializers.CharField(max_length=20, required=False, allow_blank=True)
     uom_class = serializers.ChoiceField(choices=UomClass.choices)
     decimals_allowed = serializers.BooleanField(required=False)
+    display_format = serializers.ChoiceField(choices=DisplayFormat.choices, required=False)
 
 
 class UOMUpdateSerializer(UOMInputSerializer):

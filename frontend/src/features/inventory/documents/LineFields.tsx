@@ -195,7 +195,7 @@ export function LineFields({
           />
           {hint !== null && (
             <div className="muted" data-testid={`doc-available-${number}`}>
-              {t('doc.available', { qty: formatQty(hint, lang), uom: base })}
+              {t('doc.available', { qty: formatQty(hint, lang, base), uom: base })}
             </div>
           )}
         </Col>

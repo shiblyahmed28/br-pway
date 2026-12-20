@@ -134,7 +134,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
       align: 'right',
       render: (_, l) => (
         <>
-          <QtyText value={l.qty} /> {l.uom_code}
+          <QtyText value={l.qty} uom={l.uom_code} /> {l.uom_code}
         </>
       ),
     },
@@ -159,7 +159,7 @@ function ReadOnly({ config, document }: { config: KindConfig; document: Document
             key: 'waiting',
             align: 'right' as const,
             render: (_: unknown, l: DocumentLine) =>
-              l.waiting ? <QtyText value={l.waiting} /> : '—',
+              l.waiting ? <QtyText value={l.waiting} uom={l.uom_code} /> : '—',
           },
         ]
       : []),

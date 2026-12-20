@@ -37,7 +37,8 @@ function shown(row: Row, column: ReportColumn, language: string): string {
   const own = language === 'bn' ? row[`${column.key}_bn`] : undefined;
   const value = own || row[`${column.key}_en`] || row[column.key];
   if (value === null || value === undefined || value === '') return '—';
-  if (column.type === 'quantity') return formatQty(value, language);
+  if (column.type === 'quantity')
+    return formatQty(value, language, typeof row.unit === 'string' ? row.unit : undefined);
   if (column.type === 'money') return formatMoney(value, language);
   if (column.type === 'datetime') return formatDateTime(value, language);
   if (column.type === 'date') return localizeDigits(value.split('-').reverse().join('/'), language);

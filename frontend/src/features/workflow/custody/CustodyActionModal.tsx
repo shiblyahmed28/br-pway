@@ -7,6 +7,7 @@ import { useIdempotencyKey } from '@/api/idempotency';
 import { applyServerErrors, required } from '@/components/formHelpers';
 import { RemotePicker } from '@/components/RemotePicker';
 import { itemName } from './columns';
+import { QtyField } from '@/components/QtyField';
 
 export type CustodyStep = 'transfer' | 'write-off';
 
@@ -76,7 +77,7 @@ export function CustodyActionModal({
           label={t('custody.qty', { unit: row.unit_code })}
           rules={[required(t)]}
         >
-          <Input inputMode="decimal" disabled={Boolean(row.oid)} />
+          <QtyField uom={row.unit_code} disabled={Boolean(row.oid)} />
         </Form.Item>
         {step === 'write-off' && (
           <>

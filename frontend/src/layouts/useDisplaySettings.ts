@@ -1,6 +1,7 @@
 import { useDisplaySettingsQuery } from '@/api/settings';
 import { DEFAULT_DATE_FORMAT, setDateFormat } from '@/components/datetime';
 import { setBanglaDigits, setBanglaNumberShapes } from '@/i18n/digits';
+import { setFtInUnits } from '@/i18n/lengths';
 
 /**
  * Applies the organization's date format and digit choice to the formatters, before the page renders.
@@ -14,5 +15,7 @@ export function useDisplaySettings(): string {
   setBanglaDigits(bangla);
   const shapes = data?.bangla_numbers ?? [];
   setBanglaNumberShapes(shapes);
-  return `${format}|${bangla}|${shapes.join(' ')}`;
+  const feet = data?.ft_in_units ?? [];
+  setFtInUnits(feet);
+  return `${format}|${bangla}|${shapes.join(' ')}|${feet.join(' ')}`;
 }

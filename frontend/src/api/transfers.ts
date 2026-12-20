@@ -92,6 +92,7 @@ export interface InTransitRow {
   item_name_en: string;
   item_name_bn: string;
   qty: string;
+  uom_code: string;
 }
 
 export interface TransferBody {

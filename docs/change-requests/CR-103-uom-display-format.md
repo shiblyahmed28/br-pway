@@ -6,7 +6,7 @@
 |---|---|
 | Requested by | BR P-Way MMS edition (Shibly) |
 | Date | 2026-12-17 |
-| Status | approved |
+| Status | done |
 | When | Any time after master data. |
 | Area | masterdata UOM, quantity inputs, reports |
 
@@ -37,10 +37,16 @@ Some units are stored as decimals but entered and printed in a compound format â
 First check whether the product already does this. If it does, only add the missing tests and record "already supported" in this file.
 
 ## Acceptance criteria
-- [ ] Round-trip tests for parse/format
-- [ ] Quantity input accepts ft-in for such units
-- [ ] All existing tests pass; new tests cover every new behaviour
-- [ ] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
+- [x] Round-trip tests for parse/format
+- [x] Quantity input accepts ft-in for such units
+- [x] All existing tests pass; new tests cover every new behaviour
+- [x] Migrations added, none edited; docs updated per the SI AGENTS.md matrix
 
 ## Approval
 - [x] Approved by Shibly (2026-12-20)
+
+## Done notes (2026-12-20, v1.1.2)
+Not supported before. Added as described in docs/modules/masterdata.md and D-087. Quantity boxes that accept
+feet-inches: opening stock and stock documents, transfer receipt, inspection, requisition form, approval adjustment,
+issue and custody actions. Still decimal only: item policy limits, mass stock in, entitlement rules, conversion
+factors, import files, CSV exports and totals that may mix units.

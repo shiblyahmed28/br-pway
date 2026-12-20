@@ -28,6 +28,7 @@ from .models import (
     CustomEntity,
     CustomFieldDefinition,
     CustomFieldValue,
+    DisplayFormat,
     FieldType,
     Item,
     ItemType,
@@ -37,6 +38,7 @@ from .models import (
     RefEntity,
     SkuCounter,
     Supplier,
+    UomClass,
     UOMConversion,
 )
 
@@ -48,7 +50,7 @@ MANAGE_FIELD = "masterdata.customfield.manage"
 CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,39}$")
 QUANTUM = Decimal("0.000001")
 
-UOM_FIELDS = ("code", "name_en", "name_bn", "symbol", "uom_class", "decimals_allowed", "is_active")
+UOM_FIELDS = ("code", "name_en", "name_bn", "symbol", "uom_class", "decimals_allowed", "display_format", "is_active")
 CATEGORY_FIELDS = ("code", "name_en", "name_bn", "parent_id", "sku_prefix", "is_active")
 TYPE_FIELDS = (
     "code", "name_en", "name_bn", "default_tracking_mode", "default_uom_id", "default_category_id",
@@ -147,6 +149,12 @@ def _set_active(actor: User, row: Any, active: bool, prefix: str, fields: tuple[
 
 
 # ---------------------------------------------------------------- units of measure
+def _check_format(uom: UOM) -> None:
+    if uom.display_format == DisplayFormat.FT_IN and (uom.uom_class != UomClass.LENGTH or not uom.decimals_allowed):
+        message = "Feet and inches needs a length unit that allows decimals."
+        raise ValidationFailed(message, details=[{"field": "display_format", "code": "invalid", "message": message}])
+
+
 @transaction.atomic
 def create_uom(actor: User, organization: Organization, data: dict[str, Any]) -> UOM:
     _guard(actor, organization, MANAGE_UOM)
@@ -155,8 +163,10 @@ def create_uom(actor: User, organization: Organization, data: dict[str, Any]) ->
     uom = UOM(
         organization=organization, code=_check_code(data["code"]), name_en=data["name_en"],
         name_bn=data.get("name_bn", ""), symbol=data.get("symbol", ""), uom_class=data["uom_class"],
-        decimals_allowed=data.get("decimals_allowed", False), created_by=actor, updated_by=actor,
+        decimals_allowed=data.get("decimals_allowed", False),
+        display_format=data.get("display_format", "decimal"), created_by=actor, updated_by=actor,
     )  # fmt: skip
+    _check_format(uom)
     _save_new(uom)
     audit.record(actor, "masterdata.uom.created", uom, audit.diff({}, audit.snapshot(uom, UOM_FIELDS)))
     return uom
@@ -167,10 +177,11 @@ def update_uom(actor: User, uom: UOM, data: dict[str, Any]) -> UOM:
     _guard(actor, uom.organization, MANAGE_UOM)
     data = _clean(data)
     before = audit.snapshot(uom, UOM_FIELDS)
-    for name in ("name_en", "name_bn", "symbol", "decimals_allowed"):  # code and class stay as created
+    for name in ("name_en", "name_bn", "symbol", "decimals_allowed", "display_format"):  # not code or class
         if name in data:
             setattr(uom, name, data[name])
     _check_name(uom.name_en)
+    _check_format(uom)
     uom.updated_by = actor
     uom.save()
     audit.record(actor, "masterdata.uom.updated", uom, audit.diff(before, audit.snapshot(uom, UOM_FIELDS)))
