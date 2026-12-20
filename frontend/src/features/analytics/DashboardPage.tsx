@@ -1,3 +1,4 @@
+import { errorText } from '@/api/errors';
 import { App, Button, Segmented, Select, Space, Tag } from 'antd';
 import { lazy, Suspense, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -13,6 +14,7 @@ import { localizeDigits } from '@/i18n/digits';
 import { compact, toSave } from './layout';
 import { HideButton, WidgetCard } from './WidgetCard';
 import type { CardFilters } from './WidgetCard';
+import { RoleLayoutDialog } from './RoleLayoutDialog';
 
 const EditGrid = lazy(() => import('./EditGrid'));
 
@@ -78,6 +80,7 @@ function Board({
   const [warehouses, setWarehouses] = useState<string[]>(board.filters.warehouses ?? []);
   const [category, setCategory] = useState(board.filters.category ?? undefined);
   const [draft, setDraft] = useState<Placed[] | null>(null);
+  const [forRole, setForRole] = useState(false);
   const lang = i18n.language;
   const title = (x: { title_en: string; title_bn: string }) =>
     lang === 'bn' ? x.title_bn : x.title_en;
@@ -179,6 +182,9 @@ function Board({
               {t('save')}
             </Button>
             <Button onClick={() => setDraft(null)}>{t('cancel')}</Button>
+            {can('analytics.dashboard.manage') && (
+              <Button onClick={() => setForRole(true)}>{t('saveForRole')}</Button>
+            )}
             <Button loading={actions.reset.isPending} onClick={reset}>
               {t('reset')}
             </Button>
@@ -186,6 +192,24 @@ function Board({
         )}
       </Space>
 
+      {forRole && (
+        <RoleLayoutDialog
+          busy={actions.saveForRole.isPending}
+          onClose={() => setForRole(false)}
+          onSave={(role) =>
+            actions.saveForRole.mutate(
+              { role, layout: toSave(shown, hidden), filters: saved },
+              {
+                onSuccess: () => {
+                  setForRole(false);
+                  void message.success(t('savedForRole'));
+                },
+                onError: (error) => void message.error(errorText(error)),
+              },
+            )
+          }
+        />
+      )}
       {draft !== null && (
         <div className="dash-hint muted">
           {t('editHint')}

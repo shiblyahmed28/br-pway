@@ -136,5 +136,20 @@
     "emptyText": "At the start of each month, last month’s stock is kept here.",
     "failed": "The file could not be made.",
     "note": "Month-end stock of the warehouses in your scope. It never changes afterwards."
+  },
+  "saveForRole": "Save as a role’s default",
+  "savedForRole": "Saved as the role’s default",
+  "roleTitle": "Default layout of a role",
+  "role": "Role",
+  "roleNote": "People with this role start with this layout until they save their own.",
+  "access": {
+    "open": "Who may use it",
+    "title": "Who may use this report",
+    "note": "Exporting needs viewing. A role nobody changed has the built-in access.",
+    "role": "Role",
+    "view": "See",
+    "export_pdf": "PDF",
+    "export_xlsx": "Excel",
+    "export_csv": "CSV"
   }
 }

@@ -79,6 +79,11 @@ export function useLayoutActions(code: string) {
         apiFetch<void>(path, { method: 'PATCH', body }),
       onSuccess: done,
     }),
+    saveForRole: useMutation({
+      mutationFn: (body: { role: string; layout: Placed[]; filters: SavedFilters }) =>
+        apiFetch<void>(`/api/v1/dashboards/${code}/role-layout/`, { method: 'PATCH', body }),
+      onSuccess: done,
+    }),
     reset: useMutation({
       mutationFn: () => apiFetch<void>(path, { method: 'DELETE' }),
       onSuccess: done,

@@ -259,3 +259,38 @@ describe('export button', () => {
     expect(await screen.findByRole('button', { name: 'Export' })).toBeDisabled();
   });
 });
+
+describe('AccessDialog', () => {
+  it('ticks viewing together with an export', async () => {
+    let sent: unknown;
+    serve();
+    server.use(
+      http.get('*/api/v1/report-access/stock_balance/', () =>
+        HttpResponse.json({
+          results: [
+            {
+              role: 'r1',
+              role_code: 'AUDITOR',
+              name_en: 'Auditor',
+              name_bn: '',
+              actions: [],
+              is_default: true,
+            },
+          ],
+        }),
+      ),
+      http.patch('*/api/v1/report-access/stock_balance/', async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    runner();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Who may use it' }, { timeout: 8000 }),
+    );
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Auditor: PDF' }, { timeout: 8000 }),
+    );
+    await waitFor(() => expect(sent).toEqual({ role: 'r1', actions: ['export_pdf', 'view'] }));
+  });
+});

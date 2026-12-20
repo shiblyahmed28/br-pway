@@ -25,6 +25,8 @@ import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatMoney, formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
+import { useCan } from '@/auth/useCan';
+import { AccessDialog } from './AccessDialog';
 import { nameOf } from './names';
 
 type Row = Record<string, string | null> & { key: string };
@@ -92,6 +94,8 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
     mode: initial?.mode ?? 'separate',
     filters: initial?.filters ?? {},
   };
+  const can = useCan();
+  const [sharing, setSharing] = useState(false);
   const [draft, setDraft] = useState<ReportChoice>(start);
   const [applied, setApplied] = useState<ReportChoice>(start);
   const [page, setPage] = useState(1);
@@ -156,6 +160,9 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
         title={nameOf(report, lang)}
         actions={
           <>
+            {can('analytics.report.manage') && (
+              <Button onClick={() => setSharing(true)}>{t('access.open')}</Button>
+            )}
             <Button onClick={() => setNaming(true)} disabled={nothing}>
               {t('report.saveAs')}
             </Button>
@@ -376,6 +383,13 @@ function Runner({ report, initial }: { report: ReportInfo; initial?: ReportChoic
               },
             )
           }
+        />
+      )}
+      {sharing && (
+        <AccessDialog
+          code={report.code}
+          actions={['view', ...report.formats.map((f) => `export_${f}` as const)]}
+          onClose={() => setSharing(false)}
         />
       )}
     </>
