@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -208,18 +209,19 @@ def br_organization() -> Organization:
 
 
 def make_key(level: OfficeLevel, display_code: str, den_number: int | None = None) -> str:
-    """The unique system key (D-BR-004): `HQ`, `CE-E`, `DEN1-DA`, `SUBDIV-DA`, `SSAE/WAY-CML`. Codes repeat across
-    levels (`DA` is a store, a sub-division and three divisions), so the key adds the level."""
+    """The unique system key (D-BR-004): `HQ`, `CE-E`, `DEN1-DA` (`DEN-LMH` when it has no number), `SUBDIV-DA`,
+    `SSAE/WAY-CML`. Codes repeat across levels (`DA` is a store, a sub-division and three divisions), so the key adds
+    the level."""
     code = level.code
     if code == "HQ":
         return "HQ"
     if code == "ZONE":
         return f"CE-{display_code}"
     if code == "DIV":
-        if den_number is None or den_number < 1:
-            raise _invalid(
-                "den_number", "Enter the DEN number (1, 2, ...).", "ডিইএন নম্বর দিন (১, ২, ...)।", "required"
-            )
+        if den_number is None:  # the only DEN of a division is written without a number (`DEN-LMH`)
+            return f"DEN-{display_code}"
+        if den_number < 1:
+            raise _invalid("den_number", "The DEN number is 1 or more.", "ডিইএন নম্বর ১ বা তার বেশি।", "invalid")
         return f"DEN{den_number}-{display_code}"
     if code == "SUBDIV":
         return f"SUBDIV-{display_code}"
@@ -480,3 +482,137 @@ def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
         organization=office.organization, org_unit_id=office.org_unit_id,
     )  # fmt: skip
     return office
+
+
+# ---------------------------------------------------------------- loading an organogram file (1.2)
+class OrganogramError(ValueError):
+    """The file cannot be loaded. Raised before anything is written."""
+
+
+STATUS_FROM_FILE = {"E": OfficeStatus.ACTIVE, "P": OfficeStatus.PROPOSED, "L": OfficeStatus.PILOTED}
+DEN_CODE_RE = re.compile(r"^DEN(\d*)-([A-Z0-9]+)$")
+
+
+@dataclass(frozen=True)
+class OfficeSpec:
+    level: str
+    key: str
+    parent_key: str | None
+    display_code: str
+    name_bn: str
+    name_en: str
+    status: str
+    station_code: str | None = None
+    den_number: int | None = None
+    lat: float | None = None
+    lon: float | None = None
+    note: str = ""
+    sort: int = 0
+
+
+def _status(node: dict[str, Any]) -> str:
+    if node.get("status") in STATUS_FROM_FILE:
+        return STATUS_FROM_FILE[node["status"]]
+    return OfficeStatus.PROPOSED if node.get("proposed") else OfficeStatus.ACTIVE
+
+
+def parse_organogram(data: dict[str, Any], levels: dict[str, OfficeLevel]) -> list[OfficeSpec]:
+    """The offices of `docs/data/organogram-v7.json` (hq, zones, dens, subs, ssae), parents before children. The whole
+    file is checked first: a key that appears twice stops the load before anything is written."""
+    specs: list[OfficeSpec] = []
+
+    def add(level: str, parent: str | None, node: dict[str, Any], display: str, den: int | None = None) -> str:
+        key = make_key(levels[level], display, den)
+        note = f"AEN code {node['aen_code_override']}" if node.get("aen_code_override") else ""
+        specs.append(
+            OfficeSpec(
+                level, key, parent, display, node["bn"], node["en"], _status(node), node.get("station"), den,
+                node.get("lat"), node.get("lon"), note, len(specs),
+            )
+        )  # fmt: skip
+        return key
+
+    hq = data["hq"]
+    hq_key = add("HQ", None, hq, hq["code"])
+    for zone in data["zones"]:
+        zone_key = add("ZONE", hq_key, zone, zone["code"].removeprefix("CE-"))
+        for den in zone["dens"]:
+            match = DEN_CODE_RE.match(den["code"])
+            if match is None:
+                raise OrganogramError(f"DEN code {den['code']!r} must look like DEN1-DA or DEN-LMH")
+            number = int(match.group(1)) if match.group(1) else None
+            den_key = add("DIV", zone_key, den, match.group(2), number)
+            for sub in den["subs"]:
+                sub_key = add("SUBDIV", den_key, sub, sub["code"])
+                for store in sub["ssae"]:
+                    add("SSAEWAY", sub_key, store, store["code"])
+    seen: dict[str, int] = {}
+    for spec in specs:
+        seen[spec.key] = seen.get(spec.key, 0) + 1
+    clashes = sorted(k for k, n in seen.items() if n > 1)
+    if clashes:
+        raise OrganogramError(
+            "These office keys appear more than once (give one of them another display code): " + ", ".join(clashes)
+        )
+    return specs
+
+
+@dataclass
+class ImportReport:
+    created: int = 0
+    updated: int = 0
+    unchanged: int = 0
+    by_level: dict[str, int] = field(default_factory=dict)
+
+
+@transaction.atomic
+def import_organogram(
+    data: dict[str, Any], *, actor: User | None = None, on_created: Callable[[Office], None] | None = None
+) -> ImportReport:
+    """Load an organogram file. Idempotent: an office that exists (by key) is left alone, updated when its names,
+    status or station differ, or moved when its parent differs; a missing one is created with `create_office`, so
+    every store gets its warehouse. `on_created(office)` lets the seed record what it made."""
+    organization = br_organization()
+    levels = {level.code: level for level in OfficeLevel.objects.all()}
+    missing = {"HQ", "ZONE", "DIV", "SUBDIV", "SSAEWAY"} - set(levels)
+    if missing:
+        raise OrganogramError(
+            f"Office levels are missing ({', '.join(sorted(missing))}): run seed_br_demo --only levels"
+        )
+    specs = parse_organogram(data, levels)
+    report = ImportReport()
+    offices: dict[str, Office] = {}
+    for spec in specs:
+        existing = Office.objects.for_org(organization).filter(key=spec.key).first()
+        parent = offices[spec.parent_key] if spec.parent_key else None
+        if existing is None:
+            office = create_office(
+                level=levels[spec.level], parent=parent, display_code=spec.display_code, name_bn=spec.name_bn,
+                name_en=spec.name_en, status=spec.status, station_code=spec.station_code, lat=spec.lat,
+                lon=spec.lon, den_number=spec.den_number, sort=spec.sort, actor=actor,
+            )  # fmt: skip
+            report.created += 1
+            if on_created is not None:
+                on_created(office)
+        else:
+            office = existing
+            changes: dict[str, object] = {
+                name: getattr(spec, name)
+                for name in ("name_bn", "name_en", "station_code", "sort")
+                if getattr(existing, name) != getattr(spec, name)
+            }
+            active = existing.status != OfficeStatus.INACTIVE
+            if active and existing.status != spec.status:
+                changes["status"] = spec.status
+            moved = active and parent is not None and existing.parent_id != parent.pk
+            if changes and active:
+                office = update_office(existing, actor=actor, **changes)
+            if moved and parent is not None:
+                office = move_office(office, parent, actor=actor)
+            if (changes and active) or moved:
+                report.updated += 1
+            else:
+                report.unchanged += 1
+        offices[spec.key] = office
+        report.by_level[spec.level] = report.by_level.get(spec.level, 0) + 1
+    return report
