@@ -19,14 +19,25 @@ from core.common.exceptions import ConflictError, ValidationFailed
 from core.organizations import services as org_services
 from core.organizations.models import Organization, OrgUnitType
 from core.rbac import registry as permission_registry
+from core.rbac import selectors as rbac_selectors
 from core.rbac import services as rbac_services
+from core.rbac.models import ScopeType
 from core.settings_registry import registry as settings_registry
 from core.settings_registry import services as settings_services
 from core.settings_registry.models import FeatureFlag, SettingValue, TerminologyOverride
 from core.settings_registry.registry import Level
 
 from . import br_profile, selectors, settings_index
-from .models import Office, OfficeLevel, OfficeStatus
+from .models import (
+    BrRoleProfile,
+    DashboardType,
+    Office,
+    OfficeLevel,
+    OfficeRoleTemplate,
+    OfficeStatus,
+    RoleType,
+    ScopeMode,
+)
 
 CREATED, UNCHANGED, CONFLICT = "created", "unchanged", "conflict"
 TERM_FIELDS = ("key", "text_en", "text_bn", "is_active")
@@ -259,18 +270,22 @@ def _check_geo(lat: Decimal | float | None, lon: Decimal | float | None) -> None
         raise _invalid("lon", "Longitude is between -180 and 180.", "দ্রাঘিমাংশ -১৮০ থেকে ১৮০ এর মধ্যে হবে।")
 
 
+def _level_above(level: OfficeLevel) -> OfficeLevel | None:
+    return OfficeLevel.objects.filter(rank__lt=level.rank).order_by("-rank").first()
+
+
 def _check_parent(level: OfficeLevel, parent: Office | None) -> None:
-    """The top level has no parent; every other level sits under a higher one (lower rank number)."""
-    top = OfficeLevel.objects.order_by("rank").first()
+    """The top level has no parent; every other level sits directly under the level above it."""
+    above = _level_above(level)
     if parent is None:
-        if top is None or level.rank != top.rank:
+        if above is not None:
             raise _invalid("parent", "Choose the parent office.", "মূল অফিস বেছে নিন।", "required")
         return
-    if parent.level.rank >= level.rank:
+    if above is None or parent.level_id != above.pk:
         raise _invalid(
             "parent",
-            "The parent office must be on a higher level.",
-            "মূল অফিস অবশ্যই উপরের স্তরের হতে হবে।",
+            "The parent office must be on the level directly above.",
+            "মূল অফিস অবশ্যই ঠিক উপরের স্তরের হতে হবে।",
             "wrong_level",
         )
     if parent.status == OfficeStatus.INACTIVE:
@@ -323,7 +338,7 @@ def create_office(
             "duplicate",
         )
     unit = org_services.create_org_unit(
-        actor,
+        None,  # system: br.org.manage (checked by the caller) authorizes the core rows (D-BR-017)
         organization,
         {
             "code": unit_code(key),
@@ -336,7 +351,7 @@ def create_office(
     warehouse = None
     if level.is_store:
         warehouse = warehouse_services.create_warehouse(
-            actor,
+            None,
             organization,
             {
                 "code": unit_code(key),
@@ -359,6 +374,8 @@ def create_office(
         actor, "br_org.office.created", office, audit.diff({}, _office_snapshot(office)),
         organization=organization, org_unit_id=unit.pk,
     )  # fmt: skip
+    create_office_roles(office)  # from the level's templates; system work, allowed by br.org.manage
+    on_office_tree_changed(organization)
     return office
 
 
@@ -393,10 +410,10 @@ def update_office(office: Office, *, actor: User | None = None, **changes: objec
     office.updated_by = actor
     office.save()
     if {"name_bn", "name_en"} & changes.keys():
-        org_services.update_org_unit(actor, office.org_unit, {"name_en": office.name_en, "name_bn": office.name_bn})  # type: ignore[arg-type]
+        org_services.update_org_unit(None, office.org_unit, {"name_en": office.name_en, "name_bn": office.name_bn})  # type: ignore[arg-type]
     if office.warehouse_id is not None and {"name_bn", "name_en", "address", "lat", "lon"} & changes.keys():
         warehouse_services.update_warehouse(
-            actor, office.warehouse,
+            None, office.warehouse,
             {"name_en": office.name_en, "name_bn": office.name_bn, "address": office.address,
              "latitude": office.lat, "longitude": office.lon},
         )  # fmt: skip
@@ -419,7 +436,7 @@ def move_office(office: Office, new_parent: Office, *, actor: User | None = None
         raise _invalid("parent", "Parent office not found.", "মূল অফিস পাওয়া যায়নি।", "not_found")
     _check_parent(office.level, new_parent)
     before = _office_snapshot(office)
-    org_services.move_org_unit(actor, office.org_unit, new_parent.org_unit_id)  # type: ignore[arg-type]
+    org_services.move_org_unit(None, office.org_unit, new_parent.org_unit_id)  # type: ignore[arg-type]
     office.parent = new_parent
     office.updated_by = actor
     office.save()
@@ -427,6 +444,7 @@ def move_office(office: Office, new_parent: Office, *, actor: User | None = None
         actor, "br_org.office.moved", office, audit.diff(before, _office_snapshot(office)),
         organization=office.organization, org_unit_id=office.org_unit_id,
     )  # fmt: skip
+    on_office_tree_changed(office.organization)  # the scope of every role above or below changes with the tree
     return office
 
 
@@ -449,8 +467,8 @@ def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
         )  # fmt: skip
     before = _office_snapshot(office)
     if office.warehouse_id is not None:  # core refuses (409 has_stock) when any balance is not zero
-        warehouse_services.set_warehouse_status(actor, office.warehouse, OperationalStatus.INACTIVE)
-    org_services.set_org_unit_active(actor, office.org_unit, False)  # type: ignore[arg-type]
+        warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.INACTIVE)
+    org_services.set_org_unit_active(None, office.org_unit, False)  # type: ignore[arg-type]
     office.status = OfficeStatus.INACTIVE
     office.updated_by = actor
     office.save()
@@ -458,6 +476,9 @@ def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
         actor, "br_org.office.deactivated", office, audit.diff(before, _office_snapshot(office)),
         organization=office.organization, org_unit_id=office.org_unit_id,
     )  # fmt: skip
+    for profile in office.role_profiles.select_related("role"):  # nobody holds a role of a closed office
+        rbac_services.set_role_active(None, profile.role, False)  # type: ignore[arg-type]
+    on_office_tree_changed(office.organization)
     return office
 
 
@@ -471,9 +492,9 @@ def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
             "Reactivate the parent office first.", message_bn="আগে মূল অফিস সক্রিয় করুন।", code="parent_inactive"
         )
     before = _office_snapshot(office)
-    org_services.set_org_unit_active(actor, office.org_unit, True)  # type: ignore[arg-type]
+    org_services.set_org_unit_active(None, office.org_unit, True)  # type: ignore[arg-type]
     if office.warehouse_id is not None:
-        warehouse_services.set_warehouse_status(actor, office.warehouse, OperationalStatus.ACTIVE)
+        warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.ACTIVE)
     office.status = OfficeStatus.ACTIVE
     office.updated_by = actor
     office.save()
@@ -481,6 +502,9 @@ def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
         actor, "br_org.office.reactivated", office, audit.diff(before, _office_snapshot(office)),
         organization=office.organization, org_unit_id=office.org_unit_id,
     )  # fmt: skip
+    for profile in office.role_profiles.select_related("role"):
+        rbac_services.set_role_active(None, profile.role, True)  # type: ignore[arg-type]
+    on_office_tree_changed(office.organization)
     return office
 
 
@@ -616,3 +640,331 @@ def import_organogram(
         offices[spec.key] = office
         report.by_level[spec.level] = report.by_level.get(spec.level, 0) + 1
     return report
+
+
+# ---------------------------------------------------------------- office roles and scope (1.3, D-BR-017)
+POST_RE = re.compile(r"^[A-Z][A-Z0-9-]{0,19}$")
+MAP_VIEW, MAP_EDIT = "br.map.view", "br.map.edit"
+PROFILE_FIELDS = (
+    "post",
+    "role_type",
+    "dashboard_type",
+    "scope_mode",
+    "auto_include",
+    "own_records_only",
+    "map_view",
+    "map_edit",
+)
+
+
+def role_code_for(office: Office, post: str) -> str:
+    """`SSAE-CML`, `AEN-CML`, `CE-E`, `DG-HQ`; a DEN takes its office key (`DEN1-CTG`, `DEN-LMH`) (D-BR-004)."""
+    if office.level.code == "DIV" and post == "DEN":
+        return office.key
+    return f"{post}-{office.display_code}"
+
+
+def _permission_codes(base: list[str], map_view: bool, map_edit: bool) -> list[str]:
+    """A role's codes: its own plus the two map codes its flags switch on."""
+    codes = [c for c in base if c not in (MAP_VIEW, MAP_EDIT)]
+    if map_view:
+        codes.append(MAP_VIEW)
+    if map_edit:
+        codes.append(MAP_EDIT)
+    return list(dict.fromkeys(codes))
+
+
+def _check_choice(field: str, value: str, choices: type[Any]) -> str:
+    if value not in choices.values:
+        raise _invalid(field, f"Unknown {field.replace('_', ' ')}.", "অজানা মান।")
+    return value
+
+
+def _profile_snapshot(profile: BrRoleProfile) -> dict[str, object]:
+    return audit.snapshot(profile, PROFILE_FIELDS)
+
+
+def _build_profile(
+    office: Office,
+    *,
+    post: str,
+    name_en: str,
+    name_bn: str,
+    role_type: str,
+    dashboard_type: str,
+    permissions: list[str],
+    scope_mode: str,
+    auto_include: bool,
+    own_records_only: bool,
+    map_view: bool,
+    map_edit: bool,
+    template: OfficeRoleTemplate | None,
+    actor: User | None,
+) -> BrRoleProfile:
+    post = post.strip().upper()
+    if not POST_RE.match(post):
+        raise _invalid("post", "The post uses capital letters, digits and `-` (up to 20).", "পদের কোড ভুল।")
+    _check_choice("role_type", role_type, RoleType)
+    _check_choice("dashboard_type", dashboard_type, DashboardType)
+    _check_choice("scope_mode", scope_mode, ScopeMode)
+    if BrRoleProfile.objects.filter(office=office, post=post).exists():
+        raise _invalid("post", f"{post} already exists in this office.", f"{post} এই অফিসে ইতিমধ্যে আছে।", "duplicate")
+    role = rbac_services.create_role(
+        actor,
+        office.organization,
+        {
+            "code": role_code_for(office, post),
+            "name_en": f"{name_en} {office.name_en}".strip(),
+            "name_bn": f"{name_bn} {office.name_bn}".strip(),
+            "permissions": _permission_codes(permissions, map_view, map_edit),
+            "default_scope_type": ScopeType.NONE,
+        },
+    )
+    profile = BrRoleProfile.objects.create(
+        role=role, office=office, template=template, post=post, role_type=role_type, dashboard_type=dashboard_type,
+        scope_mode=scope_mode, auto_include=auto_include, own_records_only=own_records_only,
+        map_view=map_view, map_edit=map_edit, created_by=actor, updated_by=actor,
+    )  # fmt: skip
+    refresh_role_scope(profile)
+    audit.record(
+        actor, "br_org.role.created", profile, audit.diff({}, _profile_snapshot(profile)),
+        organization=office.organization, org_unit_id=office.org_unit_id,
+    )  # fmt: skip
+    return profile
+
+
+@transaction.atomic
+def create_office_roles(office: Office, *, actor: User | None = None) -> list[BrRoleProfile]:
+    """Create the roles of the office's level from the role templates (`SSAE-CML`, `SK-CML`, ...). Idempotent: a post
+    the office already has is left alone. Returns the new profiles."""
+    created: list[BrRoleProfile] = []
+    have = set(office.role_profiles.values_list("post", flat=True))
+    for template in OfficeRoleTemplate.objects.filter(level=office.level, is_active=True):
+        if template.post in have:
+            continue
+        created.append(
+            _build_profile(
+                office, post=template.post, name_en=template.name_en, name_bn=template.name_bn,
+                role_type=template.role_type, dashboard_type=template.dashboard_type,
+                permissions=list(template.permissions), scope_mode=template.scope_mode,
+                auto_include=template.auto_include, own_records_only=template.own_records_only,
+                map_view=template.map_view, map_edit=template.map_edit, template=template, actor=actor,
+            )
+        )  # fmt: skip
+    return created
+
+
+@transaction.atomic
+def create_missing_office_roles(organization: Organization, *, actor: User | None = None) -> list[BrRoleProfile]:
+    """Give every office the roles its level's templates define and it does not have yet (the retro-fit for offices
+    made before the templates existed, and for templates an admin adds later)."""
+    created: list[BrRoleProfile] = []
+    for office in Office.objects.for_org(organization).exclude(status=OfficeStatus.INACTIVE).select_related("level"):
+        created += create_office_roles(office, actor=actor)
+    return created
+
+
+@transaction.atomic
+def create_role_for_office(
+    office: Office,
+    *,
+    post: str,
+    template: OfficeRoleTemplate | None = None,
+    name_en: str = "",
+    name_bn: str = "",
+    role_type: str = RoleType.MONITORING,
+    dashboard_type: str = DashboardType.SUBDIV,
+    permissions: list[str] | None = None,
+    scope_mode: str = ScopeMode.SUBTREE,
+    auto_include: bool = True,
+    own_records_only: bool = False,
+    map_view: bool = True,
+    map_edit: bool = False,
+    actor: User | None = None,
+) -> BrRoleProfile:
+    """One more role for an office: from a template of its level (`template`), or a custom one. The core guards apply to
+    `actor`: they cannot give a role permissions they do not hold themselves."""
+    if office.status == OfficeStatus.INACTIVE:
+        raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
+    if template is not None:
+        if template.level_id != office.level_id:
+            raise _invalid("template", "That template is for another level.", "টেমপ্লেটটি অন্য স্তরের।", "wrong_level")
+        return _build_profile(
+            office, post=template.post, name_en=name_en or template.name_en, name_bn=name_bn or template.name_bn,
+            role_type=template.role_type, dashboard_type=template.dashboard_type,
+            permissions=list(template.permissions) if permissions is None else permissions,
+            scope_mode=template.scope_mode, auto_include=template.auto_include,
+            own_records_only=template.own_records_only, map_view=template.map_view, map_edit=template.map_edit,
+            template=template, actor=actor,
+        )  # fmt: skip
+    _check_names(name_bn, name_en)
+    return _build_profile(
+        office, post=post, name_en=name_en, name_bn=name_bn, role_type=role_type, dashboard_type=dashboard_type,
+        permissions=permissions or [], scope_mode=scope_mode, auto_include=auto_include,
+        own_records_only=own_records_only, map_view=map_view, map_edit=map_edit, template=None, actor=actor,
+    )  # fmt: skip
+
+
+PROFILE_EDITABLE = {
+    "name_en", "name_bn", "dashboard_type", "role_type", "permissions", "scope_mode", "auto_include",
+    "own_records_only", "map_view", "map_edit", "extra_offices", "excluded_offices",
+}  # fmt: skip
+
+
+@transaction.atomic
+def update_role_profile(profile: BrRoleProfile, *, actor: User | None = None, **changes: Any) -> BrRoleProfile:
+    """Change a role's names, permissions, dashboard, map flags or scope rule (mode, auto-include, extra and excluded
+    offices). The post and the office never change. Permission and name edits go through core's `update_role`, so the
+    core guards (can't grant what you don't hold, can't edit your own role) apply to `actor`."""
+    unknown = set(changes) - PROFILE_EDITABLE
+    if unknown:
+        raise _invalid(
+            "fields",
+            f"These fields cannot be changed: {', '.join(sorted(unknown))}.",
+            "পরিবর্তনযোগ্য নয়।",
+            "read_only",
+        )
+    before = _profile_snapshot(profile)
+    if "dashboard_type" in changes:
+        _check_choice("dashboard_type", changes["dashboard_type"], DashboardType)
+    if "role_type" in changes:
+        _check_choice("role_type", changes["role_type"], RoleType)
+    if "scope_mode" in changes:
+        _check_choice("scope_mode", changes["scope_mode"], ScopeMode)
+    for name in (
+        "dashboard_type",
+        "role_type",
+        "scope_mode",
+        "auto_include",
+        "own_records_only",
+        "map_view",
+        "map_edit",
+    ):
+        if name in changes:
+            setattr(profile, name, changes[name])
+    extras = list(changes["extra_offices"]) if "extra_offices" in changes else list(profile.extra_offices.all())
+    excluded = (
+        list(changes["excluded_offices"]) if "excluded_offices" in changes else list(profile.excluded_offices.all())
+    )
+    for office in extras + excluded:
+        if office.organization_id != profile.office.organization_id:
+            raise _invalid("offices", "Office not found.", "অফিস পাওয়া যায়নি।", "not_found")
+    if {o.pk for o in extras} & {o.pk for o in excluded}:
+        raise _invalid(
+            "excluded_offices", "An office cannot be both added and excluded.",
+            "একই অফিস যোগ ও বাদ দুটোতে থাকতে পারে না।", "conflict",
+        )  # fmt: skip
+    profile.updated_by = actor
+    profile.save()
+    if "extra_offices" in changes:
+        profile.extra_offices.set(extras)
+    if "excluded_offices" in changes:
+        profile.excluded_offices.set(excluded)
+    role_data: dict[str, Any] = {k: changes[k] for k in ("name_en", "name_bn") if k in changes}
+    if {"permissions", "map_view", "map_edit"} & changes.keys():
+        base = (
+            list(changes["permissions"])
+            if "permissions" in changes
+            else rbac_selectors.role_permission_codes(profile.role)
+        )
+        role_data["permissions"] = _permission_codes(base, profile.map_view, profile.map_edit)
+    if role_data:
+        rbac_services.update_role(actor, profile.role, role_data)  # type: ignore[arg-type]
+    refresh_role_scope(profile)
+    audit.record(
+        actor, "br_org.role.updated", profile, audit.diff(before, _profile_snapshot(profile)),
+        organization=profile.office.organization, org_unit_id=profile.office.org_unit_id,
+    )  # fmt: skip
+    return profile
+
+
+def scope_spec(profile: BrRoleProfile, children: dict[Any, list[Office]] | None = None) -> tuple[str, Any, list[Any]]:
+    """The core default scope a profile's rule gives right now: (scope type, org unit id, warehouse ids).
+
+    - A subtree that follows the tree (auto-include, no extra or excluded offices) is the core ORG_UNIT scope of the
+      office's unit: core looks the stores up live, so a new office under it is in reach at once.
+    - A store's own role (`SELF`) is its own unit (a store has nothing under it).
+    - Anything else (extra or excluded offices, auto-include off, `SELF` on an office that holds no stock) is an
+      explicit list of store warehouses, worked out here and re-worked by `on_office_tree_changed`."""
+    office = profile.office
+    extras = list(profile.extra_offices.all())
+    excluded = list(profile.excluded_offices.all())
+    simple = not extras and not excluded
+    if simple and profile.auto_include and (profile.scope_mode == ScopeMode.SUBTREE or office.warehouse_id):
+        return ScopeType.ORG_UNIT, office.org_unit_id, []
+    if children is None:
+        children = selectors.children_map(office.organization_id)
+    reach: list[Office] = [] if profile.scope_mode == ScopeMode.SELF else selectors.subtree(office, children)
+    if profile.scope_mode == ScopeMode.SELF and office.status != OfficeStatus.INACTIVE:
+        reach = [office]
+    for extra in extras:
+        reach += selectors.subtree(extra, children)
+    dropped = {o.pk for ex in excluded for o in selectors.subtree(ex, children)}
+    ids = sorted(
+        {o.warehouse_id for o in reach if o.warehouse_id and o.pk not in dropped and o.status != OfficeStatus.INACTIVE},
+        key=str,
+    )
+    return ScopeType.WAREHOUSES, None, ids
+
+
+def refresh_role_scope(profile: BrRoleProfile, *, children: dict[Any, list[Office]] | None = None) -> bool:
+    """Write the scope the profile's rule gives into the core role (its default scope). Returns True when it changed.
+    Core then computes what every holder of the role reaches (`effective_scope`); nothing else holds scope."""
+    scope_type, unit_id, warehouse_ids = scope_spec(profile, children)
+    role = profile.role
+    same = (
+        role.default_scope_type == scope_type
+        and role.default_org_unit_id == unit_id
+        and set(rbac_selectors.role_warehouse_ids(role)) == set(warehouse_ids)
+    )
+    if same:
+        return False
+    rbac_services.update_role(  # type: ignore[arg-type]
+        None,
+        role,
+        {"default_scope_type": scope_type, "default_org_unit": unit_id, "default_warehouses": warehouse_ids},
+    )
+    return True
+
+
+@transaction.atomic
+def on_office_tree_changed(organization: Organization) -> int:
+    """The office tree changed (an office was added, moved, closed or reopened): re-work every explicit role scope that
+    follows the tree, in one transaction, and expire core's cached permissions. Returns how many roles changed."""
+    profiles = list(
+        BrRoleProfile.objects.filter(
+            office__organization=organization, auto_include=True, role__default_scope_type=ScopeType.WAREHOUSES
+        ).select_related("office", "role")
+    )
+    changed = 0
+    if profiles:
+        children = selectors.children_map(organization.pk)
+        changed = sum(refresh_role_scope(profile, children=children) for profile in profiles)
+    rbac_selectors.bump_rbac_version(organization)
+    return changed
+
+
+@transaction.atomic
+def change_office(
+    office: Office,
+    *,
+    parent: Office | None = None,
+    status: str | None = None,
+    actor: User | None = None,
+    **fields: object,
+) -> Office:
+    """One edit of an office, as the screen sends it: details (`update_office`), a new parent (`move_office`) and a
+    status change (INACTIVE closes it, anything else on a closed office reopens it)."""
+    if office.status == OfficeStatus.INACTIVE and status and status != OfficeStatus.INACTIVE:
+        office = reactivate_office(office, actor=actor)
+    if fields or (status and status not in (OfficeStatus.INACTIVE, office.status)):
+        details = dict(fields)
+        if status and status != OfficeStatus.INACTIVE:
+            details["status"] = status
+        if details:
+            office = update_office(office, actor=actor, **details)
+    if parent is not None and parent.pk != office.parent_id:
+        office = move_office(office, parent, actor=actor)
+    if status == OfficeStatus.INACTIVE:
+        office = deactivate_office(office, actor=actor)
+    return office
