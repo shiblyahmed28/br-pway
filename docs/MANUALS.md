@@ -17,6 +17,12 @@
 | SSAE-LKM / SK-LKM | `ssae.lkm` / `sk.lkm` | `Demo@1234` | SSAE/WAY Laksam | transfer dispatch |
 | Requester (Mate, Gang 74) | `01730000228` | `Demo@1234` | Gang 74, Cumilla | mobile requests |
 
+## Resetting the demo (0.4)
+- `make seed-br`: load demo data. Safe to run again (no duplicates).
+- `make seed-br-reset`: delete **only** what the seed created (users' own data stays), then load the demo again. It refuses when `BR_DEMO_MODE` is not `true`.
+- One step only: `make seed-br a="--only NAME"`, or `make seed-br-reset a="--only NAME"` to reset and reseed just that step.
+- On a fresh install run `make br-setup` once first (`seed_br_demo` also runs it).
+
 ## Demo script (follows REQUIREMENTS §2; reset with `make seed-br-reset` first)
 Each prompt that builds a step adds its exact clicks here. The final version is written in prompt 10.2.
 1. Admin: organogram → add SSAE/WAY TST under AEN/SAEN Cumilla → roles created → new user → Mailpit shows the set-password link.

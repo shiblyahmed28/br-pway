@@ -64,6 +64,16 @@ erDiagram
 | role_id (FK core role, unique), office_id, post, role_type, dashboard_type, scope_mode, auto_include, extra_offices (M2M office), excluded_offices (M2M office), map_view bool, map_edit bool |
 Role name = `{post}-{office.display_code}`. The effective scope is computed into a core role-assignment scope by `services.refresh_role_scope()` (on save and when offices change).
 
+### br_org_seedrecord (0.4)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id, so newest-first = reverse creation order |
+| content_type_id | FK contenttypes | the model of the row the seed created |
+| object_id | varchar(64) | that row's pk as text (UUID or integer) |
+| step | varchar(60) | the seed step that created it (`--only` / `--reset --only`) |
+| seed_tag | varchar(30) | `br-demo` |
+Unique (content_type, object_id); index (seed_tag, step). Not a business record. `seed_br_demo --reset` deletes exactly these rows' targets.
+
 ### br_org_designation · br_org_employee
 | employee | employee_no (unique null), name_bn, name_en, designation_id, office_id, gang_id null, staff_type (`OFFICER`,`OPERATOR`,`MATE`,`KEYMAN`,`WAYMAN`,`OTHER`), mobile (E.164, unique null), email (unique null), user_id (FK core user unique null), otp_channel_pref (`email`,`sms`,`none`), photo, signature (core files), is_active |
 
@@ -133,7 +143,7 @@ Role name = `{post}-{office.display_code}`. The effective scope is computed into
 | br_map_attachment | target_type (`station`,`segment`,`place`,`line`), target_id, file (core files), caption |
 
 ## Seed data
-`python manage.py seed_br_demo [--reset]` loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
+`python manage.py seed_br_demo [--only NAME] [--reset]` (framework built in 0.4; each step is added by the prompt that needs the data) loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
 
 ## Migration log (notable)
 | Migration | What / why |

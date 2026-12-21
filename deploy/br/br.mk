@@ -9,11 +9,12 @@ UPSTREAM_DOCS := \
 
 .PHONY: seed-br seed-br-reset sync-upstream-docs
 
-seed-br: ## BR demo data (seed_br_demo; idempotent)
-	$(COMPOSE) exec backend python manage.py seed_br_demo
+seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAME"` runs one step
+	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
 
-seed-br-reset: ## Wipe BR demo data and reseed (local only)
-	$(COMPOSE) exec backend python manage.py seed_br_demo --reset
+seed-br-reset: ## Delete only the demo rows the seed created, then seed again (refuses unless BR_DEMO_MODE=true)
+	$(COMPOSE) exec backend python manage.py seed_br_demo --reset $(a)
+	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
 
 sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/ (runs git fetch upstream)
 	@git fetch upstream
