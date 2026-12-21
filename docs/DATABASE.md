@@ -101,12 +101,28 @@ Unique (office, post); index (office). Role code = `{post}-{office.display_code}
 | seed_tag | varchar(30) | `br-demo` |
 Unique (content_type, object_id); index (seed_tag, step). Not a business record. `seed_br_demo --reset` deletes exactly these rows' targets.
 
-### br_org_designation · br_org_employee
-| employee | employee_no (unique null), name_bn, name_en, designation_id, office_id, gang_id null, staff_type (`OFFICER`,`OPERATOR`,`MATE`,`KEYMAN`,`WAYMAN`,`OTHER`), mobile (E.164, unique null), email (unique null), user_id (FK core user unique null), otp_channel_pref (`email`,`sms`,`none`), photo, signature (core files), is_active |
+### br_org_designation (1.4)
+| Column | Notes |
+|---|---|
+| organization_id, code (varchar 20, upper case), name_bn, name_en, staff_type (`OFFICER`,`OPERATOR`,`MATE`,`KEYMAN`,`WAYMAN`,`OTHER`), sort, is_active | unique (organization, code). 14 seeded (DG, ADG, CE, ACE, DEN, SAEN, AEN, SSAE/WAY, SAE/WAY, UDA, OPERATOR, MATE, KEYMAN, WAYMAN) |
 
-### br_org_section · br_org_gang
-| section | office_id (SSAE/WAY), name_bn/en, line_id (FK br_map_railline null), km_from, km_to (numeric(8,3)) |
-| gang | section_id, number (varchar 8, unique per office), km_from, km_to, mate_count, keyman_count, wayman_count (seeded from the Daily Note; real membership is employees with `gang_id`) |
+### br_org_employee (1.4)
+| Column | Notes |
+|---|---|
+| organization_id, employee_no (null), name_bn, name_en, designation_id, office_id, gang_id (null) | office is any office level; a gang must belong to the same office |
+| staff_type | defaults from the designation |
+| mobile (varchar, null) | stored as `+8801XXXXXXXXX`; `01…`, `+880…`, `880…` and Bangla digits are all accepted and normalised |
+| email (null) | stored in lower case |
+| user_id (one-to-one core user, null) | the login; the password is never stored here (Keycloak owns it) |
+| otp_channel_pref (`email`,`sms`,`none`), is_active | |
+Unique per organization: employee_no, mobile, `lower(email)` (each only where not null). Photo and signature are not built yet (TBD: with the profile screen). BR keeps its own employee table; core's `accounts.Employee` is not used (D-BR-018).
+
+### br_org_section · br_org_gang (1.4)
+| Table | Columns |
+|---|---|
+| section | organization_id, office_id (SSAE/WAY), name_bn/en (unique per office), km_from, km_to (numeric(8,3), null), is_active. `line_id` (rail line) comes with the map prompt |
+| gang | organization_id, section_id, office_id (copied from the section so scope is one join), number (varchar 8, Bangla digits stored as ASCII; unique per office), km_from, km_to, mate_count, keyman_count, wayman_count (seeded from the Daily Note; real membership is employees with `gang_id`), is_active |
+Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whether the post number after the slash is a kilometre post.
 
 ## br_comms
 | Table | Columns |

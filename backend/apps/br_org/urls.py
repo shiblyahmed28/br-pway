@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import views, views_hrm
 
 # Office keys can hold a `/` (`SSAE/WAY-CML`), so they are matched with the path converter. Longer patterns first.
 urlpatterns: list[URLPattern | URLResolver] = [
@@ -11,4 +11,15 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("offices/<path:key>/roles/<str:role_code>/", views.OfficeRoleDetailView.as_view(), name="br-office-role"),
     path("offices/<path:key>/roles/", views.OfficeRolesView.as_view(), name="br-office-roles"),
     path("offices/<path:key>/", views.OfficeDetailView.as_view(), name="br-office-detail"),
+    path("designations/", views_hrm.DesignationListView.as_view(), name="br-designations"),
+    path("designations/<uuid:pk>/", views_hrm.DesignationDetailView.as_view(), name="br-designation"),
+    path("employees/", views_hrm.EmployeeListView.as_view(), name="br-employees"),
+    path("employees/<uuid:pk>/", views_hrm.EmployeeDetailView.as_view(), name="br-employee"),
+    path("sections/", views_hrm.SectionListView.as_view(), name="br-sections"),
+    path("sections/<uuid:pk>/", views_hrm.SectionDetailView.as_view(), name="br-section"),
+    path("gangs/", views_hrm.GangListView.as_view(), name="br-gangs"),
+    path("gangs/<uuid:pk>/", views_hrm.GangDetailView.as_view(), name="br-gang"),
+    path("users/", views_hrm.UserCreateView.as_view(), name="br-users"),
+    path("users/<uuid:pk>/reset/", views_hrm.UserResetView.as_view(), name="br-user-reset"),
+    path("users/<uuid:pk>/deactivate/", views_hrm.UserDeactivateView.as_view(), name="br-user-deactivate"),
 ]

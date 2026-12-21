@@ -19,7 +19,7 @@ from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
 from core.rbac.scope import EVERYTHING, Scope
 
-from .models import BrRoleProfile, DashboardType, Office
+from .models import BrRoleProfile, DashboardType, Employee, Gang, Office, Section
 
 
 class BrConfig(TypedDict):
@@ -152,16 +152,20 @@ def user_scope(user: User, organization: Organization, permission: str | None = 
     return scope
 
 
-def office_qs(user: User, organization: Organization, permission: str | None = None) -> QuerySet[Office]:
-    """Every office (any level) in the person's reach: org units their scope lists, and stores whose warehouse it
-    lists. The base queryset of every office-bound endpoint."""
+def offices_in_scope(organization: Organization, scope: Scope) -> QuerySet[Office]:
+    """The offices a core `Scope` reaches: org units it lists, and stores whose warehouse it lists."""
     queryset = Office.objects.filter(organization=organization).select_related("level", "parent")
-    scope = user_scope(user, organization, permission)
     if not scope.granted:
         return queryset.none()
     if scope.everything:
         return queryset
     return queryset.filter(Q(org_unit_id__in=scope.org_unit_ids) | Q(warehouse_id__in=scope.warehouse_ids))
+
+
+def office_qs(user: User, organization: Organization, permission: str | None = None) -> QuerySet[Office]:
+    """Every office (any level) in the person's reach: org units their scope lists, and stores whose warehouse it
+    lists. The base queryset of every office-bound endpoint."""
+    return offices_in_scope(organization, user_scope(user, organization, permission))
 
 
 def user_offices(user: User, organization: Organization, permission: str | None = None) -> QuerySet[Office]:
@@ -246,3 +250,41 @@ def role_counts(organization_id: Any) -> dict[Any, int]:
         .values_list("office_id", "n")
     )
     return dict(rows)
+
+
+# ---------------------------------------------------------------- mini HRM scope (1.4)
+HRM_MANAGE, HRM_OWN = "br.hrm.manage", "br.hrm.manage_own"
+
+
+def hrm_scope(user: User, organization: Organization) -> Scope:
+    """What the person may manage in HRM: the union of what `br.hrm.manage` and `br.hrm.manage_own` reach."""
+    return user_scope(user, organization, HRM_MANAGE).union(user_scope(user, organization, HRM_OWN))
+
+
+def hrm_offices(user: User, organization: Organization) -> QuerySet[Office]:
+    return offices_in_scope(organization, hrm_scope(user, organization))
+
+
+def hrm_office_or_404(user: User, organization: Organization, key: str) -> Office:
+    office = hrm_offices(user, organization).filter(key=key).first()
+    if office is None:
+        raise NotFoundError()
+    return office
+
+
+def employees_qs(user: User, organization: Organization) -> QuerySet[Employee]:
+    return Employee.objects.filter(
+        organization=organization, office__in=hrm_offices(user, organization)
+    ).select_related("designation", "office", "gang", "user")
+
+
+def sections_qs(user: User, organization: Organization) -> QuerySet[Section]:
+    return Section.objects.filter(organization=organization, office__in=hrm_offices(user, organization)).select_related(
+        "office"
+    )
+
+
+def gangs_qs(user: User, organization: Organization) -> QuerySet[Gang]:
+    return Gang.objects.filter(organization=organization, office__in=hrm_offices(user, organization)).select_related(
+        "office", "section"
+    )

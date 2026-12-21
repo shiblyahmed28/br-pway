@@ -259,22 +259,22 @@ def test_roles_are_for_br_roles_manage_only(org):
 
 
 def test_a_role_from_a_template_and_a_custom_role(org, admin):
-    for profile in BrRoleProfile.objects.filter(role__code="REQ-CML").select_related("role"):
+    for profile in BrRoleProfile.objects.filter(role__code="REQ-LKM").select_related("role"):
         role = profile.role
         profile.delete()
         role.delete()
-    res = send(admin, "post", "/offices/SSAE/WAY-CML/roles/", {"template": "REQ"})
-    assert res.status_code == 201 and res.json()["code"] == "REQ-CML" and res.json()["own_records_only"] is True
-    assert send(admin, "post", "/offices/SSAE/WAY-CML/roles/", {"template": "REQ"}).status_code == 400  # exists
-    assert send(admin, "post", "/offices/SSAE/WAY-CML/roles/", {"template": "AEN"}).status_code == 404  # not this level
+    res = send(admin, "post", "/offices/SSAE/WAY-LKM/roles/", {"template": "REQ"})
+    assert res.status_code == 201 and res.json()["code"] == "REQ-LKM" and res.json()["own_records_only"] is True
+    assert send(admin, "post", "/offices/SSAE/WAY-LKM/roles/", {"template": "REQ"}).status_code == 400  # exists
+    assert send(admin, "post", "/offices/SSAE/WAY-LKM/roles/", {"template": "AEN"}).status_code == 404  # not this level
     custom = send(
-        admin, "post", "/offices/SSAE/WAY-CML/roles/",
+        admin, "post", "/offices/SSAE/WAY-LKM/roles/",
         {"post": "AUDITOR", "name_en": "Auditor", "name_bn": "নিরীক্ষক", "permissions": ["br.org.view"],
          "role_type": "MONITORING", "dashboard_type": "SUBDIV", "scope_mode": "SELF",
-         "extra_offices": ["SSAE/WAY-LKM"]},
+         "extra_offices": ["SSAE/WAY-CML"]},
     )  # fmt: skip
     assert custom.status_code == 201, custom.json()
-    assert custom.json()["code"] == "AUDITOR-CML" and custom.json()["extra_offices"] == ["SSAE/WAY-LKM"]
+    assert custom.json()["code"] == "AUDITOR-LKM" and custom.json()["extra_offices"] == ["SSAE/WAY-CML"]
     assert custom.json()["reaches_stores"] == 2
 
 

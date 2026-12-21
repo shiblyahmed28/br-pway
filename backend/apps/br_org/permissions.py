@@ -20,4 +20,9 @@ register(
     PermissionDef(
         "br.hrm.manage", "Manage employees, sections, gangs and logins", "কর্মচারী, শাখা, গ্যাং ও লগইন ব্যবস্থাপনা"
     ),
+    PermissionDef(
+        "br.hrm.manage_own",
+        "Manage employees, sections and gangs of the offices in own scope (no logins)",
+        "নিজের এলাকার কর্মচারী, শাখা ও গ্যাং ব্যবস্থাপনা (লগইন ছাড়া)",
+    ),
 )

@@ -1,14 +1,25 @@
+# ruff: noqa: RUF001  # the section names keep the mockup's en dash
 """br_org demo seed steps (0.4 framework). 1.2 adds the offices."""
 
 import json
+import os
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.core.management.base import CommandError
 
 from apps.warehouses.models import Location
+from core.rbac import registry as rbac_registry
+from core.rbac import services as rbac_services
+from core.rbac.models import Role, RoleAssignment
 
-from . import services
-from .models import BrRoleProfile, Office, OfficeLevel, OfficeRoleTemplate
+from . import services, services_hrm
+from .models import BrRoleProfile, Designation, Employee, Gang, Office, OfficeLevel, OfficeRoleTemplate, Section
+from .phone import normalise_mobile
 from .seeding import SeedContext, br_seed
 
 # code, name_bn, name_en, rank, band colour, node colour, is_store. Colours: docs/mockup/theme.html (LV and NC).
@@ -146,3 +157,176 @@ def seed_organogram(ctx: SeedContext) -> None:
     report = services.import_organogram(load_organogram_file(), on_created=lambda office: _record_office(ctx, office))
     ctx.result.created += report.created
     ctx.result.existing += report.unchanged + report.updated
+
+
+# ---------------------------------------------------------------- mini HRM demo data (1.4)
+DESIGNATIONS = (
+    ("DG", "মহাপরিচালক", "Director General", "OFFICER"),
+    ("ADG", "অতিরিক্ত মহাপরিচালক", "Additional Director General", "OFFICER"),
+    ("CE", "প্রধান প্রকৌশলী", "Chief Engineer", "OFFICER"),
+    ("ACE", "অতিরিক্ত প্রধান প্রকৌশলী", "Additional Chief Engineer", "OFFICER"),
+    ("DEN", "বিভাগীয় প্রকৌশলী", "Divisional Engineer", "OFFICER"),
+    ("SAEN", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "Senior Assistant Engineer", "OFFICER"),
+    ("AEN", "সহকারী প্রকৌশলী", "Assistant Engineer", "OFFICER"),
+    ("SSAE/WAY", "উপ-সহকারী প্রকৌশলী (পি-ওয়ে)", "SSAE/Way", "OFFICER"),
+    ("SAE/WAY", "সহকারী প্রকৌশলী (পি-ওয়ে)", "SAE/Way", "OFFICER"),
+    ("UDA", "উচ্চমান সহকারী", "Upper Division Assistant", "OTHER"),
+    ("OPERATOR", "কম্পিউটার অপারেটর", "Computer Operator", "OPERATOR"),
+    ("MATE", "মেট", "Mate", "MATE"),
+    ("KEYMAN", "কি-ম্যান", "Keyman", "KEYMAN"),
+    ("WAYMAN", "ওয়েম্যান", "Wayman", "WAYMAN"),
+)
+
+# office key, section names (bn, en), km from, km to. Km values: the mockup writes "298/1"; read as 298.1 (TBD (ask)).
+CUMILLA_SECTIONS = (
+    ("লাকসাম – কুমিল্লা", "Laksam – Cumilla", "298.1", "305.4"),
+    ("কুমিল্লা – ময়নামতি", "Cumilla – Mainamati", "305.4", "313.1"),
+)
+# gang number, section index, km from, km to (headcounts: 1 mate, 1 keyman, N waymen) from the mockup.
+CUMILLA_GANGS = (
+    ("74", 0, "298.1", "301.9", 9),
+    ("75", 0, "301.9", "305.4", 9),
+    ("76", 1, "305.4", "309.2", 10),
+    ("77", 1, "309.2", "313.1", 12),
+)
+
+# username, role codes, designation, office, name_en, name_bn, mobile, gang. Fictional names (mockup and demo only).
+DEMO_PEOPLE = (
+    ("br.admin", ("BR-ADMIN",), "UDA", "HQ", "System Admin", "সিস্টেম অ্যাডমিন", "01700000001", None),
+    (
+        "adg.infra",
+        ("ADG-INFRA-HQ",),
+        "ADG",
+        "HQ",
+        "ADG Infrastructure",
+        "অতিরিক্ত মহাপরিচালক (অবকাঠামো)",
+        "01700000002",
+        None,
+    ),
+    ("ce.east", ("CE-E",), "CE", "CE-E", "Engr. Nasir Uddin", "প্রকৌ. নাসির উদ্দিন", "01711000555", None),
+    ("den1.ctg", ("DEN1-CTG",), "DEN", "DEN1-CTG", "Engr. A K M Zahid", "প্রকৌ. এ কে এম জাহিদ", "01711000990", None),
+    ("aen.cml", ("AEN-CML",), "AEN", "SUBDIV-CML", "Engr. Tanvir Ahmed", "প্রকৌ. তানভীর আহমেদ", "01715000789", None),
+    (
+        "saen.cml",
+        ("SAEN-CML",),
+        "SAEN",
+        "SUBDIV-CML",
+        "Engr. Mahmuda Khatun",
+        "প্রকৌ. মাহমুদা খাতুন",
+        "01713000332",
+        None,
+    ),
+    (
+        "ssae.cml",
+        ("SSAE-CML",),
+        "SSAE/WAY",
+        "SSAE/WAY-CML",
+        "Md. Rafiqul Islam",
+        "মোঃ রফিকুল ইসলাম",
+        "01711000121",
+        None,
+    ),
+    ("sk.cml", ("SK-CML",), "OPERATOR", "SSAE/WAY-CML", "Shahana Parvin", "শাহানা পারভীন", "01819000456", None),
+    (
+        "ssae.lkm",
+        ("SSAE-LKM",),
+        "SSAE/WAY",
+        "SSAE/WAY-LKM",
+        "Md. Abdur Rahman",
+        "মোঃ আব্দুর রহমান",
+        "01711000122",
+        None,
+    ),
+    ("sk.lkm", ("SK-LKM",), "OPERATOR", "SSAE/WAY-LKM", "Nasrin Akter", "নাসরিন আক্তার", "01819000457", None),
+    ("01730000228", ("REQ-CML",), "MATE", "SSAE/WAY-CML", "Abdul Karim", "আব্দুল করিম", "01730000228", "74"),
+)
+
+
+_DEV_DEMO_PASSWORD = "Demo@1234"  # noqa: S105  # demo-only, published in docs/MANUALS.md
+
+
+def demo_password() -> str:
+    """The demo users' password (docs/MANUALS.md). Outside development it must come from SEED_DEMO_PASSWORD, so a public
+    demo never ships with the published one by accident."""
+    from_env = os.environ.get("SEED_DEMO_PASSWORD", "")
+    if from_env:
+        return from_env
+    if settings.DEBUG:
+        return _DEV_DEMO_PASSWORD
+    raise CommandError("DEBUG is off: set SEED_DEMO_PASSWORD in .env to choose the password of the demo users.")
+
+
+@br_seed(order=40, name="designations")
+def seed_designations(ctx: SeedContext) -> None:
+    organization = services.br_organization()
+    for sort, (code, name_bn, name_en, staff_type) in enumerate(DESIGNATIONS):
+        ctx.get_or_create(
+            Designation, organization=organization, code=code,
+            defaults={"name_bn": name_bn, "name_en": name_en, "staff_type": staff_type, "sort": sort},
+        )  # fmt: skip
+
+
+@br_seed(order=50, name="sections_gangs")
+def seed_sections_gangs(ctx: SeedContext) -> None:
+    """The Cumilla sections and gangs 74 to 77 (the Daily Note, as drawn in the mockup)."""
+    organization = services.br_organization()
+    office = Office.objects.get(organization=organization, key="SSAE/WAY-CML")
+    sections = []
+    for name_bn, name_en, km_from, km_to in CUMILLA_SECTIONS:
+        section, _ = ctx.get_or_create(
+            Section, organization=organization, office=office, name_en=name_en,
+            defaults={"name_bn": name_bn, "km_from": Decimal(km_from), "km_to": Decimal(km_to)},
+        )  # fmt: skip
+        sections.append(section)
+    for number, index, km_from, km_to, waymen in CUMILLA_GANGS:
+        ctx.get_or_create(
+            Gang, organization=organization, office=office, number=number,
+            defaults={"section": sections[index], "km_from": Decimal(km_from), "km_to": Decimal(km_to),
+                      "mate_count": 1, "keyman_count": 1, "wayman_count": waymen},
+        )  # fmt: skip
+
+
+@br_seed(order=60, name="demo_users")
+def seed_demo_users(ctx: SeedContext) -> None:
+    """The demo people of docs/MANUALS.md with their logins and roles. Each gets the demo password directly (demo only);
+    real logins always get a set-password link. Needs a super admin to act as (core's `make seed` makes one)."""
+    organization = services.br_organization()
+    password = demo_password()
+    admin_role = _ensure_admin_role(ctx, organization)
+    for username, role_codes, designation, office_key, name_en, name_bn, mobile, gang_no in DEMO_PEOPLE:
+        office = Office.objects.get(organization=organization, key=office_key)
+        employee, _ = ctx.get_or_create(
+            Employee, organization=organization, mobile=normalise_mobile(mobile),
+            defaults={
+                "name_en": name_en, "name_bn": name_bn, "office": office,
+                "designation": Designation.objects.get(organization=organization, code=designation),
+                "gang": Gang.objects.filter(office=office, number=gang_no).first() if gang_no else None,
+                "staff_type": Designation.objects.get(organization=organization, code=designation).staff_type,
+                "otp_channel_pref": "sms",
+            },
+        )  # fmt: skip
+        if employee.user_id is not None:
+            continue
+        profiles = list(BrRoleProfile.objects.filter(role__code__in=role_codes).select_related("role", "office"))
+        extra = [admin_role] if "BR-ADMIN" in role_codes else []
+        result = services_hrm.create_login(
+            employee, profiles, extra_roles=extra, demo_password=password, username=username
+        )
+        for assignment in RoleAssignment.objects.filter(user=result.user, role__organization=organization):
+            ctx.record(assignment)
+
+
+def _ensure_admin_role(ctx: SeedContext, organization: Any) -> Role:
+    """The System Admin role: every registered permission, the whole organization (the screens of 1.5 and later)."""
+    role = Role.objects.filter(organization=organization, code="BR-ADMIN").first()
+    if role is not None:
+        ctx.result.existing += 1
+        return role
+    role = rbac_services.create_role(
+        None, organization,
+        {"code": "BR-ADMIN", "name_en": "System Admin", "name_bn": "সিস্টেম অ্যাডমিন",
+         "permissions": sorted(rbac_registry.codes()), "default_scope_type": "ORGANIZATION"},
+    )  # fmt: skip
+    ctx.record(role)
+    ctx.result.created += 1
+    return role
