@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { resendDelivery, useDeliveries, useNotifyMatrix } from '@/api/brComms';
 import type { DeliveryFilters, DeliveryRow, DeliveryStatus } from '@/api/brComms';
 import { errorText } from '@/api/errors';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
 import { eventName, kindLabel } from './notifyLabels';
 import './br-comms.css';
@@ -184,7 +185,7 @@ export default function DeliveriesPage() {
             {open.subject ? <strong>{open.subject}</strong> : null}
             <pre>{open.body}</pre>
             <p>
-              {t('notify.deliveries.attemptsLabel')}: {open.attempts}
+              {t('notify.deliveries.attemptsLabel')}: {localizeDigits(open.attempts, i18n.language)}
               {open.sent_at ? ` · ${when.format(new Date(open.sent_at))}` : ''}
             </p>
             {open.error ? (

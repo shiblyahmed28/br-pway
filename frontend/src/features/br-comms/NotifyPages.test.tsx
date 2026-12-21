@@ -98,6 +98,41 @@ describe('NotificationMatrixPage', () => {
   });
 });
 
+describe('Bangla digits (AGENTS rule 10)', () => {
+  it('writes the counts of the matrix, the SMS counter and the tries in Bangla digits', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    server.use(
+      http.get('*/api/v1/br/notify/templates/', () =>
+        HttpResponse.json({
+          results: [
+            {
+              event_code: 'br.user.created',
+              channel: 'SMS',
+              lang: 'bn',
+              subject: '',
+              body: 'অ',
+              source: 'default',
+              version: 0,
+              variables: [],
+            },
+          ],
+        }),
+      ),
+      http.post('*/api/v1/br/notify/templates/preview/', () =>
+        HttpResponse.json({ subject: '', body: 'অ', encoding: 'UCS2', length: 23, parts: 1 }),
+      ),
+    );
+    const matrix = renderApp(<NotificationMatrixPage />);
+    await userEvent.click(
+      await screen.findByRole('switch', { name: /ব্যবহারকারী তৈরি যাঁর সম্পর্কে ঘটনা এসএমএস/ }),
+    );
+    expect(await screen.findByText('১টি অসংরক্ষিত পরিবর্তন')).toBeInTheDocument();
+    matrix.unmount();
+    renderApp(<TemplatesPage />);
+    expect(await screen.findByText('২৩টি অক্ষর, ১টি এসএমএস অংশ (UCS2)')).toBeInTheDocument();
+  });
+});
+
 describe('TemplatesPage', () => {
   const row = (over: object) => ({
     event_code: 'br.user.created',

@@ -82,7 +82,7 @@
       "providerMock": "Mock (demo)",
       "save": "Save changes",
       "saved": "The matrix was saved.",
-      "pending": "{{count}} unsaved change(s)",
+      "pending": "{{n}} unsaved change(s)",
       "discard": "Discard",
       "adminCopy": "Also e-mailed to the administrator copy address",
       "recipient": "Who",

@@ -7,6 +7,7 @@ import { saveNotifyMatrix, useNotifyMatrix } from '@/api/brComms';
 import type { MatrixCellChange, MatrixEvent, NotifyChannel } from '@/api/brComms';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
 import { eventName, kindLabel } from './notifyLabels';
 import './br-comms.css';
@@ -132,7 +133,9 @@ export default function NotificationMatrixPage() {
           {t('notify.matrix.discard')}
         </Button>
         {changes.length > 0 ? (
-          <span>{t('notify.matrix.pending', { count: changes.length })}</span>
+          <span>
+            {t('notify.matrix.pending', { n: localizeDigits(changes.length, i18n.language) })}
+          </span>
         ) : null}
       </div>
       {groups.map(([module, events]) => (

@@ -12,6 +12,7 @@ import {
 import type { WordingRow } from '@/api/brComms';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
 import { eventName } from './notifyLabels';
 import './br-comms.css';
@@ -180,8 +181,8 @@ export default function TemplatesPage() {
               {sample.parts !== undefined ? (
                 <p>
                   {t('notify.templates.segments', {
-                    length: sample.length,
-                    parts: sample.parts,
+                    length: localizeDigits(sample.length ?? 0, i18n.language),
+                    parts: localizeDigits(sample.parts, i18n.language),
                     encoding: sample.encoding,
                   })}
                 </p>
