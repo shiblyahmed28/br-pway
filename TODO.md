@@ -8,7 +8,15 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.2) `seed_items_clean` imports `items_clean.json` although it says `"approved": false` (D-BR-024 (5)). Owner: get BR to approve the mapping, then regenerate the fixture with `export_clean_items --batch <id>` and make `import_fixture` refuse an unapproved file.
 - [ ] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
 - [ ] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
-- [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch is wired in 4.1. Per-row attachments are not built; papers attach to the whole session.
+- [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch is wired in 4.1. Papers attach to the whole session (per-row attach not built).
+- [ ] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025.
+- [ ] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
+- [ ] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted).
+- [ ] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
+- [ ] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
+- [ ] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status).
+- [ ] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide.
+- [ ] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409.
 - [ ] (3.4) `division` and `zone` resolvers find nobody until DEN/CE roles hold `br.opening.approve`.
 
 ## Prerequisites (outside this repo)
@@ -120,7 +128,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 - [ ] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3)
-- [ ] (3.1) Item `is_enabled` per office is stored but not enforced in posting yet (no BR posting flow exists); enforce in 4.2 direct-out and 3.4 opening stock
+- [ ] (3.1) Item `is_enabled` per office is enforced in opening stock (3.4); direct-out in 4.2 must enforce it too.
 - [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
 
 - [ ] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
@@ -175,6 +183,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [x] 3.2 Clean up and import the pilot item list (2026-12-22). Normaliser (335 unique items from 526 rows, 30 flagged), draft batches, review screen `/br/items/cleanup`, approval creating items with allowed pools, mapping sheet, `export_clean_items` fixture and seed step (D-BR-024). Left TBD: see the 3.2 items.
 - [x] 3.1 BR item attributes, pools, grades, sanction scale, reorder (2026-12-22). `br_items` models (migration 0001), masters seeded through core, allowed pools via core `ItemPool` (D-BR-023), reorder and sanction resolution, once-per-crossing event, API with scope tests. Left TBD: see the 3.1 items.
 - [x] Phase 2 closed (2026-12-22, tag `br-phase-2`). Audit CLEAN, review fixed (`br-audit-phase-2.md`, `br-review-phase-2.md`), D-BR-021/022. Due now: `/start-task 3.1`.
+- [x] Phase 3 closed (2026-12-22, tag `br-phase-3`). Audit CLEAN, review fixed (`br-audit-phase-3.md`, `br-review-phase-3.md`), D-BR-023 to 026. Due now: `/start-task 4.1`.
 - [x] 2.4 Notification matrix, templates, delivery log and bell (UI) (2026-12-21). Four screens, three menu entries, BR bell replaces core's in BrShell (counts add up). Left TBD: see the 2.4 items.
 - [x] 2.3 Notification catalogue, matrix, templates and delivery log, backend (2026-12-21). `emit()`, 32 events, recipient kinds (ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST, SCOPE_POST), matrix/wording/log/resend/inbox/bell API, dispatcher with retry, admin copy, bus bridge, D-BR-020. Left TBD: see the 2.3 items.
 - [x] 2.2 OTP service, login OTP gate and set-password links (2026-12-21). `OtpService`, gate in the authentication class (403 `otp_required`), `/br/otp/*`, set-password request/confirm, unlock, lock after 3 failed challenges, OTP notifier replaces the 1.4 logger, `OtpStep` in `BrShell`, `/br/otp-preference`, `SetPasswordPage` (built, not mounted), D-BR-019, UPSTREAM-002. Left TBD: see the 2.2 items.

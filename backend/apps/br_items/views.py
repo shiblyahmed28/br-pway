@@ -342,7 +342,7 @@ class OpeningListView(APIView):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
         organization = current_organization(request)
-        offices = org_selectors.office_qs(_actor(request), organization, None)
+        offices = _viewable_offices(_actor(request), organization)
         return Response(selectors.opening_overview(organization, offices))
 
 
@@ -354,11 +354,20 @@ class OpeningDetailView(APIView):
     def get(self, request: Request, office_key: str) -> Response:
         office = _opening_office(request, office_key, None)
         user = _actor(request)
+        if not _viewable_offices(user, current_organization(request)).filter(pk=office.pk).exists():
+            raise NotFoundError()
         organization = current_organization(request)
         data = selectors.opening_detail(organization, office, user.pk)
         data["can_enter"] = _may(user, organization, services_opening.ENTER, office)
         data["can_approve"] = _may(user, organization, services_opening.APPROVE, office)
         return Response(data)
+
+
+def _viewable_offices(user: User, organization: Organization) -> Any:
+    """Offices whose opening stock the person may read: those where they enter or approve it (it carries rates)."""
+    return org_selectors.office_qs(user, organization, services_opening.ENTER) | org_selectors.office_qs(
+        user, organization, services_opening.APPROVE
+    )
 
 
 def _may(user: User, organization: Organization, permission: str, office: Office) -> bool:
@@ -372,6 +381,8 @@ class OpeningGridView(APIView):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, office_key: str) -> Response:
         office = _opening_office(request, office_key, None)
+        if not _viewable_offices(_actor(request), current_organization(request)).filter(pk=office.pk).exists():
+            raise NotFoundError()
         params = request.query_params
         return Response(
             selectors.opening_grid(

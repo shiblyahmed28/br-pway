@@ -364,9 +364,8 @@ def test_the_resolvers_name_the_posts_of_the_stores_offices(org, who, store):
 
     selectors.bump_version()
     assert 1 <= len(approvals.sub_division(ctx)) < both
-    assert (
-        named["division"] == set(rbac.user_ids_with_role(org, Role.objects.get(organization=org, code="DEN1-CTG").pk))
-        or not named["division"]
+    assert named["division"] == set(
+        rbac.user_ids_with_role(org, Role.objects.get(organization=org, code="DEN1-CTG").pk)
     )
     assert approvals.ancestor(store.office, "ZONE") is not None and approvals.ancestor(None, "ZONE") is None
     unknown = ResolveContext(org, "br_opening", None, uuid.uuid4(), None, None)
@@ -398,3 +397,37 @@ def test_the_papers_of_an_opening_stock_follow_the_stores_warehouse(org, who, st
     assert record is not None and record.warehouse_id == store.office.warehouse_id
     assert record.org_unit_id == store.office.org_unit_id
     assert kind.resolve(org, uuid.uuid4()) is None
+
+
+def test_a_blank_quantity_on_an_unknown_pool_or_grade_is_not_a_crash(org, who, store):
+    sk = who["SK-CML"]
+    blank = {**line(store.item, ""), "pool": "ZZZ", "grade": "QQQ"}
+    assert put(sk, [blank]).status_code == 200
+    res = upload(sk, sheet([[store.item.code, "x", None, None, None, "NOS", None]]))
+    assert res.status_code == 200 and res.json()["errors"] == []
+
+
+def test_a_huge_number_is_a_row_error_not_a_500(org, who, store):
+    sk = who["SK-CML"]
+    for qty, rate in (("1e30", None), ("999999999999", None), ("1", "1e30"), ("1", "9999999999999")):
+        res = put(sk, [line(store.item, qty, rate=rate)])
+        assert res.status_code == 400, (qty, rate)
+        assert res.json()["error"]["details"][0]["code"] == "too_big"
+
+
+def test_the_template_holds_exact_numbers_and_no_formula_from_a_name(org, who, store):
+    sk = who["SK-CML"]
+    assert put(sk, [line(store.item, "12.345", rate="7.5")]).status_code == 200
+    from openpyxl import load_workbook
+
+    book = load_workbook(io.BytesIO(send(sk, "get", URL + "template/").content))
+    cells = [r for r in book.active.iter_rows(min_row=2, values_only=True) if r[0] == store.item.code and r[4]]
+    assert cells and float(cells[0][4]) == 12.345 and not str(cells[0][1]).startswith(("=", "+", "-", "@"))
+
+
+def test_opening_figures_are_for_those_who_enter_or_approve_them(org, who, store):
+    den = client_for(holder(org, "DEN1-CTG"), org)
+    assert send(den, "get", URL).status_code == 404
+    assert send(den, "get", URL + "grid/").status_code == 404
+    assert CML not in [r["office"] for r in send(den, "get", "/opening/").json()]
+    assert send(who["SK-CML"], "get", URL).status_code == 200

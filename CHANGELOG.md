@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Phase 3 closed (tag `br-phase-3`): audit and review fixes: pool colours and names follow the mockup, editable item group and per-store reorder levels, paging errors are 400, opening stock: huge numbers and blank rows are row errors not 500s, rates and quantities in the template are exact, opening figures are read only by those who enter or approve them, item creation checks pool/unit/group codes, session papers (D-BR-026).
 - Phase 2 closed (tag `br-phase-2`; `phase-2` is Smart Inventory's own tag and is not moved): audit and review fixes: OTP lock counts sign-in codes only and locks once, codes and links are not kept in outboxes outside demo mode, the dispatcher opens its own transaction (the real worker could not send), Bangla digits on the OTP and notification screens, Unlock code entry button, `br_otp_unlock` command (D-BR-022).
 ### Added
 - 3.4 Opening stock per SSAE/WAY: sessions and lines, entry grid and Excel template/import with row errors, BR approver resolvers (`office_in_charge`, `sub_division`, `division`, `zone`) registered with core's approval engine, approval that posts one core opening document and locks the store's opening stock; `/br/opening` screen; D-BR-025.

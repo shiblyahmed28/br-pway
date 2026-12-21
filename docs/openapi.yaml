@@ -19592,6 +19592,10 @@ components:
     PatchedCleanupGroupWriteRequest:
       type: object
       properties:
+        group_code:
+          type: string
+          minLength: 1
+          maxLength: 10
         name_bn:
           type: string
           minLength: 1

@@ -90,3 +90,10 @@ def test_a_bad_paging_number_is_a_400_not_a_500(org, admin, store):
     assert send(admin, "get", "/items/?page_size=x").status_code == 400
     assert send(admin, "get", "/opening/SSAE/WAY-CML/grid/?page=abc").status_code == 400
     assert send(admin, "get", "/items/?page=0&page_size=9999").status_code == 200
+
+
+def test_an_item_with_an_unknown_pool_unit_or_group_is_a_400_not_a_500(org, admin, store):
+    for bad in ({"pool_codes": ["ZZZ"]}, {"unit_code": "NOPE"}, {"group_code": "NOPE"}):
+        assert send(admin, "post", "/items/", {**NEW, "name_bn": "নতুন আইটেম ক", **bad}).status_code == 400, bad
+    lower = send(admin, "post", "/items/", {**NEW, "name_bn": "নতুন আইটেম খ", "pool_codes": ["imp"]})
+    assert lower.status_code == 201 and lower.json()["pools"] == ["IMP"]

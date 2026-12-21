@@ -40,10 +40,10 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 |  | 2.2 OTP service, login OTP gate and set-password links ★ | `phase-02-02-otp-service-gate.md` | ☑ |
 |  | 2.3 Notification catalogue, matrix, templates and delivery log (backend) ★ | `phase-02-03-notification-matrix-backend.md` | ☑ |
 |  | 2.4 Notification matrix, templates, delivery log and bell (UI) | `phase-02-04-notification-ui.md` | ☑ |
-| 3 Items and opening stock | 3.1 BR item attributes, pools, grades, sanction scale, reorder | `phase-03-01-br-item-attributes.md` | ☐ |
-|  | 3.2 Clean up and import the pilot item list | `phase-03-02-item-cleanup-import.md` | ☐ |
-|  | 3.3 Item master screen | `phase-03-03-item-master-ui.md` | ☐ |
-|  | 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) ★ | `phase-03-04-opening-stock.md` | ☐ |
+| 3 Items and opening stock | 3.1 BR item attributes, pools, grades, sanction scale, reorder | `phase-03-01-br-item-attributes.md` | ☑ |
+|  | 3.2 Clean up and import the pilot item list | `phase-03-02-item-cleanup-import.md` | ☑ |
+|  | 3.3 Item master screen | `phase-03-03-item-master-ui.md` | ☑ |
+|  | 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) ★ | `phase-03-04-opening-stock.md` | ☑ |
 | 4 Store work | 4.1 Store settings: enforcement switches, issue limits, chains, work types ★ | `phase-04-01-store-settings.md` | ☐ |
 |  | 4.2 Direct stock out (backend) ★ | `phase-04-02-direct-out-backend.md` | ☐ |
 |  | 4.3 Direct stock out wizard (UI) | `phase-04-03-direct-out-ui.md` | ☐ |

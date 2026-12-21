@@ -48,7 +48,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/dev/sms-outbox/ | Mock SMS outbox (dev/demo only) | `br.notify.log` | 2.1 | |
 | GET, PUT | /br/items/{id}/profile/ · /br/items/{id}/office-settings/ · /br/items/{id}/reorder-levels/ | BR item attributes | `br.items.manage` | 3.1 | |
 | POST/GET | /br/item-cleanup/ … | Clean-up batches and decisions | `br.items.manage` | 3.2 | |
-| GET/PUT/POST | /br/opening/{office}/ (+ /lines/, /submit/, /approve/, /template.xlsx, /import/) | Opening stock | `br.opening.*` | 3.4 | |
+| GET/PUT/POST | /br/opening/{office}/ (+ /grid/, /lines/, /submit/, /approve/, /send-back/, /template/, /import/) | Opening stock | `br.opening.*` | 3.4 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
 | POST | /br/direct-out/ (+ /{id}/submit/, /{id}/otp/, /{id}/confirm/) | Direct stock out wizard | `br.store.issue` | 4.2 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |

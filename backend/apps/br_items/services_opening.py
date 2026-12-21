@@ -10,6 +10,7 @@ import io
 import uuid
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
+from itertools import islice
 from typing import Any
 
 from django.db import transaction
@@ -97,6 +98,10 @@ def _enabled(organization: Organization, office: Office, item_id: uuid.UUID) -> 
     return not off.exists()
 
 
+MAX_QTY = Decimal(10) ** 11  # DECIMAL(14,3)
+MAX_RATE = Decimal(10) ** 12  # DECIMAL(14,2)
+
+
 def _quantity(item: Item, raw: Any, ft_in: set[str]) -> Decimal:
     """A quantity as typed. A unit shown as feet-inches takes `712'-6"` and `712.5`; others take a plain number."""
     text = str(raw).strip()
@@ -111,6 +116,8 @@ def _quantity(item: Item, raw: Any, ft_in: set[str]) -> Decimal:
             raise ValueError("number") from None
     if not value.is_finite() or value < 0:
         raise ValueError("negative")
+    if value >= MAX_QTY:
+        raise ValueError("too_big")
     return value.quantize(Decimal("0.001"))
 
 
@@ -125,12 +132,15 @@ def _rate(raw: Any, *, required: bool) -> Decimal | None:
         raise ValueError("rate") from None
     if not value.is_finite() or value < 0:
         raise ValueError("rate_negative")
+    if value >= MAX_RATE:
+        raise ValueError("too_big")
     return value.quantize(Decimal("0.01"))
 
 
 MESSAGES = {
     "no_item": ("Item not found.", "আইটেম পাওয়া যায়নি।"),
     "item_disabled": ("This item is switched off for this office.", "এই অফিসের জন্য আইটেমটি বন্ধ।"),
+    "too_big": ("The number is too large.", "সংখ্যাটি অনেক বড়।"),
     "pool": ("Unknown stock category.", "অজানা স্টক ক্যাটাগরি।"),
     "pool_not_allowed": (
         "The item cannot be held in this stock category.",
@@ -248,8 +258,10 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
     saved = removed = 0
     for number, line in clean:
         row = rows[number - 1]
-        pool = checked.pools[str(row["pool"]).upper()]
-        grade = checked.grades[str(row["grade"]).upper()]
+        pool = checked.pools.get(str(row.get("pool", "")).upper())
+        grade = checked.grades.get(str(row.get("grade", "")).upper())
+        if pool is None or grade is None:  # a blank quantity on a row that names no real pool or grade: nothing to do
+            continue
         item_id = uuid.UUID(str(row["item"]))
         existing = OpeningLine.objects.filter(session=session, item_id=item_id, pool=pool, grade=grade)
         if line is None or line["qty"] == 0:
@@ -473,6 +485,11 @@ def register() -> None:
 
 
 # ---------------------------------------------------------------- Excel
+def _cell_text(value: str) -> str:
+    """A name written into a cell must not start a formula."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
+
+
 def template_xlsx(organization: Organization, office: Office) -> bytes:
     """Every enabled item x allowed pool x grade, quantities blank; for the store to fill and upload."""
     book = Workbook()
@@ -493,9 +510,9 @@ def template_xlsx(organization: Organization, office: Office) -> bytes:
             for grade in grades:
                 line = current.get((item.pk, pool.pk, grade.pk))
                 sheet.append(
-                    [item.code, item.name_bn or item.name_en, pool.code, grade.code,
-                     float(line.qty) if line else None, item.base_uom.code,
-                     float(line.unit_rate) if line and line.unit_rate is not None else None]
+                    [item.code, _cell_text(item.name_bn or item.name_en), pool.code, grade.code,
+                     line.qty if line else None, item.base_uom.code,
+                     line.unit_rate if line and line.unit_rate is not None else None]
                 )  # fmt: skip
     out = io.BytesIO()
     book.save(out)
@@ -510,7 +527,7 @@ def import_xlsx(
         book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         sheet = book.active
         assert sheet is not None
-        table = list(sheet.iter_rows(values_only=True))
+        table = list(islice(sheet.iter_rows(values_only=True), MAX_ROWS + 2))
     except Exception:
         raise _invalid(
             "file", "This is not an Excel (.xlsx) file.", "এটি Excel (.xlsx) ফাইল নয়।", "bad_file"
@@ -520,7 +537,7 @@ def import_xlsx(
             "file", "The columns are not those of the template.", "কলামগুলো টেমপ্লেটের মতো নয়।", "bad_columns"
         )
     body = [(n, r) for n, r in enumerate(table[1:], start=2) if any(c not in (None, "") for c in r)]
-    if len(body) > MAX_ROWS:
+    if len(body) > MAX_ROWS or len(table) > MAX_ROWS + 1:
         raise _invalid("file", "Too many rows.", "অনেক বেশি সারি।", "too_many")
     checked = Checked(organization, office, by_code=True)
     checked.load({str(r[0]).strip() for _, r in body if r[0]})
