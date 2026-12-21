@@ -36,7 +36,7 @@ stateDiagram-v2
 3. The order text defaults to the BR wording (see the challan sample) and is editable. It is printed in the challan remarks.
 4. A carrier (employee) is required at dispatch. A gate pass number is generated if `br.gatepass.on_dispatch`.
 5. In transit, stock sits in the core in-transfer state. Receiving posts at the destination. Shortage = dispatched − received, with a reason; it creates a write-off proposal through the damage chain.
-6. Inspection enforcement: office override, then `br.enforce.inspection.transfer`, plus the value threshold.
+6. Inspection enforcement: office override, then `br.enforce.inspection_transfer`, plus the value threshold.
 
 ## Screens
 | Screen | Route | Mockup | API used |

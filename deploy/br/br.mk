@@ -29,3 +29,7 @@ sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/
 		git show $(UPSTREAM_REF):$$f > docs/upstream/si-modules/$${f#docs/modules/} || exit 1; \
 	done
 	@echo "docs/upstream/ is now at $(UPSTREAM_REF)"
+
+.PHONY: br-setup
+br-setup: ## BR defaults on a fresh install (idempotent). `make br-setup a=--dry-run` shows the diff
+	$(COMPOSE) exec backend python manage.py br_setup $(a)

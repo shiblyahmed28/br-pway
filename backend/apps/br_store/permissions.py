@@ -1,0 +1,16 @@
+"""br_store permission codes (docs/modules/br_store.md). `br.audit.*` (physical audit) is added by prompt 4.7."""
+
+from core.rbac.registry import PermissionDef, register
+
+register(
+    "br_store",
+    PermissionDef(
+        "br.store.issue", "Direct stock out and issue against requisitions", "সরাসরি স্টক আউট ও চাহিদাপত্রে ইস্যু"
+    ),
+    PermissionDef("br.store.receive", "Stock in, returns and recovered material", "স্টক ইন, ফেরত ও উদ্ধারকৃত মালামাল"),
+    PermissionDef("br.store.approve", "Store In-Charge approvals", "স্টোর ইনচার্জের অনুমোদন"),
+    PermissionDef("br.store.damage", "Create damage write-offs", "ক্ষতি বাতিল তৈরি"),
+    PermissionDef("br.store.pool_move", "Move stock between pools", "স্টক ক্যাটাগরি স্থানান্তর"),
+    PermissionDef("br.settings.manage", "Manage store settings", "স্টোর সেটিংস ব্যবস্থাপনা", sensitive=True),
+    PermissionDef("br.stock.view", "View current stock", "বর্তমান মজুদ দেখা"),
+)

@@ -52,6 +52,7 @@ stateDiagram-v2
 |---|---|---|
 | `br.office.display_template` | `SSAE/WAY {name}` | display name pattern per level |
 | `br.role.name_pattern` | `{post}-{code}` | role naming |
+| `br.ui.default_theme` | `br-gov` | default theme of the organisation (added by 0.3) |
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -71,3 +72,6 @@ stateDiagram-v2
 
 ## Shell configuration endpoint (built in 0.2)
 `GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.
+
+## `br_setup` (built in 0.3)
+`python manage.py br_setup [--dry-run]` applies BR's defaults on top of Smart Inventory and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand green), terminology overrides (SSAE/WAY, চাহিদাপত্র, স্টক ক্যাটাগরি, অবস্থা (ধরণ), আইটেম গ্রুপ), SI module flags switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), `br.ui.default_theme`, and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested. Not overridden because SI has no such label: Store keeper and Delivery challan (they come with BR's own i18n files).
