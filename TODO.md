@@ -89,9 +89,9 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] Mechanical / Electrical departments (new office levels)
 
 ## Bugs
-- [ ] (2.1, core, flaky) `core/files/tests/test_attachments.py::test_the_link_expires_after_five_minutes` fails under load: it signs a link, then checks at +299 s against a 300 s limit, so a 1 s delay between signing and `issued = time.time()` breaks it. Passes alone. Fix upstream (use a fixed clock); BR must not edit core.
 | ID | Title | Steps / expected / actual | Status |
 |----|-------|---------------------------|--------|
+- [ ] (2.1, core, flaky) `core/files/tests/test_attachments.py::test_the_link_expires_after_five_minutes` fails under load: it signs a link, then checks at +299 s against a 300 s limit, so a 1 s delay between signing and `issued = time.time()` breaks it. Passes alone. Fix upstream (use a fixed clock); BR must not edit core.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
