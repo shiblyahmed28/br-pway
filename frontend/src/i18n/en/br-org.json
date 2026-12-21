@@ -118,7 +118,9 @@
     "linkSent": "Set-password link sent",
     "deactivate": "Lock login",
     "deactivateAsk": "Lock this login? The person can no longer sign in.",
-    "deactivated": "Login locked"
+    "deactivated": "Login locked",
+    "otpUnlock": "Unlock code entry",
+    "otpUnlocked": "Code entry is open again"
   },
   "userForm": {
     "title": "New user",

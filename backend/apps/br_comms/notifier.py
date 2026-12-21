@@ -27,7 +27,10 @@ class OtpSetPasswordNotifier(SetPasswordNotifier):
         delivered = False
         if "email" in channels:
             subject, body = otp_messages.link_email(absolute, language)
-            delivered |= services.send_email(contacts.email, subject, body, urgent=True).status == EmailStatus.SENT
+            delivered |= (
+                services.send_email(contacts.email, subject, body, urgent=True, sensitive=True).status
+                == EmailStatus.SENT
+            )
         if "sms" in channels:
             try:
                 services.send_sms(contacts.mobile, otp_messages.link_sms(absolute, language))

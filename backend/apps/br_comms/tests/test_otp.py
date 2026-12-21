@@ -1,5 +1,7 @@
 """2.2: the OTP service: channels, limits, attempts, locks, sessions."""
 
+import contextlib
+import re
 from datetime import timedelta
 
 import pytest
@@ -327,3 +329,39 @@ def test_an_account_without_a_staff_record_cannot_keep_a_choice(org):
     assert otp.preferred_channel(user) == "email" and not otp.can_choose_channel(user)
     with pytest.raises(ValidationFailed):
         otp.set_preference(user, "sms")
+
+
+def test_abandoning_challenges_after_four_guesses_still_locks_the_account(org):
+    """Four wrong codes then waiting for the code to expire must not give endless guesses (audit 2.2)."""
+    user = make_person(org)
+    for _ in range(3):
+        forget_cooldown(user)
+        cache.delete(f"br-otp:cnt:{otp._hmac(f'user:{user.pk}')}")
+        sent = svc().send("LOGIN", user=user)
+        wrong = "000000" if last_code() != "000000" else "111111"
+        for _ in range(4):
+            svc().verify(sent.challenge_id, wrong, user=user)
+        OtpChallenge.objects.filter(pk=sent.challenge_id).update(expires_at=timezone.now() - timedelta(seconds=1))
+    forget_cooldown(user)
+    cache.delete(f"br-otp:cnt:{otp._hmac(f'user:{user.pk}')}")
+    with pytest.raises(OtpLocked):
+        svc().send("LOGIN", user=user)
+    assert otp.is_locked(user)
+
+
+def test_a_sign_in_code_is_never_kept_in_the_email_outbox(org, settings):
+    from apps.br_comms.models import EmailOutbox
+
+    user = make_person(org, email="keep@example.test")
+    svc().send("LOGIN", user=user)
+    code = last_code()
+    row = EmailOutbox.objects.get()
+    assert row.status == "SENT" and code not in row.subject and code not in row.text and row.html == ""
+    settings.EMAIL_MODE = "gmail"  # not configured: the mail fails, and still keeps nothing
+    settings.EMAIL_HOST_USER = settings.EMAIL_HOST_PASSWORD = ""
+    forget_cooldown(user)
+    cache.delete(f"br-otp:cnt:{otp._hmac(f'user:{user.pk}')}")
+    with contextlib.suppress(Exception):  # unreachable: nothing was delivered
+        svc().send("LOGIN", user=user)
+    for kept in EmailOutbox.objects.all():
+        assert not re.search(r"\b\d{6}\b", kept.subject + kept.text + kept.error)

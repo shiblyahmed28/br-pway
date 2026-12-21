@@ -21,6 +21,7 @@ import {
   useOfficeTree,
   useResetLogin,
 } from '@/api/brOrg';
+import { unlockOtp } from '@/api/brComms';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
@@ -120,6 +121,12 @@ export function UsersPage() {
               }
             >
               {t('users.resetLink')}
+            </Button>
+            <Button
+              size="small"
+              onClick={() => void act(async () => unlockOtp(e.id), t('users.otpUnlocked'))}
+            >
+              {t('users.otpUnlock')}
             </Button>
             <Popconfirm
               title={t('users.deactivateAsk')}

@@ -149,7 +149,7 @@ def test_a_person_with_no_contact_gets_a_clear_422(org, monkeypatch):
 
 
 def test_the_channel_preference_endpoint(org):
-    user = member(org, mobile=MOBILE)
+    user = verified(member(org, mobile=MOBILE))
     c = client(user, org)
     body = c.get(f"{API}/otp/preference/").json()
     assert (body["mode"], body["can_choose"], body["channel"], body["has_mobile"]) == ("email", False, "email", True)
@@ -377,3 +377,9 @@ def test_the_public_endpoints_need_the_marker_header_or_a_token(org):
     for path in ("request", "confirm"):
         res = c.post(f"{API}/auth/set-password/{path}/", {}, format="json")
         assert (res.status_code, code_of(res)) == (401, "not_authenticated")
+
+
+def test_the_preference_endpoint_is_behind_the_gate_until_the_code_is_entered(org):
+    c = client(member(org), org)  # signed in with the password only
+    assert code_of(c.get(f"{API}/otp/preference/")) == "otp_required"
+    assert code_of(c.patch(f"{API}/otp/preference/", {"channel": "sms"}, format="json")) == "otp_required"

@@ -42,7 +42,6 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/users/{user_id}/reset/ | Send a new set-password link `{link_sent}` | `br.hrm.manage` | 1.4 | |
 | POST | /br/users/{user_id}/deactivate/ | Close the login (Keycloak and local); the employee stays `{user_id, is_active}` | `br.hrm.manage` | 1.4 | |
 | POST | /br/users/ | Create login for employee, send set-password link | `br.hrm.manage` | 1.4 | |
-| POST | /br/otp/send/ · /br/otp/verify/ | OTP for login gate and other purposes | authenticated / public for set-password | 2.2 | |
 | GET/PUT | /br/notify/matrix/ · /br/notify/templates/ | Notification matrix & templates | `br.notify.manage` | 2.3 | |
 | GET | /br/notify/deliveries/ · POST …/{id}/resend/ | Delivery log | `br.notify.log` | 2.3 | |
 | GET | /br/notify/inbox/ · POST …/read/ | In-app bell | any | 2.3 | |

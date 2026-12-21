@@ -22,7 +22,7 @@ from .errors import OtpRequired
 
 logger = logging.getLogger(__name__)
 
-EXEMPT_PREFIXES = ("/api/v1/br/otp/", "/api/v1/br/auth/")
+EXEMPT_PREFIXES = ("/api/v1/br/otp/send/", "/api/v1/br/otp/verify/", "/api/v1/br/auth/")
 EXEMPT_PATHS = ("/api/v1/br/config/",)
 
 

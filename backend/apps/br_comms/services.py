@@ -67,17 +67,27 @@ def send_email(
     html: str | None = None,
     attachments: Sequence[Attachment] = (),
     urgent: bool = False,
+    sensitive: bool = False,
 ) -> EmailOutbox:
     """Send an e-mail now, or queue it for tomorrow when today's cap (`br.email.daily_cap`) is used up. Returns the
     outbox row: check `.status` (SENT, QUEUED or FAILED). The Admin gets a warning event the first time a day queues.
-    An `urgent` mail (a sign-in code) is never queued: it goes even over the cap, and still counts toward it."""
+    An `urgent` mail (a sign-in code) is never queued: it goes even over the cap, and still counts toward it.
+    A `sensitive` mail (a code or a set-password link) is never kept: the outbox row gets a neutral subject and no text,
+    whether it was sent or not, so a database reader cannot use it."""
     to = to.strip()
     if not _ADDRESS.match(to):
         raise _invalid("to", "Enter a valid e-mail address.", "সঠিক ইমেইল ঠিকানা দিন।")
     try:
         adapter = EmailAdapter()
     except NotConfigured as error:
-        return EmailOutbox.objects.create(to=to, subject=subject, status=EmailStatus.FAILED, error=str(error)[:300])
+        return EmailOutbox.objects.create(
+            to=to,
+            subject=SENSITIVE_SUBJECT if sensitive else subject,
+            status=EmailStatus.FAILED,
+            error=str(error)[:300],
+        )
+    if sensitive:
+        return _send_sensitive(to, subject, text, html, adapter)
     row = EmailOutbox(
         to=to, subject=subject, text=text, html=html or "", attachments=encode_attachments(attachments),
         mode=adapter.mode,
@@ -92,6 +102,23 @@ def send_email(
             events.publish(CAP_REACHED, cap=cap, send_on=row.send_on.isoformat())
         return row
     return _transmit(row, adapter)
+
+
+SENSITIVE_SUBJECT = "(one-time code or link: not kept)"
+
+
+def _send_sensitive(to: str, subject: str, text: str, html: str | None, adapter: EmailAdapter) -> EmailOutbox:
+    row = EmailOutbox(to=to, subject=SENSITIVE_SUBJECT, mode=adapter.mode)
+    try:
+        result = adapter.send(to, subject, text, html or None, [])
+    except Exception as error:  # the reason is the class name only
+        row.status, row.error = EmailStatus.FAILED, type(error).__name__
+        logger.warning("email not sent: %s", row.error)
+    else:
+        row.status, row.message_id, row.sent_at = EmailStatus.SENT, result.message_id, timezone.now()
+        row.mode = result.mode
+    row.save()
+    return row
 
 
 def send_queued(limit: int = 500) -> int:

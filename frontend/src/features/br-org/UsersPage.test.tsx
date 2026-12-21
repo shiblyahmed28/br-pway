@@ -196,6 +196,20 @@ describe('UsersPage', () => {
     expect(screen.getAllByRole('button', { name: 'Lock login' })).toHaveLength(1);
   });
 
+  it('manage users can open code entry again for a person locked out by wrong codes', async () => {
+    const unlocked: string[] = [];
+    server.use(
+      http.post('*/api/v1/br/users/:id/unlock-otp/', ({ params }) => {
+        unlocked.push(String(params.id));
+        return HttpResponse.json({ unlocked: true });
+      }),
+    );
+    setup(['br.hrm.manage']);
+    await screen.findByText('Shahana Parvin');
+    await userEvent.click(screen.getByRole('button', { name: 'Unlock code entry' }));
+    await waitFor(() => expect(unlocked).toHaveLength(1));
+  });
+
   it('the role editor saves the changed scope as extras and excludes', async () => {
     const calls = setup(['br.hrm.manage', 'br.roles.manage', 'rbac.role.view']);
     const user = userEvent.setup();

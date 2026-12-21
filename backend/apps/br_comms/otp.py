@@ -251,7 +251,11 @@ def _lock_if_failed_in_a_row(user: User) -> None:
     if since:
         challenges = challenges.filter(created_at__gt=since)
     last = list(challenges.order_by("-created_at")[:LOCK_AFTER])
-    if len(last) < LOCK_AFTER or not all(c.failed_at for c in last):
+    now = timezone.now()
+    # failed = out of attempts, or expired after wrong guesses (4 guesses, then waiting, must not go on for ever)
+    if len(last) < LOCK_AFTER or not all(
+        c.failed_at or (c.attempts > 0 and c.consumed_at is None and c.expires_at < now) for c in last
+    ):
         return
     OtpLock.objects.create(user=user, locked_at=timezone.now())
     revoke_sessions(user)
@@ -289,6 +293,8 @@ class OtpService:
         purpose = str(OtpPurpose(purpose))
         if user is None and employee is not None:
             user = employee.user
+        if user is not None:
+            _lock_if_failed_in_a_row(user)
         if user is not None and is_locked(user):
             raise OtpLocked()
         if purpose != OtpPurpose.SET_PASSWORD and not enabled(purpose):
@@ -369,7 +375,10 @@ class OtpService:
         delivered = False
         if "email" in channels:
             subject, body = otp_messages.email_text(purpose, code, minutes, language)
-            delivered |= services.send_email(contacts.email, subject, body, urgent=True).status == EmailStatus.SENT
+            delivered |= (
+                services.send_email(contacts.email, subject, body, urgent=True, sensitive=True).status
+                == EmailStatus.SENT
+            )
         if "sms" in channels:
             try:
                 result = services.send_sms(contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language))
