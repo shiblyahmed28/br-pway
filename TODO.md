@@ -107,6 +107,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (audit 2) The audit-note free-text box on the matrix is not built (D-BR-021: audit entries only)
 - [ ] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 
+- [ ] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
+
+- [ ] (review 2) S3: new users and resets are sent a set-password link to `/br/set-password/<token>`, which is not mounted until UPSTREAM-002; until then the link leads to sign-in. Decide: wait for UPSTREAM-002, or word the message as "ask the administrator / use Forgot password" meanwhile
+- [ ] (review 2) The SMS outbox page has no office scope (shows every message to anyone holding `br.notify.log`); restrict to whole-organisation scope or mask by office
+- [ ] (review 2) N1 a notification e-mail held back by the daily cap shows SENT in the delivery log; N2 `cache.incr` race can raise in `_limit`; N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
+- [ ] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
+
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
@@ -133,6 +140,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] Phase 2 closed (2026-12-22, tag `br-phase-2`). Audit CLEAN, review fixed (`br-audit-phase-2.md`, `br-review-phase-2.md`), D-BR-021/022. Due now: `/start-task 3.1`.
 - [x] 2.4 Notification matrix, templates, delivery log and bell (UI) (2026-12-21). Four screens, three menu entries, BR bell replaces core's in BrShell (counts add up). Left TBD: see the 2.4 items.
 - [x] 2.3 Notification catalogue, matrix, templates and delivery log, backend (2026-12-21). `emit()`, 32 events, recipient kinds (ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST, SCOPE_POST), matrix/wording/log/resend/inbox/bell API, dispatcher with retry, admin copy, bus bridge, D-BR-020. Left TBD: see the 2.3 items.
 - [x] 2.2 OTP service, login OTP gate and set-password links (2026-12-21). `OtpService`, gate in the authentication class (403 `otp_required`), `/br/otp/*`, set-password request/confirm, unlock, lock after 3 failed challenges, OTP notifier replaces the 1.4 logger, `OtpStep` in `BrShell`, `/br/otp-preference`, `SetPasswordPage` (built, not mounted), D-BR-019, UPSTREAM-002. Left TBD: see the 2.2 items.

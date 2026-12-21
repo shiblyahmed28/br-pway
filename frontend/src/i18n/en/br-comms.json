@@ -33,7 +33,7 @@
     "verify": "Continue",
     "resend": "Send a new code",
     "resendIn": "You can ask for a new code in {{seconds}} s",
-    "attemptsLeft": "Wrong code. {{count}} tries left.",
+    "attemptsLeft": "Wrong code. {{n}} tries left.",
     "invalid": "The code is wrong or no longer valid.",
     "expired": "The code has expired. Send a new one.",
     "locked": "This account is locked after failed codes. Ask an administrator to unlock it.",

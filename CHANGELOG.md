@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Phase 2 closed (tag `br-phase-2`; `phase-2` is Smart Inventory's own tag and is not moved): audit and review fixes: OTP lock counts sign-in codes only and locks once, codes and links are not kept in outboxes outside demo mode, the dispatcher opens its own transaction (the real worker could not send), Bangla digits on the OTP and notification screens, Unlock code entry button, `br_otp_unlock` command (D-BR-022).
 ### Added
 - 2.4 Notification screens: matrix, wording editor with live preview and SMS counter, delivery log with detail and resend, BR bell drawer (BR inbox + core count); `sms_provider` in the matrix response (2026-12-21)
 - 2.3 Notification catalogue (32 events), matrix, bn/en wording, delivery log with resend, inbox and bell count (backend): `emit()`, recipient kinds by post and scope, dispatcher with retry, `br.user.created` emitted from HRM, bus bridge for `br.otp.locked` and `br.email.cap_reached`, `BR_ADMIN_COPY_EMAIL`; migration `br_comms.0003`; D-BR-020 (2026-12-21)

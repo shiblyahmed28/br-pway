@@ -13,6 +13,7 @@ from apps.br_comms import otp
 from apps.br_comms.errors import OtpCooldown, OtpLocked, OtpRateLimited, OtpUnreachable
 from apps.br_comms.models import OtpChallenge, OtpLock, OtpPurpose, OtpSession, SmsOutbox
 from apps.br_comms.tests.helpers import forget_cooldown, last_code, make_person, set_setting
+from apps.br_org.models import Employee
 from core.common.exceptions import ValidationFailed
 
 pytestmark = pytest.mark.django_db
@@ -52,7 +53,8 @@ def test_the_code_is_six_digits_and_only_its_hash_is_stored(org):
     assert EmailOutbox.objects.get().text == ""  # the outbox does not keep the code either
 
 
-def test_sms_channel_writes_the_mock_outbox(org):
+def test_sms_channel_writes_the_mock_outbox(org, settings):
+    settings.BR_DEMO_MODE = True  # the demo shows the code in the outbox page; otherwise it is masked (next tests)
     user = make_person(org, mobile=MOBILE)
     set_setting(org, "br.otp.channel", "sms")
     sent = svc().send("LOGIN", user=user)
@@ -365,3 +367,61 @@ def test_a_sign_in_code_is_never_kept_in_the_email_outbox(org, settings):
         svc().send("LOGIN", user=user)
     for kept in EmailOutbox.objects.all():
         assert not re.search(r"\b\d{6}\b", kept.subject + kept.text + kept.error)
+
+
+def test_a_locked_account_is_locked_once_and_the_admin_is_told_once(org, django_capture_on_commit_callbacks):
+    from core.common import events
+
+    seen: list[dict] = []
+    events.subscribe(otp.LOCKED_EVENT, lambda **payload: seen.append(payload))
+    user = make_person(org)
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            for _ in range(3):
+                fail_a_challenge(user, org)
+            for _ in range(5):
+                with pytest.raises(OtpLocked):
+                    svc().send("LOGIN", user=user)
+    finally:
+        events.clear_subscribers()
+    assert OtpLock.objects.filter(user=user).count() == 1 and len(seen) == 1
+
+
+def test_a_stranger_cannot_lock_an_account_through_the_set_password_flow(org):
+    user = make_person(org)
+    for _ in range(4):
+        forget_cooldown(user)
+        cache.delete(f"br-otp:cnt:{otp._hmac(f'user:{user.pk}')}")
+        sent = svc().send("SET_PASSWORD", user=user)
+        for _ in range(5):
+            svc().verify(sent.challenge_id, "000000" if last_code() != "000000" else "111111", user=user)
+    assert not otp.is_locked(user)
+
+
+def test_a_choice_of_none_falls_back_to_the_address_the_person_has(org):
+    contacts = otp.Contacts(email="a@example.test", mobile="")
+    assert otp.resolve_channels(contacts, user=None, mode="user_choice") == ["email"]
+    user = make_person(org)
+    Employee.objects.filter(user=user).update(otp_channel_pref="none")
+    assert otp.resolve_channels(otp.contacts_of(user), user=user, mode="user_choice")
+
+
+def test_unlocking_and_locking_are_audited_and_the_command_unlocks_without_an_admin(org):
+    from django.core.management import call_command
+
+    from core.audit.models import AuditLog
+
+    user = make_person(org)
+    for _ in range(3):
+        fail_a_challenge(user, org)
+    assert AuditLog.objects.filter(action="br_comms.otp.locked").exists()
+    call_command("br_otp_unlock", user.username)
+    assert not otp.is_locked(user) and AuditLog.objects.filter(action="br_comms.otp.unlocked").exists()
+
+
+def test_outside_demo_mode_a_code_is_not_kept_in_the_mock_sms_outbox(org, settings):
+    settings.BR_DEMO_MODE = False
+    user = make_person(org, mobile=MOBILE)
+    set_setting(org, "br.otp.channel", "sms")
+    svc().send("LOGIN", user=user)
+    assert not re.search(r"\d{6}", SmsOutbox.objects.get().text)

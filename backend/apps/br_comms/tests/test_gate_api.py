@@ -258,7 +258,8 @@ def test_the_set_password_flow_end_to_end(org):
     assert (again.status_code, code_of(again)) == (400, "otp_invalid")
 
 
-def test_a_person_can_ask_by_mobile_and_gets_an_sms(org):
+def test_a_person_can_ask_by_mobile_and_gets_an_sms(org, settings):
+    settings.BR_DEMO_MODE = True
     user = make_person(org, mobile=MOBILE)
     res = request_code("01911000456")
     assert res.status_code == 200 and res.json()["masked_target"] == "01911-xxx456"
@@ -360,7 +361,8 @@ def test_the_hrm_reset_sends_the_link_by_e_mail_with_an_absolute_address(org, se
     assert "https://pway.example.org/br/set-password/" in mail.outbox[0].body and mail.outbox[0].to == [user.email]
 
 
-def test_the_notifier_uses_sms_when_that_is_the_channel_and_refuses_when_nowhere_to_go(org):
+def test_the_notifier_uses_sms_when_that_is_the_channel_and_refuses_when_nowhere_to_go(org, settings):
+    settings.BR_DEMO_MODE = True
     from apps.br_comms.errors import OtpUnreachable
     from apps.br_comms.notifier import OtpSetPasswordNotifier
 

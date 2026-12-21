@@ -109,7 +109,7 @@ def _fan_out(
     seen: set[tuple[str, str]] = set()
 
     def add(person: User | None, address: str, kind: str, channel: str, lang: str) -> None:
-        if (channel, address) in seen:
+        if address and (channel, address) in seen:  # people without an address are all logged as skipped
             return
         seen.add((channel, address))
         data = {**data_base, **_common(event, office, actor, ref, lang), "link": link}

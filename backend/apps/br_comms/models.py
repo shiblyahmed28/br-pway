@@ -119,6 +119,11 @@ class OtpLock(BaseModel):
 
     class Meta:
         indexes = [models.Index(fields=["user", "unlocked_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"], condition=models.Q(unlocked_at__isnull=True), name="br_otplock_one_open_per_user"
+            )
+        ]
 
 
 # ---------------------------------------------------------------- notifications (2.3)

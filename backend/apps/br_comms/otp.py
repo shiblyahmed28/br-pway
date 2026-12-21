@@ -29,6 +29,7 @@ from apps.br_org import services as org_services
 from apps.br_org.models import Employee
 from apps.br_org.phone import local_form
 from core.accounts.models import User
+from core.audit import services as audit
 from core.common import events
 from core.common.exceptions import ValidationFailed
 from core.settings_registry import selectors as settings_selectors
@@ -163,6 +164,7 @@ def resolve_channels(contacts: Contacts, *, user: User | None, mode: str | None 
         wanted = ["email", "sms"]
     else:
         wanted = [mode if mode in ("email", "sms") else "email"]
+    wanted = [c for c in wanted if c in ("email", "sms")] or ["email"]  # a choice of "none" is no preference
     have = {"email": bool(contacts.email), "sms": bool(contacts.mobile)}
     chosen = [c for c in wanted if have[c]] or [c for c in ("email", "sms") if have[c]]
     if not chosen:
@@ -240,14 +242,18 @@ def revoke_sessions(user: User) -> int:
 
 
 def _lock_if_failed_in_a_row(user: User) -> None:
-    """Lock the account when its latest `LOCK_AFTER` challenges (since the last unlock) all ran out of attempts."""
+    """Lock the account when its latest `LOCK_AFTER` challenges (since the last unlock) all ran out of attempts.
+    Only sign-in style codes count: a set-password code is asked for by someone who is not signed in, so a stranger
+    could otherwise lock a person out. Already locked: nothing more happens (no second lock, no second alert)."""
+    if is_locked(user):
+        return
     since = (
         OtpLock.objects.filter(user=user, unlocked_at__isnull=False)
         .order_by("-unlocked_at")
         .values_list("unlocked_at", flat=True)
         .first()
     )
-    challenges = OtpChallenge.objects.filter(user=user)
+    challenges = OtpChallenge.objects.filter(user=user).exclude(purpose=OtpPurpose.SET_PASSWORD)
     if since:
         challenges = challenges.filter(created_at__gt=since)
     last = list(challenges.order_by("-created_at")[:LOCK_AFTER])
@@ -260,14 +266,17 @@ def _lock_if_failed_in_a_row(user: User) -> None:
     OtpLock.objects.create(user=user, locked_at=timezone.now())
     revoke_sessions(user)
     logger.warning("otp: account %s locked after %s failed codes in a row", user.username, LOCK_AFTER)
+    audit.record(None, "br_comms.otp.locked", user, {"after": LOCK_AFTER}, organization=org_services.br_organization())
     events.publish(LOCKED_EVENT, user_id=str(user.pk), username=user.username)
 
 
-def unlock(user: User, *, actor: User) -> bool:
+def unlock(user: User, *, actor: User | None) -> bool:
     """An administrator opens a locked account. True when it was locked."""
     changed = OtpLock.objects.filter(user=user, unlocked_at__isnull=True).update(
         unlocked_at=timezone.now(), unlocked_by=actor
     )
+    if changed:
+        audit.record(actor, "br_comms.otp.unlocked", user, {}, organization=org_services.br_organization())
     return bool(changed)
 
 
@@ -381,7 +390,9 @@ class OtpService:
             )
         if "sms" in channels:
             try:
-                result = services.send_sms(contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language))
+                result = services.send_sms(
+                    contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language), sensitive=True
+                )
                 delivered |= result.status in (SmsStatus.MOCKED, SmsStatus.SENT)
             except NotConfigured as error:
                 logger.warning("otp sms not sent: %s", error)

@@ -33,7 +33,7 @@ class OtpSetPasswordNotifier(SetPasswordNotifier):
             )
         if "sms" in channels:
             try:
-                services.send_sms(contacts.mobile, otp_messages.link_sms(absolute, language))
+                services.send_sms(contacts.mobile, otp_messages.link_sms(absolute, language), sensitive=True)
                 delivered = True
             except Exception:  # an unconfigured gateway must not hide that the e-mail went
                 logger.warning("set-password sms not sent for %s", user.username, exc_info=True)

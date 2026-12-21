@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sendOtp, verifyOtp } from '@/api/brComms';
 import { ApiError } from '@/api/errors';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
 import './br-comms.css';
 
@@ -34,7 +35,7 @@ export function OtpStep({
   onVerified: () => void;
   onSignOut: () => void;
 }) {
-  const { t } = useTranslation(BR_COMMS_NS);
+  const { t, i18n } = useTranslation(BR_COMMS_NS);
   const [code, setCode] = useState('');
   // The query sends the code once per visit (React runs effects twice in development; a query is shared).
   const sent = useQuery({
@@ -70,7 +71,9 @@ export function OtpStep({
     if (!verifyError) return null;
     if (verifyError.code === 'otp_expired') return t('otp.expired');
     const left = attemptsLeft(verifyError);
-    return left === null ? t('otp.invalid') : t('otp.attemptsLeft', { count: left });
+    return left === null
+      ? t('otp.invalid')
+      : t('otp.attemptsLeft', { n: localizeDigits(left, i18n.language) });
   })();
 
   const submit = (value: string) => {
@@ -131,7 +134,11 @@ export function OtpStep({
             {t('otp.signOut')}
           </Button>
         </div>
-        {wait > 0 ? <p className="br-otp-timer">{t('otp.resendIn', { seconds: wait })}</p> : null}
+        {wait > 0 ? (
+          <p className="br-otp-timer">
+            {t('otp.resendIn', { seconds: localizeDigits(wait, i18n.language) })}
+          </p>
+        ) : null}
       </div>
     </div>
   );

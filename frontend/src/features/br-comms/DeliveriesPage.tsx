@@ -149,6 +149,7 @@ export default function DeliveriesPage() {
         rowKey="id"
         size="middle"
         loading={log.isLoading}
+        scroll={{ x: 'max-content' }}
         columns={columns}
         dataSource={log.data?.results ?? []}
         locale={{ emptyText: t('notify.deliveries.empty') }}

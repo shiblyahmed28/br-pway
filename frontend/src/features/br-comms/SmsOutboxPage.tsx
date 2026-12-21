@@ -77,6 +77,7 @@ export default function SmsOutboxPage() {
         rowKey="id"
         size="middle"
         loading={outbox.isLoading}
+        scroll={{ x: 'max-content' }}
         columns={columns}
         dataSource={outbox.data?.results ?? []}
         locale={{ emptyText: t('smsOutbox.empty') }}

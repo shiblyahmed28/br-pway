@@ -7,6 +7,7 @@ import re
 from collections.abc import Sequence
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
 
 from apps.br_org import services as org_services
@@ -104,6 +105,7 @@ def send_email(
     return _transmit(row, adapter)
 
 
+SENSITIVE_SMS = "(one-time code or link: not kept)"
 SENSITIVE_SUBJECT = "(one-time code or link: not kept)"
 
 
@@ -138,7 +140,7 @@ def send_queued(limit: int = 500) -> int:
 
 
 # ---------------------------------------------------------------- SMS
-def send_sms(to: str, text: str, sender: str | None = None) -> SmsResult:
+def send_sms(to: str, text: str, sender: str | None = None, *, sensitive: bool = False) -> SmsResult:
     """Send an SMS through the provider chosen by `SMS_PROVIDER`. `to` may be written any way a Bangladesh mobile is.
     The sender is the setting `br.sms.sender` unless given. A real provider without keys raises `NotConfigured`."""
     mobile = normalise_mobile(to)
@@ -148,7 +150,11 @@ def send_sms(to: str, text: str, sender: str | None = None) -> SmsResult:
         raise _invalid("text", "The message is empty.", "বার্তা খালি।", "required")
     if sender is None:
         sender = str(settings_selectors.get("br.sms.sender", org=org_services.br_organization()))
-    return get_sms_adapter().send(mobile, text, sender[:11])
+    result = get_sms_adapter().send(mobile, text, sender[:11])
+    if sensitive and not getattr(settings, "BR_DEMO_MODE", False) and result.provider == "mock" and result.provider_id:
+        # a code or a link must not stay readable in the mock outbox once the system is not a demo
+        SmsOutbox.objects.filter(pk=result.provider_id).update(text=SENSITIVE_SMS)
+    return result
 
 
 def sms_outbox_count() -> int:

@@ -76,6 +76,22 @@ describe('OtpStep', () => {
     expect(await screen.findByText('Wrong code. 3 tries left.')).toBeInTheDocument();
   });
 
+  it('writes the tries left and the wait in Bangla digits when the language is Bangla', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    server.use(
+      http.post('*/api/v1/br/otp/send/', () => HttpResponse.json(SENT)),
+      http.post('*/api/v1/br/otp/verify/', () =>
+        error('otp_invalid', 400, [
+          { field: 'attempts_left', code: 'attempts_left', message: '3' },
+        ]),
+      ),
+    );
+    renderApp(<OtpStep onVerified={vi.fn()} onSignOut={vi.fn()} />);
+    expect(await screen.findByText(/৬০ সেকেন্ড/)).toBeInTheDocument();
+    await userEvent.type(firstBox(), '000000');
+    expect(await screen.findByText(/আর ৩বার/)).toBeInTheDocument();
+  });
+
   it('shows the lock message and no code boxes for a locked account', async () => {
     server.use(http.post('*/api/v1/br/otp/send/', () => error('otp_locked', 403)));
     renderApp(<OtpStep onVerified={vi.fn()} onSignOut={vi.fn()} />);

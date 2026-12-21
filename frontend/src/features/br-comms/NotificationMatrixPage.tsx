@@ -144,6 +144,7 @@ export default function NotificationMatrixPage() {
           <Table<Line>
             size="small"
             pagination={false}
+            scroll={{ x: 'max-content' }}
             rowKey="key"
             columns={columnsFor()}
             dataSource={events.flatMap((event) =>
