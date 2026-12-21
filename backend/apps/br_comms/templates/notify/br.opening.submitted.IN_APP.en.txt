@@ -1,0 +1,3 @@
+Subject: Opening stock submitted
+
+{{ office_name }} submitted its opening stock for approval.

@@ -68,9 +68,9 @@ sequenceDiagram
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
-| `br.otp.locked` | admin (published on the event bus in 2.2; the catalogue entry comes with 2.3) |
-| `br.email.cap_reached` | admin (same) |
-| all module events | see each module doc |
+| `br.otp.locked` | ADMIN (in-app, e-mail); bridged from the event bus |
+| `br.email.cap_reached` | ADMIN (in-app, e-mail); bridged from the event bus |
+| all module events | listed in `notify/events.py`; defaults in `fixtures/default_matrix.json`; each module doc has its own table |
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
@@ -91,6 +91,19 @@ sequenceDiagram
 - Wording of the code messages lives in `otp_messages.py` until 2.3 moves it to the template editor.
 - A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
 - Decisions: D-BR-019.
+
+## Built in 2.3 (notification catalogue, matrix, wording, log; backend)
+- **Catalogue:** `notify/catalogue.py::register_event(code, module, name_bn, name_en, recipient_kinds, variables=, admin_copy=)`; the events of all module docs are in `notify/events.py`, a module with a new event adds it there or in its `apps.py`.
+- **Entry point:** `notify.services.emit(code, *, office, actor, ref=(type, id), context)`. Call it inside the transaction of the change: deliveries are saved with it and e-mail/SMS leave after commit. It never raises into the caller (a failure is logged) and an unregistered code raises `UnknownEvent`.
+- **Context keys read by recipient kinds:** `subject_user_id`, `requester_user_id`, `approver_user_ids` (the approval step assignees; the caller resolves them until the approval chains of phase 3/4 exist), `extra_office_ids` (a second office, e.g. the destination of a transfer). Everything else is wording data (`challan_no`, `month`, …).
+- **Recipient kinds** (`notify/recipients.py`): ACTOR, SUBJECT (the person it is about), REQUESTER, APPROVER, ADMIN (BR-ADMIN role and super admins), `OFFICE_POST:<post>` (holders in the office), `SCOPE_POST:<post>` (holders of that post, anywhere, whose scope for that role reaches the office).
+- **Matrix:** missing cell = off; defaults seeded at migrate. Channels IN_APP (stored, SENT at once; the inbox), EMAIL, SMS (queued, task `br_comms.deliver_notification`, 3 tries, backoff 30 s then 60 s; a bad address or missing provider keys fail at once; beat task `br_comms.requeue_notifications` every 5 minutes picks up rows a restart left PENDING), PUSH (stored as PENDING_DEVICE until devices exist, phase 8).
+- **One message per person and channel** even when several kinds reach them. No address or no wording is a SKIPPED row with a reason (`no_address`, `no_template`), never a silent loss.
+- **Wording:** default files `templates/notify/<code>.<channel>.<lang>.txt` (EMAIL: first line `Subject: …`), the Admin's rows override. Sandboxed Django templates (core's `notifications.sandbox`: no `load`, `include`). Language is the recipient's.
+- **Admin copy:** with `BR_ADMIN_COPY_EMAIL` set, events marked `admin_copy` are also e-mailed there.
+- **Bus bridge:** `br.otp.locked` and `br.email.cap_reached` published on core's event bus become notifications (`notify/bridge.py`).
+- **Emitted so far:** `br.user.created` (HRM `create_login`). The other events are emitted by their modules as those are built (TODO.md).
+- Screens (matrix, wording editor, log, bell) come with 2.4. Decisions: D-BR-020.
 
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).

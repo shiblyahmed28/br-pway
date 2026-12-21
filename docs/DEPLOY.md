@@ -42,6 +42,7 @@ Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, b
 | `BR_ADMIN_COPY_EMAIL` | Copy of admin notifications | |
 | `SMS_PROVIDER` | `mock` \| `bulksmsbd` \| `mimsms` \| `sendmysms` (real ones are stubs until configured) | `mock` |
 | `SMS_API_KEY`, `SMS_USERNAME`, `SMS_SENDER_ID` | Gateway credentials. BulkSMSBD needs the key and sender id; MiM SMS and SendMySMS also need the user name. Without them the real providers refuse to send (`NotConfigured`) | |
+| `BR_ADMIN_COPY_EMAIL` | Address that also receives the admin events (new office, new user, locked account, e-mail cap) | `admin@example.org` |
 | `BR_PUBLIC_URL` | The address people open; used in e-mailed set-password links | `https://pway.example.org` |
 | `BR_OTP_GATE` | Infrastructure switch of the sign-in code step (default `true`); the Admin switch is the setting `br.otp.login_enabled` | `true` |
 | `BR_MAILPIT_HOST`, `BR_MAILPIT_PORT` | Where `EMAIL_MODE=mailpit` sends (dev inbox) | `mailpit`, `1025` |

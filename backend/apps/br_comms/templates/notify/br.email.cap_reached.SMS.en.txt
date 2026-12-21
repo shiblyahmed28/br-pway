@@ -1,0 +1,1 @@
+BR P-Way: Today's e-mail limit of {{ cap }} is used up. New mails wait until {{ send_on }}.

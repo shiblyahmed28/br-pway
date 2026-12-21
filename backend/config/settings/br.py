@@ -47,12 +47,19 @@ CELERY_BEAT_SCHEDULE["br-send-queued-emails"] = {  # type: ignore[has-type]
     "schedule": crontab(hour=0, minute=5),  # just after midnight Asia/Dhaka, when the cap resets
 }
 
+CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
+    "task": "br_comms.requeue_notifications",
+    "schedule": crontab(minute="*/5"),  # notifications left PENDING by a restart or a lost queue
+}
+
 # The OTP gate (apps.br_comms.authentication): the API asks every signed-in session for a one-time code when the setting
 # `br.otp.login_enabled` is on. BR_OTP_GATE is the infrastructure switch behind it (tests turn it off unless they
 # test it).
 BR_OTP_GATE = env.bool("BR_OTP_GATE", default=True)
 if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
     BR_OTP_GATE = False
+# Admin events (new office, new user, a locked account...) are also e-mailed here when it is set (notify, 2.3).
+BR_ADMIN_COPY_EMAIL = env("BR_ADMIN_COPY_EMAIL", default="")
 # The address people open; used in e-mailed links.
 BR_PUBLIC_URL = env("BR_PUBLIC_URL", default="http://localhost:38080")
 

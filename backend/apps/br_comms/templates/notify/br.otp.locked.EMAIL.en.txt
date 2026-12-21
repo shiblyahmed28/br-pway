@@ -1,0 +1,5 @@
+Subject: Sign-in locked after failed codes
+
+The account {{ username }} was locked after repeated wrong sign-in codes. Unlock it from the Users screen.
+
+— BR P-Way MMS

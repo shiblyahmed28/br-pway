@@ -1,0 +1,5 @@
+Subject: Damage report submitted
+
+A damage report {{ ref }} from {{ office_name }} needs your decision.
+
+— BR P-Way MMS

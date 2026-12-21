@@ -1,0 +1,5 @@
+Subject: Map edited
+
+{{ actor_name }} changed the rail map.
+
+— BR P-Way MMS

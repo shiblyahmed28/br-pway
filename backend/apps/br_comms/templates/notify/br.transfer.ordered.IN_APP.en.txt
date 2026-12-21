@@ -1,0 +1,3 @@
+Subject: Transfer ordered
+
+A transfer order (challan {{ challan_no }}) involves {{ office_name }}.

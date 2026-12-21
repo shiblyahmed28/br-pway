@@ -1,0 +1,3 @@
+Subject: Return re-open requested
+
+{{ office_name }} asks to re-open its return for {{ month }}.

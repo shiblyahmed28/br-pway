@@ -1,0 +1,5 @@
+Subject: Requisition approved
+
+Your requisition {{ ref }} was approved.
+
+— BR P-Way MMS

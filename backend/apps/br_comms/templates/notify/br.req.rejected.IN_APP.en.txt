@@ -1,0 +1,3 @@
+Subject: Requisition rejected
+
+Your requisition {{ ref }} was rejected.

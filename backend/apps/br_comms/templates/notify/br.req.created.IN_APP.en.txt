@@ -1,0 +1,3 @@
+Subject: New requisition
+
+A new requisition {{ ref }} reached {{ office_name }}.

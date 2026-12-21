@@ -1,0 +1,5 @@
+Subject: Shortage found on a transfer
+
+Challan {{ challan_no }} arrived at {{ office_name }} with a shortage.
+
+— BR P-Way MMS

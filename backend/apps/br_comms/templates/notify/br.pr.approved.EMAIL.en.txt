@@ -1,0 +1,5 @@
+Subject: Purchase requisition approved
+
+Purchase requisition {{ ref }} was approved.
+
+— BR P-Way MMS

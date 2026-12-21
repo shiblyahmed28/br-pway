@@ -1,0 +1,1 @@
+BR P-Way: Direct out {{ challan_no }} at {{ office_name }} is waiting for approval.

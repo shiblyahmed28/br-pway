@@ -1,0 +1,3 @@
+Subject: Transfer requested
+
+{{ office_name }} asked for a transfer ({{ ref }}).

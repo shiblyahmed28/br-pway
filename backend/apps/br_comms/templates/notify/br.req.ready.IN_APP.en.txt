@@ -1,0 +1,3 @@
+Subject: Your items are ready
+
+The items of requisition {{ ref }} are ready to collect at {{ office_name }}.

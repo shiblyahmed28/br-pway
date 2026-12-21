@@ -1,0 +1,264 @@
+{
+ "br.damage.submitted": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.direct_out.approval_needed": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL",
+   "SMS"
+  ]
+ },
+ "br.direct_out.posted": {
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ],
+  "REQUESTER": [
+   "SMS",
+   "IN_APP"
+  ]
+ },
+ "br.direct_out.submitted": {
+  "APPROVER": [
+   "IN_APP"
+  ]
+ },
+ "br.email.cap_reached": {
+  "ADMIN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.map.edited": {
+  "ADMIN": [
+   "IN_APP"
+  ]
+ },
+ "br.office.created": {
+  "ADMIN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.opening.locked": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ],
+  "SCOPE_POST:AEN": [
+   "IN_APP"
+  ],
+  "SCOPE_POST:SAEN": [
+   "IN_APP"
+  ]
+ },
+ "br.opening.submitted": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.otp.locked": {
+  "ADMIN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.pr.approved": {
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ],
+  "REQUESTER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.pr.received": {
+  "REQUESTER": [
+   "IN_APP"
+  ]
+ },
+ "br.pr.submitted": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.recovery.due": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ]
+ },
+ "br.req.approved": {
+  "REQUESTER": [
+   "IN_APP",
+   "SMS"
+  ]
+ },
+ "br.req.created": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ]
+ },
+ "br.req.ready": {
+  "REQUESTER": [
+   "SMS",
+   "IN_APP"
+  ]
+ },
+ "br.req.rejected": {
+  "REQUESTER": [
+   "IN_APP",
+   "SMS"
+  ]
+ },
+ "br.req.sent_back": {
+  "REQUESTER": [
+   "IN_APP",
+   "SMS"
+  ]
+ },
+ "br.return.drafted": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ]
+ },
+ "br.return.not_submitted": {
+  "OFFICE_POST:SSAE": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:AEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:DEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:SAEN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.return.reminder": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ]
+ },
+ "br.return.reopen_requested": {
+  "SCOPE_POST:DEN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.return.submitted": {
+  "SCOPE_POST:AEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:DEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:SAEN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.role.assigned": {
+  "ADMIN": [
+   "IN_APP"
+  ],
+  "SUBJECT": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.stock.below_reorder": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ],
+  "SCOPE_POST:AEN": [
+   "IN_APP"
+  ],
+  "SCOPE_POST:SAEN": [
+   "IN_APP"
+  ]
+ },
+ "br.transfer.dispatched": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ]
+ },
+ "br.transfer.ordered": {
+  "OFFICE_POST:SK": [
+   "IN_APP",
+   "SMS",
+   "EMAIL"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP",
+   "SMS",
+   "EMAIL"
+  ]
+ },
+ "br.transfer.received": {
+  "ACTOR": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ],
+  "REQUESTER": [
+   "IN_APP"
+  ]
+ },
+ "br.transfer.requested": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.transfer.shortage": {
+  "ACTOR": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:DEN": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.user.created": {
+  "ADMIN": [
+   "IN_APP"
+  ],
+  "SUBJECT": [
+   "EMAIL"
+  ]
+ }
+}

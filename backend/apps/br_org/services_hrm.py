@@ -573,8 +573,20 @@ def create_login(
             except Exception:
                 logger.error("could not remove the Keycloak user after a failed login; remove it by hand: %s", username)
         raise
+    if demo_password is None:  # a demo seed tells nobody (and leaves no log rows to block `--reset`)
+        _announce_login(employee, user, actor)
     sent = _send_link(user, employee) if demo_password is None else False
     return LoginResult(user, sent)
+
+
+def _announce_login(employee: Employee, user: User, actor: User) -> None:
+    """Tell the people the notification matrix names (the new user, the Admin) that a login was made (br_comms 2.3)."""
+    from apps.br_comms.notify import services as notify
+
+    notify.emit(
+        "br.user.created", office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
+        context={"subject_user_id": str(user.pk), "username": user.username},
+    )  # fmt: skip
 
 
 def _employee_of(user: User) -> Employee:

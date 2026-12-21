@@ -119,3 +119,90 @@ class OtpLock(BaseModel):
 
     class Meta:
         indexes = [models.Index(fields=["user", "unlocked_at"])]
+
+
+# ---------------------------------------------------------------- notifications (2.3)
+class NotifyChannel(models.TextChoices):
+    IN_APP = "IN_APP"
+    EMAIL = "EMAIL"
+    SMS = "SMS"
+    PUSH = "PUSH"  # placeholder: stored as PENDING_DEVICE until the mobile app registers devices (phase 8)
+
+
+class MatrixCell(BaseModel):
+    """One switch of the notification matrix: event, recipient kind and channel. Missing cell = off."""
+
+    event_code = models.CharField(max_length=80)
+    recipient_kind = models.CharField(max_length=40)  # ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST:SSAE ...
+    channel = models.CharField(max_length=6, choices=NotifyChannel.choices)
+    enabled = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event_code", "recipient_kind", "channel"], name="uniq_br_matrix_cell")
+        ]
+        ordering = ["event_code", "recipient_kind", "channel"]
+
+
+class NotifyTemplate(BaseModel):
+    """The Admin's own wording of one event, channel and language. Without a row the default file under
+    `templates/notify/` is used."""
+
+    event_code = models.CharField(max_length=80)
+    channel = models.CharField(max_length=6, choices=NotifyChannel.choices)
+    lang = models.CharField(max_length=2)  # bn | en
+    subject = models.CharField(max_length=300, blank=True, default="")
+    body = models.TextField()
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event_code", "channel", "lang"], name="uniq_br_notify_template")
+        ]
+        ordering = ["event_code", "channel", "lang"]
+
+
+class DeliveryStatus(models.TextChoices):
+    PENDING = "PENDING"
+    SENT = "SENT"
+    FAILED = "FAILED"
+    PENDING_DEVICE = "PENDING_DEVICE"
+    SKIPPED = "SKIPPED"
+
+
+class Delivery(BaseModel):
+    """One message to one person (or address) on one channel: what was said and what became of it. IN_APP rows are
+    also the person's inbox."""
+
+    event_code = models.CharField(max_length=80)
+    event_id = models.UUIDField()  # one per emit(); all deliveries of an event share it
+    office = models.ForeignKey("br_org.Office", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    recipient = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )  # empty for the admin copy to a plain address
+    recipient_kind = models.CharField(max_length=40)
+    address = models.CharField(max_length=254, blank=True, default="")  # e-mail, +8801…, or the user id for in-app/push
+    channel = models.CharField(max_length=6, choices=NotifyChannel.choices)
+    lang = models.CharField(max_length=2, default="bn")
+    subject = models.CharField(max_length=300, blank=True, default="")
+    body = models.TextField()
+    link = models.CharField(max_length=300, blank=True, default="")
+    status = models.CharField(max_length=14, choices=DeliveryStatus.choices, default=DeliveryStatus.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=300, blank=True, default="")  # reason code only, never the message body
+    read_at = models.DateTimeField(null=True, blank=True)  # IN_APP
+    ref_type = models.CharField(max_length=60, blank=True, default="")
+    ref_id = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["event_id", "channel", "address"], name="uniq_br_delivery_per_event")
+        ]
+        indexes = [
+            models.Index(fields=["recipient", "channel", "created_at"], name="br_delivery_inbox"),
+            models.Index(fields=["event_code", "created_at"], name="br_delivery_event"),
+            models.Index(fields=["status"], name="br_delivery_status"),
+        ]

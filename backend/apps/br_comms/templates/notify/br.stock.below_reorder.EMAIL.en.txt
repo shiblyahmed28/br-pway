@@ -1,0 +1,5 @@
+Subject: Stock below reorder level
+
+{{ item_name }} at {{ office_name }} is down to {{ qty }}, below its reorder level.
+
+— BR P-Way MMS
