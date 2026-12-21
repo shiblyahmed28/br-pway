@@ -8,5 +8,9 @@ from django.db.models import QuerySet
 from .models import SmsOutbox
 
 
-def sms_outbox() -> QuerySet[SmsOutbox]:
-    return SmsOutbox.objects.all()
+def sms_outbox(to: str = "") -> QuerySet[SmsOutbox]:
+    """The mock SMS rows, newest first; `to` matches part of the number."""
+    queryset = SmsOutbox.objects.all()
+    if to.strip():
+        queryset = queryset.filter(to__contains=to.strip().lstrip("+"))
+    return queryset

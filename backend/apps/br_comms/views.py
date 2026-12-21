@@ -41,9 +41,7 @@ class SmsOutboxView(APIView):
 
     @extend_schema(responses=SmsOutboxSerializer(many=True))
     def get(self, request: Request) -> Response:
-        queryset = selectors.sms_outbox()
-        if request.query_params.get("to"):
-            queryset = queryset.filter(to__contains=request.query_params["to"].strip().lstrip("+"))
+        queryset = selectors.sms_outbox(request.query_params.get("to", ""))
         paginator = PagePagination()
         rows = paginator.paginate_queryset(queryset, request)
         return paginator.get_paginated_response(SmsOutboxSerializer(rows, many=True).data)
