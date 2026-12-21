@@ -89,3 +89,78 @@ class Office(BaseModel, OrgOwnedModel):
 
     def __str__(self) -> str:
         return self.key
+
+
+class RoleType(models.TextChoices):
+    MONITORING = "MONITORING", "Monitoring"
+    END_USER = "END_USER", "SSAE/WAY end user"
+
+
+class DashboardType(models.TextChoices):
+    HQ = "HQ", "HQ"
+    DEN = "DEN", "DEN"
+    SUBDIV = "SUBDIV", "AEN/SAEN"
+    INCHARGE = "INCHARGE", "Store In-Charge"
+    KEEPER = "KEEPER", "Store Keeper"
+    ADMIN = "ADMIN", "Admin"
+    MOBILE = "MOBILE", "Mobile home"
+
+
+class ScopeMode(models.TextChoices):
+    SELF = "SELF", "The office itself"
+    SUBTREE = "SUBTREE", "The office and everything under it"
+
+
+class OfficeRoleTemplate(BaseModel):
+    """The roles every office of a level gets (`create_office_roles`). Editable data: an admin can change the permission
+    codes, the scope or the dashboard of a post for offices created from then on."""
+
+    level = models.ForeignKey(OfficeLevel, on_delete=models.PROTECT, related_name="role_templates")
+    post = models.CharField(max_length=20)  # SSAE, SK, AEN, SAEN, DEN, CE, ACE, DG, ADG-INFRA, REQ
+    name_en = models.CharField(max_length=100)
+    name_bn = models.CharField(max_length=100)
+    role_type = models.CharField(max_length=12, choices=RoleType.choices)
+    dashboard_type = models.CharField(max_length=10, choices=DashboardType.choices)
+    permissions = models.JSONField(default=list, blank=True)  # permission codes of the role
+    scope_mode = models.CharField(max_length=8, choices=ScopeMode.choices, default=ScopeMode.SUBTREE)
+    auto_include = models.BooleanField(default=True)
+    own_records_only = models.BooleanField(default=False)  # a requester sees only the records they made
+    map_view = models.BooleanField(default=True)
+    map_edit = models.BooleanField(default=False)
+    sort = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["level__rank", "sort", "post"]
+        constraints = [models.UniqueConstraint(fields=["level", "post"], name="uniq_br_role_template_post")]
+
+    def __str__(self) -> str:
+        return f"{self.level_id}:{self.post}"
+
+
+class BrRoleProfile(BaseModel):
+    """What BR adds to a core role: its office, type, dashboard and scope rule. The core role holds the permissions and
+    the computed scope (`services.refresh_role_scope`); this row holds the rule that computes it."""
+
+    role = models.OneToOneField("rbac.Role", on_delete=models.PROTECT, related_name="br_profile")
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="role_profiles")
+    template = models.ForeignKey(
+        OfficeRoleTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="profiles"
+    )  # empty for a custom role
+    post = models.CharField(max_length=20)
+    role_type = models.CharField(max_length=12, choices=RoleType.choices)
+    dashboard_type = models.CharField(max_length=10, choices=DashboardType.choices)
+    scope_mode = models.CharField(max_length=8, choices=ScopeMode.choices, default=ScopeMode.SUBTREE)
+    auto_include = models.BooleanField(default=True)
+    own_records_only = models.BooleanField(default=False)
+    extra_offices = models.ManyToManyField(Office, blank=True, related_name="+")
+    excluded_offices = models.ManyToManyField(Office, blank=True, related_name="+")
+    map_view = models.BooleanField(default=True)
+    map_edit = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["office", "post"], name="uniq_br_role_profile_post")]
+        indexes = [models.Index(fields=["office"])]
+
+    def __str__(self) -> str:
+        return f"{self.post}@{self.office_id}"

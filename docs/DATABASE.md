@@ -62,12 +62,34 @@ erDiagram
 
 Constraints: unique (organization, key); org_unit and warehouse one-to-one; latitude and longitude range checks. Index (organization, parent). Migration `0002_offices`.
 
-### br_org_officeroletemplate
-| level_id, post (`SSAE`, `SK`, `AEN`, `SAEN`, `DEN`, `CE`, `ACE`, `DG`, `ADG-INFRA`), role_type (`MONITORING`/`END_USER`), dashboard_type (`HQ`,`DEN`,`SUBDIV`,`INCHARGE`,`KEEPER`,`ADMIN`,`MOBILE`), permission codes (array), scope_mode (`SELF`,`SUBTREE`), auto_include bool |
+### br_org_officeroletemplate (1.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| level_id | FK office level | PROTECT |
+| post | varchar(20) | `SSAE`, `SK`, `REQ`, `AEN`, `SAEN`, `DEN`, `CE`, `ACE`, `DG`, `ADG-INFRA` |
+| name_en, name_bn | varchar(100) | the post's name; the role name adds the office name |
+| role_type | varchar(12) | `MONITORING` / `END_USER` |
+| dashboard_type | varchar(10) | `HQ`, `DEN`, `SUBDIV`, `INCHARGE`, `KEEPER`, `ADMIN`, `MOBILE` |
+| permissions | jsonb list | permission codes of the role (the two map codes come from the map flags) |
+| scope_mode | varchar(8) | `SELF` or `SUBTREE` |
+| auto_include | bool | new offices under the subtree are included automatically |
+| own_records_only | bool | a requester sees only the records they made (used from the requisition prompts) |
+| map_view, map_edit | bool | add `br.map.view` / `br.map.edit` to the role |
+| sort | smallint, is_active bool | |
+Unique (level, post). Seeded by step `role_templates` (10 templates). Migration `0003_role_templates_profiles`.
 
-### br_org_brroleprofile
-| role_id (FK core role, unique), office_id, post, role_type, dashboard_type, scope_mode, auto_include, extra_offices (M2M office), excluded_offices (M2M office), map_view bool, map_edit bool |
-Role name = `{post}-{office.display_code}`. The effective scope is computed into a core role-assignment scope by `services.refresh_role_scope()` (on save and when offices change).
+### br_org_brroleprofile (1.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| role_id | one-to-one FK core role | PROTECT. The core role holds the permissions and the computed default scope |
+| office_id | FK office | PROTECT |
+| template_id | FK template, null | empty for a custom role; SET NULL |
+| post | varchar(20) | never changes |
+| role_type, dashboard_type, scope_mode, auto_include, own_records_only, map_view, map_edit | as the template | copied from the template; the admin can change them |
+| extra_offices, excluded_offices | M2M office | the admin's additions to and removals from the scope |
+Unique (office, post); index (office). Role code = `{post}-{office.display_code}`; a DEN uses the office key (`DEN1-CTG`) (D-BR-004, D-BR-017). The scope is computed into the core role's default scope by `services.refresh_role_scope()`: ORG_UNIT (the office's unit, live) when it follows the tree with no extras or excludes, otherwise an explicit WAREHOUSES list that `on_office_tree_changed()` keeps current.
 
 ### br_org_seedrecord (0.4)
 | Column | Type | Notes |
