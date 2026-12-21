@@ -57,6 +57,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Backlog / later
+- [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
 - [ ] Drawing new line geometry on the map
 - [ ] Smart HRM integration (employees, SSO)
