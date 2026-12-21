@@ -9,10 +9,9 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- (none)
+- [~] 0.2 BR government theme and app shell: built and tested, **not mounted**. Blocked on UPSTREAM-001 (router, default language, Keycloak theme wiring). Resume: after the human approves, mount `BrShell` in place of `AppShell`, then screenshot for the report and tick the acceptance table.
 
 ## Next
-- [ ] 0.2 BR government theme and app shell (`phase-00-02-br-theme-shell.md`)
 - [ ] 0.3 BR defaults: terminology, module switches, settings keys (`phase-00-03-br-profile.md`)
 - [ ] 0.4 BR demo seed framework (`phase-00-04-seed-framework.md`)
 - [ ] 1.1 Office levels and office tree (synced with core) (`phase-01-01-office-model.md`)
@@ -81,6 +80,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 ## Upstream requests (core changes for Smart Inventory)
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
+| UPSTREAM-001 | Let an edition replace the app shell, default language and Keycloak login theme | analysis | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
 - [x] 0.1 Create the BR repo from Smart Inventory (2026-12-21). Forked from Smart Inventory tag `v1.1.5` (all six upstream CRs: pool and grade, six stock states, feet-inches, subtree scope, approval resolvers, number patterns). Nine empty `br_*` apps, `deploy/br/br.mk`, `.gitattributes` merge driver. Left TBD: nothing.

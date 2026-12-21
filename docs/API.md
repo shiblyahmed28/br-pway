@@ -7,6 +7,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 
 | Method | Path | Purpose | Permission | Prompt | Used by |
 |---|---|---|---|---|---|
+| GET | /br/config/ | UI config: `{demo_mode, default_lang, logo_url}`. No office data | any signed-in user | 0.2 | `BrShell`, `DemoBar` |
 | GET | /br/offices/tree/ | Office tree for the organogram (levels, status, roles count) | `br.org.view` | 1.3 | |
 | POST/PATCH | /br/offices/ · /br/offices/{key}/ | Create / edit / deactivate office | `br.org.manage` | 1.3 | |
 | GET/POST/PATCH | /br/offices/{key}/roles/ | Office roles, assign users, scope | `br.roles.manage` | 1.3 | |

@@ -62,3 +62,10 @@ Decision: Add theme `br-gov` from `docs/mockup/README.md` tokens (green #006A4E,
 ### D-BR-012: Approval routing through core approval engine with BR resolvers  (2026-12-17) · Status: accepted
 Decision: BR registers **approver resolvers** with core's approval engine: `office_in_charge`, `sub_division` (AEN, SAEN or either, per setting), `division` (DEN), `zone` (CE). Chains per document type are settings, with tiers by quantity or value. Store In-Charge and inspection enforcement are settings with a system default plus per-office overrides.
 Consequences: Approval steps are never hardcoded in BR code.
+
+### D-BR-013: Hind Siliguri through `@fontsource/hind-siliguri`  (2026-12-21) · Status: accepted
+Decision: Add the npm package `@fontsource/hind-siliguri` (SIL OFL) and import its `bengali-` and `latin-` CSS for weights 400/500/600/700 in `frontend/src/theme/br/fonts.ts`. The mockup names this font; the package bundles the files so no CDN is used (air-gapped installs, same rule as SI's fonts).
+Consequences: One new frontend dependency. Only the BR shell imports it, so SI's own pages keep Inter. Fallback stack: Noto Sans Bengali (already in SI), then system fonts.
+
+### D-BR-014: BR shell is self-contained because core has no shell hook  (2026-12-21) · Status: accepted
+Decision: SI's `ThemeProvider` has a fixed list of four themes and `router.tsx`, `App.tsx` and `i18n/index.ts` have no extension point. `BrShell` therefore wraps its own Ant Design `ConfigProvider` (`brAntdTheme()`), sets the mockup CSS variables on its own root, and registers its strings with `i18n.addResourceBundle`. SI's four themes stay untouched. Mounting `BrShell` in place of `AppShell` is the one core edit needed: see `docs/change-requests/UPSTREAM-001.md`.

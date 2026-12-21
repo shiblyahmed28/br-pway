@@ -68,3 +68,6 @@ stateDiagram-v2
 ## Open points
 - Office coordinates are to be confirmed by BR (Q6).
 - Gang membership comes from the Daily Note counts. Real names are entered by the SSAE.
+
+## Shell configuration endpoint (built in 0.2)
+`GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.

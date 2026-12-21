@@ -44,6 +44,7 @@ Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, b
 | `SMS_API_KEY`, `SMS_SENDER_ID` | Gateway credentials | |
 | `MAPS_DIR` | Folder with `bangladesh.pmtiles` | `/opt/br-pway-mms/maps` |
 | `BR_DEMO_MODE` | Shows the demo role switcher and mock outbox | `true` |
+| `BR_DEFAULT_LANG` | Default UI language for the BR organisation (`bn` or `en`); the user's own choice wins | `bn` |
 
 ## One-time setup per clone: the `ours` merge driver
 `.gitattributes` marks the files BR owns (`AGENTS.md`, `README.md`, `TODO.md`, `CHANGELOG.md`, `docs/prompts/**`, `docs/modules/**`, `docs/mockup/**` and the main docs) with `merge=ours`, so `git merge upstream/master` keeps the BR version. Git only honours this after the driver is defined. Run it once in every new clone:

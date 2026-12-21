@@ -1,3 +1,7 @@
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from .views import BrConfigView
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("config/", BrConfigView.as_view(), name="br-config"),
+]
