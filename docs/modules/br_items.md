@@ -55,5 +55,14 @@ stateDiagram-v2
 | `br.opening.locked` | SSAE, SK, AEN/SAEN |
 | `br.stock.below_reorder` | SSAE, SK, AEN/SAEN (matrix) |
 
+## Built in 3.1
+- Models `BrItemProfile`, `ItemOfficeSetting`, `ReorderLevel`, `ReorderCrossing` (migration `0001`); D-BR-023.
+- `services.ensure_masters` seeds the 5 pools, 3 grades and 8 units (ফুট has display format `ft-in`) through core services; seed step `item_masters` (order 15).
+- Allowed pools: core `ItemPool`; posting into another pool fails with `pool_not_allowed` (bn and en).
+- `selectors.reorder_level(item, pool, office)` (office, then default, then none) and `selectors.sanction_scale(item, office)` (office, then item default).
+- `services.check_reorder` runs after every posting (core `inventory.posted` event) and emits `br.stock.below_reorder` once per crossing.
+- API: `/br/items/{id}/profile/`, `/office-settings/`, `/reorder-levels/` (docs/API.md). Item attachments (procurement documents, drawings) use core's files with owner type `masterdata.item`; nothing new is built.
+- Not built here (later prompts): item master screen (3.3), clean-up import (3.2), opening stock (3.4), the over-sanction warning on the stock page (4.x).
+
 ## Open points
 - The difference between 612 (pilot) and 526 (list) items will be resolved with BR during clean-up.

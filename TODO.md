@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 3.1 BR item attributes, pools, grades, sanction scale, reorder (`phase-03-01-br-item-attributes.md`)
 - [ ] 3.2 Clean up and import the pilot item list (`phase-03-02-item-cleanup-import.md`)
 - [ ] 3.3 Item master screen (`phase-03-03-item-master-ui.md`)
 - [ ] 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) (`phase-03-04-opening-stock.md`)
@@ -114,6 +113,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (review 2) N1 a notification e-mail held back by the daily cap shows SENT in the delivery log; N2 `cache.incr` race can raise in `_limit`; N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
 
+- [ ] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
+- [ ] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3)
+- [ ] (3.1) Item `is_enabled` per office is stored but not enforced in posting yet (no BR posting flow exists); enforce in 4.2 direct-out and 3.4 opening stock
+- [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
+- [ ] (3.1) No screen for the profile, office settings or levels until 3.3 (item master screen); no manual TC yet
+
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
@@ -140,6 +145,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 3.1 BR item attributes, pools, grades, sanction scale, reorder (2026-12-22). `br_items` models (migration 0001), masters seeded through core, allowed pools via core `ItemPool` (D-BR-023), reorder and sanction resolution, once-per-crossing event, API with scope tests. Left TBD: see the 3.1 items.
 - [x] Phase 2 closed (2026-12-22, tag `br-phase-2`). Audit CLEAN, review fixed (`br-audit-phase-2.md`, `br-review-phase-2.md`), D-BR-021/022. Due now: `/start-task 3.1`.
 - [x] 2.4 Notification matrix, templates, delivery log and bell (UI) (2026-12-21). Four screens, three menu entries, BR bell replaces core's in BrShell (counts add up). Left TBD: see the 2.4 items.
 - [x] 2.3 Notification catalogue, matrix, templates and delivery log, backend (2026-12-21). `emit()`, 32 events, recipient kinds (ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST, SCOPE_POST), matrix/wording/log/resend/inbox/bell API, dispatcher with retry, admin copy, bus bridge, D-BR-020. Left TBD: see the 2.3 items.

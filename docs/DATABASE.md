@@ -141,9 +141,10 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_items
 | Table | Columns |
 |---|---|
-| br_items_britemprofile | item_id (unique), gauge (`MG`,`BG`,`DG`,`NA`), rail_section (`50`,`60R`,`75R`,`75A`,`90A`,`BS`,`ISR`,…), allowed_pools (M2M core pool), sanction_scale_default, spec_bn, spec_en, legacy_names (array) |
-| br_items_itemofficesetting | item_id, office_id, sanction_scale, is_enabled (unique item+office) |
-| br_items_reorderlevel | item_id, pool_id, office_id null (null = default), level |
+| br_items_britemprofile (3.1) | item_id (unique), gauge (`MG`,`BG`,`DG`,`NA`), rail_section (`50`,`60R`,`75R`,`75A`,`90A`,`BS`,`ISR`,…), sanction_scale_default null, spec_bn, spec_en, legacy_names (array). The allowed pools are NOT a column: they are core's `inventory_itempool` rows (no row = every pool), written through core's `set_item_pools` (D-BR-023) |
+| br_items_itemofficesetting (3.1) | item_id, office_id, sanction_scale null, is_enabled (unique item+office) |
+| br_items_reorderlevel (3.1) | item_id, pool_id, office_id null (null = default for all offices), level >= 0. Unique (item, pool, office) and unique (item, pool) where office is null |
+| br_items_reordercrossing (3.1) | item_id, pool_id, office_id (unique), is_below, changed_at: the side of the level last seen, so `br.stock.below_reorder` goes out once per crossing |
 | br_items_cleanupbatch / cleanuprow | source file, raw name, raw category, raw condition, normalized key, suggested item, decision (`NEW`,`MERGE`,`SKIP`), decided_by |
 | br_items_openingsession | office_id unique, status (`DRAFT`,`SUBMITTED`,`APPROVED`,`LOCKED`), approved_by, locked_at, core_document_id |
 | br_items_openingline | session_id, item_id, pool_id, grade_id, qty, unit_rate, attachment |
