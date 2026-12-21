@@ -88,6 +88,7 @@ class CleanupGroupSerializer(serializers.Serializer[Any]):
 
 
 class CleanupGroupWriteSerializer(serializers.Serializer[dict[str, object]]):
+    group_code = serializers.CharField(max_length=10, required=False)
     name_bn = serializers.CharField(max_length=200, required=False)
     name_en = serializers.CharField(max_length=200, allow_blank=True, required=False)
     pool_codes = serializers.ListField(child=serializers.CharField(max_length=10), required=False)

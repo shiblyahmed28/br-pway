@@ -64,6 +64,7 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
   const [specBnEdit, setSpecBn] = useState<string | null>(null);
   const [specEnEdit, setSpecEn] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [extraReorder, setExtraReorder] = useState<string[]>([]);
 
   const profile = useItemProfile(id);
   const offices = useOfficeSettings(id);
@@ -125,7 +126,7 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
     );
 
   const reorderOffices = Array.from(
-    new Set((reorder.data ?? []).map((r) => r.office).filter(Boolean)),
+    new Set([...(reorder.data ?? []).map((r) => r.office).filter(Boolean), ...extraReorder]),
   ) as string[];
   const officeRows = offices.data ?? [];
   const lang = i18n.language === 'bn' ? 'name_bn' : 'name_en';
@@ -369,13 +370,39 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
                 ),
               },
               ...reorderOffices.map((o) => ({
-                title: o,
+                title: storeOffices.find((x) => x.key === o)?.[lang] ?? o,
                 dataIndex: 'pool',
                 key: o,
-                render: (p: string) => reorderOf(p, o) ?? '–',
+                render: (p: string) => (
+                  <InputNumber
+                    key={`${p}-${o}-${reorderOf(p, o) ?? ''}`}
+                    min={0}
+                    disabled={!mayEdit}
+                    defaultValue={reorderOf(p, o) ?? undefined}
+                    aria-label={`${t('master.reorder.office')} ${o} ${p}`}
+                    onBlur={(e) => {
+                      const text = e.target.value.trim();
+                      setReorder(p, o, text === '' ? null : Number(text));
+                    }}
+                  />
+                ),
               })),
             ]}
           />
+          {mayEdit ? (
+            <Select
+              showSearch
+              optionFilterProp="label"
+              style={{ width: 280, marginTop: 8 }}
+              placeholder={t('master.reorder.addStore')}
+              aria-label={t('master.reorder.addStore')}
+              value={null}
+              onChange={(key: string) => setExtraReorder((cur) => [...cur, key])}
+              options={storeOffices
+                .filter((o) => !reorderOffices.includes(o.key))
+                .map((o) => ({ value: o.key, label: o[lang] }))}
+            />
+          ) : null}
           <div className="br-drawer-section">{t('master.field.spec')}</div>
           <Input.TextArea
             rows={2}

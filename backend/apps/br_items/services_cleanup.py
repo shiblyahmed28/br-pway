@@ -31,7 +31,9 @@ from .models import BatchStatus, CleanupBatch, CleanupGroup, CleanupRow, Decisio
 
 POOL_ORDER = [code for code, *_ in services.POOLS]
 ITEM_TYPE_CODE = "PW-STORES"
-EDITABLE = ("name_bn", "name_en", "pool_codes", "unit_code", "gauge", "rail_section", "decision", "merge_item")
+EDITABLE = (
+    "name_bn", "name_en", "group_code", "pool_codes", "unit_code", "gauge", "rail_section", "decision", "merge_item",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -166,6 +168,10 @@ def update_group(
         if not set(wanted) <= known:
             raise _invalid("pool_codes", "A pool code is unknown.", "একটি পুল কোড অজানা।", "unknown_pool")
         group.pool_codes = wanted
+    if "group_code" in data:
+        if data["group_code"] not in {g[0] for g in normalize.GROUPS_BY_CODE}:
+            raise _invalid("group_code", "The item group is unknown.", "আইটেম গ্রুপ অজানা।", "unknown_group")
+        group.group_code = data["group_code"]
     if "unit_code" in data:
         if not UOM.objects.for_org(organization).filter(code=data["unit_code"], is_active=True).exists():
             raise _invalid("unit_code", "The unit is unknown.", "একক অজানা।", "unknown_unit")

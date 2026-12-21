@@ -27,7 +27,12 @@ def store(org):
 def test_the_masters_are_seeded_with_codes_names_and_the_ft_in_unit(org, store):
     pools = {p.code: p for p in StockPool.objects.for_org(org)}
     assert {"IMP", "SAR", "CON", "PET", "RLF"} <= set(pools)
-    assert pools["IMP"].name_en == "Imprest" and pools["RLF"].name_bn and pools["IMP"].color.startswith("#")
+    assert pools["IMP"].name_en == "Imprest Stock" and pools["RLF"].name_bn and pools["IMP"].color.startswith("#")
+    # the mockup's stock categories (docs/mockup/theme.html DEMO.categories): colour and Bangla wording
+    assert {c: pools[c].color for c in ("IMP", "SAR", "CON", "PET", "RLF")} == {
+        "IMP": "#0F766E", "SAR": "#7C3AED", "CON": "#D97706", "PET": "#2563EB", "RLF": "#DC2626",
+    }  # fmt: skip
+    assert pools["IMP"].name_bn == "ইমপ্রেস স্টক" and pools["PET"].name_bn == "পেটি স্টক"
     assert {"NEW", "SH", "US"} <= {g.code for g in StockGrade.objects.for_org(org)}
     units = {u.code: u for u in UOM.objects.for_org(org)}
     assert units["FT"].display_format == "ft-in" and units["FT"].name_bn == "ফুট"

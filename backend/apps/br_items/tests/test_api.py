@@ -173,3 +173,12 @@ def test_an_unknown_batch_or_group_is_a_404(org, admin):
         == 404
     )
     assert send(admin, "post", f"/item-cleanup/{uuid.uuid4()}/approve/").status_code == 404
+
+
+def test_the_item_group_of_a_group_can_be_changed_to_a_known_one_only(org, admin):
+    batch = upload(admin).json()
+    detail = send(admin, "get", f"/item-cleanup/{batch['id']}/").json()
+    gid = detail["groups"][0]["id"]
+    path_ = f"/item-cleanup/{batch['id']}/groups/{gid}/"
+    assert send(admin, "patch", path_, {"group_code": "FAST"}).json()["group_code"] == "FAST"
+    assert send(admin, "patch", path_, {"group_code": "NOPE"}).status_code == 400

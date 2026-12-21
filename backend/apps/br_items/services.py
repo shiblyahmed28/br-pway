@@ -32,11 +32,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------- the BR masters (pool, grade, unit)
 # code, name_en, name_bn, sort, colour (docs/mockup/theme.html tokens: pool chips)
 POOLS = (
-    ("IMP", "Imprest", "ইমপ্রেস্ট", 1, "#2F7FC1"),
-    ("SAR", "S A Return", "এস এ রিটার্ন", 2, "#0D3B66"),
-    ("CON", "Consumable", "কনজিউমেবল", 3, "#1F9D6B"),
-    ("PET", "Petty", "পেটি", 4, "#E0A526"),
-    ("RLF", "Relief Train", "রিলিফ ট্রেন", 5, "#C0392B"),
+    ("IMP", "Imprest Stock", "ইমপ্রেস স্টক", 1, "#0F766E"),
+    ("SAR", "S A Return Stock", "এস এ রিটার্ন স্টক", 2, "#7C3AED"),
+    ("CON", "Consumable Stock", "কনজিউমেবল স্টক", 3, "#D97706"),
+    ("PET", "Petty Stock", "পেটি স্টক", 4, "#2563EB"),
+    ("RLF", "Relief Train Stock", "রিলিফ ট্রেন স্টক", 5, "#DC2626"),
 )
 # code, name_en, name_bn, sort, value factor (a used or unserviceable item counts for less in a valuation)
 GRADES = (

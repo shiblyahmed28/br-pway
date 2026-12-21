@@ -127,6 +127,13 @@ describe('CleanupPage', () => {
     await waitFor(() => expect(calls.patch).toContainEqual({ name_bn: 'ফিস প্লেট ৭৫ পাঃ এ (বড়)' }));
   });
 
+  it('lets the item group be changed while the batch is a draft', async () => {
+    const calls = setup();
+    await userEvent.click(await screen.findByLabelText('Item group ফিস প্লেট ৭৫ পাঃ এ'));
+    await userEvent.click(await screen.findByTitle('Fastenings'));
+    await waitFor(() => expect(calls.patch).toContainEqual({ group_code: 'FAST' }));
+  });
+
   it('sends the flagged filter and the search to the server', async () => {
     const calls = setup();
     await screen.findByDisplayValue('ফিস প্লেট ৭৫ পাঃ এ');

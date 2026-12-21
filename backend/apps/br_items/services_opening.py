@@ -441,7 +441,20 @@ def _back_to_draft(actor: User, organization: Organization, pk: uuid.UUID, comme
         )
 
 
+def owner(organization: Organization, pk: uuid.UUID) -> Any:
+    """For attachments: the papers of an opening stock follow the store's warehouse scope (core files)."""
+    from core.files.owners import OwnerRecord
+
+    session = OpeningSession.objects.filter(organization=organization, pk=pk).select_related("office").first()
+    if session is None:
+        return None
+    return OwnerRecord(session, session.office.org_unit_id, session.office.warehouse_id)
+
+
 def register() -> None:
+    from core.files import owners
+
+    owners.register("br_items.openingsession", owner, view_permission=None)
     workflow_registry.register(
         workflow_registry.DocumentType(
             code=APPROVAL_TYPE,

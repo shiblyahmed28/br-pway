@@ -33,6 +33,7 @@ export interface OpeningApproval {
 }
 
 export interface OpeningDetail {
+  id: string | null;
   office: string;
   office_name_bn: string;
   office_name_en: string;

@@ -63,7 +63,7 @@ stateDiagram-v2
 - `selectors.reorder_level(item, pool, office)` (office, then default, then none) and `selectors.sanction_scale(item, office)` (office, then item default).
 - `services.check_reorder` runs after every posting (core `inventory.posted` event) and emits `br.stock.below_reorder` once per crossing.
 - API: `/br/items/{id}/profile/`, `/office-settings/`, `/reorder-levels/` (docs/API.md). Item attachments (procurement documents, drawings) use core's files with owner type `masterdata.item`; nothing new is built.
-- Not built here (later prompts): item master screen (3.3), clean-up import (3.2), opening stock (3.4), the over-sanction warning on the stock page (4.x).
+- Not built here (later prompts): the over-sanction warning on the stock page (4.x). The screens and opening stock arrived in 3.2 to 3.4.
 
 ## Built in 3.2: clean-up of the pilot list
 Source `docs/data/items-526-raw.tsv` (526 rows: slno, item, category, condition). Result of the rules: **335 unique items**, 30 flagged rows (the 31 `[NULL]` conditions, one of which has its condition in the name). Command `item_cleanup --file <tsv> [--export <xlsx>]` makes a draft batch and prints the report; `/br/items/cleanup` reviews it; Approve creates the items (`approve_batch`, all or nothing). `export_clean_items` writes `fixtures/items_clean.json`, which the seed step `items_clean` imports (skipped when `BR_SEED_ITEMS` is false).

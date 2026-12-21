@@ -65,7 +65,14 @@ export interface CleanupDetail extends CleanupBatch {
 export type CleanupGroupPatch = Partial<
   Pick<
     CleanupGroup,
-    'name_bn' | 'name_en' | 'pool_codes' | 'unit_code' | 'gauge' | 'rail_section' | 'decision'
+    | 'name_bn'
+    | 'name_en'
+    | 'group_code'
+    | 'pool_codes'
+    | 'unit_code'
+    | 'gauge'
+    | 'rail_section'
+    | 'decision'
   >
 >;
 

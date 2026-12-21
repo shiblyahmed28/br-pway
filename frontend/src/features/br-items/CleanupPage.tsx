@@ -19,6 +19,7 @@ import './br-items.css';
 
 registerBrItemsStrings();
 
+const GROUP_CODES = ['RAIL', 'SLPR', 'FISH', 'PNC', 'FAST', 'MISC'] as const;
 const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'] as const;
 const UNITS = ['NOS', 'SET', 'DOZEN', 'LITRE', 'POUND', 'GALLON', 'CUFT', 'FT'] as const;
 const REPORT_TILES = [
@@ -71,6 +72,22 @@ export default function CleanupPage() {
         ) : (
           <span>{value}</span>
         ),
+    },
+    {
+      title: t('cleanup.col.group'),
+      dataIndex: 'group_code',
+      width: 170,
+      render: (value: string, group) => (
+        <Select
+          size="small"
+          style={{ width: '100%' }}
+          disabled={!draft}
+          value={value}
+          aria-label={`${t('cleanup.col.group')} ${group.key}`}
+          options={GROUP_CODES.map((g) => ({ value: g, label: t(`master.group.${g}`) }))}
+          onChange={(next: string) => save(group, { group_code: next })}
+        />
+      ),
     },
     {
       title: t('cleanup.col.pools'),

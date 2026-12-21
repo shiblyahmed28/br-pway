@@ -18,6 +18,7 @@ const ITEM = {
   pools: ['IMP'],
 };
 const DETAIL = {
+  id: 'sess-1' as string | null,
   office: OFFICE,
   office_name_bn: 'কুমিল্লা',
   office_name_en: 'Cumilla',
@@ -67,6 +68,7 @@ function setup(over: Partial<typeof DETAIL> = {}, offices = 1) {
         })),
       ),
     ),
+    http.get('*/api/v1/attachments/', () => HttpResponse.json({ count: 0, results: [] })),
     http.get('*/api/v1/br/opening/SSAE/WAY-CML/grid/', () =>
       HttpResponse.json({ progress: { filled: 1, total: 4 }, count: 1, results: [ITEM] }),
     ),
@@ -182,6 +184,11 @@ describe('OpeningStockPage', () => {
     expect(await screen.findByText(/Locked\. The opening balance is posted/)).toBeInTheDocument();
     expect(screen.getByLabelText('New PW-FISH-00001 IMP')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull();
+  });
+
+  it('shows the supporting papers of the session', async () => {
+    setup();
+    expect(await screen.findByText('Supporting papers')).toBeInTheDocument();
   });
 
   it('shows the send-back note on a draft', async () => {

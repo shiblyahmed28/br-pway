@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """br_items: thin DRF views. Office-bound rows are read and written only inside the offices the caller reaches with the
 permission the endpoint needs; an office outside it is a 404. Item-wide data (the profile, the default reorder level)
 needs an organization-wide scope to change, like core's master data."""
@@ -46,6 +45,21 @@ from .serializers import (
 )
 
 MANAGE = "br.items.manage"
+
+
+def _number(params: Any, name: str, default: int, low: int, high: int) -> int:
+    """A paging parameter: a number in range, else 400."""
+    raw = params.get(name, "")
+    if raw == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValidationFailed(
+            f"{name} must be a number.", message_bn=f"{name} একটি সংখ্যা হতে হবে।",
+            details=[{"field": name, "code": "invalid", "message": f"{name} must be a number."}],
+        ) from None  # fmt: skip
+    return min(max(value, low), high)
 
 
 def _actor(request: Request) -> User:
@@ -99,8 +113,8 @@ class ItemMasterView(APIView):
         rows, kpis = selectors.item_master(
             organization, q=params.get("q", ""), pool=params.get("pool", ""), gauge=params.get("gauge", "")
         )
-        page = max(int(params.get("page", "1") or 1), 1)
-        size = min(max(int(params.get("page_size", "25") or 25), 1), 100)
+        page = _number(params, "page", 1, 1, 10**6)
+        size = _number(params, "page_size", 25, 1, 100)
         total = rows.count()
         window = list(rows[(page - 1) * size : page * size])
         return Response(
@@ -362,7 +376,7 @@ class OpeningGridView(APIView):
         return Response(
             selectors.opening_grid(
                 current_organization(request), office, q=params.get("q", ""), pool=params.get("pool", ""),
-                page=max(int(params.get("page", "1") or 1), 1), size=min(max(int(params.get("page_size", "25") or 25), 1), 100),
+                page=_number(params, "page", 1, 1, 10**6), size=_number(params, "page_size", 25, 1, 100),
             )
         )  # fmt: skip
 

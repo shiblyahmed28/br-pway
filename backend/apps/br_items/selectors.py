@@ -257,7 +257,7 @@ def opening_detail(organization: Organization, office: Office, user_id: uuid.UUI
     session = opening.session_of(organization, office)
     base: dict[str, object] = {
         "office": office.key, "office_name_bn": office.name_bn, "office_name_en": office.name_en,
-        "status": "NONE", "version": 0, "lines": [], "approval": None, "send_back_note": "",
+        "id": None, "status": "NONE", "version": 0, "lines": [], "approval": None, "send_back_note": "",
         "submitted_at": None, "approved_at": None, "locked_at": None, "core_document_id": None,
     }  # fmt: skip
     if session is None:
@@ -276,7 +276,7 @@ def opening_detail(organization: Organization, office: Office, user_id: uuid.UUI
             "waiting_on_me": user_id in instance.waiting_on,
         }  # fmt: skip
     return {
-        **base, "status": session.status, "version": session.version, "lines": lines, "approval": approval,
+        **base, "id": session.pk, "status": session.status, "version": session.version, "lines": lines, "approval": approval,
         "send_back_note": session.send_back_note, "submitted_at": session.submitted_at,
         "approved_at": session.approved_at, "locked_at": session.locked_at, "core_document_id": session.core_document_id,
     }  # fmt: skip

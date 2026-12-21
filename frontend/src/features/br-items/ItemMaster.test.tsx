@@ -41,6 +41,7 @@ const office = (key: string) => ({
 
 function setup(permissions: string[], similar: unknown[] = []) {
   const calls = {
+    reorder: [] as unknown[],
     list: [] as string[],
     create: [] as unknown[],
     profile: [] as unknown[],
@@ -98,6 +99,10 @@ function setup(permissions: string[], similar: unknown[] = []) {
     http.get('*/api/v1/br/items/i1/office-settings/', () =>
       HttpResponse.json([{ office: 'S-CML', sanction_scale: '60.000', is_enabled: true }]),
     ),
+    http.put('*/api/v1/br/items/i1/reorder-levels/', async ({ request }) => {
+      calls.reorder.push(await request.json());
+      return HttpResponse.json({ pool: 'IMP', office: 'S-CML', level: '9.000' });
+    }),
     http.get('*/api/v1/br/items/i1/reorder-levels/', () =>
       HttpResponse.json([{ pool: 'IMP', office: null, level: '40.000' }]),
     ),
@@ -119,8 +124,8 @@ describe('ItemMasterPage', () => {
     expect(await screen.findByText('335')).toBeInTheDocument();
     expect(screen.getByText('With sanction scale')).toBeInTheDocument();
     expect(await screen.findByText('PW-FISH-00001')).toBeInTheDocument();
-    expect(screen.getByText('Imprest')).toBeInTheDocument();
-    expect(screen.getByText('Petty')).toBeInTheDocument();
+    expect(screen.getByText('Imprest Stock')).toBeInTheDocument();
+    expect(screen.getByText('Petty Stock')).toBeInTheDocument();
     expect(screen.getByText('144')).toBeInTheDocument();
   });
 
@@ -153,7 +158,7 @@ describe('ItemMasterPage', () => {
     await userEvent.type(await screen.findByLabelText('Name (Bangla)'), 'ফিসপ্লেট ৭৫ পাঃ - এ');
     expect(await screen.findByText(/Similar name found/)).toBeInTheDocument();
     expect(screen.getByText(/old spelling/)).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText('Imprest'));
+    await userEvent.click(screen.getByLabelText('Imprest Stock'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'It is really a new item' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.create).toHaveLength(1));
@@ -177,6 +182,20 @@ describe('ItemMasterPage', () => {
       rail_section: '75A',
       spec_bn: 'চার ছিদ্র',
     });
+  });
+
+  it('sets a reorder level for one store', async () => {
+    const calls = setup(['br.items.manage']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await screen.findByLabelText('Default IMP');
+    await userEvent.click(screen.getByLabelText('Add a store column'));
+    await userEvent.click(await screen.findByTitle('S-CML en'));
+    const cell = await screen.findByLabelText('Store S-CML IMP');
+    await userEvent.type(cell, '9');
+    await userEvent.tab();
+    await waitFor(() =>
+      expect(calls.reorder).toContainEqual({ pool: 'IMP', office: 'S-CML', level: '9' }),
+    );
   });
 
   it('writes numbers in Bangla digits when the language is Bangla', async () => {

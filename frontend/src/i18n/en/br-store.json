@@ -60,14 +60,15 @@
       "row": "Row",
       "field": "Column",
       "problem": "Problem"
-    }
+    },
+    "papers": "Supporting papers"
   },
   "pool": {
-    "IMP": "Imprest",
-    "SAR": "S A Return",
-    "CON": "Consumable",
-    "PET": "Petty",
-    "RLF": "Relief Train"
+    "IMP": "Imprest Stock",
+    "SAR": "S A Return Stock",
+    "CON": "Consumable Stock",
+    "PET": "Petty Stock",
+    "RLF": "Relief Train Stock"
   },
   "unit": {
     "NOS": "Number (nos)",

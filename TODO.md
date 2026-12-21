@@ -3,6 +3,14 @@
 Status board. Update it at the end of every task (see the AGENTS.md doc-update matrix).
 IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests `UPSTREAM-NNN`.
 
+## Left TBD (audit 3)
+- [ ] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
+- [ ] (3.2) `seed_items_clean` imports `items_clean.json` although it says `"approved": false` (D-BR-024 (5)). Owner: get BR to approve the mapping, then regenerate the fixture with `export_clean_items --batch <id>` and make `import_fixture` refuse an unapproved file.
+- [ ] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
+- [ ] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
+- [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch is wired in 4.1. Per-row attachments are not built; papers attach to the whole session.
+- [ ] (3.4) `division` and `zone` resolvers find nobody until DEN/CE roles hold `br.opening.approve`.
+
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
 - [ ] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
@@ -114,7 +122,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3)
 - [ ] (3.1) Item `is_enabled` per office is stored but not enforced in posting yet (no BR posting flow exists); enforce in 4.2 direct-out and 3.4 opening stock
 - [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
-- [ ] (3.1) No screen for the profile, office settings or levels until 3.3 (item master screen); no manual TC yet
 
 - [ ] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 - [ ] (3.3) The drawer sets reorder levels per pool by default only; per-store reorder levels exist in the API but have no entry cell

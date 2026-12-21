@@ -33,7 +33,8 @@
       "pools": "Pools",
       "unit": "Unit",
       "decision": "Decision",
-      "flag": "Flag"
+      "flag": "Flag",
+      "group": "Item group"
     },
     "decision": {
       "NEW": "New item",
@@ -48,11 +49,11 @@
     },
     "lines": "lines {{n}}",
     "pool": {
-      "IMP": "Imprest",
-      "SAR": "S A Return",
-      "CON": "Consumable",
-      "PET": "Petty",
-      "RLF": "Relief Train"
+      "IMP": "Imprest Stock",
+      "SAR": "S A Return Stock",
+      "CON": "Consumable Stock",
+      "PET": "Petty Stock",
+      "RLF": "Relief Train Stock"
     },
     "units": {
       "NOS": "Number (nos)",
@@ -137,7 +138,9 @@
     "reorder": {
       "title": "Reorder levels",
       "pool": "Category",
-      "default": "Default"
+      "default": "Default",
+      "office": "Store",
+      "addStore": "Add a store column"
     }
   }
 }

@@ -25,6 +25,7 @@ import {
 } from '@/api/brOpening';
 import type { GridItem, ImportReport, LineInput, OpeningDetail } from '@/api/brOpening';
 import { errorText } from '@/api/errors';
+import { AttachmentList } from '@/components/AttachmentList';
 import { LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { PoolChip } from '@/features/br-items/PoolChip';
@@ -328,6 +329,12 @@ export default function OpeningStockPage() {
           },
         ]}
       />
+      {data?.id ? (
+        <section>
+          <h2 className="br-drawer-section">{t('opening.papers')}</h2>
+          <AttachmentList ownerType="br_items.openingsession" ownerId={data.id} />
+        </section>
+      ) : null}
       <ActionBar
         data={data}
         editable={editable}

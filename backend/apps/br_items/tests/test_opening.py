@@ -364,7 +364,10 @@ def test_the_resolvers_name_the_posts_of_the_stores_offices(org, who, store):
 
     selectors.bump_version()
     assert 1 <= len(approvals.sub_division(ctx)) < both
-    assert named["division"] == set() or len(named["division"]) >= 0  # no DEN holder in this world
+    assert (
+        named["division"] == set(rbac.user_ids_with_role(org, Role.objects.get(organization=org, code="DEN1-CTG").pk))
+        or not named["division"]
+    )
     assert approvals.ancestor(store.office, "ZONE") is not None and approvals.ancestor(None, "ZONE") is None
     unknown = ResolveContext(org, "br_opening", None, uuid.uuid4(), None, None)
     assert approvals.office_in_charge(unknown) == []
@@ -383,3 +386,15 @@ def test_br_registers_its_four_resolvers(org, admin, who):
     assert listed.status_code == 200
     assert {"office_in_charge", "sub_division", "division", "zone"} <= {r["code"] for r in listed.json()}
     assert who["SK-CML"].get("/api/v1/approval-workflows/resolvers/").status_code == 403
+
+
+def test_the_papers_of_an_opening_stock_follow_the_stores_warehouse(org, who, store):
+    from core.files import owners
+
+    session = services_opening.start_session(store.actor, org, store.office)
+    kind = owners.get("br_items.openingsession")
+    assert kind is not None and kind.view_permission is None
+    record = kind.resolve(org, session.pk)
+    assert record is not None and record.warehouse_id == store.office.warehouse_id
+    assert record.org_unit_id == store.office.org_unit_id
+    assert kind.resolve(org, uuid.uuid4()) is None

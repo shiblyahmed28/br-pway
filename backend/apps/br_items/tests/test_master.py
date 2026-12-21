@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from apps.br_org.tests.test_api import as_, error_code, send
+from apps.br_org.tests.test_api import as_, send
 
 from .world import build_store
 
@@ -68,7 +68,7 @@ def test_an_item_is_created_with_profile_and_pools_and_a_duplicate_needs_confirm
         and made["name_bn"] == NEW["name_bn"]
     )
     again = send(admin, "post", "/items/", NEW)
-    assert (again.status_code, error_code(again)) == (400, "similar_item") or again.status_code == 400
+    assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "similar_item"
     forced = send(admin, "post", "/items/", {**NEW, "confirm_similar": True})
     assert forced.status_code == 201 and forced.json()["id"] != made["id"]
 
@@ -83,3 +83,10 @@ def test_only_an_organization_wide_manager_creates_items(org, store):
     sk = as_(org, "SK-CML")
     assert send(sk, "post", "/items/", NEW).status_code == 403
     assert send(sk, "get", "/items/").status_code == 200
+
+
+def test_a_bad_paging_number_is_a_400_not_a_500(org, admin, store):
+    assert send(admin, "get", "/items/?page=abc").status_code == 400
+    assert send(admin, "get", "/items/?page_size=x").status_code == 400
+    assert send(admin, "get", "/opening/SSAE/WAY-CML/grid/?page=abc").status_code == 400
+    assert send(admin, "get", "/items/?page=0&page_size=9999").status_code == 200
