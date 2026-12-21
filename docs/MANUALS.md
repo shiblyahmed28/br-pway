@@ -97,7 +97,15 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | COMMS-5 | Set `SMS_PROVIDER=bulksmsbd` without keys and send an SMS | Refused with `SMS_PROVIDER=bulksmsbd (BulkSMSBD) is not configured: set SMS_API_KEY, SMS_SENDER_ID in .env.` | Auto: `test_a_real_provider_without_keys_raises_not_configured` |
 
 ### br_items · br_store · br_transfer · br_purchase · br_reports · br_dash · br_map · br_mobile
-(added by the prompts)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| ITEM-1 | `make item-cleanup` equivalent: `python manage.py item_cleanup --file docs/data/items-526-raw.tsv` | Report: raw_rows 526, groups 335, flagged_rows 30; a draft batch exists | PASS auto 2026-12-22: `test_the_report_of_the_real_file_counts_rows_groups_and_flags` and `test_the_commands_write_a_report_a_sheet_and_a_fixture` |
+| ITEM-2 | As the admin open `/br/items/cleanup`, search "ফিস", open a group | Raw spellings with line numbers; pools = union; flagged groups show why | Auto: `CleanupPage` tests. Eyes-on check pending (no browser) |
+| ITEM-3 | Change a name and a pool, leave one group out, press Approve batch | Items created with allowed pools; the page becomes read-only; the report shows items created and pools set | Auto: `test_an_approved_batch_creates_items_with_profiles_and_allowed_pools`. Eyes-on check pending |
+| ITEM-4 | Export mapping sheet | An xlsx with every source line, its clean name, pool, grade, decision and item code | Auto: `test_the_mapping_sheet_has_every_source_line`. Eyes-on check pending |
+| ITEM-5 | Try to approve with a group that has no pool | Refused with the count; nothing is created | Auto: `test_nothing_is_imported_without_approval_and_a_group_without_a_pool_blocks_it` |
+
+(other modules: added by the prompts)
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |

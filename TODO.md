@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 3.2 Clean up and import the pilot item list (`phase-03-02-item-cleanup-import.md`)
 - [ ] 3.3 Item master screen (`phase-03-03-item-master-ui.md`)
 - [ ] 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) (`phase-03-04-opening-stock.md`)
 - [ ] 4.1 Store settings: enforcement switches, issue limits, chains, work types (`phase-04-01-store-settings.md`)
@@ -119,6 +118,15 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
 - [ ] (3.1) No screen for the profile, office settings or levels until 3.3 (item master screen); no manual TC yet
 
+- [ ] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
+- [ ] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
+- [ ] (3.2) English names: items take the Bangla name as `name_en` until entered; the item master screen (3.3) should let the admin edit both
+- [ ] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
+- [ ] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 130 of 335 names fall in MISC. BR to confirm the groups
+- [ ] (3.2) The item code is core's `PW-RAIL-00001` (5 digits), not the `PW-{GROUP}-{####}` of module rule 1 (D-BR-024). Confirm with BR, or add a series later
+- [ ] (3.2) Approval creates items with core's permission checks: the HQ store cell role needs the core item-create permission with organization scope as well as `br.items.manage` (check the seeded role)
+- [ ] (3.2) No manual eyes-on run of the clean-up screen (no browser)
+
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
@@ -145,6 +153,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 3.2 Clean up and import the pilot item list (2026-12-22). Normaliser (335 unique items from 526 rows, 30 flagged), draft batches, review screen `/br/items/cleanup`, approval creating items with allowed pools, mapping sheet, `export_clean_items` fixture and seed step (D-BR-024). Left TBD: see the 3.2 items.
 - [x] 3.1 BR item attributes, pools, grades, sanction scale, reorder (2026-12-22). `br_items` models (migration 0001), masters seeded through core, allowed pools via core `ItemPool` (D-BR-023), reorder and sanction resolution, once-per-crossing event, API with scope tests. Left TBD: see the 3.1 items.
 - [x] Phase 2 closed (2026-12-22, tag `br-phase-2`). Audit CLEAN, review fixed (`br-audit-phase-2.md`, `br-review-phase-2.md`), D-BR-021/022. Due now: `/start-task 3.1`.
 - [x] 2.4 Notification matrix, templates, delivery log and bell (UI) (2026-12-21). Four screens, three menu entries, BR bell replaces core's in BrShell (counts add up). Left TBD: see the 2.4 items.

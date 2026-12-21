@@ -145,7 +145,9 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | br_items_itemofficesetting (3.1) | item_id, office_id, sanction_scale null, is_enabled (unique item+office) |
 | br_items_reorderlevel (3.1) | item_id, pool_id, office_id null (null = default for all offices), level >= 0. Unique (item, pool, office) and unique (item, pool) where office is null |
 | br_items_reordercrossing (3.1) | item_id, pool_id, office_id (unique), is_below, changed_at: the side of the level last seen, so `br.stock.below_reorder` goes out once per crossing |
-| br_items_cleanupbatch / cleanuprow | source file, raw name, raw category, raw condition, normalized key, suggested item, decision (`NEW`,`MERGE`,`SKIP`), decided_by |
+| br_items_cleanupbatch (3.2) | source_name, status (`DRAFT`,`APPROVED`), raw_rows, approved_by, approved_at, report (json counts) |
+| br_items_cleanupgroup (3.2) | batch_id, key (clean name, unique per batch), name_bn / name_en (editable), group_code (RAIL, SLPR, FISH, PNC, FAST, MISC), pool_codes (array), unit_code, gauge, rail_section, decision (`NEW`,`MERGE`,`SKIP`), merge_item_id, item_id (the item made), flagged, flag_reasons, decided_by. The decision is per group, so it is here and not on the row (D-BR-024) |
+| br_items_cleanuprow (3.2) | batch_id, group_id, line_no (unique per batch), raw_name, raw_category, raw_condition, pool_code, grade_code, flagged, flag_reason |
 | br_items_openingsession | office_id unique, status (`DRAFT`,`SUBMITTED`,`APPROVED`,`LOCKED`), approved_by, locked_at, core_document_id |
 | br_items_openingline | session_id, item_id, pool_id, grade_id, qty, unit_rate, attachment |
 

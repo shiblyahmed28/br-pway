@@ -101,3 +101,75 @@ def test_a_reorder_level_can_be_removed_and_a_pool_must_exist(org, admin, store)
     assert send(admin, "get", path(store, "reorder-levels")).json() == []
     assert send(admin, "put", path(store, "reorder-levels"), {"pool": "NOPE", "level": "1"}).status_code == 404
     assert send(admin, "put", path(store, "reorder-levels"), {"pool": "IMP", "level": "-2"}).status_code == 400
+
+
+# ---------------------------------------------------------------- the clean-up (3.2)
+SAMPLE = (
+    "slno\tItem\tcategories\tsubcategories\n"
+    "1\tফিস প্লেট ৭৫ পাঃ -এ\tইমপ্রেস স্টক\t(New)\n"
+    "2\tফিসপ্লেট ৭৫ পাঃ এ\tপেটি ষ্টক\t[NULL]\n"
+    "3\tরেল ৯০ পাঃ -এ\tকনজিউমেবল ষ্টক\t(U/S)\n"
+)
+
+
+def upload(client, text=SAMPLE):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return client.post(
+        "/api/v1/br/item-cleanup/", {"file": SimpleUploadedFile("items.tsv", text.encode("utf-8"))}, format="multipart"
+    )
+
+
+def test_an_admin_uploads_reviews_decides_approves_and_exports(org, admin):
+    res = upload(admin)
+    assert res.status_code == 201, res.content
+    batch = res.json()
+    assert batch["status"] == "DRAFT" and batch["report"]["raw_rows"] == 3 and batch["report"]["groups"] == 2
+    detail = send(admin, "get", f"/item-cleanup/{batch['id']}/").json()
+    fish = next(g for g in detail["groups"] if g["key"] == "ফিস প্লেট ৭৫ পাঃ এ")
+    assert fish["pool_codes"] == ["IMP", "PET"] and len(fish["variants"]) == 2 and fish["flagged"]
+    patched = send(admin, "patch", f"/item-cleanup/{batch['id']}/groups/{fish['id']}/", {"name_en": "Fish plate 75A"})
+    assert patched.status_code == 200 and patched.json()["name_en"] == "Fish plate 75A"
+    assert len(send(admin, "get", f"/item-cleanup/{batch['id']}/?flagged=1").json()["groups"]) == 1
+    assert len(send(admin, "get", f"/item-cleanup/{batch['id']}/?q=রেল").json()["groups"]) == 1
+    approved = send(admin, "post", f"/item-cleanup/{batch['id']}/approve/")
+    assert approved.status_code == 200 and approved.json()["report"]["items_created"] == 2
+    again = send(admin, "post", f"/item-cleanup/{batch['id']}/approve/")
+    assert (again.status_code, error_code(again)) == (409, "batch_closed")
+    sheet = admin.get(f"/api/v1/br/item-cleanup/{batch['id']}/export/")
+    assert sheet.status_code == 200 and sheet["Content-Type"].endswith("spreadsheetml.sheet")
+    assert len(send(admin, "get", "/item-cleanup/").json()) == 1
+
+
+def test_the_upload_needs_a_utf8_file_and_the_file_field(org, admin):
+    assert send(admin, "post", "/item-cleanup/").status_code == 400
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    bad = admin.post(
+        "/api/v1/br/item-cleanup/", {"file": SimpleUploadedFile("x.tsv", b"\xff\xfe\x00")}, format="multipart"
+    )
+    assert bad.status_code == 400
+
+
+def test_the_clean_up_is_for_organization_wide_managers_only(org, admin):
+    batch = upload(admin).json()
+    base = f"/item-cleanup/{batch['id']}/"
+    paths = [("get", "/item-cleanup/"), ("get", base), ("post", base + "approve/"), ("get", base + "export/")]
+    sk = as_(org, "SK-CML")
+    for who in (sk, manager_of(org, "SUBDIV-CML", "br.items.manage")):
+        for method, path_ in paths:
+            res = send(who, method, path_)
+            assert res.status_code == 403, (method, path_, res.status_code)
+    assert upload(sk).status_code == 403
+
+
+def test_an_unknown_batch_or_group_is_a_404(org, admin):
+    import uuid
+
+    batch = upload(admin).json()
+    assert send(admin, "get", f"/item-cleanup/{uuid.uuid4()}/").status_code == 404
+    assert (
+        send(admin, "patch", f"/item-cleanup/{batch['id']}/groups/{uuid.uuid4()}/", {"decision": "SKIP"}).status_code
+        == 404
+    )
+    assert send(admin, "post", f"/item-cleanup/{uuid.uuid4()}/approve/").status_code == 404

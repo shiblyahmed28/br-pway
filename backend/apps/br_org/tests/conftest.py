@@ -33,7 +33,9 @@ def seeded_output(django_db_setup, django_db_blocker) -> Iterator[str]:
             )  # the seed acts as them
             out = StringIO()
             with (
-                override_settings(BR_DEMO_MODE=True, ADAPTERS={**settings.ADAPTERS, "keycloak_admin": "mock"}),
+                override_settings(
+                    BR_DEMO_MODE=True, BR_SEED_ITEMS=False, ADAPTERS={**settings.ADAPTERS, "keycloak_admin": "mock"}
+                ),
                 mock.patch.dict(os.environ, {"SEED_DEMO_PASSWORD": "Demo@12345"}),
             ):
                 call_command("seed_br_demo", stdout=out)

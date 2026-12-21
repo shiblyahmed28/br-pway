@@ -71,3 +71,70 @@ class ReorderCrossing(BaseModel, OrgOwnedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["item", "pool", "office"], name="uniq_br_reorder_crossing")]
+
+
+# ---------------------------------------------------------------- the clean-up of the pilot list (3.2)
+class BatchStatus(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    APPROVED = "APPROVED", "Approved and imported"
+
+
+class Decision(models.TextChoices):
+    NEW = "NEW", "Create a new item"
+    MERGE = "MERGE", "Merge into an existing item"
+    SKIP = "SKIP", "Leave out"
+
+
+class CleanupBatch(BaseModel, OrgOwnedModel):
+    """One run of the clean-up over a source file. Nothing is imported until the batch is approved."""
+
+    source_name = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=BatchStatus.choices, default=BatchStatus.DRAFT)
+    raw_rows = models.PositiveIntegerField(default=0)
+    approved_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    report = models.JSONField(default=dict, blank=True)  # counts at approval: items created, merged, pools set
+
+
+class CleanupGroup(BaseModel, OrgOwnedModel):
+    """Rows whose names are the same after clean-up: one suggested item. The decision and the edited values are the
+    administrator's; `key` is the normal form the rows were grouped by and never changes."""
+
+    batch = models.ForeignKey(CleanupBatch, on_delete=models.CASCADE, related_name="groups")
+    key = models.CharField(max_length=300)
+    name_bn = models.CharField(max_length=200)  # the item name; editable in the review
+    name_en = models.CharField(max_length=200, blank=True)
+    group_code = models.CharField(max_length=10)  # the item group (core category): RAIL, SLPR, FISH, PNC, FAST, MISC
+    pool_codes = ArrayField(models.CharField(max_length=10), default=list)  # the pools of its rows; editable
+    unit_code = models.CharField(max_length=20, default="NOS")
+    gauge = models.CharField(max_length=2, choices=Gauge.choices, default=Gauge.NA)
+    rail_section = models.CharField(max_length=20, blank=True)
+    decision = models.CharField(max_length=6, choices=Decision.choices, default=Decision.NEW)
+    merge_item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    flagged = models.BooleanField(default=False)
+    flag_reasons = ArrayField(models.CharField(max_length=40), default=list, blank=True)
+    decided_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [models.UniqueConstraint(fields=["batch", "key"], name="uniq_br_cleanup_group_key")]
+
+
+class CleanupRow(BaseModel, OrgOwnedModel):
+    """One line of the source file, as it was and as it was read."""
+
+    batch = models.ForeignKey(CleanupBatch, on_delete=models.CASCADE, related_name="rows")
+    group = models.ForeignKey(CleanupGroup, on_delete=models.CASCADE, related_name="rows")
+    line_no = models.PositiveIntegerField()
+    raw_name = models.CharField(max_length=300)
+    raw_category = models.CharField(max_length=100)
+    raw_condition = models.CharField(max_length=40)
+    pool_code = models.CharField(max_length=10, blank=True)  # blank: the category is none of the five
+    grade_code = models.CharField(max_length=10)
+    flagged = models.BooleanField(default=False)
+    flag_reason = models.CharField(max_length=40, blank=True)  # null_condition, unknown_pool, condition_in_name
+
+    class Meta:
+        ordering = ["line_no"]
+        constraints = [models.UniqueConstraint(fields=["batch", "line_no"], name="uniq_br_cleanup_row_line")]

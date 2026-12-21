@@ -1,0 +1,4405 @@
+{
+ "source": "items-526-raw.tsv",
+ "approved": false,
+ "items": [
+  {
+   "name_bn": "SPL ক্রসিং স্লিপার (অবসাইজ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "SPL ক্রসিং স্লীপার (অবসাইজ)"
+   ]
+  },
+  {
+   "name_bn": "টাং রেল ৭৫ পাঃ এ (L/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৭৫ পাঃ আর (R/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্লইড চেয়ার ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ফিস প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ফিস প্লেট ৭৫ পাঃ -এ",
+    "ফিসপ্লেট ৭৫ পাঃ এ",
+    "ফিস প্লেট ৭৫ পাঃ - এ"
+   ]
+  },
+  {
+   "name_bn": "ফিস বোল্টস ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ফিস বোল্টস ৭৫ পাঃ -এ"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৭৫ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "ফিস প্লেট ৭৫ পাঃ - আর"
+   ]
+  },
+  {
+   "name_bn": "পিসি স্লিপার",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "পিসি স্লীপার"
+   ]
+  },
+  {
+   "name_bn": "ফগ সিগন্যাল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি এসটি/৯ স্লিপার",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্ক্রু স্পাইকস এমজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ইলাস্টিক স্পাইকস",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ইলাষ্টিক স্পাইকস"
+   ]
+  },
+  {
+   "name_bn": "ডগ স্পাইকস এমজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ডগস্পাইকস এমজি"
+   ]
+  },
+  {
+   "name_bn": "ফিস বোল্টস ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ ১: ১২",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ আর",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "রেল ৭৫ পাঃ -আর"
+   ]
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "রেল ৭৫ পাঃ -এ",
+    "রেল ৭৫ পাঃ - এ"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস ক্ল্যাম্প ৯০ পাঃ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ ১ : ৮ ১/২",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গ্রুভড রাবার প্যাড",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হাত বাতি টি/সি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট ৭৫ পাঃ এ এবং ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৭৫ পাঃ এ (R/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গ্লাস ফিল্ড নাইলন লাইনার",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টেছারবার লিডিং",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্লোটেড ফিস প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্ট (অবসাইজ)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ক্রসিং বোল্ট(অবসাইজ)"
+   ]
+  },
+  {
+   "name_bn": "ইলাস্টিক রেল ক্লিপ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ইলাষ্টিক রেল ক্লিপ"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "SAR",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "ফিস প্লেট  ৬০ পাঃ - আর"
+   ]
+  },
+  {
+   "name_bn": "উডেন স্লিপার এমজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন স্লীপার এমজি"
+   ]
+  },
+  {
+   "name_bn": "রেল ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "রেল ৬০ পাঃ -আর"
+   ]
+  },
+  {
+   "name_bn": "স্টিল কি এমজি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল কি এমজি"
+   ]
+  },
+  {
+   "name_bn": "জগল ফিস প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট ৭৫ পাঃ আর এবং ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং চেয়ার ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ব্রিজ স্লিপার (অবসাইজ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ব্রিজ স্লীপার (অবসাইজ)"
+   ]
+  },
+  {
+   "name_bn": "ফিস বোল্টস ৭৫ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "IMP",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "ফিস বোল্টস ৭৫ পাঃ আর (S/H)"
+   ]
+  },
+  {
+   "name_bn": "টাং রেল ৭৫ পাঃ আর (L/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "IMP",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টেছারবার ফলোইং",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "IMP"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কেন্টেড বিয়ারিং প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কম পাঃ ফিস প্লেট (৯০ /এ এবং ৭৫/এ)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পিসি স্লিপার এমজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "পিসি স্লীপার এমজি"
+   ]
+  },
+  {
+   "name_bn": "বিয়ারিং প্লেট ৭৫ পাঃ এ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "উডেন স্লিপার এমজি (৬’Χ৮” Χ ৪ ১/২” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন স্লিপার এমজি  (৬’Χ৮”Χ ৪ ১/২”)"
+   ]
+  },
+  {
+   "name_bn": "কম পাঃ ফিস প্লেট (৬০ পাঃ / আর এবং ৫০ পাঃ)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "কম পাঃ ফিস প্লেট ( ৬০ পাঃ / আর এবং ৫০ পাঃ)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ আর (১:৮ ১/২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ আর ( ১:৮১/২)"
+   ]
+  },
+  {
+   "name_bn": "কেন্টেড বিয়ারিং প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "বিয়ারিং প্লেট সিঙ্গেল চেক রেলের",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৭৫ পাঃ এ এবং ৬০ আর)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কমঃ পাঃ ফিস প্লেট  ( ৭৫ পাঃ এ এবং ৬০ আর)",
+    "কমঃ পাঃ ফসি প্লটে ( ৭৫ পাঃ এ এবং ৬০ আর)"
+   ]
+  },
+  {
+   "name_bn": "হিল ব্লক ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল বিয়ারিং প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হিল ব্লক ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-এমজি R.H (D/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-এমজি R.H(D/V)"
+   ]
+  },
+  {
+   "name_bn": "চেক বোল্টস ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "প্লেইন বিয়ারিং প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ডিস্টেন্স ব্লক ৬০ পাঃ আর টাম্বলার লিভার",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "ডিষ্টেন্স ব্লক ৬০ পাঃ আর টাম্বলার লিভার"
+   ]
+  },
+  {
+   "name_bn": "বিয়ারিং প্লেট ৬০/আর",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "চেক রেল ৭৫ পাঃ আর",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "এ্যাংকর টি/টাইপ ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "১ :৮ ১/২ বিজি-অর্ডিনারী",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "BG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি R.H (D/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:১২ ডিজি-ডিজি R.H(D/V)"
+   ]
+  },
+  {
+   "name_bn": "রেল ৯০ পাঃ এ কাট পিছ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "রেল ৯০ পাঃ এ কাটপিছ"
+   ]
+  },
+  {
+   "name_bn": "ডিসটেন্স ব্লক ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর (১:৮ ১/২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর ( ১:৮ ১/২)",
+    "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর  ( ১:৮১/২)",
+    "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর (১:৮১/২)"
+   ]
+  },
+  {
+   "name_bn": "পারমুলি ফিস প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ এ কাট পিছ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "রেল ৭৫ পাঃ এ কাটপিছ"
+   ]
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৬০ পাঃ আর এবং ৫০ পাঃ)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "কমঃ পাঃ ফিস প্লেট  ( ৬০ পাঃ আর এবং ৫০ পাঃ)"
+   ]
+  },
+  {
+   "name_bn": "এম,এস বিয়ারিং প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৬০ পাঃ আর ( ১:১২)"
+   ]
+  },
+  {
+   "name_bn": "সিনথেটিক স্লিপার (৯ʹΧ১০” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "সিনথেটিক স্লিপার (৯ʹΧ১০”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "চেক রেল ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সুইচ রেল ৯০ পাঃ এ (বীনা)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "সুইচ রেল ৯০ পাঃ এ ( বীনা)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-এমজি L.H (D/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-এমজি  L.H(D/V)"
+   ]
+  },
+  {
+   "name_bn": "বিয়ারিং প্লেট ৭৫ পাঃ এ ১৫”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৭’Χ৮” Χ ৫” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (৭’Χ৮”Χ ৫”)"
+   ]
+  },
+  {
+   "name_bn": "হুক বোল্টস",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস ক্রসিং ৬০ পাঃ আর (১:৮ ১/২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "পয়েন্টস ক্রসিং ৬০ পাঃ আর (১:৮১/২)"
+   ]
+  },
+  {
+   "name_bn": "টাম্বলার লিভার",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "টাম্বলার লিভার টাম্বলার লিভার"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস অবসাইজ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ইলাস্টিক রেল ক্লিপ এমজি",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ইলাষ্টিক রেল ক্লিপ এমজি"
+   ]
+  },
+  {
+   "name_bn": "সি আই বিয়ারিং প্লেট প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৭৫ পাঃ এ এবং ৭৫ আর)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কমঃ পাঃ ফিস প্লেট  ( ৭৫ পাঃ এ এবং ৭৫ আর)",
+    "কমঃ পাঃ ফসি প্লটে (৭৫ পাঃ এ এবং ৭৫ আর)"
+   ]
+  },
+  {
+   "name_bn": "স্লাইড চেয়ার ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং টাই প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি R.H (T/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:১২ ডিজি-ডিজি R.H(T/V)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বডি ৫০ পাঃ ১:৮ ১/২",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "50",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ইলাস্টিক স্পাইকস এমজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ইলাষ্টিক স্পাইকস এমজি"
+   ]
+  },
+  {
+   "name_bn": "এম,এস টাইবার রড",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই চেয়ার ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-বিজি R.H (D/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-বিজি R.H(D/V)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-বিজি L.H (T/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-বিজি L.H(T/V)"
+   ]
+  },
+  {
+   "name_bn": "সিআই চেক ব্লক ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ আর (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ আর ( ১:১২)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-এমজি L.H (T/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:১২ ডিজি-এমজি L.H(T/V)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-বিজি R.H (T/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-বিজি R.H(T/V)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৬’Χ১২” Χ৬” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (১৬’Χ১২”Χ৬”)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৯’Χ৮” Χ ৫” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (৯’Χ৮”Χ ৫”)"
+   ]
+  },
+  {
+   "name_bn": "সুইচ রেল ৯০ পাঃ এ (রাহী)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "সুইচ রেল ৯০ পাঃ এ ( রাহী)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৮’Χ৮” Χ ৫” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (৮’Χ৮”Χ ৫”)"
+   ]
+  },
+  {
+   "name_bn": "চেক রেল ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৬’Χ১০” Χ৬” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (১৬’Χ১০”Χ৬”)"
+   ]
+  },
+  {
+   "name_bn": "ব্লক জয়েন্ট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৫০ পাঃ (১:৮ ১/২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "50",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৫০ পাঃ   ( ১:৮ ১/২)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১০’Χ১০” Χ ৫” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (১০’Χ১০”Χ ৫”)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ (১:৮ ১/২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ( ১:৮ ১/২)",
+    "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ (১:৮১/২)"
+   ]
+  },
+  {
+   "name_bn": "স্প্রিং টাম্বলার",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্প্রীং টাম্বলার"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:৮ ১/২ ডিজি-বিজি L.H (D/V)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  ১:৮ ১/২ ডিজি-বিজি L.H(D/V)"
+   ]
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "SAR",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৭৫ পাঃ এ ( ১:১২)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১১’Χ১০” Χ ৫” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন স্লিপার  (১১’Χ১০”Χ ৫”)"
+   ]
+  },
+  {
+   "name_bn": "ফিস বোল্টস ৬০ পাঃ /আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "SAR"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পুলিং রড ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "SAR",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ওয়াস্ট অয়েল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ওয়াষ্ট অয়েল"
+   ]
+  },
+  {
+   "name_bn": "বল সাবান",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হাত ঝান্ডি লাল (১৮” Χ১৬ʺ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "হাত ঝান্ডি লাল  (১৮”Χ১৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ব্যানার ফ্ল্যাগ লাল (৬ʹΧ৩ʹ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "তেল এক্সেল মধ্যম",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "LITRE",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সোডা এ্যাস",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ফিনাইল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হাত ঝান্ডি সবুজ (১৮” Χ১৬ʺ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "হাত ঝান্ডি সবুজ  (১৮”Χ১৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "কেরোসিন তেল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "LITRE",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অয়েল আইসিই মিডিঃ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অয়েল ফুয়েল পেট্রোল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON",
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অকেজো সুতা",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "খালী ড্রাম",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ওয়াস্ট কঁটন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ওয়াষ্ট কঁটন"
+   ]
+  },
+  {
+   "name_bn": "ডাস্টার কটঁন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রজন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ব্লিসিং পাউডার",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "CON"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "জি এফ এন লাইনার এমজি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ইলেকঃ গেইট বেরীয়ার সি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্ট্রেছারবার ফলোইং ডিজি",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্ট্রেছারবার ফলোইং ডিজি"
+   ]
+  },
+  {
+   "name_bn": "হুক বোল্টস ৯ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অডিঃ বিয়ারিং প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "উডেন স্লিপার এমজি (৬’x৮\" x৪ ১/২” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন স্লিপার এমজি  (৬’x৮\" x৪ ১/২”)"
+   ]
+  },
+  {
+   "name_bn": "রেল ৫০ পাঃ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "50",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার ৬০ʹ-০ʺ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গজ টাই প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "উডেন জয়েন্ট স্লিপার (৯’x১০\"x ১০” )",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন জয়েন্ট স্লিপার ( ৯’x১০\"x ১০”)"
+   ]
+  },
+  {
+   "name_bn": "কেন্টেভ বিয়ারিং প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই পিনিয়াম (বড়)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "বেরিয়ার স্ট্যান্ড",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "বেরিয়ার ষ্ট্যান্ড"
+   ]
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৭৫ পাঃ আর এবং ৬০ আর)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কমঃ পাঃ ফসি প্লটে (৭৫ পাঃ আর এবং ৬০ আর)"
+   ]
+  },
+  {
+   "name_bn": "গজ টাই প্লেট ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্প্রিং টাম্বলার ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "স্প্রীং টাম্বলার ৯০ পাঃ এ"
+   ]
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ১৭”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গ্লুইড জয়েন্ট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (১৪” Χ ৭ ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (১৪”Χ ৭ ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৯০ পাঃ এ এবং ৭৫ আর)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কমঃ পাঃ ফসি প্লটে ( ৯০ পাঃ এ এবং ৭৫ আর)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (১৪” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (১৪”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "পিসি স্লিপার বিজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "BG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্লাইড চেয়ার ৯০ পাঃ এ (নতুন)",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (১৬” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (১৬”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (৯” Χ ৭\" ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (৯”Χ ৭\" ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "এমএসপ্লেট (৮ʹΧ৩ʹΧ১ ̷ ১৬ʺ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "এমএসপ্লেট ( ৮ʹΧ৩ʹΧ১ ̷ ১৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৫ʹΧ১২” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৫ʹΧ১২”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "সি / আই চেক ব্লক ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গ্যাস সিলিন্ডার খালী",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৫ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৫ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "কেন্টেভ বিয়ারিং প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (১১” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (১১”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "রাউন্ড স্পাইকস বিজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "BG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৭ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (৭ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "পটকা",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "জি আই পাইপ ৩/৪” ডায়া",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "জি আই পাইপ ৩/৪”ডায়া"
+   ]
+  },
+  {
+   "name_bn": "রেল ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "রেল ৯০ পাঃ -এ"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি TV (R/H)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি TV(R/H)"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৬০ পাঃ ISR",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "ISR",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অয়ার হুইল পুলি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টেপ পয়েন্ট ৯০ পাঃ এ (ফিটিংস)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "টেপ পয়েন্ট ৯০ পাঃ এ ( ফিটিংস)"
+   ]
+  },
+  {
+   "name_bn": "স্ট্রেছারবার লিডিং ডিজি",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্ট্রেছারবার লিডিং ডিজি"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৩ʹΧ১২” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৩ʹΧ১২”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "পাইপ চেক ব্লক",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হুক বোল্টস ১৪ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্ট্রেছারবার ৯০ পাঃ এ (লিডিং)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ষ্ট্রেছারবার ৯০ পাঃ এ ( লিডিং)"
+   ]
+  },
+  {
+   "name_bn": "ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ইলাষ্টিক রেল ক্লিপ ৯০ পাঃ এ"
+   ]
+  },
+  {
+   "name_bn": "অডিঃ বিয়ারিং প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১১ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১১ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "হুক বোল্টস অবসাইজ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ (১:১২) ডিজি DV",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "জি আই পাইপ ৬” ডায়া",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "জি আই পাইপ ৬”ডায়া"
+   ]
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ (অবসাইজ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "টুইন হুক প্লেট ৭৫ পাঃ এ ( অবসাইজ)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (অবসাইজ)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল বিয়ারিং প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং টাই প্লেট ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার (বিভিন্ন সাইজ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "বেরিয়ার গাইড",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টাটিক সুইচ ৯০ পাঃ এ (ফিটিংস)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "স্টাটিক সুইচ  ৯০ পাঃ এ ( ফিটিংস)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১০ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১০ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "স্লাইড চেয়ার ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ২৬”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পিসি স্লিপার ৯০ পাঃ এ ডিজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং টাই প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হুক বোল্টস ৭ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "জি এফ এন লাইনার ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৬০ পাঃ BS",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "BS",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ২৪”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টোন ব্যালাস্ট",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টোন ব্যালাষ্ট"
+   ]
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার ৪০ʹ-০ʺ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (১২” Χ ৭\"̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (১২”Χ ৭\"̷ ৮”)"
+   ]
+  },
+  {
+   "name_bn": "স্ট্রেছারবার ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": [
+    "ষ্ট্রেছারবার ৬০ পাঃ আর"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৬০ পাঃ BS",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "BS",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গ্রুভড রাবার প্যাড ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ডগ স্পাইকস বিজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "BG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পিনিয়ন হুইল (বড়)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই পিনিয়াম (ছোট)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই ক্ল্যাম্প",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি /আই চেক ব্লক ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হুক বোল্টস ১১ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৮ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (৮ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "সি আই মেশিন বক্স",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১২ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১২ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার (অবসাইজ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল বিয়ারিং প্লেট ৭৫ পাঃ এ (১৮’Χ৬” Χ৩/৪ʺ)",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "স্পেশাল বিয়ারিং প্লেট ৭৫ পাঃ এ (১৮’Χ৬”Χ৩/৪ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৫০ পাঃ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "50",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পিনিয়ন হুইল (ছোট)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (১২” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (১২”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "সি আই ক্ল্যাম্প (R/H)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গজ টাই প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি TV (L/H)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি TV(L/H)"
+   ]
+  },
+  {
+   "name_bn": "ফিস বোল্টস ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার ৪২ʹ-০ʺ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ২০”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৯ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (৯ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৬ʹΧ১২” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৬ʹΧ১২”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১২ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১২ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (১০” Χ ৭\" ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (১০”Χ ৭\" ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "টাং রেল ৬০ পাঃ আর (R/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্লাইড চেয়ার ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (৭” Χ ৭\" ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (৭”Χ ৭\" ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল বিয়ারিং প্লেট ৭৫ পাঃ এ (১৮Χ৬Χ৩/৪ʺ)",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই চেয়ার ৭৫ পাঃ এ পেডা স্টল",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "সি আই চেয়ার  ৭৫ পাঃ এ পেডা ষ্টল"
+   ]
+  },
+  {
+   "name_bn": "স্টিল অয়ার ৩/৮ʺ ডায়া",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল অয়ার ৩/৮ʺ ডায়া"
+   ]
+  },
+  {
+   "name_bn": "ইলেকঃ গেইট বেরীয়ার ডি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্ট্রেছারবার ৯০ পাঃ এ (ফলোইং)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ষ্ট্রেছারবার ৯০ পাঃ এ (ফলোইং)",
+    "ষ্ট্রেছারবার ৯০ পাঃ এ ( ফলোইং)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১১ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১১ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (৮” Χ ৭\" ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (৮”Χ ৭\" ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "রাউন্ড স্পাইকস এমজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টিল অয়ার ১০ এস এম",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল অয়ার ১০ এস এম"
+   ]
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার ৫০ʹ-০ʺ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট (৯০ পাঃ এ এবং ৭৫ এ)",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কমঃ পাঃ ফসি প্লটে ( ৯০ পাঃ এ এবং ৭৫ এ)"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ফিস প্লেট ৯০ পাঃ - এ"
+   ]
+  },
+  {
+   "name_bn": "জি আই পাইপ ৩” ডায়া",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "জি আই পাইপ ৩”ডায়া"
+   ]
+  },
+  {
+   "name_bn": "স্টিল স্লিপার এমজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল স্লিপার এমজি"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বডি ৭৫ পাঃ এ (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বডি ৭৫ পাঃ এ ( ১:১২)"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৯ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (৯ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "হুক বোল্টস ১২ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই ক্ল্যাম্প (L/H)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পুলিং রড ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৪ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৪ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি DV (R/H)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি DV(R/H)"
+   ]
+  },
+  {
+   "name_bn": "স্ট্রেছারবার ৭৫ পাঃ এ (ফলোইং)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ষ্ট্রেছারবার ৭৫ পাঃ এ (ফলোইং)"
+   ]
+  },
+  {
+   "name_bn": "সি আই চেক ব্লক ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৭৫ পাঃ এ (১১” Χ ৭\" ̷ ৮” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৭৫ পাঃ এ (১১”Χ ৭\" ̷  ৮”)"
+   ]
+  },
+  {
+   "name_bn": "গ্রুভড রাবার প্যাড এমজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "এমএসপ্লেট (৮ʹΧ৬ʹΧ১ ̷ ৪ʺ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "এমএসপ্লেট ( ৮ʹΧ৬ʹΧ১ ̷ ৪ʺ)"
+   ]
+  },
+  {
+   "name_bn": "টাং রেল ৬০ পাঃ আর (L/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ২২ ”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "চেক রেল ১৩ʹ-০”",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (১০” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (১০”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "সি আই চেয়ার ৬০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টিল স্লিপার এমজি (নতুন)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল স্লিপার এমজি(নতুন)"
+   ]
+  },
+  {
+   "name_bn": "হুক বোল্টস ১০ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ফিস প্লেট ৭৫ পাঃ BS",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "BS",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (৬ʹΧ৮” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (৬ʹΧ৮”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বডি ৭৫ পাঃ আর (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": [
+    "ক্রসিং বডি ৭৫ পাঃ আর( ১:১২)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি DV (L/H)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ ১:১২ ডিজি-ডিজি DV(L/H)"
+   ]
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ ISR",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "ISR",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টিল অয়ার ১০ এম এম",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল অয়ার ১০ এম এম"
+   ]
+  },
+  {
+   "name_bn": "উডেন ক্রসিং স্লিপার (বিভিন্ন সাইজ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন ক্রসিং স্লিপার ( বিভিন্ন সাইজ)"
+   ]
+  },
+  {
+   "name_bn": "ইলেকঃ গেইট বেরীয়ার এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "পনিয়িন হুইল (ছোট)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হুক বোল্টস ৮ʺΧ৭ ̷ ৮”",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১০Χ১০” Χ৫ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১০Χ১০”Χ৫ʺ)"
+   ]
+  },
+  {
+   "name_bn": "খালী ছালা বস্তা",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (৯” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (৯”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "টুইন হুক প্লেট ৭৫ পাঃ এ ২১”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্প্রিং টাম্বলার ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": [
+    "স্প্রীং টাম্বলার ৭৫ পাঃ এ",
+    "স্প্রীং টাম্বলার ৭৫পাঃ এ"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৪ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET",
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৪ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (৮” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (৮”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "এস,এম অয়ার ৮ গেজী",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "উডেন ব্রীজ স্লিপার (বিভিন্ন সাইজ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন ব্রীজ স্লিপার ( বিভিন্ন সাইজ)"
+   ]
+  },
+  {
+   "name_bn": "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ (১:৮ ১/২) ডিজি TV",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "90A",
+   "legacy_names": [
+    "পয়েন্টস এন্ড ক্রসিং ৯০ পাঃ এ  (১:৮১/২) ডিজি TV"
+   ]
+  },
+  {
+   "name_bn": "স্টিল কি ৯০ পাঃ এ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ষ্টিল কি ৯০ পাঃ এ"
+   ]
+  },
+  {
+   "name_bn": "ফিস প্লেট ৭৫ পাঃ ISR",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "ISR",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ক্রসিং বোল্টস ৯০ পাঃ এ (৭” Χ১” )",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "ক্রসিং বোল্টস ৯০ পাঃ এ (৭”Χ১”)"
+   ]
+  },
+  {
+   "name_bn": "ডায়মন্ড ক্রসিং বডি ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "সি আই চেয়ার ইন্টার মিডিঃ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১৬ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১৬ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "গেইট বেরিয়ার ৪৮ʹ-০ʺ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "PET"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হ্যামার স্লাইজ ১০ পাঃ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "অয়ার বাসকেট",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৯০ পাঃ এ ৪২” -০”",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": [
+    "রেল ৯০ পাঃ এ ৪২”-০”"
+   ]
+  },
+  {
+   "name_bn": "উডেন স্লিপার ডিজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "",
+   "legacy_names": [
+    "উডেন স্লীপার ডিজি"
+   ]
+  },
+  {
+   "name_bn": "টাং রেল ৬০ পাঃ এ (L/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60A",
+   "legacy_names": [
+    "টাং রেল ৬০পাঃ এ (L/H)"
+   ]
+  },
+  {
+   "name_bn": "স্ক্রু স্পাইকস",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "প্যাডলক চাবীসহ",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "বাকেড গেলড",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কিঃ মিঃ পোস্ট",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "কিঃ মিঃ পোষ্ট"
+   ]
+  },
+  {
+   "name_bn": "ফিডার অয়েল কেইন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "স্টিল ট্র্যাক স্লিপার",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল ট্র্যাক স্লীপার"
+   ]
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট ৭৫ পাঃ এ এবং ৭৫ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "উইক ফর হারিকেন (১’/ ১/২” / ১/৪” )",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "উইক ফর হারিকেন (১’/ ১/২”/ ১/৪”)"
+   ]
+  },
+  {
+   "name_bn": "ব্রাস রাসেট",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "আর এস জয়েন্ট (৪৯ʹ-৫ʺΧ ২৩ ৩/৪” Χ৮ ৮/৫” )\"",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "আর এস জয়েন্ট (৪৯ʹ-৫ʺΧ ২৩ ৩/৪”Χ৮ ৮/৫”)\""
+   ]
+  },
+  {
+   "name_bn": "উডেন ক্রুপার এমজি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কে অয়েল টিন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল গজ এমজি",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টিন ৭ʺ-০”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কমঃ পাঃ ফিস প্লেট ৬০ পাঃ আর এবং ৫০ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "আগর কার্পেন্টার ৫/৮”",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "হ্যামার ফর ড্রাইভিংস ইলাস্টিক স্পাইকস",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "হ্যামার ফর ড্রাইভিংস ইলাষ্টিক স্পাইকস"
+   ]
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ আর ৪২ʹ-০\"",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "75R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ম্যাচ সেফটি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ওয়াস্ট কটঁন",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "ওয়াষ্ট কটঁন"
+   ]
+  },
+  {
+   "name_bn": "স্পেশাল উডেন স্লিপার (১০ʹΧ১০” Χ৬ʺ)",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": [
+    "স্পেশাল উডেন  স্লিপার (১০ʹΧ১০”Χ৬ʺ)"
+   ]
+  },
+  {
+   "name_bn": "স্লোটেড ফিস প্লেট ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টিন ৮ʺ-০",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৯০ পাঃ এ (R/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ফিস বোল্ট ৭৫ পাঃ এ",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৯০ পাঃ এ (L/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ফিস বোল্ট ৬০ পাঃ আর",
+   "name_en": "",
+   "group_code": "FISH",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কেরোসিন তৈল",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৭৫ পাঃ এ ৪২ʹ-০\"",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "75A",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "রেল ৬০ পাঃ আর ৩৯ʹ-০\"",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "FT",
+   "gauge": "NA",
+   "rail_section": "60R",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "বিজি গার্ডার (১২ʹΧ১ʹΧ১/২ʺ)",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "BG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "কনক্রীট স্লিপার ডিজি",
+   "name_en": "",
+   "group_code": "SLPR",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "",
+   "legacy_names": [
+    "কনক্রীট স্লীপার ডিজি"
+   ]
+  },
+  {
+   "name_bn": "স্টিল ” জ” এমজি",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "MG",
+   "rail_section": "",
+   "legacy_names": [
+    "ষ্টিল ”জ” এমজি"
+   ]
+  },
+  {
+   "name_bn": "টিন অবসাইজ",
+   "name_en": "",
+   "group_code": "MISC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "ডগ স্পাইকস ডিজি",
+   "name_en": "",
+   "group_code": "FAST",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "DG",
+   "rail_section": "",
+   "legacy_names": []
+  },
+  {
+   "name_bn": "টাং রেল ৬০ পাঃ এ (R/H)",
+   "name_en": "",
+   "group_code": "RAIL",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "60A",
+   "legacy_names": [
+    "টাং রেল ৬০পাঃ এ (R/H)"
+   ]
+  },
+  {
+   "name_bn": "ক্রসিং বডি ৯০ পাঃ এ (১:১২)",
+   "name_en": "",
+   "group_code": "PNC",
+   "pool_codes": [
+    "RLF"
+   ],
+   "unit_code": "NOS",
+   "gauge": "NA",
+   "rail_section": "90A",
+   "legacy_names": []
+  }
+ ]
+}

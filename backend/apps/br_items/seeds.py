@@ -6,7 +6,7 @@ from apps.br_org.seeding import SeedContext, br_seed
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 
-from . import services
+from . import services, services_cleanup
 
 
 @br_seed(order=15, name="item_masters")
@@ -16,3 +16,25 @@ def seed_item_masters(ctx: SeedContext) -> None:
         raise NotFoundError()
     made = services.ensure_masters(actor, org_services.br_organization())
     ctx.result.created += sum(made.values())
+
+
+@br_seed(order=16, name="items_clean")
+def seed_items_clean(ctx: SeedContext) -> None:
+    """The clean pilot item list (`fixtures/items_clean.json`, made by `export_clean_items`). The fixture says whether
+    BR has approved the mapping; until then these are the rules' suggestion. Items found by Bangla name stay."""
+    import json
+    from pathlib import Path
+
+    from django.conf import settings
+
+    if not getattr(settings, "BR_SEED_ITEMS", True):  # the tests seed the organogram only
+        return
+    actor = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
+    if actor is None:
+        raise NotFoundError()
+    organization = org_services.br_organization()
+    data = json.loads((Path(__file__).parent / "fixtures" / "items_clean.json").read_text(encoding="utf-8"))
+    for item in services_cleanup.import_fixture(actor, organization, data):
+        ctx.record(item)
+        ctx.result.created += 1
+    ctx.result.existing += len(data["items"]) - ctx.result.created

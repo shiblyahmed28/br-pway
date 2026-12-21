@@ -1,0 +1,44 @@
+.br-cleanup-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.br-cleanup-spacer {
+  flex: 1;
+}
+.br-cleanup-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.br-cleanup-tile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.br-cleanup-tile strong {
+  font-size: 1.25rem;
+  color: var(--g-800);
+}
+.br-cleanup-tile span,
+.br-cleanup-decision small,
+.br-cleanup-variants small {
+  color: var(--muted);
+}
+.br-cleanup-decision {
+  display: grid;
+  gap: 2px;
+}
+.br-cleanup-variants {
+  margin: 0;
+  padding-left: 18px;
+}
+.br-cleanup-empty {
+  color: var(--muted);
+}

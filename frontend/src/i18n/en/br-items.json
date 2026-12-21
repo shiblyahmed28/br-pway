@@ -1,0 +1,66 @@
+{
+  "cleanup": {
+    "title": "Item clean-up",
+    "subtitle": "The pilot item list, grouped by clean name. Check the groups, then approve the batch to create the items.",
+    "upload": "Upload list (.tsv)",
+    "uploaded": "Batch made from the file.",
+    "batch": "Batch",
+    "noBatch": "No batch yet. Upload the pilot item list to start.",
+    "status": { "DRAFT": "Draft", "APPROVED": "Approved" },
+    "report": {
+      "raw_rows": "Raw rows",
+      "groups": "Groups",
+      "new_items": "New items",
+      "merged": "Merged",
+      "skipped": "Left out",
+      "flagged_rows": "Flagged rows",
+      "items_created": "Items created",
+      "pools_set": "Pools set"
+    },
+    "flaggedOnly": "Flagged only",
+    "search": "Search by name",
+    "approve": "Approve batch",
+    "approveAsk": "Create the items now? Nothing can be changed afterwards.",
+    "approved": "Batch approved: the items are created.",
+    "export": "Export mapping sheet",
+    "saved": "Saved.",
+    "col": {
+      "name": "Item name",
+      "variants": "Spellings in the list",
+      "pools": "Pools",
+      "unit": "Unit",
+      "decision": "Decision",
+      "flag": "Flag"
+    },
+    "decision": {
+      "NEW": "New item",
+      "MERGE": "Merge into existing",
+      "SKIP": "Leave out"
+    },
+    "mergeInto": "Merge into {{code}}",
+    "flag": {
+      "null_condition": "Condition missing: taken as New",
+      "unknown_pool": "Category is not one of the five pools",
+      "condition_mismatch": "The name and the condition column disagree"
+    },
+    "lines": "lines {{n}}",
+    "pool": {
+      "IMP": "Imprest",
+      "SAR": "S A Return",
+      "CON": "Consumable",
+      "PET": "Petty",
+      "RLF": "Relief Train"
+    },
+    "units": {
+      "NOS": "Number (nos)",
+      "SET": "Set",
+      "DOZEN": "Dozen",
+      "LITRE": "Litre",
+      "POUND": "Pound",
+      "GALLON": "Gallon",
+      "CUFT": "Cubic foot",
+      "FT": "Foot (ft-in)"
+    },
+    "empty": "No groups match."
+  }
+}
