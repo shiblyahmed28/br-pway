@@ -7,6 +7,7 @@ import { RequirePermission } from '@/routes/RequirePermission';
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
+const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
 const SmsOutboxPage = lazy(() => import('@/features/br-comms/SmsOutboxPage'));
 const DevGate = lazy(() =>
   import('@/features/br-comms/SmsOutboxPage').then((m) => ({ default: m.DevGate })),
@@ -29,6 +30,7 @@ export const BR_ROUTES: RouteObject[] = [
     element: <RequirePermission anyOf={['br.hrm.manage', 'br.hrm.manage_own']} />,
     children: [{ path: '/br/gangs', element: <GangsPage /> }],
   },
+  { path: '/br/otp-preference', element: <OtpPreferencePage /> },
   {
     // The mock SMS outbox: while the demo bar is on, or with `br.notify.log`.
     element: <DevGate />,

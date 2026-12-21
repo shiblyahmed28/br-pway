@@ -66,9 +66,11 @@ def send_email(
     text: str,
     html: str | None = None,
     attachments: Sequence[Attachment] = (),
+    urgent: bool = False,
 ) -> EmailOutbox:
     """Send an e-mail now, or queue it for tomorrow when today's cap (`br.email.daily_cap`) is used up. Returns the
-    outbox row: check `.status` (SENT, QUEUED or FAILED). The Admin gets a warning event the first time a day queues."""
+    outbox row: check `.status` (SENT, QUEUED or FAILED). The Admin gets a warning event the first time a day queues.
+    An `urgent` mail (a sign-in code) is never queued: it goes even over the cap, and still counts toward it."""
     to = to.strip()
     if not _ADDRESS.match(to):
         raise _invalid("to", "Enter a valid e-mail address.", "সঠিক ইমেইল ঠিকানা দিন।")
@@ -81,7 +83,7 @@ def send_email(
         mode=adapter.mode,
     )  # fmt: skip
     cap = daily_cap()
-    if sent_today() >= cap:
+    if not urgent and sent_today() >= cap:
         row.status, row.send_on = EmailStatus.QUEUED, timezone.localdate() + timedelta(days=1)
         first = not EmailOutbox.objects.filter(status=EmailStatus.QUEUED, send_on=row.send_on).exists()
         row.save()

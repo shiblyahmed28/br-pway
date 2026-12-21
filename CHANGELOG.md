@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 ### Added
+- 2.2 OTP service and login gate: codes by e-mail or SMS (`br.otp.channel`, `user_choice` from the employee record), limits, lock after 3 failed challenges with admin unlock, gate in the authentication class (403 `otp_required`), set-password by code, OTP notifier, code step in the BR shell, `/br/otp-preference`; demo users get `@pway.example` e-mails; migration `br_comms.0002`; D-BR-019, UPSTREAM-002 (2026-12-21)
 - 2.1 E-mail and SMS adapters: `EMAIL_MODE=mailpit|gmail` with daily cap guard and next-day queue, SMS adapters (mock + BulkSMSBD/MiM SMS/SendMySMS stubs), Bangla segment counter, `SmsOutbox` and `EmailOutbox` tables (migration `br_comms.0001`), `/br/dev/sms-outbox` page and API, `make mail-test`, Keycloak SMTP notes (2026-12-21)
 - 1.7 Phase 1 review (`br-0.2-org`): scope regression matrix `test_scope_matrix.py` (14 roles x all phase-1 endpoints), phase 1 evidence report, MANUALS TC-SCOPE and ORG results (2026-12-21)
 - 1.6 Users and roles screens: `/br/users` (user list with filters, user form, role editor with SSAE/WAY scope tree and permission matrix), `/br/gangs`; employee list returns roles and `role_type` / `login` filters (2026-12-21)

@@ -80,6 +80,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'otp-preference',
+    route: '/br/otp-preference',
+    icon: 'bell',
+    label_key: 'menu.otpPreference',
+    permission: null,
+    group: 'help',
+  },
+  {
     key: 'help',
     route: '/help',
     icon: 'item',

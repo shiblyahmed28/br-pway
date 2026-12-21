@@ -19,3 +19,13 @@ def _fresh_settings_cache():
     selectors.bump_version()
     yield
     selectors.bump_version()
+
+
+@pytest.fixture(autouse=True)
+def _clean_cache():
+    """Rate-limit counters and cooldowns live in the cache; every test starts without them."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
