@@ -6,19 +6,19 @@
 ## Demo credentials (seeded in 10.1; earlier phases seed a subset)
 | Role | Username | Password | Office | What to show |
 |---|---|---|---|---|
-| System Admin | `br.admin` | `Demo@1234` | HQ (the organogram has no IT Cell yet) | organogram edit, users, settings, notification matrix |
-| HQ (ADG-INFRA) | `adg.infra` | `Demo@1234` | HQ | HQ dashboard, map, all reports |
-| CE-E | `ce.east` | `Demo@1234` | CE East | zone dashboard |
-| DEN1-CTG | `den1.ctg` | `Demo@1234` | DEN-1 Chattogram | DEN dashboard, PR final approval, tier-2 approvals |
-| AEN-CML | `aen.cml` | `Demo@1234` | AEN/SAEN Cumilla | approvals, transfer finder/order |
-| SAEN-CML | `saen.cml` | `Demo@1234` | AEN/SAEN Cumilla | same office, second role |
-| SSAE-CML | `ssae.cml` | `Demo@1234` | SSAE/WAY Cumilla | In-Charge approvals, monthly return submit |
-| SK-CML | `sk.cml` | `Demo@1234` | SSAE/WAY Cumilla | direct out, stock in, drafts |
-| SSAE-LKM / SK-LKM | `ssae.lkm` / `sk.lkm` | `Demo@1234` | SSAE/WAY Laksam | transfer dispatch |
-| Requester (Mate, Gang 74) | `01730000228` | `Demo@1234` | Gang 74, Cumilla | mobile requests |
+| System Admin | `br.admin` | `Demo@12345` | HQ (the organogram has no IT Cell yet) | organogram edit, users, settings, notification matrix |
+| HQ (ADG-INFRA) | `adg.infra` | `Demo@12345` | HQ | HQ dashboard, map, all reports |
+| CE-E | `ce.east` | `Demo@12345` | CE East | zone dashboard |
+| DEN1-CTG | `den1.ctg` | `Demo@12345` | DEN-1 Chattogram | DEN dashboard, PR final approval, tier-2 approvals |
+| AEN-CML | `aen.cml` | `Demo@12345` | AEN/SAEN Cumilla | approvals, transfer finder/order |
+| SAEN-CML | `saen.cml` | `Demo@12345` | AEN/SAEN Cumilla | same office, second role |
+| SSAE-CML | `ssae.cml` | `Demo@12345` | SSAE/WAY Cumilla | In-Charge approvals, monthly return submit |
+| SK-CML | `sk.cml` | `Demo@12345` | SSAE/WAY Cumilla | direct out, stock in, drafts |
+| SSAE-LKM / SK-LKM | `ssae.lkm` / `sk.lkm` | `Demo@12345` | SSAE/WAY Laksam | transfer dispatch |
+| Requester (Mate, Gang 74) | `01730000228` | `Demo@12345` | Gang 74, Cumilla | mobile requests |
 
 ## Demo users and staff (1.4)
-`make seed-br` (after core's `make seed`, which makes the super admin the seed acts as) creates the 14 designations, the two Cumilla sections (Laksam – Cumilla, Cumilla – Mainamati), gangs 74 to 77, and the eleven users above, each with an employee record, a Keycloak login and their office role. The password is set directly in Keycloak for the demo only. It is `Demo@1234` when `DEBUG` is on; otherwise set `SEED_DEMO_PASSWORD` in `.env` or the seed stops. Real users get a set-password link instead (the stand-in sender writes the link to the backend log until 2.2). `br.admin` holds the role `BR-ADMIN`: every permission, whole organization. To load staff from a file: `python manage.py import_employees --file staff.csv [--dry-run]`. Columns: `employee_no,name_bn,name_en,designation,office,gang,staff_type,mobile,email` (designation is a code such as `MATE`, office a key such as `SSAE/WAY-CML`). If any row is wrong nothing is saved and every bad line is listed.
+`make seed-br` (after core's `make seed`, which makes the super admin the seed acts as) creates the 14 designations, the two Cumilla sections (Laksam – Cumilla, Cumilla – Mainamati), gangs 74 to 77, and the eleven users above, each with an employee record, a Keycloak login and their office role. The password is set directly in Keycloak for the demo only. It is `Demo@12345` (the same as core's demo users; Keycloak's policy wants 10 characters or more) when `DEBUG` is on; otherwise set `SEED_DEMO_PASSWORD` in `.env` or the seed stops. Real users get a set-password link instead (the stand-in sender writes the link to the backend log until 2.2). `br.admin` holds the role `BR-ADMIN`: every permission, whole organization. To load staff from a file: `python manage.py import_employees --file staff.csv [--dry-run]`. Columns: `employee_no,name_bn,name_en,designation,office,gang,staff_type,mobile,email` (designation is a code such as `MATE`, office a key such as `SSAE/WAY-CML`). If any row is wrong nothing is saved and every bad line is listed.
 
 ## Resetting the demo (0.4)
 - `make seed-br`: load demo data. Safe to run again (no duplicates).
@@ -57,12 +57,18 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | |
 | ORG-3 | After `make seed-br`, open Django admin or `GET /api/v1/br/offices/SSAE/WAY-CML/roles/` as the admin | Three roles: `SSAE-CML` (END_USER, INCHARGE, SELF), `SK-CML` (KEEPER), `REQ-CML` (MOBILE, own records only) | |
 | ORG-4 | Roles of `SUBDIV-CML`, `DEN1-CTG`, `CE-E`, `HQ` | `AEN-CML`, `SAEN-CML`; `DEN1-CTG`; `CE-E`, `ACE-E`; `DG-HQ`, `ADG-INFRA-HQ` (205 roles in all) | |
-| ORG-5 | After `make seed-br`, sign in as `ssae.cml` / `Demo@1234`, then `sk.cml`, `aen.cml`, `den1.ctg`, `br.admin` | Every demo user signs in | |
+| ORG-5 | After `make seed-br`, sign in as `ssae.cml` / `Demo@12345`, then `sk.cml`, `aen.cml`, `den1.ctg`, `br.admin` | Every demo user signs in | |
 | ORG-6 | As the admin, `GET /api/v1/br/employees/?gang=74` | One employee: Abdul Karim, Mate, mobile `+8801730000228` | |
 | ORG-7 | `POST /api/v1/br/employees/` twice with the same mobile, once as `01730000999` and once as `+8801730000999` | The second is refused (400, field `mobile`) | |
 | ORG-8 | Give `SSAE-LKM`'s office the permission `br.hrm.manage_own` (a role for the test) and, as that user, `GET /api/v1/br/gangs/` and open a Cumilla gang id | Empty list; the Cumilla gang is 404 | |
 | ORG-9 | As the admin `POST /api/v1/br/users/` `{employee, roles: ["SK-LKM"]}` for an employee with an e-mail | 201; the backend log shows the set-password link; the new user has only `SK-LKM` | |
 | ORG-10 | `import_employees --file bad.csv` where line 3 has an unknown designation | Error naming line 3; no employee from the file exists afterwards | |
+| ORG-11 | Sign in as `br.admin`, open Administration > Organogram | Chart of HQ, 2 zones, 10 DEN, 21 sub-divisions, 49 stores; legend 45 / 4 / 1 | |
+| ORG-12 | Click zone East, then All; wheel zoom, drag, + / − / fit | Only east offices in East; zoom keeps the cursor point; fit shows the whole chart | |
+| ORG-13 | Click SSAE/WAY Cumilla | Drawer: info, roles SSAE-CML (Md. Rafiqul Islam) and SK-CML (Shahana Parvin), actions | |
+| ORG-14 | Child office under AEN/SAEN Cumilla, level SSAE/WAY, code TST | Box appears at once; roles SSAE-TST and SK-TST (and REQ-TST) listed, vacant | |
+| ORG-15 | Sign in as `den1.ctg` (read only) and open the organogram | Only DEN-1's offices; no New office, role or edit buttons; no roles list | |
+| ORG-16 | Click PDF / PNG | Print dialog shows only the chart | |
 
 ### br_comms
 | ID | Steps | Expected | Result |

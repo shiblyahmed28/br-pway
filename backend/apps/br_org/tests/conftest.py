@@ -34,7 +34,7 @@ def seeded_output(django_db_setup, django_db_blocker) -> Iterator[str]:
             out = StringIO()
             with (
                 override_settings(BR_DEMO_MODE=True, ADAPTERS={**settings.ADAPTERS, "keycloak_admin": "mock"}),
-                mock.patch.dict(os.environ, {"SEED_DEMO_PASSWORD": "Demo@1234"}),
+                mock.patch.dict(os.environ, {"SEED_DEMO_PASSWORD": "Demo@12345"}),
             ):
                 call_command("seed_br_demo", stdout=out)
             yield out.getvalue()
@@ -55,7 +55,7 @@ def _mock_keycloak(settings, monkeypatch):
     """The dev stack points the Keycloak adapter at the real server; tests use the in-memory one. The demo seed needs
     a password (a test-only one)."""
     settings.ADAPTERS = {**settings.ADAPTERS, "keycloak_admin": "mock"}
-    monkeypatch.setenv("SEED_DEMO_PASSWORD", "Demo@1234")
+    monkeypatch.setenv("SEED_DEMO_PASSWORD", "Demo@12345")
 
 
 class Recorder(notifiers.SetPasswordNotifier):

@@ -242,7 +242,7 @@ DEMO_PEOPLE = (
 )
 
 
-_DEV_DEMO_PASSWORD = "Demo@1234"  # noqa: S105  # demo-only, published in docs/MANUALS.md
+_DEV_DEMO_PASSWORD = "Demo@12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
 
 
 def demo_password() -> str:

@@ -333,3 +333,32 @@ def test_the_scope_lists_of_a_role_must_be_in_the_callers_reach(org):
     assert res.status_code == 404
     assert services.on_office_tree_changed(org) == 0
     add_store(org, "SUBDIV-CML", "AA")
+
+
+# ---- organogram data (1.5): level colours, holder counts, role holders
+def test_the_tree_carries_level_colours_and_holder_counts(org, admin):
+    body = get(admin, "/offices/tree/").json()
+    nodes = {n["key"]: n for n in flat(body)}
+    assert (nodes["HQ"]["level_rank"], nodes["HQ"]["band_color"], nodes["HQ"]["node_color"]) == (
+        1,
+        "#E3F4E6",
+        "#0D3B66",
+    )
+    assert nodes["SSAE/WAY-CML"]["level_rank"] == 5
+    assert nodes["SSAE/WAY-CML"]["holders_count"] == 3  # SSAE, SK and the requester (REQ-CML)
+    assert nodes["SSAE/WAY-LKM"]["holders_count"] == 2
+    assert nodes["SSAE/WAY-DA"]["holders_count"] == 0
+    assert nodes["SUBDIV-CML"]["holders_count"] == 2
+
+
+def test_a_role_lists_the_people_who_hold_it(org, admin):
+    roles = {r["code"]: r for r in get(admin, "/offices/SSAE/WAY-CML/roles/").json()}
+    [rafiq] = roles["SSAE-CML"]["holders"]
+    assert (rafiq["name_en"], rafiq["mobile"], rafiq["designation_en"]) == (
+        "Md. Rafiqul Islam",
+        "+8801711000121",
+        "SSAE/Way",
+    )
+    assert roles["SSAE-DA"]["holders"] if "SSAE-DA" in roles else True
+    vacant = get(admin, "/offices/SSAE/WAY-DA/roles/").json()
+    assert all(r["holders"] == [] for r in vacant)

@@ -1,0 +1,98 @@
+{
+  "title": "Office hierarchy (Organogram)",
+  "breadcrumb": "Administration / Organogram",
+  "subtitle": "Click an office to see its roles and users. An admin can add offices, roles and users.",
+  "subtitleRead": "Click an office to see its details.",
+  "zone": {
+    "all": "All"
+  },
+  "export": "PDF / PNG",
+  "newOffice": "New office",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "fit": "Fit to screen",
+  "hint": "Wheel to zoom, drag to move",
+  "legend": {
+    "existing": "Existing SSAE/WAY",
+    "proposed": "Proposed",
+    "piloted": "Piloted"
+  },
+  "users": "{{n}} users",
+  "proposedTag": "Proposed",
+  "empty": "No offices to show.",
+  "loadFailed": "The organogram could not be loaded.",
+  "drawer": {
+    "office": "OFFICE",
+    "code": "Code",
+    "type": "Type",
+    "parent": "Parent office",
+    "status": "Status",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "E-mail",
+    "stations": "Station",
+    "children": "Offices under it",
+    "none": "None",
+    "rolesAndUsers": "Roles and users",
+    "noRolesAccess": "Roles are shown to people who may manage them.",
+    "newRole": "New role",
+    "assign": "Assign user",
+    "vacant": "Vacant: nobody holds this role",
+    "access": "Access",
+    "reaches": "{{n}} SSAE/WAY",
+    "thisOfficeOnly": "This office only",
+    "childOffice": "Child office",
+    "editOffice": "Edit office",
+    "deactivate": "Deactivate",
+    "deactivateAsk": "Deactivate this office? It is refused while it holds stock or open documents.",
+    "deactivated": "Office deactivated",
+    "close": "Close",
+    "roleNaming": "Role names include the office code (for example SSAE-CML, AEN-CML) so the same post in different offices stays distinct."
+  },
+  "status": {
+    "ACTIVE": "Active",
+    "PROPOSED": "Proposed",
+    "PILOTED": "Piloted",
+    "INACTIVE": "Inactive"
+  },
+  "roleType": {
+    "MONITORING": "Monitoring",
+    "END_USER": "SSAE/WAY (end user)"
+  },
+  "form": {
+    "titleNew": "Add office",
+    "titleEdit": "Edit office",
+    "adminOnly": "Admin only · every change is audited",
+    "level": "Office level",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "code": "Code",
+    "codeHint": "Shown: {{shown}} · key: {{key}}",
+    "status": "Status",
+    "parent": "Parent office",
+    "station": "Map location (station code)",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "E-mail",
+    "autoRoles": "Roles are made from the level's templates when the office is saved.",
+    "preview": "Display name",
+    "required": "Required",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Office saved"
+  },
+  "assign": {
+    "title": "Assign user to {{role}}",
+    "employee": "Employee",
+    "search": "Search by name or mobile",
+    "hint": "Only employees of this office who have no login yet. The person gets a set-password link.",
+    "submit": "Create login",
+    "done": "Login created for {{name}}",
+    "linkFailed": "Login created, but the set-password link could not be sent. Send it again from Users."
+  },
+  "role": {
+    "created": "Role created",
+    "template": "Role from template",
+    "choose": "Choose a template"
+  }
+}

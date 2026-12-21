@@ -1,7 +1,7 @@
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink } from 'react-router';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
 import { useMe } from '@/api/me';
@@ -18,6 +18,7 @@ import { GlobalSearch } from '../GlobalSearch';
 import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
 import { BrLogo } from './BrLogo';
+import { BrOutlet } from './BrOutlet';
 import { DemoBar } from './DemoBar';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
@@ -206,7 +207,7 @@ export function BrShell() {
             <div className="br-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />
           )}
           <main className="br-content" id="content">
-            <Outlet />
+            <BrOutlet />
           </main>
         </div>
       </div>
