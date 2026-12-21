@@ -14,3 +14,5 @@ docs/API.md merge=ours
 docs/DEPLOY.md merge=ours
 docs/MANUALS.md merge=ours
 docs/DECISIONS.md merge=ours
+frontend/src/editions/** merge=ours
+backend/tests/authz/edition_matrix.py merge=ours

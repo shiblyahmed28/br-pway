@@ -1,5 +1,4 @@
-// Edition hook (CR-107). An edition built on Smart Inventory (e.g. BR) replaces THIS file to choose its own app shell.
-// Plain Smart Inventory uses its own AppShell.
-import { AppShell } from '@/layouts/AppShell';
+// BR edition: the app shell is BrShell (CR-107 slot). This file is BR's own (merge=ours in .gitattributes).
+import { BrShell } from '@/layouts/br/BrShell';
 
-export const Shell = AppShell;
+export const Shell = BrShell;

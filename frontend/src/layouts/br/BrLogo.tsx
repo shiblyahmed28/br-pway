@@ -9,7 +9,12 @@ export function BrLogo({ src }: { src: string }) {
     return (
       <span className="br-logo br-logo-placeholder" role="img" aria-label={t('logoPlaceholder')}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M6 20 10 4M18 20 14 4M8 9h8M7 14h10" fill="none" stroke="#fff" strokeWidth="2" />
+          <path
+            d="M6 20 10 4M18 20 14 4M8 9h8M7 14h10"
+            fill="none"
+            stroke="var(--card)"
+            strokeWidth="2"
+          />
         </svg>
       </span>
     );
