@@ -20,13 +20,13 @@ The main real-life flow: a gang member asks by phone; the store issues directly.
 1. Model `BrIssueInfo` (one-to-one core stock document) + migration.
 2. `services.create_direct_out(office, receiver, lines, work, actor)` → draft core issue document + BrIssueInfo; reserves stock; validates allowed pool/grade/stock; computes per-line limit status.
 3. `submit(doc)`: if In-Charge enforced and actor is not In-Charge → approval (resolver office_in_charge); after that (or if not needed) split over-limit lines into a child document (`split_parent_id`) with its chain from tiers; parent with within-limit lines proceeds to OTP.
-4. `request_otp(doc)` via OtpService purpose DIRECT_OUT (recipient per `br.otp.direct_out.recipient`); `confirm(doc, challenge, code)` → core posting, challan number from series `br.challan`, notifications (`br.direct_out.posted` to requester by SMS/in-app per matrix).
+4. `request_otp(doc)` via OtpService purpose DIRECT_OUT (recipient per `br.otp.direct_out_recipient`); `confirm(doc, challenge, code)` → core posting, challan number from series `br.challan`, notifications (`br.direct_out.posted` to requester by SMS/in-app per matrix).
 5. Child doc: on final approval, notify issuer to complete (OTP + post). Rejection releases reservation.
 6. API per docs/API.md 4.2 (create, update draft, submit, otp, confirm, cancel, get with timeline).
 7. Tests: within-limit only; mixed (split); over ×3 → DEN tier; enforcement off; OTP wrong/expired; reservation released on reject; challan uniqueness under concurrency (two parallel confirms).
 
 ## Do not touch
-- Never post without OTP when `br.otp.direct_out.enabled` is on.
+- Never post without OTP when `br.otp.direct_out_enabled` is on.
 - Anything not needed for this sub-phase.
 
 ## Rules (written out so this prompt stands alone)

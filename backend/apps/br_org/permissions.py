@@ -1,0 +1,23 @@
+"""br_org permission codes (docs/modules/br_org.md)."""
+
+from core.rbac.registry import PermissionDef, register
+
+register(
+    "br_org",
+    PermissionDef("br.org.view", "View the organogram and office cards", "অর্গানোগ্রাম ও অফিস কার্ড দেখা"),
+    PermissionDef(
+        "br.org.manage",
+        "Add, edit, move or deactivate offices",
+        "অফিস যোগ, সম্পাদনা, স্থানান্তর বা নিষ্ক্রিয়",
+        sensitive=True,
+    ),
+    PermissionDef(
+        "br.roles.manage",
+        "Manage office roles, scope and assignments",
+        "অফিসের ভূমিকা, এলাকা ও দায়িত্ব ব্যবস্থাপনা",
+        sensitive=True,
+    ),
+    PermissionDef(
+        "br.hrm.manage", "Manage employees, sections, gangs and logins", "কর্মচারী, শাখা, গ্যাং ও লগইন ব্যবস্থাপনা"
+    ),
+)

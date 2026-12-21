@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 0.3 BR defaults: terminology, module switches, settings keys (`phase-00-03-br-profile.md`)
 - [ ] 0.4 BR demo seed framework (`phase-00-04-seed-framework.md`)
 - [ ] 1.1 Office levels and office tree (synced with core) (`phase-01-01-office-model.md`)
 - [ ] 1.2 Seed the 49 SSAE/WAY organogram (`phase-01-02-organogram-seed.md`)
@@ -83,6 +82,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 0.3 BR defaults: terminology, module switches, settings keys (2026-12-21). `br_setup` command (idempotent, `--dry-run`), 41 setting keys and 31 permission codes registered with bn/en labels, `br_profile.py`, `settings_index.py`. Left TBD: Store keeper and Delivery challan labels (no SI key), `br.transfer.order_text_bn` wording, wildcard permissions (`br.audit.*`, `br.req.*`).
 - [x] 0.2 BR government theme and app shell (2026-12-21). `br-gov` theme, Hind Siliguri, `BrShell` mounted via SI CR-107, menu registry, format helpers, `DemoBar`, `GET /br/config/`, BR Keycloak theme. Left TBD: live screenshot, official logo and emblem files.
 - [x] 0.1 Create the BR repo from Smart Inventory (2026-12-21). Forked from Smart Inventory tag `v1.1.5` (all six upstream CRs: pool and grade, six stock states, feet-inches, subtree scope, approval resolvers, number patterns). Nine empty `br_*` apps, `deploy/br/br.mk`, `.gitattributes` merge driver. Left TBD: nothing.
 - [x] Requirements analysis, mockup, workplan and prompt pack (2026-12-17)

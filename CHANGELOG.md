@@ -5,6 +5,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 ## Unreleased
 ### Added
 - 0.1 Forked Smart Inventory `v1.1.5`: SI docs moved to `docs/upstream/`, BR pack laid over, nine empty `br_*` apps mounted at `/api/v1/br/`, empty `br-*` frontend folders, `deploy/br/br.mk` (`seed-br`, `seed-br-reset`, `sync-upstream-docs`), `.gitattributes` merge driver (2026-12-21)
+- 0.3 `br_setup` command: BR organisation, terminology, module switches, default theme, 41 BR setting keys and 31 permission codes with bn/en labels (2026-12-21)
 - 0.2 BR government theme and app shell: `br-gov` tokens and Ant Design theme, Hind Siliguri bundled locally, `BrShell` with government strip / header / flag stripe / sidebar, menu registry (Dashboard, Help), A-/A/A+ text size, `formatNumber` and `formatTaka`, `DemoBar`, `GET /api/v1/br/config/`, BR Keycloak login theme. `BrShell` is mounted through the SI edition hooks (UPSTREAM-001 / SI CR-107) (2026-12-21)
 - Requirements, mockup (web + mobile), workplan and prompt pack (2026-12-17)
 ### Changed

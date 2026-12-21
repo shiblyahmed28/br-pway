@@ -69,3 +69,7 @@ Consequences: One new frontend dependency. Only the BR shell imports it, so SI's
 
 ### D-BR-014: BR shell is self-contained because core has no shell hook  (2026-12-21) · Status: accepted
 Decision: SI's `ThemeProvider` has a fixed list of four themes and `router.tsx`, `App.tsx` and `i18n/index.ts` have no extension point. `BrShell` therefore wraps its own Ant Design `ConfigProvider` (`brAntdTheme()`), sets the mockup CSS variables on its own root, and registers its strings with `i18n.addResourceBundle`. SI's four themes stay untouched. Mounting `BrShell` in place of `AppShell` needed SI CR-107 (`editions/index.ts`): see `docs/change-requests/UPSTREAM-001.md`.
+
+### D-BR-015: BR setting keys have at most three parts  (2026-12-21) · Status: accepted
+Decision: Core's settings registry accepts keys of the form `module.name` or `module.kind.name`. Five keys of the module docs had four parts, so they use an underscore: `br.otp.login_enabled`, `br.otp.direct_out_enabled`, `br.otp.direct_out_recipient`, `br.enforce.inspection_transfer`, and `br.enforce.incharge_<txn>` (one key per transaction type, lower case). Approval chains are TEXT settings with comma-separated resolver names (a multi-choice setting sorts its values, which would lose the order). Per-office overrides of the enforcement switches stay in the `OfficeEnforcement` table (4.1).
+Consequences: The module docs and prompts were updated to the new names.

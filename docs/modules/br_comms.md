@@ -25,7 +25,7 @@ sequenceDiagram
   U->>K: username + password
   K-->>U: token
   U->>A: any BR call
-  A-->>U: 401 otp_required (if br.otp.login.enabled)
+  A-->>U: 401 otp_required (if br.otp.login_enabled)
   U->>A: POST /br/otp/send {purpose: LOGIN}
   A->>O: create challenge, channel = setting/user pref
   O-->>U: code by email (Mailpit/Gmail) or SMS (mock)
@@ -56,10 +56,10 @@ sequenceDiagram
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.otp.login.enabled` | true | login OTP gate |
+| `br.otp.login_enabled` | true | login OTP gate |
 | `br.otp.channel` | `email` | email / sms / both / user_choice |
-| `br.otp.direct_out.enabled` | true | OTP before direct out |
-| `br.otp.direct_out.recipient` | `issuer` | issuer / receiver / both |
+| `br.otp.direct_out_enabled` | true | OTP before direct out |
+| `br.otp.direct_out_recipient` | `issuer` | issuer / receiver / both |
 | `br.email.daily_cap` | 450 | Gmail guard |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
 

@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 ## Business rules
-1. Enforcement resolution: office override for the transaction type, then the system default `br.enforce.incharge.<TXN>`. TXN types: `REQ_ISSUE`, `DIRECT_OUT`, `DIRECT_IN`, `OPENING`, `DAMAGE`, `AUDIT_ADJ`, `RETURN`, `TRANSFER_DISPATCH`, `POOL_MOVE`.
+1. Enforcement resolution: office override for the transaction type, then the system default `br.enforce.incharge_<txn>`. TXN types: `REQ_ISSUE`, `DIRECT_OUT`, `DIRECT_IN`, `OPENING`, `DAMAGE`, `AUDIT_ADJ`, `RETURN`, `TRANSFER_DISPATCH`, `POOL_MOVE`.
 2. Issue limit check per line: office + item limit, then office + pool limit. Per-issue and per-month quantity/value. Tiers `over_factor` → resolver. Lines within the limit never wait for over-limit lines; the over-limit lines move to a child document (`split_parent_id`).
 3. Posting is through core posting only. No negative stock. Reserved quantity is held while a document waits for approval.
 4. Every issue gets a challan number (`br.challan` series) at posting. Over-limit child documents get their own challan number when posted.
@@ -57,8 +57,8 @@ flowchart LR
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.enforce.incharge.<TXN>` | true for all except RETURN | In-Charge approval default |
-| `br.enforce.inspection.transfer` | false | inspection default |
+| `br.enforce.incharge_<txn>` | true for all except RETURN | In-Charge approval default |
+| `br.enforce.inspection_transfer` | false | inspection default |
 | `br.inspection.min_value` | 500000 | inspect only above value (when on) |
 | `br.approver.subdiv` | `either` | AEN / SAEN / either |
 | `br.chain.over_limit` | tiers from IssueLimit | escalation |
