@@ -1,0 +1,68 @@
+# Module: BR forms, monthly return and reports
+
+Backend app: `backend/apps/br_reports/` · Frontend: `frontend/src/features/br-reports/` · Built in: Phase 6 · Status: see TODO.md
+
+## Purpose
+Produces BR's printed forms: the Bangla government **challan**, the **gate pass** and the **B.R.E/1730** monthly return (Consumable/Petty/Stores — Building/P-Way/Signal/Bridge). It runs the monthly-return workflow: auto draft, reminders, submit, lock, auto-send, "not submitted" flag and re-open. It also registers the 20+ reports in core's report engine and lets users schedule email reports.
+
+## Users and permissions
+| Permission / role | Can |
+|---|---|
+| `br.reports.view` | all roles (scoped) |
+| `br.return.check` | SK |
+| `br.return.submit` | SSAE |
+| `br.return.reopen_approve` | DEN |
+| `br.reports.schedule` | monitoring roles, Admin |
+
+## Entities
+MonthlyReturn, Schedule. Generated files use core files. Full columns: `docs/DATABASE.md`.
+
+## Workflow
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT: Celery beat, day br.return.draft_day 06:00
+  DRAFT --> CHECKED: SK
+  CHECKED --> SUBMITTED: SSAE
+  SUBMITTED --> LOCKED: immediately; PDF+XLSX sent to scope roles
+  DRAFT --> NOT_SUBMITTED: due date passed (still sent, flagged)
+  LOCKED --> REOPEN_REQUESTED: SSAE
+  REOPEN_REQUESTED --> REOPENED: DEN approves
+  REOPENED --> SUBMITTED
+```
+
+## Business rules
+1. B.R.E/1730 layout follows `docs/mockup/theme.html#monthly` and the original Excel. Header: District (division code of the office), "RETURN FOR dd/mm/yyyy TO dd/mm/yyyy", B.R.E/1730, SECTION- SSAE/WAY/<code>. There is one section per pool, each with its own page numbering. Rows are item × grade with the columns SL, Details of Stores, Categories (grade), Sanction scale, Opening, Receipts (reference / from whom / for what work / voucher + qty, several lines), Total, Issues (reference / to whom / to what work / voucher + qty, several lines), Closing, Remarks.
+2. Closing = opening + receipts − issues for every row. A test checks this against the core ledger for the month.
+3. Locked months reject back-dated postings for that office (core period lock hook or BR validator).
+4. Recipients = every user whose role scope contains the office and whose role type is Monitoring, plus the office's SSAE and SK.
+5. Challan: government header, office line "উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়, বাংলাদেশ রেলওয়ে, <place>", number and date, recipient, title, table (SL, description + code + pool, type/grade, quantity in figures and Bangla words, remarks), signatures (receiver / representative with name and designation / supplier with name and designation), and a QR code with a verification URL.
+6. Every report is scope-filtered and exports to PDF (WeasyPrint with bundled Bangla font), Excel and Word.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Monthly return (SSAE view: stepper, due card, recipients, pool tabs, paper preview) | /br/monthly | theme.html#monthly | /br/monthly-returns/ |
+| Monthly returns (monitoring list) | /br/monthly | theme.html#monthly (DEN) | same |
+| Challan / gate pass preview | /br/docs/{type}/{id}/challan | theme.html#challan | …/challan.pdf |
+| Report catalogue + filters + schedules | /br/reports | theme.html#reports | /br/reports/catalogue/ |
+
+## Settings (core settings registry)
+| Key | Default | Meaning |
+|---|---|---|
+| `br.return.draft_day` | 1 |  |
+| `br.return.due_day` | 20 | day of next month |
+| `br.return.reminder_days_before` | 5 |  |
+| `br.return.send_not_submitted` | true |  |
+| `br.return.lock_on_submit` | true |  |
+
+## Events (notification catalogue)
+| Event code | Default recipients |
+|---|---|
+| `br.return.drafted` | SK, SSAE |
+| `br.return.reminder` | SK, SSAE |
+| `br.return.submitted` | scope monitoring roles (email with PDF+XLSX) |
+| `br.return.not_submitted` | SSAE, AEN/SAEN, DEN |
+| `br.return.reopen_requested` | DEN |
+
+## Open points
+- Gate pass format: no sample yet (Q4).

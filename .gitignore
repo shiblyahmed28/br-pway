@@ -44,3 +44,7 @@ smart-inventory-legacy/
 !.vscode/extensions.json
 .venv/
 frontend/tsconfig.tsbuildinfo
+
+# BR edition
+deploy/br/maps/*.pmtiles
+deploy/br/maps/bin/

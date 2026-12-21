@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { APPROVE_PERMISSIONS } from '@/api/approvals';
 import { RequireAuth } from '@/auth/RequireAuth';
-import { AppShell } from '@/layouts/AppShell';
+import { Shell } from '@/editions';
 import { ErrorPage } from './ErrorPage';
 import { RequirePermission } from './RequirePermission';
 
@@ -25,7 +25,7 @@ export const routes = [
     path: '/',
     element: (
       <RequireAuth>
-        <AppShell />
+        <Shell />
       </RequireAuth>
     ),
     errorElement: <ErrorPage />,

@@ -1,1 +1,1 @@
-Follow AGENTS.md in the repository root. It is the single source of rules for this project; read it before every task.
+Follow AGENTS.md (all project rules) and docs/upstream/SI-AGENTS.md. Run prompts from docs/prompts/ in order.

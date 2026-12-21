@@ -1,24 +1,10 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(make:*)",
-      "Bash(docker compose:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git tag --list:*)",
-      "Bash(pnpm:*)",
-      "Bash(npx playwright:*)"
-    ],
     "deny": [
-      "Bash(git push --force:*)",
-      "Bash(git reset --hard:*)",
-      "Bash(git tag -d:*)",
-      "Bash(git rebase:*)",
-      "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(.env)",
+      "Read(**/.env)",
+      "Bash(git push --force*)",
+      "Bash(rm -rf /*)"
     ]
   }
 }

@@ -1,0 +1,73 @@
+# Module: Organisation, roles and mini HRM
+
+Backend app: `backend/apps/br_org/` · Frontend: `frontend/src/features/br-org/` · Built in: Phase 1 · Status: see TODO.md
+
+## Purpose
+Holds BR's office hierarchy (HQ → Zone/CE → Division/DEN → Sub-division AEN/SAEN → SSAE/WAY), mirrored into core org units and warehouses. Creates the roles of each office (`SSAE-CML`, `SK-CML`, `AEN-CML`…), computes each role's office scope, and keeps a mini HRM: employees, designations, sections and gangs. It also provides the organogram screen.
+
+## Users and permissions
+| Permission / role | Can |
+|---|---|
+| `br.org.view` | see the organogram and office cards (everyone) |
+| `br.org.manage` | add, edit, move or deactivate offices (Admin) |
+| `br.roles.manage` | create/edit office roles, scope, permissions; assign users (Admin) |
+| `br.hrm.manage` | employees, designations, sections, gangs, create logins (Admin; SSAE for own gangs if granted) |
+
+## Entities
+OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang (see DATABASE.md §br_org). Full columns: `docs/DATABASE.md`.
+
+## Workflow
+```mermaid
+stateDiagram-v2
+  [*] --> PROPOSED
+  [*] --> ACTIVE
+  PROPOSED --> ACTIVE
+  ACTIVE --> PILOTED
+  PILOTED --> ACTIVE
+  ACTIVE --> INACTIVE: only when no stock and no open documents
+  INACTIVE --> ACTIVE
+```
+
+## Business rules
+1. `create_office()` creates the core org unit (and a warehouse for store levels), then creates roles from the level's role templates (`services.create_office`).
+2. Office `key` = level prefix + display code, and it is unique. Role name = `{post}-{display_code}` (D-BR-004).
+3. Default scope: `SELF` for store roles and `SUBTREE` for monitoring roles. `auto_include` adds new offices under the subtree automatically. Extra or excluded offices are allowed (`services.refresh_role_scope`).
+4. Moving an office (new parent) recomputes the scope of every role that is affected, in one transaction, and audits it.
+5. An office can be deactivated only if it has zero stock and no open documents (`services.deactivate_office`).
+6. One office can hold several posts, e.g. AEN and SAEN in one sub-division office. Who approves is a store setting (see br_store).
+7. Creating a login for an employee sends a one-time set-password link through the OTP service (email or SMS per settings). The link is valid for 24 hours.
+8. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and normalised to +8801XXXXXXXXX.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Organogram (bands, zoom/pan, zone filter, export) | /br/org | theme.html#org | /br/offices/tree/ |
+| Office drawer (info, roles, users, edit) | /br/org (drawer) | theme.html#org → click | /br/offices/{key}/, /roles/ |
+| Office form | drawer | theme.html#org → New office | POST /br/offices/ |
+| Users & roles (list, form, role editor: dashboard, scope tree, permissions) | /br/users | theme.html#users | /br/employees/, /br/users/, roles API |
+| Sections & gangs | /br/gangs | (table style as #users) | /br/sections/, /br/gangs/ |
+
+## Settings (core settings registry)
+| Key | Default | Meaning |
+|---|---|---|
+| `br.office.display_template` | `SSAE/WAY {name}` | display name pattern per level |
+| `br.role.name_pattern` | `{post}-{code}` | role naming |
+
+## Events (notification catalogue)
+| Event code | Default recipients |
+|---|---|
+| `br.office.created` | admin copy |
+| `br.user.created` | new user (set-password link) |
+| `br.role.assigned` | user + admin |
+
+## Integrations / adapters
+| Adapter | Interface | Demo | Real (later) |
+|---|---|---|---|
+| HRM sync (later) | `EmployeeSource` | manual/CSV | Smart HRM API |
+
+## Open points
+- Office coordinates are to be confirmed by BR (Q6).
+- Gang membership comes from the Daily Note counts. Real names are entered by the SSAE.
+
+## Shell configuration endpoint (built in 0.2)
+`GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.

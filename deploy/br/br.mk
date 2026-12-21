@@ -1,0 +1,31 @@
+# BR P-Way MMS: extra make targets. Included by the last line of the root Makefile.
+# Files that BR replaces with its own versions; the Smart Inventory originals are kept in docs/upstream/.
+UPSTREAM_REF ?= upstream/master
+UPSTREAM_DOCS := \
+	AGENTS.md:SI-AGENTS.md README.md:SI-README.md TODO.md:SI-TODO.md CHANGELOG.md:SI-CHANGELOG.md \
+	docs/STRUCTURE.md:SI-STRUCTURE.md docs/DATABASE.md:SI-DATABASE.md docs/API.md:SI-API.md \
+	docs/DEPLOY.md:SI-DEPLOY.md docs/DECISIONS.md:SI-DECISIONS.md docs/MANUALS.md:SI-MANUALS.md \
+	docs/REQUIREMENTS.md:SI-REQUIREMENTS.md
+
+.PHONY: seed-br seed-br-reset sync-upstream-docs
+
+seed-br: ## BR demo data (seed_br_demo; idempotent)
+	$(COMPOSE) exec backend python manage.py seed_br_demo
+
+seed-br-reset: ## Wipe BR demo data and reseed (local only)
+	$(COMPOSE) exec backend python manage.py seed_br_demo --reset
+
+sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/ (runs git fetch upstream)
+	@git fetch upstream
+	@mkdir -p docs/upstream/si-prompts docs/upstream/si-modules
+	@for pair in $(UPSTREAM_DOCS); do \
+		src=$${pair%%:*}; dst=$${pair##*:}; \
+		git show $(UPSTREAM_REF):$$src > docs/upstream/$$dst || exit 1; \
+	done
+	@for f in $$(git ls-tree -r --name-only $(UPSTREAM_REF) docs/prompts); do \
+		git show $(UPSTREAM_REF):$$f > docs/upstream/si-prompts/$${f#docs/prompts/} || exit 1; \
+	done
+	@for f in $$(git ls-tree -r --name-only $(UPSTREAM_REF) docs/modules); do \
+		git show $(UPSTREAM_REF):$$f > docs/upstream/si-modules/$${f#docs/modules/} || exit 1; \
+	done
+	@echo "docs/upstream/ is now at $(UPSTREAM_REF)"

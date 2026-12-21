@@ -1,0 +1,56 @@
+import type { IconName } from '../icons';
+
+/** Sidebar groups, in mockup order (docs/mockup/theme.html): daily work, stock and reports, monitoring, admin, help. */
+export const BR_MENU_GROUPS = ['daily', 'stock', 'monitoring', 'admin', 'help'] as const;
+export type BrMenuGroup = (typeof BR_MENU_GROUPS)[number];
+
+export interface BrMenuEntry {
+  key: string;
+  route: string;
+  icon: IconName;
+  /** Key in the `br-shell` namespace, e.g. `menu.dashboard`. */
+  label_key: string;
+  /** Shown to users holding this permission. `null` = every signed-in user. Later prompts set real codes. */
+  permission: string | null;
+  group: BrMenuGroup;
+  /** Names a badge count provider (e.g. `approvals.pending`); the shell looks it up in BADGE_SOURCES. */
+  badgeSource?: string;
+}
+
+/** Later prompts append entries here. This prompt adds Dashboard and Help only. */
+export const BR_MENU: BrMenuEntry[] = [
+  {
+    key: 'dashboard',
+    route: '/',
+    icon: 'dashboard',
+    label_key: 'menu.dashboard',
+    permission: null,
+    group: 'daily',
+  },
+  {
+    key: 'help',
+    route: '/help',
+    icon: 'item',
+    label_key: 'menu.help',
+    permission: null,
+    group: 'help',
+  },
+];
+
+export interface BrMenuSection {
+  group: BrMenuGroup;
+  entries: BrMenuEntry[];
+}
+
+/** Entries the user may see, grouped in the fixed group order; empty groups are dropped. */
+export function visibleMenu(
+  can: (permission: string) => boolean,
+  entries: readonly BrMenuEntry[] = BR_MENU,
+): BrMenuSection[] {
+  return BR_MENU_GROUPS.map((group) => ({
+    group,
+    entries: entries.filter(
+      (e) => e.group === group && (e.permission === null || can(e.permission)),
+    ),
+  })).filter((s) => s.entries.length > 0);
+}

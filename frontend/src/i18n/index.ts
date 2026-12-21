@@ -57,7 +57,11 @@ export const NAMESPACES = [
 
 function initialLanguage(): Language {
   const saved = readPref(PREF.language);
-  return LANGUAGES.find((l) => l === saved) ?? 'en';
+  return (
+    LANGUAGES.find((l) => l === saved) ??
+    LANGUAGES.find((l) => l === import.meta.env.VITE_DEFAULT_LANG) ??
+    'en'
+  );
 }
 
 function syncDocument(language: string): void {

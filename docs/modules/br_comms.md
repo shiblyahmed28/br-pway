@@ -1,0 +1,79 @@
+# Module: Email, SMS, OTP and notification matrix
+
+Backend app: `backend/apps/br_comms/` · Frontend: `frontend/src/features/br-comms/` · Built in: Phase 2 · Status: see TODO.md
+
+## Purpose
+Delivers every message BR sends (email, SMS, in-app, push placeholder). It runs the OTP service, used for the login gate, direct-out confirmation, requisition collection, set-password links and mobile sign-in. It also provides the admin's notification matrix: for each event, which recipients get it on which channel, with Bangla and English templates and a delivery log. Patterns are reused from the DSCC e-rickshaw project.
+
+## Users and permissions
+| Permission / role | Can |
+|---|---|
+| `br.notify.manage` | matrix, templates, channel settings (Admin) |
+| `br.notify.log` | delivery log, resend, mock SMS outbox (Admin) |
+| any user | own inbox (bell), own OTP preference |
+
+## Entities
+OtpChallenge, OtpSession, SmsOutbox, EventDef, MatrixCell, Template, Delivery. Core notification tables are reused where they exist; 2.3 records the mapping in DATABASE.md. Full columns: `docs/DATABASE.md`.
+
+## Workflow
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant K as Keycloak
+  participant A as API (OtpGate)
+  participant O as OtpService
+  U->>K: username + password
+  K-->>U: token
+  U->>A: any BR call
+  A-->>U: 401 otp_required (if br.otp.login.enabled)
+  U->>A: POST /br/otp/send {purpose: LOGIN}
+  A->>O: create challenge, channel = setting/user pref
+  O-->>U: code by email (Mailpit/Gmail) or SMS (mock)
+  U->>A: POST /br/otp/verify {code}
+  A-->>U: gate open for this session
+```
+
+## Business rules
+1. The OTP is 6 digits and only its hash is stored. Valid 5 minutes, 5 attempts, 60 s resend cooldown, max 3 sends per 10 min per target. After 3 failed challenges in a row the account is locked; Admin unlocks it.
+2. Channel resolution: `br.otp.channel` = `email` | `sms` | `both` | `user_choice`. With `user_choice` the employee's `otp_channel_pref` is used. If the chosen target is missing (no email), fall back to the other channel. If neither exists, refuse with a clear message.
+3. SMS goes through `SmsAdapter.send(to, text, sender)`. `mock` writes to SmsOutbox with status `MOCKED`. Real providers are stubs that raise `NotConfigured` until configured. Bangla SMS text is kept under 70 characters for each part.
+4. Email: `EMAIL_MODE=mailpit|gmail`. A Gmail rate guard (setting `br.email.daily_cap`, default 450) queues anything above the cap for the next day and warns the Admin.
+5. Every event code emitted by BR code is registered in EventDef. A test fails if an emitted code is missing.
+6. Recipient kinds: ACTOR, REQUESTER, APPROVER (current step), OFFICE_POST:<post> (that post in the document's office), SCOPE_POST:<post> (that post in every office whose scope includes the document's office), ADMIN.
+7. Templates are sandboxed Django templates with bn and en versions. If one is missing, the other language is used. Preview uses sample context.
+8. Deliveries are sent by Celery with retry and backoff (3 tries). Failed deliveries can be resent from the log. PUSH deliveries are stored as `PENDING_DEVICE`.
+
+## Screens
+| Screen | Route | Mockup | API used |
+|---|---|---|---|
+| Login OTP step | /login (step 2) | theme.html#login | /br/otp/send, /verify |
+| Notification matrix | /br/settings/notifications | theme.html#settings (Notifications) | /br/notify/matrix/ |
+| Templates editor + preview | /br/settings/templates | — | /br/notify/templates/ |
+| Delivery log + resend | /br/settings/deliveries | — | /br/notify/deliveries/ |
+| Mock SMS outbox | /br/dev/sms-outbox | — | /br/dev/sms-outbox/ |
+| Bell inbox drawer | header | theme.html (bell) | /br/notify/inbox/ |
+
+## Settings (core settings registry)
+| Key | Default | Meaning |
+|---|---|---|
+| `br.otp.login.enabled` | true | login OTP gate |
+| `br.otp.channel` | `email` | email / sms / both / user_choice |
+| `br.otp.direct_out.enabled` | true | OTP before direct out |
+| `br.otp.direct_out.recipient` | `issuer` | issuer / receiver / both |
+| `br.email.daily_cap` | 450 | Gmail guard |
+| `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
+
+## Events (notification catalogue)
+| Event code | Default recipients |
+|---|---|
+| `br.otp.locked` | admin |
+| all module events | see each module doc |
+
+## Integrations / adapters
+| Adapter | Interface | Demo | Real (later) |
+|---|---|---|---|
+| Email | `EmailAdapter` | Mailpit | Gmail SMTP / BR mail server |
+| SMS | `SmsAdapter` | `MockSmsAdapter` (outbox page) | BulkSMSBD, MiM SMS, SendMySMS |
+
+## Open points
+- Masked SMS sender registration with BTRC goes through the chosen gateway (later).

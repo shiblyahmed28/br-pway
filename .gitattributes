@@ -1,0 +1,18 @@
+# Copied to .gitattributes by prompt 0.1 (BR owns these files; upstream merges keep ours)
+AGENTS.md merge=ours
+CLAUDE.md merge=ours
+README.md merge=ours
+TODO.md merge=ours
+CHANGELOG.md merge=ours
+docs/prompts/** merge=ours
+docs/modules/** merge=ours
+docs/mockup/** merge=ours
+docs/REQUIREMENTS.md merge=ours
+docs/STRUCTURE.md merge=ours
+docs/DATABASE.md merge=ours
+docs/API.md merge=ours
+docs/DEPLOY.md merge=ours
+docs/MANUALS.md merge=ours
+docs/DECISIONS.md merge=ours
+frontend/src/editions/** merge=ours
+backend/tests/authz/edition_matrix.py merge=ours

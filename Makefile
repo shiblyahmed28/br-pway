@@ -94,3 +94,5 @@ schema: ## Regenerate docs/openapi.yaml (no database needed)
 
 backup: ## Back up the production stack (nightly schedule: 14.3)
 	./deploy/scripts/backup.sh
+
+include deploy/br/br.mk

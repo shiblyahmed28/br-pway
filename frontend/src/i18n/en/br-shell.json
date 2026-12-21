@@ -1,0 +1,41 @@
+{
+  "systemName": "P-Way Material Management System",
+  "govStrip": "Government of the People's Republic of Bangladesh · Bangladesh Railway",
+  "textSize": "Text size",
+  "sizeDown": "A-",
+  "sizeNormal": "A",
+  "sizeUp": "A+",
+  "langBn": "বাংলা",
+  "langEn": "EN",
+  "smaller": "Smaller",
+  "normal": "Normal",
+  "larger": "Larger",
+  "search": "Search…",
+  "mainNavigation": "Main navigation",
+  "skipToContent": "Skip to content",
+  "openMenu": "Open menu",
+  "closeMenu": "Close menu",
+  "language": "Language",
+  "notifications": "Notifications",
+  "user": "User",
+  "signOut": "Sign out",
+  "roleUnknown": "No role assigned",
+  "logoAlt": "Bangladesh Railway",
+  "logoPlaceholder": "Logo",
+  "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  "group": {
+    "daily": "Daily work",
+    "stock": "Stock and reports",
+    "monitoring": "Monitoring",
+    "admin": "Administration",
+    "help": "Help"
+  },
+  "menu": {
+    "dashboard": "Dashboard",
+    "help": "Help"
+  },
+  "demo": {
+    "label": "Demo",
+    "note": "This is a demo environment. The data shown is fictional."
+  }
+}
