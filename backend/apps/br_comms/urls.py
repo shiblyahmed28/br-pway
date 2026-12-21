@@ -1,6 +1,7 @@
 from django.urls import URLPattern, URLResolver, path
 
 from . import views
+from .notify import views as notify
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("otp/send/", views.OtpSendView.as_view(), name="br-otp-send"),
@@ -9,5 +10,14 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("auth/set-password/request/", views.SetPasswordRequestView.as_view(), name="br-set-password-request"),
     path("auth/set-password/confirm/", views.SetPasswordConfirmView.as_view(), name="br-set-password-confirm"),
     path("users/<uuid:pk>/unlock-otp/", views.OtpUnlockView.as_view(), name="br-otp-unlock"),
+    path("notify/matrix/", notify.MatrixView.as_view(), name="br-notify-matrix"),
+    path("notify/templates/", notify.TemplatesView.as_view(), name="br-notify-templates"),
+    path("notify/templates/preview/", notify.TemplatePreviewView.as_view(), name="br-notify-preview"),
+    path("notify/deliveries/", notify.DeliveriesView.as_view(), name="br-notify-deliveries"),
+    path("notify/deliveries/<uuid:pk>/resend/", notify.DeliveryResendView.as_view(), name="br-notify-resend"),
+    path("notify/inbox/", notify.InboxView.as_view(), name="br-notify-inbox"),
+    path("notify/inbox/unread-count/", notify.InboxCountView.as_view(), name="br-notify-unread"),
+    path("notify/inbox/read-all/", notify.InboxReadAllView.as_view(), name="br-notify-read-all"),
+    path("notify/inbox/<uuid:pk>/read/", notify.InboxReadView.as_view(), name="br-notify-read"),
     path("dev/sms-outbox/", views.SmsOutboxView.as_view(), name="br-sms-outbox"),
 ]

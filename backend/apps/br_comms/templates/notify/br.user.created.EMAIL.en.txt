@@ -1,0 +1,5 @@
+Subject: Your P-Way account was created
+
+An account was created for you at {{ office_name }}. Sign in with the details you were given; if you received a set-password link, use it to choose your password.
+
+— BR P-Way MMS

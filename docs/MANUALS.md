@@ -87,6 +87,9 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | COMMS-8 | Master Settings: `br.otp.login_enabled` = off, sign in again | No code step | Auto: `test_with_the_gate_switched_off_in_master_settings_there_is_no_otp_step` |
 | COMMS-9 | Enter a wrong code 5 times, three times in a row (three codes) | "account is locked"; as `br.admin` call `POST /api/v1/br/users/<employee id>/unlock-otp/`; sign in works again | Auto: `test_three_failed_challenges_lock_the_account_and_tell_the_admin`, `test_an_hrm_manager_unlocks_an_account_in_reach` |
 | COMMS-10 | `POST /api/v1/br/auth/set-password/request/` (header `X-BR-Public: 1`) with `{"identity": "sk.cml@pway.example"}` and again with an unknown address | Same answer shape both times; only the real person gets a mail | Auto: `test_the_answer_is_the_same_for_a_person_who_does_not_exist` |
+| COMMS-11 | Sign in as `br.admin`; `PUT /api/v1/br/notify/matrix/` with `br.user.created`, `SUBJECT`, `SMS`, enabled; then create a user with a mobile number | An SMS "…অ্যাকাউন্ট তৈরি হয়েছে" is in Administration > Mock SMS outbox | Auto: `test_toggling_sms_for_user_created_puts_an_sms_in_the_mock_outbox` |
+| COMMS-12 | `GET /api/v1/br/notify/inbox/unread-count/` as `ssae.cml` after an `emit` for Cumilla | `{"unread": n}`; after `POST …/inbox/read-all/` it is 0 | Auto: `test_the_bell_counts_my_unread_messages_only` |
+| COMMS-13 | `GET /api/v1/br/notify/deliveries/` as a log reader of Cumilla only | Only Cumilla rows; no Chattogram rows | Auto: `test_a_log_reader_sees_only_their_own_offices` |
 | COMMS-5 | Set `SMS_PROVIDER=bulksmsbd` without keys and send an SMS | Refused with `SMS_PROVIDER=bulksmsbd (BulkSMSBD) is not configured: set SMS_API_KEY, SMS_SENDER_ID in .env.` | Auto: `test_a_real_provider_without_keys_raises_not_configured` |
 
 ### br_items · br_store · br_transfer · br_purchase · br_reports · br_dash · br_map · br_mobile

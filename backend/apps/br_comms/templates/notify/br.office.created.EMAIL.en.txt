@@ -1,0 +1,5 @@
+Subject: New office created
+
+Office {{ office_name }} was created by {{ actor_name }}.
+
+— BR P-Way MMS

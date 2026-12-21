@@ -1,0 +1,3 @@
+Subject: Map edited
+
+{{ actor_name }} changed the rail map.

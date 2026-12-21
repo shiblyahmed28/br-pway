@@ -1,0 +1,5 @@
+Subject: Purchase requisition submitted
+
+Purchase requisition {{ ref }} from {{ office_name }} needs your approval.
+
+— BR P-Way MMS

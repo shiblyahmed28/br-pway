@@ -1,0 +1,3 @@
+Subject: Transfer received
+
+Challan {{ challan_no }} was received at {{ office_name }}.

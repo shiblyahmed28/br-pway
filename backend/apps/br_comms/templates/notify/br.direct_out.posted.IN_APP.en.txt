@@ -1,0 +1,3 @@
+Subject: Issue completed
+
+Challan {{ challan_no }} was issued from {{ office_name }}.

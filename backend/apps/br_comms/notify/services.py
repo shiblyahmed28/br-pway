@@ -1,0 +1,382 @@
+"""Notifications: `emit()` is the only call BR code makes. It resolves the people from the matrix, writes one
+`Delivery` per person and channel, and queues the e-mails and SMS for the worker (docs/modules/br_comms.md).
+
+Rules: an event nobody switched on tells nobody; a missing address or wording is recorded as SKIPPED (the log shows
+why); a failing channel never stops the others; `emit()` never raises into the business transaction that called it.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import logging
+import uuid
+from collections.abc import Iterable, Mapping
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from apps.br_org import services as org_services
+from apps.br_org.models import Office
+from core.accounts.models import User
+from core.common.exceptions import NotFoundError, ValidationFailed
+
+from .. import otp
+from ..adapters import NotConfigured
+from ..models import Delivery, DeliveryStatus, MatrixCell, NotifyChannel, NotifyTemplate
+from . import catalogue, recipients, render
+from .catalogue import CHANNELS, LANGS, EventDef
+
+logger = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 3
+FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "default_matrix.json"
+RESERVED = ("subject_user_id", "requester_user_id", "approver_user_ids", "extra_office_ids")
+ADMIN_COPY_KIND = "ADMIN_COPY"
+
+
+class UnknownEvent(ValueError):
+    """`emit()` was called with a code nobody registered (a programming error; `test_catalogue_complete`)."""
+
+
+def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
+    return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
+
+
+# ---------------------------------------------------------------- emit
+def emit(
+    code: str,
+    *,
+    office: Office | None = None,
+    actor: User | None = None,
+    ref: tuple[str, str] | None = None,
+    context: Mapping[str, Any] | None = None,
+) -> uuid.UUID | None:
+    """Tell the people the matrix names about `code`. Returns the event id (None when nothing could be done).
+
+    `context` holds plain values for the wording plus the reserved ids that the recipient kinds read:
+    `subject_user_id`, `requester_user_id`, `approver_user_ids`, `extra_office_ids`. `ref` is (type, id) of the record
+    the event is about. Call inside the transaction of the change: the deliveries are saved with it, and the e-mails
+    and SMS leave only after it commits."""
+    event = catalogue.get_event(code)
+    if event is None:
+        raise UnknownEvent(f"Event {code!r} is not in the notification catalogue")
+    try:
+        with transaction.atomic():
+            return _fan_out(event, office, actor, ref, dict(context or {}))
+    except ImproperlyConfigured:
+        logger.warning("notification %s skipped: no BR organisation on this database", code)
+    except Exception:  # a notification must never undo the work it reports
+        logger.exception("notification failed", extra={"event_code": code})
+    return None
+
+
+def _common(
+    event: EventDef, office: Office | None, actor: User | None, ref: tuple[str, str] | None, lang: str
+) -> dict[str, Any]:
+    pick = "name_bn" if lang == "bn" else "name_en"
+    return {
+        "office_name": getattr(office, pick, "") if office else "",
+        "office_key": office.key if office else "",
+        "actor_name": (actor.display_name or actor.username) if actor else "",
+        "ref": ref[1] if ref else "",
+    }
+
+
+def _fan_out(
+    event: EventDef, office: Office | None, actor: User | None, ref: tuple[str, str] | None, context: dict[str, Any]
+) -> uuid.UUID | None:
+    organization = org_services.br_organization()
+    cells = MatrixCell.objects.filter(event_code=event.code, enabled=True)
+    wanted: dict[str, list[str]] = {}
+    for cell in cells:
+        if cell.recipient_kind in event.recipient_kinds or catalogue.is_valid_kind(cell.recipient_kind):
+            wanted.setdefault(cell.recipient_kind, []).append(cell.channel)
+    admin_copy = str(getattr(settings, "BR_ADMIN_COPY_EMAIL", "") or "") if event.admin_copy else ""
+    if not wanted and not admin_copy:
+        return None
+    event_id = uuid.uuid4()
+    link = str(context.get("link") or event.link or "")
+    data_base = {k: v for k, v in context.items() if k not in RESERVED}
+    made: list[Delivery] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(person: User | None, address: str, kind: str, channel: str, lang: str) -> None:
+        if (channel, address) in seen:
+            return
+        seen.add((channel, address))
+        data = {**data_base, **_common(event, office, actor, ref, lang), "link": link}
+        text = render.wording(event.code, channel, lang) or render.wording(
+            event.code, channel, "en" if lang == "bn" else "bn"
+        )
+        row = Delivery(
+            event_code=event.code, event_id=event_id, office=office, recipient=person, recipient_kind=kind,
+            address=address, channel=channel, lang=lang, link=link,
+            ref_type=ref[0] if ref else "", ref_id=ref[1] if ref else "",
+        )  # fmt: skip
+        if text is None:
+            row.status, row.error = DeliveryStatus.SKIPPED, "no_template"
+        elif not address:
+            row.status, row.error = DeliveryStatus.SKIPPED, "no_address"
+        else:
+            row.subject, row.body = render.render(text, data)
+            if channel == NotifyChannel.IN_APP:
+                row.status, row.sent_at = DeliveryStatus.SENT, timezone.now()
+            elif channel == NotifyChannel.PUSH:
+                row.status = DeliveryStatus.PENDING_DEVICE
+        if row.status == DeliveryStatus.SKIPPED and not row.address:
+            row.address = f"none:{uuid.uuid4().hex[:8]}"  # keeps the unique key honest for address-less rows
+        made.append(row)
+
+    for kind, channels in wanted.items():
+        people = recipients.resolve(kind, organization=organization, office=office, actor=actor, context=context)
+        for person in people:
+            contacts = otp.contacts_of(person)
+            lang = otp.language_of(person)
+            for channel in channels:
+                address = {
+                    "EMAIL": contacts.email, "SMS": contacts.mobile,
+                    "IN_APP": str(person.pk), "PUSH": str(person.pk),
+                }.get(channel, "")  # fmt: skip
+                add(person, address, kind, channel, lang)
+    if admin_copy:
+        add(None, admin_copy, ADMIN_COPY_KIND, NotifyChannel.EMAIL, str(getattr(settings, "BR_DEFAULT_LANG", "bn")))
+    if not made:
+        return None
+    Delivery.objects.bulk_create(made)
+    queued = [str(d.pk) for d in made if d.status == DeliveryStatus.PENDING]
+    if queued:
+        transaction.on_commit(lambda: _queue(queued))
+    return event_id
+
+
+def _queue(delivery_ids: Iterable[str]) -> None:
+    from ..tasks import deliver_notification
+
+    for delivery_id in delivery_ids:
+        deliver_notification.delay(delivery_id)
+
+
+# ---------------------------------------------------------------- sending
+def _html(text: str) -> str:
+    return "<p>" + html.escape(text).replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>"
+
+
+def attempt(delivery_id: uuid.UUID | str) -> bool:
+    """Try to send one e-mail or SMS delivery. Returns True when it should be tried again later (the task backs off).
+    After `MAX_ATTEMPTS` the delivery is FAILED. A bad address or missing provider keys fail at once."""
+    from .. import services as comms
+
+    row = Delivery.objects.select_for_update().filter(pk=delivery_id).first()
+    if row is None or row.status != DeliveryStatus.PENDING:
+        return False
+    row.attempts += 1
+    try:
+        if row.channel == NotifyChannel.EMAIL:
+            sent = comms.send_email(row.address, row.subject or row.event_code, row.body, html=_html(row.body))
+            failed = sent.status == "FAILED"
+            error = "email_failed" if failed else ""
+        elif row.channel == NotifyChannel.SMS:
+            result = comms.send_sms(row.address, row.body)
+            failed = result.status == "FAILED"
+            error = "sms_failed" if failed else ""
+        else:  # IN_APP and PUSH are never queued
+            return False
+    except (ValidationFailed, NotConfigured) as exc:
+        return _give_up(row, "bad_address" if isinstance(exc, ValidationFailed) else "not_configured")
+    except Exception:
+        logger.exception("delivery failed", extra={"delivery": str(row.pk)})
+        failed, error = True, "error"
+    if not failed:
+        row.status, row.sent_at, row.error, row.next_attempt_at = DeliveryStatus.SENT, timezone.now(), "", None
+        row.save(update_fields=["status", "sent_at", "error", "next_attempt_at", "attempts", "updated_at"])
+        return False
+    if row.attempts >= MAX_ATTEMPTS:
+        return _give_up(row, error)
+    row.error = error
+    row.next_attempt_at = timezone.now() + timedelta(seconds=30 * 2 ** (row.attempts - 1))
+    row.save(update_fields=["error", "next_attempt_at", "attempts", "updated_at"])
+    return True
+
+
+def requeue_overdue(grace_minutes: int = 10) -> int:
+    """Queue again the e-mails and SMS that are still PENDING although their time has come (the worker restarted
+    between tries, or the queue was lost). Run by beat every 5 minutes."""
+    now = timezone.now()
+    due = Delivery.objects.filter(
+        status=DeliveryStatus.PENDING, channel__in=[NotifyChannel.EMAIL, NotifyChannel.SMS], attempts__lt=MAX_ATTEMPTS
+    ).filter(
+        Q(next_attempt_at__lte=now)
+        | Q(next_attempt_at__isnull=True, created_at__lte=now - timedelta(minutes=grace_minutes))
+    )
+    ids = [str(pk) for pk in due.values_list("pk", flat=True)[:500]]
+    _queue(ids)
+    return len(ids)
+
+
+def _give_up(row: Delivery, error: str) -> bool:
+    row.status, row.error, row.next_attempt_at = DeliveryStatus.FAILED, error, None
+    row.save(update_fields=["status", "error", "next_attempt_at", "attempts", "updated_at"])
+    return False
+
+
+def resend(delivery: Delivery) -> Delivery:
+    """Put a FAILED or SKIPPED e-mail or SMS back in the queue (the Admin's "send again")."""
+    if delivery.channel not in (NotifyChannel.EMAIL, NotifyChannel.SMS):
+        raise _invalid(
+            "channel",
+            "Only e-mail and SMS can be sent again.",
+            "শুধু ইমেইল ও এসএমএস আবার পাঠানো যায়।",
+            "not_resendable",
+        )
+    if delivery.status not in (DeliveryStatus.FAILED, DeliveryStatus.SKIPPED):
+        raise _invalid(
+            "status",
+            "Only a failed or skipped message can be sent again.",
+            "শুধু ব্যর্থ বা বাদ পড়া বার্তা আবার পাঠানো যায়।",
+            "not_resendable",
+        )
+    if not delivery.body or delivery.address.startswith("none:"):
+        raise _invalid(
+            "address", "This message has no address or text to send.", "বার্তার ঠিকানা বা লেখা নেই।", "not_resendable"
+        )
+    delivery.status, delivery.attempts, delivery.error, delivery.next_attempt_at = DeliveryStatus.PENDING, 0, "", None
+    delivery.save(update_fields=["status", "attempts", "error", "next_attempt_at", "updated_at"])
+    transaction.on_commit(lambda: _queue([str(delivery.pk)]))
+    return delivery
+
+
+# ---------------------------------------------------------------- inbox
+def mark_read(delivery: Delivery) -> Delivery:
+    if delivery.read_at is None:
+        delivery.read_at = timezone.now()
+        delivery.save(update_fields=["read_at", "updated_at"])
+    return delivery
+
+
+def mark_all_read(user: User) -> int:
+    return Delivery.objects.filter(recipient=user, channel=NotifyChannel.IN_APP, read_at__isnull=True).update(
+        read_at=timezone.now()
+    )
+
+
+# ---------------------------------------------------------------- matrix
+def seed_default_matrix() -> int:
+    """Create the cells of `fixtures/default_matrix.json` that do not exist yet; never touches a cell an Admin set."""
+    defaults: dict[str, dict[str, list[str]]] = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    existing = set(MatrixCell.objects.values_list("event_code", "recipient_kind", "channel"))
+    new = [
+        MatrixCell(event_code=code, recipient_kind=kind, channel=channel, enabled=True)
+        for code, kinds in defaults.items()
+        for kind, channels in kinds.items()
+        for channel in channels
+        if (code, kind, channel) not in existing
+    ]
+    MatrixCell.objects.bulk_create(new)
+    return len(new)
+
+
+def set_cells(actor: User, cells: Iterable[Mapping[str, Any]]) -> int:
+    """Switch matrix cells on or off. The whole request is checked first; one bad cell changes nothing."""
+    checked: list[tuple[str, str, str, bool]] = []
+    for cell in cells:
+        code, kind, channel = (
+            str(cell.get("event_code", "")),
+            str(cell.get("recipient_kind", "")),
+            str(cell.get("channel", "")),
+        )
+        event = catalogue.get_event(code)
+        if event is None:
+            raise _invalid("event_code", f"Unknown event {code}.", "অজানা ইভেন্ট।", "unknown_event")
+        if channel not in CHANNELS:
+            raise _invalid("channel", "Unknown channel.", "অজানা মাধ্যম।", "unknown_channel")
+        if kind not in event.recipient_kinds and not _post_kind_allowed(event, kind):
+            raise _invalid(
+                "recipient_kind",
+                f"{kind} cannot receive {code}.",
+                "এই প্রাপক ধরন এই ইভেন্টে অনুমোদিত নয়।",
+                "unknown_kind",
+            )
+        checked.append((code, kind, channel, bool(cell.get("enabled"))))
+    with transaction.atomic():
+        for code, kind, channel, enabled in checked:
+            MatrixCell.objects.update_or_create(
+                event_code=code, recipient_kind=kind, channel=channel,
+                defaults={"enabled": enabled, "updated_by": actor},
+            )  # fmt: skip
+    return len(checked)
+
+
+def _post_kind_allowed(event: EventDef, kind: str) -> bool:
+    """`OFFICE_POST:XYZ` is allowed for an event that lists any OFFICE_POST row (the Admin may add another post)."""
+    name = kind.partition(":")[0]
+    return (
+        name in catalogue.POST_KINDS
+        and catalogue.is_valid_kind(kind)
+        and any(k.partition(":")[0] == name for k in event.recipient_kinds)
+    )
+
+
+# ---------------------------------------------------------------- templates
+def save_template(actor: User, data: Mapping[str, Any]) -> NotifyTemplate:
+    code, channel, lang = str(data.get("event_code", "")), str(data.get("channel", "")), str(data.get("lang", ""))
+    if catalogue.get_event(code) is None:
+        raise _invalid("event_code", "Unknown event.", "অজানা ইভেন্ট।", "unknown_event")
+    if channel not in ("IN_APP", "EMAIL", "SMS"):
+        raise _invalid(
+            "channel",
+            "Wording is written for in-app, e-mail and SMS (a push says the in-app text).",
+            "ইন-অ্যাপ, ইমেইল ও এসএমএসের লেখা দেওয়া যায়।",
+            "unknown_channel",
+        )
+    if lang not in LANGS:
+        raise _invalid("lang", "Language must be bn or en.", "ভাষা bn বা en হতে হবে।", "unknown_lang")
+    subject, body = str(data.get("subject", "")), str(data.get("body", ""))
+    if not body.strip():
+        raise _invalid("body", "The message is empty.", "বার্তা খালি।", "required")
+    for field, source in (("subject", subject), ("body", body)):
+        problem = render.check(source)
+        if problem:
+            raise _invalid(field, f"The wording has an error: {problem}", "লেখায় ত্রুটি আছে।", "template_error")
+    row = NotifyTemplate.objects.filter(event_code=code, channel=channel, lang=lang).first()
+    if row is None:
+        return NotifyTemplate.objects.create(
+            event_code=code, channel=channel, lang=lang, subject=subject, body=body, created_by=actor, updated_by=actor
+        )
+    row.subject, row.body, row.version, row.updated_by = subject, body, row.version + 1, actor
+    row.save()
+    return row
+
+
+def reset_template(event_code: str, channel: str, lang: str) -> None:
+    """Back to the default wording. A wording that was never changed is a 404."""
+    deleted, _ = NotifyTemplate.objects.filter(event_code=event_code, channel=channel, lang=lang).delete()
+    if not deleted:
+        raise NotFoundError()
+
+
+def preview(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Render wording with made-up values: what the person would read, and its SMS size."""
+    from ..adapters.sms.base import count_segments
+
+    code, channel = str(data.get("event_code", "")), str(data.get("channel", ""))
+    event = catalogue.get_event(code)
+    if event is None:
+        raise _invalid("event_code", "Unknown event.", "অজানা ইভেন্ট।", "unknown_event")
+    subject, body = str(data.get("subject", "")), str(data.get("body", ""))
+    for field, source in (("subject", subject), ("body", body)):
+        problem = render.check(source)
+        if problem:
+            raise _invalid(field, f"The wording has an error: {problem}", "লেখায় ত্রুটি আছে।", "template_error")
+    shown_subject, shown_body = render.render(render.Wording(subject, body, True), render.sample_context(event))
+    out: dict[str, Any] = {"subject": shown_subject, "body": shown_body}
+    if channel == NotifyChannel.SMS:
+        size = count_segments(shown_body)
+        out.update(encoding=size.encoding, length=size.length, parts=size.parts)
+    return out

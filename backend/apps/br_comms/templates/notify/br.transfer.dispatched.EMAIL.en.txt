@@ -1,0 +1,5 @@
+Subject: Transfer dispatched
+
+Challan {{ challan_no }} was dispatched towards {{ office_name }}.
+
+— BR P-Way MMS

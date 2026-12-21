@@ -1,0 +1,3 @@
+Subject: Monthly return submitted
+
+{{ office_name }} submitted its B.R.E/1730 return for {{ month }}.

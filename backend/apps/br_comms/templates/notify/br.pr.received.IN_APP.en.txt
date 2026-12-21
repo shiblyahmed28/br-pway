@@ -1,0 +1,3 @@
+Subject: Purchase received
+
+Goods of purchase requisition {{ ref }} were received at {{ office_name }}.

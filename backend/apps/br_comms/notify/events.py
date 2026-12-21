@@ -1,0 +1,152 @@
+"""The events of docs/modules/*.md ("Events (notification catalogue)"), registered with the catalogue.
+
+Modules that are built later call `emit()` with these codes; a module that needs a new event adds it here (or calls
+`register_event` from its own `apps.py`). `test_catalogue_complete` fails when code emits an unregistered event."""
+
+from __future__ import annotations
+
+from .catalogue import register_event
+
+# kinds shared by the monitoring chain
+_CHAIN = ("SCOPE_POST:AEN", "SCOPE_POST:SAEN", "SCOPE_POST:DEN")
+_STORE = ("OFFICE_POST:SSAE", "OFFICE_POST:SK")
+
+
+def register_all() -> None:
+    r = register_event
+    # br_org
+    r("br.office.created", "br_org", "অফিস তৈরি", "Office created", ("ADMIN",), admin_copy=True)
+    r("br.user.created", "br_org", "ব্যবহারকারী তৈরি", "User created", ("SUBJECT", "ADMIN"), admin_copy=True)
+    r("br.role.assigned", "br_org", "ভূমিকা প্রদান", "Role assigned", ("SUBJECT", "ADMIN"), admin_copy=True)
+    # br_comms
+    r(
+        "br.otp.locked",
+        "br_comms",
+        "ওটিপি অ্যাকাউন্ট লক",
+        "Sign-in locked after failed codes",
+        ("ADMIN",),
+        admin_copy=True,
+    )
+    r("br.email.cap_reached", "br_comms", "ইমেইল দৈনিক সীমা", "E-mail daily cap reached", ("ADMIN",), admin_copy=True)
+    # br_items
+    r("br.opening.submitted", "br_items", "প্রারম্ভিক স্টক জমা", "Opening stock submitted", ("APPROVER",))
+    r(
+        "br.opening.locked",
+        "br_items",
+        "প্রারম্ভিক স্টক লক",
+        "Opening stock locked",
+        (*_STORE, "SCOPE_POST:AEN", "SCOPE_POST:SAEN"),
+    )
+    r(
+        "br.stock.below_reorder",
+        "br_items",
+        "স্টক পুনঃঅর্ডার স্তরের নিচে",
+        "Stock below reorder level",
+        (*_STORE, "SCOPE_POST:AEN", "SCOPE_POST:SAEN"),
+        variables=("item_name", "qty"),
+    )
+    # br_map
+    r("br.map.edited", "br_map", "মানচিত্র সম্পাদিত", "Map edited", ("ADMIN",), admin_copy=True)
+    # br_store (requisitions, direct out, damage)
+    r(
+        "br.direct_out.submitted",
+        "br_store",
+        "সরাসরি ইস্যু জমা",
+        "Direct out submitted",
+        ("APPROVER",),
+        variables=("challan_no",),
+    )
+    r(
+        "br.direct_out.approval_needed",
+        "br_store",
+        "সরাসরি ইস্যুর অনুমোদন প্রয়োজন",
+        "Direct out needs approval",
+        ("APPROVER",),
+        variables=("challan_no",),
+    )
+    r(
+        "br.direct_out.posted",
+        "br_store",
+        "সরাসরি ইস্যু সম্পন্ন",
+        "Direct out posted",
+        ("REQUESTER", "OFFICE_POST:SSAE"),
+        variables=("challan_no",),
+    )
+    r("br.req.created", "br_store", "চাহিদা তৈরি", "Requisition created", _STORE)
+    r("br.req.approved", "br_store", "চাহিদা অনুমোদিত", "Requisition approved", ("REQUESTER",))
+    r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))
+    r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",))
+    r("br.req.ready", "br_store", "মালামাল প্রস্তুত", "Items ready to collect", ("REQUESTER",))
+    r("br.recovery.due", "br_store", "মালামাল ফেরতের সময়", "Recovery due", ("OFFICE_POST:SK",))
+    r("br.damage.submitted", "br_store", "ক্ষতির প্রতিবেদন জমা", "Damage report submitted", ("APPROVER",))
+    # br_transfer (the destination or the other store is named with `extra_office_ids`)
+    r("br.transfer.requested", "br_transfer", "স্থানান্তরের অনুরোধ", "Transfer requested", ("APPROVER",))
+    r("br.transfer.ordered", "br_transfer", "স্থানান্তরের আদেশ", "Transfer ordered", _STORE, variables=("challan_no",))
+    r(
+        "br.transfer.dispatched",
+        "br_transfer",
+        "স্থানান্তর পাঠানো হয়েছে",
+        "Transfer dispatched",
+        _STORE,
+        variables=("challan_no",),
+    )
+    r(
+        "br.transfer.received",
+        "br_transfer",
+        "স্থানান্তর গৃহীত",
+        "Transfer received",
+        (*_STORE, "REQUESTER", "ACTOR"),
+        variables=("challan_no",),
+    )
+    r(
+        "br.transfer.shortage",
+        "br_transfer",
+        "স্থানান্তরে ঘাটতি",
+        "Transfer shortage",
+        ("ACTOR", "SCOPE_POST:DEN"),
+        variables=("challan_no",),
+    )
+    # br_purchase
+    r("br.pr.submitted", "br_purchase", "ক্রয়ের চাহিদা জমা", "Purchase requisition submitted", ("APPROVER",))
+    r(
+        "br.pr.approved",
+        "br_purchase",
+        "ক্রয়ের চাহিদা অনুমোদিত",
+        "Purchase requisition approved",
+        ("REQUESTER", "OFFICE_POST:SSAE"),
+    )
+    r("br.pr.received", "br_purchase", "ক্রয়ের মালামাল গৃহীত", "Purchase received", ("REQUESTER",))
+    # br_reports (B.R.E/1730)
+    r("br.return.drafted", "br_reports", "মাসিক রিটার্ন খসড়া", "Monthly return drafted", _STORE, variables=("month",))
+    r(
+        "br.return.reminder",
+        "br_reports",
+        "মাসিক রিটার্ন স্মরণ",
+        "Monthly return reminder",
+        _STORE,
+        variables=("month",),
+    )
+    r(
+        "br.return.submitted",
+        "br_reports",
+        "মাসিক রিটার্ন জমা",
+        "Monthly return submitted",
+        _CHAIN,
+        variables=("month",),
+    )
+    r(
+        "br.return.not_submitted",
+        "br_reports",
+        "মাসিক রিটার্ন জমা হয়নি",
+        "Monthly return not submitted",
+        ("OFFICE_POST:SSAE", *_CHAIN),
+        variables=("month",),
+    )
+    r(
+        "br.return.reopen_requested",
+        "br_reports",
+        "রিটার্ন পুনরায় খোলার অনুরোধ",
+        "Return re-open requested",
+        ("SCOPE_POST:DEN",),
+        variables=("month",),
+    )

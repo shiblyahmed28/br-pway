@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 2.3 Notification catalogue, matrix, templates and delivery log (backend) (`phase-02-03-notification-matrix-backend.md`)
 - [ ] 2.4 Notification matrix, templates, delivery log and bell (UI) (`phase-02-04-notification-ui.md`)
 - [ ] 3.1 BR item attributes, pools, grades, sanction scale, reorder (`phase-03-01-br-item-attributes.md`)
 - [ ] 3.2 Clean up and import the pilot item list (`phase-03-02-item-cleanup-import.md`)
@@ -51,6 +50,15 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
+- [ ] (2.3) Most events are registered but not yet emitted: only `br.user.created` is. Each module emits its own as it is built (3.4 opening, 4.x store, 5.x transfer/purchase, 6.x returns, 7/8 mobile); `br.office.created`, `br.role.assigned` (br_org 1.x) and `br.map.edited` (1.6 map) still need an `emit` call each: add them with the next br_org/map touch
+- [ ] (2.3) `APPROVER` recipients need `approver_user_ids` from the caller; wire them to the core approval engine's current-step assignees when the approval chains exist (3.4 / 4.1)
+- [ ] (2.3) Emails are plain text with an HTML copy made by escaping; no branded HTML layout and no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
+- [ ] (2.3) The OTP wording (`otp_messages.py`) is still separate from the matrix templates; move it into the template editor if BR wants to change it (security: it must never be logged in `Delivery`, so it stays out for now)
+- [ ] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
+- [ ] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
+- [ ] (2.3) Delivery log keeps the full message body; add a retention/purge job (e.g. 180 days) before production
+- [ ] (2.3) Core's own notification engine and BR's are two systems; core events (stock alerts etc.) still go through core's rules and show in core's bell. 2.4 decides which bell BrShell shows (BR inbox first) and whether to merge the two lists
+- [x] (2.3) Lost retries after a worker restart: fixed in 2.3 (`br_comms.requeue_notifications`, beat every 5 minutes)
 - [ ] (2.2) Mount `SetPasswordPage` at `/br/set-password/<token>` once core's router has public edition routes (UPSTREAM-002 point 2); until then a new person has no way to open the e-mailed link
 - [ ] (2.2) Remove the `X-BR-Public` header guard from the two set-password endpoints when core's matrix tests accept public edition routes (UPSTREAM-002 point 1)
 - [ ] (2.2) Use a `set_password` method on core's Keycloak adapter instead of its private `_request` (UPSTREAM-002 point 3)
@@ -112,6 +120,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 2.3 Notification catalogue, matrix, templates and delivery log, backend (2026-12-21). `emit()`, 32 events, recipient kinds (ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST, SCOPE_POST), matrix/wording/log/resend/inbox/bell API, dispatcher with retry, admin copy, bus bridge, D-BR-020. Left TBD: see the 2.3 items.
 - [x] 2.2 OTP service, login OTP gate and set-password links (2026-12-21). `OtpService`, gate in the authentication class (403 `otp_required`), `/br/otp/*`, set-password request/confirm, unlock, lock after 3 failed challenges, OTP notifier replaces the 1.4 logger, `OtpStep` in `BrShell`, `/br/otp-preference`, `SetPasswordPage` (built, not mounted), D-BR-019, UPSTREAM-002. Left TBD: see the 2.2 items.
 - [x] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (2026-12-21). `EmailAdapter` with daily cap guard and queue, SMS adapters (mock + 3 stubs), segment counter, `SmsOutbox` and `EmailOutbox` (migration 0001), `/br/dev/sms-outbox` page, `make mail-test`, Keycloak SMTP in DEPLOY.md. Left TBD: see the 2.1 items.
 - [x] 1.7 Phase 1 review (2026-12-21). `test_scope_matrix.py` (14 roles x every phase-1 endpoint, no leak found), evidence in `docs/reports/br-review-phase-1.md`, MANUALS results filled, tag `br-0.2-org`. Left TBD: see the 1.7 items.

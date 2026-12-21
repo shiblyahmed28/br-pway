@@ -1,0 +1,1 @@
+BR P-Way: The opening stock of {{ office_name }} is approved and locked.

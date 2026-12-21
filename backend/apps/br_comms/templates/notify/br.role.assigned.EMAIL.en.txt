@@ -1,0 +1,5 @@
+Subject: A role was assigned
+
+A role was assigned at {{ office_name }} by {{ actor_name }}.
+
+— BR P-Way MMS

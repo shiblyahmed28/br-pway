@@ -1,0 +1,3 @@
+Subject: ভূমিকা প্রদান
+
+{{ actor_name }} {{ office_name }}-এ একটি ভূমিকা দিয়েছেন।
