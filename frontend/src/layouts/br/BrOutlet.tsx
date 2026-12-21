@@ -8,6 +8,9 @@ const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
 const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
+const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
+const TemplatesPage = lazy(() => import('@/features/br-comms/TemplatesPage'));
+const DeliveriesPage = lazy(() => import('@/features/br-comms/DeliveriesPage'));
 const SmsOutboxPage = lazy(() => import('@/features/br-comms/SmsOutboxPage'));
 const DevGate = lazy(() =>
   import('@/features/br-comms/SmsOutboxPage').then((m) => ({ default: m.DevGate })),
@@ -31,6 +34,17 @@ export const BR_ROUTES: RouteObject[] = [
     children: [{ path: '/br/gangs', element: <GangsPage /> }],
   },
   { path: '/br/otp-preference', element: <OtpPreferencePage /> },
+  {
+    element: <RequirePermission anyOf={['br.notify.manage']} />,
+    children: [
+      { path: '/br/settings/notifications', element: <NotificationMatrixPage /> },
+      { path: '/br/settings/templates', element: <TemplatesPage /> },
+    ],
+  },
+  {
+    element: <RequirePermission anyOf={['br.notify.log']} />,
+    children: [{ path: '/br/settings/deliveries', element: <DeliveriesPage /> }],
+  },
   {
     // The mock SMS outbox: while the demo bar is on, or with `br.notify.log`.
     element: <DevGate />,

@@ -1,0 +1,159 @@
+import { Alert, App as AntApp, Button, Switch, Table, Tag } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { saveNotifyMatrix, useNotifyMatrix } from '@/api/brComms';
+import type { MatrixCellChange, MatrixEvent, NotifyChannel } from '@/api/brComms';
+import { errorText } from '@/api/errors';
+import { LoadingState } from '@/components/states';
+import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
+import { eventName, kindLabel } from './notifyLabels';
+import './br-comms.css';
+
+registerBrCommsStrings();
+
+interface Line {
+  key: string;
+  event: MatrixEvent;
+  kind: string;
+  first: boolean;
+}
+
+const keyOf = (code: string, kind: string, channel: string) => `${code}|${kind}|${channel}`;
+
+/** Admin: who is told about each event, on which channel (docs/modules/br_comms.md). Changes are saved together. */
+export default function NotificationMatrixPage() {
+  const { t, i18n } = useTranslation(BR_COMMS_NS);
+  const { message } = AntApp.useApp();
+  const client = useQueryClient();
+  const matrix = useNotifyMatrix();
+  const [edits, setEdits] = useState<Record<string, boolean>>({});
+  const save = useMutation({
+    mutationFn: saveNotifyMatrix,
+    onSuccess: (next) => {
+      client.setQueryData(['br-comms', 'matrix'], next);
+      setEdits({});
+      void message.success(t('notify.matrix.saved'));
+    },
+    onError: (error) => void message.error(errorText(error)),
+  });
+
+  const data = matrix.data;
+  const channels = data?.channels ?? [];
+  const groups = useMemo(() => {
+    const byModule = new Map<string, MatrixEvent[]>();
+    for (const event of data?.events ?? []) {
+      byModule.set(event.module, [...(byModule.get(event.module) ?? []), event]);
+    }
+    return [...byModule.entries()];
+  }, [data]);
+
+  if (matrix.isLoading) return <LoadingState />;
+  if (matrix.isError || !data)
+    return <Alert type="error" showIcon message={t('notify.matrix.loadFailed')} />;
+
+  const value = (code: string, kind: string, channel: NotifyChannel, stored: boolean) =>
+    edits[keyOf(code, kind, channel)] ?? stored;
+  const toggle = (
+    code: string,
+    kind: string,
+    channel: NotifyChannel,
+    stored: boolean,
+    on: boolean,
+  ) =>
+    setEdits((current) => {
+      const next = { ...current };
+      const key = keyOf(code, kind, channel);
+      if (on === stored) delete next[key];
+      else next[key] = on;
+      return next;
+    });
+  const changes: MatrixCellChange[] = Object.entries(edits).map(([key, enabled]) => {
+    const [event_code = '', recipient_kind = '', channel = ''] = key.split('|');
+    return { event_code, recipient_kind, channel: channel as NotifyChannel, enabled };
+  });
+
+  const columnsFor = (): ColumnsType<Line> => [
+    {
+      title: t('notify.matrix.recipient'),
+      key: 'who',
+      render: (_: unknown, line) => (
+        <div>
+          {line.first ? (
+            <strong>
+              {eventName(line.event, i18n.language)}{' '}
+              {line.event.admin_copy ? <Tag>{t('notify.matrix.adminCopy')}</Tag> : null}
+            </strong>
+          ) : null}
+          <div>{kindLabel(t, line.kind)}</div>
+        </div>
+      ),
+    },
+    ...channels.map((channel) => ({
+      title: t(`notify.channel.${channel}`),
+      key: channel,
+      width: 110,
+      render: (_: unknown, line: Line) => {
+        const stored =
+          line.event.rows.find((r) => r.recipient_kind === line.kind)?.channels[channel] ?? false;
+        return (
+          <Switch
+            size="small"
+            checked={value(line.event.code, line.kind, channel, stored)}
+            aria-label={`${eventName(line.event, i18n.language)} ${kindLabel(t, line.kind)} ${t(`notify.channel.${channel}`)}`}
+            onChange={(on) => toggle(line.event.code, line.kind, channel, stored, on)}
+          />
+        );
+      },
+    })),
+  ];
+
+  return (
+    <div className="br-page">
+      <h1>{t('notify.matrix.title')}</h1>
+      <p>{t('notify.matrix.subtitle')}</p>
+      <p>
+        {t('notify.matrix.smsProvider')}:{' '}
+        <Tag color={data.sms_provider === 'mock' ? 'gold' : 'green'}>
+          {data.sms_provider === 'mock' ? t('notify.matrix.providerMock') : data.sms_provider}
+        </Tag>
+      </p>
+      <div className="br-matrix-bar">
+        <Button
+          type="primary"
+          disabled={changes.length === 0}
+          loading={save.isPending}
+          onClick={() => save.mutate(changes)}
+        >
+          {t('notify.matrix.save')}
+        </Button>
+        <Button disabled={changes.length === 0} onClick={() => setEdits({})}>
+          {t('notify.matrix.discard')}
+        </Button>
+        {changes.length > 0 ? (
+          <span>{t('notify.matrix.pending', { count: changes.length })}</span>
+        ) : null}
+      </div>
+      {groups.map(([module, events]) => (
+        <section key={module} className="br-matrix-module">
+          <h2>{t(`notify.module.${module}`, { defaultValue: module })}</h2>
+          <Table<Line>
+            size="small"
+            pagination={false}
+            rowKey="key"
+            columns={columnsFor()}
+            dataSource={events.flatMap((event) =>
+              event.rows.map((row, index) => ({
+                key: `${event.code}|${row.recipient_kind}`,
+                event,
+                kind: row.recipient_kind,
+                first: index === 0,
+              })),
+            )}
+          />
+        </section>
+      ))}
+    </div>
+  );
+}

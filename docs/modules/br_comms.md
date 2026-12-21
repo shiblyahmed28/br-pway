@@ -103,7 +103,14 @@ sequenceDiagram
 - **Admin copy:** with `BR_ADMIN_COPY_EMAIL` set, events marked `admin_copy` are also e-mailed there.
 - **Bus bridge:** `br.otp.locked` and `br.email.cap_reached` published on core's event bus become notifications (`notify/bridge.py`).
 - **Emitted so far:** `br.user.created` (HRM `create_login`). The other events are emitted by their modules as those are built (TODO.md).
-- Screens (matrix, wording editor, log, bell) come with 2.4. Decisions: D-BR-020.
+- Decisions: D-BR-020.
+
+## Built in 2.4 (notification screens)
+- `/br/settings/notifications` (`NotificationMatrixPage`, `br.notify.manage`): modules, events with bn/en names, recipient rows, a switch per channel, SMS provider indicator, changes saved together (each real change is written to the audit log: `br_comms.matrix.changed`, `br_comms.template.changed`, `br_comms.template.reset`).
+- `/br/settings/templates` (`TemplatesPage`, `br.notify.manage`): event, channel and language pickers, variable list, live preview (debounced, calls `templates/preview/`), SMS part counter, save, back to default.
+- `/br/settings/deliveries` (`DeliveriesPage`, `br.notify.log`): filters (event, channel, status, from, to, search), detail drawer, Send again.
+- Bell (`layouts/br/BellDrawer.tsx`, replaces core's bell in `BrShell`): BR unread count (polled every 30 s) plus core's own unread count; drawer lists the BR inbox; a message opens its `link` (paths inside the app only); "Other notifications" opens core's page.
+- Menu: three entries in the Admin group.
 
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).

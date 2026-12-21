@@ -25,6 +25,7 @@ from django.utils import timezone
 from apps.br_org import services as org_services
 from apps.br_org.models import Office
 from core.accounts.models import User
+from core.audit import services as audit
 from core.common.exceptions import NotFoundError, ValidationFailed
 
 from .. import otp
@@ -304,12 +305,21 @@ def set_cells(actor: User, cells: Iterable[Mapping[str, Any]]) -> int:
                 "unknown_kind",
             )
         checked.append((code, kind, channel, bool(cell.get("enabled"))))
+    organization = org_services.br_organization()
     with transaction.atomic():
         for code, kind, channel, enabled in checked:
-            MatrixCell.objects.update_or_create(
+            row, created = MatrixCell.objects.get_or_create(
                 event_code=code, recipient_kind=kind, channel=channel,
-                defaults={"enabled": enabled, "updated_by": actor},
+                defaults={"enabled": enabled, "created_by": actor, "updated_by": actor},
             )  # fmt: skip
+            before = None if created else row.enabled
+            if not created and before != enabled:
+                row.enabled, row.updated_by = enabled, actor
+                row.save(update_fields=["enabled", "updated_by", "updated_at"])
+            if before != enabled:
+                audit.record(
+                    actor, "br_comms.matrix.changed", row, {"enabled": [before, enabled]}, organization=organization
+                )
     return len(checked)
 
 
@@ -345,20 +355,35 @@ def save_template(actor: User, data: Mapping[str, Any]) -> NotifyTemplate:
         if problem:
             raise _invalid(field, f"The wording has an error: {problem}", "লেখায় ত্রুটি আছে।", "template_error")
     row = NotifyTemplate.objects.filter(event_code=code, channel=channel, lang=lang).first()
+    organization = org_services.br_organization()
     if row is None:
-        return NotifyTemplate.objects.create(
+        row = NotifyTemplate.objects.create(
             event_code=code, channel=channel, lang=lang, subject=subject, body=body, created_by=actor, updated_by=actor
         )
+        audit.record(actor, "br_comms.template.changed", row, {"version": [0, 1]}, organization=organization)
+        return row
+    old_version = row.version
     row.subject, row.body, row.version, row.updated_by = subject, body, row.version + 1, actor
     row.save()
+    audit.record(
+        actor, "br_comms.template.changed", row, {"version": [old_version, row.version]}, organization=organization
+    )
     return row
 
 
-def reset_template(event_code: str, channel: str, lang: str) -> None:
+def reset_template(actor: User, event_code: str, channel: str, lang: str) -> None:
     """Back to the default wording. A wording that was never changed is a 404."""
-    deleted, _ = NotifyTemplate.objects.filter(event_code=event_code, channel=channel, lang=lang).delete()
-    if not deleted:
+    row = NotifyTemplate.objects.filter(event_code=event_code, channel=channel, lang=lang).first()
+    if row is None:
         raise NotFoundError()
+    audit.record(
+        actor,
+        "br_comms.template.reset",
+        row,
+        {"version": [row.version, 0]},
+        organization=org_services.br_organization(),
+    )
+    row.delete()
 
 
 def preview(data: Mapping[str, Any]) -> dict[str, Any]:
