@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 1.7 Phase 1 review: scope regression and manual tests (`phase-01-07-phase1-review.md`)
 - [ ] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (`phase-02-01-email-sms-adapters.md`)
 - [ ] 2.2 OTP service, login OTP gate and set-password links (`phase-02-02-otp-service-gate.md`)
 - [ ] 2.3 Notification catalogue, matrix, templates and delivery log (backend) (`phase-02-03-notification-matrix-backend.md`)
@@ -54,6 +53,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
+- [ ] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included)
+- [ ] (1.7) Rerun TC-SCOPE-01 to 03 when stock (phase 3), direct-out (phase 4) and the DEN dashboard (phase 7) exist; extend `test_scope_matrix.py` with each new endpoint
 - [ ] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected
 - [ ] (1.6) Roles tab across all offices (one office at a time now)
@@ -96,6 +97,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 1.7 Phase 1 review (2026-12-21). `test_scope_matrix.py` (14 roles x every phase-1 endpoint, no leak found), evidence in `docs/reports/br-review-phase-1.md`, MANUALS results filled, tag `br-0.2-org`. Left TBD: see the 1.7 items.
 - [x] 1.6 Users and roles screens (2026-12-21). `/br/users` (users, roles, user form, role editor with scope tree and permission matrix) and `/br/gangs`; employees list gets roles and filters. Left TBD: see the 1.6 items.
 - [x] 1.5 Organogram screen and office drawer (2026-12-21). `/br/org` chart (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user. Left TBD: see the Left TBD list (1.5 items).
 - [x] 1.4 Mini HRM (2026-12-21). Designations, employees, sections, gangs; `create_login` through the Keycloak adapter with a set-password notifier stand-in (D-BR-018); `import_employees`; demo seed of 14 designations, Cumilla sections, gangs 74-77 and 11 demo users; `br.hrm.manage_own`. Left TBD: km notation `298/1`, photo and signature, real set-password page (2.2).

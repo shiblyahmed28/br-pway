@@ -41,39 +41,39 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 ### Scope (mandatory regression set, extended by every phase)
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| TC-SCOPE-01 | AEN-CML opens `/br/stock/?office=FNI` | Empty or only permitted offices; no Feni data | ☐ |
-| TC-SCOPE-02 | AEN-CML opens a Feni direct-out URL directly | 404 | ☐ |
-| TC-SCOPE-03 | DEN1-CTG dashboard office picker | Lists only the SSAE/WAY offices under DEN-1 Chattogram | ☐ |
-| TC-SCOPE-04 | Give a user `AEN-CML`; `GET /api/v1/br/me/scope/` | Exactly Laksam and Cumilla; dashboard SUBDIV | ☐ |
-| TC-SCOPE-05 | Give a user `DEN1-CTG`; same call | The 6 SSAE/WAY under DEN-1 Chattogram; dashboard DEN | ☐ |
-| TC-SCOPE-06 | Give a user `SSAE-CML`; same call; then `GET /api/v1/br/offices/SSAE/WAY-LKM/` | Only Cumilla; Laksam is 404 | ☐ |
-| TC-SCOPE-07 | Admin adds a new SSAE/WAY under Cumilla; the AEN, DEN, CE and HQ users call `/br/me/scope/` | The new store is in all four, and not in `SSAE-CML` or another division | ☐ |
-| TC-SCOPE-08 | Admin excludes Cumilla from `AEN-CML` (roles API); the AEN calls `/br/me/scope/` | Cumilla is gone; Laksam remains | ☐ |
+| TC-SCOPE-01 | AEN-CML opens `/br/stock/?office=FNI` | Empty or only permitted offices; no Feni data | DEFERRED: stock screens arrive in phase 3; rerun then. Org-level check: `test_scope_matrix` |
+| TC-SCOPE-02 | AEN-CML opens a Feni direct-out URL directly | 404 | DEFERRED: direct-out arrives in phase 4. Org-level: offices outside reach are 404 (`test_an_office_card_and_its_roles_are_404_outside_reach`, 14 roles) |
+| TC-SCOPE-03 | DEN1-CTG dashboard office picker | Lists only the SSAE/WAY offices under DEN-1 Chattogram | DEFERRED: the DEN dashboard arrives in phase 7. The store list is proven: `test_den1_ctg_sees_the_six_stores_under_it` |
+| TC-SCOPE-04 | Give a user `AEN-CML`; `GET /api/v1/br/me/scope/` | Exactly Laksam and Cumilla; dashboard SUBDIV | PASS live 2026-12-21: `aen.cml` reaches CML and LKM, dashboard SUBDIV; auto `test_aen_cml_sees_exactly_laksam_and_cumilla` |
+| TC-SCOPE-05 | Give a user `DEN1-CTG`; same call | The 6 SSAE/WAY under DEN-1 Chattogram; dashboard DEN | PASS live 2026-12-21: `den1.ctg` reaches the 6 stores (CML, CNKA, CTG, FNI, LKM, SLHR), dashboard DEN |
+| TC-SCOPE-06 | Give a user `SSAE-CML`; same call; then `GET /api/v1/br/offices/SSAE/WAY-LKM/` | Only Cumilla; Laksam is 404 | PASS live 2026-12-21: `ssae.cml` reaches CML only; auto: `test_ssae_cml_sees_only_cumilla`, Laksam card 404 in `test_scope_matrix` |
+| TC-SCOPE-07 | Admin adds a new SSAE/WAY under Cumilla; the AEN, DEN, CE and HQ users call `/br/me/scope/` | The new store is in all four, and not in `SSAE-CML` or another division | PASS auto 2026-12-21: `test_a_new_store_under_cumilla_appears_in_every_scope_above_it` |
+| TC-SCOPE-08 | Admin excludes Cumilla from `AEN-CML` (roles API); the AEN calls `/br/me/scope/` | Cumilla is gone; Laksam remains | PASS auto 2026-12-21: `test_an_excluded_office_disappears_and_new_ones_still_arrive`, `test_editing_a_role_scope_through_the_api` |
 
 ### br_org
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed + 1 piloted store | |
-| ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | |
-| ORG-3 | After `make seed-br`, open Django admin or `GET /api/v1/br/offices/SSAE/WAY-CML/roles/` as the admin | Three roles: `SSAE-CML` (END_USER, INCHARGE, SELF), `SK-CML` (KEEPER), `REQ-CML` (MOBILE, own records only) | |
-| ORG-4 | Roles of `SUBDIV-CML`, `DEN1-CTG`, `CE-E`, `HQ` | `AEN-CML`, `SAEN-CML`; `DEN1-CTG`; `CE-E`, `ACE-E`; `DG-HQ`, `ADG-INFRA-HQ` (205 roles in all) | |
-| ORG-5 | After `make seed-br`, sign in as `ssae.cml` / `Demo@12345`, then `sk.cml`, `aen.cml`, `den1.ctg`, `br.admin` | Every demo user signs in | |
-| ORG-6 | As the admin, `GET /api/v1/br/employees/?gang=74` | One employee: Abdul Karim, Mate, mobile `+8801730000228` | |
-| ORG-7 | `POST /api/v1/br/employees/` twice with the same mobile, once as `01730000999` and once as `+8801730000999` | The second is refused (400, field `mobile`) | |
-| ORG-8 | Give `SSAE-LKM`'s office the permission `br.hrm.manage_own` (a role for the test) and, as that user, `GET /api/v1/br/gangs/` and open a Cumilla gang id | Empty list; the Cumilla gang is 404 | |
-| ORG-9 | As the admin `POST /api/v1/br/users/` `{employee, roles: ["SK-LKM"]}` for an employee with an e-mail | 201; the backend log shows the set-password link; the new user has only `SK-LKM` | |
-| ORG-10 | `import_employees --file bad.csv` where line 3 has an unknown designation | Error naming line 3; no employee from the file exists afterwards | |
-| ORG-11 | Sign in as `br.admin`, open Administration > Organogram | Chart of HQ, 2 zones, 10 DEN, 21 sub-divisions, 49 stores; legend 45 / 4 / 1 | |
-| ORG-12 | Click zone East, then All; wheel zoom, drag, + / − / fit | Only east offices in East; zoom keeps the cursor point; fit shows the whole chart | |
-| ORG-13 | Click SSAE/WAY Cumilla | Drawer: info, roles SSAE-CML (Md. Rafiqul Islam) and SK-CML (Shahana Parvin), actions | |
-| ORG-14 | Child office under AEN/SAEN Cumilla, level SSAE/WAY, code TST | Box appears at once; roles SSAE-TST and SK-TST (and REQ-TST) listed, vacant | |
-| ORG-15 | Sign in as `den1.ctg` (read only) and open the organogram | Only DEN-1's offices; no New office, role or edit buttons; no roles list | |
-| ORG-16 | Click PDF / PNG | Print dialog shows only the chart | |
-| ORG-17 | As `br.admin` open Users & roles | All 11 demo users, role chips, status Active | |
-| ORG-18 | New user: name, designation Mate, mobile, office SSAE/WAY-LKM, role REQ-LKM, Save | Employee and login created; the backend log shows the set-password link; the row shows `REQ-LKM` | |
-| ORG-19 | Roles tab > office `SUBDIV-CML` > Edit on `AEN-CML`; untick Laksam; Save. Then `GET /api/v1/br/me/scope/` as `aen.cml` | Only Cumilla is listed. Ticking it again brings Laksam back | |
-| ORG-20 | Sign in as `ssae.cml` (needs `br.hrm.manage_own`; give it through a test role) and open Gangs | Only Cumilla's two sections and gangs 74 to 77 | |
-| ORG-21 | Lock login on a user, then sign in as them | Sign-in is refused; the row shows Locked | |
+| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed + 1 piloted store | PASS live 2026-12-21: 1 HQ, 2 ZONE, 10 DIV, 21 SUBDIV, 49 SSAEWAY; 49 warehouses; ACTIVE 44, PROPOSED 4, PILOTED 1 |
+| ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | PASS live 2026-12-21: `organogram: created 0, already there 83` |
+| ORG-3 | After `make seed-br`, open Django admin or `GET /api/v1/br/offices/SSAE/WAY-CML/roles/` as the admin | Three roles: `SSAE-CML` (END_USER, INCHARGE, SELF), `SK-CML` (KEEPER), `REQ-CML` (MOBILE, own records only) | PASS auto 2026-12-21: `test_every_office_got_its_roles`, `test_role_type_dashboard_and_scope_rule_come_from_the_template` |
+| ORG-4 | Roles of `SUBDIV-CML`, `DEN1-CTG`, `CE-E`, `HQ` | `AEN-CML`, `SAEN-CML`; `DEN1-CTG`; `CE-E`, `ACE-E`; `DG-HQ`, `ADG-INFRA-HQ` (205 roles in all) | PASS live 2026-12-21: 206 roles (205 plus `BR-ADMIN`); auto `test_every_office_got_its_roles` |
+| ORG-5 | After `make seed-br`, sign in as `ssae.cml` / `Demo@12345`, then `sk.cml`, `aen.cml`, `den1.ctg`, `br.admin` | Every demo user signs in | NOT RUN live 2026-12-21 (no browser): the 11 demo users exist and are active in the DB; `test_the_demo_users_of_the_manual_exist_with_their_roles`. Password sign-in itself not tried |
+| ORG-6 | As the admin, `GET /api/v1/br/employees/?gang=74` | One employee: Abdul Karim, Mate, mobile `+8801730000228` | PASS live 2026-12-21: one employee, Abdul Karim, MATE, `+8801730000228` |
+| ORG-7 | `POST /api/v1/br/employees/` twice with the same mobile, once as `01730000999` and once as `+8801730000999` | The second is refused (400, field `mobile`) | PASS auto 2026-12-21: `test_a_duplicate_mobile_is_refused_whatever_the_format` |
+| ORG-8 | Give `SSAE-LKM`'s office the permission `br.hrm.manage_own` (a role for the test) and, as that user, `GET /api/v1/br/gangs/` and open a Cumilla gang id | Empty list; the Cumilla gang is 404 | PASS auto 2026-12-21: `test_scope_an_ssae_of_another_office_cannot_edit_cumilla_gangs` |
+| ORG-9 | As the admin `POST /api/v1/br/users/` `{employee, roles: ["SK-LKM"]}` for an employee with an e-mail | 201; the backend log shows the set-password link; the new user has only `SK-LKM` | PASS auto 2026-12-21: `test_create_a_login_assign_roles_and_send_the_link` |
+| ORG-10 | `import_employees --file bad.csv` where line 3 has an unknown designation | Error naming line 3; no employee from the file exists afterwards | PASS auto 2026-12-21: `test_a_bad_row_saves_nothing_and_every_error_is_listed` |
+| ORG-11 | Sign in as `br.admin`, open Administration > Organogram | Chart of HQ, 2 zones, 10 DEN, 21 sub-divisions, 49 stores; legend 45 / 4 / 1 | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-12 | Click zone East, then All; wheel zoom, drag, + / − / fit | Only east offices in East; zoom keeps the cursor point; fit shows the whole chart | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-13 | Click SSAE/WAY Cumilla | Drawer: info, roles SSAE-CML (Md. Rafiqul Islam) and SK-CML (Shahana Parvin), actions | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-14 | Child office under AEN/SAEN Cumilla, level SSAE/WAY, code TST | Box appears at once; roles SSAE-TST and SK-TST (and REQ-TST) listed, vacant | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-15 | Sign in as `den1.ctg` (read only) and open the organogram | Only DEN-1's offices; no New office, role or edit buttons; no roles list | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-16 | Click PDF / PNG | Print dialog shows only the chart | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-17 | As `br.admin` open Users & roles | All 11 demo users, role chips, status Active | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-18 | New user: name, designation Mate, mobile, office SSAE/WAY-LKM, role REQ-LKM, Save | Employee and login created; the backend log shows the set-password link; the row shows `REQ-LKM` | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-19 | Roles tab > office `SUBDIV-CML` > Edit on `AEN-CML`; untick Laksam; Save. Then `GET /api/v1/br/me/scope/` as `aen.cml` | Only Cumilla is listed. Ticking it again brings Laksam back | NOT RUN live 2026-12-21 (no browser): screen covered by vitest (`OrganogramPage`, `UsersPage`, `GangsUserForm` tests); eyes-on check pending |
+| ORG-20 | Sign in as `ssae.cml` (needs `br.hrm.manage_own`; give it through a test role) and open Gangs | Only Cumilla's two sections and gangs 74 to 77 | NOT RUN live 2026-12-21 (no browser): `GangsUserForm.test.tsx`; backend `test_the_cumilla_store_in_charge_with_manage_own_can_manage_the_cumilla_gangs` |
+| ORG-21 | Lock login on a user, then sign in as them | Sign-in is refused; the row shows Locked | NOT RUN live 2026-12-21 (no browser): backend `test_reset_and_deactivate_a_login`; sign-in refusal needs real Keycloak |
 
 ### br_comms
 | ID | Steps | Expected | Result |
