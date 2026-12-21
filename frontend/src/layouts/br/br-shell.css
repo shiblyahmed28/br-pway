@@ -228,3 +228,7 @@
     display: none;
   }
 }
+/* The core search box has its own phone toggle; BR shows the input at every width. */
+.br-search .search-toggle {
+  display: none;
+}

@@ -1,4 +1,5 @@
 // BR government theme tokens ("br-gov"). Source: docs/mockup/README.md. The only place BR colour values live.
+import { cssVariables } from '../tokens';
 export const BR_TOKENS = {
   g50: '#EEF8F3',
   g100: '#D7F0E5',
@@ -66,4 +67,37 @@ export function brCssVariables(): Record<string, string> {
     '--radius': `${BR_RADIUS}px`,
     '--radius-sm': `${BR_RADIUS_SM}px`,
   };
+}
+
+/** SI's own CSS variable names (`--color-primary`…) filled with BR values, so core pages inside BrShell look BR. */
+export function brSiVariables(): Record<string, string> {
+  const t = BR_TOKENS;
+  const tint = (c: string) => `color-mix(in srgb, ${c} 10%, ${t.card})`;
+  const vars = cssVariables({
+    primary: t.g700,
+    primaryDark: t.g800,
+    primarySoft: t.g50,
+    secondary: t.red600,
+    bg: t.bg,
+    surface: t.card,
+    surface2: t.g50,
+    text: t.ink,
+    muted: t.muted,
+    border: t.line,
+    sidebarBg: t.card,
+    sidebarText: t.ink,
+    sidebarActive: t.card,
+    sidebarActiveBg: t.g700,
+    success: t.g700,
+    warning: t.gold600,
+    danger: t.red600,
+    info: t.blue600,
+    successSoft: t.g50,
+    warningSoft: t.gold50,
+    dangerSoft: tint(t.red600),
+    infoSoft: tint(t.blue600),
+    chart: [t.g700, t.blue600, t.gold600, t.violet600, t.orange600],
+  });
+  vars['--font-sans'] = BR_FONT_FAMILY;
+  return vars;
 }

@@ -13,7 +13,7 @@ import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOver
 import { setLanguage } from '@/i18n';
 import { brAntdTheme } from '@/theme/br/antdTheme';
 import '@/theme/br/fonts';
-import { brCssVariables, BR_FONT_SIZE } from '@/theme/br/tokens';
+import { brCssVariables, brSiVariables, BR_FONT_SIZE } from '@/theme/br/tokens';
 import { GlobalSearch } from '../GlobalSearch';
 import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
@@ -22,6 +22,8 @@ import { DemoBar } from './DemoBar';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
 import { loadTextSize, saveTextSize } from './textSize';
+import '../shell.css';
+import '../features.css';
 import './br-shell.css';
 
 registerBrShellStrings();
@@ -58,6 +60,16 @@ export function BrShell() {
   const [fs, setFs] = useState(loadTextSize);
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const antdTheme = useMemo(() => brAntdTheme(), []);
+
+  // Core pages and portals (drawers, modals) read SI's --color-* variables: point them at BR values on <body>,
+  // which sits below ThemeProvider's values on <html>.
+  useEffect(() => {
+    const vars = brSiVariables();
+    for (const [k, v] of Object.entries(vars)) document.body.style.setProperty(k, v);
+    return () => {
+      for (const k of Object.keys(vars)) document.body.style.removeProperty(k);
+    };
+  }, []);
 
   useEffect(() => {
     setErrorNotifier((error) =>
