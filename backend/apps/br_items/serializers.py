@@ -96,3 +96,42 @@ class CleanupGroupWriteSerializer(serializers.Serializer[dict[str, object]]):
     rail_section = serializers.CharField(max_length=20, allow_blank=True, required=False)
     decision = serializers.ChoiceField(choices=["NEW", "MERGE", "SKIP"], required=False)
     merge_item = serializers.UUIDField(allow_null=True, required=False)
+
+
+class MasterRowSerializer(serializers.Serializer[dict[str, object]]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name_bn = serializers.CharField()
+    name_en = serializers.CharField()
+    unit = serializers.CharField()
+    pools = serializers.ListField(child=serializers.CharField())
+    gauge = serializers.CharField()
+    rail_section = serializers.CharField()
+    sanction_scale_default = serializers.DecimalField(max_digits=14, decimal_places=3, allow_null=True)
+    reorder_default = serializers.DecimalField(max_digits=14, decimal_places=3, allow_null=True)
+    docs = serializers.IntegerField()
+
+
+class MasterListSerializer(serializers.Serializer[dict[str, object]]):
+    kpis = serializers.DictField(child=serializers.IntegerField())
+    count = serializers.IntegerField()
+    results = MasterRowSerializer(many=True)
+
+
+class MasterCreateSerializer(serializers.Serializer[dict[str, object]]):
+    name_bn = serializers.CharField(max_length=200)
+    name_en = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    group_code = serializers.CharField(max_length=10, required=False)
+    unit_code = serializers.CharField(max_length=20, required=False)
+    gauge = serializers.ChoiceField(choices=Gauge.choices, required=False)
+    rail_section = serializers.CharField(max_length=20, allow_blank=True, required=False)
+    pool_codes = serializers.ListField(child=serializers.CharField(max_length=10), required=False)
+    confirm_similar = serializers.BooleanField(required=False)
+
+
+class SimilarSerializer(serializers.Serializer[dict[str, object]]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name_bn = serializers.CharField()
+    name_en = serializers.CharField()
+    match = serializers.CharField()

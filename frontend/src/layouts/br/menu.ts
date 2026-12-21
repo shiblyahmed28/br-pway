@@ -72,6 +72,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'item-master',
+    route: '/br/items',
+    icon: 'item',
+    label_key: 'menu.itemMaster',
+    permission: 'br.items.manage',
+    group: 'admin',
+  },
+  {
     key: 'item-cleanup',
     route: '/br/items/cleanup',
     icon: 'item',

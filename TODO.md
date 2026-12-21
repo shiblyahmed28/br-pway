@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 3.3 Item master screen (`phase-03-03-item-master-ui.md`)
 - [ ] 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) (`phase-03-04-opening-stock.md`)
 - [ ] 4.1 Store settings: enforcement switches, issue limits, chains, work types (`phase-04-01-store-settings.md`)
 - [ ] 4.2 Direct stock out (backend) (`phase-04-02-direct-out-backend.md`)
@@ -118,6 +117,10 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
 - [ ] (3.1) No screen for the profile, office settings or levels until 3.3 (item master screen); no manual TC yet
 
+- [ ] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
+- [ ] (3.3) The drawer sets reorder levels per pool by default only; per-store reorder levels exist in the API but have no entry cell
+- [ ] (3.3) No screenshot or eyes-on run of the item master (no browser); the acceptance "Screenshot in report" is open
+- [ ] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
 - [ ] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
 - [ ] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
 - [ ] (3.2) English names: items take the Bangla name as `name_en` until entered; the item master screen (3.3) should let the admin edit both
@@ -153,6 +156,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 3.3 Item master screen (2026-12-22). `/br/items` with KPIs, filters, pool chips, drawer, similar-name warning, store overrides, reorder grid, create service. Left TBD: see the 3.3 items.
 - [x] 3.2 Clean up and import the pilot item list (2026-12-22). Normaliser (335 unique items from 526 rows, 30 flagged), draft batches, review screen `/br/items/cleanup`, approval creating items with allowed pools, mapping sheet, `export_clean_items` fixture and seed step (D-BR-024). Left TBD: see the 3.2 items.
 - [x] 3.1 BR item attributes, pools, grades, sanction scale, reorder (2026-12-22). `br_items` models (migration 0001), masters seeded through core, allowed pools via core `ItemPool` (D-BR-023), reorder and sanction resolution, once-per-crossing event, API with scope tests. Left TBD: see the 3.1 items.
 - [x] Phase 2 closed (2026-12-22, tag `br-phase-2`). Audit CLEAN, review fixed (`br-audit-phase-2.md`, `br-review-phase-2.md`), D-BR-021/022. Due now: `/start-task 3.1`.

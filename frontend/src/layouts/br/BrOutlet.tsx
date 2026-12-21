@@ -7,6 +7,7 @@ import { RequirePermission } from '@/routes/RequirePermission';
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
+const ItemMasterPage = lazy(() => import('@/features/br-items/ItemMasterPage'));
 const CleanupPage = lazy(() => import('@/features/br-items/CleanupPage'));
 const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
 const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
@@ -36,7 +37,10 @@ export const BR_ROUTES: RouteObject[] = [
   },
   {
     element: <RequirePermission anyOf={['br.items.manage']} />,
-    children: [{ path: '/br/items/cleanup', element: <CleanupPage /> }],
+    children: [
+      { path: '/br/items', element: <ItemMasterPage /> },
+      { path: '/br/items/cleanup', element: <CleanupPage /> },
+    ],
   },
   { path: '/br/otp-preference', element: <OtpPreferencePage /> },
   {

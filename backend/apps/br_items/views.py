@@ -23,18 +23,22 @@ from core.organizations.context import current_organization
 from core.organizations.models import Organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from . import selectors, services
+from . import selectors, services, services_master
 from . import services_cleanup as cleanup
 from .serializers import (
     CleanupBatchSerializer,
     CleanupGroupSerializer,
     CleanupGroupWriteSerializer,
+    MasterCreateSerializer,
+    MasterListSerializer,
+    MasterRowSerializer,
     OfficeSettingSerializer,
     OfficeSettingWriteSerializer,
     ProfileSerializer,
     ProfileWriteSerializer,
     ReorderLevelSerializer,
     ReorderWriteSerializer,
+    SimilarSerializer,
 )
 
 MANAGE = "br.items.manage"
@@ -78,6 +82,50 @@ def _profile_data(item: Any) -> dict[str, Any]:
     data = dict(ProfileSerializer(profile).data)
     data["allowed_pool_ids"] = pools
     return data
+
+
+class ItemMasterView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER, "post": MANAGE}
+
+    @extend_schema(responses=MasterListSerializer)
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        params = request.query_params
+        rows, kpis = selectors.item_master(
+            organization, q=params.get("q", ""), pool=params.get("pool", ""), gauge=params.get("gauge", "")
+        )
+        page = max(int(params.get("page", "1") or 1), 1)
+        size = min(max(int(params.get("page_size", "25") or 25), 1), 100)
+        total = rows.count()
+        window = list(rows[(page - 1) * size : page * size])
+        return Response(
+            {
+                "kpis": kpis,
+                "count": total,
+                "results": MasterRowSerializer(selectors.master_rows(organization, window), many=True).data,
+            }
+        )
+
+    @extend_schema(request=MasterCreateSerializer, responses=MasterRowSerializer)
+    def post(self, request: Request) -> Response:
+        organization = current_organization(request)
+        _whole_organization(request, organization)
+        serializer = MasterCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        confirm = bool(data.pop("confirm_similar", False))
+        item = services_master.create_item(_actor(request), organization, data, confirm_similar=confirm)
+        return Response(MasterRowSerializer(selectors.master_rows(organization, [item])[0]).data, status=201)
+
+
+class ItemSimilarView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses=SimilarSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        return Response(selectors.similar_items(current_organization(request), request.query_params.get("name", "")))
 
 
 class ItemProfileView(APIView):
