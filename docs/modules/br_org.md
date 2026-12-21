@@ -11,7 +11,8 @@ Holds BR's office hierarchy (HQ → Zone/CE → Division/DEN → Sub-division AE
 | `br.org.view` | see the organogram and office cards (everyone) |
 | `br.org.manage` | add, edit, move or deactivate offices (Admin) |
 | `br.roles.manage` | create/edit office roles, scope, permissions; assign users (Admin) |
-| `br.hrm.manage` | employees, designations, sections, gangs, create logins (Admin; SSAE for own gangs if granted) |
+| `br.hrm.manage` | employees, designations, sections, gangs, create logins and reset them, import employees (Admin) |
+| `br.hrm.manage_own` | employees, sections and gangs of the offices in the holder's own scope, no logins and no designations (SSAE, if the admin grants it) |
 
 ## Entities
 OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang (see DATABASE.md §br_org). Full columns: `docs/DATABASE.md`.
@@ -94,3 +95,10 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Services**: `create_office_roles`, `create_missing_office_roles`, `create_role_for_office` (template or custom; core guards apply), `update_role_profile` (names, permissions via core `update_role`, dashboard, map flags, scope rule), `refresh_role_scope`, `on_office_tree_changed`, `change_office` (the API's one edit). Closing an office deactivates its roles; reopening reactivates them.
 **API**: see `docs/API.md` (tree, office create/edit, office roles, `/br/me/scope/`). Office writes call core services as the system: `br.org.manage` and the caller's scope are the authorization (D-BR-017).
 **Parent rule**: an office sits directly under the level above it (a store under a sub-division, not under HQ).
+
+## Mini HRM (built in 1.4)
+**Services** (`services_hrm.py`): `create_designation`, `update_designation`, `create_section`, `update_section`, `create_gang`, `update_gang`, `create_employee`, `update_employee`, `set_employee_active` (also closes the login), `create_login(employee, role_profiles, actor)`, `reset_login`, `deactivate_login`, `import_employees(csv)` (atomic, row-level errors). A mobile is normalised to `+8801XXXXXXXXX` and must be unique; e-mail is lower-cased and unique ignoring case. A gang must be in the employee's office; a moved employee loses the gang.
+**Reading scope** (`selectors.py`): `hrm_scope` (union of the two HRM permissions), `employees_qs`, `sections_qs`, `gangs_qs`, `hrm_office_or_404`. Outside scope is 404.
+**Logins**: `notifiers.SetPasswordNotifier` (setting `BR_SET_PASSWORD_NOTIFIER`) is the hook for 2.2. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
+**Command**: `import_employees --file x.csv [--dry-run]`. **Seed steps**: `designations` (40), `sections_gangs` (50), `demo_users` (60).
+**Open points**: Km notation `298/1` (TBD ask); photo and signature; whether a store keeper may raise a requisition for a requester (TODO backlog).

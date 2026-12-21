@@ -20,3 +20,7 @@ INSTALLED_APPS.extend(BR_APPS)  # type: ignore[has-type]  # base.py is only half
 BR_DEMO_MODE = env.bool("BR_DEMO_MODE", default=False)
 BR_DEFAULT_LANG = env("BR_DEFAULT_LANG", default="bn")
 BR_LOGO_URL = "/br/br-logo.png"
+
+# Who delivers the set-password link of a new login (apps.br_org.notifiers). 2.2 replaces the logging stand-in with
+# the OTP service of br_comms.
+BR_SET_PASSWORD_NOTIFIER = "apps.br_org.notifiers.LoggingSetPasswordNotifier"

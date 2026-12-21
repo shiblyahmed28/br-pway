@@ -164,3 +164,136 @@ class BrRoleProfile(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.post}@{self.office_id}"
+
+
+# ---------------------------------------------------------------- mini HRM (1.4)
+class StaffType(models.TextChoices):
+    OFFICER = "OFFICER", "Officer"
+    OPERATOR = "OPERATOR", "Computer operator"
+    MATE = "MATE", "Mate"
+    KEYMAN = "KEYMAN", "Keyman"
+    WAYMAN = "WAYMAN", "Wayman"
+    OTHER = "OTHER", "Other"
+
+
+class OtpChannelPref(models.TextChoices):
+    EMAIL = "email", "Email"
+    SMS = "sms", "SMS"
+    NONE = "none", "None"
+
+
+class Designation(BaseModel, OrgOwnedModel):
+    """A post a person holds (DG, SSAE/Way, Mate...). `staff_type` is the default for new employees."""
+
+    code = models.CharField(max_length=20)
+    name_bn = models.CharField(max_length=100)
+    name_en = models.CharField(max_length=100)
+    staff_type = models.CharField(max_length=10, choices=StaffType.choices, default=StaffType.OTHER)
+    sort = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sort", "code"]
+        constraints = [models.UniqueConstraint(fields=["organization", "code"], name="uniq_br_designation_code")]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class Section(BaseModel, OrgOwnedModel):
+    """A stretch of line a store looks after (e.g. Laksam - Cumilla). `km_from` / `km_to` are decimal km."""
+
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="sections")  # a store-level office
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    # line_id (FK br_map_railline) is added by the map prompt (8.x), with its own migration.
+
+    class Meta:
+        ordering = ["office__key", "km_from", "name_en"]
+        constraints = [
+            models.UniqueConstraint(fields=["office", "name_en"], name="uniq_br_section_name"),
+            models.CheckConstraint(
+                condition=models.Q(km_from__isnull=True)
+                | models.Q(km_to__isnull=True)
+                | models.Q(km_from__lte=models.F("km_to")),
+                name="br_section_km_order",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.office_id}:{self.name_en}"
+
+
+class Gang(BaseModel, OrgOwnedModel):
+    """A gang of the store's section. `office` repeats the section's office so the number is unique per office."""
+
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="gangs")
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="gangs")
+    number = models.CharField(max_length=8)
+    km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    mate_count = models.PositiveSmallIntegerField(default=0)  # seeded from the Daily Note; real membership = employees
+    keyman_count = models.PositiveSmallIntegerField(default=0)
+    wayman_count = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["office__key", "number"]
+        constraints = [
+            models.UniqueConstraint(fields=["office", "number"], name="uniq_br_gang_number"),
+            models.CheckConstraint(
+                condition=models.Q(km_from__isnull=True)
+                | models.Q(km_to__isnull=True)
+                | models.Q(km_from__lte=models.F("km_to")),
+                name="br_gang_km_order",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.office_id}:{self.number}"
+
+
+class Employee(BaseModel, OrgOwnedModel):
+    """A person of the railway: an officer, a store keeper or a gang member. May have a login (`user`)."""
+
+    employee_no = models.CharField(max_length=30, null=True, blank=True)
+    name_bn = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200)
+    designation = models.ForeignKey(Designation, on_delete=models.PROTECT, related_name="employees")
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="employees")
+    gang = models.ForeignKey(Gang, null=True, blank=True, on_delete=models.PROTECT, related_name="employees")
+    staff_type = models.CharField(max_length=10, choices=StaffType.choices, default=StaffType.OTHER)
+    mobile = models.CharField(max_length=14, null=True, blank=True)  # +8801XXXXXXXXX
+    email = models.CharField(max_length=254, null=True, blank=True)  # stored lower-case
+    user = models.OneToOneField("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    otp_channel_pref = models.CharField(max_length=5, choices=OtpChannelPref.choices, default=OtpChannelPref.EMAIL)
+    is_active = models.BooleanField(default=True)
+    # photo and signature (core files) arrive with the upload screens.
+
+    class Meta:
+        ordering = ["name_en", "employee_no"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "employee_no"],
+                condition=models.Q(employee_no__isnull=False),
+                name="uniq_br_employee_no",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "mobile"],
+                condition=models.Q(mobile__isnull=False),
+                name="uniq_br_employee_mobile",
+            ),
+            models.UniqueConstraint(
+                models.functions.Lower("email"),
+                "organization",
+                condition=models.Q(email__isnull=False),
+                name="uniq_br_employee_email_ci",
+            ),
+        ]
+        indexes = [models.Index(fields=["office"]), models.Index(fields=["gang"])]
+
+    def __str__(self) -> str:
+        return f"{self.name_en} ({self.office_id})"

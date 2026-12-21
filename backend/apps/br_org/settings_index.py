@@ -67,6 +67,7 @@ PERMISSION_CODES: tuple[str, ...] = (
     "br.org.manage",
     "br.roles.manage",
     "br.hrm.manage",
+    "br.hrm.manage_own",
     "br.notify.manage",
     "br.notify.log",
     "br.items.manage",

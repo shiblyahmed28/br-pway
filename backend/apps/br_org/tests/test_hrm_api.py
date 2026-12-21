@@ -1,0 +1,243 @@
+"""1.4 API: designations, employees, sections, gangs, logins. Permissions, office scope (404 outside), validation."""
+
+from __future__ import annotations
+
+import pytest
+
+from apps.br_org.models import BrRoleProfile, Employee, Gang, Section
+from apps.br_org.tests.test_api import as_, get, manager_of, send
+from apps.br_org.tests.test_scope import person
+from core.accounts.models import User
+from core.rbac.models import RoleAssignment
+
+pytestmark = pytest.mark.django_db
+
+OWN, MANAGE = "br.hrm.manage_own", "br.hrm.manage"
+
+
+def results(res):
+    return res.json()["results"]
+
+
+def cml_gang(number="74") -> Gang:
+    return Gang.objects.get(office__key="SSAE/WAY-CML", number=number)
+
+
+# ---- permissions
+def test_without_an_hrm_permission_every_route_is_403(org):
+    nobody = manager_of(org, "SUBDIV-CML", "br.stock.view")
+    gang = cml_gang()
+    for path in ("/designations/", "/employees/", "/sections/", "/gangs/", f"/gangs/{gang.pk}/"):
+        assert get(nobody, path).status_code == 403, path
+    assert send(nobody, "post", "/employees/", {}).status_code == 403
+    assert send(nobody, "post", "/users/", {}).status_code == 403
+
+
+def test_a_store_in_charge_has_no_hrm_rights_unless_granted(org):
+    assert get(as_(org, "SSAE-CML"), "/employees/").status_code == 403
+
+
+def test_manage_own_reaches_own_office_only_and_cannot_write_designations_or_logins(org):
+    own = manager_of(org, "SSAE/WAY-CML", OWN)
+    assert {e["office"] for e in results(get(own, "/employees/"))} == {"SSAE/WAY-CML"}
+    assert get(own, "/designations/").status_code == 200
+    assert send(own, "post", "/designations/", {"code": "X", "name_bn": "x", "name_en": "x"}).status_code == 403
+    assert send(own, "post", "/users/", {}).status_code == 403
+
+
+# ---- designations
+def test_designations_list_create_and_edit(org, admin):
+    rows = results(get(admin, "/designations/"))
+    assert len(rows) == 14 and {"code", "name_bn", "name_en", "staff_type"} <= rows[0].keys()
+    made = send(
+        admin, "post", "/designations/", {"code": "gm", "name_bn": "জিএম", "name_en": "GM", "staff_type": "OFFICER"}
+    )
+    assert made.status_code == 201 and made.json()["code"] == "GM"
+    assert send(admin, "post", "/designations/", {"code": "GM", "name_bn": "x", "name_en": "x"}).status_code == 400
+    pk = made.json()["id"]
+    assert (
+        send(admin, "patch", f"/designations/{pk}/", {"name_en": "General Manager"}).json()["name_en"]
+        == "General Manager"
+    )
+    assert get(admin, f"/designations/{pk}/").status_code == 200
+    assert get(admin, "/designations/?active=1").status_code == 200
+    assert get(admin, "/designations/00000000-0000-0000-0000-000000000000/").status_code == 404
+
+
+# ---- employees
+def test_employee_create_read_edit_and_deactivate(org, admin):
+    body = {"name_bn": "নতুন", "name_en": "New Mate", "designation": "MATE", "office": "SSAE/WAY-CML", "gang": "74",
+            "mobile": "০১৭৬০০০০০০১", "email": "New.Mate@Example.com"}  # fmt: skip
+    res = send(admin, "post", "/employees/", body)
+    assert res.status_code == 201, res.json()
+    row = res.json()
+    assert (row["mobile"], row["email"], row["gang"], row["designation"], row["has_login"]) == (
+        "+8801760000001", "new.mate@example.com", "74", "MATE", False,
+    )  # fmt: skip
+    assert send(admin, "post", "/employees/", {**body, "email": "other@example.com"}).status_code == 400  # same mobile
+    pk = row["id"]
+    edited = send(admin, "patch", f"/employees/{pk}/", {"name_en": "Renamed", "gang": None, "office": "SSAE/WAY-LKM"})
+    assert edited.status_code == 200 and edited.json()["office"] == "SSAE/WAY-LKM" and edited.json()["gang"] is None
+    assert send(admin, "patch", f"/employees/{pk}/", {"is_active": False}).json()["is_active"] is False
+    assert get(admin, f"/employees/{pk}/").json()["name_en"] == "Renamed"
+    assert send(admin, "post", "/employees/", {**body, "designation": "NOPE"}).status_code == 404
+    assert send(admin, "post", "/employees/", {**body, "office": "NOPE"}).status_code == 404
+    assert send(admin, "post", "/employees/", {**body, "mobile": "01760000002", "gang": "99"}).status_code == 404
+
+
+def test_employee_filters_and_paging(org, admin):
+    everyone = get(admin, "/employees/").json()
+    assert everyone["count"] == Employee.objects.count() and "results" in everyone
+    assert {e["office"] for e in results(get(admin, "/employees/?office=SSAE/WAY-LKM"))} == {"SSAE/WAY-LKM"}
+    assert [e["name_en"] for e in results(get(admin, "/employees/?gang=74"))] == ["Abdul Karim"]
+    assert [e["name_en"] for e in results(get(admin, "/employees/?q=01730000228"))] == ["Abdul Karim"]
+    assert [e["name_en"] for e in results(get(admin, "/employees/?q=আব্দুল করিম"))] == ["Abdul Karim"]
+    assert results(get(admin, "/employees/?designation=mate"))[0]["designation"] == "MATE"
+    assert get(admin, "/employees/?active=0").json()["count"] == 0
+
+
+def test_scope_an_office_hrm_holder_cannot_see_or_touch_another_offices_staff(org):
+    lkm_user = manager_of(org, "SSAE/WAY-LKM", OWN)
+    karim = Employee.objects.get(user__username="01730000228")  # Cumilla
+    assert get(lkm_user, f"/employees/{karim.pk}/").status_code == 404
+    assert send(lkm_user, "patch", f"/employees/{karim.pk}/", {"name_en": "Hacked"}).status_code == 404
+    karim.refresh_from_db()
+    assert karim.name_en == "Abdul Karim"
+    assert "Abdul Karim" not in {e["name_en"] for e in results(get(lkm_user, "/employees/"))}
+    assert get(lkm_user, "/employees/?office=SSAE/WAY-CML").json()["count"] == 0
+    mine = {"name_bn": "x", "name_en": "Mine", "designation": "MATE", "office": "SSAE/WAY-LKM"}
+    assert send(lkm_user, "post", "/employees/", mine).status_code == 201
+    assert (
+        send(lkm_user, "post", "/employees/", {**mine, "office": "SSAE/WAY-CML", "name_en": "Theirs"}).status_code
+        == 404
+    )
+    assert not Employee.objects.filter(name_en="Theirs").exists()
+    stranger = get(lkm_user, f"/employees/{karim.pk}/")
+    missing = get(lkm_user, "/employees/00000000-0000-0000-0000-000000000000/")
+    assert stranger.json()["error"]["message"] == missing.json()["error"]["message"]
+
+
+def test_scope_an_ssae_of_another_office_cannot_edit_cumilla_gangs(org):
+    other_ssae = manager_of(org, "SSAE/WAY-LKM", OWN)  # a Laksam store in-charge granted manage_own
+    gang, section = cml_gang(), Section.objects.get(office__key="SSAE/WAY-CML", name_en="Laksam – Cumilla")
+    assert get(other_ssae, f"/gangs/{gang.pk}/").status_code == 404
+    assert send(other_ssae, "patch", f"/gangs/{gang.pk}/", {"wayman_count": 99}).status_code == 404
+    assert send(other_ssae, "post", "/gangs/", {"section": str(section.pk), "number": "90"}).status_code == 404
+    assert send(other_ssae, "patch", f"/sections/{section.pk}/", {"name_en": "Hacked"}).status_code == 404
+    assert get(other_ssae, f"/sections/{section.pk}/").status_code == 404
+    gang.refresh_from_db()
+    assert gang.wayman_count == 9 and not Gang.objects.filter(number="90").exists()
+    assert results(get(other_ssae, "/gangs/")) == [] and results(get(other_ssae, "/sections/")) == []
+
+
+def test_the_cumilla_store_in_charge_with_manage_own_can_manage_the_cumilla_gangs(org):
+    own = manager_of(org, "SSAE/WAY-CML", OWN)
+    gang = cml_gang("75")
+    assert {g["number"] for g in results(get(own, "/gangs/"))} == {"74", "75", "76", "77"}
+    res = send(own, "patch", f"/gangs/{gang.pk}/", {"wayman_count": 11})
+    assert res.status_code == 200 and res.json()["wayman_count"] == 11
+
+
+def test_a_regional_hrm_manager_reaches_every_store_below(org):
+    zone = manager_of(org, "SUBDIV-CML", MANAGE)
+    assert {e["office"] for e in results(get(zone, "/employees/?page_size=100"))} <= {
+        "SUBDIV-CML",
+        "SSAE/WAY-CML",
+        "SSAE/WAY-LKM",
+    }
+    assert (
+        send(
+            zone,
+            "post",
+            "/employees/",
+            {"name_bn": "x", "name_en": "Z", "designation": "MATE", "office": "SSAE/WAY-LKM"},
+        ).status_code
+        == 201
+    )
+    assert (
+        send(
+            zone,
+            "post",
+            "/employees/",
+            {"name_bn": "x", "name_en": "Z2", "designation": "MATE", "office": "SSAE/WAY-DA"},
+        ).status_code
+        == 404
+    )
+
+
+# ---- sections and gangs
+def test_section_and_gang_crud(org, admin):
+    sec = send(
+        admin,
+        "post",
+        "/sections/",
+        {"office": "SSAE/WAY-LKM", "name_bn": "সেকশন", "name_en": "New section", "km_from": "1", "km_to": "9"},
+    )
+    assert sec.status_code == 201 and sec.json()["office"] == "SSAE/WAY-LKM"
+    sid = sec.json()["id"]
+    gang = send(admin, "post", "/gangs/", {"section": sid, "number": "৫৫", "mate_count": 1, "wayman_count": 4})
+    assert gang.status_code == 201 and gang.json()["number"] == "55" and gang.json()["office"] == "SSAE/WAY-LKM"
+    assert send(admin, "post", "/gangs/", {"section": sid, "number": "55"}).status_code == 400
+    gid = gang.json()["id"]
+    assert send(admin, "patch", f"/gangs/{gid}/", {"keyman_count": 2}).json()["keyman_count"] == 2
+    assert send(admin, "patch", f"/sections/{sid}/", {"name_en": "Renamed"}).json()["name_en"] == "Renamed"
+    assert get(admin, f"/gangs/{gid}/").status_code == 200 and get(admin, f"/sections/{sid}/").status_code == 200
+    assert {g["number"] for g in results(get(admin, "/gangs/?office=SSAE/WAY-CML"))} == {"74", "75", "76", "77"}
+    assert [g["number"] for g in results(get(admin, f"/gangs/?section={sid}"))] == ["55"]
+    assert {s["office"] for s in results(get(admin, "/sections/?office=SSAE/WAY-CML"))} == {"SSAE/WAY-CML"}
+    other_section = Section.objects.filter(office__key="SSAE/WAY-CML").first()
+    assert send(admin, "patch", f"/gangs/{gid}/", {"section": str(other_section.pk)}).status_code == 400
+    assert send(admin, "post", "/gangs/", {"number": "1"}).status_code == 404
+
+
+# ---- logins
+@pytest.fixture
+def staff(org, admin):
+    body = {"name_bn": "কর্মী", "name_en": "Staff Member", "designation": "OPERATOR", "office": "SSAE/WAY-LKM"}
+    return send(admin, "post", "/employees/", {**body, "email": "staff.member@example.com"}).json()
+
+
+def test_create_a_login_assign_roles_and_send_the_link(org, admin, staff, recorder):
+    res = send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM"]})
+    assert res.status_code == 201
+    body = res.json()
+    assert body["username"] == "staff.member" and body["link_sent"] is True
+    user = User.objects.get(pk=body["user_id"])
+    assert {a.role.code for a in RoleAssignment.objects.filter(user=user, is_active=True)} == {"SK-LKM"}
+    assert [who for who, _ in recorder.sent] == ["staff.member"]
+    assert get(admin, f"/employees/{staff['id']}/").json()["has_login"] is True
+    assert send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM"]}).status_code == 409
+
+
+def test_a_login_needs_valid_input_and_roles_in_scope(org, admin, staff, recorder):
+    assert send(admin, "post", "/users/", {"employee": staff["id"], "roles": []}).status_code == 400
+    assert send(admin, "post", "/users/", {"roles": ["SK-LKM"]}).status_code == 400
+    assert send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["NO-SUCH-ROLE"]}).status_code == 404
+    zone = manager_of(org, "SSAE/WAY-LKM", MANAGE)
+    assert (
+        send(zone, "post", "/users/", {"employee": staff["id"], "roles": ["SK-CML"]}).status_code == 404
+    )  # another store's role
+    assert not User.objects.filter(username="staff.member").exists()
+    karim = Employee.objects.get(user__username="01730000228")
+    assert (
+        send(zone, "post", "/users/", {"employee": str(karim.pk), "roles": ["SK-LKM"]}).status_code == 404
+    )  # not their staff
+
+
+def test_reset_and_deactivate_a_login_respect_scope(org, admin, staff, recorder):
+    uid = send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM"]}).json()["user_id"]
+    recorder.sent.clear()
+    assert send(admin, "post", f"/users/{uid}/reset/").json() == {"link_sent": True}
+    assert len(recorder.sent) == 1
+    outsider = manager_of(org, "SSAE/WAY-CML", MANAGE)
+    assert send(outsider, "post", f"/users/{uid}/reset/").status_code == 404
+    assert send(outsider, "post", f"/users/{uid}/deactivate/").status_code == 404
+    insider = manager_of(org, "SSAE/WAY-LKM", MANAGE)
+    res = send(insider, "post", f"/users/{uid}/deactivate/")
+    assert res.status_code == 200 and res.json()["is_active"] is False
+    assert send(insider, "post", f"/users/{uid}/reset/").status_code == 409
+    assert send(admin, "post", "/users/00000000-0000-0000-0000-000000000000/reset/").status_code == 404
+
+
+def test_an_unlinked_profile_set_is_not_needed_for_a_login(org):
+    assert BrRoleProfile.objects.filter(role__code="SK-LKM").count() == 1 and person("x")
