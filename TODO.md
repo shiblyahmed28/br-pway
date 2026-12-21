@@ -61,7 +61,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (2.4) The matrix cannot add a post row (e.g. a new `OFFICE_POST:XYZ`); the API allows it, the screen does not yet
 - [ ] (2.4) Bell uses polling (30 s); switch to SSE/websocket if core adds one
 - [ ] (2.4) The delivery log date filter uses native date inputs (no new library); style them with the theme when the design is final
-- [x] (2.4) Matrix and wording changes are audited (`br_comms.matrix.changed`, `br_comms.template.changed/reset`); no free-text note box (the prompt's "audit note") yet
+- [x] (2.4) Matrix and wording changes are audited (`br_comms.matrix.changed`, `br_comms.template.changed/reset`); no free-text note box (D-BR-021: deliberate)
 
 - [x] (2.3) Lost retries after a worker restart: fixed in 2.3 (`br_comms.requeue_notifications`, beat every 5 minutes)
 - [ ] (2.2) Mount `SetPasswordPage` at `/br/set-password/<token>` once core's router has public edition routes (UPSTREAM-002 point 2); until then a new person has no way to open the e-mailed link
@@ -75,7 +75,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`)
 - [ ] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
 - [ ] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
-- [ ] (2.1) Register `br.email.cap_reached` in the notification catalogue so the Admin is told (2.3); today it is published on the event bus and logged only
+- [x] (2.1) Register `br.email.cap_reached` in the notification catalogue (done in 2.3) so the Admin is told (2.3); today it is published on the event bus and logged only
 - [ ] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API
 - [ ] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
 - [ ] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
@@ -90,7 +90,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
 - [ ] (1.4) Gang km notation: the mockup writes `298/1`; stored as `298.100`. Ask whether the part after the slash is a kilometre post.
 - [ ] (1.4) Employee photo and signature (core files); with the profile screen
-- [ ] (1.4) Set-password page that consumes the signed token and real OTP/SMS/e-mail sending (2.2 replaces `LoggingSetPasswordNotifier`)
+- [x] (1.4) Real sending replaced `LoggingSetPasswordNotifier` in 2.2; the page is built but cannot be mounted until UPSTREAM-002 (see the 2.2 items)
 - [ ] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter)
 - [ ] (1.4) Section `line_id` (rail line) with the map prompt
 - [ ] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts
@@ -99,6 +99,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (1.3) `br.role.name_pattern` setting is not applied
 - [ ] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [ ] `git push origin master` needs the user's GitHub credentials (nothing pushed yet)
+
+- [ ] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off
+- [ ] (audit 2) OTP: a LOGIN code can be redeemed by any session of the same user (not tied to the `sid` that asked); OTP sessions are not revoked on logout or deactivation; `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
+- [ ] (audit 2) The OTP wording is still in `otp_messages.py`, not in the notification templates (the 2.3 wording editor cannot change it yet); move it when the wording files get an `otp.*` family
+- [ ] (audit 2) `set_password.py` calls the Keycloak adapter's private `_request` (UPSTREAM-002 section 3)
+- [ ] (audit 2) The audit-note free-text box on the matrix is not built (D-BR-021: audit entries only)
+- [ ] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
