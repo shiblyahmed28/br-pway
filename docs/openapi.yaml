@@ -1107,6 +1107,296 @@ paths:
               schema:
                 $ref: '#/components/schemas/Gang'
           description: ''
+  /api/v1/br/item-cleanup/:
+    get:
+      operationId: v1_br_item_cleanup_list
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CleanupBatch'
+          description: ''
+    post:
+      operationId: v1_br_item_cleanup_create
+      description: Upload the tab-separated source file (`file`); the batch is a draft
+        until it is approved.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupBatch'
+          description: ''
+  /api/v1/br/item-cleanup/{batch_id}/:
+    get:
+      operationId: v1_br_item_cleanup_retrieve
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupBatch'
+          description: ''
+  /api/v1/br/item-cleanup/{batch_id}/approve/:
+    post:
+      operationId: v1_br_item_cleanup_approve_create
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupBatch'
+          description: ''
+  /api/v1/br/item-cleanup/{batch_id}/export/:
+    get:
+      operationId: v1_br_item_cleanup_export_retrieve
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/br/item-cleanup/{batch_id}/groups/{group_id}/:
+    patch:
+      operationId: v1_br_item_cleanup_groups_partial_update
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: group_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCleanupGroupWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupGroup'
+          description: ''
+  /api/v1/br/items/:
+    get:
+      operationId: v1_br_items_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterList'
+          description: ''
+    post:
+      operationId: v1_br_items_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterCreateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterRow'
+          description: ''
+  /api/v1/br/items/{item_id}/office-settings/:
+    get:
+      operationId: v1_br_items_office_settings_list
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfficeSetting'
+          description: ''
+    put:
+      operationId: v1_br_items_office_settings_update
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfficeSettingWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfficeSetting'
+          description: ''
+  /api/v1/br/items/{item_id}/profile/:
+    get:
+      operationId: v1_br_items_profile_retrieve
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: v1_br_items_profile_update
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/v1/br/items/{item_id}/reorder-levels/:
+    get:
+      operationId: v1_br_items_reorder_levels_list
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReorderLevel'
+          description: ''
+    put:
+      operationId: v1_br_items_reorder_levels_update
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderLevel'
+          description: ''
+  /api/v1/br/items/similar/:
+    get:
+      operationId: v1_br_items_similar_list
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Similar'
+          description: ''
   /api/v1/br/me/scope/:
     get:
       operationId: v1_br_me_scope_retrieve
@@ -12773,6 +13063,100 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    CleanupBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_name:
+          type: string
+        status:
+          type: string
+        raw_rows:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        report:
+          type: object
+          additionalProperties: {}
+      required:
+      - approved_at
+      - created_at
+      - id
+      - raw_rows
+      - report
+      - source_name
+      - status
+    CleanupGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        name_bn:
+          type: string
+        name_en:
+          type: string
+        group_code:
+          type: string
+        pool_codes:
+          type: array
+          items:
+            type: string
+        unit_code:
+          type: string
+        gauge:
+          type: string
+        rail_section:
+          type: string
+        decision:
+          type: string
+        merge_item:
+          type: string
+          format: uuid
+          nullable: true
+        merge_item_code:
+          type: string
+        item_code:
+          type: string
+        flagged:
+          type: boolean
+        flag_reasons:
+          type: array
+          items:
+            type: string
+      required:
+      - decision
+      - flag_reasons
+      - flagged
+      - gauge
+      - group_code
+      - id
+      - key
+      - merge_item
+      - name_bn
+      - name_en
+      - pool_codes
+      - rail_section
+      - unit_code
+    CleanupGroupWriteDecisionEnum:
+      enum:
+      - NEW
+      - MERGE
+      - SKIP
+      type: string
+      description: |-
+        * `NEW` - NEW
+        * `MERGE` - MERGE
+        * `SKIP` - SKIP
     Clearance:
       type: object
       properties:
@@ -13140,16 +13524,6 @@ components:
         * `CHOICE` - One of a list
         * `MULTI` - Several of a list
         * `REF` - Reference to a record
-    DecisionEnum:
-      enum:
-      - AVAILABLE
-      - DAMAGED
-      - SCRAP_PENDING
-      type: string
-      description: |-
-        * `AVAILABLE` - AVAILABLE
-        * `DAMAGED` - DAMAGED
-        * `SCRAP_PENDING` - SCRAP_PENDING
     DefaultLangEnum:
       enum:
       - bn
@@ -14575,6 +14949,18 @@ components:
           type: integer
         is_active:
           type: boolean
+    GaugeEnum:
+      enum:
+      - MG
+      - BG
+      - DG
+      - NA
+      type: string
+      description: |-
+        * `MG` - Metre gauge
+        * `BG` - Broad gauge
+        * `DG` - Dual gauge
+        * `NA` - Not applicable
     Grade:
       type: object
       properties:
@@ -15034,6 +15420,16 @@ components:
       - ref_id
       - ref_type
       - subject
+    InspectionLineDecisionEnum:
+      enum:
+      - AVAILABLE
+      - DAMAGED
+      - SCRAP_PENDING
+      type: string
+      description: |-
+        * `AVAILABLE` - AVAILABLE
+        * `DAMAGED` - DAMAGED
+        * `SCRAP_PENDING` - SCRAP_PENDING
     InspectionLineRequest:
       type: object
       properties:
@@ -15041,7 +15437,7 @@ components:
           type: string
           format: uuid
         decision:
-          $ref: '#/components/schemas/DecisionEnum'
+          $ref: '#/components/schemas/InspectionLineDecisionEnum'
         qty:
           type: string
           format: decimal
@@ -16210,6 +16606,102 @@ components:
       - name_bn
       - name_en
       - updated_at
+    MasterCreateRequest:
+      type: object
+      properties:
+        name_bn:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_en:
+          type: string
+          maxLength: 200
+        group_code:
+          type: string
+          minLength: 1
+          maxLength: 10
+        unit_code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        gauge:
+          $ref: '#/components/schemas/GaugeEnum'
+        rail_section:
+          type: string
+          maxLength: 20
+        pool_codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 10
+        confirm_similar:
+          type: boolean
+      required:
+      - name_bn
+    MasterList:
+      type: object
+      properties:
+        kpis:
+          type: object
+          additionalProperties:
+            type: integer
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MasterRow'
+      required:
+      - count
+      - kpis
+      - results
+    MasterRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_bn:
+          type: string
+        name_en:
+          type: string
+        unit:
+          type: string
+        pools:
+          type: array
+          items:
+            type: string
+        gauge:
+          type: string
+        rail_section:
+          type: string
+        sanction_scale_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        reorder_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        docs:
+          type: integer
+      required:
+      - code
+      - docs
+      - gauge
+      - id
+      - name_bn
+      - name_en
+      - pools
+      - rail_section
+      - reorder_default
+      - sanction_scale_default
+      - unit
     MatrixUpdateRequest:
       type: object
       properties:
@@ -16754,6 +17246,36 @@ components:
       - level
       - name_bn
       - name_en
+    OfficeSetting:
+      type: object
+      properties:
+        office:
+          type: string
+        sanction_scale:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        is_enabled:
+          type: boolean
+      required:
+      - office
+    OfficeSettingWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 40
+        sanction_scale:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        is_enabled:
+          type: boolean
+      required:
+      - office
     OpeningLineRequest:
       type: object
       properties:
@@ -18846,6 +19368,37 @@ components:
         sku_prefix:
           type: string
           maxLength: 20
+    PatchedCleanupGroupWriteRequest:
+      type: object
+      properties:
+        name_bn:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name_en:
+          type: string
+          maxLength: 200
+        pool_codes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 10
+        unit_code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        gauge:
+          $ref: '#/components/schemas/GaugeEnum'
+        rail_section:
+          type: string
+          maxLength: 20
+        decision:
+          $ref: '#/components/schemas/CleanupGroupWriteDecisionEnum'
+        merge_item:
+          type: string
+          format: uuid
+          nullable: true
     PatchedConversionUpdateRequest:
       type: object
       properties:
@@ -20403,6 +20956,64 @@ components:
       description: |-
         * `NORMAL` - Normal
         * `URGENT` - Urgent
+    Profile:
+      type: object
+      properties:
+        gauge:
+          $ref: '#/components/schemas/GaugeEnum'
+        rail_section:
+          type: string
+          maxLength: 20
+        sanction_scale_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        spec_bn:
+          type: string
+        spec_en:
+          type: string
+        legacy_names:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        allowed_pool_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          readOnly: true
+      required:
+      - allowed_pool_ids
+    ProfileWriteRequest:
+      type: object
+      properties:
+        gauge:
+          $ref: '#/components/schemas/GaugeEnum'
+        rail_section:
+          type: string
+          maxLength: 20
+        sanction_scale_default:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+        spec_bn:
+          type: string
+        spec_en:
+          type: string
+        legacy_names:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        allowed_pool_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
     PurposeEnum:
       enum:
       - LOGIN
@@ -20583,6 +21194,40 @@ components:
         * `OPEN` - Open
         * `ACKNOWLEDGED` - Acknowledged
         * `RESOLVED` - Resolved
+    ReorderLevel:
+      type: object
+      properties:
+        pool:
+          type: string
+        office:
+          type: string
+        level:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+      required:
+      - level
+      - pool
+    ReorderWriteRequest:
+      type: object
+      properties:
+        pool:
+          type: string
+          minLength: 1
+          maxLength: 20
+        office:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 40
+        level:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+      required:
+      - level
+      - pool
     ReportExecution:
       type: object
       properties:
@@ -22221,6 +22866,26 @@ components:
           nullable: true
       required:
       - value
+    Similar:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name_bn:
+          type: string
+        name_en:
+          type: string
+        match:
+          type: string
+      required:
+      - code
+      - id
+      - match
+      - name_bn
+      - name_en
     Slot:
       type: object
       properties:

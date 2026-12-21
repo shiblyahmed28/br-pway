@@ -43,7 +43,8 @@
     "notifyMatrix": "Notification matrix",
     "notifyTemplates": "Message wording",
     "notifyDeliveries": "Delivery log",
-    "itemCleanup": "Item clean-up"
+    "itemCleanup": "Item clean-up",
+    "itemMaster": "Item master"
   },
   "demo": {
     "label": "Demo",

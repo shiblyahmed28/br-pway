@@ -43,7 +43,8 @@
     "notifyMatrix": "নোটিফিকেশন ম্যাট্রিক্স",
     "notifyTemplates": "বার্তার ভাষা",
     "notifyDeliveries": "বিতরণ লগ",
-    "itemCleanup": "আইটেম পরিষ্কার"
+    "itemCleanup": "আইটেম পরিষ্কার",
+    "itemMaster": "আইটেম মাস্টার"
   },
   "demo": {
     "label": "ডেমো",

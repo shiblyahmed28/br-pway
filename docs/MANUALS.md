@@ -104,6 +104,12 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | ITEM-3 | Change a name and a pool, leave one group out, press Approve batch | Items created with allowed pools; the page becomes read-only; the report shows items created and pools set | Auto: `test_an_approved_batch_creates_items_with_profiles_and_allowed_pools`. Eyes-on check pending |
 | ITEM-4 | Export mapping sheet | An xlsx with every source line, its clean name, pool, grade, decision and item code | Auto: `test_the_mapping_sheet_has_every_source_line`. Eyes-on check pending |
 | ITEM-5 | Try to approve with a group that has no pool | Refused with the count; nothing is created | Auto: `test_nothing_is_imported_without_approval_and_a_group_without_a_pool_blocks_it` |
+| TC-ITEMS-1 | As the admin open Administration > Item master (`/br/items`) | Four KPI cards, the item list with pool chips in the category colours, unit, sanction scale, reorder and papers count | Auto: `ItemMasterPage` tests. Screenshot TBD (no browser) |
+| TC-ITEMS-2 | Filter by stock category and by gauge; search a name or code | The list narrows; the KPIs stay over all items | Auto: `test_the_list_filters_by_pool_gauge_and_search`. Eyes-on check pending |
+| TC-ITEMS-3 | New item: type a name that already exists (or an old spelling) | A warning shows the item code; Save sends nothing until "It is really a new item" is ticked | Auto: `test_an_item_is_created_with_profile_and_pools_and_a_duplicate_needs_confirmation`, vitest "warns about a similar name". Eyes-on check pending |
+| TC-ITEMS-4 | Open an item: change the gauge, pools, sanction scale, add a store with its own scale, set a reorder level per pool | Saved and audited; reopening shows the same values | Auto: vitest "opens an item with its store overrides"; services in 3.1 tests. Eyes-on check pending |
+| TC-ITEMS-5 | A user without `br.items.manage` opens the page | The list is visible; no New item, Import or Save | Auto: vitest "hides the manage buttons"; `test_only_an_organization_wide_manager_creates_items` |
+| TC-ITEMS-6 | Excel import button | Opens core's import page (`/admin/imports`, entity Item) with the row errors | Core feature; BR attributes are not columns in it (see TODO) |
 
 (other modules: added by the prompts)
 

@@ -6,7 +6,10 @@
     "uploaded": "Batch made from the file.",
     "batch": "Batch",
     "noBatch": "No batch yet. Upload the pilot item list to start.",
-    "status": { "DRAFT": "Draft", "APPROVED": "Approved" },
+    "status": {
+      "DRAFT": "Draft",
+      "APPROVED": "Approved"
+    },
     "report": {
       "raw_rows": "Raw rows",
       "groups": "Groups",
@@ -62,5 +65,79 @@
       "FT": "Foot (ft-in)"
     },
     "empty": "No groups match."
+  },
+  "master": {
+    "title": "Item master",
+    "subtitle": "One code and name per item, used by every SSAE/WAY. The same item can sit in several stock categories.",
+    "import": "Excel import",
+    "cleanup": "Item clean-up",
+    "new": "New item",
+    "edit": "Edit",
+    "view": "View",
+    "search": "Name, code",
+    "pool": "Stock category",
+    "gauge": "Gauge",
+    "empty": "No items match.",
+    "kpi": {
+      "items": "Items",
+      "with_pools": "With allowed categories",
+      "with_sanction": "With sanction scale",
+      "with_papers": "With papers"
+    },
+    "col": {
+      "code": "Code",
+      "name": "Name",
+      "pools": "Used in categories",
+      "unit": "Unit",
+      "sanction": "Sanction scale",
+      "reorder": "Reorder",
+      "docs": "Papers"
+    },
+    "save": "Save",
+    "saved": "Item saved.",
+    "drawer": {
+      "new": "New item",
+      "item": "Item",
+      "audited": "Changes are audited."
+    },
+    "field": {
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "code": "Code",
+      "codeAuto": "Made on save",
+      "unit": "Unit",
+      "group": "Item group",
+      "gauge": "Gauge",
+      "section": "Rail section",
+      "pools": "Allowed stock categories",
+      "sanction": "Sanction scale (max holding)",
+      "sanctionHint": "The default for every store; a store can have its own below.",
+      "spec": "Specification",
+      "papers": "Procurement papers and attachments"
+    },
+    "group": {
+      "RAIL": "Rails",
+      "SLPR": "Sleepers",
+      "FISH": "Fish plates",
+      "PNC": "Points and crossings",
+      "FAST": "Fastenings",
+      "MISC": "Other"
+    },
+    "similar": {
+      "title": "Similar name found. Merge instead of creating a new item?",
+      "old": "old spelling",
+      "confirm": "It is really a new item"
+    },
+    "office": {
+      "office": "Store",
+      "enabled": "Enabled",
+      "empty": "No store has its own scale.",
+      "add": "Add a store"
+    },
+    "reorder": {
+      "title": "Reorder levels",
+      "pool": "Category",
+      "default": "Default"
+    }
   }
 }
