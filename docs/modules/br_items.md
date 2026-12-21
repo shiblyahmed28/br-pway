@@ -64,5 +64,27 @@ stateDiagram-v2
 - API: `/br/items/{id}/profile/`, `/office-settings/`, `/reorder-levels/` (docs/API.md). Item attachments (procurement documents, drawings) use core's files with owner type `masterdata.item`; nothing new is built.
 - Not built here (later prompts): item master screen (3.3), clean-up import (3.2), opening stock (3.4), the over-sanction warning on the stock page (4.x).
 
+## Built in 3.2: clean-up of the pilot list
+Source `docs/data/items-526-raw.tsv` (526 rows: slno, item, category, condition). Result of the rules: **335 unique items**, 30 flagged rows (the 31 `[NULL]` conditions, one of which has its condition in the name). Command `item_cleanup --file <tsv> [--export <xlsx>]` makes a draft batch and prints the report; `/br/items/cleanup` reviews it; Approve creates the items (`approve_batch`, all or nothing). `export_clean_items` writes `fixtures/items_clean.json`, which the seed step `items_clean` imports (skipped when `BR_SEED_ITEMS` is false).
+
+Variant table (`cleanup/normalize.py`, applied in this order after NFC, one space and one hyphen kind):
+| Source | Kept |
+|---|---|
+| `ফসি প্লটে` (broken sequence) | `ফিস প্লেট` |
+| `ফিসপ্লেট` | `ফিস প্লেট` |
+| `ডগস্পাইকস` | `ডগ স্পাইকস` |
+| `কাটপিছ` | `কাট পিছ` |
+| `স্লীপার` | `স্লিপার` |
+| `স্প্রীং` | `স্প্রিং` |
+| `ষ্ট` (ইলাষ্টিক, ষ্টক) | `স্ট` |
+| `পাঃ - এ`, `পাঃ -আর`, `৭৫পাঃ` | `পাঃ এ`, `পাঃ আর`, `৭৫ পাঃ` |
+| `( ১:১২)`, `এ(`, `১:৮১/২`, `৬”ডায়া` | `(১:১২)`, `এ (`, `১:৮ ১/২`, `৬” ডায়া` |
+| `(S/H)`, `(U/S)`, `(New)` at the end of a name | removed from the name, kept as the grade |
+| `X X` (both halves equal) | `X` |
+
+Pool from category: ইমপ্রেস স্টক IMP, এস এ রিটার্ন (রির্টান) স্টক SAR, কনজিউমেবল CON, পেটি PET, রিলিফ ট্রেন RLF; any other category is flagged `unknown_pool`. Grade from condition: (New) NEW, (S/H) SH, (U/S) US, `[NULL]` NEW and flagged. Gauge from এমজি / বিজি / ডিজি (ডিজি-এমজি is DG); rail section `50`, `60R`, `75R`, `75A`, `90A`, `BS`, `ISR` (a name with two sections is left empty); unit: `রেল <section>` FT, তেল LITRE, সেট SET, else NOS.
+
+Rules of the review: a name that already exists as an item is suggested as MERGE (pools are added, the spellings go to the legacy names); a NEW group with no pool blocks the approval; an approved batch is read-only. API: `/br/item-cleanup/` (GET list, POST upload), `/{id}/`, `/{id}/groups/{gid}/` (PATCH), `/{id}/approve/`, `/{id}/export/` (xlsx), all `br.items.manage` with an organization-wide scope (docs/API.md). Left out here: choosing a merge target other than the suggested one, English names, the item master screen (3.3).
+
 ## Open points
 - The difference between 612 (pilot) and 526 (list) items will be resolved with BR during clean-up.

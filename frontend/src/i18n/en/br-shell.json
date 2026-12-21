@@ -42,7 +42,8 @@
     "otpPreference": "Sign-in code",
     "notifyMatrix": "Notification matrix",
     "notifyTemplates": "Message wording",
-    "notifyDeliveries": "Delivery log"
+    "notifyDeliveries": "Delivery log",
+    "itemCleanup": "Item clean-up"
   },
   "demo": {
     "label": "Demo",

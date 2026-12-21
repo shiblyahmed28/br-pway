@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from rest_framework import serializers
 
 from .models import BrItemProfile, Gauge, ItemOfficeSetting, ReorderLevel
@@ -54,3 +56,43 @@ class ReorderWriteSerializer(serializers.Serializer[dict[str, object]]):
     pool = serializers.CharField(max_length=20)
     office = serializers.CharField(max_length=40, allow_null=True, required=False)  # null: the default for every office
     level = serializers.DecimalField(max_digits=14, decimal_places=3, allow_null=True)  # null removes the level
+
+
+# ---------------------------------------------------------------- the clean-up (3.2)
+class CleanupBatchSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    source_name = serializers.CharField()
+    status = serializers.CharField()
+    raw_rows = serializers.IntegerField()
+    created_at = serializers.DateTimeField()
+    approved_at = serializers.DateTimeField(allow_null=True)
+    report = serializers.DictField()
+
+
+class CleanupGroupSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    key = serializers.CharField()
+    name_bn = serializers.CharField()
+    name_en = serializers.CharField()
+    group_code = serializers.CharField()
+    pool_codes = serializers.ListField(child=serializers.CharField())
+    unit_code = serializers.CharField()
+    gauge = serializers.CharField()
+    rail_section = serializers.CharField()
+    decision = serializers.CharField()
+    merge_item = serializers.UUIDField(source="merge_item_id", allow_null=True)
+    merge_item_code = serializers.CharField(source="merge_item.code", default=None)
+    item_code = serializers.CharField(source="item.code", default=None)
+    flagged = serializers.BooleanField()
+    flag_reasons = serializers.ListField(child=serializers.CharField())
+
+
+class CleanupGroupWriteSerializer(serializers.Serializer[dict[str, object]]):
+    name_bn = serializers.CharField(max_length=200, required=False)
+    name_en = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    pool_codes = serializers.ListField(child=serializers.CharField(max_length=10), required=False)
+    unit_code = serializers.CharField(max_length=20, required=False)
+    gauge = serializers.ChoiceField(choices=Gauge.choices, required=False)
+    rail_section = serializers.CharField(max_length=20, allow_blank=True, required=False)
+    decision = serializers.ChoiceField(choices=["NEW", "MERGE", "SKIP"], required=False)
+    merge_item = serializers.UUIDField(allow_null=True, required=False)

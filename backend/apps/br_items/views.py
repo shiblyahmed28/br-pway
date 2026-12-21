@@ -7,7 +7,9 @@ from __future__ import annotations
 import uuid
 from typing import Any, cast
 
+from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,13 +18,17 @@ from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.inventory.models import ItemPool, StockPool
 from core.accounts.models import User
-from core.common.exceptions import NotFoundError, PermissionDeniedError
+from core.common.exceptions import NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.context import current_organization
 from core.organizations.models import Organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
 from . import selectors, services
+from . import services_cleanup as cleanup
 from .serializers import (
+    CleanupBatchSerializer,
+    CleanupGroupSerializer,
+    CleanupGroupWriteSerializer,
     OfficeSettingSerializer,
     OfficeSettingWriteSerializer,
     ProfileSerializer,
@@ -150,3 +156,103 @@ class ItemReorderView(APIView):
             office = None
         row = services.save_reorder_level(_actor(request), organization, item.pk, pool.pk, office, data["level"])
         return Response(ReorderLevelSerializer(row).data if row else {"pool": pool.code, "office": key, "level": None})
+
+
+# ---------------------------------------------------------------- the clean-up (3.2): organization-wide only
+def _cleanup_scope(request: Request) -> Organization:
+    organization = current_organization(request)
+    _whole_organization(request, organization)
+    return organization
+
+
+def _batch_data(batch: Any) -> dict[str, Any]:
+    return dict(CleanupBatchSerializer(batch).data)
+
+
+class CleanupListView(APIView):
+    parser_classes = [JSONParser, MultiPartParser]
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": MANAGE, "post": MANAGE}
+
+    @extend_schema(responses=CleanupBatchSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        organization = _cleanup_scope(request)
+        return Response([_batch_data(b) for b in selectors.batches(organization)])
+
+    @extend_schema(request=None, responses=CleanupBatchSerializer)
+    def post(self, request: Request) -> Response:
+        """Upload the tab-separated source file (`file`); the batch is a draft until it is approved."""
+        organization = _cleanup_scope(request)
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationFailed(
+                "Choose the file.", message_bn="ফাইলটি বেছে নিন।",
+                details=[{"field": "file", "code": "required", "message": "Choose the file."}],
+            )  # fmt: skip
+        try:
+            text = upload.read().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise ValidationFailed("The file is not UTF-8 text.", message_bn="ফাইলটি UTF-8 টেক্সট নয়।") from None
+        batch = cleanup.build_batch(_actor(request), organization, cleanup.parse_tsv(text), upload.name or "upload.tsv")
+        return Response(_batch_data(batch), status=201)
+
+
+class CleanupDetailView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": MANAGE}
+
+    @extend_schema(responses=CleanupBatchSerializer)
+    def get(self, request: Request, batch_id: uuid.UUID) -> Response:
+        organization = _cleanup_scope(request)
+        batch = selectors.batch_of(organization, batch_id)
+        if batch is None:
+            raise NotFoundError()
+        groups = list(
+            selectors.groups_of(
+                batch, flagged=request.query_params.get("flagged") == "1", q=request.query_params.get("q", "")
+            )
+        )
+        variants = selectors.variants_of([g.pk for g in groups])
+        rows = [{**CleanupGroupSerializer(g).data, "variants": variants.get(g.pk, [])} for g in groups]
+        return Response({**_batch_data(batch), "report": cleanup.report(batch), "groups": rows})
+
+
+class CleanupGroupView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"patch": MANAGE}
+
+    @extend_schema(request=CleanupGroupWriteSerializer, responses=CleanupGroupSerializer)
+    def patch(self, request: Request, batch_id: uuid.UUID, group_id: uuid.UUID) -> Response:
+        organization = _cleanup_scope(request)
+        serializer = CleanupGroupWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        group = cleanup.update_group(_actor(request), organization, batch_id, group_id, dict(serializer.validated_data))
+        return Response(CleanupGroupSerializer(group).data)
+
+
+class CleanupApproveView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": MANAGE}
+
+    @extend_schema(request=None, responses=CleanupBatchSerializer)
+    def post(self, request: Request, batch_id: uuid.UUID) -> Response:
+        organization = _cleanup_scope(request)
+        return Response(_batch_data(cleanup.approve_batch(_actor(request), organization, batch_id)))
+
+
+class CleanupExportView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": MANAGE}
+
+    @extend_schema(responses=bytes)
+    def get(self, request: Request, batch_id: uuid.UUID) -> HttpResponse:
+        organization = _cleanup_scope(request)
+        batch = selectors.batch_of(organization, batch_id)
+        if batch is None:
+            raise NotFoundError()
+        response = HttpResponse(
+            cleanup.export_mapping(batch),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="item-mapping.xlsx"'
+        return response

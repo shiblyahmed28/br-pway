@@ -42,7 +42,8 @@
     "otpPreference": "সাইন-ইন কোড",
     "notifyMatrix": "নোটিফিকেশন ম্যাট্রিক্স",
     "notifyTemplates": "বার্তার ভাষা",
-    "notifyDeliveries": "বিতরণ লগ"
+    "notifyDeliveries": "বিতরণ লগ",
+    "itemCleanup": "আইটেম পরিষ্কার"
   },
   "demo": {
     "label": "ডেমো",
