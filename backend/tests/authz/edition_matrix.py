@@ -23,6 +23,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/users/": 403,
     "api/v1/br/users/<uuid:pk>/reset/": 403,
     "api/v1/br/users/<uuid:pk>/deactivate/": 403,
+    "api/v1/br/dev/sms-outbox/": 403,
 }
 
 # (route, method) -> "auth" (signed in) | "member" | "super" | a permission code
@@ -56,4 +57,5 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/users/", "post"): "br.hrm.manage",
     ("api/v1/br/users/<uuid:pk>/reset/", "post"): "br.hrm.manage",
     ("api/v1/br/users/<uuid:pk>/deactivate/", "post"): "br.hrm.manage",
+    ("api/v1/br/dev/sms-outbox/", "get"): "br.notify.log",
 }

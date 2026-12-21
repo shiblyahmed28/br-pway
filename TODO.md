@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (`phase-02-01-email-sms-adapters.md`)
 - [ ] 2.2 OTP service, login OTP gate and set-password links (`phase-02-02-otp-service-gate.md`)
 - [ ] 2.3 Notification catalogue, matrix, templates and delivery log (backend) (`phase-02-03-notification-matrix-backend.md`)
 - [ ] 2.4 Notification matrix, templates, delivery log and bell (UI) (`phase-02-04-notification-ui.md`)
@@ -53,6 +52,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
+- [ ] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
+- [ ] (2.1) Register `br.email.cap_reached` in the notification catalogue so the Admin is told (2.3); today it is published on the event bus and logged only
+- [ ] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API
+- [ ] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
+- [ ] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
+- [ ] (2.1) OTP mails must not wait in the cap queue: 2.2 should send them with a priority flag or its own allowance
 - [ ] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included)
 - [ ] (1.7) Rerun TC-SCOPE-01 to 03 when stock (phase 3), direct-out (phase 4) and the DEN dashboard (phase 7) exist; extend `test_scope_matrix.py` with each new endpoint
 - [ ] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
@@ -84,6 +89,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] Mechanical / Electrical departments (new office levels)
 
 ## Bugs
+- [ ] (2.1, core, flaky) `core/files/tests/test_attachments.py::test_the_link_expires_after_five_minutes` fails under load: it signs a link, then checks at +299 s against a 300 s limit, so a 1 s delay between signing and `issued = time.time()` breaks it. Passes alone. Fix upstream (use a fixed clock); BR must not edit core.
 | ID | Title | Steps / expected / actual | Status |
 |----|-------|---------------------------|--------|
 
@@ -97,6 +103,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (2026-12-21). `EmailAdapter` with daily cap guard and queue, SMS adapters (mock + 3 stubs), segment counter, `SmsOutbox` and `EmailOutbox` (migration 0001), `/br/dev/sms-outbox` page, `make mail-test`, Keycloak SMTP in DEPLOY.md. Left TBD: see the 2.1 items.
 - [x] 1.7 Phase 1 review (2026-12-21). `test_scope_matrix.py` (14 roles x every phase-1 endpoint, no leak found), evidence in `docs/reports/br-review-phase-1.md`, MANUALS results filled, tag `br-0.2-org`. Left TBD: see the 1.7 items.
 - [x] 1.6 Users and roles screens (2026-12-21). `/br/users` (users, roles, user form, role editor with scope tree and permission matrix) and `/br/gangs`; employees list gets roles and filters. Left TBD: see the 1.6 items.
 - [x] 1.5 Organogram screen and office drawer (2026-12-21). `/br/org` chart (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user. Left TBD: see the Left TBD list (1.5 items).

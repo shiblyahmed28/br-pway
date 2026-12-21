@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 ### Added
+- 2.1 E-mail and SMS adapters: `EMAIL_MODE=mailpit|gmail` with daily cap guard and next-day queue, SMS adapters (mock + BulkSMSBD/MiM SMS/SendMySMS stubs), Bangla segment counter, `SmsOutbox` and `EmailOutbox` tables (migration `br_comms.0001`), `/br/dev/sms-outbox` page and API, `make mail-test`, Keycloak SMTP notes (2026-12-21)
 - 1.7 Phase 1 review (`br-0.2-org`): scope regression matrix `test_scope_matrix.py` (14 roles x all phase-1 endpoints), phase 1 evidence report, MANUALS TC-SCOPE and ORG results (2026-12-21)
 - 1.6 Users and roles screens: `/br/users` (user list with filters, user form, role editor with SSAE/WAY scope tree and permission matrix), `/br/gangs`; employee list returns roles and `role_type` / `login` filters (2026-12-21)
 - 1.5 Organogram screen `/br/org` (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user; tree gets level colours and holder counts; demo password is now `Demo@12345` (Keycloak policy wants 10 characters) (2026-12-21)

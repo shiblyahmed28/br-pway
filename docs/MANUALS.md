@@ -78,6 +78,11 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 ### br_comms
 | ID | Steps | Expected | Result |
 |---|---|---|---|
+| COMMS-1 | `make mail-test TO=you@example.com`, then open http://localhost:8025 | The command prints `sent in mailpit mode to you@example.com`; the message "BR P-Way MMS: test e-mail" is in Mailpit | PASS live 2026-12-21 (Mailpit API showed the message) |
+| COMMS-2 | In `docker compose exec backend python manage.py shell` run `from apps.br_comms.services import send_sms; send_sms('01730000228', 'আপনার কোড ১২৩৪৫৬')`, then sign in as `br.admin` and open Administration > Mock SMS outbox | One row: `+8801730000228`, sender `BR PWAY`, status Mocked, 1 part (Bangla) | Row written PASS live 2026-12-21; page not seen (no browser). Covered by `SmsOutboxPage.test.tsx` |
+| COMMS-3 | Set `EMAIL_MODE=gmail` with no `EMAIL_HOST_PASSWORD` and run `make mail-test TO=you@example.com` | The command fails with `not sent: EMAIL_MODE=gmail needs EMAIL_HOST_USER and EMAIL_HOST_PASSWORD…` | Auto: `test_the_mail_test_command_reports_what_happened` |
+| COMMS-4 | Set `br.email.daily_cap` to 1 in Master Settings, send two test mails | The first is sent; the second says `daily cap reached: queued for <tomorrow>` | Auto: `test_over_the_cap_a_mail_is_queued_for_tomorrow_and_the_admin_is_warned` |
+| COMMS-5 | Set `SMS_PROVIDER=bulksmsbd` without keys and send an SMS | Refused with `SMS_PROVIDER=bulksmsbd (BulkSMSBD) is not configured: set SMS_API_KEY, SMS_SENDER_ID in .env.` | Auto: `test_a_real_provider_without_keys_raises_not_configured` |
 
 ### br_items · br_store · br_transfer · br_purchase · br_reports · br_dash · br_map · br_mobile
 (added by the prompts)

@@ -72,6 +72,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'sms-outbox',
+    route: '/br/dev/sms-outbox',
+    icon: 'bell',
+    label_key: 'menu.smsOutbox',
+    permission: 'br.notify.log',
+    group: 'admin',
+  },
+  {
     key: 'help',
     route: '/help',
     icon: 'item',

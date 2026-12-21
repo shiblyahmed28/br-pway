@@ -7,6 +7,10 @@ import { RequirePermission } from '@/routes/RequirePermission';
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
+const SmsOutboxPage = lazy(() => import('@/features/br-comms/SmsOutboxPage'));
+const DevGate = lazy(() =>
+  import('@/features/br-comms/SmsOutboxPage').then((m) => ({ default: m.DevGate })),
+);
 
 /**
  * BR pages. Core's router has no edition route hook (TODO: UPSTREAM request), so BrShell, which is BR's own slot,
@@ -24,6 +28,11 @@ export const BR_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.hrm.manage', 'br.hrm.manage_own']} />,
     children: [{ path: '/br/gangs', element: <GangsPage /> }],
+  },
+  {
+    // The mock SMS outbox: while the demo bar is on, or with `br.notify.log`.
+    element: <DevGate />,
+    children: [{ path: '/br/dev/sms-outbox', element: <SmsOutboxPage /> }],
   },
 ];
 

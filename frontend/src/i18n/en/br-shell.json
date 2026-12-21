@@ -37,7 +37,8 @@
     "orgView": "Organogram (read only)",
     "users": "Users & roles",
     "gangs": "Gangs",
-    "gangsAdmin": "Gangs (admin)"
+    "gangsAdmin": "Gangs (admin)",
+    "smsOutbox": "Mock SMS outbox"
   },
   "demo": {
     "label": "Demo",
