@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from django.conf import settings
 from django.db.models import Q, QuerySet
 
 from apps.br_org import selectors as org_selectors
@@ -73,7 +74,11 @@ def matrix() -> dict[str, Any]:
                 ],
             }
         )  # fmt: skip
-    return {"channels": list(catalogue.CHANNELS), "events": events}
+    return {
+        "channels": list(catalogue.CHANNELS),
+        "sms_provider": str(getattr(settings, "SMS_PROVIDER", "mock")),
+        "events": events,
+    }
 
 
 def templates() -> list[dict[str, Any]]:

@@ -39,7 +39,10 @@
     "gangs": "Gangs",
     "gangsAdmin": "Gangs (admin)",
     "smsOutbox": "Mock SMS outbox",
-    "otpPreference": "Sign-in code"
+    "otpPreference": "Sign-in code",
+    "notifyMatrix": "Notification matrix",
+    "notifyTemplates": "Message wording",
+    "notifyDeliveries": "Delivery log"
   },
   "demo": {
     "label": "Demo",

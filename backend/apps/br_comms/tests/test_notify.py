@@ -424,11 +424,11 @@ def test_an_own_wording_replaces_the_default_until_reset(org, boss):
         boss, {"event_code": "br.opening.locked", "channel": "IN_APP", "lang": "en", "subject": "Locked!!", "body": "x"}
     )
     assert again.version == 2
-    services.reset_template("br.opening.locked", "IN_APP", "en")
+    services.reset_template(boss, "br.opening.locked", "IN_APP", "en")
     default = render.wording("br.opening.locked", "IN_APP", "en")
     assert default is not None and default.custom is False
     with pytest.raises(NotFoundError):
-        services.reset_template("br.opening.locked", "IN_APP", "en")
+        services.reset_template(boss, "br.opening.locked", "IN_APP", "en")
 
 
 @pytest.mark.parametrize(
@@ -503,3 +503,17 @@ def test_overdue_pending_messages_are_queued_again(org, boss, django_capture_on_
         assert services.requeue_overdue() == 1
     row.refresh_from_db()
     assert row.status == DeliveryStatus.SENT and len(mail.outbox) == 1
+
+
+def test_matrix_and_wording_changes_are_audited(org, boss):
+    from core.audit.models import AuditLog
+
+    switch(boss, "br.req.ready", "REQUESTER", "EMAIL")
+    switch(boss, "br.req.ready", "REQUESTER", "EMAIL")  # no change: no second entry
+    entries = AuditLog.objects.filter(action="br_comms.matrix.changed")
+    assert entries.count() == 1 and entries.get().actor_id == boss.pk
+    switch(boss, "br.req.ready", "REQUESTER", "EMAIL", enabled=False)
+    assert AuditLog.objects.filter(action="br_comms.matrix.changed").count() == 2
+    services.save_template(boss, {"event_code": "br.req.ready", "channel": "SMS", "lang": "bn", "body": "x"})
+    services.reset_template(boss, "br.req.ready", "SMS", "bn")
+    assert AuditLog.objects.filter(action__in=["br_comms.template.changed", "br_comms.template.reset"]).count() == 2

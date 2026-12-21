@@ -10,8 +10,8 @@ import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
+import { BellDrawer } from './BellDrawer';
 import { OtpStep } from '@/features/br-comms/OtpStep';
-import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
 import { setLanguage } from '@/i18n';
 import { brAntdTheme } from '@/theme/br/antdTheme';
@@ -175,7 +175,7 @@ export function BrShell() {
             </button>
           </div>
           <div className="br-bell">
-            <NotificationBell />
+            <BellDrawer />
           </div>
           <Dropdown
             trigger={['click']}

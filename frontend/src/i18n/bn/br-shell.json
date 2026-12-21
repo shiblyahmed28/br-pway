@@ -39,7 +39,10 @@
     "gangs": "গ্যাং",
     "gangsAdmin": "গ্যাং (প্রশাসন)",
     "smsOutbox": "মক এসএমএস আউটবক্স",
-    "otpPreference": "সাইন-ইন কোড"
+    "otpPreference": "সাইন-ইন কোড",
+    "notifyMatrix": "বিজ্ঞপ্তি ম্যাট্রিক্স",
+    "notifyTemplates": "বার্তার ভাষা",
+    "notifyDeliveries": "বিতরণ লগ"
   },
   "demo": {
     "label": "ডেমো",

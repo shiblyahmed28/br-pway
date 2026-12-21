@@ -48,6 +48,7 @@ def test_matrix_lists_every_event_with_its_rows_and_switches(org, manager):
     assert res.status_code == 200
     body = res.json()
     assert body["channels"] == ["IN_APP", "EMAIL", "SMS", "PUSH"]
+    assert body["sms_provider"] == "mock"
     ready = next(e for e in body["events"] if e["code"] == "br.req.ready")
     assert ready["rows"] == [
         {"recipient_kind": "REQUESTER", "channels": {"IN_APP": True, "EMAIL": False, "SMS": True, "PUSH": False}}

@@ -68,7 +68,7 @@ class TemplatesView(APIView):
             raise ValidationFailed(
                 "event_code, channel and lang are required.", message_bn="event_code, channel ও lang দিন।"
             )
-        services.reset_template(params["event_code"], params["channel"], params["lang"])
+        services.reset_template(cast(Any, request.user), params["event_code"], params["channel"], params["lang"])
         return Response(status=204)
 
 

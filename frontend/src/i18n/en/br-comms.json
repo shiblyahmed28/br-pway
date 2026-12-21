@@ -73,5 +73,127 @@
   },
   "menu": {
     "preference": "Sign-in code"
+  },
+  "notify": {
+    "matrix": {
+      "title": "Notification matrix",
+      "subtitle": "Choose who is told about each event, and how.",
+      "smsProvider": "SMS provider",
+      "providerMock": "Mock (demo)",
+      "save": "Save changes",
+      "saved": "The matrix was saved.",
+      "pending": "{{count}} unsaved change(s)",
+      "discard": "Discard",
+      "adminCopy": "Also e-mailed to the administrator copy address",
+      "recipient": "Who",
+      "empty": "No events.",
+      "loadFailed": "The matrix could not be loaded."
+    },
+    "module": {
+      "br_org": "Organisation and users",
+      "br_comms": "Messages and sign-in",
+      "br_items": "Items and opening stock",
+      "br_map": "Map",
+      "br_store": "Store",
+      "br_transfer": "Transfers",
+      "br_purchase": "Purchase",
+      "br_reports": "Reports and returns"
+    },
+    "kind": {
+      "ACTOR": "The person who did it",
+      "SUBJECT": "The person it is about",
+      "REQUESTER": "The requester",
+      "APPROVER": "Approvers",
+      "ADMIN": "Administrators",
+      "OFFICE_POST": "{{post}} of the office",
+      "SCOPE_POST": "{{post}} in reach"
+    },
+    "channel": {
+      "IN_APP": "In-app",
+      "EMAIL": "E-mail",
+      "SMS": "SMS",
+      "PUSH": "Push"
+    },
+    "templates": {
+      "title": "Message wording",
+      "subtitle": "Edit what each message says. {{name}} shows a value; the list shows what you can use.",
+      "event": "Event",
+      "channel": "Channel",
+      "language": "Language",
+      "subject": "Subject",
+      "body": "Message",
+      "variables": "You can use",
+      "preview": "Preview",
+      "previewHint": "Shown with sample values.",
+      "segments": "{{length}} characters, {{parts}} SMS part(s) ({{encoding}})",
+      "save": "Save wording",
+      "saved": "The wording was saved.",
+      "reset": "Back to default",
+      "resetDone": "The default wording is back.",
+      "source": {
+        "default": "Default wording",
+        "custom": "Your own wording",
+        "missing": "No wording yet"
+      },
+      "loadFailed": "The wording could not be loaded.",
+      "bn": "বাংলা",
+      "en": "English"
+    },
+    "deliveries": {
+      "title": "Delivery log",
+      "subtitle": "Every message the system tried to send.",
+      "event": "Event",
+      "channel": "Channel",
+      "status": "Status",
+      "from": "From",
+      "to": "To",
+      "search": "Search address, name or reference",
+      "all": "All",
+      "empty": "No messages match.",
+      "loadFailed": "The log could not be loaded.",
+      "resend": "Send again",
+      "resent": "The message is queued again.",
+      "detail": "Message",
+      "col": {
+        "time": "Time",
+        "event": "Event",
+        "recipient": "To",
+        "channel": "Channel",
+        "status": "Status",
+        "office": "Office",
+        "attempts": "Tries"
+      },
+      "status_": {
+        "PENDING": "Waiting",
+        "SENT": "Sent",
+        "FAILED": "Failed",
+        "PENDING_DEVICE": "Waiting for a device",
+        "SKIPPED": "Skipped"
+      },
+      "error": {
+        "no_address": "No address on file",
+        "no_template": "No wording",
+        "bad_address": "The address is not valid",
+        "not_configured": "Provider not set up",
+        "email_failed": "The mail could not be sent",
+        "sms_failed": "The SMS could not be sent",
+        "error": "Unexpected error"
+      },
+      "close": "Close",
+      "errorLabel": "Reason",
+      "kindLabel": "Recipient kind",
+      "refLabel": "Reference",
+      "attemptsLabel": "Tries"
+    },
+    "bell": {
+      "title": "Notifications",
+      "label": "Notifications",
+      "markAll": "Mark all read",
+      "empty": "Nothing new.",
+      "emptyText": "New messages will appear here.",
+      "failed": "Notifications could not be loaded.",
+      "others": "Other notifications",
+      "unread": "{{count}} unread"
+    }
   }
 }

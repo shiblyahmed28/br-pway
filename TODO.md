@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 2.4 Notification matrix, templates, delivery log and bell (UI) (`phase-02-04-notification-ui.md`)
 - [ ] 3.1 BR item attributes, pools, grades, sanction scale, reorder (`phase-03-01-br-item-attributes.md`)
 - [ ] 3.2 Clean up and import the pilot item list (`phase-03-02-item-cleanup-import.md`)
 - [ ] 3.3 Item master screen (`phase-03-03-item-master-ui.md`)
@@ -57,7 +56,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
 - [ ] (2.3) Delivery log keeps the full message body; add a retention/purge job (e.g. 180 days) before production
-- [ ] (2.3) Core's own notification engine and BR's are two systems; core events (stock alerts etc.) still go through core's rules and show in core's bell. 2.4 decides which bell BrShell shows (BR inbox first) and whether to merge the two lists
+- [x] (2.3) Which bell: decided in 2.4: BR's bell shows BR messages, the count adds core's unread; core messages open from "Other notifications"
+- [ ] (2.4) Screenshots of matrix, wording preview, delivery log and bell (acceptance asks for them): the browser tool was not connected, so only component tests ran. Take them in the first browser session and put them in `docs/reports/`
+- [ ] (2.4) The matrix cannot add a post row (e.g. a new `OFFICE_POST:XYZ`); the API allows it, the screen does not yet
+- [ ] (2.4) Bell uses polling (30 s); switch to SSE/websocket if core adds one
+- [ ] (2.4) The delivery log date filter uses native date inputs (no new library); style them with the theme when the design is final
+- [x] (2.4) Matrix and wording changes are audited (`br_comms.matrix.changed`, `br_comms.template.changed/reset`); no free-text note box (the prompt's "audit note") yet
+
 - [x] (2.3) Lost retries after a worker restart: fixed in 2.3 (`br_comms.requeue_notifications`, beat every 5 minutes)
 - [ ] (2.2) Mount `SetPasswordPage` at `/br/set-password/<token>` once core's router has public edition routes (UPSTREAM-002 point 2); until then a new person has no way to open the e-mailed link
 - [ ] (2.2) Remove the `X-BR-Public` header guard from the two set-password endpoints when core's matrix tests accept public edition routes (UPSTREAM-002 point 1)
@@ -108,6 +113,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | ID | Title | Steps / expected / actual | Status |
 |----|-------|---------------------------|--------|
 - [ ] (2.1, core, flaky) `core/files/tests/test_attachments.py::test_the_link_expires_after_five_minutes` fails under load: it signs a link, then checks at +299 s against a 300 s limit, so a 1 s delay between signing and `issued = time.time()` breaks it. Passes alone. Fix upstream (use a fixed clock); BR must not edit core.
+- [ ] (2.4, core, flaky) `apps/identification/tests/test_sessions.py::test_500_units_are_issued_in_under_three_seconds` took 3.13 s against a 3 s limit during a full run on a busy machine; passes alone (111 s wall incl. container start). Wall-clock assertion: fix upstream; BR must not edit core.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
@@ -120,6 +126,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 2.4 Notification matrix, templates, delivery log and bell (UI) (2026-12-21). Four screens, three menu entries, BR bell replaces core's in BrShell (counts add up). Left TBD: see the 2.4 items.
 - [x] 2.3 Notification catalogue, matrix, templates and delivery log, backend (2026-12-21). `emit()`, 32 events, recipient kinds (ACTOR, SUBJECT, REQUESTER, APPROVER, ADMIN, OFFICE_POST, SCOPE_POST), matrix/wording/log/resend/inbox/bell API, dispatcher with retry, admin copy, bus bridge, D-BR-020. Left TBD: see the 2.3 items.
 - [x] 2.2 OTP service, login OTP gate and set-password links (2026-12-21). `OtpService`, gate in the authentication class (403 `otp_required`), `/br/otp/*`, set-password request/confirm, unlock, lock after 3 failed challenges, OTP notifier replaces the 1.4 logger, `OtpStep` in `BrShell`, `/br/otp-preference`, `SetPasswordPage` (built, not mounted), D-BR-019, UPSTREAM-002. Left TBD: see the 2.2 items.
 - [x] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (2026-12-21). `EmailAdapter` with daily cap guard and queue, SMS adapters (mock + 3 stubs), segment counter, `SmsOutbox` and `EmailOutbox` (migration 0001), `/br/dev/sms-outbox` page, `make mail-test`, Keycloak SMTP in DEPLOY.md. Left TBD: see the 2.1 items.

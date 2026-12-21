@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 ### Added
+- 2.4 Notification screens: matrix, wording editor with live preview and SMS counter, delivery log with detail and resend, BR bell drawer (BR inbox + core count); `sms_provider` in the matrix response (2026-12-21)
 - 2.3 Notification catalogue (32 events), matrix, bn/en wording, delivery log with resend, inbox and bell count (backend): `emit()`, recipient kinds by post and scope, dispatcher with retry, `br.user.created` emitted from HRM, bus bridge for `br.otp.locked` and `br.email.cap_reached`, `BR_ADMIN_COPY_EMAIL`; migration `br_comms.0003`; D-BR-020 (2026-12-21)
 - 2.2 OTP service and login gate: codes by e-mail or SMS (`br.otp.channel`, `user_choice` from the employee record), limits, lock after 3 failed challenges with admin unlock, gate in the authentication class (403 `otp_required`), set-password by code, OTP notifier, code step in the BR shell, `/br/otp-preference`; demo users get `@pway.example` e-mails; migration `br_comms.0002`; D-BR-019, UPSTREAM-002 (2026-12-21)
 - 2.1 E-mail and SMS adapters: `EMAIL_MODE=mailpit|gmail` with daily cap guard and next-day queue, SMS adapters (mock + BulkSMSBD/MiM SMS/SendMySMS stubs), Bangla segment counter, `SmsOutbox` and `EmailOutbox` tables (migration `br_comms.0001`), `/br/dev/sms-outbox` page and API, `make mail-test`, Keycloak SMTP notes (2026-12-21)
