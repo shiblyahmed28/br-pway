@@ -23,6 +23,9 @@
 - One step only: `make seed-br a="--only NAME"`, or `make seed-br-reset a="--only NAME"` to reset and reseed just that step.
 - On a fresh install run `make br-setup` once first (`seed_br_demo` also runs it).
 
+## Offices seeded (1.2)
+`make seed-br` loads the organogram: 1 HQ (Rail Bhaban), 2 Chief Engineer zones (`CE-E`, `CE-W`), 10 DEN, 21 AEN/SAEN sub-division offices and 49 SSAE/WAY stores (44 existing, 4 proposed, Kamalapur `SSAE/WAY-DA` piloted). Every SSAE/WAY has a core warehouse. To load later edits, put a file in the same format on the server and run `python manage.py import_offices --file x.json` (add `--dry-run` first to see the counts). It is safe to run again: it creates what is missing, updates names, status and station of what exists, and moves an office whose parent changed. A key used twice stops the load before anything is saved. Offices are not users: roles and users come in 1.3 and 1.4.
+
 ## Demo script (follows REQUIREMENTS §2; reset with `make seed-br-reset` first)
 Each prompt that builds a step adds its exact clicks here. The final version is written in prompt 10.2.
 1. Admin: organogram → add SSAE/WAY TST under AEN/SAEN Cumilla → roles created → new user → Mailpit shows the set-password link.
@@ -42,6 +45,8 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 ### br_org
 | ID | Steps | Expected | Result |
 |---|---|---|---|
+| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed + 1 piloted store | |
+| ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | |
 
 ### br_comms
 | ID | Steps | Expected | Result |

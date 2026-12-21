@@ -101,9 +101,11 @@ def test_a_bad_code_is_refused(chain, levels):
             make(levels, "SUBDIV", chain["den"], bad, "X")
 
 
-def test_a_division_needs_its_den_number(chain, levels):
+def test_a_division_without_a_number_uses_the_plain_prefix(chain, levels):
+    den = make(levels, "DIV", chain["zone"], "LMH", "DEN Lalmonirhat")
+    assert den.key == "DEN-LMH"
     with pytest.raises(ValidationFailed) as error:
-        make(levels, "DIV", chain["zone"], "DA", "DEN Dhaka")
+        make(levels, "DIV", chain["zone"], "DA", "DEN Dhaka", den_number=0)
     assert error.value.details[0]["field"] == "den_number"
 
 

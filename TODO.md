@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 1.2 Seed the 49 SSAE/WAY organogram (`phase-01-02-organogram-seed.md`)
 - [ ] 1.3 Office roles, role types and scope (`phase-01-03-office-roles-scope.md`)
 - [ ] 1.4 Mini HRM: employees, designations, sections, gangs, user creation (`phase-01-04-mini-hrm.md`)
 - [ ] 1.5 Organogram screen and office drawer (`phase-01-05-organogram-ui.md`)
@@ -80,6 +79,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 1.2 Seed the 49 SSAE/WAY organogram (2026-12-21). Step `organogram` (order 20) loads HQ, 2 zones, 10 DEN, 21 sub-division offices and 49 SSAE/WAY with warehouses from `backend/apps/br_org/data/organogram-v7.json`; `import_offices --file x.json [--dry-run]` loads later edits. Left TBD: the CGD sub-division's `aen_code_override` (CHT) is not stored as a field (nowhere in DATABASE.md to keep it).
 - [x] 1.1 Office levels and office tree (2026-12-21). `OfficeLevel` and `Office` models (migration 0002), office services over core org-unit and warehouse services, tree selectors, `levels` seed step, property test that office tree equals org-unit tree. Left TBD: whether a PROPOSED store may take stock; open-document check covers draft stock documents and unfinished transfers only (requisitions and BR documents arrive later).
 - [x] 0.4 BR demo seed framework (2026-12-21). `seed_br_demo` (`--only`, `--reset`, refuses reset unless BR_DEMO_MODE), `@br_seed` step registry in each app's `seeds.py`, `br_org_seedrecord` table, `make seed-br` / `make seed-br-reset`. No demo steps yet: each later prompt adds its own. Left TBD: nothing.
 - [x] 0.3 BR defaults: terminology, module switches, settings keys (2026-12-21). `br_setup` command (idempotent, `--dry-run`), 41 setting keys and 31 permission codes registered with bn/en labels, `br_profile.py`, `settings_index.py`. Left TBD: Store keeper and Delivery challan labels (no SI key), `br.transfer.order_text_bn` wording, wildcard permissions (`br.audit.*`, `br.req.*`).

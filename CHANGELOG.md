@@ -5,6 +5,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 ## Unreleased
 ### Added
 - 0.1 Forked Smart Inventory `v1.1.5`: SI docs moved to `docs/upstream/`, BR pack laid over, nine empty `br_*` apps mounted at `/api/v1/br/`, empty `br-*` frontend folders, `deploy/br/br.mk` (`seed-br`, `seed-br-reset`, `sync-upstream-docs`), `.gitattributes` merge driver (2026-12-21)
+- 1.2 Organogram seed: 83 offices (49 SSAE/WAY with warehouses), `import_offices` command, DEN keys without a number (`DEN-LMH`) (2026-12-21)
 - 1.1 Offices: `OfficeLevel`/`Office` mirrored to core org units and warehouses, create/update/move/deactivate/reactivate services, office tree selectors, `levels` seed step (2026-12-21)
 - 0.4 `seed_br_demo` framework: `@br_seed` steps, idempotent `ctx.get_or_create`, `--only`, `--reset` (demo mode only, deletes only recorded rows), `br_org_seedrecord` table, `make seed-br-reset` (2026-12-21)
 - 0.3 `br_setup` command: BR organisation, terminology, module switches, default theme, 41 BR setting keys and 31 permission codes with bn/en labels (2026-12-21)
