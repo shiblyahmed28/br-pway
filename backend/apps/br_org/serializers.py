@@ -94,13 +94,14 @@ class RoleSerializer(serializers.ModelSerializer[BrRoleProfile]):
     extra_offices = serializers.SerializerMethodField()
     excluded_offices = serializers.SerializerMethodField()
     reaches_stores = serializers.SerializerMethodField()
+    holders = serializers.SerializerMethodField()
 
     class Meta:
         model = BrRoleProfile
         fields = (
             "code", "name_en", "name_bn", "is_active", "office", "post", "role_type", "dashboard_type", "scope_mode",
             "auto_include", "own_records_only", "map_view", "map_edit", "permissions", "extra_offices",
-            "excluded_offices", "reaches_stores",
+            "excluded_offices", "reaches_stores", "holders",
         )  # fmt: skip
 
     def get_permissions(self, obj: BrRoleProfile) -> list[str]:
@@ -114,3 +115,6 @@ class RoleSerializer(serializers.ModelSerializer[BrRoleProfile]):
 
     def get_reaches_stores(self, obj: BrRoleProfile) -> int:
         return selectors.role_reach_count(obj)
+
+    def get_holders(self, obj: BrRoleProfile) -> list[dict[str, Any]]:
+        return selectors.role_holders(obj.role)

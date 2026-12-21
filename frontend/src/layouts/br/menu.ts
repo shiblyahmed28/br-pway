@@ -15,9 +15,11 @@ export interface BrMenuEntry {
   group: BrMenuGroup;
   /** Names a badge count provider (e.g. `approvals.pending`); the shell looks it up in BADGE_SOURCES. */
   badgeSource?: string;
+  /** Hidden from people who hold this permission (a read-only entry that an editing entry replaces). */
+  hideWith?: string;
 }
 
-/** Later prompts append entries here. This prompt adds Dashboard and Help only. */
+/** Later prompts append entries here. */
 export const BR_MENU: BrMenuEntry[] = [
   {
     key: 'dashboard',
@@ -26,6 +28,23 @@ export const BR_MENU: BrMenuEntry[] = [
     label_key: 'menu.dashboard',
     permission: null,
     group: 'daily',
+  },
+  {
+    key: 'org',
+    route: '/br/org',
+    icon: 'warehouse',
+    label_key: 'menu.org',
+    permission: 'br.org.manage',
+    group: 'admin',
+  },
+  {
+    key: 'org-view',
+    route: '/br/org',
+    icon: 'warehouse',
+    label_key: 'menu.orgView',
+    permission: 'br.org.view',
+    hideWith: 'br.org.manage',
+    group: 'monitoring',
   },
   {
     key: 'help',
@@ -50,7 +69,10 @@ export function visibleMenu(
   return BR_MENU_GROUPS.map((group) => ({
     group,
     entries: entries.filter(
-      (e) => e.group === group && (e.permission === null || can(e.permission)),
+      (e) =>
+        e.group === group &&
+        (e.permission === null || can(e.permission)) &&
+        !(e.hideWith && can(e.hideWith)),
     ),
   })).filter((s) => s.entries.length > 0);
 }

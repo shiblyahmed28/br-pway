@@ -4,7 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 ### Added
-- 1.4 Mini HRM: designations, employees, sections, gangs (migration `0004`), `create_login` via the Keycloak adapter with a set-password notifier hook, `import_employees`, `br.hrm.manage_own`, demo seed (14 designations, Cumilla gangs 74-77, 11 demo users with `Demo@1234`) (2026-12-21)
+- 1.5 Organogram screen `/br/org` (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user; tree gets level colours and holder counts; demo password is now `Demo@12345` (Keycloak policy wants 10 characters) (2026-12-21)
+- 1.4 Mini HRM: designations, employees, sections, gangs (migration `0004`), `create_login` via the Keycloak adapter with a set-password notifier hook, `import_employees`, `br.hrm.manage_own`, demo seed (14 designations, Cumilla gangs 74-77, 11 demo users with `Demo@12345`) (2026-12-21)
 - 0.1 Forked Smart Inventory `v1.1.5`: SI docs moved to `docs/upstream/`, BR pack laid over, nine empty `br_*` apps mounted at `/api/v1/br/`, empty `br-*` frontend folders, `deploy/br/br.mk` (`seed-br`, `seed-br-reset`, `sync-upstream-docs`), `.gitattributes` merge driver (2026-12-21)
 - 1.3 Office roles and scope: role templates and profiles, 205 seeded roles, scope on core roles (D-BR-017), office and role API, `/br/me/scope/`, scope selectors (2026-12-21)
 - 1.2 Organogram seed: 83 offices (49 SSAE/WAY with warehouses), `import_offices` command, DEN keys without a number (`DEN-LMH`) (2026-12-21)

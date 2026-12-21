@@ -252,6 +252,39 @@ def role_counts(organization_id: Any) -> dict[Any, int]:
     return dict(rows)
 
 
+def holder_counts(organization_id: Any) -> dict[Any, int]:
+    """How many different people hold a role of each office (the organogram box shows it)."""
+    from django.db.models import Count
+
+    from core.rbac.models import RoleAssignment
+
+    rows = (
+        RoleAssignment.objects.filter(is_active=True, role__br_profile__office__organization_id=organization_id)
+        .values("role__br_profile__office_id")
+        .annotate(n=Count("user", distinct=True))
+        .values_list("role__br_profile__office_id", "n")
+    )
+    return dict(rows)
+
+
+def role_holders(role: Any) -> list[dict[str, Any]]:
+    """The people who hold `role` now: name, designation, mobile and e-mail from their employee record."""
+    from core.rbac.models import RoleAssignment
+
+    users = RoleAssignment.objects.filter(role=role, is_active=True, user__is_active=True).values_list(
+        "user", flat=True
+    )
+    rows = Employee.objects.filter(user__in=list(users)).select_related("designation").order_by("name_en")
+    return [
+        {
+            "user_id": e.user_id, "employee_id": e.pk, "name_bn": e.name_bn, "name_en": e.name_en,
+            "designation_bn": e.designation.name_bn, "designation_en": e.designation.name_en,
+            "mobile": e.mobile, "email": e.email,
+        }
+        for e in rows
+    ]  # fmt: skip
+
+
 # ---------------------------------------------------------------- mini HRM scope (1.4)
 HRM_MANAGE, HRM_OWN = "br.hrm.manage", "br.hrm.manage_own"
 

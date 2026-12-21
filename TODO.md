@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 1.5 Organogram screen and office drawer (`phase-01-05-organogram-ui.md`)
 - [ ] 1.6 Users and roles screens (mini HRM UI) (`phase-01-06-users-roles-ui.md`)
 - [ ] 1.7 Phase 1 review: scope regression and manual tests (`phase-01-07-phase1-review.md`)
 - [ ] 2.1 Email (Mailpit/Gmail) and SMS adapters with mock outbox (`phase-02-01-email-sms-adapters.md`)
@@ -56,6 +55,10 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
+- [ ] (1.5) Screenshots of the chart, East filter and a store drawer (the browser tool was not connected; open /br/org as `br.admin`)
+- [ ] (1.5) Ask upstream for an edition route hook; BR pages are mounted by `BrOutlet` meanwhile
+- [ ] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
+- [ ] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
 - [ ] (1.4) Gang km notation: the mockup writes `298/1`; stored as `298.100`. Ask whether the part after the slash is a kilometre post.
 - [ ] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] (1.4) Set-password page that consumes the signed token and real OTP/SMS/e-mail sending (2.2 replaces `LoggingSetPasswordNotifier`)
@@ -91,6 +94,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 1.5 Organogram screen and office drawer (2026-12-21). `/br/org` chart (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user. Left TBD: see the Left TBD list (1.5 items).
 - [x] 1.4 Mini HRM (2026-12-21). Designations, employees, sections, gangs; `create_login` through the Keycloak adapter with a set-password notifier stand-in (D-BR-018); `import_employees`; demo seed of 14 designations, Cumilla sections, gangs 74-77 and 11 demo users; `br.hrm.manage_own`. Left TBD: km notation `298/1`, photo and signature, real set-password page (2.2).
 - [x] 1.3 Office roles, role types and scope (2026-12-21). `OfficeRoleTemplate` + `BrRoleProfile` (migration 0003), 10 templates, 205 roles for the 83 offices, scope written into core roles (D-BR-017), `selectors` scope helpers, API (offices tree/create/edit, office roles, `/br/me/scope/`). Decided: a requester requests items by mobile or from the system, so `br.req.*` goes on REQ when the requisition prompts add the codes. Left TBD: `br.role.name_pattern` not applied.
 - [x] 1.2 Seed the 49 SSAE/WAY organogram (2026-12-21). Step `organogram` (order 20) loads HQ, 2 zones, 10 DEN, 21 sub-division offices and 49 SSAE/WAY with warehouses from `backend/apps/br_org/data/organogram-v7.json`; `import_offices --file x.json [--dry-run]` loads later edits. Left TBD: the CGD sub-division's `aen_code_override` (CHT) is not stored as a field (nowhere in DATABASE.md to keep it).

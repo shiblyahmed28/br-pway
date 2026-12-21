@@ -36,6 +36,14 @@ export const BR_OFFICE_STATUS_COLORS = {
   piloted: '#D7263D',
 } as const;
 
+/** Organogram drawing colours that are not office-level data (the level and status colours come from the API and above). */
+export const BR_ORG_COLORS = {
+  link: '#5B6573',
+  inactive: '#D5D9DD',
+  onDark: '#FFFFFF',
+  onLight: '#1C2430',
+} as const;
+
 export const BR_RADIUS = 12;
 export const BR_RADIUS_SM = 8;
 export const BR_FONT_SIZE = { default: 15, min: 13, max: 19 } as const;
@@ -64,6 +72,8 @@ export function brCssVariables(): Record<string, string> {
     '--bg': t.bg,
     '--card': t.card,
     '--line': t.line,
+    '--org-shadow': 'rgba(0, 0, 0, 0.08)',
+    '--org-shadow-hover': 'rgba(0, 0, 0, 0.14)',
     '--radius': `${BR_RADIUS}px`,
     '--radius-sm': `${BR_RADIUS_SM}px`,
   };

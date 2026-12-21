@@ -45,6 +45,25 @@ describe('visibleMenu', () => {
 
   it('has unique keys and routes', () => {
     expect(new Set(BR_MENU.map((e) => e.key)).size).toBe(BR_MENU.length);
-    expect(new Set(BR_MENU.map((e) => e.route)).size).toBe(BR_MENU.length);
+    // A read-only entry (`hideWith`) shares the route of the editing entry it is the twin of.
+    const own = BR_MENU.filter((e) => !e.hideWith);
+    expect(new Set(own.map((e) => e.route)).size).toBe(own.length);
+  });
+});
+
+describe('organogram entries', () => {
+  const keys = (can: (p: string) => boolean) =>
+    visibleMenu(can).flatMap((s) => s.entries.map((e) => `${s.group}:${e.key}`));
+
+  it('shows the editing entry under Administration to an admin and no read-only twin', () => {
+    expect(keys((p) => ['br.org.view', 'br.org.manage'].includes(p))).toContain('admin:org');
+    expect(keys((p) => ['br.org.view', 'br.org.manage'].includes(p))).not.toContain(
+      'monitoring:org-view',
+    );
+  });
+
+  it('shows a read-only entry under Monitoring to a viewer', () => {
+    expect(keys((p) => p === 'br.org.view')).toContain('monitoring:org-view');
+    expect(keys((p) => p === 'br.org.view')).not.toContain('admin:org');
   });
 });

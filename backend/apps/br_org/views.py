@@ -51,12 +51,16 @@ class BrConfigView(APIView):
         return Response(BrConfigSerializer(selectors.get_public_config()).data)
 
 
-def _node(node: selectors.OfficeNode, role_counts: dict[Any, int]) -> dict[str, Any]:
+def _node(node: selectors.OfficeNode, role_counts: dict[Any, int], holders: dict[Any, int]) -> dict[str, Any]:
     data = dict(OfficeSerializer(node.office).data)
     data["roles_count"] = role_counts.get(node.office.pk, 0)
     data["level_name_bn"] = node.office.level.name_bn
     data["level_name_en"] = node.office.level.name_en
-    data["children"] = [_node(child, role_counts) for child in node.children]
+    data["level_rank"] = node.office.level.rank
+    data["band_color"] = node.office.level.band_color
+    data["node_color"] = node.office.level.node_color
+    data["holders_count"] = holders.get(node.office.pk, 0)
+    data["children"] = [_node(child, role_counts, holders) for child in node.children]
     return data
 
 
@@ -72,7 +76,8 @@ class OfficeTreeView(APIView):
         allowed = selectors.office_qs(_actor(request), organization, VIEW).values_list("pk", flat=True)
         roots = selectors.office_tree(organization.pk, list(allowed))
         counts = selectors.role_counts(organization.pk)
-        return Response([_node(root, counts) for root in roots])
+        holders = selectors.holder_counts(organization.pk)
+        return Response([_node(root, counts, holders) for root in roots])
 
 
 class OfficeListView(APIView):

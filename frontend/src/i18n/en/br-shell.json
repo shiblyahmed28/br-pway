@@ -32,7 +32,9 @@
   },
   "menu": {
     "dashboard": "Dashboard",
-    "help": "Help"
+    "help": "Help",
+    "org": "Organogram",
+    "orgView": "Organogram (read only)"
   },
   "demo": {
     "label": "Demo",

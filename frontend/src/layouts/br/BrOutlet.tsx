@@ -1,0 +1,28 @@
+import { lazy, Suspense } from 'react';
+import { matchRoutes, Outlet, useLocation, useRoutes } from 'react-router';
+import type { RouteObject } from 'react-router';
+import { LoadingState } from '@/components/states';
+import { RequirePermission } from '@/routes/RequirePermission';
+
+const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
+
+/**
+ * BR pages. Core's router has no edition route hook (TODO: UPSTREAM request), so BrShell, which is BR's own slot,
+ * serves these paths itself and leaves every other path to core's router through `<Outlet />`.
+ */
+export const BR_ROUTES: RouteObject[] = [
+  {
+    element: <RequirePermission anyOf={['br.org.view']} />,
+    children: [{ path: '/br/org', element: <OrganogramPage /> }],
+  },
+];
+
+function BrPages() {
+  return <Suspense fallback={<LoadingState />}>{useRoutes(BR_ROUTES)}</Suspense>;
+}
+
+/** The content area of BrShell: a BR page when the path is one, otherwise whatever core's router matched. */
+export function BrOutlet() {
+  const location = useLocation();
+  return matchRoutes(BR_ROUTES, location) ? <BrPages /> : <Outlet />;
+}
