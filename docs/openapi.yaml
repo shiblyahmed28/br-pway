@@ -1770,6 +1770,188 @@ paths:
                 items:
                   $ref: '#/components/schemas/Office'
           description: ''
+  /api/v1/br/opening/:
+    get:
+      operationId: v1_br_opening_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/:
+    get:
+      operationId: v1_br_opening_retrieve_2
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/approve/:
+    post:
+      operationId: v1_br_opening_approve_create
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/grid/:
+    get:
+      operationId: v1_br_opening_grid_retrieve
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/import/:
+    post:
+      operationId: v1_br_opening_import_create
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/lines/:
+    put:
+      operationId: v1_br_opening_lines_update
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningLinesWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/send-back/:
+    post:
+      operationId: v1_br_opening_send_back_create
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningSendBackRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/submit/:
+    post:
+      operationId: v1_br_opening_submit_create
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/opening/{office_key}/template/:
+    get:
+      operationId: v1_br_opening_template_retrieve
+      parameters:
+      - in: path
+        name: office_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/otp/preference/:
     get:
       operationId: v1_br_otp_preference_retrieve
@@ -17331,6 +17513,45 @@ components:
       - item
       - location
       - qty
+    OpeningLineWriteRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        pool:
+          type: string
+          minLength: 1
+          maxLength: 10
+        grade:
+          type: string
+          minLength: 1
+          maxLength: 10
+        qty:
+          type: string
+          nullable: true
+        unit_rate:
+          type: string
+          nullable: true
+      required:
+      - grade
+      - item
+      - pool
+    OpeningLinesWriteRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningLineWriteRequest'
+      required:
+      - lines
+    OpeningSendBackRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 500
     OpeningStockRequest:
       type: object
       properties:

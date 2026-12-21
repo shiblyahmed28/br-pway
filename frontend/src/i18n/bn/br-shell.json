@@ -44,7 +44,8 @@
     "notifyTemplates": "বার্তার ভাষা",
     "notifyDeliveries": "বিতরণ লগ",
     "itemCleanup": "আইটেম পরিষ্কার",
-    "itemMaster": "আইটেম মাস্টার"
+    "itemMaster": "আইটেম মাস্টার",
+    "opening": "প্রারম্ভিক মজুদ"
   },
   "demo": {
     "label": "ডেমো",

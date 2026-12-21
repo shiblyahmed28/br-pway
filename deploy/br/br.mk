@@ -38,3 +38,7 @@ sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/
 .PHONY: br-setup
 br-setup: ## BR defaults on a fresh install (idempotent). `make br-setup a=--dry-run` shows the diff
 	$(COMPOSE) exec backend python manage.py br_setup $(a)
+
+# UPSTREAM-003: this core test asserts that the resolver registry holds only its own test resolver; BR registers four
+# real ones (br_org/approvals.py, D-BR-012). The assertion is replaced by `test_br_registers_its_four_resolvers`.
+PYTEST_ARGS += --deselect apps/inventory/tests/test_approval_rules.py::test_the_resolver_list_is_for_those_who_design_chains

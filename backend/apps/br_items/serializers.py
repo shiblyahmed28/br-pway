@@ -135,3 +135,20 @@ class SimilarSerializer(serializers.Serializer[dict[str, object]]):
     name_bn = serializers.CharField()
     name_en = serializers.CharField()
     match = serializers.CharField()
+
+
+# ---------------------------------------------------------------- opening stock (3.4)
+class OpeningLineWriteSerializer(serializers.Serializer[dict[str, object]]):
+    item = serializers.UUIDField()
+    pool = serializers.CharField(max_length=10)
+    grade = serializers.CharField(max_length=10)
+    qty = serializers.CharField(allow_blank=True, allow_null=True, required=False)
+    unit_rate = serializers.CharField(allow_blank=True, allow_null=True, required=False)
+
+
+class OpeningLinesWriteSerializer(serializers.Serializer[dict[str, object]]):
+    lines = OpeningLineWriteSerializer(many=True)
+
+
+class OpeningSendBackSerializer(serializers.Serializer[dict[str, object]]):
+    comment = serializers.CharField(max_length=500, allow_blank=True, required=False)

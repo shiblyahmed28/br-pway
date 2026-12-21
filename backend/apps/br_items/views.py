@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """br_items: thin DRF views. Office-bound rows are read and written only inside the offices the caller reaches with the
 permission the endpoint needs; an office outside it is a 404. Item-wide data (the profile, the default reorder level)
 needs an organization-wide scope to change, like core's master data."""
@@ -8,6 +9,7 @@ import uuid
 from typing import Any, cast
 
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
@@ -23,7 +25,7 @@ from core.organizations.context import current_organization
 from core.organizations.models import Organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from . import selectors, services, services_master
+from . import selectors, services, services_master, services_opening
 from . import services_cleanup as cleanup
 from .serializers import (
     CleanupBatchSerializer,
@@ -34,6 +36,8 @@ from .serializers import (
     MasterRowSerializer,
     OfficeSettingSerializer,
     OfficeSettingWriteSerializer,
+    OpeningLinesWriteSerializer,
+    OpeningSendBackSerializer,
     ProfileSerializer,
     ProfileWriteSerializer,
     ReorderLevelSerializer,
@@ -103,7 +107,9 @@ class ItemMasterView(APIView):
             {
                 "kpis": kpis,
                 "count": total,
-                "results": MasterRowSerializer(selectors.master_rows(organization, window), many=True).data,
+                "results": MasterRowSerializer(
+                    instance=cast(Any, selectors.master_rows(organization, window)), many=True
+                ).data,
             }
         )
 
@@ -304,3 +310,144 @@ class CleanupExportView(APIView):
         )
         response["Content-Disposition"] = 'attachment; filename="item-mapping.xlsx"'
         return response
+
+
+# ---------------------------------------------------------------- opening stock (3.4)
+def _opening_office(request: Request, key: str, permission: str | None) -> Office:
+    """An office in the caller's reach for this permission (any BR permission when None); else 404."""
+    office = org_selectors.office_qs(_actor(request), current_organization(request), permission).filter(key=key).first()
+    if office is None or office.warehouse_id is None:
+        raise NotFoundError()
+    return office
+
+
+class OpeningListView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        offices = org_selectors.office_qs(_actor(request), organization, None)
+        return Response(selectors.opening_overview(organization, offices))
+
+
+class OpeningDetailView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, None)
+        user = _actor(request)
+        organization = current_organization(request)
+        data = selectors.opening_detail(organization, office, user.pk)
+        data["can_enter"] = _may(user, organization, services_opening.ENTER, office)
+        data["can_approve"] = _may(user, organization, services_opening.APPROVE, office)
+        return Response(data)
+
+
+def _may(user: User, organization: Organization, permission: str, office: Office) -> bool:
+    return org_selectors.office_qs(user, organization, permission).filter(pk=office.pk).exists()
+
+
+class OpeningGridView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, None)
+        params = request.query_params
+        return Response(
+            selectors.opening_grid(
+                current_organization(request), office, q=params.get("q", ""), pool=params.get("pool", ""),
+                page=max(int(params.get("page", "1") or 1), 1), size=min(max(int(params.get("page_size", "25") or 25), 1), 100),
+            )
+        )  # fmt: skip
+
+
+class OpeningLinesView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"put": services_opening.ENTER}
+
+    @extend_schema(request=OpeningLinesWriteSerializer, responses={200: OpenApiTypes.OBJECT})
+    def put(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, services_opening.ENTER)
+        serializer = OpeningLinesWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        rows = [dict(r) for r in serializer.validated_data["lines"]]
+        return Response(services_opening.save_lines(_actor(request), current_organization(request), office, rows))
+
+
+class OpeningSubmitView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": services_opening.ENTER}
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, services_opening.ENTER)
+        organization = current_organization(request)
+        services_opening.submit(_actor(request), organization, office)
+        return Response(selectors.opening_detail(organization, office, _actor(request).pk))
+
+
+class OpeningApproveView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": services_opening.APPROVE}
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, services_opening.APPROVE)
+        organization = current_organization(request)
+        services_opening.approve(_actor(request), organization, office)
+        return Response(selectors.opening_detail(organization, office, _actor(request).pk))
+
+
+class OpeningSendBackView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": services_opening.APPROVE}
+
+    @extend_schema(request=OpeningSendBackSerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, services_opening.APPROVE)
+        organization = current_organization(request)
+        serializer = OpeningSendBackSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services_opening.send_back(
+            _actor(request), organization, office, str(serializer.validated_data.get("comment", ""))
+        )
+        return Response(selectors.opening_detail(organization, office, _actor(request).pk))
+
+
+class OpeningTemplateView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": services_opening.ENTER}
+
+    @extend_schema(responses={(200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"): bytes})
+    def get(self, request: Request, office_key: str) -> HttpResponse:
+        office = _opening_office(request, office_key, services_opening.ENTER)
+        content = services_opening.template_xlsx(current_organization(request), office)
+        response = HttpResponse(
+            content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response["Content-Disposition"] = f'attachment; filename="opening-{office.display_code}.xlsx"'
+        return response
+
+
+class OpeningImportView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": services_opening.ENTER}
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(request={"multipart/form-data": OpenApiTypes.OBJECT}, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, office_key: str) -> Response:
+        office = _opening_office(request, office_key, services_opening.ENTER)
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationFailed("A file is required.", message_bn="ফাইল আবশ্যক।")
+        report = services_opening.import_xlsx(
+            _actor(request), current_organization(request), office, upload.read(),
+            save=request.query_params.get("check") != "1",
+        )  # fmt: skip
+        return Response(report)

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """br_items reads. Office-bound reads take the offices the caller reaches (br_org.selectors)."""
 
 from __future__ import annotations
@@ -11,7 +12,16 @@ from apps.br_org.models import Office
 from apps.masterdata.models import Item
 from core.organizations.models import Organization
 
-from .models import BrItemProfile, CleanupBatch, CleanupGroup, CleanupRow, ItemOfficeSetting, ReorderLevel
+from .models import (
+    BrItemProfile,
+    CleanupBatch,
+    CleanupGroup,
+    CleanupRow,
+    ItemOfficeSetting,
+    OpeningLine,
+    OpeningSession,
+    ReorderLevel,
+)
 
 
 def item_of(organization: Organization, item_id: uuid.UUID) -> Item | None:
@@ -186,5 +196,104 @@ def master_rows(organization: Organization, items: list[Item]) -> list[dict[str,
              "gauge": profile.gauge if profile else "NA", "rail_section": profile.rail_section if profile else "",
              "sanction_scale_default": profile.sanction_scale_default if profile else None,
              "reorder_default": reorder.get(item.pk), "docs": docs.get(item.pk, 0)}
+        )  # fmt: skip
+    return rows
+
+
+# ---------------------------------------------------------------- opening stock (3.4)
+def opening_items(organization: Organization, office: Office) -> list[tuple[Item, set[uuid.UUID]]]:
+    """The active items this office has not switched off, each with the pools it may be held in (empty: every pool)."""
+    from apps.inventory.models import ItemPool
+
+    off = ItemOfficeSetting.objects.filter(organization=organization, office=office, is_enabled=False).values("item_id")
+    items = list(
+        Item.objects.filter(organization=organization, is_active=True)
+        .exclude(pk__in=off)
+        .select_related("base_uom")
+        .order_by("code")
+    )
+    allowed: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for item_id, pool_id in ItemPool.objects.filter(organization=organization).values_list("item_id", "pool_id"):
+        allowed.setdefault(item_id, set()).add(pool_id)
+    return [(item, allowed.get(item.pk, set())) for item in items]
+
+
+def opening_grid(
+    organization: Organization, office: Office, *, q: str = "", pool: str = "", page: int = 1, size: int = 25
+) -> dict[str, object]:
+    """One page of the entry grid: the items (with their allowed pools and the unit), and the progress over all of them."""
+    from apps.inventory.models import StockPool
+    from apps.masterdata import selectors as masterdata_selectors
+
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
+    pool_codes = {p.pk: p.code for p in StockPool.objects.for_org(organization)}
+    rows = opening_items(organization, office)
+    filled = set(
+        OpeningLine.objects.filter(organization=organization, session__office=office).values_list("item_id", flat=True)
+    )
+    shown = [
+        (item, allowed)
+        for item, allowed in rows
+        if (not q.strip() or q.strip().lower() in f"{item.code} {item.name_bn} {item.name_en}".lower())
+        and (not pool or not allowed or pool in {pool_codes[x] for x in allowed})
+    ]
+    window = shown[(page - 1) * size : page * size]
+    return {
+        "progress": {"filled": len(filled & {i.pk for i, _ in rows}), "total": len(rows)},
+        "count": len(shown),
+        "results": [
+            {"id": item.pk, "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
+             "unit": item.base_uom.code, "ft_in": item.base_uom.code in ft_in,
+             "pools": sorted(pool_codes[x] for x in allowed) if allowed else sorted(pool_codes.values())}
+            for item, allowed in window
+        ],
+    }  # fmt: skip
+
+
+def opening_detail(organization: Organization, office: Office, user_id: uuid.UUID) -> dict[str, object]:
+    """The session of one office as the screen needs it: status, lines, and the approval that waits on it."""
+    from . import services_opening as opening
+
+    session = opening.session_of(organization, office)
+    base: dict[str, object] = {
+        "office": office.key, "office_name_bn": office.name_bn, "office_name_en": office.name_en,
+        "status": "NONE", "version": 0, "lines": [], "approval": None, "send_back_note": "",
+        "submitted_at": None, "approved_at": None, "locked_at": None, "core_document_id": None,
+    }  # fmt: skip
+    if session is None:
+        return base
+    lines = [
+        {"item": ln.item_id, "item_code": ln.item.code, "pool": ln.pool.code, "grade": ln.grade.code,
+         "qty": str(ln.qty), "unit_rate": None if ln.unit_rate is None else str(ln.unit_rate)}
+        for ln in session.lines.select_related("item", "pool", "grade")
+    ]  # fmt: skip
+    instance = opening.current_approval(organization, session)
+    approval = None
+    if instance is not None:
+        approval = {
+            "status": instance.status, "current_step": instance.current_step,
+            "steps": [{"resolver": step.get("resolver", ""), "approvers": len(step["approvers"])} for step in instance.steps],
+            "waiting_on_me": user_id in instance.waiting_on,
+        }  # fmt: skip
+    return {
+        **base, "status": session.status, "version": session.version, "lines": lines, "approval": approval,
+        "send_back_note": session.send_back_note, "submitted_at": session.submitted_at,
+        "approved_at": session.approved_at, "locked_at": session.locked_at, "core_document_id": session.core_document_id,
+    }  # fmt: skip
+
+
+def opening_overview(organization: Organization, offices: QuerySet[Office]) -> list[dict[str, object]]:
+    """Every store office in reach with the state of its opening stock."""
+    sessions = {s.office_id: s for s in OpeningSession.objects.filter(organization=organization)}
+    counts: dict[uuid.UUID, int] = {}
+    for session_id in OpeningLine.objects.filter(organization=organization).values_list("session_id", flat=True):
+        counts[session_id] = counts.get(session_id, 0) + 1
+    rows = []
+    for office in offices.filter(warehouse__isnull=False).order_by("key"):
+        session = sessions.get(office.pk)
+        rows.append(
+            {"office": office.key, "name_bn": office.name_bn, "name_en": office.name_en,
+             "status": session.status if session else "NONE", "lines": counts.get(session.pk, 0) if session else 0,
+             "locked_at": session.locked_at if session else None}
         )  # fmt: skip
     return rows

@@ -1,0 +1,82 @@
+{
+  "opening": {
+    "title": "Opening stock",
+    "subtitle": "Enter quantities from the full item list or upload the Excel template. It is locked after approval.",
+    "noOffice": "No store office is in your reach.",
+    "office": "Store",
+    "stepper": "Steps",
+    "step": {
+      "draft": "Draft",
+      "approval": "In-Charge / AEN approval",
+      "locked": "Locked: go live"
+    },
+    "status": {
+      "NONE": "Not started",
+      "DRAFT": "Draft",
+      "SUBMITTED": "Waiting for approval",
+      "APPROVED": "Approved",
+      "LOCKED": "Locked"
+    },
+    "tab": {
+      "screen": "Enter on screen",
+      "excel": "Upload from Excel"
+    },
+    "pool": "Stock category",
+    "search": "Search",
+    "progress": "{{filled}} of {{total}} filled",
+    "empty": "No items match.",
+    "col": {
+      "item": "Item",
+      "pool": "Category",
+      "unit": "Unit",
+      "rate": "Unit rate (৳)"
+    },
+    "grade": {
+      "NEW": "New",
+      "SH": "S/H",
+      "US": "U/S"
+    },
+    "ftIn": "ft-in",
+    "saveDraft": "Save draft",
+    "submit": "Send for approval",
+    "approve": "Approve",
+    "sendBack": "Send back",
+    "sendBackTitle": "Send back to the store",
+    "reason": "Reason",
+    "saved": "Draft saved.",
+    "submitted": "Sent for approval.",
+    "approved": "Approved.",
+    "sentBackDone": "Sent back.",
+    "sentBack": "Sent back for correction",
+    "lockedNote": "Locked. The opening balance is posted; transactions can start.",
+    "excelHelp": "Download the template (every enabled item, category and grade), fill the quantities, and upload it. Nothing is saved if any row is wrong.",
+    "template": "Download template",
+    "upload": "Upload filled sheet",
+    "checkOnly": "Check only (do not save)",
+    "report": {
+      "errors": "{{n}} rows have problems. Nothing was saved.",
+      "saved": "Saved. {{n}} quantities.",
+      "ok": "All rows are fine ({{n}} quantities). Nothing saved yet.",
+      "row": "Row",
+      "field": "Column",
+      "problem": "Problem"
+    }
+  },
+  "pool": {
+    "IMP": "Imprest",
+    "SAR": "S A Return",
+    "CON": "Consumable",
+    "PET": "Petty",
+    "RLF": "Relief Train"
+  },
+  "unit": {
+    "NOS": "Number (nos)",
+    "SET": "Set",
+    "DOZEN": "Dozen",
+    "LITRE": "Litre",
+    "POUND": "Pound",
+    "GALLON": "Gallon",
+    "CUFT": "Cubic foot",
+    "FT": "Foot (ft-in)"
+  }
+}

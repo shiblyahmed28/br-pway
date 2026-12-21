@@ -12,7 +12,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) (`phase-03-04-opening-stock.md`)
 - [ ] 4.1 Store settings: enforcement switches, issue limits, chains, work types (`phase-04-01-store-settings.md`)
 - [ ] 4.2 Direct stock out (backend) (`phase-04-02-direct-out-backend.md`)
 - [ ] 4.3 Direct stock out wizard (UI) (`phase-04-03-direct-out-ui.md`)
@@ -47,7 +46,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
 - [ ] (2.3) Most events are registered but not yet emitted: only `br.user.created` is. Each module emits its own as it is built (3.4 opening, 4.x store, 5.x transfer/purchase, 6.x returns, 7/8 mobile); `br.office.created`, `br.role.assigned` (br_org 1.x) and `br.map.edited` (1.6 map) still need an `emit` call each: add them with the next br_org/map touch
-- [ ] (2.3) `APPROVER` recipients need `approver_user_ids` from the caller; wire them to the core approval engine's current-step assignees when the approval chains exist (3.4 / 4.1)
+- [ ] (2.3) `APPROVER` recipients need `approver_user_ids` from the caller; wire them to the core approval engine's current-step assignees when the approval chains exist (3.4 / 4.1)  (3.4 done for br.opening.submitted: `approver_user_ids` = the engine instance's waiting_on; do the same for the 4.x chains)
 - [ ] (2.3) Emails are plain text with an HTML copy made by escaping; no branded HTML layout and no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
 - [ ] (2.3) The OTP wording (`otp_messages.py`) is still separate from the matrix templates; move it into the template editor if BR wants to change it (security: it must never be logged in `Delivery`, so it stays out for now)
 - [ ] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
@@ -130,6 +129,14 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.2) Approval creates items with core's permission checks: the HQ store cell role needs the core item-create permission with organization scope as well as `br.items.manage` (check the seeded role)
 - [ ] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 
+- [ ] (3.4) Papers (attachments) on the opening session or per line are not built (the mockup has an Attach button per row): register an owner type `br_items.openingsession` in `AppConfig.ready` and add the list to the screen
+- [ ] (3.4) Per-office override of `br.enforce.incharge_opening` (and the other `br.enforce.*`): read through settings at system/organization level today; wire the OfficeEnforcement table of 4.1 into `services_opening.chain_for`
+- [ ] (3.4) A chain that names `division` or `zone` finds nobody: seeded DEN and CE roles do not hold `br.opening.approve`. Add it to those templates if BR wants it (D-BR-025)
+- [ ] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet
+- [ ] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
+- [ ] (3.4) No eyes-on run of the opening screen (no browser)
+- [ ] (3.4) The seeded demo has no opening-stock data yet (the demo story needs the Cumilla opening stock: add to `seed_br_demo` in phase 10, when real rates are known, Q3)
+
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
@@ -156,6 +163,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 3.4 Opening stock per SSAE/WAY (2026-12-22). Sessions and lines, grid + Excel, BR approver resolvers, approval through core's engine, one core OPENING document, lock (D-BR-025). Left TBD: see the 3.4 items.
 - [x] 3.3 Item master screen (2026-12-22). `/br/items` with KPIs, filters, pool chips, drawer, similar-name warning, store overrides, reorder grid, create service. Left TBD: see the 3.3 items.
 - [x] 3.2 Clean up and import the pilot item list (2026-12-22). Normaliser (335 unique items from 526 rows, 30 flagged), draft batches, review screen `/br/items/cleanup`, approval creating items with allowed pools, mapping sheet, `export_clean_items` fixture and seed step (D-BR-024). Left TBD: see the 3.2 items.
 - [x] 3.1 BR item attributes, pools, grades, sanction scale, reorder (2026-12-22). `br_items` models (migration 0001), masters seeded through core, allowed pools via core `ItemPool` (D-BR-023), reorder and sanction resolution, once-per-crossing event, API with scope tests. Left TBD: see the 3.1 items.

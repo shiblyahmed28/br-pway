@@ -148,8 +148,8 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | br_items_cleanupbatch (3.2) | source_name, status (`DRAFT`,`APPROVED`), raw_rows, approved_by, approved_at, report (json counts) |
 | br_items_cleanupgroup (3.2) | batch_id, key (clean name, unique per batch), name_bn / name_en (editable), group_code (RAIL, SLPR, FISH, PNC, FAST, MISC), pool_codes (array), unit_code, gauge, rail_section, decision (`NEW`,`MERGE`,`SKIP`), merge_item_id, item_id (the item made), flagged, flag_reasons, decided_by. The decision is per group, so it is here and not on the row (D-BR-024) |
 | br_items_cleanuprow (3.2) | batch_id, group_id, line_no (unique per batch), raw_name, raw_category, raw_condition, pool_code, grade_code, flagged, flag_reason |
-| br_items_openingsession | office_id unique, status (`DRAFT`,`SUBMITTED`,`APPROVED`,`LOCKED`), approved_by, locked_at, core_document_id |
-| br_items_openingline | session_id, item_id, pool_id, grade_id, qty, unit_rate, attachment |
+| br_items_openingsession (3.4) | office_id (unique per organization), status (`DRAFT`,`SUBMITTED`,`APPROVED`,`LOCKED`), version (raised by every save; core's approval engine refuses an approval of an older draft), submitted_by, submitted_at, approved_by, approved_at, locked_at, core_document_id (the core `OPENING` transaction), send_back_note |
+| br_items_openingline (3.4) | session_id, item_id, pool_id, grade_id, qty > 0 (`DECIMAL(14,3)`), unit_rate null or >= 0 (`DECIMAL(14,2)`). Unique (session, item, pool, grade). A zero quantity removes the line. There is no per-line `attachment` column: papers hang on the session (TODO) |
 
 ## br_store
 | Table | Columns |

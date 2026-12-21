@@ -72,6 +72,23 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'opening',
+    route: '/br/opening',
+    icon: 'item',
+    label_key: 'menu.opening',
+    permission: 'br.opening.enter',
+    group: 'stock',
+  },
+  {
+    key: 'opening-approve',
+    route: '/br/opening',
+    icon: 'item',
+    label_key: 'menu.opening',
+    permission: 'br.opening.approve',
+    hideWith: 'br.opening.enter',
+    group: 'stock',
+  },
+  {
     key: 'item-master',
     route: '/br/items',
     icon: 'item',

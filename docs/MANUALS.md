@@ -110,6 +110,15 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-ITEMS-4 | Open an item: change the gauge, pools, sanction scale, add a store with its own scale, set a reorder level per pool | Saved and audited; reopening shows the same values | Auto: vitest "opens an item with its store overrides"; services in 3.1 tests. Eyes-on check pending |
 | TC-ITEMS-5 | A user without `br.items.manage` opens the page | The list is visible; no New item, Import or Save | Auto: vitest "hides the manage buttons"; `test_only_an_organization_wide_manager_creates_items` |
 | TC-ITEMS-6 | Excel import button | Opens core's import page (`/admin/imports`, entity Item) with the row errors | Core feature; BR attributes are not columns in it (see TODO) |
+| TC-OPEN-1 | As `sk.cml` open Stock > Opening stock; type quantities for a few items and Save draft | The progress count rises; reopening shows the same values | Auto: vitest "saves only what was typed", `test_the_grid_lists_the_enabled_items_with_progress`. Eyes-on check pending |
+| TC-OPEN-2 | Type `712'-6"` for a rail (ft-in unit) | Saved as 712.5 ft and shown back as 712.5 | Auto: `test_a_length_unit_takes_feet_and_inches` |
+| TC-OPEN-3 | Try a pool the item is not allowed in, a negative quantity, a letter | Refused with the row named; nothing saved | Auto: `test_a_line_is_checked_and_nothing_is_saved_when_one_is_wrong`, `test_only_the_allowed_pools_of_an_item_take_stock` |
+| TC-OPEN-4 | Send for approval; as `ssae.cml` approve; as `aen.cml` approve | Status Waiting, then Locked; current stock of Cumilla equals the entered quantities | Auto: `test_the_whole_flow_posts_one_opening_document_and_locks` (ledger balance per pool). Screenshot of the stock page TBD (the stock page comes in phase 4) |
+| TC-OPEN-5 | After the lock, change a quantity or submit again | 409 `session_locked` | Auto: `test_after_the_lock_every_change_is_a_409` |
+| TC-OPEN-6 | As `ssae.cml` send back with a reason | Draft again, the reason shown to the store; edit and send again | Auto: `test_an_approver_sends_it_back_with_a_reason_and_it_can_be_sent_again` |
+| TC-OPEN-7 | Turn Store In-Charge approval for opening off (master setting `br.enforce.incharge_opening`); submit | Only the AEN/SAEN step remains | Auto: `test_without_incharge_approval_the_chain_starts_at_the_sub_division` |
+| TC-OPEN-8 | Download the template, fill some rows (leave a pool code wrong in one), upload | Errors listed by row; nothing saved. Fix and upload again: saved | Auto: `test_a_good_sheet_is_saved_and_a_bad_one_saves_nothing`, vitest "reports the Excel row errors". Eyes-on check pending |
+| TC-OPEN-9 | As `sk.lkm` open Cumilla's opening stock URL | 404 | Auto: `test_a_store_sees_and_changes_only_its_own_opening_stock` |
 
 (other modules: added by the prompts)
 

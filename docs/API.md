@@ -77,3 +77,13 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | PATCH | /br/item-cleanup/{id}/groups/{gid}/ | `{name_bn, name_en, pool_codes, unit_code, gauge, rail_section, decision, merge_item}`; 409 `batch_closed` once approved | same | 3.2 | |
 | POST | /br/item-cleanup/{id}/approve/ | Creates the items of the NEW groups with their profiles and allowed pools, merges the MERGE groups. 400 `no_pool` when a NEW group has none | same (and core's item-create permission) | 3.2 | |
 | GET | /br/item-cleanup/{id}/export/ | The mapping sheet (xlsx) | same | 3.2 | |
+| GET | /br/opening/ | The store offices in reach with the status of their opening stock (`NONE`, `DRAFT`, `SUBMITTED`, `APPROVED`, `LOCKED`) and line counts | any member | 3.4 | |
+| GET | /br/opening/{office}/ | The session: status, lines (`item`, `pool`, `grade`, `qty`, `unit_rate`), the waiting approval (`steps`, `waiting_on_me`), `send_back_note`, `can_enter`, `can_approve`. `{office}` is the office key, e.g. `SSAE/WAY-CML`. 404 outside the caller's reach, and for an office with no store | any member | 3.4 | |
+| GET | /br/opening/{office}/grid/ | One page of the entry grid: enabled items with their allowed pools, `ft_in`, and `progress {filled,total}`; `?q=`, `?pool=`, `?page=` | any member | 3.4 | |
+| PUT | /br/opening/{office}/lines/ | `{lines:[{item,pool,grade,qty,unit_rate}]}`; creates the session first time; a blank or zero `qty` removes the line; feet-inches accepted for `ft-in` units; nothing saved when any row is wrong (400 with the row in the field); 409 `session_locked` unless DRAFT | `br.opening.enter` in reach | 3.4 | |
+| POST | /br/opening/{office}/submit/ | Asks core's approval engine (document type `br_opening`) with the chain of `br.chain.opening`; 400 `no_lines`, `no_chain`, `no_approver`; 409 `session_locked` | `br.opening.enter` in reach | 3.4 | |
+| POST | /br/opening/{office}/approve/ | One approver's yes; the last yes posts ONE core `OPENING` document and locks | `br.opening.approve`; the engine also needs the caller to be a step approver and not an author | 3.4 | |
+| POST | /br/opening/{office}/send-back/ | `{comment}` (required); the draft returns to the store | same | 3.4 | |
+| GET | /br/opening/{office}/template/ | The Excel template (item code, item name, pool, grade, qty, unit, unit rate; every enabled item x allowed pool x grade, with the saved values) | `br.opening.enter` in reach | 3.4 | |
+| POST | /br/opening/{office}/import/ | Multipart `file`; `?check=1` checks only. `{rows, filled, errors:[{row,field,code,message,message_bn}], saved}`; nothing is saved when any row has an error; a blank qty removes that line | `br.opening.enter` in reach | 3.4 | |
+
