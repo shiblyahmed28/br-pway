@@ -241,3 +241,29 @@ def test_reset_and_deactivate_a_login_respect_scope(org, admin, staff, recorder)
 
 def test_an_unlinked_profile_set_is_not_needed_for_a_login(org):
     assert BrRoleProfile.objects.filter(role__code="SK-LKM").count() == 1 and person("x")
+
+
+# ---- 1.6: roles on the user list, role-type and login filters
+def test_the_employee_list_shows_each_persons_roles(org, admin):
+    rows = {e["username"]: e for e in results(get(admin, "/employees/?page_size=100")) if e["username"]}
+    assert [r["code"] for r in rows["aen.cml"]["roles"]] == ["AEN-CML"]
+    assert rows["aen.cml"]["roles"][0]["role_type"] == "MONITORING"
+    assert rows["sk.cml"]["roles"][0] == {"code": "SK-CML", "role_type": "END_USER", "office": "SSAE/WAY-CML"}
+    nobody = list(results(get(admin, "/employees/?login=0&page_size=100")))
+    assert all(e["roles"] == [] and not e["has_login"] for e in nobody)
+
+
+def test_filter_by_role_type_and_login(org, admin):
+    monitoring = {e["username"] for e in results(get(admin, "/employees/?role_type=monitoring&page_size=100"))}
+    assert {"aen.cml", "den1.ctg", "ce.east"} <= monitoring and "sk.cml" not in monitoring
+    end_users = {e["username"] for e in results(get(admin, "/employees/?role_type=END_USER&page_size=100"))}
+    assert {"sk.cml", "ssae.lkm"} <= end_users and "aen.cml" not in end_users
+    with_login = get(admin, "/employees/?login=1&page_size=100").json()["count"]
+    assert with_login == 11
+    send(
+        admin,
+        "post",
+        "/employees/",
+        {"name_bn": "x", "name_en": "No Login", "designation": "MATE", "office": "SSAE/WAY-CML"},
+    )
+    assert get(admin, "/employees/?login=0").json()["count"] == 1

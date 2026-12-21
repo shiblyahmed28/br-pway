@@ -6,6 +6,7 @@ from typing import Any
 
 from rest_framework import serializers
 
+from . import selectors
 from .models import Designation, Employee, Gang, OtpChannelPref, Section, StaffType
 
 
@@ -76,14 +77,26 @@ class EmployeeSerializer(serializers.ModelSerializer[Employee]):
     username = serializers.CharField(source="user.username", default=None)
     user_id = serializers.UUIDField(default=None)
     login_active = serializers.BooleanField(source="user.is_active", default=None)
+    roles = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
         fields = (
             "id", "employee_no", "name_bn", "name_en", "designation", "designation_name_bn", "designation_name_en",
             "office", "gang", "staff_type", "mobile", "email", "otp_channel_pref", "is_active", "has_login",
-            "username", "user_id", "login_active",
+            "username", "user_id", "login_active", "roles",
         )  # fmt: skip
+
+    def get_roles(self, obj: Employee) -> list[dict[str, str]]:
+        """The roles the person holds now (`roles_by_user` in the context saves one query per row on a list)."""
+        if obj.user_id is None:
+            return []
+        known = self.context.get("roles_by_user")
+        return (
+            known.get(obj.user_id, [])
+            if known is not None
+            else selectors.roles_by_user([obj.user_id]).get(obj.user_id, [])
+        )
 
     def get_has_login(self, obj: Employee) -> bool:
         return obj.user_id is not None

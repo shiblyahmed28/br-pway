@@ -81,8 +81,23 @@ export interface OfficeInput {
   email?: string;
 }
 
+export interface EmployeeRole {
+  code: string;
+  role_type: string;
+  office: string;
+}
+
 export interface EmployeeRow {
   id: string;
+  employee_no: string | null;
+  designation_name_bn: string;
+  designation_name_en: string;
+  username: string | null;
+  user_id: string | null;
+  login_active: boolean | null;
+  roles: EmployeeRole[];
+  gang: string | null;
+  staff_type: string;
   name_bn: string;
   name_en: string;
   designation: string;
@@ -174,4 +189,137 @@ export const useAssignUser = () =>
       method: 'POST',
       body: v,
     }),
+  );
+
+export interface Designation {
+  id: string;
+  code: string;
+  name_bn: string;
+  name_en: string;
+  staff_type: string;
+  is_active: boolean;
+}
+
+export interface EmployeeInput {
+  employee_no?: string | null;
+  name_bn: string;
+  name_en: string;
+  designation: string;
+  office: string;
+  gang?: string | null;
+  mobile?: string | null;
+  email?: string | null;
+}
+
+export interface Section {
+  id: string;
+  office: string;
+  name_bn: string;
+  name_en: string;
+  km_from: string | null;
+  km_to: string | null;
+  is_active: boolean;
+}
+
+export interface Gang {
+  id: string;
+  office: string;
+  section: string;
+  section_name_bn?: string;
+  section_name_en?: string;
+  number: string;
+  km_from: string | null;
+  km_to: string | null;
+  mate_count: number;
+  keyman_count: number;
+  wayman_count: number;
+  is_active: boolean;
+}
+
+export interface RoleInput {
+  dashboard_type?: string;
+  role_type?: string;
+  scope_mode?: string;
+  auto_include?: boolean;
+  map_view?: boolean;
+  map_edit?: boolean;
+  permissions?: string[];
+  extra_offices?: string[];
+  excluded_offices?: string[];
+}
+
+export const useDesignations = () =>
+  useQuery({
+    queryKey: ['br-org', 'designations'],
+    queryFn: () => apiFetch<Paged<Designation>>(`${BASE}/designations/`, { query: { active: 1 } }),
+    staleTime: 5 * 60_000,
+  });
+
+export function useEmployees(query: Record<string, string>) {
+  return useQuery({
+    queryKey: ['br-org', 'employees', query],
+    queryFn: () => fetchEmployees(query),
+  });
+}
+
+export const useCreateEmployee = () =>
+  useRefreshing((body: EmployeeInput) =>
+    apiFetch<EmployeeRow>(`${BASE}/employees/`, { method: 'POST', body }),
+  );
+
+export const useUpdateEmployee = () =>
+  useRefreshing((v: { id: string; body: Partial<EmployeeInput> & { is_active?: boolean } }) =>
+    apiFetch<EmployeeRow>(`${BASE}/employees/${v.id}/`, { method: 'PATCH', body: v.body }),
+  );
+
+export const useResetLogin = () =>
+  useRefreshing((userId: string) =>
+    apiFetch<{ link_sent: boolean }>(`${BASE}/users/${userId}/reset/`, { method: 'POST' }),
+  );
+
+export const useDeactivateLogin = () =>
+  useRefreshing((userId: string) =>
+    apiFetch<{ is_active: boolean }>(`${BASE}/users/${userId}/deactivate/`, { method: 'POST' }),
+  );
+
+export const useUpdateRole = () =>
+  useRefreshing((v: { office: string; code: string; body: RoleInput }) =>
+    apiFetch<OfficeRole>(`${officePath(v.office)}roles/${v.code}/`, {
+      method: 'PATCH',
+      body: v.body,
+    }),
+  );
+
+export function useSections(office: string | null) {
+  return useQuery({
+    queryKey: ['br-org', 'sections', office],
+    queryFn: () =>
+      apiFetch<Paged<Section>>(`${BASE}/sections/`, {
+        query: { office: office ?? '', page_size: 100 },
+      }),
+    enabled: office !== null,
+  });
+}
+
+export function useGangs(office: string | null) {
+  return useQuery({
+    queryKey: ['br-org', 'gangs', office],
+    queryFn: () =>
+      apiFetch<Paged<Gang>>(`${BASE}/gangs/`, { query: { office: office ?? '', page_size: 100 } }),
+    enabled: office !== null,
+  });
+}
+
+export const useSaveSection = () =>
+  useRefreshing((v: { id?: string; body: Partial<Section> & { office?: string } }) =>
+    v.id
+      ? apiFetch<Section>(`${BASE}/sections/${v.id}/`, { method: 'PATCH', body: v.body })
+      : apiFetch<Section>(`${BASE}/sections/`, { method: 'POST', body: v.body }),
+  );
+
+export const useSaveGang = () =>
+  useRefreshing((v: { id?: string; body: Partial<Gang> }) =>
+    v.id
+      ? apiFetch<Gang>(`${BASE}/gangs/${v.id}/`, { method: 'PATCH', body: v.body })
+      : apiFetch<Gang>(`${BASE}/gangs/`, { method: 'POST', body: v.body }),
   );

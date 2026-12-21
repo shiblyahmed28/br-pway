@@ -34,7 +34,10 @@
     "dashboard": "Dashboard",
     "help": "Help",
     "org": "Organogram",
-    "orgView": "Organogram (read only)"
+    "orgView": "Organogram (read only)",
+    "users": "Users & roles",
+    "gangs": "Gangs",
+    "gangsAdmin": "Gangs (admin)"
   },
   "demo": {
     "label": "Demo",

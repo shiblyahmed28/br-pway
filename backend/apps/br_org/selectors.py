@@ -267,6 +267,24 @@ def holder_counts(organization_id: Any) -> dict[Any, int]:
     return dict(rows)
 
 
+def roles_by_user(user_ids: Collection[Any]) -> dict[Any, list[dict[str, str]]]:
+    """Active roles of each user: `{code, role_type, office}` (one query)."""
+    from core.rbac.models import RoleAssignment
+
+    out: dict[Any, list[dict[str, str]]] = {}
+    rows = (
+        RoleAssignment.objects.filter(user_id__in=list(user_ids), is_active=True, role__br_profile__isnull=False)
+        .select_related("role__br_profile__office")
+        .order_by("role__code")
+    )
+    for a in rows:
+        profile = a.role.br_profile
+        out.setdefault(a.user_id, []).append(
+            {"code": a.role.code, "role_type": profile.role_type, "office": profile.office.key}
+        )
+    return out
+
+
 def role_holders(role: Any) -> list[dict[str, Any]]:
     """The people who hold `role` now: name, designation, mobile and e-mail from their employee record."""
     from core.rbac.models import RoleAssignment
