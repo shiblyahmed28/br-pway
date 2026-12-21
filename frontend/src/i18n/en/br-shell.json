@@ -38,7 +38,8 @@
     "users": "Users & roles",
     "gangs": "Gangs",
     "gangsAdmin": "Gangs (admin)",
-    "smsOutbox": "Mock SMS outbox"
+    "smsOutbox": "Mock SMS outbox",
+    "otpPreference": "Sign-in code"
   },
   "demo": {
     "label": "Demo",

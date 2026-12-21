@@ -25,7 +25,7 @@ sequenceDiagram
   U->>K: username + password
   K-->>U: token
   U->>A: any BR call
-  A-->>U: 401 otp_required (if br.otp.login_enabled)
+  A-->>U: 403 otp_required (if br.otp.login_enabled)
   U->>A: POST /br/otp/send {purpose: LOGIN}
   A->>O: create challenge, channel = setting/user pref
   O-->>U: code by email (Mailpit/Gmail) or SMS (mock)
@@ -60,13 +60,16 @@ sequenceDiagram
 | `br.otp.channel` | `email` | email / sms / both / user_choice |
 | `br.otp.direct_out_enabled` | true | OTP before direct out |
 | `br.otp.direct_out_recipient` | `issuer` | issuer / receiver / both |
+| `br.otp.req_collect_enabled` | true | OTP when a requester collects items |
+| `br.otp.mobile_signin_enabled` | true | OTP sign-in to the mobile app |
 | `br.email.daily_cap` | 450 | Gmail guard |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
-| `br.otp.locked` | admin |
+| `br.otp.locked` | admin (published on the event bus in 2.2; the catalogue entry comes with 2.3) |
+| `br.email.cap_reached` | admin (same) |
 | all module events | see each module doc |
 
 ## Integrations / adapters
@@ -81,6 +84,13 @@ sequenceDiagram
 - `count_segments(text)`: GSM 7-bit 160 / 153 per part; any Bangla letter makes the message UCS-2: 70 / 67 per part.
 - Screen `/br/dev/sms-outbox` and `GET /br/dev/sms-outbox/` (any member while `BR_DEMO_MODE` is on, otherwise `br.notify.log`). `make mail-test TO=...`.
 - The event `br.email.cap_reached` is published through core's event bus; 2.3 registers it in the notification catalogue so it reaches the Admin.
+
+## Built in 2.2 (OTP service and gate)
+- `otp.py` `OtpService.send / verify`, channel resolution, masks, limits (cache), lock and unlock, `OtpSession` bookkeeping; `authentication.py` the gate; `set_password.py` and `notifier.py`; endpoints in docs/API.md.
+- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted (UPSTREAM-002).
+- Wording of the code messages lives in `otp_messages.py` until 2.3 moves it to the template editor.
+- A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
+- Decisions: D-BR-019.
 
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).

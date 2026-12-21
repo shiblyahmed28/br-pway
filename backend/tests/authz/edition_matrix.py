@@ -24,6 +24,13 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/users/<uuid:pk>/reset/": 403,
     "api/v1/br/users/<uuid:pk>/deactivate/": 403,
     "api/v1/br/dev/sms-outbox/": 403,
+    "api/v1/br/otp/send/": 403,
+    "api/v1/br/otp/verify/": 403,
+    "api/v1/br/otp/preference/": 403,
+    "api/v1/br/users/<uuid:pk>/unlock-otp/": 403,
+    # public flow, POST only; with a token the guard lets GET through to 405 (D-BR-019)
+    "api/v1/br/auth/set-password/request/": 405,
+    "api/v1/br/auth/set-password/confirm/": 405,
 }
 
 # (route, method) -> "auth" (signed in) | "member" | "super" | a permission code
@@ -58,4 +65,11 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/users/<uuid:pk>/reset/", "post"): "br.hrm.manage",
     ("api/v1/br/users/<uuid:pk>/deactivate/", "post"): "br.hrm.manage",
     ("api/v1/br/dev/sms-outbox/", "get"): "br.notify.log",
+    ("api/v1/br/otp/send/", "post"): "member",
+    ("api/v1/br/otp/verify/", "post"): "member",
+    ("api/v1/br/otp/preference/", "get"): "member",
+    ("api/v1/br/otp/preference/", "patch"): "member",
+    ("api/v1/br/users/<uuid:pk>/unlock-otp/", "post"): "br.hrm.manage",
+    ("api/v1/br/auth/set-password/request/", "post"): "auth",
+    ("api/v1/br/auth/set-password/confirm/", "post"): "auth",
 }

@@ -127,8 +127,9 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_comms
 | Table | Columns |
 |---|---|
-| br_comms_otpchallenge | id, purpose (`LOGIN`,`DIRECT_OUT`,`REQ_COLLECT`,`SET_PASSWORD`,`MOBILE_SIGNIN`), user_id null, target (masked copy), channel (`email`,`sms`), code_hash, expires_at, attempts, consumed_at, ref_type, ref_id, ip |
-| br_comms_otpsession | session_key/jti, user_id, verified_at, expires_at (gate state) |
+| br_comms_otpchallenge (2.2) | id, purpose (`LOGIN`,`DIRECT_OUT`,`REQ_COLLECT`,`SET_PASSWORD`,`MOBILE_SIGNIN`), user_id null, channel (`email`,`sms`,`email+sms`), target_mask (`r***@x.com`), target_key (HMAC of the person or address, rate limits), code_hash (HMAC of id and code), expires_at, attempts, consumed_at (verified), failed_at (attempts used up), ref_type, ref_id, ip |
+| br_comms_otpsession (2.2) | user_id, session_key (Keycloak `sid`), verified_at, expires_at; unique (user, session_key). The gate lets a request through when its session has a live row |
+| br_comms_otplock (2.2) | user_id, locked_at, unlocked_at null, unlocked_by. An open row (unlocked_at null) is a locked account; failures are counted from the last unlock |
 | br_comms_smsoutbox (2.1) | to (`+8801…`), sender (≤11), text, encoding (`GSM7`,`UCS2`), parts, status (`MOCKED`,`SENT`,`FAILED`), provider (`mock`,`bulksmsbd`,`mimsms`,`sendmysms`); index on created_at and to. Only the mock adapter writes it now; the delivery log (2.3) records real sends |
 | br_comms_emailoutbox (2.1) | to, subject, text, html, attachments (jsonb, base64, only while queued), status (`SENT`,`QUEUED`,`FAILED`), mode (`mailpit`,`gmail`), send_on (date, queued mails), sent_at, message_id, error (reason code only). The daily cap guard counts today's `SENT` rows; a sent row clears text, html and attachments |
 | br_comms_eventdef | code unique (`br.direct_out.approval_needed`…), module, name_bn/en, recipient_kinds allowed (auto-registered from code; a test fails if one is missing) |

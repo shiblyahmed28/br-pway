@@ -1,13 +1,16 @@
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
+import { ApiError } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
+import { OtpStep } from '@/features/br-comms/OtpStep';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
 import { setLanguage } from '@/i18n';
@@ -61,6 +64,7 @@ export function BrShell() {
   const [fs, setFs] = useState(loadTextSize);
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const antdTheme = useMemo(() => brAntdTheme(), []);
+  const queryClient = useQueryClient();
 
   // Core pages and portals (drawers, modals) read SI's --color-* variables: point them at BR values on <body>,
   // which sits below ThemeProvider's values on <html>.
@@ -74,7 +78,9 @@ export function BrShell() {
 
   useEffect(() => {
     setErrorNotifier((error) =>
-      notification.error({ message: i18n.t('errors:title'), description: errorText(error) }),
+      error instanceof ApiError && error.code === 'otp_required'
+        ? undefined // the one-time code step is on screen
+        : notification.error({ message: i18n.t('errors:title'), description: errorText(error) }),
     );
   }, [notification, i18n]);
 
@@ -86,6 +92,20 @@ export function BrShell() {
   const logo = config.data?.logo_url || DEFAULT_LOGO;
 
   const setSize = (n: number) => setFs(saveTextSize(n));
+
+  // Keycloak has checked the password; the API wants the one-time code too (br.otp.login_enabled).
+  if (me.error instanceof ApiError && me.error.code === 'otp_required') {
+    return (
+      <ConfigProvider theme={antdTheme}>
+        <div className="br-shell" style={rootStyle} data-theme="br-gov">
+          <OtpStep
+            onVerified={() => void queryClient.resetQueries()}
+            onSignOut={() => void signOut()}
+          />
+        </div>
+      </ConfigProvider>
+    );
+  }
 
   return (
     <ConfigProvider theme={antdTheme}>

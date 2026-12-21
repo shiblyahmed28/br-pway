@@ -58,3 +58,64 @@ class EmailOutbox(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.to} {self.status}"
+
+
+class OtpPurpose(models.TextChoices):
+    LOGIN = "LOGIN", "Sign-in"
+    DIRECT_OUT = "DIRECT_OUT", "Direct stock out"
+    REQ_COLLECT = "REQ_COLLECT", "Requisition collection"
+    SET_PASSWORD = "SET_PASSWORD", "Set password"
+    MOBILE_SIGNIN = "MOBILE_SIGNIN", "Mobile app sign-in"
+
+
+class OtpChannel(models.TextChoices):
+    EMAIL = "email", "E-mail"
+    SMS = "sms", "SMS"
+    BOTH = "email+sms", "E-mail and SMS"
+
+
+class OtpChallenge(BaseModel):
+    """One code that was sent. Only an HMAC of the code is stored, never the code. A challenge is used once."""
+
+    purpose = models.CharField(max_length=20, choices=OtpPurpose.choices)
+    user = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    channel = models.CharField(max_length=10, choices=OtpChannel.choices)
+    target_mask = models.CharField(max_length=120)  # `r***@x.com`, `01819-xxx456`: what the screen shows
+    target_key = models.CharField(max_length=64)  # HMAC of the person or address, for rate limits
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consumed_at = models.DateTimeField(null=True, blank=True)  # verified
+    failed_at = models.DateTimeField(null=True, blank=True)  # attempts used up without the right code
+    ref_type = models.CharField(max_length=40, blank=True)
+    ref_id = models.CharField(max_length=64, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "-created_at"]), models.Index(fields=["target_key", "-created_at"])]
+
+
+class OtpSession(BaseModel):
+    """A sign-in session (Keycloak `sid`) that has passed the login OTP. The gate lets its requests through."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    session_key = models.CharField(max_length=128)
+    verified_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "session_key"], name="uniq_br_otp_session")]
+        indexes = [models.Index(fields=["session_key"])]
+
+
+class OtpLock(BaseModel):
+    """A locked account: three failed challenges in a row. An administrator unlocks it (`unlocked_at` is set)."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    locked_at = models.DateTimeField()
+    unlocked_at = models.DateTimeField(null=True, blank=True)
+    unlocked_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "unlocked_at"])]

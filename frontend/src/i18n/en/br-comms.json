@@ -22,5 +22,56 @@
       "GSM7": "English (GSM 7-bit)",
       "UCS2": "Bangla (Unicode)"
     }
+  },
+  "otp": {
+    "title": "Enter the code",
+    "sentTo": "We sent a 6-digit code to {{target}}.",
+    "viaEmail": "by e-mail",
+    "viaSms": "by SMS",
+    "viaBoth": "by e-mail and SMS",
+    "sending": "Sending the code…",
+    "verify": "Continue",
+    "resend": "Send a new code",
+    "resendIn": "You can ask for a new code in {{seconds}} s",
+    "attemptsLeft": "Wrong code. {{count}} tries left.",
+    "invalid": "The code is wrong or no longer valid.",
+    "expired": "The code has expired. Send a new one.",
+    "locked": "This account is locked after failed codes. Ask an administrator to unlock it.",
+    "noTarget": "No e-mail address or mobile number is on file. Ask an administrator.",
+    "tooMany": "Too many codes were asked for. Wait a little and try again.",
+    "failed": "The code could not be sent. Try again.",
+    "signOut": "Sign out",
+    "codeLabel": "One-time code"
+  },
+  "setPassword": {
+    "title": "Choose your password",
+    "intro": "Enter your e-mail address or mobile number. We send you a code.",
+    "identity": "E-mail address or mobile number",
+    "sendCode": "Send the code",
+    "codeSent": "We sent a code to {{target}}. Enter it with your new password.",
+    "code": "Code",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat the password",
+    "mismatch": "The two passwords are not the same.",
+    "policy": "At least 10 characters, with an upper-case letter, a lower-case letter and a digit.",
+    "save": "Save the password",
+    "done": "Your password is set. You can sign in now.",
+    "signIn": "Go to sign in",
+    "badLink": "This link is not valid or has expired. Enter your e-mail address or mobile number instead."
+  },
+  "preference": {
+    "title": "Where should I send my sign-in code?",
+    "email": "E-mail",
+    "sms": "SMS",
+    "fixed": "The administrator has set how codes are sent: {{mode}}.",
+    "modeEmail": "by e-mail",
+    "modeSms": "by SMS",
+    "modeBoth": "by e-mail and SMS",
+    "saved": "Saved.",
+    "noMobile": "No mobile number is on file for SMS.",
+    "noEmail": "No e-mail address is on file."
+  },
+  "menu": {
+    "preference": "Sign-in code"
   }
 }

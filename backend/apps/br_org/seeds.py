@@ -302,7 +302,8 @@ def seed_demo_users(ctx: SeedContext) -> None:
                 "designation": Designation.objects.get(organization=organization, code=designation),
                 "gang": Gang.objects.filter(office=office, number=gang_no).first() if gang_no else None,
                 "staff_type": Designation.objects.get(organization=organization, code=designation).staff_type,
-                "otp_channel_pref": "sms",
+                "email": None if username.isdigit() else f"{username}@pway.example",  # Mailpit catches it
+                "otp_channel_pref": "sms" if username.isdigit() else "email",
             },
         )  # fmt: skip
         if employee.user_id is not None:

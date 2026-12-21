@@ -379,7 +379,10 @@ def test_a_failed_link_keeps_the_account_and_says_so(org, boss, settings, caplog
     assert "set-password link not sent" in caplog.text
 
 
-def test_the_stand_in_notifier_logs_the_link(org, boss, caplog):
+def test_the_stand_in_notifier_logs_the_link(org, boss, caplog, settings):
+    settings.BR_SET_PASSWORD_NOTIFIER = (
+        "apps.br_org.notifiers.LoggingSetPasswordNotifier"  # 2.2 made the OTP one default
+    )
     e = new_employee(org, boss, name="Logged", email="logged@example.com")
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
     with caplog.at_level(logging.INFO, logger="apps.br_org.notifiers"):
