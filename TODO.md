@@ -55,6 +55,19 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] 10.3 Deploy to the demo VM (`phase-10-03-vm-deploy.md`)
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
+## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
+- [ ] (1.4) Gang km notation: the mockup writes `298/1`; stored as `298.100`. Ask whether the part after the slash is a kilometre post.
+- [ ] (1.4) Employee photo and signature (core files); with the profile screen
+- [ ] (1.4) Set-password page that consumes the signed token and real OTP/SMS/e-mail sending (2.2 replaces `LoggingSetPasswordNotifier`)
+- [ ] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter)
+- [ ] (1.4) Section `line_id` (rail line) with the map prompt
+- [ ] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts
+- [ ] (1.3) Whether a PROPOSED store may take stock
+- [ ] (1.3) `aen_code_override` is not stored
+- [ ] (1.3) `br.role.name_pattern` setting is not applied
+- [ ] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
+- [ ] `git push origin master` needs the user's GitHub credentials (nothing pushed yet)
+
 ## Backlog / later
 - [ ] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts)
 - [ ] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
