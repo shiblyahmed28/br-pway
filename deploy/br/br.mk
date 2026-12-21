@@ -7,7 +7,7 @@ UPSTREAM_DOCS := \
 	docs/DEPLOY.md:SI-DEPLOY.md docs/DECISIONS.md:SI-DECISIONS.md docs/MANUALS.md:SI-MANUALS.md \
 	docs/REQUIREMENTS.md:SI-REQUIREMENTS.md
 
-.PHONY: seed-br seed-br-reset sync-upstream-docs
+.PHONY: seed-br seed-br-reset sync-upstream-docs mail-test
 
 seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAME"` runs one step
 	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
@@ -15,6 +15,10 @@ seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAM
 seed-br-reset: ## Delete only the demo rows the seed created, then seed again (refuses unless BR_DEMO_MODE=true)
 	$(COMPOSE) exec backend python manage.py seed_br_demo --reset $(a)
 	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
+
+mail-test: ## Send a test e-mail in the current EMAIL_MODE: `make mail-test TO=you@example.com` (Mailpit: http://localhost:8025)
+	@test -n "$(TO)" || { echo "usage: make mail-test TO=you@example.com"; exit 2; }
+	$(COMPOSE) exec backend python manage.py mail_test --to "$(TO)"
 
 sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/ (runs git fetch upstream)
 	@git fetch upstream

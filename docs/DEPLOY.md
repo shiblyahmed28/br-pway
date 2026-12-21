@@ -41,7 +41,8 @@ Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, b
 | `DEFAULT_FROM_EMAIL` | Sender | `P-Way MMS <noreply@example.com>` |
 | `BR_ADMIN_COPY_EMAIL` | Copy of admin notifications | |
 | `SMS_PROVIDER` | `mock` \| `bulksmsbd` \| `mimsms` \| `sendmysms` (real ones are stubs until configured) | `mock` |
-| `SMS_API_KEY`, `SMS_SENDER_ID` | Gateway credentials | |
+| `SMS_API_KEY`, `SMS_USERNAME`, `SMS_SENDER_ID` | Gateway credentials. BulkSMSBD needs the key and sender id; MiM SMS and SendMySMS also need the user name. Without them the real providers refuse to send (`NotConfigured`) | |
+| `BR_MAILPIT_HOST`, `BR_MAILPIT_PORT` | Where `EMAIL_MODE=mailpit` sends (dev inbox) | `mailpit`, `1025` |
 | `MAPS_DIR` | Folder with `bangladesh.pmtiles` | `/opt/br-pway-mms/maps` |
 | `BR_DEMO_MODE` | Shows the demo role switcher and mock outbox | `true` |
 | `SEED_DEMO_PASSWORD` | Password the demo seed gives the demo users. Required when `DEBUG` is off; with `DEBUG` on the published `Demo@12345` is the default | empty |
@@ -68,3 +69,21 @@ After a merge from `upstream/master`, run `make sync-upstream-docs` to refresh t
 
 ## First run on a fresh install: `br_setup` (0.3)
 After `make migrate`, once: `make br-setup` (= `python manage.py br_setup`). It creates the Bangladesh Railway organisation, the BR terminology, switches off the SI modules BR does not use and syncs the BR permission codes. Running it again changes nothing; `--dry-run` (`make br-setup a=--dry-run`) shows what it would do. `seed_br_demo` (0.4) calls it too.
+
+## E-mail and SMS (2.1)
+- **Modes.** `EMAIL_MODE=mailpit` sends to the dev inbox (host `mailpit`, port 1025, no TLS; read it at http://localhost:8025). `EMAIL_MODE=gmail` uses `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` (an app password, only in `.env`). Gmail mode without a user and password leaves a FAILED row, never a crash.
+- **Daily cap.** `br.email.daily_cap` (Master Settings, default 450) limits e-mails per Asia/Dhaka day. Over the cap a mail waits in `br_comms_emailoutbox` (QUEUED) for the next day, the Admin gets the `br.email.cap_reached` event once per day, and the beat job `br_comms.send_queued_emails` (00:05) sends the queue.
+- **Test it.** `make mail-test TO=you@example.com` sends one message in the current mode and says `sent in mailpit mode to …`. In Mailpit mode open http://localhost:8025 to see it.
+- **SMS.** `SMS_PROVIDER=mock` (default) writes messages to the mock outbox, shown at `/br/dev/sms-outbox` (menu: Administration > Mock SMS outbox) while `BR_DEMO_MODE=true` or for people with `br.notify.log`. `bulksmsbd`, `mimsms` and `sendmysms` are stubs: they raise `NotConfigured` naming the missing `.env` keys and, once the keys are set, stop at the HTTP call that a later prompt writes.
+- **Keycloak realm SMTP (same account).** Keycloak sends its own mails (verify e-mail, reset password) and needs the same server as Django. In the admin console (http://localhost:8081, realm of the app) open *Realm settings > Email* and set:
+
+  | Field | Dev (Mailpit) | Demo VM (Gmail) |
+  |---|---|---|
+  | From | `noreply@example.com` (same as `DEFAULT_FROM_EMAIL`) | the Gmail address |
+  | Host | `mailpit` | `smtp.gmail.com` |
+  | Port | `1025` | `587` |
+  | Enable StartTLS | off | on |
+  | Enable SSL | off | off |
+  | Authentication | off | on: user = the Gmail address, password = the same app password |
+
+  Use *Test connection*: the message appears in Mailpit (dev) or the Gmail inbox. Keep the app password out of any file in git; the realm import file must not contain it.

@@ -129,7 +129,8 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 |---|---|
 | br_comms_otpchallenge | id, purpose (`LOGIN`,`DIRECT_OUT`,`REQ_COLLECT`,`SET_PASSWORD`,`MOBILE_SIGNIN`), user_id null, target (masked copy), channel (`email`,`sms`), code_hash, expires_at, attempts, consumed_at, ref_type, ref_id, ip |
 | br_comms_otpsession | session_key/jti, user_id, verified_at, expires_at (gate state) |
-| br_comms_smsoutbox | to, text, sender, provider, status (`QUEUED`,`SENT`,`FAILED`,`MOCKED`), provider_ref, error, sent_at (mock and real) |
+| br_comms_smsoutbox (2.1) | to (`+8801…`), sender (≤11), text, encoding (`GSM7`,`UCS2`), parts, status (`MOCKED`,`SENT`,`FAILED`), provider (`mock`,`bulksmsbd`,`mimsms`,`sendmysms`); index on created_at and to. Only the mock adapter writes it now; the delivery log (2.3) records real sends |
+| br_comms_emailoutbox (2.1) | to, subject, text, html, attachments (jsonb, base64, only while queued), status (`SENT`,`QUEUED`,`FAILED`), mode (`mailpit`,`gmail`), send_on (date, queued mails), sent_at, message_id, error (reason code only). The daily cap guard counts today's `SENT` rows; a sent row clears text, html and attachments |
 | br_comms_eventdef | code unique (`br.direct_out.approval_needed`…), module, name_bn/en, recipient_kinds allowed (auto-registered from code; a test fails if one is missing) |
 | br_comms_matrixcell | event_code, recipient_kind (`ACTOR`,`REQUESTER`,`OFFICE_POST:<post>`,`SCOPE_POST:<post>`,`APPROVER`,`ADMIN`), channel (`IN_APP`,`EMAIL`,`SMS`,`PUSH`), enabled |
 | br_comms_template | event_code, channel, lang (`bn`,`en`), subject, body (sandboxed Django template), version |

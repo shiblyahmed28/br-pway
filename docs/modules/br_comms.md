@@ -75,5 +75,12 @@ sequenceDiagram
 | Email | `EmailAdapter` | Mailpit | Gmail SMTP / BR mail server |
 | SMS | `SmsAdapter` | `MockSmsAdapter` (outbox page) | BulkSMSBD, MiM SMS, SendMySMS |
 
+## Built in 2.1 (adapters and mock outbox)
+- `adapters/email.py` `EmailAdapter.send(to, subject, text, html=None, attachments=[])` over Django mail; `EMAIL_MODE` picks Mailpit or Gmail. `services.send_email` adds the daily cap guard and records every mail in `br_comms_emailoutbox`; `services.send_queued` and the beat job send the queue.
+- `adapters/sms/`: `SmsAdapter.send(to, text, sender) -> SmsResult`; `mock` (writes `SmsOutbox`, status MOCKED), `bulksmsbd`, `mimsms`, `sendmysms` (stubs raising `NotConfigured`); `get_sms_adapter()` reads `SMS_PROVIDER`. `services.send_sms` normalises the number and takes the sender from `br.sms.sender`.
+- `count_segments(text)`: GSM 7-bit 160 / 153 per part; any Bangla letter makes the message UCS-2: 70 / 67 per part.
+- Screen `/br/dev/sms-outbox` and `GET /br/dev/sms-outbox/` (any member while `BR_DEMO_MODE` is on, otherwise `br.notify.log`). `make mail-test TO=...`.
+- The event `br.email.cap_reached` is published through core's event bus; 2.3 registers it in the notification catalogue so it reaches the Admin.
+
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).

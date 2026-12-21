@@ -1,0 +1,26 @@
+{
+  "smsOutbox": {
+    "title": "Mock SMS outbox",
+    "subtitle": "No gateway is connected. Every SMS the system would send appears here, with the code it carries.",
+    "search": "Search by number",
+    "empty": "No messages yet.",
+    "loadFailed": "The outbox could not be loaded.",
+    "col": {
+      "time": "Time",
+      "to": "To",
+      "sender": "Sender",
+      "text": "Message",
+      "parts": "Parts",
+      "status": "Status"
+    },
+    "status": {
+      "MOCKED": "Mocked",
+      "SENT": "Sent",
+      "FAILED": "Failed"
+    },
+    "encoding": {
+      "GSM7": "English (GSM 7-bit)",
+      "UCS2": "Bangla (Unicode)"
+    }
+  }
+}
