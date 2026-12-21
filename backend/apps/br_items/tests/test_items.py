@@ -1,0 +1,169 @@
+"""3.1: the BR masters, the item profile, allowed pools, reorder resolution, sanction scale and the crossing event."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+import pytest
+
+from apps.br_items import selectors, services
+from apps.br_items.models import ReorderCrossing
+from apps.br_org.models import Office
+from apps.inventory.models import ItemPool, StockGrade, StockPool
+from apps.masterdata.models import UOM
+from core.common.exceptions import NotFoundError, UnprocessableError, ValidationFailed
+
+from .world import build_store
+
+pytestmark = pytest.mark.django_db
+D = Decimal
+
+
+@pytest.fixture
+def store(org):
+    return build_store(org)
+
+
+def test_the_masters_are_seeded_with_codes_names_and_the_ft_in_unit(org, store):
+    pools = {p.code: p for p in StockPool.objects.for_org(org)}
+    assert {"IMP", "SAR", "CON", "PET", "RLF"} <= set(pools)
+    assert pools["IMP"].name_en == "Imprest" and pools["RLF"].name_bn and pools["IMP"].color.startswith("#")
+    assert {"NEW", "SH", "US"} <= {g.code for g in StockGrade.objects.for_org(org)}
+    units = {u.code: u for u in UOM.objects.for_org(org)}
+    assert units["FT"].display_format == "ft-in" and units["FT"].name_bn == "ফুট"
+    for code in ("NOS", "SET", "DOZEN", "LITRE", "POUND", "GALLON", "CUFT"):
+        assert code in units
+
+
+def test_seeding_the_masters_twice_changes_nothing_and_keeps_an_admins_wording(org, store):
+    StockPool.objects.for_org(org).filter(code="IMP").update(name_bn="আমার ইমপ্রেস্ট")
+    assert services.ensure_masters(store.actor, org) == {"pools": 0, "grades": 0, "units": 0}
+    assert StockPool.objects.for_org(org).get(code="IMP").name_bn == "আমার ইমপ্রেস্ট"
+
+
+def test_a_profile_is_saved_with_its_allowed_pools_through_core(org, store):
+    imp, sar = store.pool("IMP"), store.pool("SAR")
+    profile = services.save_profile(
+        store.actor, org, store.item.pk,
+        {"gauge": "BG", "rail_section": "60R", "sanction_scale_default": D("500"), "legacy_names": ["ফসি প্লট"]},
+        [imp.pk, sar.pk],
+    )  # fmt: skip
+    assert (profile.gauge, profile.rail_section, profile.sanction_scale_default) == ("BG", "60R", D("500"))
+    assert set(ItemPool.objects.filter(item=store.item).values_list("pool__code", flat=True)) == {"IMP", "SAR"}
+    again = services.save_profile(store.actor, org, store.item.pk, {"rail_section": "90A"})
+    assert again.pk == profile.pk and again.gauge == "BG" and again.rail_section == "90A"
+
+
+def test_a_negative_sanction_scale_is_refused(org, store):
+    with pytest.raises(ValidationFailed):
+        services.save_profile(store.actor, org, store.item.pk, {"sanction_scale_default": D("-1")})
+
+
+def test_posting_into_a_pool_the_item_is_not_allowed_in_fails_with_a_bangla_and_english_message(org, store):
+    services.save_profile(store.actor, org, store.item.pk, {}, [store.pool("IMP").pk])
+    store.receive(5, "IMP")  # allowed
+    with pytest.raises(UnprocessableError) as refused:
+        store.receive(5, "CON")
+    error = refused.value
+    assert error.code == "pool_not_allowed" and "CON" in str(error)
+    assert "CON" in str(error.message_bn) and error.message_bn != str(error)
+
+
+def test_an_item_without_a_pool_list_may_go_in_any_pool(org, store):
+    store.receive(1, "CON")
+    store.receive(1, "RLF")
+
+
+def test_reorder_level_resolution_is_office_then_default_then_none(org, store):
+    imp = store.pool("IMP")
+    other = Office.objects.get(organization=org, key="SSAE/WAY-LKM")
+    assert services.reorder_level(store.item.pk, imp.pk, store.office.pk) is None
+    services.save_reorder_level(store.actor, org, store.item.pk, imp.pk, None, D("20"))
+    assert services.reorder_level(store.item.pk, imp.pk, store.office.pk) == D("20")  # the default
+    services.save_reorder_level(store.actor, org, store.item.pk, imp.pk, store.office, D("8"))
+    assert services.reorder_level(store.item.pk, imp.pk, store.office.pk) == D("8")  # the office wins
+    assert services.reorder_level(store.item.pk, imp.pk, other.pk) == D("20")  # another office still has the default
+    assert services.reorder_level(store.item.pk, store.pool("CON").pk, store.office.pk) is None  # per pool
+    services.save_reorder_level(store.actor, org, store.item.pk, imp.pk, store.office, None)  # removed
+    assert services.reorder_level(store.item.pk, imp.pk, store.office.pk) == D("20")
+
+
+def test_sanction_scale_is_the_office_value_then_the_item_default(org, store):
+    assert services.sanction_scale(store.item.pk, store.office.pk) is None
+    services.save_profile(store.actor, org, store.item.pk, {"sanction_scale_default": D("100")})
+    assert services.sanction_scale(store.item.pk, store.office.pk) == D("100")
+    services.save_office_setting(store.actor, org, store.item.pk, store.office, {"sanction_scale": D("40")})
+    assert services.sanction_scale(store.item.pk, store.office.pk) == D("40")
+    other = Office.objects.get(organization=org, key="SSAE/WAY-LKM")
+    assert services.sanction_scale(store.item.pk, other.pk) == D("100")
+    services.save_office_setting(store.actor, org, store.item.pk, store.office, {"sanction_scale": None})
+    assert services.sanction_scale(store.item.pk, store.office.pk) == D("100")
+
+
+def test_the_reorder_pool_must_exist_and_be_this_organizations(org, store):
+    import uuid
+
+    with pytest.raises(NotFoundError):
+        services.save_reorder_level(store.actor, org, store.item.pk, uuid.uuid4(), None, D("1"))
+
+
+def crossings(monkeypatch):
+    sent: list[dict] = []
+    monkeypatch.setattr(services, "emit", lambda code, **kw: sent.append({"code": code, **kw}))
+    return sent
+
+
+def test_the_event_goes_out_once_per_crossing(org, store, monkeypatch, django_capture_on_commit_callbacks):
+    sent = crossings(monkeypatch)
+    imp = store.pool("IMP")
+    services.save_reorder_level(store.actor, org, store.item.pk, imp.pk, None, D("10"))
+
+    def run(action):
+        with django_capture_on_commit_callbacks(execute=True):
+            action()
+
+    run(lambda: store.receive(20))
+    assert sent == []  # above the level
+    run(lambda: store.issue(15))  # 5 left: crossed down
+    assert [s["code"] for s in sent] == ["br.stock.below_reorder"]
+    assert sent[0]["office"].pk == store.office.pk and sent[0]["context"]["qty"].startswith("5")
+    run(lambda: store.issue(1))  # still below: nothing new
+    assert len(sent) == 1
+    run(lambda: store.receive(20))  # back above: resets quietly
+    assert len(sent) == 1 and not ReorderCrossing.objects.get(item=store.item, pool=imp).is_below
+    run(lambda: store.issue(20))  # below again: a second crossing
+    assert len(sent) == 2
+
+
+def test_stock_below_the_level_in_another_pool_is_not_counted_with_this_one(
+    org, store, monkeypatch, django_capture_on_commit_callbacks
+):
+    sent = crossings(monkeypatch)
+    services.save_reorder_level(store.actor, org, store.item.pk, store.pool("IMP").pk, None, D("10"))
+    with django_capture_on_commit_callbacks(execute=True):
+        store.receive(50, "CON")
+        store.receive(5, "IMP")
+    assert [s["code"] for s in sent] == ["br.stock.below_reorder"]  # 5 < 10 in IMP, however much CON holds
+    assert sent[0]["context"]["pool"] == str(store.pool("IMP").pk)
+
+
+def test_without_a_level_nothing_is_tracked(org, store, monkeypatch, django_capture_on_commit_callbacks):
+    sent = crossings(monkeypatch)
+    with django_capture_on_commit_callbacks(execute=True):
+        store.receive(5)
+        store.issue(5)
+    assert sent == [] and not ReorderCrossing.objects.exists()
+
+
+def test_the_below_reorder_notification_reaches_the_store_people(org, store, django_capture_on_commit_callbacks):
+    from apps.br_comms.models import Delivery
+
+    services.save_reorder_level(store.actor, org, store.item.pk, store.pool("IMP").pk, None, D("10"))
+    with django_capture_on_commit_callbacks(execute=True):
+        store.receive(3)
+    assert Delivery.objects.filter(event_code="br.stock.below_reorder", ref_type="item").exists()
+
+
+def test_the_selectors_pick_the_right_row(org, store):
+    services.save_reorder_level(store.actor, org, store.item.pk, store.pool("IMP").pk, None, D("7"))
+    assert selectors.reorder_level(store.item.pk, store.pool("IMP").pk, None) == D("7")
