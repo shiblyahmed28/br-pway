@@ -476,6 +476,13 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/saved-reports/<uuid:pk>/", "delete"): RPV,
 }  # fmt: skip
 
+# CR-107: an edition (e.g. BR) adds its routes in tests/authz/edition_matrix.py (REQUIRES). Absent in plain SI.
+try:
+    from tests.authz.edition_matrix import REQUIRES as _EDITION_REQUIRES
+except ImportError:
+    _EDITION_REQUIRES = {}
+REQUIRES.update(_EDITION_REQUIRES)
+
 EVERY = "every permission"
 # username -> (organization, permissions held there). The warehouse lists of the scopes are in test_warehouse_scope.
 HELD: dict[str, tuple[str, set[str] | str]] = {

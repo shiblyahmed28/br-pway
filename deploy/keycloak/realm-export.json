@@ -11,7 +11,7 @@
   "rememberMe": true,
   "verifyEmail": false,
   "editUsernameAllowed": false,
-  "loginTheme": "spectrum",
+  "loginTheme": "${KC_LOGIN_THEME:spectrum}",
   "accountTheme": "keycloak.v3",
   "emailTheme": "keycloak",
   "internationalizationEnabled": true,
