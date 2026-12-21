@@ -35,27 +35,32 @@ erDiagram
 ### br_org_officelevel
 | Column | Type | Notes |
 |---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
 | code | varchar(20) unique | `HQ`, `ZONE`, `DIV`, `SUBDIV`, `SSAEWAY` (seeded; admin can add) |
 | name_bn / name_en | varchar | band label in the organogram |
 | rank | smallint | 1 = top; used for band order |
-| band_color, node_color | varchar(9) | from mockup tokens |
+| band_color, node_color | varchar(9) | band background and office box colour, from `docs/mockup/theme.html` (`LV`, `NC`) |
 | is_store | bool | true for SSAE/WAY (creates a core warehouse) |
 
 ### br_org_office
 | Column | Type | Notes |
 |---|---|---|
-| key | varchar(40) unique | `SSAE/WAY-CML`, `SAEN-DA` (D-BR-004) |
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| organization_id | FK organization | the BR organization (every business table has one) |
+| key | varchar(40) | unique per organization. `HQ`, `CE-E`, `DEN1-DA`, `SUBDIV-DA`, `SSAE/WAY-CML` (D-BR-004, D-BR-016) |
 | display_code | varchar(12) | `CML`, `DA` |
 | level_id | FK officelevel | |
 | parent_id | FK office null | tree |
 | name_bn / name_en | varchar(120) | display name built from `br.office.display_template` |
-| status | text | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` |
-| org_unit_id | FK core org unit, unique | sync (D-BR-003) |
+| status | varchar(10) | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` (INACTIVE only through `deactivate_office`) |
+| org_unit_id | FK core org unit, unique | sync (D-BR-003). The unit code is the key without `/` |
 | warehouse_id | FK core warehouse, unique null | only when `level.is_store` |
 | station_code | varchar(12) null | link to `br_map_station.code` |
-| lat, lon | numeric(9,6) null | override; else the station position |
+| lat, lon | numeric(9,6) null | override; else the station position. Range checks |
 | address, phone, email | text | |
 | sort | int | order inside parent |
+
+Constraints: unique (organization, key); org_unit and warehouse one-to-one; latitude and longitude range checks. Index (organization, parent). Migration `0002_offices`.
 
 ### br_org_officeroletemplate
 | level_id, post (`SSAE`, `SK`, `AEN`, `SAEN`, `DEN`, `CE`, `ACE`, `DG`, `ADG-INFRA`), role_type (`MONITORING`/`END_USER`), dashboard_type (`HQ`,`DEN`,`SUBDIV`,`INCHARGE`,`KEEPER`,`ADMIN`,`MOBILE`), permission codes (array), scope_mode (`SELF`,`SUBTREE`), auto_include bool |

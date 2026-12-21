@@ -28,7 +28,7 @@ Consequences: Never create org units or warehouses for BR directly; always call 
 
 ### D-BR-004: Office codes vs system keys  (2026-12-17) · Status: accepted
 Context: Organogram v7 reuses codes across levels. `DA` is SSAE/WAY Kamalapur, SAEN Dhaka and three DENs. `CTG` is SSAE/WAY Chattogram, SSAE/WAY CGD and SAEN CGD.
-Decision: `display_code` keeps BR's code. The unique `key` adds a level prefix: `SSAE/WAY-DA`, `SAEN-DA`, `DEN1-DA`. Where a code still clashes inside one level, the admin sets a different display code (CGD gets `CGD`). Role names use `{POST}-{display_code}`.
+Decision: `display_code` keeps BR's code. The unique `key` adds a level prefix: `SSAE/WAY-DA`, `SUBDIV-DA`, `DEN1-DA` (the sub-division key was first written `SAEN-DA`; see D-BR-016). Where a code still clashes inside one level, the admin sets a different display code (CGD gets `CGD`). Role names use `{POST}-{display_code}`.
 
 ### D-BR-005: Pool and grade are core ledger dimensions  (2026-12-17) · Status: accepted
 Decision: Stock category is the **pool**, condition is the **grade**. Both come from SI change request SI-CR-01 and are generic in the product. BR seeds 5 pools and 3 grades.
@@ -73,3 +73,7 @@ Decision: SI's `ThemeProvider` has a fixed list of four themes and `router.tsx`,
 ### D-BR-015: BR setting keys have at most three parts  (2026-12-21) · Status: accepted
 Decision: Core's settings registry accepts keys of the form `module.name` or `module.kind.name`. Five keys of the module docs had four parts, so they use an underscore: `br.otp.login_enabled`, `br.otp.direct_out_enabled`, `br.otp.direct_out_recipient`, `br.enforce.inspection_transfer`, and `br.enforce.incharge_<txn>` (one key per transaction type, lower case). Approval chains are TEXT settings with comma-separated resolver names (a multi-choice setting sorts its values, which would lose the order). Per-office overrides of the enforcement switches stay in the `OfficeEnforcement` table (4.1).
 Consequences: The module docs and prompts were updated to the new names.
+
+### D-BR-016: Office key and core row rules (1.1)  (2026-12-21) · Status: accepted
+Decision: Keys are `HQ`, `CE-{code}`, `DEN{n}-{code}`, `SUBDIV-{code}`, `SSAE/WAY-{code}`; an admin-added level uses `{LEVEL}-{code}`. The sub-division key is `SUBDIV-` (not `SAEN-`) because one sub-division office holds both AEN and SAEN roles. The DEN number `n` is a parameter of `create_office` (`den_number`) used only to build the key; it is not a column. The core org unit and warehouse code is the key without `/` (warehouse codes cannot hold `/`): `SSAEWAY-CML`. Level to org unit type: HQ to HQ, Zone to ZONE, Division to DIVISION, Sub-division to OFFICE, SSAE/WAY to DEPOT (the store warehouse is type DEPOT). Names are stored as the caller gives them (the seed passes full display names such as "SSAE/WAY Cumilla"); `br.office.display_template` is used by the organogram screens, not by the service. A PROPOSED office gets its core rows like any other (TBD (ask): whether a proposed store may take stock).
+Consequences: DATABASE.md and D-BR-004 were updated.

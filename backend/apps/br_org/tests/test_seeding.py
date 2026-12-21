@@ -21,7 +21,9 @@ OTHER_KEYS = ["demo:three"]
 def steps(settings):
     """Two throw-away steps (a core table stands in for BR data) and a clean registry afterwards."""
     settings.BR_DEMO_MODE = True
+    seeding.steps()  # import every app's seeds first, so they are registered before we set them aside
     before = dict(seeding._steps)
+    seeding._steps.clear()  # these tests count rows: only the throw-away steps below run
 
     @seeding.br_seed(order=10, name="test-first")
     def first(ctx):
