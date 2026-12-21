@@ -39,7 +39,6 @@ Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, b
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` | SMTP (Gmail: smtp.gmail.com, 587, true) | |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Gmail account + **app password** (only in `.env`) | |
 | `DEFAULT_FROM_EMAIL` | Sender | `P-Way MMS <noreply@example.com>` |
-| `BR_ADMIN_COPY_EMAIL` | Copy of admin notifications | |
 | `SMS_PROVIDER` | `mock` \| `bulksmsbd` \| `mimsms` \| `sendmysms` (real ones are stubs until configured) | `mock` |
 | `SMS_API_KEY`, `SMS_USERNAME`, `SMS_SENDER_ID` | Gateway credentials. BulkSMSBD needs the key and sender id; MiM SMS and SendMySMS also need the user name. Without them the real providers refuse to send (`NotConfigured`) | |
 | `BR_ADMIN_COPY_EMAIL` | Address that also receives the admin events (new office, new user, locked account, e-mail cap) | `admin@example.org` |

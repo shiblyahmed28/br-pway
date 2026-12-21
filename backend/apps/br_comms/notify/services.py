@@ -172,6 +172,11 @@ def _html(text: str) -> str:
 def attempt(delivery_id: uuid.UUID | str) -> bool:
     """Try to send one e-mail or SMS delivery. Returns True when it should be tried again later (the task backs off).
     After `MAX_ATTEMPTS` the delivery is FAILED. A bad address or missing provider keys fail at once."""
+    with transaction.atomic():  # the worker runs in autocommit; the row lock needs a transaction
+        return _attempt(delivery_id)
+
+
+def _attempt(delivery_id: uuid.UUID | str) -> bool:
     from .. import services as comms
 
     row = Delivery.objects.select_for_update().filter(pk=delivery_id).first()

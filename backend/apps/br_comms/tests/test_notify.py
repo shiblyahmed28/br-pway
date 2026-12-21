@@ -517,3 +517,21 @@ def test_matrix_and_wording_changes_are_audited(org, boss):
     services.save_template(boss, {"event_code": "br.req.ready", "channel": "SMS", "lang": "bn", "body": "x"})
     services.reset_template(boss, "br.req.ready", "SMS", "bn")
     assert AuditLog.objects.filter(action__in=["br_comms.template.changed", "br_comms.template.reset"]).count() == 2
+
+
+def test_the_dispatcher_opens_its_own_transaction(org, boss, monkeypatch):
+    """The Celery worker runs in autocommit: `select_for_update` needs a transaction of the dispatcher's own (audit
+    2.3: it failed in the real worker while every test, inside a test transaction, passed)."""
+    from contextlib import contextmanager
+
+    row = pending_email(org, boss)
+    opened = []
+
+    @contextmanager
+    def spy(*args, **kwargs):
+        opened.append(True)
+        yield
+
+    monkeypatch.setattr(services.transaction, "atomic", spy)
+    services.attempt(row.pk)
+    assert opened, "attempt() must wrap its row lock in transaction.atomic()"

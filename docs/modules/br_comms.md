@@ -9,7 +9,7 @@ Delivers every message BR sends (email, SMS, in-app, push placeholder). It runs 
 | Permission / role | Can |
 |---|---|
 | `br.notify.manage` | matrix, templates, channel settings (Admin) |
-| `br.notify.log` | delivery log, resend, mock SMS outbox (Admin) |
+| `br.notify.log` | delivery log and mock SMS outbox (Admin); resend needs `br.notify.manage` |
 | any user | own inbox (bell), own OTP preference |
 
 ## Entities
