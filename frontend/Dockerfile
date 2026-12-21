@@ -4,6 +4,8 @@ RUN npm install -g pnpm@12.29.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
+ARG VITE_DEFAULT_LANG
+ENV VITE_DEFAULT_LANG=$VITE_DEFAULT_LANG
 COPY . .
 RUN pnpm build
 

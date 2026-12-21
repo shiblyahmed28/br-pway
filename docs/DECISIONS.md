@@ -28,7 +28,7 @@ Consequences: Never create org units or warehouses for BR directly; always call 
 
 ### D-BR-004: Office codes vs system keys  (2026-12-17) · Status: accepted
 Context: Organogram v7 reuses codes across levels. `DA` is SSAE/WAY Kamalapur, SAEN Dhaka and three DENs. `CTG` is SSAE/WAY Chattogram, SSAE/WAY CGD and SAEN CGD.
-Decision: `display_code` keeps BR's code. The unique `key` adds a level prefix: `SSAE/WAY-DA`, `SAEN-DA`, `DEN1-DA`. Where a code still clashes inside one level, the admin sets a different display code (CGD gets `CGD`). Role names use `{POST}-{display_code}`.
+Decision: `display_code` keeps BR's code. The unique `key` adds a level prefix: `SSAE/WAY-DA`, `SUBDIV-DA`, `DEN1-DA` (the sub-division key was first written `SAEN-DA`; see D-BR-016). Where a code still clashes inside one level, the admin sets a different display code (CGD gets `CGD`). Role names use `{POST}-{display_code}`.
 
 ### D-BR-005: Pool and grade are core ledger dimensions  (2026-12-17) · Status: accepted
 Decision: Stock category is the **pool**, condition is the **grade**. Both come from SI change request SI-CR-01 and are generic in the product. BR seeds 5 pools and 3 grades.
@@ -62,3 +62,25 @@ Decision: Add theme `br-gov` from `docs/mockup/README.md` tokens (green #006A4E,
 ### D-BR-012: Approval routing through core approval engine with BR resolvers  (2026-12-17) · Status: accepted
 Decision: BR registers **approver resolvers** with core's approval engine: `office_in_charge`, `sub_division` (AEN, SAEN or either, per setting), `division` (DEN), `zone` (CE). Chains per document type are settings, with tiers by quantity or value. Store In-Charge and inspection enforcement are settings with a system default plus per-office overrides.
 Consequences: Approval steps are never hardcoded in BR code.
+
+### D-BR-013: Hind Siliguri through `@fontsource/hind-siliguri`  (2026-12-21) · Status: accepted
+Decision: Add the npm package `@fontsource/hind-siliguri` (SIL OFL) and import its `bengali-` and `latin-` CSS for weights 400/500/600/700 in `frontend/src/theme/br/fonts.ts`. The mockup names this font; the package bundles the files so no CDN is used (air-gapped installs, same rule as SI's fonts).
+Consequences: One new frontend dependency. Only the BR shell imports it, so SI's own pages keep Inter. Fallback stack: Noto Sans Bengali (already in SI), then system fonts.
+
+### D-BR-014: BR shell is self-contained because core has no shell hook  (2026-12-21) · Status: accepted
+Decision: SI's `ThemeProvider` has a fixed list of four themes and `router.tsx`, `App.tsx` and `i18n/index.ts` have no extension point. `BrShell` therefore wraps its own Ant Design `ConfigProvider` (`brAntdTheme()`), sets the mockup CSS variables on its own root, and registers its strings with `i18n.addResourceBundle`. SI's four themes stay untouched. Mounting `BrShell` in place of `AppShell` needed SI CR-107 (`editions/index.ts`): see `docs/change-requests/UPSTREAM-001.md`.
+
+### D-BR-015: BR setting keys have at most three parts  (2026-12-21) · Status: accepted
+Decision: Core's settings registry accepts keys of the form `module.name` or `module.kind.name`. Five keys of the module docs had four parts, so they use an underscore: `br.otp.login_enabled`, `br.otp.direct_out_enabled`, `br.otp.direct_out_recipient`, `br.enforce.inspection_transfer`, and `br.enforce.incharge_<txn>` (one key per transaction type, lower case). Approval chains are TEXT settings with comma-separated resolver names (a multi-choice setting sorts its values, which would lose the order). Per-office overrides of the enforcement switches stay in the `OfficeEnforcement` table (4.1).
+Consequences: The module docs and prompts were updated to the new names.
+
+### D-BR-016: Office key and core row rules (1.1)  (2026-12-21) · Status: accepted
+Decision: Keys are `HQ`, `CE-{code}`, `DEN{n}-{code}`, `SUBDIV-{code}`, `SSAE/WAY-{code}`; an admin-added level uses `{LEVEL}-{code}`. The sub-division key is `SUBDIV-` (not `SAEN-`) because one sub-division office holds both AEN and SAEN roles. The DEN number `n` is a parameter of `create_office` (`den_number`) used only to build the key; it is not a column. The core org unit and warehouse code is the key without `/` (warehouse codes cannot hold `/`): `SSAEWAY-CML`. Level to org unit type: HQ to HQ, Zone to ZONE, Division to DIVISION, Sub-division to OFFICE, SSAE/WAY to DEPOT (the store warehouse is type DEPOT). Names are stored as the caller gives them (the seed passes full display names such as "SSAE/WAY Cumilla"); `br.office.display_template` is used by the organogram screens, not by the service. A PROPOSED office gets its core rows like any other (TBD (ask): whether a proposed store may take stock).
+Consequences: DATABASE.md and D-BR-004 were updated.
+
+### D-BR-017: Office roles and scope sit on core's role scope (1.3)  (2026-12-21) · Status: accepted
+Decision: Scope is not stored or computed by BR. Each office role is a **core `Role`** plus a `BrRoleProfile` (the rule). `refresh_role_scope` writes the rule into the core role's **default scope**: ORG_UNIT on the office's unit when the role follows the tree (core looks the stores up live), otherwise a WAREHOUSES list worked out from the subtree plus extra offices minus excluded ones, re-worked by `on_office_tree_changed`. Core then answers `effective_scope()` for every BR endpoint, so BR and core can never disagree. `selectors.office_qs(user, org, permission)` reads that answer.
+Why not assignment-level extras/excludes: core supports them only on a role assignment (a user), and 1.3 builds roles before users (1.4). A role-level list means one admin edit covers every holder.
+Office writes (`create_office`, `update_office`, `move_office`, `deactivate_office`) call core's org-unit, warehouse and role services **as the system** (actor None). The endpoints check `br.org.manage` and the caller's scope first; core's own `warehouses.warehouse.create` style guards would otherwise ask every BR admin for core permissions. Role creation and edits made through the roles API pass the real actor, so core's "can't grant what you don't hold" guard applies.
+Other choices: an office sits directly under the level above (`wrong_level`); role code `{post}-{display_code}`, a DEN uses its key; `REQ` holds only `br.stock.view` until the requisition prompts add `br.req.*`. Decided by the user: a requester may request an item from the mobile phone (PWA) or from the system (office app), so the requisition permissions go on `REQ` and are not limited to a channel; the map permissions come from the role's map flags; `br.role.name_pattern` is registered but not applied yet.
+Consequences: a non-store office reached only through an explicit list is not itself "in scope" (only its stores are); the tree shows the offices core lists for `br.org.view`.

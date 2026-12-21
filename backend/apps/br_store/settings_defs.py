@@ -1,0 +1,90 @@
+"""br_store settings (docs/modules/br_store.md). Per-office overrides live in the OfficeEnforcement table (4.1); these
+are the system defaults. Setting keys allow at most three dot-separated parts, so the transaction type is joined with
+an underscore: `br.enforce.incharge_direct_out`."""
+
+from apps.br_items.settings_defs import CHAIN_PATTERN
+from core.settings_registry.registry import SettingDef, SettingType, register
+
+# txn type -> (English, Bangla); order as in the module doc. In-Charge approval is on for all but RETURN.
+TXN_TYPES = {
+    "req_issue": ("requisition issue", "চাহিদাপত্র অনুযায়ী ইস্যু"),
+    "direct_out": ("direct stock out", "সরাসরি স্টক আউট"),
+    "direct_in": ("direct stock in", "সরাসরি স্টক ইন"),
+    "opening": ("opening stock", "প্রারম্ভিক মজুদ"),
+    "damage": ("damage write-off", "ক্ষতি বাতিল"),
+    "audit_adj": ("audit adjustment", "অডিট সমন্বয়"),
+    "return": ("return", "ফেরত"),
+    "transfer_dispatch": ("transfer dispatch", "স্থানান্তর প্রেরণ"),
+    "pool_move": ("pool move", "ক্যাটাগরি স্থানান্তর"),
+}
+
+for _txn, (_en, _bn) in TXN_TYPES.items():
+    register(
+        SettingDef(
+            f"br.enforce.incharge_{_txn}",
+            SettingType.BOOL,
+            _txn != "return",
+            f"Store In-Charge approval for {_en}",
+            f"{_bn}: স্টোর ইনচার্জের অনুমোদন",
+        )
+    )
+
+register(
+    SettingDef(
+        "br.enforce.inspection_transfer",
+        SettingType.BOOL,
+        False,
+        "Inspect received transfers",
+        "গৃহীত স্থানান্তর পরিদর্শন",
+    ),
+    SettingDef(
+        "br.inspection.min_value",
+        SettingType.INT,
+        500000,
+        "Inspect only above this value (BDT)",
+        "এই মূল্যের উপরে হলেই পরিদর্শন (টাকা)",
+        minimum=0,
+        maximum=10**12,
+    ),
+    SettingDef(
+        "br.approver.subdiv",
+        SettingType.CHOICE,
+        "either",
+        "Sub-division approver",
+        "উপ-বিভাগীয় অনুমোদনকারী",
+        choices=("aen", "saen", "either"),
+    ),
+    SettingDef(
+        "br.chain.over_limit",
+        SettingType.TEXT,
+        "",
+        "Over-limit escalation chain",
+        "সীমা অতিক্রমে অনুমোদনের ধারা",
+        pattern=f"(|{CHAIN_PATTERN})",
+        help_en="Empty: the tiers of each issue limit decide (4.1).",
+        help_bn="খালি থাকলে প্রতিটি ইস্যু সীমার ধাপ প্রযোজ্য (৪.১)।",  # noqa: RUF001,
+    ),
+    SettingDef(
+        "br.chain.damage",
+        SettingType.TEXT,
+        "office_in_charge,sub_division",
+        "Damage approval chain",
+        "ক্ষতি বাতিলের অনুমোদনের ধারা",
+        pattern=CHAIN_PATTERN,
+    ),
+    SettingDef(
+        "br.chain.audit_adj",
+        SettingType.TEXT,
+        "office_in_charge,sub_division",
+        "Audit adjustment approval chain",
+        "অডিট সমন্বয়ের অনুমোদনের ধারা",
+        pattern=CHAIN_PATTERN,
+    ),
+    SettingDef(
+        "br.stock_in.rate_required",
+        SettingType.BOOL,
+        True,
+        "Unit rate is required on stock in",
+        "স্টক ইনে একক দর আবশ্যক",
+    ),
+)

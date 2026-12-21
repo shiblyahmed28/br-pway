@@ -284,6 +284,13 @@ EXPECTED: dict[str, int] = {
     "api/v1/location-levels/": 403,
 }
 
+# CR-107: an edition (e.g. BR) adds its routes in tests/authz/edition_matrix.py (EXPECTED). Absent in plain SI.
+try:
+    from tests.authz.edition_matrix import EXPECTED as _EDITION_EXPECTED
+except ImportError:
+    _EDITION_EXPECTED = {}
+EXPECTED.update(_EDITION_EXPECTED)
+
 
 def _routes(patterns, prefix=""):
     for pattern in patterns:

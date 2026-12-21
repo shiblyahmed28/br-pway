@@ -35,34 +35,71 @@ erDiagram
 ### br_org_officelevel
 | Column | Type | Notes |
 |---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
 | code | varchar(20) unique | `HQ`, `ZONE`, `DIV`, `SUBDIV`, `SSAEWAY` (seeded; admin can add) |
 | name_bn / name_en | varchar | band label in the organogram |
 | rank | smallint | 1 = top; used for band order |
-| band_color, node_color | varchar(9) | from mockup tokens |
+| band_color, node_color | varchar(9) | band background and office box colour, from `docs/mockup/theme.html` (`LV`, `NC`) |
 | is_store | bool | true for SSAE/WAY (creates a core warehouse) |
 
 ### br_org_office
 | Column | Type | Notes |
 |---|---|---|
-| key | varchar(40) unique | `SSAE/WAY-CML`, `SAEN-DA` (D-BR-004) |
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| organization_id | FK organization | the BR organization (every business table has one) |
+| key | varchar(40) | unique per organization. `HQ`, `CE-E`, `DEN1-DA`, `SUBDIV-DA`, `SSAE/WAY-CML` (D-BR-004, D-BR-016) |
 | display_code | varchar(12) | `CML`, `DA` |
 | level_id | FK officelevel | |
 | parent_id | FK office null | tree |
 | name_bn / name_en | varchar(120) | display name built from `br.office.display_template` |
-| status | text | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` |
-| org_unit_id | FK core org unit, unique | sync (D-BR-003) |
+| status | varchar(10) | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` (INACTIVE only through `deactivate_office`) |
+| org_unit_id | FK core org unit, unique | sync (D-BR-003). The unit code is the key without `/` |
 | warehouse_id | FK core warehouse, unique null | only when `level.is_store` |
 | station_code | varchar(12) null | link to `br_map_station.code` |
-| lat, lon | numeric(9,6) null | override; else the station position |
+| lat, lon | numeric(9,6) null | override; else the station position. Range checks |
 | address, phone, email | text | |
 | sort | int | order inside parent |
 
-### br_org_officeroletemplate
-| level_id, post (`SSAE`, `SK`, `AEN`, `SAEN`, `DEN`, `CE`, `ACE`, `DG`, `ADG-INFRA`), role_type (`MONITORING`/`END_USER`), dashboard_type (`HQ`,`DEN`,`SUBDIV`,`INCHARGE`,`KEEPER`,`ADMIN`,`MOBILE`), permission codes (array), scope_mode (`SELF`,`SUBTREE`), auto_include bool |
+Constraints: unique (organization, key); org_unit and warehouse one-to-one; latitude and longitude range checks. Index (organization, parent). Migration `0002_offices`.
 
-### br_org_brroleprofile
-| role_id (FK core role, unique), office_id, post, role_type, dashboard_type, scope_mode, auto_include, extra_offices (M2M office), excluded_offices (M2M office), map_view bool, map_edit bool |
-Role name = `{post}-{office.display_code}`. The effective scope is computed into a core role-assignment scope by `services.refresh_role_scope()` (on save and when offices change).
+### br_org_officeroletemplate (1.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| level_id | FK office level | PROTECT |
+| post | varchar(20) | `SSAE`, `SK`, `REQ`, `AEN`, `SAEN`, `DEN`, `CE`, `ACE`, `DG`, `ADG-INFRA` |
+| name_en, name_bn | varchar(100) | the post's name; the role name adds the office name |
+| role_type | varchar(12) | `MONITORING` / `END_USER` |
+| dashboard_type | varchar(10) | `HQ`, `DEN`, `SUBDIV`, `INCHARGE`, `KEEPER`, `ADMIN`, `MOBILE` |
+| permissions | jsonb list | permission codes of the role (the two map codes come from the map flags) |
+| scope_mode | varchar(8) | `SELF` or `SUBTREE` |
+| auto_include | bool | new offices under the subtree are included automatically |
+| own_records_only | bool | a requester sees only the records they made (used from the requisition prompts) |
+| map_view, map_edit | bool | add `br.map.view` / `br.map.edit` to the role |
+| sort | smallint, is_active bool | |
+Unique (level, post). Seeded by step `role_templates` (10 templates). Migration `0003_role_templates_profiles`.
+
+### br_org_brroleprofile (1.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id |
+| role_id | one-to-one FK core role | PROTECT. The core role holds the permissions and the computed default scope |
+| office_id | FK office | PROTECT |
+| template_id | FK template, null | empty for a custom role; SET NULL |
+| post | varchar(20) | never changes |
+| role_type, dashboard_type, scope_mode, auto_include, own_records_only, map_view, map_edit | as the template | copied from the template; the admin can change them |
+| extra_offices, excluded_offices | M2M office | the admin's additions to and removals from the scope |
+Unique (office, post); index (office). Role code = `{post}-{office.display_code}`; a DEN uses the office key (`DEN1-CTG`) (D-BR-004, D-BR-017). The scope is computed into the core role's default scope by `services.refresh_role_scope()`: ORG_UNIT (the office's unit, live) when it follows the tree with no extras or excludes, otherwise an explicit WAREHOUSES list that `on_office_tree_changed()` keeps current.
+
+### br_org_seedrecord (0.4)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by | base columns | UUIDv7 id, so newest-first = reverse creation order |
+| content_type_id | FK contenttypes | the model of the row the seed created |
+| object_id | varchar(64) | that row's pk as text (UUID or integer) |
+| step | varchar(60) | the seed step that created it (`--only` / `--reset --only`) |
+| seed_tag | varchar(30) | `br-demo` |
+Unique (content_type, object_id); index (seed_tag, step). Not a business record. `seed_br_demo --reset` deletes exactly these rows' targets.
 
 ### br_org_designation · br_org_employee
 | employee | employee_no (unique null), name_bn, name_en, designation_id, office_id, gang_id null, staff_type (`OFFICER`,`OPERATOR`,`MATE`,`KEYMAN`,`WAYMAN`,`OTHER`), mobile (E.164, unique null), email (unique null), user_id (FK core user unique null), otp_channel_pref (`email`,`sms`,`none`), photo, signature (core files), is_active |
@@ -133,7 +170,7 @@ Role name = `{post}-{office.display_code}`. The effective scope is computed into
 | br_map_attachment | target_type (`station`,`segment`,`place`,`line`), target_id, file (core files), caption |
 
 ## Seed data
-`python manage.py seed_br_demo [--reset]` loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
+`python manage.py seed_br_demo [--only NAME] [--reset]` (framework built in 0.4; each step is added by the prompt that needs the data) loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
 
 ## Migration log (notable)
 | Migration | What / why |

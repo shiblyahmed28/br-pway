@@ -3,7 +3,7 @@
 > Phase 2 Comms, OTP and notifications · Branch `feat/br-2.2-otp-service-gate` · Next: `phase-02-03-notification-matrix-backend.md` · ★ use your strongest model and review carefully
 
 ## Context
-One OTP service for all purposes (login, direct out, requisition collection, set password, mobile sign-in). The login gate sits after Keycloak: the API requires a verified OTP for the session when `br.otp.login.enabled`. Channel: email / SMS / both / user choice (setting) — email now, SMS mocked.
+One OTP service for all purposes (login, direct out, requisition collection, set password, mobile sign-in). The login gate sits after Keycloak: the API requires a verified OTP for the session when `br.otp.login_enabled`. Channel: email / SMS / both / user choice (setting) — email now, SMS mocked.
 
 ## Read first
 - AGENTS.md (rules: follow them strictly)
@@ -21,7 +21,7 @@ One OTP service for all purposes (login, direct out, requisition collection, set
 4. API: `POST /br/otp/send/` `{purpose}` → `{challenge_id, channel, masked_target, resend_after}`; `POST /br/otp/verify/` `{challenge_id, code}`; set-password: `POST /br/auth/set-password/request/` (public, by mobile/email, always same response) and `POST /br/auth/set-password/confirm/` `{challenge_id, code, new_password}` → sets the Keycloak password via SI's Keycloak admin adapter.
 5. Replace the 1.4 `SetPasswordNotifier` logger with a real implementation (link/code by the resolved channel).
 6. Frontend: login step 2 (`features/br-comms/OtpStep.tsx`) shown when any BR call returns `otp_required`: 6 boxes, resend timer, masked target, channel note (mockup #login). Set-password page. Profile: OTP channel preference (when `user_choice`).
-7. Settings: `br.otp.login.enabled`, `br.otp.channel`, plus purposes' enable flags. Lock after 3 failed challenges → event `br.otp.locked`; Admin unlock action on the user.
+7. Settings: `br.otp.login_enabled`, `br.otp.channel`, plus purposes' enable flags. Lock after 3 failed challenges → event `br.otp.locked`; Admin unlock action on the user.
 8. Tests: expiry, attempts, resend cooldown, rate limit, channel fallback, gate blocks without OTP and passes after verify, gate cleared on logout/new session, set-password flow end-to-end with Mailpit (integration test using locmem email backend).
 
 **UI rule:** Use `docs/mockup/theme.html` and the tokens in `docs/mockup/README.md`. Add no new colours, fonts or UI libraries. All text through i18n files `frontend/src/i18n/{bn,en}/br-*.json` (Bangla wording from the mockup).

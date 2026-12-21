@@ -31,7 +31,7 @@ stateDiagram-v2
 ## Business rules
 1. `create_office()` creates the core org unit (and a warehouse for store levels), then creates roles from the level's role templates (`services.create_office`).
 2. Office `key` = level prefix + display code, and it is unique. Role name = `{post}-{display_code}` (D-BR-004).
-3. Default scope: `SELF` for store roles and `SUBTREE` for monitoring roles. `auto_include` adds new offices under the subtree automatically. Extra or excluded offices are allowed (`services.refresh_role_scope`).
+3. Default scope: `SELF` for store roles and `SUBTREE` for monitoring roles. `auto_include` adds new offices under the subtree automatically. Extra or excluded offices are allowed (`services.refresh_role_scope`). The rule is written into the **core role's default scope**; core computes what every holder reaches (D-BR-017).
 4. Moving an office (new parent) recomputes the scope of every role that is affected, in one transaction, and audits it.
 5. An office can be deactivated only if it has zero stock and no open documents (`services.deactivate_office`).
 6. One office can hold several posts, e.g. AEN and SAEN in one sub-division office. Who approves is a store setting (see br_store).
@@ -52,6 +52,7 @@ stateDiagram-v2
 |---|---|---|
 | `br.office.display_template` | `SSAE/WAY {name}` | display name pattern per level |
 | `br.role.name_pattern` | `{post}-{code}` | role naming |
+| `br.ui.default_theme` | `br-gov` | default theme of the organisation (added by 0.3) |
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -68,3 +69,28 @@ stateDiagram-v2
 ## Open points
 - Office coordinates are to be confirmed by BR (Q6).
 - Gang membership comes from the Daily Note counts. Real names are entered by the SSAE.
+
+## Shell configuration endpoint (built in 0.2)
+`GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.
+
+## `br_setup` (built in 0.3)
+`python manage.py br_setup [--dry-run]` applies BR's defaults on top of Smart Inventory and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand green), terminology overrides (SSAE/WAY, চাহিদাপত্র, স্টক ক্যাটাগরি, অবস্থা (ধরণ), আইটেম গ্রুপ), SI module flags switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), `br.ui.default_theme`, and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested. Not overridden because SI has no such label: Store keeper and Delivery challan (they come with BR's own i18n files).
+
+## Demo seed framework (built in 0.4)
+`python manage.py seed_br_demo [--only NAME] [--reset]` runs `br_setup`, then every step registered with `@br_seed(order=NN, name="...")` in an app's `seeds.py` (`apps/br_org/seeding.py`), each step in its own transaction, and prints "created / already there" per step. A step must be idempotent and create rows through `ctx.get_or_create(Model, defaults=..., **lookup)` (or call `ctx.record(obj)` for rows a service created); that is what records them in `br_org_seedrecord`. `--reset` deletes only recorded rows, newest first, keeps (and counts as "kept") a row something else still points at, and **refuses when `BR_DEMO_MODE` is false**. `--reset --only NAME` resets one step. `br_setup` data (organization, terminology, flags) is not demo data and stays.
+Step order guide: 10 identity and offices, 20 roles and users, 30 masters and items, 40 stock, 50 documents, 60 reports and map.
+
+## Offices (built in 1.1)
+Models `OfficeLevel` (5 seeded levels, step `levels`) and `Office` (a profile of a core org unit, plus a core warehouse for the store level). All writes go through `services.py`, which calls **core services** for the org unit and warehouse: `create_office(level, parent, display_code, name_bn, name_en, status, station_code, lat, lon, den_number, actor)`, `update_office(office, **changes)` (names, contact, position, order, status; mirrored to the org unit and warehouse), `move_office(office, new_parent)` (re-parents the org unit too; refuses cycles and wrong levels), `deactivate_office` (refused with active sub-offices, with stock in the store (core's answer), or with a draft document or open transfer; closes the unit and the warehouse) and `reactivate_office`. Reads in `selectors.py`: `office_tree(organization_id)` (one query), `descendants`, `is_descendant`, `office_by_key`, `has_open_documents`. Key rules: D-BR-004 and D-BR-016. Scope filtering comes with 1.3; until then the selectors take an organization id and the API does not exist yet.
+
+## Organogram seed and import (built in 1.2)
+Seed step `organogram` (order 20) and `python manage.py import_offices --file x.json [--dry-run]` share one loader, `services.import_organogram(data)`, which reads the v7 format (`hq`, `zones[].dens[].subs[].ssae[]`) and uses `create_office`, so each SSAE/WAY gets its warehouse. The seed reads the packaged copy `backend/apps/br_org/data/organogram-v7.json` (a test keeps it equal to `docs/data/`). Mapping: `CE-E` to zone code `E`, `DEN1-DA` to a DEN with number 1 and code `DA`, `DEN-LMH` to a DEN without a number (key `DEN-LMH`), SSAE status `E`/`P`/`L` to ACTIVE/PROPOSED/PILOTED, a `proposed` flag on DEN or sub-division to PROPOSED. A key that would appear twice stops the load before anything is written (`OrganogramError`). Re-running updates names, status and station, and moves an office whose parent changed. `aen_code_override` is only a note in the parsed spec; it is not stored.
+
+## Office roles and scope (built in 1.3)
+**Templates** (`OfficeRoleTemplate`, seeded by step `role_templates`): HQ: DG, ADG-INFRA; Zone: CE, ACE; Division: DEN; Sub-division: AEN, SAEN (monitoring, scope = the subtree); SSAE/WAY: SSAE (In-Charge), SK (Keeper), REQ (requester, own records only) (end user, scope = the store). Each lists its permission codes (see `seeds.py`). `create_office` makes the roles of the new office's level (`create_office_roles`); step `office_roles` gives older offices theirs.
+**Role names**: `{post}-{display_code}` (`SSAE-CML`, `AEN-CML`, `CE-E`, `DG-HQ`); a DEN is its office key (`DEN1-CTG`, `DEN-LMH`). The setting `br.role.name_pattern` is not applied yet (TBD (ask): who changes the pattern, and what happens to existing roles).
+**Scope**: a subtree role that follows the tree (auto-include, no extras or excludes) is the core ORG_UNIT scope of the office's unit, so a new office is in reach at once. A store role (`SELF`) is the store's own unit. A role with extra or excluded offices, or with auto-include off, gets an explicit list of store warehouses (worked out by `services.refresh_role_scope`, kept current by `on_office_tree_changed` after every create, move, close or reopen, in one transaction). Without auto-include the list is a snapshot until the role is saved again.
+**Reading scope** (`selectors.py`, the only place BR reads it): `user_scope`, `office_qs(user, org, permission?)`, `user_offices` (SSAE/WAY visible), `assert_office_access` (404 outside scope), `visible_office_or_404`, `user_profiles`, `user_dashboard_type` (highest of ADMIN, HQ, DEN, SUBDIV, INCHARGE, KEEPER, MOBILE; Admin when the person holds `br.org.manage`). An endpoint passes the permission code it enforces, so the scope is the one core gives for that code.
+**Services**: `create_office_roles`, `create_missing_office_roles`, `create_role_for_office` (template or custom; core guards apply), `update_role_profile` (names, permissions via core `update_role`, dashboard, map flags, scope rule), `refresh_role_scope`, `on_office_tree_changed`, `change_office` (the API's one edit). Closing an office deactivates its roles; reopening reactivates them.
+**API**: see `docs/API.md` (tree, office create/edit, office roles, `/br/me/scope/`). Office writes call core services as the system: `br.org.manage` and the caller's scope are the authorization (D-BR-017).
+**Parent rule**: an office sits directly under the level above it (a store under a sub-division, not under HQ).

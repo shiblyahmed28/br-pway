@@ -1,6 +1,6 @@
 """BR edition settings. `base.py` ends with `from .br import *`, which adds the BR apps to INSTALLED_APPS."""
 
-from .base import INSTALLED_APPS  # base.py has defined it by the time it imports this module
+from .base import INSTALLED_APPS, env  # base.py has defined it by the time it imports this module
 
 BR_APPS = [
     "apps.br_org",
@@ -15,3 +15,8 @@ BR_APPS = [
 ]
 
 INSTALLED_APPS.extend(BR_APPS)  # type: ignore[has-type]  # base.py is only half-run here, on purpose
+
+# Public BR UI configuration, served by GET /api/v1/br/config/ (apps.br_org). Infrastructure, so it lives in .env.
+BR_DEMO_MODE = env.bool("BR_DEMO_MODE", default=False)
+BR_DEFAULT_LANG = env("BR_DEFAULT_LANG", default="bn")
+BR_LOGO_URL = "/br/br-logo.png"

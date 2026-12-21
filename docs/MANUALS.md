@@ -17,6 +17,15 @@
 | SSAE-LKM / SK-LKM | `ssae.lkm` / `sk.lkm` | `Demo@1234` | SSAE/WAY Laksam | transfer dispatch |
 | Requester (Mate, Gang 74) | `01730000228` | `Demo@1234` | Gang 74, Cumilla | mobile requests |
 
+## Resetting the demo (0.4)
+- `make seed-br`: load demo data. Safe to run again (no duplicates).
+- `make seed-br-reset`: delete **only** what the seed created (users' own data stays), then load the demo again. It refuses when `BR_DEMO_MODE` is not `true`.
+- One step only: `make seed-br a="--only NAME"`, or `make seed-br-reset a="--only NAME"` to reset and reseed just that step.
+- On a fresh install run `make br-setup` once first (`seed_br_demo` also runs it).
+
+## Offices seeded (1.2)
+`make seed-br` loads the organogram: 1 HQ (Rail Bhaban), 2 Chief Engineer zones (`CE-E`, `CE-W`), 10 DEN, 21 AEN/SAEN sub-division offices and 49 SSAE/WAY stores (44 existing, 4 proposed, Kamalapur `SSAE/WAY-DA` piloted). Every SSAE/WAY has a core warehouse. To load later edits, put a file in the same format on the server and run `python manage.py import_offices --file x.json` (add `--dry-run` first to see the counts). It is safe to run again: it creates what is missing, updates names, status and station of what exists, and moves an office whose parent changed. A key used twice stops the load before anything is saved. Each office also gets its roles from the level's templates (205 roles in all; `make seed-br` creates the templates first). Users come in 1.4: until then give a role to a user with the core role-assignment screen to try the scope.
+
 ## Demo script (follows REQUIREMENTS §2; reset with `make seed-br-reset` first)
 Each prompt that builds a step adds its exact clicks here. The final version is written in prompt 10.2.
 1. Admin: organogram → add SSAE/WAY TST under AEN/SAEN Cumilla → roles created → new user → Mailpit shows the set-password link.
@@ -32,10 +41,19 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-SCOPE-01 | AEN-CML opens `/br/stock/?office=FNI` | Empty or only permitted offices; no Feni data | ☐ |
 | TC-SCOPE-02 | AEN-CML opens a Feni direct-out URL directly | 404 | ☐ |
 | TC-SCOPE-03 | DEN1-CTG dashboard office picker | Lists only the SSAE/WAY offices under DEN-1 Chattogram | ☐ |
+| TC-SCOPE-04 | Give a user `AEN-CML`; `GET /api/v1/br/me/scope/` | Exactly Laksam and Cumilla; dashboard SUBDIV | ☐ |
+| TC-SCOPE-05 | Give a user `DEN1-CTG`; same call | The 6 SSAE/WAY under DEN-1 Chattogram; dashboard DEN | ☐ |
+| TC-SCOPE-06 | Give a user `SSAE-CML`; same call; then `GET /api/v1/br/offices/SSAE/WAY-LKM/` | Only Cumilla; Laksam is 404 | ☐ |
+| TC-SCOPE-07 | Admin adds a new SSAE/WAY under Cumilla; the AEN, DEN, CE and HQ users call `/br/me/scope/` | The new store is in all four, and not in `SSAE-CML` or another division | ☐ |
+| TC-SCOPE-08 | Admin excludes Cumilla from `AEN-CML` (roles API); the AEN calls `/br/me/scope/` | Cumilla is gone; Laksam remains | ☐ |
 
 ### br_org
 | ID | Steps | Expected | Result |
 |---|---|---|---|
+| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed + 1 piloted store | |
+| ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | |
+| ORG-3 | After `make seed-br`, open Django admin or `GET /api/v1/br/offices/SSAE/WAY-CML/roles/` as the admin | Three roles: `SSAE-CML` (END_USER, INCHARGE, SELF), `SK-CML` (KEEPER), `REQ-CML` (MOBILE, own records only) | |
+| ORG-4 | Roles of `SUBDIV-CML`, `DEN1-CTG`, `CE-E`, `HQ` | `AEN-CML`, `SAEN-CML`; `DEN1-CTG`; `CE-E`, `ACE-E`; `DG-HQ`, `ADG-INFRA-HQ` (205 roles in all) | |
 
 ### br_comms
 | ID | Steps | Expected | Result |
