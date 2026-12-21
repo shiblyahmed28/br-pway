@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 ### Added
+- 1.6 Users and roles screens: `/br/users` (user list with filters, user form, role editor with SSAE/WAY scope tree and permission matrix), `/br/gangs`; employee list returns roles and `role_type` / `login` filters (2026-12-21)
 - 1.5 Organogram screen `/br/org` (layout, zoom/pan, zone filter, legend, print export), office drawer with roles and holders, office form, assign user; tree gets level colours and holder counts; demo password is now `Demo@12345` (Keycloak policy wants 10 characters) (2026-12-21)
 - 1.4 Mini HRM: designations, employees, sections, gangs (migration `0004`), `create_login` via the Keycloak adapter with a set-password notifier hook, `import_employees`, `br.hrm.manage_own`, demo seed (14 designations, Cumilla gangs 74-77, 11 demo users with `Demo@12345`) (2026-12-21)
 - 0.1 Forked Smart Inventory `v1.1.5`: SI docs moved to `docs/upstream/`, BR pack laid over, nine empty `br_*` apps mounted at `/api/v1/br/`, empty `br-*` frontend folders, `deploy/br/br.mk` (`seed-br`, `seed-br-reset`, `sync-upstream-docs`), `.gitattributes` merge driver (2026-12-21)

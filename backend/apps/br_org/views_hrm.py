@@ -19,6 +19,7 @@ from core.accounts.models import User
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
+from core.rbac.models import RoleAssignment
 
 from . import selectors, services_hrm
 from .api_permissions import RequiresAnyPermission
@@ -49,10 +50,10 @@ def _data(serializer_class: type[Any], request: Request, *, partial: bool = Fals
     return dict(serializer.validated_data)
 
 
-def _page(request: Request, queryset: QuerySet[Any], serializer_class: type[Any]) -> Response:
+def _page(request: Request, queryset: QuerySet[Any], serializer_class: type[Any], **context: Any) -> Response:
     paginator = PagePagination()
     rows = paginator.paginate_queryset(queryset, request)
-    return paginator.get_paginated_response(serializer_class(rows, many=True).data)
+    return paginator.get_paginated_response(serializer_class(rows, many=True, context=context).data)
 
 
 def _one(queryset: QuerySet[Any], pk: uuid.UUID) -> Any:
@@ -140,7 +141,19 @@ class EmployeeListView(APIView):
                 Q(name_en__icontains=q) | Q(name_bn__icontains=q) | Q(mobile__contains=q.lstrip("+"))
                 | Q(employee_no__icontains=q) | Q(email__icontains=q)
             )  # fmt: skip
-        return _page(request, queryset.order_by("name_en", "employee_no"), EmployeeSerializer)
+        if params.get("role_type"):
+            holders = RoleAssignment.objects.filter(
+                is_active=True, role__br_profile__role_type=params["role_type"].upper()
+            ).values("user_id")
+            queryset = queryset.filter(user_id__in=holders)
+        if params.get("login") in ("0", "1"):
+            queryset = queryset.filter(user__isnull=params["login"] == "0")
+        paginator = PagePagination()
+        rows = paginator.paginate_queryset(queryset.order_by("name_en", "employee_no"), request)
+        roles = selectors.roles_by_user([e.user_id for e in rows if e.user_id])
+        return paginator.get_paginated_response(
+            EmployeeSerializer(rows, many=True, context={"roles_by_user": roles}).data
+        )
 
     @extend_schema(request=EmployeeWriteSerializer, responses=EmployeeSerializer)
     def post(self, request: Request) -> Response:

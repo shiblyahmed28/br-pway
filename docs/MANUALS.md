@@ -69,6 +69,11 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | ORG-14 | Child office under AEN/SAEN Cumilla, level SSAE/WAY, code TST | Box appears at once; roles SSAE-TST and SK-TST (and REQ-TST) listed, vacant | |
 | ORG-15 | Sign in as `den1.ctg` (read only) and open the organogram | Only DEN-1's offices; no New office, role or edit buttons; no roles list | |
 | ORG-16 | Click PDF / PNG | Print dialog shows only the chart | |
+| ORG-17 | As `br.admin` open Users & roles | All 11 demo users, role chips, status Active | |
+| ORG-18 | New user: name, designation Mate, mobile, office SSAE/WAY-LKM, role REQ-LKM, Save | Employee and login created; the backend log shows the set-password link; the row shows `REQ-LKM` | |
+| ORG-19 | Roles tab > office `SUBDIV-CML` > Edit on `AEN-CML`; untick Laksam; Save. Then `GET /api/v1/br/me/scope/` as `aen.cml` | Only Cumilla is listed. Ticking it again brings Laksam back | |
+| ORG-20 | Sign in as `ssae.cml` (needs `br.hrm.manage_own`; give it through a test role) and open Gangs | Only Cumilla's two sections and gangs 74 to 77 | |
+| ORG-21 | Lock login on a user, then sign in as them | Sign-in is refused; the row shows Locked | |
 
 ### br_comms
 | ID | Steps | Expected | Result |

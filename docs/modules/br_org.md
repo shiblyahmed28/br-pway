@@ -109,3 +109,10 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Viewport** (`useViewport.ts`): wheel zoom at the cursor, drag to pan, +/−/fit, opening view fits the height. Zone filter lists the top office's children. Legend counts come from the data. PDF/PNG uses the browser print dialog (print stylesheet shows only the chart).
 **Drawer**: information for everyone with `br.org.view`; roles with holders need `br.roles.manage`; New office, Child office, Edit and Deactivate need `br.org.manage`; New role needs `br.roles.manage`; Assign user (makes the login) needs `br.hrm.manage`.
 **Open points**: a role-template list endpoint (New role takes the post code as text); display-name template setting for the form preview.
+
+## Users, roles and gangs screens (built in 1.6)
+**Routes** (mounted by `BrOutlet`): `/br/users` (`br.hrm.manage`; Users tab, Roles tab when `br.roles.manage`) and `/br/gangs` (either HRM permission). Menu: Administration > Users & roles; Daily work > Gangs for `br.hrm.manage_own`, an Administration entry for `br.hrm.manage` without it.
+**Users**: table (name, designation, mobile, role chips, Active / Locked / No login), search, office and role-type filters, paged by the server. `UserForm` adds the employee and, with a role chosen and `br.hrm.manage`, the login (the set-password link goes through the notifier). Reset link and Lock login per row.
+**Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
+**Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
+**Open points**: photo and signature upload (the employee table has no fields yet), a Roles tab across all offices (one office at a time now).

@@ -179,7 +179,9 @@ export function OrganogramPage() {
                     ({o.display_code}){o.status === 'PROPOSED' ? ` ${t('proposedTag')}` : ''}
                   </span>
                   {o.has_store && o.holders_count > 0 && (
-                    <span className="br-org-users">{t('users', { n: n(o.holders_count) })}</span>
+                    <span className="br-org-users">
+                      {t('nodeUsers', { n: n(o.holders_count) })}
+                    </span>
                   )}
                 </button>
               );

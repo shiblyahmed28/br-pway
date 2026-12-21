@@ -5,6 +5,8 @@ import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
+const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
+const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
 
 /**
  * BR pages. Core's router has no edition route hook (TODO: UPSTREAM request), so BrShell, which is BR's own slot,
@@ -14,6 +16,14 @@ export const BR_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.org.view']} />,
     children: [{ path: '/br/org', element: <OrganogramPage /> }],
+  },
+  {
+    element: <RequirePermission anyOf={['br.hrm.manage']} />,
+    children: [{ path: '/br/users', element: <UsersPage /> }],
+  },
+  {
+    element: <RequirePermission anyOf={['br.hrm.manage', 'br.hrm.manage_own']} />,
+    children: [{ path: '/br/gangs', element: <GangsPage /> }],
   },
 ];
 
