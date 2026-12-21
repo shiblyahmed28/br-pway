@@ -44,7 +44,8 @@
     "notifyTemplates": "Message wording",
     "notifyDeliveries": "Delivery log",
     "itemCleanup": "Item clean-up",
-    "itemMaster": "Item master"
+    "itemMaster": "Item master",
+    "opening": "Opening stock"
   },
   "demo": {
     "label": "Demo",

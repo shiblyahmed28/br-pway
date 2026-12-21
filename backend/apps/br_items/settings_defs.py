@@ -16,6 +16,13 @@ register(
         help_bn="কমা দিয়ে আলাদা করা অনুমোদনকারী, ক্রমানুসারে।",
     ),
     SettingDef(
+        "br.opening.rate_required",
+        SettingType.BOOL,
+        False,
+        "Unit rate is required on opening stock lines",
+        "প্রারম্ভিক মজুদের লাইনে একক মূল্য আবশ্যক",
+    ),
+    SettingDef(
         "br.stock.over_sanction_warn",
         SettingType.BOOL,
         True,

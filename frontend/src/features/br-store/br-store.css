@@ -1,0 +1,63 @@
+.br-steps {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  margin: 12px 0;
+}
+.br-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.br-step .n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.br-step.done {
+  color: var(--g-700);
+}
+.br-step.done .n,
+.br-step.cur .n {
+  background: var(--g-700);
+  border-color: var(--g-700);
+  color: var(--card);
+}
+.br-step.cur {
+  color: var(--ink);
+  font-weight: 600;
+}
+.br-progress {
+  min-width: 220px;
+}
+.br-progress .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--g-100);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.br-progress .bar i {
+  display: block;
+  height: 100%;
+  background: var(--g-700);
+}
+.br-opening-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.br-opening-note {
+  margin: 8px 0;
+}

@@ -4,7 +4,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
-from core.common.models import BaseModel, OrgOwnedModel
+from core.common.models import BaseModel, OrgOwnedModel, VersionedModel
 
 
 class Gauge(models.TextChoices):
@@ -138,3 +138,48 @@ class CleanupRow(BaseModel, OrgOwnedModel):
     class Meta:
         ordering = ["line_no"]
         constraints = [models.UniqueConstraint(fields=["batch", "line_no"], name="uniq_br_cleanup_row_line")]
+
+
+# ---------------------------------------------------------------- opening stock (3.4)
+class OpeningStatus(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    SUBMITTED = "SUBMITTED", "Waiting for approval"
+    APPROVED = "APPROVED", "Approved"
+    LOCKED = "LOCKED", "Locked"
+
+
+class OpeningSession(BaseModel, OrgOwnedModel, VersionedModel):
+    """One per office: the balances it starts with. The version rises with every change, so an approval of an older
+    draft counts for nothing (core's approval engine checks it)."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    status = models.CharField(max_length=10, choices=OpeningStatus.choices, default=OpeningStatus.DRAFT)
+    submitted_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    core_document_id = models.UUIDField(null=True, blank=True)  # the core opening transaction
+    send_back_note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "office"], name="uniq_br_opening_office")]
+
+
+class OpeningLine(BaseModel, OrgOwnedModel):
+    session = models.ForeignKey(OpeningSession, on_delete=models.CASCADE, related_name="lines")
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=14, decimal_places=3)
+    unit_rate = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["item__code", "pool__code", "grade__code"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "item", "pool", "grade"], name="uniq_br_opening_line"),
+            models.CheckConstraint(condition=Q(qty__gt=0), name="br_opening_qty_positive"),
+            models.CheckConstraint(
+                condition=Q(unit_rate__isnull=True) | Q(unit_rate__gte=0), name="br_opening_rate_not_negative"
+            ),
+        ]

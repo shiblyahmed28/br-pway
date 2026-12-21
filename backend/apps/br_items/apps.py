@@ -9,6 +9,7 @@ class BrItemsConfig(AppConfig):
     def ready(self) -> None:
         from core.common import events
 
-        from . import handlers
+        from . import handlers, services_opening
 
         handlers.connect(events)
+        services_opening.register()
