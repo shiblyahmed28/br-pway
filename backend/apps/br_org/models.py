@@ -3,7 +3,7 @@
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 
-from core.common.models import BaseModel
+from core.common.models import BaseModel, OrgOwnedModel
 
 SEED_TAG = "br-demo"
 
@@ -23,3 +23,69 @@ class SeedRecord(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.step}: {self.content_type_id}/{self.object_id}"
+
+
+class OfficeStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", "Existing"
+    PROPOSED = "PROPOSED", "Proposed"
+    PILOTED = "PILOTED", "Piloted"
+    INACTIVE = "INACTIVE", "Inactive"
+
+
+class OfficeLevel(BaseModel):
+    """One band of the organogram: HQ, Zone, Division, Sub-division, SSAE/WAY (the admin can add more)."""
+
+    code = models.CharField(max_length=20, unique=True)
+    name_bn = models.CharField(max_length=80)
+    name_en = models.CharField(max_length=80)
+    rank = models.PositiveSmallIntegerField()  # 1 = top; band order
+    band_color = models.CharField(max_length=9)  # the band background in the organogram (docs/mockup/theme.html)
+    node_color = models.CharField(max_length=9)  # the office boxes in that band
+    is_store = models.BooleanField(default=False)  # true for SSAE/WAY: the office also gets a core warehouse
+
+    class Meta:
+        ordering = ["rank"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class Office(BaseModel, OrgOwnedModel):
+    """A BR office. A profile of a core org unit (one to one) and, for a store level, of a core warehouse (D-BR-003).
+    Never create or change the org unit or warehouse directly: `services.create_office` and friends keep them in sync.
+    """
+
+    key = models.CharField(max_length=40)  # `SSAE/WAY-CML`, `SUBDIV-DA`, `DEN1-DA` (D-BR-004, D-BR-016)
+    display_code = models.CharField(max_length=12)  # BR's own code: `CML`, `DA`
+    level = models.ForeignKey(OfficeLevel, on_delete=models.PROTECT, related_name="offices")
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
+    name_bn = models.CharField(max_length=120)
+    name_en = models.CharField(max_length=120)
+    status = models.CharField(max_length=10, choices=OfficeStatus.choices, default=OfficeStatus.ACTIVE)
+    org_unit = models.OneToOneField("organizations.OrgUnit", on_delete=models.PROTECT, related_name="br_office")
+    warehouse = models.OneToOneField(
+        "warehouses.Warehouse", null=True, blank=True, on_delete=models.PROTECT, related_name="br_office"
+    )
+    station_code = models.CharField(max_length=12, null=True, blank=True)  # br_map_station.code (8.1)
+    lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    lon = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    address = models.TextField(blank=True, default="")
+    phone = models.CharField(max_length=40, blank=True, default="")
+    email = models.CharField(max_length=120, blank=True, default="")
+    sort = models.IntegerField(default=0)  # order inside the parent
+
+    class Meta:
+        ordering = ["sort", "key"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "key"], name="uniq_br_office_key"),
+            models.CheckConstraint(
+                condition=models.Q(lat__isnull=True) | models.Q(lat__gte=-90, lat__lte=90), name="br_office_lat_range"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(lon__isnull=True) | models.Q(lon__gte=-180, lon__lte=180), name="br_office_lon_range"
+            ),
+        ]
+        indexes = [models.Index(fields=["organization", "parent"], name="br_office_parent_idx")]
+
+    def __str__(self) -> str:
+        return self.key
