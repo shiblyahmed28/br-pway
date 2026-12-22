@@ -1,0 +1,78 @@
+{
+  "title": "Purchase requisition",
+  "subtitle": "Ask for items to be bought; it goes up the chain, then waits for supply",
+  "new": "New requisition",
+  "list": {
+    "none": "No purchase requisitions.",
+    "no": "Number",
+    "store": "Store",
+    "why": "Why",
+    "total": "Estimate",
+    "status": "Status",
+    "received": "Received",
+    "open": "Open"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "IN_APPROVAL": "In approval",
+    "APPROVED_AWAITING_SUPPLY": "Awaiting supply",
+    "PARTLY_RECEIVED": "Partly received",
+    "CLOSED": "Closed",
+    "REJECTED": "Rejected",
+    "CANCELLED": "Cancelled"
+  },
+  "form": {
+    "title": "Purchase requisition",
+    "office": "Store",
+    "why": "Why is it needed",
+    "item": "Item",
+    "pool": "Category",
+    "qty": "Quantity",
+    "rate": "Estimated rate",
+    "add": "Add item",
+    "save": "Save draft",
+    "saved": "Saved.",
+    "required": "Fill the reason and at least one item."
+  },
+  "detail": {
+    "back": "Back",
+    "title": "Requisition",
+    "timeline": "Timeline",
+    "item": "Item",
+    "asked": "Asked",
+    "approved": "Approved",
+    "received": "Received",
+    "rate": "Rate",
+    "approve": "Approve",
+    "approveQty": "Approved quantity",
+    "sendBack": "Send back",
+    "reject": "Reject",
+    "comment": "Comment",
+    "submit": "Send for approval",
+    "cancel": "Cancel draft",
+    "close": "Close or cancel",
+    "closeWhy": "Reason",
+    "done": "Done.",
+    "note": "Note",
+    "closedReason": "Closed because",
+    "total": "Estimate",
+    "waiting": "Waiting for approval",
+    "edit": "Edit"
+  },
+  "event": {
+    "created": "Written",
+    "updated": "Changed",
+    "submitted": "Sent for approval",
+    "approved": "Approved",
+    "sent_back": "Sent back",
+    "rejected": "Rejected",
+    "partly_received": "Partly received",
+    "closed": "Closed",
+    "stopped": "Stopped",
+    "cancelled": "Cancelled"
+  },
+  "in": {
+    "pick": "Choose the requisition",
+    "remaining": "{{item}}: {{n}} still to come"
+  }
+}

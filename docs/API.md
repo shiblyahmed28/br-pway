@@ -105,6 +105,15 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
 | GET | /br/transfer-requests/{id}/ | One request with its lines and the orders made from it | `br.stock.view` | 5.1 | |
 | POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |
+| GET, POST | /br/purchase-requisitions/ | List (own reach, `?status=`, `?office=`) / write a draft `{office, justification, lines[{item, pool, qty, est_rate?}]}` | GET `br.pr.view`; POST `br.pr.create` | 5.3 | |
+| GET, PATCH | /br/purchase-requisitions/{id}/ | One requisition with lines (asked, approved, received), timeline, `can_approve` / edit a draft | GET `br.pr.view`; PATCH `br.pr.create` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/submit/ | Send a draft up the chain `br.chain.pr` (+ zone above `br.pr.ce_threshold`) | `br.pr.create` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/cancel/ | Cancel a draft | `br.pr.create` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/approve/ | Approve `{quantities{line_no: qty}, comment}`; a smaller quantity is the receipt ceiling; 400 `over_asked` | `br.pr.approve` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/send-back/ | Back to a draft `{comment}` (required) | `br.pr.approve` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/reject/ | Reject `{comment}` (required) | `br.pr.approve` | 5.3 | |
+| POST | /br/purchase-requisitions/{id}/close/ | The DEN stops it `{reason}`: nothing received gives CANCELLED, else CLOSED | `br.pr.close` | 5.3 | |
+| GET | /br/purchase-requisitions/open-lines/?office= | Open PRs of a store with what is still to come per line (the stock-in picker) | `br.store.receive` | 5.3 | |
 | GET | /br/transfer-items/?q= | Bulk items to pick (code or name, at most 30) | `br.stock.view` | 5.2 | |
 | GET | /br/transfer-people/?office= | Staff of a store in the caller's transfer reach (carrier, inspection team) | `br.stock.view` | 5.2 | |
 | GET | /br/availability/?item=&grade=&qty=&pool=&for_office= | The finder: stores in the caller's reach with spare stock (free less reorder level), most spare first, then nearest | `br.transfer.order` | 5.1 | |

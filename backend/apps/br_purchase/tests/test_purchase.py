@@ -1,0 +1,200 @@
+"""5.3: purchase requisition. Draft, chain with reduced quantities, the CE threshold, supply through stock in against
+the PR (partly, then closed), the DEN's close or cancel, the open-lines picker and the office scope."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+
+import pytest
+
+from apps.br_comms.models import Delivery
+from apps.br_items.tests.world import build_store
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_purchase import services
+from apps.br_purchase.models import PurchaseRequisition, ReceiptLink
+from apps.br_store import services as store_services
+from apps.br_store.tests.test_direct_out import CML, World
+from apps.br_store.tests.test_stock_in import IN, body, go, papers
+from core.organizations.tests.fixtures import client_for
+from core.settings_registry import selectors as settings_selectors
+from core.settings_registry import services as settings_services
+
+pytestmark = pytest.mark.django_db
+
+PR = "/purchase-requisitions/"
+
+
+@pytest.fixture
+def w(org):
+    world = World(org, build_store(org))
+    store_services.save_override(world.admin, org, world.store.office, "direct_in", incharge=False, inspection=None)
+    world.ssae = client_for(world.incharge, org)
+    world.aen_c, world.den_c = client_for(world.aen, org), client_for(world.den, org)
+    return world
+
+
+def lines(w, qty="100", rate="50"):
+    return [{"item": str(w.store.item.pk), "pool": "IMP", "qty": qty, "est_rate": rate}]
+
+
+def draft(w, qty="100", rate="50"):
+    res = send(w.sk, "post", PR, {"office": CML, "justification": "রেল ক্লিপ কিনতে হবে", "lines": lines(w, qty, rate)})
+    assert res.status_code == 201, res.json()
+    return res.json()
+
+
+def act(client, pk, step, body=None):
+    return send(client, "post", f"{PR}{pk}/{step}/", body)
+
+
+def approved(w, qty="100", cut=None):
+    made = draft(w, qty)
+    assert act(w.sk, made["id"], "submit").json()["status"] == "IN_APPROVAL"
+    first = act(w.aen_c, made["id"], "approve", {"quantities": {"1": cut}} if cut else {})
+    assert first.status_code == 200 and first.json()["status"] == "IN_APPROVAL", first.json()
+    done = act(w.den_c, made["id"], "approve")
+    assert done.json()["status"] == "APPROVED_AWAITING_SUPPLY", done.json()
+    return done.json()
+
+
+def receive(w, pr_no, qty):
+    doc = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty=qty, header={"pr_ref": pr_no}))
+    assert doc.status_code == 201, doc.json()
+    papers(w, doc.json()["id"])
+    return go(w, doc.json()["id"], "submit")
+
+
+def test_approved_then_partly_received_then_closed(org, w):
+    made = draft(w)
+    assert made["status"] == "DRAFT" and made["no"].startswith("PR") and made["est_total"] == 5000
+    pr = approved_with_cut = None
+    assert act(w.sk, made["id"], "submit").json()["status"] == "IN_APPROVAL"
+    assert act(w.aen_c, made["id"], "approve", {"quantities": {"1": "80"}}).json()["status"] == "IN_APPROVAL"
+    pr = act(w.den_c, made["id"], "approve").json()
+    assert (
+        pr["status"] == "APPROVED_AWAITING_SUPPLY"
+        and pr["lines"][0]["approved_qty"] == 80
+        and approved_with_cut is None
+    )
+    assert receive(w, pr["no"], "50").json()["stage"] == "POSTED"
+    got = send(w.sk, "get", f"{PR}{pr['id']}/").json()
+    assert got["status"] == "PARTLY_RECEIVED" and got["lines"][0]["qty_received"] == 50 and got["percent"] == 62
+    over = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="40", header={"pr_ref": pr["no"]}))
+    assert over.status_code == 400 and over.json()["error"]["details"][0]["code"] == "over_approved"
+    assert receive(w, pr["no"], "30").json()["stage"] == "POSTED"
+    done = send(w.sk, "get", f"{PR}{pr['id']}/").json()
+    assert done["status"] == "CLOSED" and done["lines"][0]["done"] is True and done["percent"] == 100
+    assert ReceiptLink.objects.filter(pr_line__pr_id=pr["id"]).count() == 2
+    assert (
+        Delivery.objects.filter(event_code="br.pr.approved").exists()
+        and Delivery.objects.filter(event_code="br.pr.received").exists()
+    )
+    assert (
+        send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": pr["no"]})).json()["error"][
+            "details"
+        ][0]["code"]
+        == "pr_not_open"
+    )
+
+
+def test_a_stock_in_needs_an_open_pr_and_a_line_on_it(org, w):
+    made = draft(w)
+    not_open = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": made["no"]}))
+    assert not_open.json()["error"]["details"][0]["code"] == "pr_not_open"  # still a draft
+    open_pr = approved(w)
+    other = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", pool="SAR", header={"pr_ref": open_pr["no"]}))
+    assert other.json()["error"]["details"][0]["code"] == "not_on_pr"  # the PR asked for Imprest stock
+    assert send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": "PR/none"})).status_code == 400
+
+
+def test_open_lines_list_what_is_still_to_come(org, w):
+    pr = approved(w, cut="60")
+    receive(w, pr["no"], "20")
+    rows = send(w.sk, "get", f"{PR}open-lines/?office={CML}").json()["results"]
+    assert (
+        rows[0]["no"] == pr["no"]
+        and rows[0]["lines"][0]["remaining"] == 40
+        and rows[0]["lines"][0]["approved_qty"] == 60
+    )
+    assert send(w.sk, "get", f"{PR}open-lines/?office=SSAE/WAY-FNI").status_code == 404
+
+
+def test_a_draft_can_be_edited_and_cancelled_but_not_after_submit(org, w):
+    made = draft(w)
+    edited = send(w.sk, "patch", f"{PR}{made['id']}/", {"lines": lines(w, "10", "10")}).json()
+    assert edited["est_total"] == 100 and edited["lines"][0]["qty"] == 10
+    assert act(w.sk, made["id"], "cancel").json()["status"] == "CANCELLED"
+    second = draft(w)
+    act(w.sk, second["id"], "submit")
+    assert send(w.sk, "patch", f"{PR}{second['id']}/", {"justification": "x"}).status_code == 409
+    assert act(w.sk, second["id"], "cancel").status_code == 409
+
+
+def test_bad_lines_and_a_missing_reason_are_refused(org, w):
+    base = {"office": CML, "justification": "x"}
+    assert send(w.sk, "post", PR, {**base, "lines": []}).status_code == 400
+    assert send(w.sk, "post", PR, {**base, "lines": [{**lines(w)[0], "qty": "0"}]}).status_code == 400
+    assert send(w.sk, "post", PR, {**base, "lines": [{**lines(w)[0], "est_rate": "-1"}]}).status_code == 400
+    assert send(w.sk, "post", PR, {**base, "lines": lines(w) * 2}).status_code == 400  # one line per item and category
+    assert send(w.sk, "post", PR, {"office": CML, "justification": " ", "lines": lines(w)}).status_code == 400
+
+
+def test_an_approver_cannot_ask_for_more_than_was_asked(org, w):
+    made = draft(w)
+    act(w.sk, made["id"], "submit")
+    res = act(w.aen_c, made["id"], "approve", {"quantities": {"1": "101"}})
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "over_asked"
+    assert act(w.aen_c, made["id"], "approve", {"quantities": {"9": "1"}}).status_code == 400
+    assert send(w.aen_c, "get", f"{PR}{made['id']}/").json()["lines"][0]["approved_qty"] is None  # nothing half done
+
+
+def test_send_back_returns_a_draft_and_reject_ends_it(org, w):
+    made = draft(w)
+    act(w.sk, made["id"], "submit")
+    assert act(w.aen_c, made["id"], "send-back", {}).status_code == 400  # a reason is needed
+    back = act(w.aen_c, made["id"], "send-back", {"comment": "দাম কম"}).json()
+    assert back["status"] == "DRAFT" and back["note"] == "দাম কম"
+    act(w.sk, made["id"], "submit")
+    gone = act(w.aen_c, made["id"], "reject", {"comment": "no budget"}).json()
+    assert gone["status"] == "REJECTED" and gone["note"] == "no budget"
+    assert act(w.sk, made["id"], "submit").status_code == 409
+
+
+def test_above_the_threshold_the_zone_signs_too(org, w):
+    settings_services.set_value(w.admin, "br.pr.ce_threshold", 1000, organization=org)
+    settings_selectors.bump_version()
+    made = draft(w)
+    pr = PurchaseRequisition.objects.get(pk=made["id"])
+    assert services.chain_for(org, pr) == ["sub_division", "division", "zone"]
+    settings_services.set_value(w.admin, "br.pr.ce_threshold", 2000000, organization=org)
+    settings_selectors.bump_version()
+    assert services.chain_for(org, pr) == ["sub_division", "division"]
+
+
+def test_the_den_closes_or_cancels_but_only_the_den(org, w):
+    pr = approved(w)
+    assert act(w.aen_c, pr["id"], "close", {"reason": "x"}).status_code == 403
+    assert act(w.den_c, pr["id"], "close", {"reason": ""}).status_code == 400
+    assert act(w.den_c, pr["id"], "close", {"reason": "no longer needed"}).json()["status"] == "CANCELLED"
+    second = approved(w)
+    receive(w, second["no"], "10")
+    stopped = act(w.den_c, second["id"], "close", {"reason": "rest not needed"}).json()
+    assert stopped["status"] == "CLOSED" and stopped["closed_reason"] == "rest not needed"
+    assert act(w.den_c, second["id"], "close", {"reason": "again"}).status_code == 409
+
+
+def test_another_store_never_sees_a_requisition(org, w):
+    pr = approved(w)
+    fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    outside = client_for(holder(org, "SK-FNI"), org)
+    assert fni.office.key == "SSAE/WAY-FNI"
+    assert send(outside, "get", f"{PR}{pr['id']}/").status_code == 404
+    assert send(outside, "get", PR).json()["count"] == 0
+    assert act(outside, pr["id"], "submit").status_code == 404
+    assert send(outside, "post", PR, {"office": CML, "justification": "x", "lines": lines(w)}).status_code == 404
+    assert (
+        send(w.den_c, "get", PR).json()["count"] == 1
+        and send(w.aen_c, "get", f"{PR}?status=CLOSED").json()["count"] == 0
+    )
+    assert D(1) == 1

@@ -2587,6 +2587,213 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/purchase-requisitions/:
+    get:
+      operationId: v1_br_purchase_requisitions_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_purchase_requisitions_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/:
+    get:
+      operationId: v1_br_purchase_requisitions_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_br_purchase_requisitions_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPrWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/approve/:
+    post:
+      operationId: v1_br_purchase_requisitions_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/cancel/:
+    post:
+      operationId: v1_br_purchase_requisitions_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/close/:
+    post:
+      operationId: v1_br_purchase_requisitions_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/reject/:
+    post:
+      operationId: v1_br_purchase_requisitions_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/send-back/:
+    post:
+      operationId: v1_br_purchase_requisitions_send_back_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/{id}/submit/:
+    post:
+      operationId: v1_br_purchase_requisitions_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/purchase-requisitions/open-lines/:
+    get:
+      operationId: v1_br_purchase_requisitions_open_lines_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/requisitions/:
     get:
       operationId: v1_br_requisitions_retrieve
@@ -22217,6 +22424,22 @@ components:
             pattern: ^(#[0-9a-fA-F]{6})?$
           - type: string
             maxLength: 0
+    PatchedPrWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 100
     PatchedPreferenceRequest:
       type: object
       properties:
@@ -23085,6 +23308,22 @@ components:
       required:
       - code
       - name_en
+    PrWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 100
     PreferenceChannelEnum:
       enum:
       - email

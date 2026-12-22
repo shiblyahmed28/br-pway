@@ -170,6 +170,14 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-TRANSFER-7 | As SK-FNI open a Cumilla transfer | Not found (404); the list is empty | `test_a_store_outside_the_transfer_sees_nothing_of_it` |
 | TC-TRANSFER-8 | Requisitions > a short line > Transfer link | The request form opens prefilled with item, quantity and store | Manual |
 
+| TC-PR-1 | As SK-CML: Purchase requisition > New requisition (100 clips at 50) | A draft with a PR number and an estimate of 5,000; Send for approval makes it "In approval" | `test_approved_then_partly_received_then_closed` |
+| TC-PR-2 | As AEN-CML: open it, type 80 as the approved quantity, Approve; then DEN1-CTG approves | Status becomes "Awaiting supply"; approved shows 80; the creator and SSAE get a notification | `test_approved_then_partly_received_then_closed`, `PurchasePages.test.tsx` |
+| TC-PR-3 | As SK-CML: Stock In > Against a PR, pick the requisition | The lines fill with what is still to come; receive 50, then 30 | `test_open_lines_list_what_is_still_to_come` |
+| TC-PR-4 | Receive more than the approved remainder | Refused: "More than is still approved" | `test_approved_then_partly_received_then_closed` |
+| TC-PR-5 | After 50 of 80: list shows "Partly received" at 62%; after 80: "Closed" at 100% | Progress bar follows | `PurchasePages.test.tsx` |
+| TC-PR-6 | As AEN: send back with a comment; as DEN: Close with a reason | Back to draft with the comment; DEN close gives Cancelled (nothing received) or Closed | `test_send_back_returns_a_draft_and_reject_ends_it`, `test_the_den_closes_or_cancels_but_only_the_den` |
+| TC-PR-7 | As SK-FNI open a Cumilla requisition | Not found; list is empty | `test_another_store_never_sees_a_requisition` |
+
 (other modules: added by the prompts)
 
 ## Test run log

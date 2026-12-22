@@ -121,6 +121,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'monitoring',
   },
   {
+    key: 'purchase',
+    route: '/br/pr',
+    icon: 'item',
+    label_key: 'menu.purchase',
+    permission: 'br.pr.view',
+    group: 'daily',
+  },
+  {
     key: 'approvals',
     route: '/br/approvals',
     icon: 'item',

@@ -118,6 +118,9 @@ def test_a_wrong_line_names_its_row(org, w):
 # ---------------------------------------------------------------- against a purchase requisition
 def test_against_pr_needs_the_number_and_the_papers_and_calls_the_hook(org, w):
     seen = []
+    saved = (list(hooks._receipt_hooks), list(hooks._receipt_checks))  # the purchase module's own hook and check
+    hooks._receipt_hooks.clear()
+    hooks._receipt_checks.clear()
     hooks.register_receipt_hook(lambda info, lines: seen.append((info.pr_ref, lines)))
     try:
         assert send(w.sk, "post", IN, body(w, kind="AGAINST_PR")).status_code == 400
@@ -128,7 +131,8 @@ def test_against_pr_needs_the_number_and_the_papers_and_calls_the_hook(org, w):
         assert go(w, doc["id"], "submit").json()["stage"] == "POSTED"
         assert seen[0][0] == "PR/2026/0004" and seen[0][1][0]["qty"] == D(10)
     finally:
-        hooks._receipt_hooks.clear()
+        hooks._receipt_hooks[:] = saved[0]
+        hooks._receipt_checks[:] = saved[1]
 
 
 # ---------------------------------------------------------------- project, contract, section
