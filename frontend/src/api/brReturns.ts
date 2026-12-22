@@ -1,0 +1,73 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiBlob, apiFetch } from './client';
+import { downloadFile } from './imports';
+import type { Page } from './paged';
+
+/** Typed client for the B.R.E/1730 monthly return workflow (docs/API.md, prompt 6.3). */
+export type ReturnStatus =
+  'DRAFT' | 'CHECKED' | 'SUBMITTED' | 'LOCKED' | 'NOT_SUBMITTED' | 'REOPEN_REQUESTED' | 'REOPENED';
+
+export interface ReturnRow {
+  id: string;
+  office: string;
+  office_code: string;
+  office_name_bn: string;
+  office_name_en: string;
+  year: number;
+  month: number;
+  status: ReturnStatus;
+  due_on: string;
+  was_late: boolean;
+  checked_by: string;
+  checked_at: string | null;
+  submitted_by: string;
+  submitted_at: string | null;
+  locked_at: string | null;
+  sent_at: string | null;
+  sent_to: { user: string; name: string; email: string }[];
+  reopen_reason: string;
+  reopen_count: number;
+}
+export interface ReturnDetail extends ReturnRow {
+  pools: { code: string; name_bn: string; rows: number }[];
+  will_send_to: { user: string; name: string }[];
+}
+
+const BASE = '/api/v1/br/monthly-returns';
+const KEY = ['br-returns'];
+
+export const useReturns = (status = '') =>
+  useQuery({
+    queryKey: [...KEY, 'list', status],
+    queryFn: () =>
+      apiFetch<Page<ReturnRow>>(`${BASE}/`, {
+        query: { page_size: 100, status: status || undefined },
+      }),
+  });
+export const useReturn = (id: string | undefined) =>
+  useQuery({
+    queryKey: [...KEY, 'one', id],
+    enabled: Boolean(id),
+    queryFn: () => apiFetch<ReturnDetail>(`${BASE}/${id}/`),
+  });
+
+function useStep(step: 'check' | 'submit' | 'remind' | 'reopen') {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      apiFetch<ReturnDetail>(`${BASE}/${id}/${step}/`, {
+        method: 'POST',
+        body: step === 'reopen' ? { reason } : {},
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+  });
+}
+export const useCheckReturn = () => useStep('check');
+export const useSubmitReturn = () => useStep('submit');
+export const useRemindReturn = () => useStep('remind');
+export const useReopenReturn = () => useStep('reopen');
+
+/** The paper, as a blob for the preview frame. */
+export const returnPdf = (id: string) => apiBlob(`${BASE}/${id}/file/?fmt=pdf`);
+export const downloadReturn = (id: string, fmt: 'pdf' | 'xlsx', name: string) =>
+  downloadFile(`${BASE}/${id}/file/?fmt=${fmt}`, `${name}.${fmt}`);

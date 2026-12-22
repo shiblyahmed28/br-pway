@@ -133,7 +133,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET/POST | /br/transfer-requests/ · /br/availability/?item=&grade=&qty= · /br/transfer-orders/ (+ dispatch, receive, inspection) | Store-to-store | `br.transfer.*` | 5.1 | |
 | GET/POST | /br/purchase-requisitions/ (+ submit, approve…) | Purchase requisition | `br.pr.*` | 5.3 | |
 | GET | /br/docs/{type}/{id}/challan.pdf · gate-pass.pdf | Printed forms | doc visible | 6.1 | |
-| GET/POST | /br/monthly-returns/ (+ generate, check, submit, reopen-request, approve-reopen, pdf, xlsx) | Monthly return | `br.return.*` | 6.2–6.3 | |
+| GET | /br/monthly-returns/ (`?status=&office=&month=`), /br/monthly-returns/{id}/, …/file/?fmt=pdf\|xlsx | Monthly return list, detail (pool tabs, who will receive it), paper | `br.reports.view` | 6.3 | |
+| POST | /br/monthly-returns/{id}/check/ · submit/ · remind/ · reopen/ | Keeper checks (`br.return.check`); In-Charge submits and asks to re-open (`br.return.submit`, reason required); monitoring reminds. The DEN answers the re-open in Approvals (type `br_return_reopen`) | see left | 6.3 | 409 in the wrong state, 404 outside the caller's reach |
 | GET | /br/reports/catalogue/ · /br/reports/{code}/?format=pdf\|xlsx\|docx | Report catalogue | `br.reports.view` | 6.4–6.5 | |
 | CRUD | /br/report-schedules/ | Scheduled reports | `br.reports.schedule` | 6.6 | |
 | GET | /br/dashboard/{type}/?offices= | Dashboard data | dashboard type of role | 7.1 | |

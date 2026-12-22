@@ -1,0 +1,188 @@
+"""6.3: the monthly return workflow (draft, reminder, check, submit and lock, mail, due-date flag, re-open)."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+from django.utils import timezone
+
+from apps.br_comms.models import Delivery
+from apps.br_org.models import Office
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_reports import lock, services
+from apps.br_reports.bre1730 import DHAKA
+from apps.br_reports.models import MonthlyReturn, ReturnStatus
+from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
+from core.common.exceptions import ValidationFailed
+from core.organizations.tests.fixtures import client_for
+
+pytestmark = pytest.mark.django_db
+BASE = "/monthly-returns/"
+
+
+def today():
+    return timezone.now().astimezone(DHAKA).date()
+
+
+def make(w, *, year=None, month=None, due=None, status=ReturnStatus.DRAFT):  # noqa: F811
+    t = today()
+    return MonthlyReturn.objects.create(
+        organization=w.org, office=w.store.office, year=year or t.year, month=month or t.month,
+        due_on=due or t + timedelta(days=10), drafted_at=timezone.now(), status=status,
+    )  # fmt: skip
+
+
+def run(w):  # noqa: F811
+    """A return of the current month that the Store Keeper checked."""
+    ret = make(w)
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
+    return ret
+
+
+def sent(code):
+    return {
+        d.recipient.username for d in Delivery.objects.filter(event_code=code, channel="EMAIL", recipient__isnull=False)
+    }
+
+
+def test_the_draft_is_made_for_last_month_on_the_draft_day_and_only_once(org, w):  # noqa: F811
+    w.set("br.return.draft_day", 3)
+    assert services.draft_all(date(2026, 12, 2)) == 0
+    first = services.draft_all(date(2026, 12, 3))
+    assert first >= 1 and services.draft_all(date(2026, 12, 4)) == 0
+    ret = MonthlyReturn.objects.get(office=w.store.office)
+    assert (ret.year, ret.month, ret.status) == (2026, 11, ReturnStatus.DRAFT) and ret.due_on == date(2026, 12, 20)
+    assert services.draft_all(date(2027, 1, 5)) >= 1  # January drafts December
+    assert MonthlyReturn.objects.filter(office=w.store.office, year=2026, month=12).exists()
+
+
+def test_the_reminder_goes_once_a_day_inside_the_window(org, w):  # noqa: F811
+    ret = make(w, due=date(2026, 12, 20))
+    assert services.remind_all(date(2026, 12, 10)) == 0  # 10 days left, window is 5
+    assert services.remind_all(date(2026, 12, 15)) == 1 and services.remind_all(date(2026, 12, 15)) == 0
+    assert services.remind_all(date(2026, 12, 16)) == 1
+    assert Delivery.objects.filter(event_code="br.return.reminder", ref_id=str(ret.pk)).exists()
+
+
+def test_the_keeper_checks_the_in_charge_submits_and_the_month_locks(org, w):  # noqa: F811
+    ret = make(w)
+    ssae = client_for(w.incharge, org)
+    assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409  # not checked yet
+    assert send(ssae, "post", f"{BASE}{ret.pk}/check/").status_code == 403  # the keeper checks
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/submit/").status_code == 403  # the In-Charge submits
+    done = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()
+    assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by"]
+    assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409
+
+
+def test_with_the_lock_switched_off_a_submitted_return_stays_submitted(org, w):  # noqa: F811
+    w.set("br.return.lock_on_submit", False)
+    ret = run(w)
+    assert send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/").json()["status"] == "SUBMITTED"
+    lock.assert_open(w.store.office, today())  # nothing is locked
+
+
+def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, w):  # noqa: F811
+    ret = run(w)
+    done = send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/").json()
+    people = {x["user"] for x in done["sent_to"]}
+    assert {str(w.aen.pk), str(w.den.pk)} <= people
+    assert {w.aen.username, w.den.username} <= sent("br.return.submitted")
+    row = Delivery.objects.filter(event_code="br.return.submitted", channel="EMAIL").first()
+    files = services.papers(row)
+    assert [f[0].rsplit(".", 1)[1] for f in files] == ["pdf", "xlsx"] and files[0][2].startswith(b"%PDF")
+    assert services.papers(Delivery(event_code="br.return.reminder", ref_id=str(ret.pk))) == []
+
+
+def test_a_locked_month_refuses_a_posting_and_a_back_dated_receipt(org, w):  # noqa: F811
+    w.incharge_off()
+    w.limit()
+    ret = run(w)
+    send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    refused = w.finish(doc["id"])  # posted now, in the locked month
+    assert refused.status_code == 400 and "month_locked" in str(refused.json())
+    with pytest.raises(ValidationFailed):
+        lock.assert_open(w.store.office, today())
+    other_month = date(today().year - 1, 1, 15)
+    lock.assert_open(w.store.office, other_month)  # a month with no locked return is open
+
+
+def test_an_unsubmitted_return_is_flagged_after_the_due_date_and_still_sent(org, w):  # noqa: F811
+    ret = make(w, due=today() - timedelta(days=1))
+    assert services.sweep_due() == 1
+    ret.refresh_from_db()
+    assert ret.status == ReturnStatus.NOT_SUBMITTED and ret.was_late and ret.sent_at
+    assert {w.aen.username, w.den.username} <= sent("br.return.not_submitted")
+    assert str(w.den.pk) in {x["user"] for x in ret.sent_to}
+    assert services.sweep_due() == 0
+    # still workable: check and submit later, flagged late
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
+    late = send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/").json()
+    assert late["was_late"] and late["status"] == "LOCKED"
+
+
+def test_with_send_not_submitted_off_only_the_flag_is_raised(org, w):  # noqa: F811
+    w.set("br.return.send_not_submitted", False)
+    ret = make(w, due=today() - timedelta(days=1))
+    services.sweep_due()
+    ret.refresh_from_db()
+    assert ret.status == ReturnStatus.NOT_SUBMITTED and ret.sent_at is None and ret.sent_to == []
+
+
+def test_reopen_goes_to_the_den_and_unlocks_the_month_when_approved(org, w):  # noqa: F811
+    ret = run(w)
+    ssae = client_for(w.incharge, org)
+    send(ssae, "post", f"{BASE}{ret.pk}/submit/")
+    assert send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": " "}).status_code == 400
+    asked = send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "A challan was missed."}).json()
+    assert asked["status"] == "REOPEN_REQUESTED" and asked["reopen_reason"]
+    assert (today().year, today().month) in lock.locked_months(w.store.office)  # still locked while it waits
+    assert "br.return.reopen_requested" in {d.event_code for d in Delivery.objects.filter(recipient=w.den)}
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "x"}).status_code == 403
+    answered = services.answer(w.den, w.org, ret.pk, "APPROVE", "ok")
+    assert answered.status == ReturnStatus.REOPENED and answered.reopen_count == 1 and answered.locked_at is None
+    assert lock.locked_months(w.store.office) == set()
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"  # the cycle can run again
+
+
+def test_a_refused_reopen_keeps_the_month_locked(org, w):  # noqa: F811
+    ret = run(w)
+    ssae = client_for(w.incharge, org)
+    send(ssae, "post", f"{BASE}{ret.pk}/submit/")
+    send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "Mistake"})
+    with pytest.raises(ValidationFailed):
+        services.answer(w.den, w.org, ret.pk, "REJECT", " ")
+    refused = services.answer(w.den, w.org, ret.pk, "REJECT", "No.")
+    assert refused.status == ReturnStatus.LOCKED and (today().year, today().month) in lock.locked_months(w.store.office)
+
+
+def test_a_monitoring_officer_can_remind_a_store_that_is_late(org, w):  # noqa: F811
+    ret = make(w)
+    aen = client_for(w.aen, org)
+    assert send(aen, "post", f"{BASE}{ret.pk}/remind/").status_code == 200
+    assert Delivery.objects.filter(event_code="br.return.reminder", recipient=w.incharge).exists()
+    send(w.sk, "post", f"{BASE}{ret.pk}/check/")
+    send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
+    assert send(aen, "post", f"{BASE}{ret.pk}/remind/").status_code == 409
+
+
+def test_the_list_detail_and_files_are_scoped_to_the_office(org, w):  # noqa: F811
+    ret = make(w)
+    listed = send(w.sk, "get", BASE).json()
+    assert listed["count"] == 1 and listed["results"][0]["id"] == str(ret.pk)
+    assert send(w.sk, "get", BASE + "?status=LOCKED").json()["count"] == 0
+    detail = send(w.sk, "get", f"{BASE}{ret.pk}/").json()
+    assert detail["pools"][0]["code"] == "IMP" and detail["will_send_to"]
+    assert send(w.sk, "get", f"{BASE}{ret.pk}/file/")["Content-Type"] == "application/pdf"
+    assert "spreadsheetml" in send(w.sk, "get", f"{BASE}{ret.pk}/file/?fmt=xlsx")["Content-Type"]
+    stranger = client_for(holder(org, "SK-LKM"), org)
+    assert send(stranger, "get", BASE).json()["count"] == 0
+    for path in ("", "file/"):
+        assert send(stranger, "get", f"{BASE}{ret.pk}/{path}").status_code == 404
+    assert send(stranger, "post", f"{BASE}{ret.pk}/check/").status_code == 404
+    assert Office.objects.filter(pk=ret.office_id).exists()

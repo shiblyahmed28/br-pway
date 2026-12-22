@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 6.3 Monthly return workflow: `MonthlyReturn`, daily job (draft, reminder, due-date flag), SK check, In-Charge submit with month lock and PDF+Excel mail, re-open through the approval engine, `/br/monthly` page, D-BR-041.
 - 6.2 B.R.E/1730 monthly return generator: `build_return` from the core ledger, A4 landscape PDF and Excel, `GET /br/reports/bre1730/`.
 - 6.1 Bangla challan and gate pass (PDF, QR, `bangla_number_words`), public verification page, D-BR-040.
 - Demo seed step `demo_stock` (stock at Cumilla, Laksam, Feni). No BR role holds core transfer permissions (BR posts them as the system actor); DEN holds `br.settings.manage`; the SMS outbox needs whole-organisation reach outside demo mode; transfer detail selects are wide enough and the receive box suggests the accepted quantity (D-BR-039).

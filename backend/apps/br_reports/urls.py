@@ -1,10 +1,17 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import views, views_return
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("docs/issue/<uuid:pk>/challan.pdf", views.IssueChallanView.as_view(), name="br-issue-challan"),
     path("docs/transfer/<uuid:pk>/<str:kind>.pdf", views.TransferPaperView.as_view(), name="br-transfer-paper"),
     path("reports/bre1730/", views.Bre1730View.as_view(), name="br-bre1730"),
+    path("monthly-returns/", views_return.ReturnListView.as_view(), name="br-returns"),
+    path("monthly-returns/<uuid:pk>/", views_return.ReturnDetailView.as_view(), name="br-return"),
+    path("monthly-returns/<uuid:pk>/file/", views_return.ReturnFileView.as_view(), name="br-return-file"),
+    path("monthly-returns/<uuid:pk>/check/", views_return.ReturnCheckView.as_view(), name="br-return-check"),
+    path("monthly-returns/<uuid:pk>/submit/", views_return.ReturnSubmitView.as_view(), name="br-return-submit"),
+    path("monthly-returns/<uuid:pk>/remind/", views_return.ReturnRemindView.as_view(), name="br-return-remind"),
+    path("monthly-returns/<uuid:pk>/reopen/", views_return.ReturnReopenView.as_view(), name="br-return-reopen"),
     path("verify/challan/<str:code>/", views.VerifyChallanView.as_view(), name="br-verify-challan"),
 ]

@@ -1,0 +1,62 @@
+{
+  "title": "Monthly return (B.R.E/1730)",
+  "subtitle": "Drafted on the first, checked by the Store Keeper, submitted by the Store In-Charge. Submitting locks the month and mails the PDF and Excel.",
+  "list": {
+    "office": "Store",
+    "month": "Month",
+    "due": "Due",
+    "status": "Status",
+    "sent": "Sent",
+    "empty": "No returns yet.",
+    "open": "Open",
+    "all": "All statuses"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "CHECKED": "Checked",
+    "SUBMITTED": "Submitted",
+    "LOCKED": "Locked",
+    "NOT_SUBMITTED": "Not submitted",
+    "REOPEN_REQUESTED": "Re-open requested",
+    "REOPENED": "Re-opened"
+  },
+  "steps": {
+    "draft": "Draft",
+    "check": "Checked",
+    "submit": "Submitted",
+    "lock": "Locked"
+  },
+  "due": {
+    "title": "Due date",
+    "left": "{{n}} days left",
+    "today": "Due today",
+    "late": "{{n}} days late",
+    "done": "Submitted"
+  },
+  "late": "Submitted late",
+  "recipients": {
+    "title": "It will be mailed to",
+    "sent": "Mailed to",
+    "none": "No one yet"
+  },
+  "preview": "Paper preview",
+  "previewFailed": "The preview could not be loaded.",
+  "pool": "{{name}} ({{n}} rows)",
+  "noPools": "No stock or movement this month.",
+  "actions": {
+    "check": "Mark as checked",
+    "submit": "Submit",
+    "reopen": "Ask to re-open",
+    "remind": "Remind",
+    "pdf": "PDF",
+    "xlsx": "Excel",
+    "answer": "Answer in Approvals"
+  },
+  "reopen": {
+    "title": "Ask to re-open this month",
+    "reason": "Why must it be opened?",
+    "send": "Send request",
+    "pending": "Waiting for the DEN: {{reason}}"
+  },
+  "done": "Done."
+}

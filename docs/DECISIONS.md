@@ -187,3 +187,8 @@ Why: user decisions of 2026-12-22.
 
 ### D-BR-040: Challan verification page and QR (6.1) · Status: accepted
 The QR points to `/api/v1/br/verify/challan/<code>/`, not `/v/challan/<code>`. A route outside `api/v1/` needs an edit to core's authz test (the public set is fixed) and to nginx; this path is already proxied. The code (`<number>.<HMAC>`) is the credential, so nothing is stored and a guessed number opens nothing. QR images use `segno` (already a dependency).
+
+### D-BR-041: Monthly return papers ride with the mail, and the month lock is a posted hook (6.3) · Status: accepted
+1. The PDF and Excel are not stored. `br_comms.notify.services.register_attachments(ref_type, provider)` lets a record build its attachments when its delivery is sent (a retry builds them again). The monthly return registers one for `br_reports.return`.
+2. The re-open approval type is `br_return_reopen` (core registers a setting per type code, and a code with dots is refused).
+3. The month lock is core's `on_posted` hook (raising rolls the posting back) plus a check on stock-in `received_on`. Core has no pre-posting validator and always dates a posting now, so a real "period lock" for core paths would need a core hook: not requested yet, see TODO (6.3).

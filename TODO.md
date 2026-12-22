@@ -95,6 +95,15 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (6.3)
+- [ ] (6.3) Acceptance screenshot: Mailpit with the PDF + Excel mails to AEN-CML, SAEN-CML, DEN1-CTG, CE-E, ADG-INFRA. The recipients come from the notification matrix (`br.return.submitted`: AEN, SAEN, DEN in scope); CE and ADG get it only if the matrix names them. Check the matrix with the human, then walk TC-RETURN-01 in the browser.
+- [ ] (6.3) Core has no pre-posting period lock (D-BR-041): a posting dated in a locked month is refused only through the posted hook and BR stock-in. If BR needs it for every core path, write an UPSTREAM request.
+- [ ] (6.3) The SK check only refuses negative closing balances. What else a keeper must confirm is not specified (ask BR).
+- [ ] (6.3) The monitoring list has no office, month or search filter on screen (the API has `?office=&month=&status=`), and no "Remind all" for several stores.
+- [ ] (6.3) The re-open answer is given in Approvals; the monthly page only links there. A direct approve/refuse on the page is not built.
+- [ ] (6.3) Reminders and the due-date sweep run once a day at 06:00; a return drafted late in the day is reminded the next morning. Draft job catches up on any day after the draft day, but only for last month.
+- [ ] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
+
 ## Left TBD (6.2)
 - [ ] (6.2) Page numbers print as `পৃষ্ঠা n / m` over the whole file with Latin digits; the module doc wants numbering per pool section and Bangla digits. WeasyPrint named pages could do it. Not done.
 - [ ] (6.2) Sanction (अनुमোদিত মজুদ) column is empty until `item_selectors.sanction_scale` has data from BR (check with the human: where the sanctioned stock comes from).
@@ -219,7 +228,6 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - (none)
 
 ## Next
-- [ ] 6.3 Monthly return workflow and screens (`phase-06-03-monthly-return-workflow.md`)
 - [ ] 6.4 Report catalogue (stock group) and report page (`phase-06-04-reports-stock.md`)
 - [ ] 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) (`phase-06-05-reports-transactions.md`)
 - [ ] 6.6 Scheduled email reports (`phase-06-06-scheduled-reports.md`)
@@ -359,6 +367,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.3 Monthly return workflow and screens (2026-12-23). `MonthlyReturn` + migration, beat job, check/submit/lock/reopen/remind services, papers attached to the mail, month lock hook, `/br/monthly` page, 12 pytest + 3 vitest, D-BR-041. Left TBD: "Left TBD (6.3)". Next: 6.4.
 - [x] 6.2 B.R.E/1730 generator (2026-12-23). `br_reports/bre1730.py` (`build_return`, `as_dict`), `bre_render.py` (A4 landscape PDF, Excel), route `GET /br/reports/bre1730/?office=&month=YYYY-MM&fmt=json|pdf|xlsx`, 6 pytest (balance vs ledger, transfer in transit, order, ft-in, PDF/XLSX, scope). Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.2)". Next: 6.3.
 - [x] 6.1 Challan and gate pass (2026-12-23). `br_reports`: `bangla_number_words`, challan builder, WeasyPrint PDF with QR, 3 routes (issue challan, transfer challan or gate pass, public verification), D-BR-040, 19 pytest. Left TBD: see "Left TBD (6.1)".
 - [x] Phase 5 closed (2026-12-22, tag `br-phase-5`). Audit CLEAN, review FAIL then fixed (`br-audit-phase-5.md`, `br-review-phase-5.md`), D-BR-035/036. Due now: the core-transfer bypass fix, then `/start-task 6.1`.

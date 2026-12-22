@@ -11,7 +11,7 @@ import html
 import json
 import logging
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -30,6 +30,7 @@ from core.common.exceptions import NotFoundError, ValidationFailed
 
 from .. import otp
 from ..adapters import NotConfigured
+from ..adapters.email import Attachment
 from ..models import Delivery, DeliveryStatus, MatrixCell, NotifyChannel, NotifyTemplate
 from . import catalogue, recipients, render
 from .catalogue import CHANNELS, LANGS, EventDef
@@ -157,6 +158,16 @@ def _fan_out(
     return event_id
 
 
+# A record that sends papers with its mail (the monthly return) registers one function for its `ref_type`. It makes the
+# attachments when the mail is sent, so nothing big is stored and a retry builds them again.
+type AttachmentProvider = Callable[[Delivery], Sequence[Attachment]]
+_attachment_providers: dict[str, AttachmentProvider] = {}
+
+
+def register_attachments(ref_type: str, provider: AttachmentProvider) -> None:
+    _attachment_providers[ref_type] = provider
+
+
 def _queue(delivery_ids: Iterable[str]) -> None:
     from ..tasks import deliver_notification
 
@@ -185,7 +196,11 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
     row.attempts += 1
     try:
         if row.channel == NotifyChannel.EMAIL:
-            sent = comms.send_email(row.address, row.subject or row.event_code, row.body, html=_html(row.body))
+            provider = _attachment_providers.get(row.ref_type)
+            papers = list(provider(row)) if provider else []
+            sent = comms.send_email(
+                row.address, row.subject or row.event_code, row.body, html=_html(row.body), attachments=papers
+            )
             failed = sent.status == "FAILED"
             error = "email_failed" if failed else ""
         elif row.channel == NotifyChannel.SMS:
