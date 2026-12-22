@@ -288,3 +288,15 @@ def test_shortage_is_flagged_on_the_line(org, w):
     pk = sent(w, "5000")
     line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
     assert line["short"] is True and float(line["free"]) == 2000
+
+
+def test_the_detail_shows_the_entitlement_and_the_ready_event_is_delivered(org, w):
+    from apps.br_comms.models import Delivery
+
+    pk = sent(w, "20")
+    step(w.ic, pk, "approve", quantities={"1": "12"})
+    step(w.sk, pk, "issue")
+    assert "entitlement" in send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
+    step(w.sk, pk, "ready")
+    assert Delivery.objects.filter(event_code="br.req.ready").exists()
+    assert Delivery.objects.filter(event_code="br.req.approved").exists()

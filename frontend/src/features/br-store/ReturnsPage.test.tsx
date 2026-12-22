@@ -67,3 +67,78 @@ describe('ReturnsPage', () => {
     });
   });
 });
+
+describe('ReturnsPage other tabs', () => {
+  const stores = () =>
+    http.get('*/api/v1/br/direct-out/stores/', () =>
+      HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+    );
+  const items = () =>
+    http.get('*/api/v1/br/stock-in/items/', () =>
+      HttpResponse.json([
+        {
+          id: 'i1',
+          code: 'PW-1',
+          name_bn: 'ফিস প্লেট',
+          name_en: 'Fish plate',
+          uom: 'NOS',
+          ft_in: false,
+        },
+      ]),
+    );
+  const requisitions = () =>
+    http.get('*/api/v1/br/requisitions/', () =>
+      HttpResponse.json(
+        page([], { counts: { pending: 0, to_issue: 0, done: 0, closed: 0, draft: 0 } }),
+      ),
+    );
+
+  it('moves stock between categories from the Pool move tab', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    server.use(
+      stores(),
+      items(),
+      requisitions(),
+      http.get('*/api/v1/br/pool-moves/', () => HttpResponse.json(page([]))),
+      http.post('*/api/v1/br/pool-moves/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json({ id: 'm1', stage: 'POSTED' }, { status: 201 });
+      }),
+    );
+    renderApp(<ReturnsPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Pool move' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Item' }));
+    await user.click(
+      await screen.findByText('PW-1 · Fish plate', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.type(screen.getAllByLabelText('Quantity').at(-1) as HTMLElement, '7');
+    await user.type(screen.getAllByLabelText('Reason').at(-1) as HTMLElement, 'moved');
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await screen.findByText('Moved.');
+    expect(seen[0]).toMatchObject({
+      office: 'SSAE/WAY-CML',
+      item: 'i1',
+      qty: '7',
+      reason: 'moved',
+      from_pool: 'IMP',
+      to_pool: 'SAR',
+    });
+  });
+
+  it('says so when no issue waits for recovered material', async () => {
+    const user = userEvent.setup();
+    server.use(
+      stores(),
+      items(),
+      requisitions(),
+      http.get('*/api/v1/br/stock-in/lookup/', () =>
+        HttpResponse.json({ issues: [], projects: [] }),
+      ),
+    );
+    renderApp(<ReturnsPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Recovered' }));
+    expect(await screen.findByText('Recovered material')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Receive' })).toBeDisabled();
+  });
+});

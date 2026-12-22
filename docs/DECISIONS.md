@@ -156,3 +156,6 @@ Consequences: if stock moved, a shortage larger than free stock fails at approva
 ### D-BR-033: The BR approvals inbox is a view over core's inbox; the stock view applies the grade factor (4.8)  (2026-12-22) · Status: accepted
 Decision: no BR approval table. The inbox reads core's pending steps for the caller and answers through the engine, so every BR document type (current and later) shows up without new code. The grade `value_factor` that core ignores is applied to the displayed value only; posted values are unchanged.
 Consequences: a type that wants a richer detail line adds a case in `selectors_inbox._detail`.
+
+### D-BR-034: Phase 4 audit deviations (2026-12-22) · Status: accepted
+(1) The pool move form is a tab of `/br/returns`, not a row action of the current stock page (4.6): the stock page is a read view; the row action is listed in TODO for a later prompt. (2) Requisition reads and acts use core's `workflow_selectors.requisitions` (reach by role scope) instead of `br_org.selectors.office_qs` (4.5): the behaviour is the same and tested (404 for another store); creating uses `office_qs`. (3) The approvals inbox waiting time counts from the last reminder or update (4.8): a step start time is not stored by core. (4) The approvals menu entry sits in the daily group, not Monitoring as in the mockup (4.8), because every role uses it.

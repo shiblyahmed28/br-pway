@@ -113,6 +113,13 @@ def _issue_of(organization: Organization, office: Office, raw: Any) -> BrIssueIn
         raise _invalid(
             "issue", "Choose a posted issue of this store.", "এই স্টোরের একটি সম্পন্ন ইস্যু বেছে নিন।", "not_found"
         )
+    if not info.expects_recovery:
+        raise _invalid(
+            "issue",
+            "This issue expects no recovered material.",
+            "এই ইস্যুতে উদ্ধারকৃত মাল আশা করা হয়নি।",
+            "no_recovery_expected",
+        )
     return info
 
 

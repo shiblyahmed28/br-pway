@@ -90,7 +90,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/stock/export/ | The same filters as Excel (default) or `?fmt=pdf` | `br.stock.view` | 4.8 | |
 | GET | /br/approvals/inbox/ | Pending steps that wait for the caller, any BR document type: `type`, `number`, `office`, `detail`, `why {step, of, resolver}`, `waiting_minutes`, `link`; filter `type`; `counts` per type | any member | 4.8 | |
 | POST | /br/approvals/{id}/act/ | `{action: APPROVE|REJECT|RETURN, comment}` on an inbox row; the engine lets in only who may approve | any member | 4.8 | |
-| GET, POST | /br/audits/ | List (`stage`; paged) / start a count `{office, pool?, team?}`: freezes the system quantity of every free stock line (409/400 when one is already open or there is no stock) | `br.audit.run` | 4.7 | |
+| GET, POST | /br/audits/ | List (`stage`; paged) / start a count `{office, pool?, team?}`: freezes the system quantity of every free stock line (400 when one is already open or there is no stock) | `br.audit.run` | 4.7 | |
 | GET | /br/audits/{id}/ | The sheet with lines `{system, counted, difference, reason, moved, current}`; `moved` warns that the stock changed after the start | `br.audit.run` | 4.7 | |
 | POST | /br/audits/{id}/counts/ | `{lines:[{line, counted, reason}]}` or, for found stock, `{item, pool, grade, counted, reason}`; only while `COUNTING` | `br.audit.run` | 4.7 | |
 | POST | /br/audits/{id}/submit/ | Send the differences up `br.chain.audit_adj` (a difference needs a reason); a sheet with no difference closes at once | `br.audit.run` | 4.7 | |
@@ -104,7 +104,6 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/pool-moves/{id}/cancel/ | Withdraw a move waiting for the In-Charge | `br.store.pool_move` | 4.6 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
-| POST | /br/returns/ · /br/recovered/ · /br/damage/ · /br/pool-transfer/ | Return, recovered, damage, pool move | `br.store.*` | 4.5–4.6 | |
 | CRUD | /br/audits/ | Physical audit | `br.audit.*` | 4.7 | |
 | GET | /br/stock/ | Current stock (6 states, pool, grade, scope) | `br.stock.view` | 4.8 | |
 | GET | /br/approvals/inbox/ | My approvals across BR documents | any approver | 4.8 | |

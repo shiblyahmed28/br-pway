@@ -186,3 +186,17 @@ def test_audits_are_office_bound(org, w):
     assert send(other, "get", AUD).json()["results"] == []
     assert send(other, "post", AUD, {"office": CML}).status_code == 404
     assert send(client_for(w.aen, org), "get", AUD).status_code == 403
+
+
+def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "990")
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert send(w.sk, "post", f"{AUD}{pk}/cancel/").json()["stage"] == "CANCELLED"
+    assert on_hand(w) == D(1000)
+    pk = start(w).json()["id"]
+    count(w, pk, "990")
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    w.approve(pk, w.incharge, "RETURN", "recount please")
+    got = send(w.sk, "get", f"{AUD}{pk}/").json()
+    assert got["stage"] == "REJECTED" and got["note"] == "recount please" and on_hand(w) == D(1000)

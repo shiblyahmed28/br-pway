@@ -73,6 +73,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (audit 4)
+- [ ] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer.
+- [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`).
+- [ ] (audit 4) 4.2: no test of two different documents racing for the next challan number.
+- [ ] (audit 4) 4.1: `br.settings.manage` is held by no role template (admin only).
+
 ## Left TBD (4.9)
 - [ ] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
 - [ ] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).

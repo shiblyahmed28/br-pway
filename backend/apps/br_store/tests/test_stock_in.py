@@ -336,3 +336,18 @@ def test_the_item_search_finds_by_code_or_name_and_is_scoped(org, w):
     assert send(w.sk, "get", IN + f"items/?office={CML}&q=zzzzzz-none").json() == []
     other = client_for(holder(org, "SK-LKM"), org)
     assert send(other, "get", IN + f"items/?office={CML}").status_code == 404
+
+
+def test_an_issue_that_expects_no_recovery_cannot_be_recovered_against(org, w):
+    w.stock(1000)
+    made = send(w.sk, "post", OUT, w.body(10)).json()
+    send(w.sk, "post", f"{OUT}{made['id']}/submit/")
+    w.set("br.otp.direct_out_enabled", False)
+    assert send(w.sk, "post", f"{OUT}{made['id']}/confirm/").json()["stage"] == "POSTED"
+    res = send(
+        w.sk,
+        "post",
+        IN,
+        body(w, kind="RECOVERED", qty="5", rate="0", pool="SAR", grade="US", header={"issue": made["id"]}),
+    )
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "no_recovery_expected"

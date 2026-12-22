@@ -169,8 +169,6 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | br_store_brreturn | document_id (core return document, unique), requisition_id, line_id (core requisition line), qty (base unit), grade_id, reason: unused items returned against an issue (4.5) |
 | br_store_brreceiptinfo | document_id (core stock document, unique), office_id, kind (`AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT`), stage (`DRAFT`,`WAITING_INCHARGE`,`POSTED`,`REJECTED`,`CANCELLED`), source_batch_id, pr_ref, issue_id, received_on, from_whom, voucher_no, note · a RECOVERED receipt must have an issue (check) (4.4) |
 | br_store_sourcebatch | office_id, kind (`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`OTHER`), title_bn, reference_no, date: where a lot came from; S A Return stock keeps its source (4.4) |
-| br_store_pooltransfer | document_id, from_pool, to_pool, reason |
-| br_store_auditsheet / auditline | office, period, team, status · item, pool, grade, system_qty, counted_qty, reason |
 
 ## br_transfer · br_purchase
 | Table | Columns |

@@ -607,3 +607,18 @@ def test_the_lookup_says_how_a_document_will_go(org, w):
     assert (
         send(both, "get", URL + f"lookup/?office={CML}").json()["needs_incharge"] is False
     )  # the In-Charge issues alone
+
+
+def test_a_posted_issue_carries_the_challan_in_the_ledger_and_tells_the_requester(org, w):
+    from apps.br_comms.models import Delivery
+    from apps.inventory.models import InventoryTransaction
+
+    w.incharge_off()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    posted = w.finish(doc["id"]).json()
+    challan = posted["challan_no"]
+    assert challan
+    txn = InventoryTransaction.objects.get(source_doc_id=doc["id"])
+    assert challan in txn.remarks  # the number is on the core transaction too
+    assert Delivery.objects.filter(event_code="br.direct_out.posted").exists()
