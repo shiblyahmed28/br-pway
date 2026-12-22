@@ -1,0 +1,76 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import i18n from '@/i18n';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+import AuditPage from './AuditPage';
+
+const head = {
+  id: 'a1',
+  ref_no: 'PV-1',
+  office: 'SSAE/WAY-CML',
+  pool: '',
+  team: '',
+  stage: 'COUNTING',
+  started_at: '2026-12-22T00:00:00Z',
+  submitted_at: null,
+  note: '',
+  lines_count: 1,
+  difference_count: 0,
+};
+const sheet = {
+  ...head,
+  moved_count: 1,
+  lines: [
+    {
+      id: 'l1',
+      item: 'i1',
+      item_code: 'PW-1',
+      item_name_bn: 'ফিস প্লেট',
+      item_name_en: 'Fish plate',
+      pool: 'IMP',
+      grade: 'NEW',
+      system: '1000.000',
+      counted: null,
+      difference: null,
+      reason: '',
+      moved: true,
+      current: '1050.000',
+    },
+  ],
+};
+
+beforeEach(async () => {
+  await act(() => i18n.changeLanguage('en'));
+});
+
+describe('AuditPage', () => {
+  it('shows the frozen quantity with the moved warning and sends the counted quantity and reason', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/audits/', () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [head] }),
+      ),
+      http.get('*/api/v1/br/audits/a1/', () => HttpResponse.json(sheet)),
+      http.post('*/api/v1/br/audits/a1/counts/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json(sheet);
+      }),
+    );
+    renderApp(<AuditPage />);
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    expect(
+      await screen.findByText(/Stock moved since the count started: now 1,?050/),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Counted PW-1 NEW'), '990');
+    await user.type(screen.getByLabelText('Reason PW-1 NEW'), 'worn');
+    await user.click(screen.getByRole('button', { name: 'Save counts' }));
+    await screen.findByText('Counts saved.');
+    expect(seen[0]).toEqual({ lines: [{ line: 'l1', counted: '990', reason: 'worn' }] });
+  });
+});

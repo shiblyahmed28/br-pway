@@ -12,7 +12,7 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | `br.store.receive` | stock in, return, recovered (SK, SSAE) |
 | `br.store.approve` | In-Charge approvals (SSAE) |
 | `br.store.damage` / `br.store.pool_move` | create (SK, SSAE); approvals by chain |
-| `br.audit.*` | physical audit |
+| `br.audit.run` / `br.audit.approve` | count and send a physical audit (SK, SSAE) / approve it (SSAE, AEN, SAEN, DEN) |
 | `br.settings.manage` | store settings (Admin) |
 | `br.stock.view` | current stock (all roles, scoped) |
 
@@ -108,6 +108,12 @@ flowchart LR
 - **Stock place**: core holds only from pickable places; the first requisition sent from a store makes its receiving place pickable (D-BR-030).
 - **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
 - **Screens**: `/br/requisitions` (tabs with counts, list, detail with quantity inputs, approve / send back / reject / forward, issue, ready, code, collect, shortage hint) and `/br/returns` (return unused items). Events used: `br.req.created|approved|rejected|sent_back|ready`.
+
+## Built in 4.7 (physical audit)
+- `services_audit.py`, models `AuditSheet` and `AuditLine`. `start` freezes the free-stock quantity of every item, category and condition (one open sheet per store and category). The team enters counted quantities; a difference needs a reason. `submit` sends it up `br.chain.audit_adj` (engine type `br_audit`, permissions `br.audit.run` to work and `br.audit.approve` to approve; In-Charge, AEN, SAEN and DEN hold the latter). Approval posts ONE core adjustment (reason COUNT_CORRECTION): in for a surplus (at the store's average cost, into the place that holds the item, else the receiving place), out for a shortage. Lines not counted or equal post nothing; a sheet with no difference closes without approval.
+- The sheet is judged against its own snapshot; `moved` per line (and `moved_count`) warns when the stock changed after the start, so the team recounts.
+- Screen `/br/audit` (`AuditPage.tsx`), Bangla count sheet PDF through WeasyPrint (`audit_print.py`).
+- Permissions: `br.audit.run`, `br.audit.approve`. Audit entries `br_store.audit.*`.
 
 ## Built in 4.6 (damage and pool move)
 - **Damage** (`services_move.propose_damage`, `BrDamage`): blocks the quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection, send back or cancel releases the stock (DAMAGED to AVAILABLE). Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.

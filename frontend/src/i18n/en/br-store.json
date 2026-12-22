@@ -568,5 +568,50 @@
         "CANCELLED": "Cancelled"
       }
     }
+  },
+  "audit": {
+    "title": "Physical audit",
+    "subtitle": "Enter the counted quantity. Differences are adjusted after approval.",
+    "start": {
+      "title": "Start a count",
+      "pool": "Category",
+      "all": "All categories",
+      "team": "Team",
+      "go": "Start count",
+      "done": "Count started."
+    },
+    "list": "Counts",
+    "open": "Open",
+    "print": "Print count sheet",
+    "head": {
+      "ref": "Audit",
+      "started": "Started",
+      "lines": "Lines",
+      "diffs": "Differences"
+    },
+    "col": {
+      "item": "Item",
+      "grade": "Cond.",
+      "system": "System",
+      "counted": "Counted",
+      "diff": "Difference",
+      "reason": "Reason"
+    },
+    "moved": "Stock moved since the count started: now {{qty}}. Recount before sending.",
+    "movedAny": "Stock moved on {{n}} lines since the count started. The sheet is judged against the system quantity at the start.",
+    "save": "Save counts",
+    "saved": "Counts saved.",
+    "send": "Send for approval",
+    "sent": "Sent for approval.",
+    "closed": "Everything matches. The count is closed.",
+    "cancel": "Cancel count",
+    "chain": "The adjustment is approved by the approval chain set in master settings.",
+    "stage": {
+      "COUNTING": "Counting",
+      "WAITING": "Waiting for approval",
+      "POSTED": "Adjusted",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

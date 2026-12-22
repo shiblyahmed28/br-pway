@@ -86,6 +86,12 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/requisitions/{id}/ready/ | Tell the requester it waits (event `br.req.ready`) | `workflow.requisition.issue` | 4.5 | |
 | POST | /br/requisitions/{id}/collect-code/ \| collect/ | Send the code (purpose `REQ_COLLECT`) to the collector or the requester, then `{issue, code, challenge_id}`; no code when `br.otp.req_collect_enabled` is off | `workflow.requisition.issue` | 4.5 | |
 | POST | /br/requisitions/{id}/return/ | Unused items back: `{line_no, qty, grade, reason}`; at most issued less returned; stock waits as RETURNED | `br.store.receive` | 4.5 | |
+| GET, POST | /br/audits/ | List (`stage`; paged) / start a count `{office, pool?, team?}`: freezes the system quantity of every free stock line (409/400 when one is already open or there is no stock) | `br.audit.run` | 4.7 | |
+| GET | /br/audits/{id}/ | The sheet with lines `{system, counted, difference, reason, moved, current}`; `moved` warns that the stock changed after the start | `br.audit.run` | 4.7 | |
+| POST | /br/audits/{id}/counts/ | `{lines:[{line, counted, reason}]}` or, for found stock, `{item, pool, grade, counted, reason}`; only while `COUNTING` | `br.audit.run` | 4.7 | |
+| POST | /br/audits/{id}/submit/ | Send the differences up `br.chain.audit_adj` (a difference needs a reason); a sheet with no difference closes at once | `br.audit.run` | 4.7 | |
+| POST | /br/audits/{id}/cancel/ | Cancel a sheet that is counting or waiting | `br.audit.run` | 4.7 | |
+| GET | /br/audits/{id}/sheet/ | The count sheet as a Bangla PDF | `br.audit.run` | 4.7 | |
 | GET, POST | /br/damage/ | List (`stage`, `office`; paged) / report damage `{office, item, pool, grade, qty, reason}`: the quantity is blocked (core status change to DAMAGED) and the report goes up the chain `br.chain.damage` | `br.store.damage` | 4.6 | |
 | GET | /br/damage/{id}/ | One report: stage `WAITING`, `WRITTEN_OFF`, `REJECTED`, `CANCELLED`, item, qty, reason, approver note | `br.store.damage` | 4.6 | |
 | POST | /br/damage/{id}/cancel/ | Withdraw a waiting report; the stock is released | `br.store.damage` | 4.6 | |
