@@ -1,0 +1,376 @@
+# ruff: noqa: E501
+"""5.1: store-to-store transfer. Laksam (LKM) has spare stock, Cumilla (CML) lacks it: request, order, dispatch,
+receive, inspection, shortage, the finder's reach, the post that must order, and two orders for the same spare."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+
+import pytest
+
+from apps.br_items.models import ReorderLevel
+from apps.br_items.tests.world import build_store
+from apps.br_org.models import Designation, Employee, Office
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_store import services as store_services
+from apps.br_transfer import services
+from apps.br_transfer.models import TransferOrderInfo
+from apps.inventory.models import InventoryBalance, StockTransfer, TransferState
+from apps.workflow.models import ApprovalInstance
+from apps.workflow.services import engine
+from core.organizations.tests.fixtures import client_for
+from core.settings_registry import selectors as settings_selectors
+from core.settings_registry import services as settings_services
+
+pytestmark = pytest.mark.django_db
+
+REQ, ORD, AVAIL = "/transfer-requests/", "/transfer-orders/", "/availability/"
+
+
+class Lab:
+    def __init__(self, org):
+        self.org = org
+        self.cml = build_store(org)  # Cumilla needs it
+        self.lkm = build_store(org, key="SSAE/WAY-LKM", name="Laksam plate")
+        self.lkm.item = self.cml.item  # one item in both stores
+        self.admin = self.cml.actor
+        self.sk_cml, self.sk_lkm = holder(org, "SK-CML"), holder(org, "SK-LKM")
+        self.ssae_cml, self.ssae_lkm = holder(org, "SSAE-CML"), holder(org, "SSAE-LKM")
+        self.aen, self.den = holder(org, "AEN-CML"), holder(org, "DEN1-CTG")
+        self.c = {
+            n: client_for(getattr(self, n), org) for n in ("sk_cml", "sk_lkm", "ssae_cml", "ssae_lkm", "aen", "den")
+        }
+        self.man = self._employee("Karim", "LKM")
+        self.checker = self._employee("Salam", "CML")
+
+    def _employee(self, name, code):
+        office = Office.objects.get(organization=self.org, key=f"SSAE/WAY-{code}")
+        return Employee.objects.create(
+            organization=self.org, name_bn=name, name_en=name, office=office, mobile="+88017110000" + ("11" if code == "LKM" else "22"), email=f"{name}@example.test",
+            staff_type="OTHER", designation=Designation.objects.get(organization=self.org, code="OPERATOR"),
+        )  # fmt: skip
+
+    def set(self, key, value):
+        settings_services.set_value(self.admin, key, value, organization=self.org)
+        settings_selectors.bump_version()
+
+    def incharge_off(self, *offices):
+        for key in offices or ("LKM",):
+            store_services.save_override(
+                self.admin,
+                self.org,
+                Office.objects.get(organization=self.org, key=f"SSAE/WAY-{key}"),
+                "transfer_dispatch",
+                incharge=False,
+                inspection=None,
+            )
+
+    def reorder(self, level, code="LKM"):
+        ReorderLevel.objects.create(
+            organization=self.org,
+            item=self.cml.item,
+            pool=self.cml.pool("IMP"),
+            office=Office.objects.get(organization=self.org, key=f"SSAE/WAY-{code}"),
+            level=D(level),
+        )
+
+    def request(self, qty=200, who="sk_cml"):
+        res = send(self.c[who], "post", REQ, {
+            "office": "SSAE/WAY-CML", "reason": "ট্র্যাক মেরামত", "lines": [{"item": str(self.cml.item.pk), "pool": "IMP", "grade": "NEW", "qty": str(qty)}]})  # fmt: skip
+        assert res.status_code == 201, res.json()
+        return res.json()
+
+    def order(self, request, qty=200, who="aen", source="SSAE/WAY-LKM", **more):
+        return send(
+            self.c[who],
+            "post",
+            ORD,
+            {"request_line": request["lines"][0]["id"], "source": source, "qty": str(qty), **more},
+        )
+
+    def made(self, qty=200, **more):
+        res = self.order(self.request(qty), qty, **more)
+        assert res.status_code == 201, res.json()
+        return res.json()
+
+    def approve(self, order_id, who):
+        instance = ApprovalInstance.objects.filter(document_id=order_id, status="PENDING").get()
+        return engine.act(who, self.org, instance.pk, "APPROVE", "")
+
+    def on_hand(self, store, status="AVAILABLE"):
+        rows = InventoryBalance.objects.filter(warehouse=store.office.warehouse, item=store.item, status__code=status)
+        return sum((r.on_hand for r in rows), D(0))
+
+    def get(self, pk, who="aen"):
+        return send(self.c[who], "get", f"{ORD}{pk}/")
+
+    def go(self, pk, step, who, body=None):
+        return send(self.c[who], "post", f"{ORD}{pk}/{step}/", body)
+
+
+@pytest.fixture
+def lab(org):
+    lab = Lab(org)
+    lab.lkm.receive(500)
+    return lab
+
+
+# ---------------------------------------------------------------- the scenario
+def test_laksam_to_cumilla_from_request_to_receipt(org, lab):
+    request = lab.request(200)
+    assert request["status"] == "OPEN" and request["no"].startswith("TRQ")
+    made = lab.order(request, 200)
+    assert made.status_code == 201, made.json()
+    order = made.json()
+    assert (
+        order["stage"] == "ORDERED"
+        and order["resolver_office"]["key"].startswith("SUBDIV")
+        and order["ordered_by_role"] == "AEN"
+    )
+    assert "লাকসাম" in order["order_text_bn"] or order["order_text_bn"]
+    assert send(lab.c["aen"], "get", f"{REQ}{request['id']}/").json()["status"] == "ORDERED"
+    held = InventoryBalance.objects.get(warehouse=lab.lkm.office.warehouse, item=lab.cml.item, status__code="AVAILABLE")
+    assert held.reserved == D(200)
+    assert send(lab.c["sk_lkm"], "post", f"{ORD}{order['id']}/dispatch/", {}).status_code == 400  # a carrier is needed
+    waiting = lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)}).json()
+    assert waiting["stage"] == "WAITING_DISPATCH"  # the Store In-Charge switch is on
+    lab.approve(order["id"], lab.ssae_lkm)
+    sent = lab.get(order["id"]).json()
+    assert (
+        sent["stage"] == "IN_TRANSIT" and sent["challan_no"].startswith("CH") and sent["gate_pass_no"].startswith("GP")
+    )
+    assert (
+        lab.on_hand(lab.lkm) == D(300)
+        and StockTransfer.objects.get(pk=TransferOrderInfo.objects.get().transfer_id).reference_no == sent["challan_no"]
+    )
+    done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "200"}).json()
+    assert done["stage"] == "RECEIVED" and done["shortage_qty"] == 0
+    assert lab.on_hand(lab.cml) == D(200)
+    assert StockTransfer.objects.get().state == TransferState.RECEIVED
+
+
+def test_the_in_charge_may_dispatch_without_a_second_approval(org, lab):
+    order = lab.made(100)
+    done = lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)}).json()
+    assert done["stage"] == "IN_TRANSIT"
+
+
+def test_a_refused_release_puts_the_order_back(org, lab):
+    order = lab.made(100)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    instance = ApprovalInstance.objects.get(document_id=order["id"], status="PENDING")
+    engine.act(lab.ssae_lkm, org, instance.pk, "REJECT", "not today")
+    again = lab.get(order["id"]).json()
+    assert again["stage"] == "ORDERED" and again["note"] == "not today" and lab.on_hand(lab.lkm) == D(500)
+
+
+# ---------------------------------------------------------------- the finder
+def test_the_finder_shows_spare_stock_in_reach_most_first_and_never_the_asking_store(org, lab):
+    lab.reorder(100)
+    lab.cml.receive(50)
+    fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    fni.item = lab.cml.item
+    fni.receive(900)
+    params = f"?item={lab.cml.item.pk}&grade=NEW&qty=100&for_office=SSAE/WAY-CML"
+    mine = send(lab.c["aen"], "get", AVAIL + params).json()["results"]
+    assert [r["office"] for r in mine] == ["SSAE/WAY-LKM"]  # Feni is another sub-division; Cumilla is the one asking
+    assert (
+        mine[0]["free"] == 500 and mine[0]["reorder"] == 100 and mine[0]["spare"] == 400 and mine[0]["covers"] is True
+    )
+    wide = send(lab.c["den"], "get", AVAIL + params).json()["results"]
+    assert [r["office"] for r in wide] == ["SSAE/WAY-FNI", "SSAE/WAY-LKM"]  # most spare first
+    assert send(lab.c["sk_lkm"], "get", AVAIL + params).status_code == 403  # an SK may not order
+
+
+def test_spare_is_never_negative_and_distance_breaks_ties(org, lab):
+    lab.reorder(900)  # above the stock: nothing to spare
+    row = send(lab.c["aen"], "get", AVAIL + f"?item={lab.cml.item.pk}&grade=NEW&qty=1").json()["results"][0]
+    assert row["spare"] == 0 and row["covers"] is False
+    near, far = Office(lat=D("23.0"), lon=D("91.0")), Office(lat=D("23.0"), lon=D("92.0"))
+    assert services.haversine_km(near, near) == 0 and 100 < services.haversine_km(near, far) < 105
+    assert services.haversine_km(near, Office()) is None
+
+
+# ---------------------------------------------------------------- who orders
+def test_across_sub_divisions_only_the_den_can_order(org, lab):
+    fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    fni.item = lab.cml.item
+    fni.receive(300)
+    lab.incharge_off("FNI")
+    request = lab.request(100)
+    refused = lab.order(request, 100, "aen", source="SSAE/WAY-FNI")
+    assert refused.status_code == 403
+    done = lab.order(request, 100, "den", source="SSAE/WAY-FNI")
+    assert done.status_code == 201, done.json()
+    assert done.json()["resolver_office"]["key"].startswith("DEN") and done.json()["ordered_by_role"] == "DEN"
+
+
+def test_two_orders_never_take_the_same_spare_stock(org, lab):
+    lab.reorder(300)  # spare 200
+    request = lab.request(400)
+    first = lab.order(request, 150)
+    assert first.status_code == 201, first.json()
+    second = lab.order(request, 100)
+    assert second.status_code == 422 and second.json()["error"]["details"][0]["code"] == "over_spare"
+    assert lab.order(request, 50).status_code == 201
+    assert lab.order(request, 10).status_code == 422
+    held = InventoryBalance.objects.get(warehouse=lab.lkm.office.warehouse, item=lab.cml.item, status__code="AVAILABLE")
+    assert held.reserved == D(200)
+
+
+def test_an_order_is_never_more_than_the_request(org, lab):
+    request = lab.request(100)
+    res = lab.order(request, 150)
+    assert res.status_code == 422 and res.json()["error"]["details"][0]["code"] == "over_ordered"
+    assert lab.order(request, 100, source="SSAE/WAY-CML").status_code == 400  # not from itself
+
+
+def test_cancel_gives_the_stock_and_the_quantity_back(org, lab):
+    request = lab.request(100)
+    order = lab.order(request, 100).json()
+    assert lab.go(order["id"], "cancel", "aen").json()["stage"] == "CANCELLED"
+    assert send(lab.c["aen"], "get", f"{REQ}{request['id']}/").json()["status"] == "OPEN"
+    assert lab.order(request, 100).status_code == 201
+    held = InventoryBalance.objects.get(warehouse=lab.lkm.office.warehouse, item=lab.cml.item, status__code="AVAILABLE")
+    assert held.reserved == D(100)
+
+
+def test_a_request_can_be_rejected_with_a_reason(org, lab):
+    request = lab.request(100)
+    assert send(lab.c["aen"], "post", f"{REQ}{request['id']}/reject/", {"reason": ""}).status_code == 400
+    assert (
+        send(lab.c["aen"], "post", f"{REQ}{request['id']}/reject/", {"reason": "no budget"}).json()["status"]
+        == "REJECTED"
+    )
+    assert lab.order(request, 10).status_code == 409
+
+
+# ---------------------------------------------------------------- shortage and inspection
+def test_a_shortage_goes_up_the_damage_chain_and_is_written_off(org, lab):
+    lab.incharge_off()
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "170"}).status_code == 400  # a reason is needed
+    res = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "170", "shortage_reason": "পথে হারিয়েছে"}).json()
+    assert res["stage"] == "SHORTAGE" and res["shortage_qty"] == 30 and res["qty_received"] == 170
+    assert lab.on_hand(lab.cml) == D(170) and lab.on_hand(lab.lkm) == D(300)
+    assert lab.on_hand(lab.lkm, "IN_TRANSIT") + lab.on_hand(lab.cml, "IN_TRANSIT") == D(30)
+    lab.approve(order["id"], lab.ssae_lkm)  # the chain of the source store: In-Charge, then AEN
+    assert lab.get(order["id"]).json()["stage"] == "SHORTAGE"
+    lab.approve(order["id"], lab.aen)
+    closed = lab.get(order["id"]).json()
+    assert closed["stage"] == "CLOSED"
+    assert lab.on_hand(lab.lkm, "IN_TRANSIT") + lab.on_hand(lab.cml, "IN_TRANSIT") == D(0)
+    assert StockTransfer.objects.get().state == TransferState.CLOSED
+
+
+def test_nothing_arrives_at_all(org, lab):
+    lab.incharge_off()
+    order = lab.made(50)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    res = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "0", "shortage_reason": "গাড়ি আসেনি"}).json()
+    assert res["stage"] == "SHORTAGE" and res["shortage_qty"] == 50 and lab.on_hand(lab.cml) == D(0)
+
+
+def test_more_than_was_sent_cannot_be_received(org, lab):
+    lab.incharge_off()
+    order = lab.made(50)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    res = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "60"})
+    assert res.status_code == 422 and res.json()["error"]["details"][0]["code"] == "over_received"
+    assert (
+        lab.go(order["id"], "receive", "sk_lkm", {"qty_received": "50"}).status_code == 404
+    )  # the sender cannot receive
+
+
+def test_inspection_off_has_no_team_step(org, lab):
+    lab.incharge_off()
+    order = lab.made(50)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    assert order["inspection_required"] is False
+    assert lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]}).status_code == 409
+
+
+def test_inspection_on_holds_the_receipt_until_the_report_is_approved(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    order = lab.made(200)
+    assert order["inspection_required"] is True
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    pending = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "200"})
+    assert pending.status_code == 422 and pending.json()["error"]["details"][0]["code"] == "inspection_pending"
+    assert lab.go(order["id"], "inspection/team", "ssae_cml", {"team": []}).status_code == 400
+    assert (
+        lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]}).json()["stage"]
+        == "INSPECTION"
+    )
+    assert (
+        lab.go(
+            order["id"],
+            "inspection/report",
+            "ssae_cml",
+            {"result": "PARTIAL", "report": "কিছু বাঁকা", "accepted_qty": "200"},
+        ).status_code
+        == 400
+    )
+    sent = lab.go(
+        order["id"],
+        "inspection/report",
+        "ssae_cml",
+        {"result": "PARTIAL", "report": "কিছু বাঁকা", "accepted_qty": "150"},
+    )
+    assert sent.status_code == 200 and sent.json()["inspection"]["status"] == "SUBMITTED"
+    assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "150"}).status_code == 422  # not approved yet
+    assert lab.go(order["id"], "inspection/approve", "ssae_cml").json()["inspection"]["status"] == "APPROVED"
+    assert (
+        lab.go(order["id"], "receive", "sk_cml", {"qty_received": "160", "shortage_reason": "x"}).status_code == 422
+    )  # above what was accepted
+    done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "150", "shortage_reason": "বাঁকা"}).json()
+    assert done["stage"] == "SHORTAGE" and done["shortage_qty"] == 50
+
+
+def test_a_rejected_inspection_receives_nothing(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    order = lab.made(40)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "REJECTED", "report": "সব নষ্ট"})
+    lab.go(order["id"], "inspection/approve", "ssae_cml")
+    res = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "1", "shortage_reason": "x"})
+    assert res.status_code == 422
+    assert (
+        lab.go(order["id"], "receive", "sk_cml", {"qty_received": "0", "shortage_reason": "বাতিল"}).json()["stage"]
+        == "SHORTAGE"
+    )
+
+
+# ---------------------------------------------------------------- scope
+def test_a_store_outside_the_transfer_sees_nothing_of_it(org, lab):
+    fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    other = holder(org, "SK-FNI")
+    outside = client_for(other, org)
+    order = lab.made(50)
+    request = lab.request(10)
+    assert send(outside, "get", f"{ORD}{order['id']}/").status_code == 404
+    assert send(outside, "get", ORD).json()["count"] == 0
+    assert send(outside, "get", f"{REQ}{request['id']}/").status_code == 404
+    assert send(outside, "post", f"{ORD}{order['id']}/dispatch/", {"carrier": str(lab.man.pk)}).status_code == 404
+    assert send(
+        lab.c["sk_lkm"], "post", f"{REQ}", {"office": "SSAE/WAY-CML", "reason": "x", "lines": []}
+    ).status_code in (400, 404)
+    assert (
+        send(lab.c["sk_cml"], "post", f"{ORD}{order['id']}/dispatch/", {"carrier": str(lab.man.pk)}).status_code == 404
+    )  # the receiver cannot send
+    assert fni.office.key == "SSAE/WAY-FNI"
+    assert send(lab.c["den"], "get", ORD).json()["count"] == 1
+
+
+def test_inspection_follows_the_value_threshold_and_the_orderers_flag(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)  # the threshold is 500000 and this stock has no value
+    assert lab.made(10)["inspection_required"] is False
+    assert lab.made(10, inspection=True)["inspection_required"] is True

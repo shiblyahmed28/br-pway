@@ -173,10 +173,10 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_transfer · br_purchase
 | Table | Columns |
 |---|---|
-| br_transfer_request | no (`TRQ/…`), from_office (needing), status (`OPEN`,`ORDERED`,`PARTLY_ORDERED`,`CLOSED`,`REJECTED`), reason, needed_by, requisition_ref null |
-| br_transfer_requestline | request_id, item, pool null, grade, qty_needed, qty_ordered |
-| br_transfer_orderinfo | core transfer document (unique), request_line_id null, ordered_by_role, order_text_bn, carrier_employee_id, inspection_required, gate_pass_no, challan_no, shortage_qty |
-| br_transfer_inspection | orderinfo_id, team (array employee), result (`OK`,`PARTIAL`,`REJECTED`), report_file, approved_by |
+| br_transfer_transferrequest | no (`TRQ/…`, unique per org), office_id (the store that needs it), status (`OPEN`,`PARTLY_ORDERED`,`ORDERED`,`CLOSED`,`REJECTED`), reason, needed_by null, requisition_ref, note |
+| br_transfer_transferrequestline | request_id, item, pool null, grade, qty_needed (>0), qty_ordered (>=0) |
+| br_transfer_transferorderinfo | transfer_id (core `inventory_stocktransfer`, unique), request_line_id null, source_id, destination_id (two different offices), item, pool, grade, qty (>0), stage (`ORDERED`,`WAITING_DISPATCH`,`IN_TRANSIT`,`INSPECTION`,`RECEIVED`,`SHORTAGE`,`CLOSED`,`CANCELLED`), ordered_by, ordered_by_role, resolver_office_id (lowest office covering both stores), order_text_bn, carrier_id null (employee), inspection_required, gate_pass_no, challan_no, qty_received null, shortage_qty (>=0), shortage_reason, note, dispatched_at, received_at |
+| br_transfer_transferinspection | order_id (unique), team (uuid[] employees), status (`ASSIGNED`,`SUBMITTED`,`APPROVED`), result (`OK`,`PARTIAL`,`REJECTED`), report_bn, accepted_qty, approved_by |
 | br_purchase_requisition | no (`PR/…`), office_id, status (`DRAFT`,`IN_APPROVAL`,`APPROVED_AWAITING_SUPPLY`,`PARTLY_RECEIVED`,`CLOSED`,`REJECTED`,`CANCELLED`), justification, est_total, approval_instance_id |
 | br_purchase_prline | pr_id, item, pool, qty, est_rate, qty_received |
 | br_purchase_receiptlink | pr_line_id, receipt_document_line_id, qty |

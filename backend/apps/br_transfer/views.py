@@ -1,1 +1,275 @@
-"""br_transfer: thin DRF views."""
+"""br_transfer: thin DRF views (docs/API.md). Reads need `br.stock.view` and show only the caller's offices."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, cast
+
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.br_org import selectors as org_selectors
+from apps.br_store.services_out import _invalid, _quantity, _uuid
+from apps.inventory.models import StockGrade, StockPool
+from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata.models import Item
+from core.accounts.models import User
+from core.common.api.pagination import PagePagination
+from core.common.exceptions import NotFoundError
+from core.organizations.context import current_organization
+from core.rbac.api.permissions import RequiresPermission
+
+from . import selectors, services
+
+VIEW = "br.stock.view"
+
+
+def _actor(request: Request) -> User:
+    return cast(User, request.user)
+
+
+class _Base(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission: dict[str, str] = {}
+
+
+class RequestWrite(serializers.Serializer[Any]):
+    office = serializers.CharField()
+    reason = serializers.CharField(max_length=300)
+    needed_by = serializers.DateField(required=False, allow_null=True)
+    requisition_ref = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    lines = serializers.ListField(child=serializers.DictField(), min_length=1, max_length=50)
+
+
+class RejectWrite(serializers.Serializer[Any]):
+    reason = serializers.CharField(max_length=300)
+
+
+class OrderWrite(serializers.Serializer[Any]):
+    request_line = serializers.UUIDField()
+    source = serializers.CharField()  # type: ignore[assignment]
+    qty = serializers.CharField()
+    pool = serializers.CharField(required=False, allow_blank=True, default="")
+    order_text = serializers.CharField(required=False, allow_blank=True, default="")
+    carrier = serializers.UUIDField(required=False, allow_null=True)
+    inspection = serializers.BooleanField(required=False, default=False)
+
+
+class DispatchWrite(serializers.Serializer[Any]):
+    carrier = serializers.UUIDField(required=False, allow_null=True)
+
+
+class ReceiveWrite(serializers.Serializer[Any]):
+    qty_received = serializers.CharField()
+    shortage_reason = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class TeamWrite(serializers.Serializer[Any]):
+    team = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=20)
+
+
+class ReportWrite(serializers.Serializer[Any]):
+    result = serializers.CharField()
+    report = serializers.CharField()
+    accepted_qty = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+def _page(request: Request, rows: Any, make: Any) -> Response:
+    paginator = PagePagination()
+    page: list[Any] | None = paginator.paginate_queryset(rows, request)
+    return paginator.get_paginated_response([make(x) for x in page or []])
+
+
+class RequestListView(_Base):
+    required_permission = {"get": VIEW, "post": services.REQUEST_PERM}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        rows = selectors.requests_qs(_actor(request), current_organization(request)).order_by("-created_at")
+        if status := request.query_params.get("status"):
+            rows = rows.filter(status=status)
+        if key := request.query_params.get("office"):
+            rows = rows.filter(office__key=key)
+        return _page(request, rows, selectors.request_row)
+
+    @extend_schema(request=RequestWrite, responses={201: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        body = RequestWrite(data=request.data)
+        body.is_valid(raise_exception=True)
+        organization = current_organization(request)
+        office = (
+            org_selectors.office_qs(_actor(request), organization, services.REQUEST_PERM)
+            .filter(key=body.validated_data["office"])
+            .first()
+        )
+        if office is None:
+            raise NotFoundError()
+        made = services.create_request(_actor(request), organization, office, body.validated_data)
+        return Response(
+            selectors.request_row(selectors.request_or_404(_actor(request), organization, made.pk), detail=True),
+            status=201,
+        )
+
+
+class RequestDetailView(_Base):
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, pk: uuid.UUID) -> Response:
+        found = selectors.request_or_404(_actor(request), current_organization(request), pk)
+        return Response(selectors.request_row(found, detail=True))
+
+
+class RequestRejectView(_Base):
+    required_permission = {"post": services.ORDER_PERM}
+
+    @extend_schema(request=RejectWrite, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        body = RejectWrite(data=request.data)
+        body.is_valid(raise_exception=True)
+        organization = current_organization(request)
+        done = services.reject_request(_actor(request), organization, pk, body.validated_data["reason"])
+        return Response(
+            selectors.request_row(selectors.request_or_404(_actor(request), organization, done.pk), detail=True)
+        )
+
+
+class AvailabilityView(_Base):
+    required_permission = {"get": services.ORDER_PERM}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        params = request.query_params
+        item = (
+            Item.objects.filter(organization=organization, pk=_uuid(params.get("item")), is_active=True)
+            .select_related("base_uom")
+            .first()
+        )
+        grade = StockGrade.objects.for_org(organization).filter(code=str(params.get("grade", "NEW")).upper()).first()
+        if item is None or grade is None:
+            raise _invalid("item", "Choose the item and its condition.", "আইটেম ও অবস্থা বেছে নিন।", "required")
+        pool = (
+            StockPool.objects.for_org(organization).filter(code=str(params.get("pool", "")).upper()).first()
+            if params.get("pool")
+            else None
+        )
+        try:
+            qty = _quantity(item, params.get("qty") or "1", set(masterdata_selectors.ft_in_unit_codes(organization)))
+        except ValueError:
+            raise _invalid("qty", "Enter a quantity above zero.", "শূন্যের বেশি পরিমাণ লিখুন।", "qty") from None
+        office = None
+        if params.get("for_office"):
+            office = (
+                org_selectors.office_qs(_actor(request), organization, services.ORDER_PERM)
+                .filter(key=params["for_office"])
+                .first()
+            )
+            if office is None:
+                raise NotFoundError()
+        return Response(
+            {"results": services.availability(_actor(request), organization, item, grade, qty, pool, office)}
+        )
+
+
+class OrderListView(_Base):
+    required_permission = {"get": VIEW, "post": services.ORDER_PERM}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        rows = selectors.orders_qs(_actor(request), current_organization(request)).order_by("-created_at")
+        if stage := request.query_params.get("stage"):
+            rows = rows.filter(stage=stage)
+        return _page(request, rows, selectors.order_row)
+
+    @extend_schema(request=OrderWrite, responses={201: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        body = OrderWrite(data=request.data)
+        body.is_valid(raise_exception=True)
+        organization = current_organization(request)
+        data = dict(body.validated_data)
+        made = services.order(_actor(request), organization, data.pop("request_line"), data)
+        return Response(
+            selectors.order_row(selectors.order_or_404(_actor(request), organization, made.pk), detail=True), status=201
+        )
+
+
+class OrderDetailView(_Base):
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, pk: uuid.UUID) -> Response:
+        return Response(
+            selectors.order_row(selectors.order_or_404(_actor(request), current_organization(request), pk), detail=True)
+        )
+
+
+class _Step(_Base):
+    """One POST step on an order: the service does the work, the answer is the order again."""
+
+    perm = ""
+    body: Any = None
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        raise NotImplementedError
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        organization = current_organization(request)
+        data: dict[str, Any] = {}
+        if self.body is not None:
+            parsed = self.body(data=request.data)
+            parsed.is_valid(raise_exception=True)
+            data = dict(parsed.validated_data)
+        self.step(request, organization, pk, data)
+        return Response(selectors.order_row(selectors.order_or_404(_actor(request), organization, pk), detail=True))
+
+
+class OrderDispatchView(_Step):
+    required_permission = {"post": services.DISPATCH_PERM}
+    body = DispatchWrite
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.dispatch(_actor(request), organization, pk, data)
+
+
+class OrderReceiveView(_Step):
+    required_permission = {"post": services.RECEIVE_PERM}
+    body = ReceiveWrite
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.receive(_actor(request), organization, pk, data)
+
+
+class OrderCancelView(_Step):
+    required_permission = {"post": services.ORDER_PERM}
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.cancel(_actor(request), organization, pk)
+
+
+class InspectionTeamView(_Step):
+    required_permission = {"post": services.INSPECT_PERM}
+    body = TeamWrite
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.assign_team(_actor(request), organization, pk, data["team"])
+
+
+class InspectionReportView(_Step):
+    required_permission = {"post": services.INSPECT_PERM}
+    body = ReportWrite
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.submit_report(_actor(request), organization, pk, data)
+
+
+class InspectionApproveView(_Step):
+    required_permission = {"post": services.INSPECT_PERM}
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.approve_report(_actor(request), organization, pk)

@@ -1,1 +1,93 @@
-"""br_transfer: read-only queries. Office scope comes from br_org.selectors once it exists (1.3)."""
+# ruff: noqa: E501
+"""br_transfer: read side. Every query starts from the offices the caller reaches (a record outside is a 404)."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from django.db.models import Q, QuerySet
+
+from apps.br_org import selectors as org_selectors
+from core.accounts.models import User
+from core.common.exceptions import NotFoundError
+from core.organizations.models import Organization
+
+from .models import TransferInspection, TransferOrderInfo, TransferRequest
+from .services import VIEW_PERMS, _reach
+
+
+def requests_qs(actor: User, organization: Organization) -> QuerySet[TransferRequest]:
+    reach = _reach(actor, organization, *VIEW_PERMS)
+    return TransferRequest.objects.filter(organization=organization, office_id__in=reach).select_related("office")
+
+
+def orders_qs(actor: User, organization: Organization) -> QuerySet[TransferOrderInfo]:
+    reach = _reach(actor, organization, *VIEW_PERMS)
+    return (
+        TransferOrderInfo.objects.filter(organization=organization)
+        .filter(Q(source_id__in=reach) | Q(destination_id__in=reach))
+        .select_related(
+            "source", "destination", "item", "pool", "grade", "carrier", "resolver_office", "item__base_uom"
+        )
+    )
+
+
+def request_or_404(actor: User, organization: Organization, pk: uuid.UUID) -> TransferRequest:
+    found = requests_qs(actor, organization).filter(pk=pk).first()
+    if found is None:
+        raise NotFoundError()
+    return found
+
+
+def order_or_404(actor: User, organization: Organization, pk: uuid.UUID) -> TransferOrderInfo:
+    found = orders_qs(actor, organization).filter(pk=pk).first()
+    if found is None:
+        raise NotFoundError()
+    return found
+
+
+def _names(office: Any) -> dict[str, str]:
+    return {"key": office.key, "name_bn": office.name_bn, "name_en": office.name_en}
+
+
+def request_row(r: TransferRequest, *, detail: bool = False) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "id": str(r.pk), "no": r.no, "office": _names(r.office), "status": r.status, "reason": r.reason,
+        "needed_by": r.needed_by, "requisition_ref": r.requisition_ref, "note": r.note, "created_at": r.created_at,
+    }  # fmt: skip
+    lines = r.lines.select_related("item__base_uom", "pool", "grade").order_by("created_at")
+    row["lines"] = [
+        {"id": str(x.pk), "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
+         "uom": x.item.base_uom.code, "pool": x.pool.code if x.pool else "", "grade": x.grade.code, "qty_needed": x.qty_needed,
+         "qty_ordered": x.qty_ordered}
+        for x in lines
+    ]  # fmt: skip
+    if detail:
+        row["orders"] = [
+            str(pk) for pk in TransferOrderInfo.objects.filter(request_line__request=r).values_list("pk", flat=True)
+        ]
+    return row
+
+
+def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "id": str(o.pk), "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination), "item": str(o.item_id),
+        "item_code": o.item.code, "item_name_bn": o.item.name_bn, "item_name_en": o.item.name_en, "uom": o.item.base_uom.code,
+        "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "qty_received": o.qty_received, "shortage_qty": o.shortage_qty,
+        "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
+        "carrier": {"id": str(o.carrier_id), "name_bn": o.carrier.name_bn, "name_en": o.carrier.name_en} if o.carrier else None,
+        "ordered_by_role": o.ordered_by_role, "resolver_office": _names(o.resolver_office), "created_at": o.created_at,
+        "dispatched_at": o.dispatched_at, "received_at": o.received_at, "request_line": str(o.request_line_id) if o.request_line_id else None,
+    }  # fmt: skip
+    if detail:
+        inspection = TransferInspection.objects.filter(order=o).first()
+        row.update(
+            order_text_bn=o.order_text_bn, shortage_reason=o.shortage_reason, note=o.note, number=o.transfer.number,
+            inspection=None if inspection is None else {"status": inspection.status, "result": inspection.result, "report": inspection.report_bn,
+                                                        "accepted_qty": inspection.accepted_qty, "team": [str(x) for x in inspection.team]},
+        )  # fmt: skip
+    return row
+
+
+_ = org_selectors

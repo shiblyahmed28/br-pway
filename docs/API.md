@@ -102,6 +102,18 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, qty, reason}`: posts at once or waits for the Store In-Charge (`POOL_MOVE` switch); one challan number | `br.store.pool_move` | 4.6 | |
 | GET | /br/pool-moves/{id}/ | One move with `challan_no`, stage | `br.store.pool_move` | 4.6 | |
 | POST | /br/pool-moves/{id}/cancel/ | Withdraw a move waiting for the In-Charge | `br.store.pool_move` | 4.6 | |
+| GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
+| GET | /br/transfer-requests/{id}/ | One request with its lines and the orders made from it | `br.stock.view` | 5.1 | |
+| POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |
+| GET | /br/availability/?item=&grade=&qty=&pool=&for_office= | The finder: stores in the caller's reach with spare stock (free less reorder level), most spare first, then nearest | `br.transfer.order` | 5.1 | |
+| GET, POST | /br/transfer-orders/ | List / order `{request_line, source, qty, pool?, order_text?, carrier?, inspection?}`: core writes and holds the transfer; 403 when the source is outside the caller's reach (ask the DEN); 422 `over_spare`, `over_ordered` | GET `br.stock.view`; POST `br.transfer.order` | 5.1 | |
+| GET | /br/transfer-orders/{id}/ | One order: stage, challan, gate pass, carrier, inspection, shortage | `br.stock.view` | 5.1 | |
+| POST | /br/transfer-orders/{id}/dispatch/ | Send it `{carrier}`; waits for the Store In-Charge when `transfer_dispatch` is on | `br.transfer.dispatch` | 5.1 | |
+| POST | /br/transfer-orders/{id}/receive/ | Receive `{qty_received, shortage_reason}`; a shortage goes up the damage chain at the source store | `br.transfer.receive` | 5.1 | |
+| POST | /br/transfer-orders/{id}/cancel/ | Cancel before it leaves the source | `br.transfer.order` | 5.1 | |
+| POST | /br/transfer-orders/{id}/inspection/team/ | Name the team `{team[employee ids]}` | `br.transfer.inspect` | 5.1 | |
+| POST | /br/transfer-orders/{id}/inspection/report/ | Report `{result OK/PARTIAL/REJECTED, report, accepted_qty?}` | `br.transfer.inspect` | 5.1 | |
+| POST | /br/transfer-orders/{id}/inspection/approve/ | Approve the report; receiving is then allowed up to the accepted quantity | `br.transfer.inspect` | 5.1 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | CRUD | /br/audits/ | Physical audit | `br.audit.*` | 4.7 | |

@@ -159,3 +159,8 @@ Consequences: a type that wants a richer detail line adds a case in `selectors_i
 
 ### D-BR-034: Phase 4 audit deviations (2026-12-22) · Status: accepted
 (1) The pool move form is a tab of `/br/returns`, not a row action of the current stock page (4.6): the stock page is a read view; the row action is listed in TODO for a later prompt. (2) Requisition reads and acts use core's `workflow_selectors.requisitions` (reach by role scope) instead of `br_org.selectors.office_qs` (4.5): the behaviour is the same and tested (404 for another store); creating uses `office_qs`. (3) The approvals inbox waiting time counts from the last reminder or update (4.8): a step start time is not stored by core. (4) The approvals menu entry sits in the daily group, not Monitoring as in the mockup (4.8), because every role uses it.
+
+### D-BR-035: Transfers run through core's transfer service as the officer who orders (2026-12-22) · Status: accepted
+Context: core's `inventory.services.transfers` checks fixed permissions (`inventory.transfer.create/approve/dispatch/receive`, and `inventory.adjustment.post` for a write-off) on the acting user; core cannot be edited and, unlike `drafts` kinds, has no permission override.
+Decision: BR role templates carry those core codes: AEN, SAEN and DEN get `create`, `approve` and `adjustment.post` (their reach covers both stores), the SSAE and SK get `dispatch` and `receive` at their own store. The shortage write-off is posted as the officer who ordered, not as the approver.
+Consequences: the same people can use core's own transfer screens; existing databases need the role re-seed. If BR does not want AEN to hold `adjustment.post`, an UPSTREAM request for a permission override on core transfers is needed (TODO review 5).

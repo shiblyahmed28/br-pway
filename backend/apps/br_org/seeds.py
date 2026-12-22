@@ -78,10 +78,15 @@ _MONITOR = (*_VIEW, "br.reports.schedule")
 _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
+    "inventory.transfer.dispatch", "inventory.transfer.receive",  # core's own checks behind the two BR steps (D-BR-035)
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
 _REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
+# The officer who orders a transfer writes and holds it in core, and settles a shortage in core (D-BR-035).
+_TRANSFER_ORDER = (
+    "br.transfer.order", "inventory.transfer.create", "inventory.transfer.approve", "inventory.adjustment.post",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -109,17 +114,17 @@ ROLE_TEMPLATES = (
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.return.reopen_approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.return.reopen_approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.opening.approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.opening.approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SAEN", "SUBDIV", "Senior Assistant Engineer", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.opening.approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.opening.approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(
