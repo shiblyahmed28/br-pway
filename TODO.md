@@ -73,6 +73,10 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (4.9)
+- [ ] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
+- [ ] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
+
 ## Left TBD (4.8)
 - [ ] (4.8) No browser run and no screenshot of the stock and approvals screens (Chrome tool not connected; e2e blocked, see 4.3).
 - [ ] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
@@ -110,7 +114,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.9 Phase 4 review and milestone v0.1-store (`phase-04-09-phase4-review.md`)
 - [ ] 5.1 Store-to-store transfer (backend) (`phase-05-01-transfer-backend.md`)
 - [ ] 5.2 Store-to-store transfer (UI) (`phase-05-02-transfer-ui.md`)
 - [ ] 5.3 Purchase requisition (backend + UI) (`phase-05-03-purchase-requisition.md`)
@@ -252,6 +255,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.9 Phase 4 review and milestone v0.1-store (2026-12-22). Demo script steps 2-6 written, TC-STORE evidence and test run log entered; every BR route is in the authz matrix (the matrix test fails on a missing one). Tag `v0.1-store` follows `/audit-phase 4` and `/phase-done 4`.
 - [x] 4.8 Current stock (6 states) and approvals inbox (2026-12-22). `/br/stock/` (+ export), `/br/approvals/inbox/` and `/act/`, screens `/br/stock` and `/br/approvals`, menu entries; D-BR-033. Left TBD: see Left TBD (4.8).
 - [x] 4.7 Physical audit (2026-12-22). `AuditSheet` + `AuditLine` (migration 0006), `/br/audits/*`, frozen snapshot with moved warning, one core adjustment equal to the differences after the chain approves, Bangla count sheet PDF, `/br/audit` screen; D-BR-032. Left TBD: see Left TBD (4.7).
 - [x] 4.6 Recovered and damage tabs, pool transfer (2026-12-22). `BrDamage` + `PoolTransfer` (migration 0005), `/br/damage/*` and `/br/pool-moves/*`, damage blocks then writes off on approval, pool move out+in with one challan, `/br/returns` tabs; D-BR-031. Left TBD: see Left TBD (4.6).

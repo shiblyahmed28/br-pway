@@ -32,8 +32,12 @@
 ## Demo script (follows REQUIREMENTS §2; reset with `make seed-br-reset` first)
 Each prompt that builds a step adds its exact clicks here. The final version is written in prompt 10.2.
 1. Admin: organogram → add SSAE/WAY TST under AEN/SAEN Cumilla → roles created → new user → Mailpit shows the set-password link.
-2. Admin: settings → In-Charge approval for direct out ON; Cumilla ERC limit 500; OTP channel email.
-3. … (steps 3–12 written in 10.2)
+2. Admin (`br.admin`): Store settings → In-Charge approval for direct out ON; Cumilla ERC limit 500 per issue with the demo tiers; OTP channel email. (TC-STORE-01 to 10)
+3. Store keeper (`sk.cml`): sign in (the sign-in code arrives in Mailpit, http://localhost:38025). Direct stock out → receiver Gang 74, work type, 700 ERC from Imprest, New → Send. The part within the limit is ready; 700 is 1.4 times the limit, so it goes to the sub-division. (TC-STORE-11 to 14)
+4. Approvals: `ssae.cml` opens Approvals and approves the In-Charge step; `aen.cml` opens Approvals, sees the over-limit part (why: step 1 of 1) and approves. The keeper then asks for the issue codes (receiver and approver codes by e-mail), enters them and the issue posts with one challan number. (TC-STORE-11, 12, 14, 30)
+5. Recovered material: keeper opens Returns → Recovered, picks the issue just made, item ERC, condition U/S, 100 → Receive. The recovery shows against the issue and stock is added to S A Return. (TC-STORE-17)
+6. Same day: Requisitions (office request, partial issue, return of unused), Returns → Damage (report 50; In-Charge and AEN approve), Returns → Pool move, Stock → Physical audit (count 990 of 1000, send, approve), Stock → Current stock (six states). (TC-STORE-19 to 29)
+7. … (steps 7–12 written in 10.2)
 
 ## Test cases by module
 Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
@@ -162,3 +166,4 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |---|---|---|---|---|
+| 2026-12-22 | master `f00f039` (candidate for `v0.1-store`) | Claude Code (automated) | pytest 4248 passed / 30 skipped; Playwright smoke 2 passed; vitest 460 passed; lint, migrate-check clean | Every TC-STORE row marked with a test name is covered by that test. Rows marked Manual (TC-STORE-1, 13 and the screen steps of the demo script) were NOT clicked through in a browser: the Chrome tool was not connected and the e2e sign-in code gate is still open (TODO, Left TBD 4.3). A human must walk steps 2-6 of the demo script before the demo. |
