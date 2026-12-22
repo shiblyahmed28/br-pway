@@ -161,6 +161,15 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-29 | Stock > Current stock as AEN-CML | The store picker and rows list only Laksam and Cumilla | `test_a_store_sees_only_itself_and_a_subdivision_its_own_stores` |
 | TC-STORE-30 | Approvals as the AEN after an over-limit issue | The over-limit part is in the inbox; Approve answers it | `test_the_inbox_shows_the_over_limit_child_of_a_split_issue`, `test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer` |
 
+| TC-TRANSFER-1 | As SSAE-CML: Store-to-Store Transfer > Request transfer for 200 Fish Plates | The request appears with a TRQ number; the AEN-CML gets a notification | `test_laksam_to_cumilla_from_request_to_receipt`, `TransferPage.test.tsx` |
+| TC-TRANSFER-2 | As AEN-CML: finder for Fish Plate | Laksam is listed with free, reorder level, spare and distance; Cumilla itself and stores outside the sub-division are not | `test_the_finder_shows_spare_stock_in_reach_most_first_and_never_the_asking_store` |
+| TC-TRANSFER-3 | As AEN-CML: Order from Laksam, then try Feni | Order drawer has the Bangla wording prefilled; Feni gives "ask the DEN"; the DEN can order it | `test_across_sub_divisions_only_the_den_can_order`, `TransferPage.test.tsx` |
+| TC-TRANSFER-4 | As SK-LKM: open the transfer, choose a carrier, Dispatch | With In-Charge switch on it waits; after SSAE-LKM approves it has a challan and gate pass and stock moves to "transfer" | `test_laksam_to_cumilla_from_request_to_receipt`, `test_a_refused_release_puts_the_order_back` |
+| TC-TRANSFER-5 | As SK-CML: Receive 170 of 200 with a reason | Order shows the shortage; SSAE-LKM then AEN-CML see it in Approvals; approval writes it off | `test_a_shortage_goes_up_the_damage_chain_and_is_written_off` |
+| TC-TRANSFER-6 | Inspection on: SSAE-CML names a team, sends a PARTIAL report and approves it | Receive is blocked until then and cannot exceed the accepted quantity | `test_inspection_on_holds_the_receipt_until_the_report_is_approved` |
+| TC-TRANSFER-7 | As SK-FNI open a Cumilla transfer | Not found (404); the list is empty | `test_a_store_outside_the_transfer_sees_nothing_of_it` |
+| TC-TRANSFER-8 | Requisitions > a short line > Transfer link | The request form opens prefilled with item, quantity and store | Manual |
+
 (other modules: added by the prompts)
 
 ## Test run log

@@ -1,0 +1,185 @@
+import { App as AntApp, Button, Input, Tag } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router';
+import {
+  useRejectRequest,
+  useTransferOrders,
+  useTransferRequests,
+  type Source,
+} from '@/api/brTransfer';
+import { errorText } from '@/api/errors';
+import { useCan } from '@/auth/useCan';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_TRANSFER_NS, registerBrTransferStrings } from './i18n';
+import { FinderCard, type Search } from './FinderCard';
+import { OrderDrawer } from './OrderDrawer';
+import { RequestForm } from './RequestForm';
+import '../br-store/br-store.css';
+
+registerBrTransferStrings();
+
+const STRIP = ['1', '2', '3', '4', '5', '6'];
+// Which strip step each stage is at, so the card shows where the live transfers are.
+const STEP_OF: Record<string, number> = {
+  ORDERED: 3,
+  WAITING_DISPATCH: 3,
+  IN_TRANSIT: 4,
+  INSPECTION: 5,
+  RECEIVED: 6,
+  SHORTAGE: 6,
+  CLOSED: 6,
+};
+
+/** Store-to-store transfer: the workflow strip, the finder, the requests and the active transfers. */
+export default function TransferPage() {
+  const { t, i18n } = useTranslation(BR_TRANSFER_NS);
+  const { message } = AntApp.useApp();
+  const can = useCan();
+  const [params] = useSearchParams();
+  const requests = useTransferRequests();
+  const orders = useTransferOrders();
+  const reject = useRejectRequest();
+  const [form, setForm] = useState(params.has('item'));
+  const [pick, setPick] = useState<{ source: Source; search: Search } | null>(null);
+  const [why, setWhy] = useState<Record<string, string>>({});
+  const bn = i18n.language === 'bn';
+  const num = (v: number) => localizeDigits(v, i18n.language);
+  const canOrder = can('br.transfer.order');
+  const open = (requests.data?.results ?? []).filter(
+    (r) => r.status === 'OPEN' || r.status === 'PARTLY_ORDERED',
+  );
+  const offices = [
+    ...new Map(
+      open.map((r) => [
+        r.office.key,
+        { key: r.office.key, label: bn ? r.office.name_bn : r.office.name_en },
+      ]),
+    ).values(),
+  ];
+  const current = Math.max(0, ...(orders.data?.results ?? []).map((o) => STEP_OF[o.stage] ?? 0));
+  const rejectIt = async (id: string) => {
+    try {
+      await reject.mutateAsync({ id, reason: why[id] ?? '' });
+      void message.success(t('requests.rejected'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  return (
+    <div className="br-page br-out">
+      <h1>{t('title')}</h1>
+      <p>{t('subtitle')}</p>
+      {can('br.transfer.request') && (
+        <Button type="primary" onClick={() => setForm(true)}>
+          {t('request')}
+        </Button>
+      )}
+      <div className="br-steps">
+        {STRIP.map((n, i) => (
+          <div
+            key={n}
+            className={`br-step ${i + 1 < current ? 'done' : i + 1 === current ? 'cur' : ''}`}
+          >
+            <span className="n">{localizeDigits(i + 1, i18n.language)}</span>
+            <span>
+              <b>{t(`strip.${n}`)}</b>
+              <div className="br-out-hint">{t(`strip.${n}d`)}</div>
+            </span>
+          </div>
+        ))}
+      </div>
+      {canOrder && (
+        <FinderCard
+          offices={offices}
+          canOrder
+          onOrder={(source, search) => setPick({ source, search })}
+        />
+      )}
+      <section className="br-out-card">
+        <h3>{t('requests.title')}</h3>
+        {(requests.data?.results.length ?? 0) === 0 ? (
+          <p className="br-out-hint">{t('requests.none')}</p>
+        ) : (
+          <table className="br-table">
+            <tbody>
+              {requests.data?.results.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.no}</td>
+                  <td>{bn ? r.office.name_bn : r.office.name_en}</td>
+                  <td>
+                    {r.lines.map((l) => (
+                      <div key={l.id}>
+                        {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} ·{' '}
+                        {t('requests.needed', {
+                          qty: num(l.qty_needed),
+                          ordered: num(l.qty_ordered),
+                        })}
+                      </div>
+                    ))}
+                  </td>
+                  <td>{r.reason}</td>
+                  <td>
+                    <Tag>{t(`status.${r.status}`)}</Tag>
+                  </td>
+                  <td>
+                    {canOrder && (r.status === 'OPEN' || r.status === 'PARTLY_ORDERED') && (
+                      <>
+                        <Input
+                          size="small"
+                          aria-label={t('requests.rejectWhy')}
+                          placeholder={t('requests.rejectWhy')}
+                          value={why[r.id] ?? ''}
+                          onChange={(e) => setWhy({ ...why, [r.id]: e.target.value })}
+                        />
+                        <Button size="small" danger onClick={() => void rejectIt(r.id)}>
+                          {t('requests.reject')}
+                        </Button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <section className="br-out-card">
+        <h3>{t('active.title')}</h3>
+        {(orders.data?.results.length ?? 0) === 0 && (
+          <p className="br-out-hint">{t('active.none')}</p>
+        )}
+        {orders.data?.results.map((o) => (
+          <div key={o.id} className="br-out-hint">
+            <b>{o.challan_no || '—'}</b> · {bn ? o.source.name_bn : o.source.name_en} →{' '}
+            {bn ? o.destination.name_bn : o.destination.name_en} · {o.item_code} ×{num(o.qty)}{' '}
+            <Tag>{t(`stage.${o.stage}`)}</Tag>{' '}
+            <Link to={`/br/transfer/${o.id}`}>{t('active.open')}</Link>
+          </div>
+        ))}
+      </section>
+      {form && (
+        <RequestForm
+          open
+          prefill={{
+            office: params.get('office') ?? undefined,
+            reason: params.get('reason') ?? undefined,
+            requisition_ref: params.get('requisition') ?? undefined,
+            item: params.get('item') ?? undefined,
+            qty: params.get('qty') ?? undefined,
+          }}
+          onClose={() => setForm(false)}
+        />
+      )}
+      {pick && (
+        <OrderDrawer
+          key={pick.source.office}
+          source={pick.source}
+          search={pick.search}
+          requests={open}
+          onClose={() => setPick(null)}
+        />
+      )}
+    </div>
+  );
+}

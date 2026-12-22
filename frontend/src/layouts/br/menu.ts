@@ -104,6 +104,23 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'daily',
   },
   {
+    key: 'transfer',
+    route: '/br/transfer',
+    icon: 'item',
+    label_key: 'menu.transfer',
+    permission: 'br.transfer.dispatch',
+    group: 'daily',
+  },
+  {
+    key: 'transfer-order',
+    route: '/br/transfer',
+    icon: 'item',
+    label_key: 'menu.transfer',
+    permission: 'br.transfer.order',
+    hideWith: 'br.transfer.dispatch',
+    group: 'monitoring',
+  },
+  {
     key: 'approvals',
     route: '/br/approvals',
     icon: 'item',

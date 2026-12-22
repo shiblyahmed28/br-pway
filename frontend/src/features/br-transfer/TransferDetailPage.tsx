@@ -1,0 +1,292 @@
+import { App as AntApp, Button, Input, Select, Tag } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import {
+  useApproveReport,
+  useAssignTeam,
+  useCancelOrder,
+  useDispatch,
+  usePeople,
+  useReceive,
+  useSubmitReport,
+  useTransferOrder,
+  type TransferOrder,
+} from '@/api/brTransfer';
+import { errorText } from '@/api/errors';
+import { useCan } from '@/auth/useCan';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_TRANSFER_NS, registerBrTransferStrings } from './i18n';
+import '../br-store/br-store.css';
+
+registerBrTransferStrings();
+
+const RESULTS = ['OK', 'PARTIAL', 'REJECTED'];
+
+/** One transfer: its timeline and the step that is next, shown only to the role that does it. */
+export default function TransferDetailPage() {
+  const { id } = useParams();
+  const { t, i18n } = useTranslation(BR_TRANSFER_NS);
+  const { message } = AntApp.useApp();
+  const can = useCan();
+  const order = useTransferOrder(id);
+  const o = order.data;
+  const bn = i18n.language === 'bn';
+  const num = (v: number | null) => (v === null ? '—' : localizeDigits(v, i18n.language));
+  const day = (v: string | null) => (v ? new Date(v).toLocaleDateString(i18n.language) : '');
+  const sourcePeople = usePeople(o?.source.key);
+  const destPeople = usePeople(o?.destination.key);
+  const dispatch = useDispatch();
+  const receive = useReceive();
+  const cancel = useCancelOrder();
+  const assign = useAssignTeam();
+  const report = useSubmitReport();
+  const approve = useApproveReport();
+  const [carrier, setCarrier] = useState<string | undefined>();
+  const [got, setGot] = useState('');
+  const [reason, setReason] = useState('');
+  const [team, setTeam] = useState<string[]>([]);
+  const [result, setResult] = useState('OK');
+  const [text, setText] = useState('');
+  const [accepted, setAccepted] = useState('');
+  if (!o) return null;
+  const run = async (work: Promise<unknown>, ok: string) => {
+    try {
+      await work;
+      void message.success(ok);
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const people = (list: typeof sourcePeople.data) =>
+    list?.results.map((p) => ({ value: p.id, label: bn ? p.name_bn : p.name_en }));
+  const steps: [string, boolean, string][] = [
+    [t('detail.ordered'), true, day(o.created_at)],
+    [t('detail.dispatched'), Boolean(o.dispatched_at), day(o.dispatched_at)],
+    [t('detail.arrived'), Boolean(o.received_at), day(o.received_at)],
+  ];
+  const inspection = o.inspection ?? null;
+  return (
+    <div className="br-page br-out">
+      <p>
+        <Link to="/br/transfer">{t('detail.back')}</Link>
+      </p>
+      <h1>
+        {t('detail.title')} {o.number} <Tag>{t(`stage.${o.stage}`)}</Tag>
+      </h1>
+      <p>
+        {t('detail.route', {
+          from: bn ? o.source.name_bn : o.source.name_en,
+          to: bn ? o.destination.name_bn : o.destination.name_en,
+        })}
+      </p>
+      <div className="br-steps" aria-label={t('detail.timeline')}>
+        {steps.map(([label, done, when]) => (
+          <div key={label} className={`br-step ${done ? 'done' : ''}`}>
+            <span className="n">{done ? '✓' : ''}</span>
+            <span>
+              {label} {when}
+            </span>
+          </div>
+        ))}
+      </div>
+      <section className="br-out-card">
+        <div>
+          {t('detail.item')}: {o.item_code} · {bn ? o.item_name_bn : o.item_name_en}
+        </div>
+        <div>
+          {t('detail.qty')}: {num(o.qty)} {o.uom} · {t('detail.received')}: {num(o.qty_received)} ·{' '}
+          {t('detail.shortage')}: {num(o.shortage_qty)}
+        </div>
+        <div>
+          {t('detail.challan')}: {o.challan_no || '—'} · {t('detail.gatePass')}:{' '}
+          {o.gate_pass_no || '—'}
+        </div>
+        <div>
+          {t('detail.carrier')}: {o.carrier ? (bn ? o.carrier.name_bn : o.carrier.name_en) : '—'}
+        </div>
+        <div>
+          {t('detail.orderedBy')}: {o.ordered_by_role} · {t('detail.resolver')}:{' '}
+          {bn ? o.resolver_office.name_bn : o.resolver_office.name_en}
+        </div>
+        {o.order_text_bn && (
+          <div>
+            {t('detail.wording')}: {o.order_text_bn}
+          </div>
+        )}
+        {o.note && (
+          <div className="br-out-hint">
+            {t('detail.note')}: {o.note}
+          </div>
+        )}
+      </section>
+      {o.stage === 'ORDERED' && can('br.transfer.dispatch') && (
+        <section className="br-out-card">
+          <Select
+            aria-label={t('detail.carrier')}
+            value={carrier ?? o.carrier?.id}
+            onChange={setCarrier}
+            options={people(sourcePeople.data)}
+          />
+          <Button
+            type="primary"
+            disabled={!(carrier ?? o.carrier?.id)}
+            onClick={() =>
+              void run(
+                dispatch.mutateAsync({ id: o.id, carrier: (carrier ?? o.carrier?.id) as string }),
+                t('detail.dispatched_ok'),
+              )
+            }
+          >
+            {t('detail.dispatch')}
+          </Button>
+        </section>
+      )}
+      {o.stage === 'WAITING_DISPATCH' && <p className="br-out-hint">{t('detail.waiting')}</p>}
+      {o.inspection_required && o.stage === 'IN_TRANSIT' && can('br.transfer.inspect') && (
+        <section className="br-out-card">
+          <Select
+            mode="multiple"
+            aria-label={t('detail.team')}
+            value={team}
+            onChange={setTeam}
+            options={people(destPeople.data)}
+          />
+          <Button
+            disabled={team.length === 0}
+            onClick={() => void run(assign.mutateAsync({ id: o.id, team }), t('detail.done'))}
+          >
+            {t('detail.assign')}
+          </Button>
+        </section>
+      )}
+      {o.stage === 'INSPECTION' && inspection && (
+        <section className="br-out-card">
+          <Tag>{t(`inspection.${inspection.status}`)}</Tag>
+          {inspection.status === 'ASSIGNED' && can('br.transfer.inspect') && (
+            <>
+              <Select
+                aria-label={t('detail.result')}
+                value={result}
+                onChange={setResult}
+                options={RESULTS.map((r) => ({ value: r, label: t(`result.${r}`) }))}
+              />
+              <Input.TextArea
+                aria-label={t('detail.report')}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              {result === 'PARTIAL' && (
+                <Input
+                  aria-label={t('detail.accepted')}
+                  value={accepted}
+                  onChange={(e) => setAccepted(e.target.value)}
+                />
+              )}
+              <Button
+                onClick={() =>
+                  void run(
+                    report.mutateAsync({
+                      id: o.id,
+                      result,
+                      report: text,
+                      ...(result === 'PARTIAL' ? { accepted_qty: accepted } : {}),
+                    }),
+                    t('detail.done'),
+                  )
+                }
+              >
+                {t('detail.submitReport')}
+              </Button>
+            </>
+          )}
+          {inspection.status === 'SUBMITTED' && (
+            <>
+              <div>
+                {t(`result.${inspection.result}`)}: {inspection.report}
+              </div>
+              {can('br.transfer.inspect') && (
+                <Button
+                  onClick={() => void run(approve.mutateAsync({ id: o.id }), t('detail.done'))}
+                >
+                  {t('detail.approveReport')}
+                </Button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {(o.stage === 'IN_TRANSIT' || o.stage === 'INSPECTION') && can('br.transfer.receive') && (
+        <ReceiveBox
+          order={o}
+          got={got}
+          reason={reason}
+          setGot={setGot}
+          setReason={setReason}
+          onReceive={() =>
+            void run(
+              receive.mutateAsync({
+                id: o.id,
+                qty_received: got || String(o.qty),
+                ...(reason ? { shortage_reason: reason } : {}),
+              }),
+              t('detail.received_ok'),
+            )
+          }
+          label={{
+            receive: t('detail.receive'),
+            qty: t('detail.qtyReceived'),
+            reason: t('detail.shortageReason'),
+            pending: t('detail.inspectionPending'),
+          }}
+        />
+      )}
+      {o.shortage_reason && (
+        <p className="br-out-hint">
+          {t('detail.shortage')}: {o.shortage_reason}
+        </p>
+      )}
+      {['ORDERED', 'WAITING_DISPATCH'].includes(o.stage) && can('br.transfer.order') && (
+        <Button
+          danger
+          onClick={() => void run(cancel.mutateAsync({ id: o.id }), t('detail.cancelled'))}
+        >
+          {t('detail.cancel')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function ReceiveBox(props: {
+  order: TransferOrder;
+  got: string;
+  reason: string;
+  setGot: (v: string) => void;
+  setReason: (v: string) => void;
+  onReceive: () => void;
+  label: { receive: string; qty: string; reason: string; pending: string };
+}) {
+  const { order: o, label } = props;
+  const waiting = o.inspection_required && o.inspection?.status !== 'APPROVED';
+  return (
+    <section className="br-out-card">
+      {waiting && <p className="br-out-hint">{label.pending}</p>}
+      <Input
+        aria-label={label.qty}
+        placeholder={String(o.qty)}
+        value={props.got}
+        onChange={(e) => props.setGot(e.target.value)}
+      />
+      <Input
+        aria-label={label.reason}
+        placeholder={label.reason}
+        value={props.reason}
+        onChange={(e) => props.setReason(e.target.value)}
+      />
+      <Button type="primary" disabled={waiting} onClick={props.onReceive}>
+        {label.receive}
+      </Button>
+    </section>
+  );
+}

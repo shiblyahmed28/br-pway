@@ -68,6 +68,9 @@ stateDiagram-v2
 - Shortage: sent less received, reason required, stage `SHORTAGE`, approval type `br_transfer_shortage` on the **source** store's damage chain (`br.chain.damage`). Approval writes the missing quantity off in core (`resolve_discrepancy WRITE_OFF`) as the officer who ordered, and closes the order.
 - Numbers: requests `TRQ…` (series `br.transfer_request`), challan from `br.challan`, gate pass from `br.gatepass` (when `br.gatepass.on_dispatch`).
 
+## Built in 5.2 (UI)
+`/br/transfer` (`TransferPage`: workflow strip, `FinderCard`, requests, active transfers, `RequestForm`, `OrderDrawer`) and `/br/transfer/:id` (`TransferDetailPage`: timeline, dispatch, inspection, receive, cancel, each shown to the role that holds the permission). The shortage link on a requisition line opens the request form prefilled (`?item=&qty=&office=&requisition=`). Menu: Daily work for dispatchers, Monitoring for order-only posts. Strings: `i18n/{bn,en}/br-transfer.json`. The order wording is always rendered in Bangla (it is printed on the challan).
+
 ## Open points
 - TBD (ask): the BR sample wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
 - TBD (ask): who approves the inspection report (built: the receiving SSAE or any holder of `br.transfer.inspect`).
