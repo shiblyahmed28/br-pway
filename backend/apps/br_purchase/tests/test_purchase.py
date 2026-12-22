@@ -225,3 +225,12 @@ def test_a_receipt_drafted_before_the_den_stopped_the_pr_cannot_post(org, w):
     res = go(w, doc["id"], "submit")
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "pr_not_open"
     assert send(w.sk, "get", f"{PR}{pr['id']}/").json()["status"] == "CANCELLED"
+
+
+def test_a_blank_or_written_zero_quantity_is_handled(org, w):
+    made = draft(w)
+    act(w.sk, made["id"], "submit")
+    assert act(w.aen_c, made["id"], "approve", {"quantities": {"1": ""}}).status_code == 200  # blank: as asked
+    assert send(w.den_c, "get", f"{PR}{made['id']}/").json()["lines"][0]["approved_qty"] is None
+    done = act(w.den_c, made["id"], "approve", {"quantities": {"1": "0.00"}})
+    assert done.status_code == 200 and done.json()["lines"][0]["approved_qty"] == 0

@@ -225,6 +225,13 @@ def _instance(organization: Organization, pk: uuid.UUID) -> ApprovalInstance:
     return found
 
 
+def _is_zero(raw: Any) -> bool:
+    try:
+        return Decimal(str(raw).strip()) == 0
+    except InvalidOperation:
+        return False
+
+
 def _reduce(organization: Organization, pr: PurchaseRequisition, quantities: dict[str, Any] | None) -> None:
     """An approver's smaller quantity per line number (never above what was asked; 0 drops the line)."""
     if not quantities:
@@ -235,8 +242,10 @@ def _reduce(organization: Organization, pr: PurchaseRequisition, quantities: dic
         line = lines.get(int(key)) if str(key).isdigit() else None
         if line is None:
             raise _invalid("quantities", "Unknown line.", "অজানা লাইন।", "not_found")
+        if not str(raw).strip():  # a blank box means "leave as asked"
+            continue
         try:
-            qty = ZERO if str(raw).strip() in ("0", "") else _quantity(line.item, raw, ft_in)
+            qty = ZERO if _is_zero(raw) else _quantity(line.item, raw, ft_in)
         except ValueError:
             raise _invalid(f"quantities.{key}", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", "number") from None
         if qty > line.qty:

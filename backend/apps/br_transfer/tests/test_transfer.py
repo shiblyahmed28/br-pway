@@ -387,3 +387,13 @@ def test_the_pickers_list_items_and_the_staff_of_a_store_in_reach(org, lab):
     assert (
         send(lab.c["sk_lkm"], "get", "/transfer-people/?office=SSAE/WAY-FNI").json()["results"] == []
     )  # outside the reach
+
+
+def test_receive_and_the_report_steps_run_in_one_transaction():
+    """`receive` locks rows with select_for_update; without ATOMIC_REQUESTS it must carry its own atomic block.
+    (django_db wraps tests in a transaction, so a missing decorator would otherwise go unseen.)"""
+    from apps.br_transfer import services
+
+    for fn in (services.receive, services.order, services.dispatch, services.approve_report, services.cancel):
+        assert hasattr(fn, "__wrapped__"), fn.__name__
+    assert not hasattr(services._is_zero, "__wrapped__")

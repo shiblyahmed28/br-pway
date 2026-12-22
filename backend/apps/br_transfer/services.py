@@ -40,7 +40,6 @@ from core.common.exceptions import (
     NotFoundError,
     PermissionDeniedError,
     UnprocessableError,
-    ValidationFailed,
 )
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
@@ -583,7 +582,6 @@ def approve_report(actor: User, organization: Organization, pk: uuid.UUID) -> Tr
 
 
 # ---------------------------------------------------------------- receive
-@transaction.atomic
 def _is_zero(raw: Any) -> bool:
     try:
         return Decimal(str(raw).strip()) == 0
@@ -591,6 +589,7 @@ def _is_zero(raw: Any) -> bool:
         return False
 
 
+@transaction.atomic
 def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> TransferOrderInfo:
     """`{qty_received, shortage_reason}`. With inspection required the approved report comes first and caps the
     quantity. A shortage (sent less received) needs a reason and goes up the damage chain at the source store."""
@@ -741,6 +740,3 @@ def register() -> None:
             link=lambda pk: f"/br/transfer/{pk}", announces_outcome=False,
         )
     )  # fmt: skip
-
-
-_ = (ValidationFailed, Sum)

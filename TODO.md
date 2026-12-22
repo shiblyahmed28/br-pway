@@ -73,6 +73,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (review 5)
+- [ ] (review 5, S1) TBD (ask): a REJECTED inspection currently becomes a shortage of the whole consignment and is written off at the source. Goods that arrived and were refused need a return-to-source path or a decision.
+- [ ] (review 5, S2) The shortage write-off is posted as the orderer; post as the approver or a system actor and record the approver.
+- [ ] (review 5, S4) The inspection report writer can also approve it; separate the two once it is decided who approves (AEN/SAEN?).
+- [ ] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skips a posted row with no PR line (raise instead); the order's source-office lock is not taken by issue reservations.
+- [ ] (decided 2026-12-22) Remove `inventory.transfer.dispatch` and `.receive` from SK and SSAE and make BR's service post dispatch and receive itself after its own checks (closes the core-route bypass). First task of phase 6, with tests.
+
 ## Left TBD (audit 5)
 - [ ] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask.
 - [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path.
@@ -309,6 +316,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] Phase 5 closed (2026-12-22, tag `br-phase-5`). Audit CLEAN, review FAIL then fixed (`br-audit-phase-5.md`, `br-review-phase-5.md`), D-BR-035/036. Due now: the core-transfer bypass fix, then `/start-task 6.1`.
 - [x] 5.3 Purchase requisition, backend and UI (2026-12-22). `br_purchase` models (migration 0001), chain with CE threshold, reduced approval, stock-in check and hook (PARTLY_RECEIVED then CLOSED), DEN close, 9 routes, 10 pytest, 2 vitest, `br.pr.close`, D-BR-036. Left TBD: see the 5.3 items.
 - [x] 5.2 Store-to-store transfer, UI (2026-12-22). `/br/transfer` (strip, finder, requests, active, request form, order drawer) and `/br/transfer/:id` (timeline, dispatch, inspection, receive, cancel); two small read endpoints (`transfer-items`, `transfer-people`); requisition shortage link prefills the request form; menu entries; 2 vitest + 1 pytest. Left TBD: see the 5.2 items.
 - [x] 5.1 Store-to-store transfer, backend (2026-12-22). `br_transfer` models (migration 0001), request, finder, order (resolver, spare, hold), dispatch (carrier, challan, gate pass, In-Charge), inspection, receive, shortage through the damage chain, 12 routes, 18 tests, D-BR-035. Left TBD: see the 5.1 items.

@@ -53,9 +53,9 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 |  | 4.7 Physical audit (stock verification) | `phase-04-07-physical-audit.md` | ☑ |
 |  | 4.8 Current stock (6 states) and approvals inbox | `phase-04-08-stock-approvals-ui.md` | ☑ |
 |  | 4.9 Phase 4 review and milestone v0.1-store | `phase-04-09-phase4-review.md` | ☑ |
-| 5 Transfers and purchase | 5.1 Store-to-store transfer (backend) ★ | `phase-05-01-transfer-backend.md` | ☐ |
-|  | 5.2 Store-to-store transfer (UI) | `phase-05-02-transfer-ui.md` | ☐ |
-|  | 5.3 Purchase requisition (backend + UI) | `phase-05-03-purchase-requisition.md` | ☐ |
+| 5 Transfers and purchase | 5.1 Store-to-store transfer (backend) ★ | `phase-05-01-transfer-backend.md` | ☑ |
+|  | 5.2 Store-to-store transfer (UI) | `phase-05-02-transfer-ui.md` | ☑ |
+|  | 5.3 Purchase requisition (backend + UI) | `phase-05-03-purchase-requisition.md` | ☑ |
 | 6 Documents and reports | 6.1 Challan and gate pass (Bangla government forms) | `phase-06-01-challan-gatepass.md` | ☐ |
 |  | 6.2 B.R.E/1730 monthly return generator ★ | `phase-06-02-bre1730-generator.md` | ☐ |
 |  | 6.3 Monthly return workflow and screens | `phase-06-03-monthly-return-workflow.md` | ☐ |
