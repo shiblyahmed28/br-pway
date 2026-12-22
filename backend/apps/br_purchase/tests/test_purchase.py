@@ -68,15 +68,10 @@ def receive(w, pr_no, qty):
 def test_approved_then_partly_received_then_closed(org, w):
     made = draft(w)
     assert made["status"] == "DRAFT" and made["no"].startswith("PR") and made["est_total"] == 5000
-    pr = approved_with_cut = None
     assert act(w.sk, made["id"], "submit").json()["status"] == "IN_APPROVAL"
     assert act(w.aen_c, made["id"], "approve", {"quantities": {"1": "80"}}).json()["status"] == "IN_APPROVAL"
     pr = act(w.den_c, made["id"], "approve").json()
-    assert (
-        pr["status"] == "APPROVED_AWAITING_SUPPLY"
-        and pr["lines"][0]["approved_qty"] == 80
-        and approved_with_cut is None
-    )
+    assert pr["status"] == "APPROVED_AWAITING_SUPPLY" and pr["lines"][0]["approved_qty"] == 80
     assert receive(w, pr["no"], "50").json()["stage"] == "POSTED"
     got = send(w.sk, "get", f"{PR}{pr['id']}/").json()
     assert got["status"] == "PARTLY_RECEIVED" and got["lines"][0]["qty_received"] == 50 and got["percent"] == 62
@@ -87,7 +82,8 @@ def test_approved_then_partly_received_then_closed(org, w):
     assert done["status"] == "CLOSED" and done["lines"][0]["done"] is True and done["percent"] == 100
     assert ReceiptLink.objects.filter(pr_line__pr_id=pr["id"]).count() == 2
     assert (
-        Delivery.objects.filter(event_code="br.pr.approved").exists()
+        Delivery.objects.filter(event_code="br.pr.submitted").exists()
+        and Delivery.objects.filter(event_code="br.pr.approved").exists()
         and Delivery.objects.filter(event_code="br.pr.received").exists()
     )
     assert (
@@ -265,3 +261,14 @@ def test_reject_needs_a_comment_and_an_outsider_cannot_approve_or_close(org, w):
     assert act(outside, pr["id"], "close", {"reason": "x"}).status_code in (403, 404)
     rows = send(w.sk, "get", f"{PR}open-lines/?office={CML}").json()["results"]
     assert rows[0]["lines"][0]["ft_in"] is False and rows[0]["lines"][0]["uom"]
+
+
+def test_above_the_threshold_the_zone_step_runs_through_the_engine(org, w):
+    settings_services.set_value(w.admin, "br.pr.ce_threshold", 1000, organization=org)
+    settings_selectors.bump_version()
+    ce = client_for(holder(org, "CE-E"), org)
+    made = draft(w)
+    assert act(w.sk, made["id"], "submit").json()["status"] == "IN_APPROVAL"
+    assert act(w.aen_c, made["id"], "approve").json()["status"] == "IN_APPROVAL"
+    assert act(w.den_c, made["id"], "approve").json()["status"] == "IN_APPROVAL"  # the zone has not signed yet
+    assert act(ce, made["id"], "approve").json()["status"] == "APPROVED_AWAITING_SUPPLY"

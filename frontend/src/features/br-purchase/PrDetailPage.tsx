@@ -2,6 +2,7 @@ import { App as AntApp, Button, Input, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { PrForm } from './PurchaseRequisitionPage';
 import {
   useApprovePr,
   useCancelPr,
@@ -35,6 +36,7 @@ export default function PrDetailPage() {
   const [cut, setCut] = useState<Record<number, string>>({});
   const [comment, setComment] = useState('');
   const [reason, setReason] = useState('');
+  const [editing, setEditing] = useState(false);
   const d = pr.data;
   if (!d) return null;
   const bn = i18n.language === 'bn';
@@ -95,6 +97,7 @@ export default function PrDetailPage() {
               <td className="num">{num(l.qty_received)}</td>
               <td className="num">{num(l.est_rate)}</td>
               <td>
+                {editing && <PrForm edit={d} onClose={() => setEditing(false)} />}
                 {d.can_approve && (
                   <Input
                     size="small"
@@ -119,6 +122,7 @@ export default function PrDetailPage() {
       </ol>
       {d.status === 'DRAFT' && can('br.pr.create') && (
         <>
+          <Button onClick={() => setEditing(true)}>{t('detail.edit')}</Button>
           <Button type="primary" onClick={() => void run(submit.mutateAsync({ id: d.id }))}>
             {t('detail.submit')}
           </Button>

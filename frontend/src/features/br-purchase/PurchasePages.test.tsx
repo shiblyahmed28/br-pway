@@ -90,4 +90,31 @@ describe('Purchase requisition pages', () => {
     await screen.findByText('Done.');
     expect(seen[0]).toEqual({ quantities: { '1': '80' }, comment: '' });
   });
+
+  it('lets the writer change a draft and saves it with a patch', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    serveMe(meFixture({ permissions: [perm('br.pr.view'), perm('br.pr.create')] }));
+    const draft = { ...doc, status: 'DRAFT', can_approve: false };
+    server.use(
+      http.get('*/api/v1/br/purchase-requisitions/p1/', () => HttpResponse.json(draft)),
+      http.patch('*/api/v1/br/purchase-requisitions/p1/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json(draft);
+      }),
+    );
+    renderApp(
+      <Routes>
+        <Route path="/br/pr/:id" element={<PrDetailPage />} />
+      </Routes>,
+      '/br/pr/p1',
+    );
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const qty = await screen.findByLabelText('Quantity');
+    await user.clear(qty);
+    await user.type(qty, '120');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('Saved.');
+    expect(seen[0]).toMatchObject({ lines: [{ item: 'i1', qty: '120' }] });
+  });
 });

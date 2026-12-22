@@ -442,6 +442,3 @@ def register() -> None:
     )  # fmt: skip
     hooks.register_receipt_hook(on_receipt)
     hooks.register_receipt_check(check_receipt)
-
-
-_ = settings_selectors

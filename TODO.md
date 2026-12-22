@@ -23,7 +23,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.1) No settings screenshot and no eyes-on run (no browser).
 - [x] (4.1) No role template holds `br.settings.manage`: only the Admin (system administrator) can open the store settings. Decide who else (for example DEN for the limits of the division's stores) and grant it in the role templates. DONE: decided 2026-12-22 (D-BR-039): the DEN template holds it; the admin can grant it elsewhere.
 - [x] (4.1) Child-document chain from the tiers, fallback to `br.chain.over_limit`; month usage from posted direct outs: done in 4.2.
-- [ ] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores.
+- [x] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores. DONE: `services.py` calls `policy.inspection_required` (test `test_inspection_follows_the_value_threshold_and_the_orderers_flag`). The threshold stays one value for all stores (TBD).
 - [ ] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
 
@@ -83,6 +83,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] The order wording shows ASCII digits ("200 NOS") in the Bangla sentence.
 
 - [ ] (browser walk) Purchase requisition list: columns run together (Number, Store, Why, Estimate, Status, Received); give the BR list tables column widths. Create and save draft walked as sk.cml (PR-2026-000001, 100 x 50 = 5000). Submit, approval chain, receipt and close not yet walked in the browser (covered by pytest).
+
+## Left TBD (audit 5, second pass, 2026-12-22)
+- [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
+- [ ] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps.
+- [ ] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test.
+- [ ] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it.
+- [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view.
+- [ ] (5.1) Inspection report attachment (file) not built.
+- [ ] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only).
+- [ ] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
 
 ## Left TBD (review 5)
 - [x] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task. DONE (D-BR-038).

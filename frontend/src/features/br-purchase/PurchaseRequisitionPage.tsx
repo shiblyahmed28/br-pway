@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useStores } from '@/api/brDirectOut';
-import { useCreatePr, usePrList } from '@/api/brPurchase';
+import { useCreatePr, usePrList, useUpdatePr, type PrDoc } from '@/api/brPurchase';
 import { useTransferItems } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
@@ -81,16 +81,27 @@ export default function PurchaseRequisitionPage() {
   );
 }
 
-function PrForm({ onClose }: { onClose: () => void }) {
+/** The form for a new requisition, or (with `edit`) for changing a draft or a draft sent back. */
+export function PrForm({ onClose, edit }: { onClose: () => void; edit?: PrDoc }) {
   const { t, i18n } = useTranslation(BR_PURCHASE_NS);
   const { message } = AntApp.useApp();
   const stores = useStores();
   const create = useCreatePr();
-  const [office, setOffice] = useState<string | undefined>();
-  const [why, setWhy] = useState('');
+  const update = useUpdatePr();
+  const [office, setOffice] = useState<string | undefined>(edit?.office.key);
+  const [why, setWhy] = useState(edit?.justification ?? '');
   const [q, setQ] = useState('');
   const items = useTransferItems(q);
-  const [rows, setRows] = useState<Row[]>([{ item: '', pool: 'IMP', qty: '', est_rate: '' }]);
+  const [rows, setRows] = useState<Row[]>(
+    edit
+      ? edit.lines.map((l) => ({
+          item: l.item,
+          pool: l.pool,
+          qty: String(l.qty),
+          est_rate: l.est_rate === null ? '' : String(l.est_rate),
+        }))
+      : [{ item: '', pool: 'IMP', qty: '', est_rate: '' }],
+  );
   const bn = i18n.language === 'bn';
   const store = office ?? stores.data?.[0]?.key;
   const patch = (i: number, part: Partial<Row>) =>
@@ -99,11 +110,12 @@ function PrForm({ onClose }: { onClose: () => void }) {
     const lines = rows.filter((r) => r.item && r.qty);
     if (!store || !why.trim() || lines.length === 0) return void message.error(t('form.required'));
     try {
-      await create.mutateAsync({
-        office: store,
+      const body = {
         justification: why,
         lines: lines.map((l) => ({ ...l, est_rate: l.est_rate || undefined })),
-      });
+      };
+      if (edit) await update.mutateAsync({ id: edit.id, ...body });
+      else await create.mutateAsync({ office: store, ...body });
       void message.success(t('form.saved'));
       onClose();
     } catch (error) {
@@ -117,6 +129,7 @@ function PrForm({ onClose }: { onClose: () => void }) {
           <span>{t('form.office')}</span>
           <Select
             aria-label={t('form.office')}
+            disabled={!!edit}
             value={store}
             onChange={setOffice}
             options={stores.data?.map((s) => ({ value: s.key, label: bn ? s.name_bn : s.name_en }))}
@@ -136,10 +149,16 @@ function PrForm({ onClose }: { onClose: () => void }) {
               placeholder={t('form.item')}
               onSearch={setQ}
               onChange={(item) => patch(i, { item })}
-              options={items.data?.results.map((x) => ({
-                value: x.id,
-                label: `${x.code} · ${bn ? x.name_bn : x.name_en}`,
-              }))}
+              options={[
+                ...(edit?.lines.map((l) => ({
+                  value: l.item,
+                  label: `${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en}`,
+                })) ?? []),
+                ...(items.data?.results.map((x) => ({
+                  value: x.id,
+                  label: `${x.code} · ${bn ? x.name_bn : x.name_en}`,
+                })) ?? []),
+              ].filter((o, n, all) => all.findIndex((x) => x.value === o.value) === n)}
             />
             <Select
               aria-label={t('form.pool')}
@@ -166,7 +185,11 @@ function PrForm({ onClose }: { onClose: () => void }) {
         >
           {t('form.add')}
         </Button>
-        <Button type="primary" loading={create.isPending} onClick={() => void save()}>
+        <Button
+          type="primary"
+          loading={create.isPending || update.isPending}
+          onClick={() => void save()}
+        >
           {t('form.save')}
         </Button>
       </div>
