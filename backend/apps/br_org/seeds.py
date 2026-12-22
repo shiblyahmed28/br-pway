@@ -114,7 +114,7 @@ ROLE_TEMPLATES = (
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.return.reopen_approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, "br.return.reopen_approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(

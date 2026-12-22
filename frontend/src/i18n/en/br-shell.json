@@ -54,7 +54,8 @@
     "audit": "Physical audit",
     "stock": "Current stock",
     "approvals": "Approvals",
-    "transfer": "Store-to-Store Transfer"
+    "transfer": "Store-to-Store Transfer",
+    "purchase": "Purchase requisition"
   },
   "demo": {
     "label": "Demo",

@@ -52,7 +52,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (4.4)
 - [ ] (4.4) **No browser run and no screenshot** of `/br/in` (the Chrome tool is not connected; no e2e written, the sign-in code gate still blocks Playwright, see 4.3). Covered by 4 vitest tests and 24 backend tests.
-- [ ] (4.4) `AGAINST_PR` takes the PR number as free text and does not check it: the purchase requisition module is 5.1-5.3 (`hooks.register_receipt_hook` is ready). Lines are not pulled from the PR.
+- [x] (4.4) `AGAINST_PR` takes the PR number as free text and does not check it: done in 5.3 (open-PR picker, `check_receipt`, lines filled from the PR, D-BR-036).
 - [ ] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge.
 - [ ] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [ ] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears.
@@ -72,6 +72,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
+
+## Left TBD (5.3)
+- [ ] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
+- [ ] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.)
+- [ ] (5.3) The zone (CE) step is tested as a chain (`test_above_the_threshold_the_zone_signs_too`) but no test walks a CE approval through the engine.
+- [ ] (5.3) Estimated total is on the requested quantities; an approver's reduction does not recompute it.
+- [ ] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
+- [ ] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
+- [ ] (5.3) No edit screen for a draft (the API has PATCH); the form only creates.
+- [ ] (5.3) The stock-in picker fills lines with the remaining quantity and the estimated rate; the keeper can still edit them.
 
 ## Left TBD (5.2)
 - [ ] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them.
@@ -149,7 +159,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 5.3 Purchase requisition (backend + UI) (`phase-05-03-purchase-requisition.md`)
 - [ ] 6.1 Challan and gate pass (Bangla government forms) (`phase-06-01-challan-gatepass.md`)
 - [ ] 6.2 B.R.E/1730 monthly return generator (`phase-06-02-bre1730-generator.md`)
 - [ ] 6.3 Monthly return workflow and screens (`phase-06-03-monthly-return-workflow.md`)
@@ -288,6 +297,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 5.3 Purchase requisition, backend and UI (2026-12-22). `br_purchase` models (migration 0001), chain with CE threshold, reduced approval, stock-in check and hook (PARTLY_RECEIVED then CLOSED), DEN close, 9 routes, 10 pytest, 2 vitest, `br.pr.close`, D-BR-036. Left TBD: see the 5.3 items.
 - [x] 5.2 Store-to-store transfer, UI (2026-12-22). `/br/transfer` (strip, finder, requests, active, request form, order drawer) and `/br/transfer/:id` (timeline, dispatch, inspection, receive, cancel); two small read endpoints (`transfer-items`, `transfer-people`); requisition shortage link prefills the request form; menu entries; 2 vitest + 1 pytest. Left TBD: see the 5.2 items.
 - [x] 5.1 Store-to-store transfer, backend (2026-12-22). `br_transfer` models (migration 0001), request, finder, order (resolver, spare, hold), dispatch (carrier, challan, gate pass, In-Charge), inspection, receive, shortage through the damage chain, 12 routes, 18 tests, D-BR-035. Left TBD: see the 5.1 items.
 - [x] Phase 4 closed (2026-12-22, tags `br-phase-4` and `v0.1-store`). Audit CLEAN, review PASS WITH FIXES (`br-audit-phase-4.md`, `br-review-phase-4.md`), D-BR-027 to 034. Due now: `/start-task 5.1`.

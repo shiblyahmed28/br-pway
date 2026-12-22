@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
+import { useOpenPrLines } from '@/api/brPurchase';
 import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
 import type { ReceivableItem, ReceiptDoc, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
@@ -88,6 +89,7 @@ function Form({ office }: { office: string }) {
   const bn = i18n.language === 'bn';
   const lookup = useInLookup(office);
   const send = useSendReceipt();
+  const openPr = useOpenPrLines(office);
   const [kind, setKind] = useState<ReceiptKind>('DIRECT');
   const [receivedOn, setReceivedOn] = useState(today());
   const [fromWhom, setFromWhom] = useState('');
@@ -119,6 +121,27 @@ function Form({ office }: { office: string }) {
         ...l,
         pool,
         grade: k === 'RECOVERED' && l.grade === 'NEW' ? 'SH' : l.grade,
+      })),
+    );
+  };
+  // Choosing a requisition fills the lines with what is still to come on it.
+  const pickPr = (no: string) => {
+    setPrRef(no);
+    const found = openPr.data?.results.find((p) => p.no === no);
+    if (!found) return;
+    setLines(
+      found.lines.map((l) => ({
+        ...newLine(l.pool),
+        item: {
+          id: l.item,
+          code: l.item_code,
+          name_bn: l.item_name_bn,
+          name_en: l.item_name_en,
+          uom: '',
+          ft_in: false,
+        },
+        qty: String(l.remaining),
+        rate: l.est_rate === null ? '' : String(l.est_rate),
       })),
     );
   };
@@ -204,7 +227,15 @@ function Form({ office }: { office: string }) {
           {kind === 'AGAINST_PR' && (
             <label className="br-out-field">
               <span>{t('in.header.prRef')}</span>
-              <Input value={prRef} onChange={(e) => setPrRef(e.target.value)} />
+              <Select
+                aria-label={t('in.header.prRef')}
+                value={prRef || undefined}
+                onChange={pickPr}
+                options={openPr.data?.results.map((p) => ({
+                  value: p.no,
+                  label: `${p.no} · ${p.justification}`,
+                }))}
+              />
             </label>
           )}
           {SOURCED.includes(kind) && (
