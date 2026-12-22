@@ -7,6 +7,7 @@ class BrStoreConfig(AppConfig):
     verbose_name = "BR: Store stock flows: direct out, stock in, requisitions, returns, audit"
 
     def ready(self) -> None:
-        from . import services_out
+        from . import services_in, services_out
 
         services_out.register()
+        services_in.register()

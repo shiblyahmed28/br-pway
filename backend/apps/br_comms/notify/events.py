@@ -88,6 +88,14 @@ def register_all() -> None:
         ("SUBJECT",),
         variables=("challan_no",),
     )
+    r(
+        "br.stock_in.submitted",
+        "br_store",
+        "স্টক ইন অনুমোদনের জন্য জমা",
+        "Stock in submitted for approval",
+        ("APPROVER",),
+        variables=(),
+    )
     r("br.req.created", "br_store", "চাহিদা তৈরি", "Requisition created", _STORE)
     r("br.req.approved", "br_store", "চাহিদা অনুমোদিত", "Requisition approved", ("REQUESTER",))
     r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))

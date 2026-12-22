@@ -1,0 +1,421 @@
+import { App as AntApp, Button, Input, Modal, Select } from 'antd';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useStores } from '@/api/brDirectOut';
+import { errorText } from '@/api/errors';
+import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
+import type { ReceivableItem, ReceiptDoc, ReceiptKind } from '@/api/brStockIn';
+import { LoadingState } from '@/components/states';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import './br-store.css';
+
+registerBrStoreStrings();
+
+const KINDS: ReceiptKind[] = [
+  'AGAINST_PR',
+  'PROJECT',
+  'CONTRACT',
+  'SECTION_REHAB',
+  'RECOVERED',
+  'DIRECT',
+];
+const SOURCED: ReceiptKind[] = ['PROJECT', 'CONTRACT', 'SECTION_REHAB'];
+const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
+const GRADES = ['NEW', 'SH', 'US'];
+const PAPER_SLOTS = ['contract', 'inspection', 'challan'] as const;
+const CLOSE = '\u2715';
+const TAKA = '\u09F3';
+
+interface Line {
+  key: string;
+  item: ReceivableItem | null;
+  pool: string;
+  grade: string;
+  qty: string;
+  rate: string;
+}
+
+let counter = 0;
+const newLine = (pool = 'IMP', grade = 'NEW'): Line => ({
+  key: `n${counter++}`,
+  item: null,
+  pool,
+  grade,
+  qty: '',
+  rate: '',
+});
+
+const today = () => new Date().toISOString().slice(0, 10);
+const value = (l: Line) => {
+  const qty = Number(l.qty);
+  const rate = Number(l.rate);
+  return Number.isFinite(qty) && Number.isFinite(rate) && l.qty && l.rate ? qty * rate : null;
+};
+
+/** Stock in (docs/mockup/theme.html#in): where the items came from, the lines with rate and value, the papers. */
+export default function StockInPage() {
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const stores = useStores();
+  const [picked, setPicked] = useState<string | undefined>();
+  const office = picked ?? stores.data?.[0]?.key;
+  if (stores.isLoading) return <LoadingState />;
+  if (!office) return <p className="br-cleanup-empty">{t('in.noStore')}</p>;
+  const bn = i18n.language === 'bn';
+  return (
+    <div className="br-page br-out">
+      <h1>{t('in.title')}</h1>
+      <p>{t('in.subtitle')}</p>
+      {(stores.data?.length ?? 0) > 1 && (
+        <label className="br-out-field" style={{ maxWidth: 360 }}>
+          <span>{t('in.store')}</span>
+          <Select
+            aria-label={t('in.store')}
+            value={office}
+            onChange={setPicked}
+            options={stores.data?.map((s) => ({ value: s.key, label: bn ? s.name_bn : s.name_en }))}
+          />
+        </label>
+      )}
+      <Form key={office} office={office} />
+    </div>
+  );
+}
+
+function Form({ office }: { office: string }) {
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const { message } = AntApp.useApp();
+  const bn = i18n.language === 'bn';
+  const lookup = useInLookup(office);
+  const send = useSendReceipt();
+  const [kind, setKind] = useState<ReceiptKind>('DIRECT');
+  const [receivedOn, setReceivedOn] = useState(today());
+  const [fromWhom, setFromWhom] = useState('');
+  const [voucher, setVoucher] = useState('');
+  const [prRef, setPrRef] = useState('');
+  const [batch, setBatch] = useState('');
+  const [title, setTitle] = useState('');
+  const [reference, setReference] = useState('');
+  const [issue, setIssue] = useState('');
+  const [lines, setLines] = useState<Line[]>(() => [newLine()]);
+  const [files, setFiles] = useState<Record<string, File | undefined>>({});
+  const [q, setQ] = useState('');
+  const found = useReceivableItems(office, q);
+  const [done, setDone] = useState<ReceiptDoc | null>(null);
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  if (lookup.isLoading || !lookup.data) return <LoadingState />;
+  const data = lookup.data;
+  const fixedPool = SOURCED.includes(kind) || kind === 'RECOVERED';
+  const grades = kind === 'RECOVERED' ? GRADES.slice(1) : GRADES;
+  const papersNeeded = kind === 'AGAINST_PR' || SOURCED.includes(kind);
+  const attached = Object.values(files).filter(Boolean) as File[];
+  const patch = (key: string, p: Partial<Line>) =>
+    setLines((all) => all.map((l) => (l.key === key ? { ...l, ...p } : l)));
+  const choose = (k: ReceiptKind) => {
+    setKind(k);
+    const pool = SOURCED.includes(k) || k === 'RECOVERED' ? 'SAR' : 'IMP';
+    setLines((all) =>
+      all.map((l) => ({
+        ...l,
+        pool,
+        grade: k === 'RECOVERED' && l.grade === 'NEW' ? 'SH' : l.grade,
+      })),
+    );
+  };
+  const total = lines.reduce((sum, l) => sum + (value(l) ?? 0), 0);
+  const problem = (): string => {
+    if (lines.some((l) => !l.item)) return t('in.errors.item');
+    if (lines.some((l) => !l.qty.trim())) return t('in.errors.qty');
+    if (data.rate_required && lines.some((l) => !l.rate.trim())) return t('in.errors.rate');
+    if (kind === 'AGAINST_PR' && !prRef.trim()) return t('in.errors.pr');
+    if (SOURCED.includes(kind) && !batch && !title.trim()) return t('in.errors.source');
+    if (kind === 'RECOVERED' && !issue) return t('in.errors.issue');
+    if (papersNeeded && attached.length === 0) return t('in.errors.papers');
+    return '';
+  };
+  const run = async () => {
+    const wrong = problem();
+    if (wrong) return void message.error(wrong);
+    try {
+      const sent = await send.mutateAsync({
+        files: attached,
+        input: {
+          office,
+          kind,
+          header: {
+            received_on: receivedOn,
+            from_whom: fromWhom,
+            voucher_no: voucher,
+            ...(kind === 'AGAINST_PR' ? { pr_ref: prRef } : {}),
+            ...(kind === 'RECOVERED' ? { issue } : {}),
+            ...(SOURCED.includes(kind)
+              ? { source: batch ? { id: batch } : { title_bn: title, reference_no: reference } }
+              : {}),
+          },
+          lines: lines.map((l) => ({
+            item: l.item?.id ?? '',
+            pool: l.pool,
+            grade: l.grade,
+            qty: l.qty,
+            rate: l.rate,
+          })),
+        },
+      });
+      setDone(sent);
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const reset = () => {
+    setDone(null);
+    setLines([newLine()]);
+    setFiles({});
+    setFromWhom('');
+    setVoucher('');
+    setPrRef('');
+    setIssue('');
+    setTitle('');
+    setReference('');
+    setBatch('');
+  };
+  const options = found.data ?? [];
+  return (
+    <div>
+      <section className="br-out-card">
+        <h2>
+          <span className="br-out-n">{localizeDigits(1, i18n.language)}</span> {t('in.source')}
+        </h2>
+        <div className="br-out-radios" role="radiogroup" aria-label={t('in.source')}>
+          {KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              className={`br-out-radio${kind === k ? ' on' : ''}`}
+              onClick={() => choose(k)}
+            >
+              <b>{t(`in.kind.${k}`)}</b>
+              <span>{t(`in.kindHint.${k}`)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="br-out-grid">
+          {kind === 'AGAINST_PR' && (
+            <label className="br-out-field">
+              <span>{t('in.header.prRef')}</span>
+              <Input value={prRef} onChange={(e) => setPrRef(e.target.value)} />
+            </label>
+          )}
+          {SOURCED.includes(kind) && (
+            <>
+              <label className="br-out-field">
+                <span>{t('in.header.sourcePick')}</span>
+                <Select
+                  aria-label={t('in.header.sourcePick')}
+                  allowClear
+                  value={batch || undefined}
+                  onChange={(v) => setBatch(v ?? '')}
+                  options={data.batches.map((b) => ({ value: b.id, label: b.title_bn }))}
+                />
+              </label>
+              {!batch && (
+                <>
+                  <label className="br-out-field">
+                    <span>{t('in.header.sourceTitle')}</span>
+                    <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+                  </label>
+                  <label className="br-out-field">
+                    <span>{t('in.header.sourceRef')}</span>
+                    <Input value={reference} onChange={(e) => setReference(e.target.value)} />
+                  </label>
+                </>
+              )}
+            </>
+          )}
+          {kind === 'RECOVERED' && (
+            <label className="br-out-field grow">
+              <span>{t('in.header.issue')}</span>
+              <Select
+                aria-label={t('in.header.issue')}
+                value={issue || undefined}
+                notFoundContent={t('in.header.issueNone')}
+                onChange={setIssue}
+                options={data.issues.map((i) => ({
+                  value: i.id,
+                  label: t('in.header.issueOpt', {
+                    challan: i.challan_no,
+                    who: bn ? i.receiver_name_bn : i.receiver_name_en,
+                    received: localizeDigits(Number(i.received), i18n.language),
+                    expected: localizeDigits(Number(i.expected ?? 0), i18n.language),
+                  }),
+                }))}
+              />
+            </label>
+          )}
+          <label className="br-out-field">
+            <span>{t('in.header.voucher')}</span>
+            <Input value={voucher} onChange={(e) => setVoucher(e.target.value)} />
+          </label>
+          <label className="br-out-field">
+            <span>{t('in.header.receivedOn')}</span>
+            <Input type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
+          </label>
+          <label className="br-out-field">
+            <span>{t('in.header.fromWhom')}</span>
+            <Input value={fromWhom} onChange={(e) => setFromWhom(e.target.value)} />
+          </label>
+        </div>
+      </section>
+
+      <section className="br-out-card">
+        <h2>
+          <span className="br-out-n">{localizeDigits(2, i18n.language)}</span> {t('in.lines.title')}
+        </h2>
+        {lines.map((line, index) => (
+          <div className="br-out-line" key={line.key} data-testid={`in-line-${index}`}>
+            <label className="br-out-field grow">
+              <span>{t('in.lines.item')}</span>
+              <Select
+                aria-label={t('in.lines.item')}
+                showSearch
+                filterOption={false}
+                value={line.item?.id}
+                placeholder={t('in.lines.search')}
+                onSearch={setQ}
+                onChange={(v) => patch(line.key, { item: options.find((o) => o.id === v) ?? null })}
+                options={[
+                  ...(line.item && !options.some((o) => o.id === line.item?.id) ? [line.item] : []),
+                  ...options,
+                ].map((i) => ({ value: i.id, label: `${i.code} · ${bn ? i.name_bn : i.name_en}` }))}
+              />
+            </label>
+            <label className="br-out-field">
+              <span>{t('in.lines.pool')}</span>
+              <Select
+                aria-label={t('in.lines.pool')}
+                value={line.pool}
+                disabled={fixedPool}
+                onChange={(v) => patch(line.key, { pool: v })}
+                options={POOLS.map((p) => ({ value: p, label: t(`pool.${p}`) }))}
+              />
+            </label>
+            <label className="br-out-field">
+              <span>{t('in.lines.grade')}</span>
+              <Select
+                aria-label={t('in.lines.grade')}
+                value={line.grade}
+                onChange={(v) => patch(line.key, { grade: v })}
+                options={grades.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
+              />
+            </label>
+            <label className="br-out-field">
+              <span>
+                {t('in.lines.qty')} <b className="br-out-req">*</b>
+              </span>
+              <Input
+                aria-label={t('in.lines.qty')}
+                placeholder={line.item?.ft_in ? t('in.lines.ftIn') : ''}
+                value={line.qty}
+                onChange={(e) => patch(line.key, { qty: e.target.value })}
+                addonAfter={line.item?.uom}
+              />
+            </label>
+            <label className="br-out-field">
+              <span>
+                {t('in.lines.rate')} {data.rate_required && <b className="br-out-req">*</b>}
+              </span>
+              <Input
+                aria-label={t('in.lines.rate')}
+                inputMode="decimal"
+                value={line.rate}
+                onChange={(e) => patch(line.key, { rate: e.target.value })}
+              />
+            </label>
+            <div className="br-out-field">
+              <span>{t('in.lines.value')}</span>
+              <div className="br-out-avail" data-testid={`in-value-${index}`}>
+                {value(line) === null ? '—' : localizeDigits(value(line) ?? 0, i18n.language)}
+              </div>
+            </div>
+            <Button
+              type="text"
+              danger
+              aria-label={t('in.lines.remove')}
+              disabled={lines.length === 1}
+              onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
+            >
+              {CLOSE}
+            </Button>
+          </div>
+        ))}
+        <div className="br-out-actions">
+          <Button onClick={() => setLines((all) => [...all, newLine(all[0]?.pool, all[0]?.grade)])}>
+            {t('in.lines.add')}
+          </Button>
+          <b data-testid="in-total">
+            {`${t('in.lines.total')}: ${TAKA} ${localizeDigits(total, i18n.language)}`}
+          </b>
+        </div>
+        <p className="br-out-hint">{t('in.lines.hint')}</p>
+      </section>
+
+      <section className="br-out-card">
+        <h2>
+          <span className="br-out-n">{localizeDigits(3, i18n.language)}</span>{' '}
+          {t('in.papers.title')}
+        </h2>
+        <div className="br-out-grid">
+          {PAPER_SLOTS.map((slot) => (
+            <div className="br-out-field" key={slot}>
+              <span>{t(`in.papers.${slot}`)}</span>
+              <input
+                ref={(el) => {
+                  inputs.current[slot] = el;
+                }}
+                type="file"
+                hidden
+                aria-label={t(`in.papers.${slot}`)}
+                onChange={(e) => setFiles((f) => ({ ...f, [slot]: e.target.files?.[0] }))}
+              />
+              <Button onClick={() => inputs.current[slot]?.click()}>
+                {files[slot]?.name ?? t('in.papers.add')}
+              </Button>
+            </div>
+          ))}
+        </div>
+        {papersNeeded && <p className="br-out-hint">{t('in.papers.required')}</p>}
+        <div className="br-out-actions">
+          <span className="br-out-hint">
+            {data.needs_incharge ? t('in.review.incharge') : t('in.review.direct')}
+          </span>
+          <Button type="primary" size="large" loading={send.isPending} onClick={() => void run()}>
+            {send.isPending ? t('in.review.sending') : t('in.review.submit')}
+          </Button>
+        </div>
+      </section>
+
+      {done && (
+        <Modal
+          open
+          footer={null}
+          closable={false}
+          title={done.stage === 'POSTED' ? t('in.done.title') : t('in.done.sentTitle')}
+        >
+          {done.number && (
+            <p>
+              {t('in.done.number')}{' '}
+              <b data-testid="receipt-no">{localizeDigits(done.number, i18n.language)}</b>
+            </p>
+          )}
+          {done.stage === 'WAITING_INCHARGE' && <p>{t('in.done.waiting')}</p>}
+          <div className="br-out-actions">
+            <Button type="primary" onClick={reset}>
+              {t('in.done.done')}
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

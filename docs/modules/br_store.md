@@ -93,6 +93,15 @@ flowchart LR
 - **Send**: the page makes the draft and submits in one click. Within limit and no In-Charge step: the code box opens (one box per person asked), then the challan number. With the In-Charge step on for that store the button says "Send for approval" and the end box says who it waits for.
 - **Autosave**: the form and the chosen item rows are kept in `localStorage` (`br-direct-out-draft:<store>`) as the keeper types; nothing is held in stock until it is sent.
 
+## Built in 4.4 (stock in)
+- **Variants** (`services_in.py`, `br_receipt_info`): `AGAINST_PR` (PR number and papers; `hooks.on_receipt` is called inside the posting transaction, a no-op until 5.3), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (pool forced to S A Return, a `SourceBatch` made or reused, papers required), `RECOVERED` (S/H or U/S, linked to a posted issue of the store; posting makes a `RecoveryLink`), `DIRECT`.
+- **Value**: each line has a unit rate; value = quantity x rate (the posting carries `unit_cost`). `br.stock_in.rate_required` (default on) makes the rate mandatory.
+- **Papers**: attached through core's files service with owner type `br_store.stockin` (screen sends them after the draft is made). Required for the PR and sourced kinds before submit.
+- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft.
+- **Recovery badge**: `recovery` on an issue = `{expected, received, closed, due}`; due until received (posted receipts only) reaches expected or the In-Charge closes it (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
+- **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
+- **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|

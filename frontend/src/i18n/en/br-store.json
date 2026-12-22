@@ -317,5 +317,88 @@
       },
       "split": "The lines over the limit were separated and wait for approval; the rest are issued."
     }
+  },
+  "in": {
+    "title": "Stock In (receive items)",
+    "subtitle": "Choose where the items came from. Enter the unit rate and the stock value is worked out for you.",
+    "noStore": "You have no store to receive into.",
+    "store": "Store",
+    "source": "Where did the items come from?",
+    "kind": {
+      "AGAINST_PR": "Against purchase requisition",
+      "PROJECT": "From a project",
+      "CONTRACT": "From a contract",
+      "SECTION_REHAB": "From section rehabilitation",
+      "RECOVERED": "Recovered after work",
+      "DIRECT": "Direct stock in"
+    },
+    "kindHint": {
+      "AGAINST_PR": "Needs the PR number and papers",
+      "PROJECT": "S A Return stock, with source",
+      "CONTRACT": "S A Return stock, with source",
+      "SECTION_REHAB": "S A Return stock, with source",
+      "RECOVERED": "Linked to an issue",
+      "DIRECT": "Other"
+    },
+    "header": {
+      "prRef": "Purchase requisition no.",
+      "source": "Source / project",
+      "sourceNew": "New source",
+      "sourcePick": "Earlier source",
+      "sourceTitle": "Name of project, contract or section",
+      "sourceRef": "Reference no.",
+      "voucher": "Contract / voucher no.",
+      "receivedOn": "Received on",
+      "fromWhom": "From whom",
+      "issue": "Issue (challan) the material came back from",
+      "issueNone": "No issue is waiting for recovered material.",
+      "issueOpt": "{{challan}} · {{who}} · back {{received}} of {{expected}}"
+    },
+    "lines": {
+      "title": "Items, quantity and value",
+      "item": "Item",
+      "search": "Search by code or name",
+      "pool": "Category",
+      "grade": "Condition",
+      "qty": "Qty",
+      "unit": "Unit",
+      "rate": "Unit rate (৳)",
+      "value": "Value",
+      "total": "Total",
+      "add": "Add item",
+      "remove": "Remove this line",
+      "ftIn": "e.g. 712'-0\"",
+      "hint": "Enter rails in feet-inches (e.g. 712'-0\"). They are stored as decimal feet and printed as feet-inches."
+    },
+    "papers": {
+      "title": "Attach documents",
+      "contract": "Procurement / contract papers",
+      "inspection": "Inspection report",
+      "challan": "Challan / voucher",
+      "add": "Choose file",
+      "required": "Procurement papers are required for this kind of receipt."
+    },
+    "review": {
+      "incharge": "Store In-Charge approval (stock in): ON",
+      "direct": "Store In-Charge approval (stock in): OFF",
+      "submit": "Submit",
+      "sending": "Sending…"
+    },
+    "errors": {
+      "item": "Choose an item on every line.",
+      "qty": "Enter the quantity on every line.",
+      "rate": "Enter the unit rate on every line.",
+      "pr": "Enter the purchase requisition number.",
+      "source": "Name the project, contract or section.",
+      "issue": "Choose the issue.",
+      "papers": "Attach the procurement papers."
+    },
+    "done": {
+      "title": "Stock received",
+      "sentTitle": "Sent for approval",
+      "number": "Receipt no.",
+      "waiting": "Waiting for the Store In-Charge. You will be told when it is approved.",
+      "done": "Done"
+    }
   }
 }

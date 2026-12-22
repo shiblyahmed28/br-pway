@@ -41,6 +41,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.chain.damage",
     "br.chain.audit_adj",
     "br.stock_in.rate_required",
+    "br.recovery.remind_days",
     # br_transfer
     "br.gatepass.on_dispatch",
     "br.transfer.order_text_bn",

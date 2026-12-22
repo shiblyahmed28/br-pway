@@ -1,0 +1,5 @@
+Subject: Stock in needs your approval
+
+A stock in at {{ office_name }} is waiting for your approval.
+
+— BR P-Way MMS

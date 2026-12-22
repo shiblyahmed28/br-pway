@@ -47,7 +47,8 @@
     "itemMaster": "আইটেম মাস্টার",
     "opening": "প্রারম্ভিক মজুদ",
     "storeSettings": "স্টোর সেটিংস",
-    "directOut": "সরাসরি স্টক আউট"
+    "directOut": "সরাসরি স্টক আউট",
+    "stockIn": "স্টক ইন"
   },
   "demo": {
     "label": "ডেমো",

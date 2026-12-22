@@ -87,4 +87,13 @@ register(
         "Unit rate is required on stock in",
         "স্টক ইনে একক দর আবশ্যক",
     ),
+    SettingDef(
+        "br.recovery.remind_days",
+        SettingType.INT,
+        3,
+        "Remind the store keeper about expected recovered material after this many days",
+        "প্রত্যাশিত উদ্ধারকৃত মাল ফেরতের জন্য এত দিন পর স্টোর কিপারকে মনে করানো",
+        minimum=1,
+        maximum=365,
+    ),
 )

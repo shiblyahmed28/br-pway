@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_out
+from . import views, views_in, views_out
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -24,4 +24,15 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("direct-out/<uuid:pk>/otp/", views_out.DirectOutOtpView.as_view(), name="br-direct-out-otp"),
     path("direct-out/<uuid:pk>/confirm/", views_out.DirectOutConfirmView.as_view(), name="br-direct-out-confirm"),
     path("direct-out/<uuid:pk>/cancel/", views_out.DirectOutCancelView.as_view(), name="br-direct-out-cancel"),
+    path(
+        "direct-out/<uuid:pk>/close-recovery/",
+        views_in.CloseRecoveryView.as_view(),
+        name="br-direct-out-close-recovery",
+    ),
+    path("stock-in/", views_in.StockInListView.as_view(), name="br-stock-in"),
+    path("stock-in/lookup/", views_in.StockInLookupView.as_view(), name="br-stock-in-lookup"),
+    path("stock-in/items/", views_in.StockInItemsView.as_view(), name="br-stock-in-items"),
+    path("stock-in/<uuid:pk>/", views_in.StockInDetailView.as_view(), name="br-stock-in-detail"),
+    path("stock-in/<uuid:pk>/submit/", views_in.StockInSubmitView.as_view(), name="br-stock-in-submit"),
+    path("stock-in/<uuid:pk>/cancel/", views_in.StockInCancelView.as_view(), name="br-stock-in-cancel"),
 ]

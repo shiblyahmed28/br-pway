@@ -263,6 +263,11 @@
    "EMAIL"
   ]
  },
+ "br.stock_in.submitted": {
+  "APPROVER": [
+   "IN_APP"
+  ]
+ },
  "br.user.created": {
   "ADMIN": [
    "IN_APP"

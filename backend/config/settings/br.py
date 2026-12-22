@@ -47,6 +47,11 @@ CELERY_BEAT_SCHEDULE["br-send-queued-emails"] = {  # type: ignore[has-type]
     "schedule": crontab(hour=0, minute=5),  # just after midnight Asia/Dhaka, when the cap resets
 }
 
+CELERY_BEAT_SCHEDULE["br-remind-recovery"] = {  # type: ignore[has-type]
+    "task": "br_store.remind_recovery",
+    "schedule": crontab(hour=8, minute=0),  # recovered material not yet back in the store
+}
+
 CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
     "task": "br_comms.requeue_notifications",
     "schedule": crontab(minute="*/5"),  # notifications left PENDING by a restart or a lost queue

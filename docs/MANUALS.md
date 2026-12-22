@@ -138,6 +138,11 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-14 | Same with 100 clips, In-Charge off | Button "Issue with OTP"; the code comes by e-mail (Mailpit); the challan number is shown | `DirectOutPage.test.tsx` (issues with the code); e2e `br-direct-out.spec.ts` (NOT RUN to the end: see TODO 4.3) |
 | TC-STORE-12 | Enter a wrong code, then an expired code | Nothing posts; the document stays READY | `test_a_wrong_code_posts_nothing`, `test_an_expired_code_is_refused` |
 
+| TC-STORE-15 | `/br/in`: choose "Direct stock in", an item, qty 10, rate 25, Submit | Receipt number shown; stock +10 in Imprest / New; value 250 | `test_a_direct_receipt_posts_with_its_value`, `StockInPage.test.tsx` |
+| TC-STORE-16 | Choose "From a project", name the project, attach the papers, Submit | Lands in S A Return; without papers: "Attach the procurement papers first" | `test_a_sourced_receipt_goes_to_sar_with_its_source_batch` |
+| TC-STORE-17 | Issue 350 with "recovery expected 285", then receive 285 U/S as "Recovered" linked to that issue | The issue's badge `recovery.due` is false | `test_recovering_285_against_the_demo_issue_clears_the_badge` |
+| TC-STORE-18 | Wait `br.recovery.remind_days` (3) with the recovery still out | One `br.recovery.due` message to the store keepers, once | `test_the_reminder_goes_once_after_the_set_days_and_not_for_closed_ones` |
+
 (other modules: added by the prompts)
 
 ## Test run log
