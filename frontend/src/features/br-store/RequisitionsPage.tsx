@@ -226,7 +226,15 @@ function Detail({ id }: { id: string }) {
       )}
       {canIssue && (
         <div className="br-out-actions">
-          <Button type="primary" onClick={() => void run('issue', { quantities: quantities() })}>
+          <Button
+            type="primary"
+            onClick={() =>
+              void run('issue', {
+                quantities: quantities(),
+                idempotency_key: `${d.id.slice(0, 8)}-${d.issues.length}`, // one per issue: a double click makes one
+              })
+            }
+          >
             {t('req.act.issue')}
           </Button>
         </div>

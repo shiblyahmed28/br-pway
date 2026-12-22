@@ -21,6 +21,7 @@ from django.db import transaction
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
 from apps.inventory.models import ItemPool, StockGrade, StockPool
+from apps.inventory.services import reservations
 from apps.inventory.services.documents import adjustment, drafts, pool_move, status_change
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import InstanceStatus
@@ -260,11 +261,40 @@ def pool_move_stock(actor: User, organization: Organization, office: Office, dat
     if move_needs_incharge(actor, organization, office):
         chains.ensure_workflow(actor, organization, MOVE_TYPE, office, [policy.INCHARGE], "পুল স্থানান্তর")
         engine.submit(actor, organization, MOVE_TYPE, document.pk)
+        _hold_move(actor, organization, document)
         return info
     return _post_move(actor, organization, info)
 
 
+HOLD_TYPE = "br.pool_move"
+
+
+def _hold_move(actor: Any, organization: Organization, document: Any) -> None:
+    """A move that waits for the In-Charge keeps its stock back, like a direct out (BR rule 3)."""
+    for line in document.lines.order_by("line_no"):
+        hold = reservations.Hold(
+            location_id=line.location_id,
+            item_id=line.item_id,
+            qty=line.qty,
+            pool_id=line.pool_id,
+            grade_id=line.grade_id,
+        )
+        reservations.reserve(
+            actor,
+            organization,
+            [hold],
+            source_doc_type=HOLD_TYPE,
+            source_doc_id=document.pk,
+            remarks=f"line:{line.line_no}",
+        )
+
+
+def _release_move(actor: Any, organization: Organization, document: Any) -> None:
+    reservations.release_for(actor, organization, HOLD_TYPE, document.pk)
+
+
 def _post_move(actor: Any, organization: Organization, info: PoolTransfer) -> PoolTransfer:
+    _release_move(actor, organization, info.document)  # the hold ends; the posting takes the stock
     challan = engine_challan(organization, info.office)
     document = info.document
     document.reference_no = challan
@@ -297,6 +327,7 @@ def _move_closed(stage: str) -> Any:
         info = _move(organization, pk, lock=True)
         if info.stage != MoveStage.WAITING_INCHARGE:
             return
+        _release_move(actor, organization, info.document)
         drafts.cancel_rejected(MOVE_KIND, actor, info.document)
         info.stage, info.note, info.updated_by = stage, comment[:500], actor
         info.save()
@@ -312,6 +343,7 @@ def cancel_move(actor: User, organization: Organization, pk: uuid.UUID) -> PoolT
     if info.stage != MoveStage.WAITING_INCHARGE:
         raise InvalidState()
     engine.withdraw(actor, organization, MOVE_TYPE, pk)
+    _release_move(actor, organization, info.document)
     drafts.cancel(MOVE_KIND, actor, organization, pk, _version(pk))
     info.stage, info.updated_by = MoveStage.CANCELLED, actor
     info.save()

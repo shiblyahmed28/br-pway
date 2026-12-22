@@ -745,6 +745,8 @@ def _check_codes(actor: User, organization: Organization, info: BrIssueInfo, cod
     service = otp_service.OtpService()
     roles = _otp_roles(organization, info)
     done = set(info.otp_challenges.get("verified", []))
+    if info.otp_challenges.get("verified_by", {}).get("issuer") != str(actor.pk):
+        done.discard("issuer")  # a code verified by another keeper does not stand for this one
     for role in roles:
         asked, given = info.otp_challenges.get(role), codes.get(role) or {}
         if role not in done and (not asked or given.get("challenge_id") != asked or not given.get("code")):
@@ -771,8 +773,10 @@ def _check_codes(actor: User, organization: Organization, info: BrIssueInfo, cod
                 "otp_expired" if result.reason == "expired" else "otp_invalid",
             )
         done.add(role)
-        BrIssueInfo.objects.filter(pk=info.pk).update(otp_challenges={**info.otp_challenges, "verified": sorted(done)})
-        info.otp_challenges = {**info.otp_challenges, "verified": sorted(done)}
+        by = {**info.otp_challenges.get("verified_by", {}), **({"issuer": str(actor.pk)} if role == "issuer" else {})}
+        fresh = {**info.otp_challenges, "verified": sorted(done), "verified_by": by}
+        BrIssueInfo.objects.filter(pk=info.pk).update(otp_challenges=fresh)
+        info.otp_challenges = fresh
 
 
 def confirm(

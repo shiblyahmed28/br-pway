@@ -622,3 +622,20 @@ def test_a_posted_issue_carries_the_challan_in_the_ledger_and_tells_the_requeste
     txn = InventoryTransaction.objects.get(source_doc_id=doc["id"])
     assert challan in txn.remarks  # the number is on the core transaction too
     assert Delivery.objects.filter(event_code="br.direct_out.posted").exists()
+
+
+def test_a_code_verified_by_one_keeper_does_not_stand_for_another(org, w):
+    from apps.br_store import services_out
+    from core.common.exceptions import ValidationFailed
+
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    w.go(doc["id"], "otp")
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    info.otp_challenges = {**info.otp_challenges, "verified": ["issuer"], "verified_by": {"issuer": str(w.keeper.pk)}}
+    info.save()
+    other = w.incharge  # a second person at the same store, not the keeper who was verified
+    with pytest.raises(ValidationFailed):
+        services_out._check_codes(other, org, BrIssueInfo.objects.get(pk=info.pk), {})
+    services_out._check_codes(w.keeper, org, BrIssueInfo.objects.get(pk=info.pk), {})

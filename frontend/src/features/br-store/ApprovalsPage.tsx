@@ -1,4 +1,4 @@
-import { App as AntApp, Button, Tabs } from 'antd';
+import { App as AntApp, Button, Input, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -28,9 +28,11 @@ export default function ApprovalsPage() {
       : minutes >= 60
         ? t('approvals.hours', { n: localizeDigits(Math.floor(minutes / 60), i18n.language) })
         : t('approvals.minutes', { n: localizeDigits(minutes, i18n.language) });
+  const [comment, setComment] = useState('');
   const act = async (row: InboxRow, action: 'APPROVE' | 'REJECT' | 'RETURN') => {
     try {
-      await answer.mutateAsync({ id: row.id, action });
+      await answer.mutateAsync({ id: row.id, action, comment });
+      setComment('');
       void message.success(t('approvals.done'));
     } catch (error) {
       void message.error(errorText(error));
@@ -52,6 +54,13 @@ export default function ApprovalsPage() {
         ]}
       />
       <section className="br-out-card">
+        <Input
+          aria-label={t('approvals.comment')}
+          placeholder={t('approvals.comment')}
+          value={comment}
+          maxLength={500}
+          onChange={(e) => setComment(e.target.value)}
+        />
         <table className="br-out-table">
           <thead>
             <tr>

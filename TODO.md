@@ -9,12 +9,12 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
 - [ ] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
 - [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
-- [ ] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025.
+- [ ] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
 - [ ] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
 - [ ] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted).
 - [ ] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
 - [ ] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
-- [ ] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status).
+- [ ] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status). NOTE (2026-12-23): written up as UPSTREAM-007; waits for the human.
 - [ ] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide.
 - [x] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409. DONE (2026-12-23): a check-only upload on a locked session is 409 (test added).
 - [ ] (3.4) `division` and `zone` resolvers find nobody until DEN/CE roles hold `br.opening.approve`.
@@ -36,7 +36,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears.
 - [x] (4.2) `expects_recovery` stored only: the link and the `br.recovery.due` reminder are done in 4.4.
 - [ ] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied.
-- [ ] (4.2) `chains.ensure_workflow` writes engine steps with core's private `design._write_steps` (same as 3.4, S5): replace with a public core call when one exists.
+- [ ] (4.2) `chains.ensure_workflow` writes engine steps with core's private `design._write_steps` (same as 3.4, S5): replace with a public core call when one exists. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
 - [ ] (4.2) Open document list has no search or date filter, only stage and office.
 - [ ] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 
@@ -64,7 +64,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 ## Left TBD (4.5)
 - [ ] (4.5) No browser run and no screenshot of `/br/requisitions` and `/br/returns` (Chrome tool not connected; e2e blocked by the sign-in code gate, see 4.3). One vitest for requisitions; none for the returns page.
 - [ ] (4.5) The mobile app side (requester asks from the phone, picks collector) is phase 9; the office writes requisitions through the API only: there is no office "new requisition" form yet (the page lists, approves, issues, collects).
-- [ ] (4.5) Collection uses core's private `fulfilment._confirm` after BR's code check (D-BR-030): write `docs/change-requests/UPSTREAM-NNN.md` for a public call if the human wants it. Delegation is on org-wide in the seed.
+- [ ] (4.5) Collection uses core's private `fulfilment._confirm` after BR's code check (D-BR-030): write `docs/change-requests/UPSTREAM-NNN.md` for a public call if the human wants it. Delegation is on org-wide in the seed. NOTE (2026-12-23): written up as UPSTREAM-005; waits for the human.
 - [ ] (4.5) "Backorder allowed" is core's `workflow.reservation_shortage` (PARTIAL or WAIT), not a BR setting; approving above the free stock follows that.
 - [ ] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
@@ -90,14 +90,14 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 ## Left TBD (6.1)
 - [ ] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
 - [x] (6.1) The emblem prints only if `docs/images/gov-emblem.png` is reachable from the backend container (the dev image holds `backend/` only); otherwise the dashed placeholder prints. Mount or copy it to a BR asset folder. DONE (2026-12-23): the emblem is bundled in `br_reports/assets/`.
-- [ ] (6.1) A Print challan button exists on the transfer detail page; the issue (direct out end box, requisitions) has none yet because the box does not know the BR issue id. Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages).
+- [ ] (6.1) A Print challan button exists on the transfer detail page; the issue (direct out end box, requisitions) has none yet because the box does not know the BR issue id. Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages). NOTE (2026-12-23): the direct-out end box now prints the challan too (the issue route also takes the document id).
 - [ ] (6.1) Signature names: the Store Keeper and Store In-Charge are the first employee of the office with that designation; confirm with BR who signs.
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
 ## Left TBD (audit 5, second pass, 2026-12-22)
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
-- [ ] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps.
+- [x] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps. DONE (2026-12-23): receive, approve-report visibility and cancel tests added.
 - [ ] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test.
 - [x] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it. DONE (2026-12-23): the order document returns `reported_by`; the button is hidden for the writer.
 - [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view.
@@ -154,18 +154,18 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [x] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review. DONE (2026-12-23): TC-TRANSFER-1 to 12 exist.
 
 ## Left TBD (review 4)
-- [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human).
+- [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human). NOTE (2026-12-23): written up as UPSTREAM-005; waits for the human.
 - [ ] (review 4) S2: the over-limit split deletes core `StockDocumentLine` rows directly (`services_out.py` split); use `drafts.update` so the version and audit stay right.
-- [ ] (review 4) S3: a pool move waiting for the In-Charge holds no stock; hold it with `reservations.reserve` like direct out (BR rule 3).
+- [x] (review 4) S3: a pool move waiting for the In-Charge holds no stock; hold it with `reservations.reserve` like direct out (BR rule 3). DONE (2026-12-23): a move waiting for the In-Charge holds its stock and releases it on approve, reject and cancel (`test_a_move_waiting_for_the_incharge_holds_its_stock`).
 - [ ] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry).
-- [ ] (review 4) S5: the verified OTP roles are stored per role, not per user (a second keeper could confirm after the first verified); store the verifying user.
+- [x] (review 4) S5: the verified OTP roles are stored per role, not per user (a second keeper could confirm after the first verified); store the verifying user. DONE (2026-12-23): the verifying keeper is stored (`verified_by`); `test_a_code_verified_by_one_keeper_does_not_stand_for_another`.
 - [ ] (review 4) S8: answering a requisition from the approvals inbox skips `services_req` notifications and audit; route BR requisition types through `services_req` or move them into the `on_*` hooks.
-- [ ] (review 4) S9: requisition issue has no client idempotency key (a double click can make a second issue and challan).
+- [x] (review 4) S9: requisition issue has no client idempotency key (a double click can make a second issue and challan). DONE (2026-12-23): `issue` takes an `idempotency_key` (the page sends one per issue); `test_a_double_click_with_one_key_makes_one_issue_and_one_challan`.
 - [ ] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 
 ## Left TBD (audit 4)
 - [x] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer. DONE (2026-12-23): only the writer (or a super admin) may withdraw (`test_only_the_writer_withdraws_a_damage_report_or_a_move`).
-- [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`).
+- [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open.
 - [ ] (audit 4) 4.2: no test of two different documents racing for the next challan number.
 - [x] (audit 4) 4.1: `br.settings.manage` is held by no role template (admin only). DONE (2026-12-23): held by the DEN template (D-BR-039).
 
@@ -178,7 +178,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
 - [ ] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
 - [ ] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view.
-- [ ] (4.8) The Approvals menu item shows for everyone; it has no badge count yet. Approve, reject and send back have no comment box (empty comment).
+- [ ] (4.8) The Approvals menu item shows for everyone; it has no badge count yet. Approve, reject and send back have no comment box (empty comment). NOTE (2026-12-23): the comment box exists (tested); the menu badge is still open.
 - [ ] (4.8) Stock filters on the page: the grade list and category list are fixed codes (as in the other BR screens), not read from the master tables.
 
 ## Left TBD (4.7)
@@ -195,7 +195,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (4.6) No browser run and no screenshot of the Returns tabs (Chrome tool not connected; e2e blocked, see 4.3).
 - [ ] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
 - [ ] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
-- [ ] (4.6) A pool move waiting for the In-Charge does not hold the stock: if it is issued meanwhile the posting at approval fails with core's insufficient stock error and the approval stays open.
+- [x] (4.6) A pool move waiting for the In-Charge does not hold the stock: if it is issued meanwhile the posting at approval fails with core's insufficient stock error and the approval stays open. DONE (2026-12-23): same fix as review 4 S3.
 - [ ] (4.6) Pool move keeps the grade; changing grade (S/H to U/S) is a different move not offered (core supports it).
 - [ ] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
 - [ ] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
@@ -344,6 +344,10 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 ## Upstream requests (core changes for Smart Inventory)
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
+| UPSTREAM-007 | Attachment owner registry must refuse a locked record | open (human to approve) | docs/change-requests/UPSTREAM-007.md |
+| UPSTREAM-006 | Print-template registry for issue/transfer documents | open (human to approve) | docs/change-requests/UPSTREAM-006.md |
+| UPSTREAM-005 | Public call to collect one requisition issue | open (human to approve) | docs/change-requests/UPSTREAM-005.md |
+| UPSTREAM-004 | Public service to write approval steps | open (human to approve) | docs/change-requests/UPSTREAM-004.md |
 | UPSTREAM-002 | Public edition routes (API matrix + web router) and a Keycloak adapter `set_password` | open (BR works around it, D-BR-019) | docs/change-requests/UPSTREAM-002.md |
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 

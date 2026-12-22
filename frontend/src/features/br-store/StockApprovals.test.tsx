@@ -113,8 +113,9 @@ describe('ApprovalsPage', () => {
       screen.getByRole('tab', { name: /Direct out: over the limit \(1\)/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Comment (kept with your answer)'), 'ok by me');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByText('Answered.');
-    expect(posted[0]).toEqual({ action: 'APPROVE', comment: '' });
+    expect(posted[0]).toEqual({ action: 'APPROVE', comment: 'ok by me' });
   });
 });

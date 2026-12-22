@@ -135,6 +135,14 @@ def test_with_the_incharge_step_on_the_move_waits_then_posts(org, w):
     assert done["stage"] == "POSTED" and done["challan_no"] and qty(w, pool="SAR") == D(100)
 
 
+def test_a_move_waiting_for_the_incharge_holds_its_stock(org, w):
+    w.set("br.enforce.incharge_pool_move", True)
+    first = move(w, "600").json()["id"]
+    assert move(w, "600").status_code in (400, 422)  # 1000 on hand, 600 held: only 400 is free
+    w.approve(first, w.incharge, "REJECT", "no")  # the hold ends with the answer
+    assert move(w, "600").status_code == 201
+
+
 def test_a_rejected_or_cancelled_move_changes_nothing(org, w):
     w.set("br.enforce.incharge_pool_move", True)
     a, b = move(w).json()["id"], move(w).json()["id"]
