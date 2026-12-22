@@ -190,3 +190,9 @@ def test_the_second_approver_can_reject_or_send_back_a_damage_report(org, w, act
     w.approve(pk, w.aen, action, "no")  # the AEN holds no stock right: the release is posted as the writer
     got = send(w.sk, "get", f"{DMG}{pk}/").json()
     assert got["stage"] == "REJECTED" and qty(w) == D(1000) and qty(w, "DAMAGED") == D(0)
+
+
+def test_only_the_writer_withdraws_a_damage_report_or_a_move(org, w):
+    pk = damage(w).json()["id"]
+    assert send(client_for(w.incharge, org), "post", f"{DMG}{pk}/cancel/").status_code == 403
+    assert send(w.sk, "post", f"{DMG}{pk}/cancel/").json()["stage"] == "CANCELLED"

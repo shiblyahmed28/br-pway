@@ -686,7 +686,7 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
     asked = info.request_line.request.created_by_id if info.request_line else None
     requester = str(asked) if asked else None
     context = {"extra_office_ids": [str(info.source_id)], "challan_no": info.challan_no, "office": info.destination.display_code,
-               "requester_user_id": requester}  # fmt: skip
+               "requester_user_id": requester, "subject_user_id": str(info.ordered_by_id)}  # fmt: skip
     emit(
         "br.transfer.received",
         office=info.destination,
@@ -707,7 +707,7 @@ def _propose_shortage(actor: User, organization: Organization, info: TransferOrd
     )  # the receiver is outside the source store's reach, so no `submit`
     _record(actor, "shortage_proposed", info, organization, qty=str(info.shortage_qty))
     emit("br.transfer.shortage", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], "challan_no": info.challan_no, "office": info.source.display_code,
+         context={"extra_office_ids": [str(info.destination_id)], "challan_no": info.challan_no, "office": info.source.display_code, "subject_user_id": str(info.ordered_by_id),
                   "approver_user_ids": [str(u) for u in instance.waiting_on] if instance.status == InstanceStatus.PENDING else []})  # fmt: skip
 
 

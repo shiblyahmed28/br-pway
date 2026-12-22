@@ -115,9 +115,9 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 ## Left TBD (audit 5)
 - [x] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask. DONE (D-BR-037).
 - [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path. (still open; a refused write-off keeps the order in SHORTAGE.)
-- [ ] (5.1) Events: `br.transfer.received` and `.shortage` go to the receiver; the doc says the orderer. The In-Charge release reuses `br.damage.submitted`.
+- [x] (5.1) Events: the officer who ordered now gets `br.transfer.received` and `.shortage` (SUBJECT, `test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage`). DONE (2026-12-23). The In-Charge release still reuses `br.damage.submitted` (own event code needs wording: TBD).
 - [x] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores. DONE: limited to the two stores (`test_a_carrier_from_another_store_is_refused`).
-- [ ] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine.
+- [x] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine. DONE (2026-12-23): parallel test added; inspection approval stays outside the engine (TBD).
 - [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view; grade/pool raw codes; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested.
 - [x] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply. DONE: ceiling is the current approved quantity (`test_a_later_approver_cannot_undo_an_earlier_cut_and_the_estimate_follows`); all lines cut to 0 gives CANCELLED (`test_a_requisition_with_nothing_approved_is_cancelled_not_left_waiting`).
 - [x] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test. DONE: open-lines returns `uom` and `ft_in`, the picker uses them.
@@ -148,7 +148,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (5.1) A refused shortage write-off leaves the order in `SHORTAGE` with a note; there is no resubmit or "send back to source" action yet.
 - [ ] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
 - [ ] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order).
-- [ ] (5.1) The two-orders race is tested in sequence (the second sees the held stock); a threaded test is not written.
+- [x] (5.1) The two-orders race is tested in sequence (the second sees the held stock); a threaded test is not written. DONE (2026-12-23): `test_transfer_concurrency.py` runs two orders in threads.
 - [ ] (5.1) The ordered value for the inspection threshold uses the stock's average cost (0 when the stock has no cost).
 - [x] (5.1) 4.1 note: `policy.inspection_required` is now called by transfer ordering (done). DONE (2026-12-23): done.
 - [x] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review. DONE (2026-12-23): TC-TRANSFER-1 to 12 exist.
@@ -164,7 +164,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 
 ## Left TBD (audit 4)
-- [ ] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer.
+- [x] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer. DONE (2026-12-23): only the writer (or a super admin) may withdraw (`test_only_the_writer_withdraws_a_damage_report_or_a_move`).
 - [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`).
 - [ ] (audit 4) 4.2: no test of two different documents racing for the next challan number.
 - [x] (audit 4) 4.1: `br.settings.manage` is held by no role template (admin only). DONE (2026-12-23): held by the DEN template (D-BR-039).

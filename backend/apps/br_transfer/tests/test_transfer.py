@@ -487,3 +487,16 @@ def test_the_order_wording_is_in_bangla_digits(org, lab):
     order = lab.made(200)
     text = order["order_text_bn"]
     assert "২০০" in text and not any(c in text for c in "0123456789")
+
+
+def test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage(org, lab):
+    from apps.br_comms.models import Delivery
+
+    order = lab.made(100)
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "receive", "sk_cml", {"qty_received": "60", "shortage_reason": "lost"})
+    for code in ("br.transfer.received", "br.transfer.shortage"):
+        got = list(
+            Delivery.objects.filter(event_code=code).values_list("recipient_kind", "recipient__username", "status")
+        )
+        assert Delivery.objects.filter(event_code=code, recipient=lab.aen).exists(), (code, got)

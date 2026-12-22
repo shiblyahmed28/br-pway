@@ -119,7 +119,7 @@ def register_all() -> None:
         "br_transfer",
         "স্থানান্তর গৃহীত",
         "Transfer received",
-        (*_STORE, "REQUESTER", "ACTOR"),
+        (*_STORE, "REQUESTER", "SUBJECT", "ACTOR"),  # SUBJECT: the officer who ordered it
         variables=("challan_no",),
     )
     r(
@@ -127,7 +127,7 @@ def register_all() -> None:
         "br_transfer",
         "স্থানান্তরে ঘাটতি",
         "Transfer shortage",
-        ("ACTOR", "SCOPE_POST:DEN"),
+        ("ACTOR", "SUBJECT", "SCOPE_POST:DEN"),
         variables=("challan_no",),
     )
     # br_purchase
