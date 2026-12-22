@@ -46,6 +46,15 @@ def seed_work_types(ctx: SeedContext) -> None:
         ctx.result.created += 1
 
 
+@br_seed(order=18, name="requisition_delegation")
+def seed_requisition_delegation(ctx: SeedContext) -> None:
+    """The In-Charge forwards a requisition up by handing the approval to the sub-division (core's delegation)."""
+    from core.settings_registry import services as settings_services
+
+    settings_services.set_value(None, "workflow.allow_delegation", True, organization=org_services.br_organization())
+    ctx.result.created += 1
+
+
 @br_seed(order=70, name="cumilla_limit")
 def seed_cumilla_limit(ctx: SeedContext) -> None:
     organization = org_services.br_organization()

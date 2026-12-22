@@ -48,7 +48,9 @@
     "opening": "প্রারম্ভিক মজুদ",
     "storeSettings": "স্টোর সেটিংস",
     "directOut": "সরাসরি স্টক আউট",
-    "stockIn": "স্টক ইন"
+    "stockIn": "স্টক ইন",
+    "requisitions": "চাহিদাপত্র",
+    "returns": "ফেরত"
   },
   "demo": {
     "label": "ডেমো",

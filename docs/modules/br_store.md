@@ -102,6 +102,13 @@ flowchart LR
 - **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
 - **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
 
+## Built in 4.5 (requisitions, issue, collection, return)
+- **On core**: the requisition, its lines, approval (engine type `requisition`, chain `office_in_charge` written per store at submit), stock hold at approval and the issue are core's (`apps.workflow`). BR adds `BrReqInfo` (via, gang, work, collector), `BrReqIssue` (challan number, ready, collected) and `BrReturn`. Services in `services_req.py`: `create_requisition`, `submit`, `approve` (quantities per line, never above asked), `send_back`, `reject`, `forward` (engine delegation to the sub-division), `issue` (all or per-line quantities), `mark_ready`, `request_collect_code` / `collect` (OTP purpose `REQ_COLLECT` to the collector, else the requester; core's handover record is made after the code), `create_return`.
+- **Permissions**: BR roles now hold core's `workflow.requisition.create` (requester, keeper, In-Charge), `.issue` (keeper, In-Charge) and `.approve` (In-Charge, AEN, SAEN, DEN). Setting `workflow.allow_delegation` is on in the seed (forwarding).
+- **Stock place**: core holds only from pickable places; the first requisition sent from a store makes its receiving place pickable (D-BR-030).
+- **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
+- **Screens**: `/br/requisitions` (tabs with counts, list, detail with quantity inputs, approve / send back / reject / forward, issue, ready, code, collect, shortage hint) and `/br/returns` (return unused items). Events used: `br.req.created|approved|rejected|sent_back|ready`.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|

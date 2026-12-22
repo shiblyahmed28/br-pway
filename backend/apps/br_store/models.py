@@ -242,3 +242,67 @@ class RecoveryLink(BaseModel, OrgOwnedModel):
     issue = models.ForeignKey(BrIssueInfo, on_delete=models.PROTECT, related_name="recoveries")
     receipt = models.OneToOneField(BrReceiptInfo, on_delete=models.PROTECT, related_name="recovery")
     qty = models.DecimalField(max_digits=14, decimal_places=3)
+
+
+class ReqVia(models.TextChoices):
+    APP = "APP", "Mobile app"
+    OFFICE = "OFFICE", "Entered at the office"
+
+
+class BrReqInfo(BaseModel, OrgOwnedModel):
+    """What BR adds to a core requisition (one to one): who asked from where, for what work, and who collects."""
+
+    requisition = models.OneToOneField("workflow.Requisition", on_delete=models.PROTECT, related_name="br_req")
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    via = models.CharField(max_length=6, choices=ReqVia.choices, default=ReqVia.APP)
+    requester_employee = models.ForeignKey(
+        "br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )  # who asked, when the keeper entered it for them (via OFFICE)
+    gang = models.ForeignKey("br_org.Gang", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    work_type = models.ForeignKey(WorkType, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    line_side = ArrayField(models.CharField(max_length=4), default=list, blank=True)
+    km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    work_desc_bn = models.TextField(blank=True)
+    collector = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    forwarded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["office"], name="br_reqinfo_office_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(km_from__isnull=True) | Q(km_to__isnull=True) | Q(km_from__lte=models.F("km_to")),
+                name="br_reqinfo_km_order",
+            )
+        ]
+
+
+class BrReqIssue(BaseModel, OrgOwnedModel):
+    """One handing out against a requisition: its challan number, when the requester was told it is ready, and when it
+    was collected (confirmed by a code sent to the requester or the collector)."""
+
+    issue = models.OneToOneField("workflow.RequisitionIssue", on_delete=models.PROTECT, related_name="br_issue")
+    requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
+    challan_no = models.CharField(max_length=60)
+    ready_at = models.DateTimeField(null=True, blank=True)
+    collected_at = models.DateTimeField(null=True, blank=True)
+    otp_challenge = models.CharField(max_length=64, blank=True)
+    otp_for = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "challan_no"], name="br_reqissue_challan_uniq")]
+
+
+class BrReturn(BaseModel, OrgOwnedModel):
+    """Unused items brought back against an issued requisition line (base unit). The core return document holds the
+    stock in RETURNED until the keeper checks it."""
+
+    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_return")
+    requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
+    line = models.ForeignKey("workflow.RequisitionLine", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=14, decimal_places=3)
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_qty_gt_0")]

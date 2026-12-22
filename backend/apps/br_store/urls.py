@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_in, views_out
+from . import views, views_in, views_out, views_req
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -35,4 +35,22 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("stock-in/<uuid:pk>/", views_in.StockInDetailView.as_view(), name="br-stock-in-detail"),
     path("stock-in/<uuid:pk>/submit/", views_in.StockInSubmitView.as_view(), name="br-stock-in-submit"),
     path("stock-in/<uuid:pk>/cancel/", views_in.StockInCancelView.as_view(), name="br-stock-in-cancel"),
+    path("requisitions/", views_req.ReqListView.as_view(), name="br-req"),
+    path("requisitions/<uuid:pk>/", views_req.ReqDetailView.as_view(), name="br-req-detail"),
+    path(
+        "requisitions/<uuid:pk>/forward-targets/",
+        views_req.ReqForwardTargetsView.as_view(),
+        name="br-req-forward-targets",
+    ),
+    path("requisitions/<uuid:pk>/submit/", views_req.ReqSubmitView.as_view(), name="br-req-submit"),
+    path("requisitions/<uuid:pk>/cancel/", views_req.ReqCancelView.as_view(), name="br-req-cancel"),
+    path("requisitions/<uuid:pk>/approve/", views_req.ReqApproveView.as_view(), name="br-req-approve"),
+    path("requisitions/<uuid:pk>/send-back/", views_req.ReqSendBackView.as_view(), name="br-req-send-back"),
+    path("requisitions/<uuid:pk>/reject/", views_req.ReqRejectView.as_view(), name="br-req-reject"),
+    path("requisitions/<uuid:pk>/forward/", views_req.ReqForwardView.as_view(), name="br-req-forward"),
+    path("requisitions/<uuid:pk>/issue/", views_req.ReqIssueView.as_view(), name="br-req-issue"),
+    path("requisitions/<uuid:pk>/ready/", views_req.ReqReadyView.as_view(), name="br-req-ready"),
+    path("requisitions/<uuid:pk>/collect-code/", views_req.ReqCollectCodeView.as_view(), name="br-req-collect-code"),
+    path("requisitions/<uuid:pk>/collect/", views_req.ReqCollectView.as_view(), name="br-req-collect"),
+    path("requisitions/<uuid:pk>/return/", views_req.ReqReturnView.as_view(), name="br-req-return"),
 ]

@@ -76,6 +76,16 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/stock-in/{id}/submit/ | Papers must be attached for `AGAINST_PR`, `PROJECT`, `CONTRACT`, `SECTION_REHAB` (`papers_required`). Waits for the Store In-Charge when the store's `DIRECT_IN` switch is on and the sender is not the In-Charge; otherwise posts through core | `br.store.receive` | 4.4 | |
 | POST | /br/stock-in/{id}/cancel/ | Cancel a draft or a receipt waiting for the In-Charge | `br.store.receive` | 4.4 | |
 | POST | /br/direct-out/{id}/close-recovery/ | The In-Charge closes an issue's "recovery due" badge `{reason}` (409 when nothing was expected or it is closed) | `br.store.approve` | 4.4 | |
+| GET, POST | /br/requisitions/ | List (`tab` pending/to_issue/done/issued/closed/draft, `office`; paged, with `counts` per tab; scope is core's: own, waiting for me, the store's) / write a draft `{office, via APP\|OFFICE, requester?, collector?, gang?, work{work_type,line_side,km_from,km_to,description}, purpose, lines[{item,qty}]}` | `workflow.requisition.create` | 4.5 | |
+| GET, PATCH | /br/requisitions/{id}/ | One requisition: lines (asked, approved, issued, returned, free stock, `short`, entitlement), issues with challan numbers, returns, `can_approve`, timeline; PATCH changes a draft | `workflow.requisition.create` | 4.5 | |
+| POST | /br/requisitions/{id}/submit/ \| cancel/ | Send to the store's In-Charge (chain `office_in_charge`) / cancel (the hold is released) | `workflow.requisition.create` | 4.5 | |
+| POST | /br/requisitions/{id}/approve/ | `{quantities{line_no: qty}, comment}` each not above asked; lines left out are approved as asked; stock is held for what is approved | `workflow.requisition.approve` | 4.5 | |
+| POST | /br/requisitions/{id}/send-back/ \| reject/ | `{comment}` required | `workflow.requisition.approve` | 4.5 | |
+| GET, POST | /br/requisitions/{id}/forward-targets/ \| forward/ | Sub-division approvers the In-Charge may hand it to (needs `workflow.allow_delegation`), then `{to, comment}` | `workflow.requisition.approve` | 4.5 | |
+| POST | /br/requisitions/{id}/issue/ | Issue all that is held or `{quantities{line_no: qty}}` (partial); a challan number per issue | `workflow.requisition.issue` | 4.5 | |
+| POST | /br/requisitions/{id}/ready/ | Tell the requester it waits (event `br.req.ready`) | `workflow.requisition.issue` | 4.5 | |
+| POST | /br/requisitions/{id}/collect-code/ \| collect/ | Send the code (purpose `REQ_COLLECT`) to the collector or the requester, then `{issue, code, challenge_id}`; no code when `br.otp.req_collect_enabled` is off | `workflow.requisition.issue` | 4.5 | |
+| POST | /br/requisitions/{id}/return/ | Unused items back: `{line_no, qty, grade, reason}`; at most issued less returned; stock waits as RETURNED | `br.store.receive` | 4.5 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | POST | /br/returns/ · /br/recovered/ · /br/damage/ · /br/pool-transfer/ | Return, recovered, damage, pool move | `br.store.*` | 4.5–4.6 | |

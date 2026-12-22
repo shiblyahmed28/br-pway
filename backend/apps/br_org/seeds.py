@@ -79,7 +79,9 @@ _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
+    "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
+_REQ_APPROVE = ("workflow.requisition.approve",)
 
 
 @dataclass(frozen=True)
@@ -107,19 +109,23 @@ ROLE_TEMPLATES = (
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.return.reopen_approve", "br.issue.approve"),
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.return.reopen_approve",
+         "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve", "br.issue.approve"),
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.opening.approve",
+         "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SAEN", "SUBDIV", "Senior Assistant Engineer", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve", "br.issue.approve"),
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.transfer.order", "br.opening.approve",
+         "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SSAE", "SSAEWAY", "Store In-Charge", "স্টোর ইনচার্জ", "INCHARGE",
-        (*_VIEW, *_STORE_WORK, "br.store.approve", "br.opening.approve", "br.return.submit", "br.transfer.inspect"),
+        (*_VIEW, *_STORE_WORK, *_REQ_APPROVE, "br.store.approve", "br.opening.approve", "br.return.submit",
+         "br.transfer.inspect"),
         role_type="END_USER", scope="SELF",
     ),
     RoleTemplateSeed(
@@ -127,7 +133,7 @@ ROLE_TEMPLATES = (
         role_type="END_USER", scope="SELF",
     ),
     RoleTemplateSeed(
-        "REQ", "SSAEWAY", "Requester", "চাহিদাকারী", "MOBILE", ("br.stock.view",),
+        "REQ", "SSAEWAY", "Requester", "চাহিদাকারী", "MOBILE", ("br.stock.view", "workflow.requisition.create"),
         role_type="END_USER", scope="SELF", own_records_only=True,
     ),
 )  # fmt: skip

@@ -1,0 +1,290 @@
+# ruff: noqa: E501
+"""4.5: requisitions (office and app), partial approve and issue, forward, collection with a code, return of unused
+items, the scope. Core owns the requisition, its approval and the issue; these tests prove the BR layer on top."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+from typing import Any
+
+import pytest
+from django.core import mail
+
+from apps.br_comms.models import Delivery
+from apps.br_comms.tests.helpers import last_code
+from apps.br_items.tests.world import build_store
+from apps.br_org.tests.test_api import error_code, send
+from apps.br_org.tests.test_scope import holder
+from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn
+from apps.br_store.tests.test_direct_out import CML, World
+from apps.inventory.models import InventoryBalance
+from apps.workflow.models import RequisitionState
+from core.organizations.tests.fixtures import client_for
+from core.settings_registry import selectors as settings_selectors
+from core.settings_registry import services as settings_services
+
+pytestmark = pytest.mark.django_db
+
+R = "/requisitions/"
+
+
+class ReqWorld(World):
+    req: Any
+    rc: Any
+    ic: Any
+
+
+@pytest.fixture
+def w(org):
+    world = ReqWorld(org, build_store(org))
+    from apps.warehouses.models import Location
+    from apps.warehouses.services import update_location
+
+    for place in Location.objects.filter(warehouse=world.store.office.warehouse, is_virtual=False):
+        update_location(None, place, {"is_pickable": True})  # the test store receives into its first place
+    world.stock(2000)
+    world.req = holder(org, "REQ-CML")
+    world.req.email = "req@example.test"
+    world.req.save()
+    world.rc = client_for(world.req, org)
+    world.ic = client_for(world.incharge, org)
+    settings_services.set_value(world.admin, "workflow.allow_delegation", True, organization=org)
+    settings_selectors.bump_version()
+    return world
+
+
+def body(w, qty="20", **more):
+    return {
+        "office": CML, "via": "APP", "collector": str(w.man.pk), "gang": str(w.gang.pk),
+        "work": {"work_type": str(w.work.pk), "line_side": ["Up"], "km_from": "10", "km_to": "11", "description": "রেল মেরামত"},
+        "lines": [{"item": str(w.store.item.pk), "qty": qty}], **more,
+    }  # fmt: skip
+
+
+def make(w, client=None, **kw):
+    res = send(client or w.rc, "post", R, body(w, **kw))
+    assert res.status_code == 201, res.json()
+    return res.json()
+
+
+def step(client, pk, name, **data):
+    return send(client, "post", f"{R}{pk}/{name}/", data or None)
+
+
+def sent(w, qty="20"):
+    doc = make(w, qty=qty)
+    assert step(w.rc, doc["id"], "submit").status_code == 200
+    return doc["id"]
+
+
+def approved(w, qty="20", ask="12"):
+    pk = sent(w, qty)
+    res = step(w.ic, pk, "approve", quantities={"1": ask})
+    assert res.status_code == 200, res.json()
+    return pk
+
+
+def code_for(pk, name="collect-code", client=None, **data):
+    return step(client, pk, name, **data)
+
+
+def on_hand(w, status="AVAILABLE"):
+    return sum(
+        (
+            b.on_hand
+            for b in InventoryBalance.objects.filter(
+                warehouse=w.store.office.warehouse, item=w.store.item, status__code=status
+            )
+        ),
+        D(0),
+    )
+
+
+# ---------------------------------------------------------------- the whole path
+def test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_and_2_come_back(org, w):
+    pk = sent(w, "20")
+    assert BrReqInfo.objects.get(requisition_id=pk).via == "APP"
+    done = step(w.ic, pk, "approve", quantities={"1": "12"}).json()
+    assert done["state"] == "APPROVED" and float(done["lines"][0]["approved"]) == 12
+    issued = step(w.sk, pk, "issue").json()
+    assert issued["state"] == "COMPLETED" and float(issued["lines"][0]["issued"]) == 12
+    challan = issued["issues"][0]["challan_no"]
+    assert challan and on_hand(w) == D(2000 - 12)
+    assert step(w.sk, pk, "ready").json()["issues"][0]["ready_at"]
+    mail.outbox.clear()
+    asked = step(w.sk, pk, "collect-code").json()["collect"]
+    assert asked["otp_required"] is True and asked["masked_target"]
+    got = step(w.sk, pk, "collect", code=last_code(), challenge_id=asked["challenge_id"]).json()
+    assert got["issues"][0]["collected_at"]
+    back = step(w.sk, pk, "return", line_no=1, qty="2", grade="SH", reason="বেশি ছিল")
+    assert back.status_code == 201 and float(back.json()["lines"][0]["returned"]) == 2
+    assert on_hand(w, "RETURNED") == D(2) and BrReturn.objects.get().qty == D(2)
+
+
+# ---------------------------------------------------------------- draft and approval
+def test_the_office_can_write_it_for_a_person_and_the_draft_can_change(org, w):
+    doc = make(w, w.sk, via="OFFICE", requester=str(w.man.pk))
+    assert doc["via"] == "OFFICE" and doc["requester_en"] == "Rahim"
+    changed = send(
+        w.sk, "patch", f"{R}{doc['id']}/", {"lines": [{"item": str(w.store.item.pk), "qty": "5"}], "purpose": "x"}
+    )
+    assert changed.status_code == 200 and float(changed.json()["lines"][0]["asked"]) == 5
+    assert step(w.sk, doc["id"], "cancel").json()["state"] == "CANCELLED"
+
+
+def test_wrong_input_is_named(org, w):
+    assert send(w.rc, "post", R, {**body(w), "lines": []}).status_code == 400
+    bad = send(w.rc, "post", R, body(w, qty="0"))
+    assert bad.status_code == 400 and bad.json()["error"]["details"][0]["field"] == "lines[1].qty"
+    assert send(w.rc, "post", R, {**body(w), "via": "FAX"}).status_code == 400
+    assert send(w.rc, "post", R, {**body(w), "office": "NOPE"}).status_code == 404
+
+
+def test_approving_more_than_asked_is_refused_and_zero_everywhere_too(org, w):
+    pk = sent(w, "20")
+    assert step(w.ic, pk, "approve", quantities={"1": "25"}).status_code == 400
+    assert step(w.ic, pk, "approve", quantities={"1": "0"}).status_code == 400
+    assert step(w.ic, pk, "approve", quantities={"9": "1"}).status_code == 400
+
+
+def test_approve_without_quantities_approves_what_was_asked(org, w):
+    pk = sent(w, "20")
+    assert float(step(w.ic, pk, "approve").json()["lines"][0]["approved"]) == 20
+
+
+def test_send_back_and_reject_need_a_reason_and_tell_the_requester(org, w):
+    a, b = sent(w), sent(w)
+    assert step(w.ic, a, "send-back").status_code == 400
+    assert step(w.ic, a, "send-back", comment="fix").json()["state"] == "DRAFT"
+    assert step(w.ic, b, "reject", comment="no").json()["state"] == "REJECTED"
+    codes = set(Delivery.objects.values_list("event_code", flat=True))
+    assert {"br.req.created", "br.req.sent_back", "br.req.rejected"} <= codes
+
+
+def test_forward_up_hands_the_approval_to_the_sub_division(org, w):
+    pk = sent(w)
+    targets = send(w.ic, "get", f"{R}{pk}/forward-targets/").json()
+    assert str(w.aen.pk) in [t["id"] for t in targets]
+    forwarded = step(w.ic, pk, "forward", to=str(w.aen.pk), comment="above my limit")
+    assert forwarded.status_code == 200
+    assert step(w.ic, pk, "approve").status_code in (403, 404)  # no longer theirs
+    assert step(client_for(w.aen, org), pk, "approve", quantities={"1": "20"}).json()["state"] == "APPROVED"
+
+
+def test_forward_is_refused_while_handing_over_is_off(org, w):
+    settings_services.set_value(w.admin, "workflow.allow_delegation", False, organization=org)
+    settings_selectors.bump_version()
+    pk = sent(w)
+    assert step(w.ic, pk, "forward").status_code == 400
+
+
+# ---------------------------------------------------------------- partial issue, collection
+def test_a_partial_issue_leaves_the_rest_open_with_its_own_challan_numbers(org, w):
+    pk = approved(w, ask="20")
+    first = step(w.sk, pk, "issue", quantities={"1": "8"}).json()
+    assert first["state"] == "PARTIALLY_ISSUED" and float(first["lines"][0]["issued"]) == 8
+    second = step(w.sk, pk, "issue").json()
+    assert second["state"] == "COMPLETED" and float(second["lines"][0]["issued"]) == 20
+    assert len({i["challan_no"] for i in second["issues"]}) == 2 and BrReqIssue.objects.count() == 2
+
+
+def test_issuing_more_than_is_held_or_unknown_lines_is_refused(org, w):
+    pk = approved(w, ask="5")
+    assert step(w.sk, pk, "issue", quantities={"1": "9"}).status_code in (400, 422)
+    assert step(w.sk, pk, "issue", quantities={"4": "1"}).status_code == 400
+    assert on_hand(w) == D(2000)
+
+
+def test_the_collection_code_must_be_asked_for_and_must_be_right(org, w):
+    pk = approved(w)
+    step(w.sk, pk, "issue")
+    no_ask = step(w.sk, pk, "collect", code="123456", challenge_id="x")
+    assert no_ask.status_code == 400 and no_ask.json()["error"]["details"][0]["code"] == "otp_required"
+    asked = step(w.sk, pk, "collect-code").json()["collect"]
+    wrong = step(w.sk, pk, "collect", code="000000", challenge_id=asked["challenge_id"])
+    assert wrong.status_code == 400 and wrong.json()["error"]["details"][0]["code"] == "otp_invalid"
+    assert BrReqIssue.objects.get().collected_at is None
+    assert step(w.sk, pk, "collect", code=last_code(), challenge_id=asked["challenge_id"]).status_code == 200
+
+
+def test_the_code_goes_to_the_nominated_collector_not_the_keeper(org, w):
+    pk = approved(w)
+    step(w.sk, pk, "issue")
+    mail.outbox.clear()
+    step(w.sk, pk, "collect-code")
+    assert [m.to for m in mail.outbox] == [["rahim@example.test"]]
+
+
+def test_collecting_needs_an_issue_and_cannot_be_done_twice(org, w):
+    pk = approved(w)
+    assert step(w.sk, pk, "ready").status_code == 409
+    step(w.sk, pk, "issue")
+    asked = step(w.sk, pk, "collect-code").json()["collect"]
+    ok = step(w.sk, pk, "collect", code=last_code(), challenge_id=asked["challenge_id"])
+    assert ok.status_code == 200
+    assert step(w.sk, pk, "collect", code="1", challenge_id="x").status_code == 409
+
+
+def test_with_the_collection_code_switched_off_collect_needs_none(org, w):
+    w.set("br.otp.req_collect_enabled", False)
+    pk = approved(w)
+    step(w.sk, pk, "issue")
+    assert step(w.sk, pk, "collect-code").json()["collect"]["otp_required"] is False
+    assert step(w.sk, pk, "collect").json()["issues"][0]["collected_at"]
+
+
+# ---------------------------------------------------------------- returns
+def test_returns_are_limited_to_what_was_issued_less_what_came_back(org, w):
+    pk = approved(w, ask="10")
+    step(w.sk, pk, "issue")
+    assert step(w.sk, pk, "return", line_no=1, qty="11", grade="SH").status_code == 400
+    assert step(w.sk, pk, "return", line_no=1, qty="6", grade="NEW").status_code == 201
+    over = step(w.sk, pk, "return", line_no=1, qty="5", grade="NEW")
+    assert over.status_code == 400 and over.json()["error"]["details"][0]["code"] == "over_returned"
+    assert step(w.sk, pk, "return", line_no=1, qty="4", grade="US").status_code == 201
+    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="US").status_code == 400
+    assert step(w.sk, pk, "return", line_no=9, qty="1", grade="US").status_code == 404
+    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="ZZ").status_code == 400
+
+
+def test_nothing_can_be_returned_before_an_issue(org, w):
+    pk = approved(w)
+    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="NEW").status_code == 400
+
+
+# ---------------------------------------------------------------- scope and lists
+def test_another_store_sees_nothing_of_it(org, w):
+    pk = approved(w)
+    other = client_for(holder(org, "SK-LKM"), org)
+    for method, url, data in (
+        ("get", f"{R}{pk}/", None),
+        ("post", f"{R}{pk}/issue/", None),
+        ("post", f"{R}{pk}/return/", {"line_no": 1, "qty": "1", "grade": "NEW"}),
+        ("post", f"{R}{pk}/ready/", None),
+    ):
+        assert send(other, method, url, data).status_code == 404
+    assert send(other, "get", R).json()["results"] == []
+
+
+def test_a_requester_sees_only_their_own_and_cannot_issue(org, w):
+    pk = approved(w)
+    mine_other = client_for(holder(org, "SK-CML", "REQ-CML"), org)
+    assert send(w.rc, "get", R).json()["count"] == 1
+    assert step(w.rc, pk, "issue").status_code == 403
+    assert error_code(step(w.rc, pk, "approve")) == "permission_denied"
+    assert send(mine_other, "get", f"{R}{pk}/").status_code == 200  # the store's keeper
+
+
+def test_the_list_has_tabs_with_counts(org, w):
+    sent(w)
+    approved(w)
+    res = send(w.sk, "get", R).json()
+    assert res["counts"]["pending"] == 1 and res["counts"]["to_issue"] == 1
+    assert [r["state"] for r in send(w.sk, "get", R + "?tab=to_issue").json()["results"]] == ["APPROVED"]
+    assert RequisitionState.APPROVED
+
+
+def test_shortage_is_flagged_on_the_line(org, w):
+    pk = sent(w, "5000")
+    line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
+    assert line["short"] is True and float(line["free"]) == 2000
