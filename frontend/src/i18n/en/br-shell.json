@@ -51,7 +51,9 @@
     "stockIn": "Stock In",
     "requisitions": "Requisitions",
     "returns": "Returns",
-    "audit": "Physical audit"
+    "audit": "Physical audit",
+    "stock": "Current stock",
+    "approvals": "Approvals"
   },
   "demo": {
     "label": "Demo",

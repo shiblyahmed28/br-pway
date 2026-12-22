@@ -1,0 +1,105 @@
+import { App as AntApp, Button, Tabs } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { useAnswer, useInbox, type InboxRow } from '@/api/brStock';
+import { errorText } from '@/api/errors';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import './br-store.css';
+
+registerBrStoreStrings();
+
+/** One inbox for every BR document type waiting for the caller, with a tab per type and approve or reject. */
+export default function ApprovalsPage() {
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const { message } = AntApp.useApp();
+  const [type, setType] = useState('');
+  const inbox = useInbox(type);
+  const answer = useAnswer();
+  const bn = i18n.language === 'bn';
+  const counts = inbox.data?.counts ?? {};
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const names = new Map<string, string>();
+  inbox.data?.results.forEach((r) => names.set(r.type, bn ? r.type_name_bn : r.type_name_en));
+  const waited = (minutes: number) =>
+    minutes >= 1440
+      ? t('approvals.days', { n: localizeDigits(Math.floor(minutes / 1440), i18n.language) })
+      : minutes >= 60
+        ? t('approvals.hours', { n: localizeDigits(Math.floor(minutes / 60), i18n.language) })
+        : t('approvals.minutes', { n: localizeDigits(minutes, i18n.language) });
+  const act = async (row: InboxRow, action: 'APPROVE' | 'REJECT' | 'RETURN') => {
+    try {
+      await answer.mutateAsync({ id: row.id, action });
+      void message.success(t('approvals.done'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  return (
+    <div className="br-page br-out">
+      <h1>{t('approvals.title')}</h1>
+      <p>{t('approvals.subtitle')}</p>
+      <Tabs
+        activeKey={type}
+        onChange={setType}
+        items={[
+          { key: '', label: `${t('approvals.all')} (${localizeDigits(total, i18n.language)})` },
+          ...Object.keys(counts).map((k) => ({
+            key: k,
+            label: `${names.get(k) ?? k} (${localizeDigits(counts[k] ?? 0, i18n.language)})`,
+          })),
+        ]}
+      />
+      <section className="br-out-card">
+        <table className="br-out-table">
+          <thead>
+            <tr>
+              <th>{t('approvals.col.type')}</th>
+              <th>{t('approvals.col.no')}</th>
+              <th>{t('approvals.col.office')}</th>
+              <th>{t('approvals.col.detail')}</th>
+              <th>{t('approvals.col.why')}</th>
+              <th>{t('approvals.col.waiting')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {inbox.data?.results.map((r) => (
+              <tr key={r.id}>
+                <td>{bn ? r.type_name_bn : r.type_name_en}</td>
+                <td>{localizeDigits(r.number, i18n.language)}</td>
+                <td>{bn ? r.office_name_bn : r.office_name_en}</td>
+                <td>{r.detail}</td>
+                <td>
+                  {t('approvals.why', {
+                    step: localizeDigits(r.why.step, i18n.language),
+                    of: localizeDigits(r.why.of, i18n.language),
+                  })}
+                </td>
+                <td>{waited(r.waiting_minutes)}</td>
+                <td className="br-out-actions">
+                  {r.link && <Link to={r.link}>{t('approvals.view')}</Link>}
+                  <Button size="small" type="primary" onClick={() => void act(r, 'APPROVE')}>
+                    {t('approvals.approve')}
+                  </Button>
+                  <Button size="small" onClick={() => void act(r, 'RETURN')}>
+                    {t('approvals.return')}
+                  </Button>
+                  <Button size="small" danger onClick={() => void act(r, 'REJECT')}>
+                    {t('approvals.reject')}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+            {inbox.data && inbox.data.results.length === 0 && (
+              <tr>
+                <td colSpan={7}>{t('approvals.empty')}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}

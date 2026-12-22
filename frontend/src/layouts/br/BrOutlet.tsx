@@ -13,6 +13,8 @@ const OpeningStockPage = lazy(() => import('@/features/br-store/OpeningStockPage
 const DirectOutPage = lazy(() => import('@/features/br-store/DirectOutPage'));
 const StockInPage = lazy(() => import('@/features/br-store/StockInPage'));
 const RequisitionsPage = lazy(() => import('@/features/br-store/RequisitionsPage'));
+const CurrentStockPage = lazy(() => import('@/features/br-store/CurrentStockPage'));
+const ApprovalsPage = lazy(() => import('@/features/br-store/ApprovalsPage'));
 const AuditPage = lazy(() => import('@/features/br-store/AuditPage'));
 const ReturnsPage = lazy(() => import('@/features/br-store/ReturnsPage'));
 const StoreSettingsPage = lazy(() => import('@/features/br-store/StoreSettingsPage'));
@@ -75,6 +77,11 @@ export const BR_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.audit.run']} />,
     children: [{ path: '/br/audit', element: <AuditPage /> }],
+  },
+  { path: '/br/approvals', element: <ApprovalsPage /> },
+  {
+    element: <RequirePermission anyOf={['br.stock.view']} />,
+    children: [{ path: '/br/stock', element: <CurrentStockPage /> }],
   },
   { path: '/br/otp-preference', element: <OtpPreferencePage /> },
   {

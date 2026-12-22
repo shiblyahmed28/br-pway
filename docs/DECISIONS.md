@@ -152,3 +152,7 @@ Consequences: audit shows the approver on the `br_store.damage.*` entries and th
 ### D-BR-032: Physical audit posts one core adjustment against a frozen snapshot (4.7)  (2026-12-22) · Status: accepted
 Decision: the sheet keeps the system quantity from the start and the posting is `counted - snapshot` per changed line, as one core adjustment (reason COUNT_CORRECTION) after the chain approves; stock that moved meanwhile is flagged, not silently netted. Two permissions: `br.audit.run` (count, send) and `br.audit.approve`. The adjustment is posted as the person who started the count, as with damage (D-BR-031).
 Consequences: if stock moved, a shortage larger than free stock fails at approval (the approval stays open) and the count should be redone. Core's AUDIT_ADJUSTMENT transaction type is not used because core's adjustment document posts as ADJUSTMENT.
+
+### D-BR-033: The BR approvals inbox is a view over core's inbox; the stock view applies the grade factor (4.8)  (2026-12-22) · Status: accepted
+Decision: no BR approval table. The inbox reads core's pending steps for the caller and answers through the engine, so every BR document type (current and later) shows up without new code. The grade `value_factor` that core ignores is applied to the displayed value only; posted values are unchanged.
+Consequences: a type that wants a richer detail line adds a case in `selectors_inbox._detail`.

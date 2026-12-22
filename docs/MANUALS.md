@@ -153,6 +153,9 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-25 | Stock > Physical audit: start a count, enter 990 against 1000 with a reason, send | Nothing posts yet; after In-Charge and AEN approve, stock is 990 and one adjustment of -10 is posted | `test_a_count_with_a_difference_posts_only_after_approval_and_equals_it` |
 | TC-STORE-26 | Receive 50 while the count is open | The sheet still shows 1000 as the system quantity and warns that stock moved (now 1050) | `test_the_snapshot_is_not_changed_by_later_postings_and_the_sheet_warns` |
 | TC-STORE-27 | Print count sheet | A Bangla PDF with Bangla digits | `test_the_count_sheet_prints_as_a_pdf` |
+| TC-STORE-28 | Stock > Current stock as SK-CML | Only Cumilla rows; the six states are separate columns; an item under its reorder level has a mark | `test_the_six_states_are_shown_apart_and_add_up`, `test_filters_and_the_reorder_and_empty_flags` |
+| TC-STORE-29 | Stock > Current stock as AEN-CML | The store picker and rows list only Laksam and Cumilla | `test_a_store_sees_only_itself_and_a_subdivision_its_own_stores` |
+| TC-STORE-30 | Approvals as the AEN after an over-limit issue | The over-limit part is in the inbox; Approve answers it | `test_the_inbox_shows_the_over_limit_child_of_a_split_issue`, `test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer` |
 
 (other modules: added by the prompts)
 

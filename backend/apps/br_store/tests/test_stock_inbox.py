@@ -1,0 +1,134 @@
+"""4.8: the current stock (six states, flags, scope, export) and the approvals inbox."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+
+import pytest
+
+from apps.br_items.models import ReorderLevel
+from apps.br_items.tests.world import build_store
+from apps.br_org.tests.test_api import send
+from apps.br_store.tests.test_direct_out import CML, World
+from apps.br_store.tests.test_move import damage
+from apps.inventory.models import StockPool
+from core.organizations.tests.fixtures import client_for
+
+pytestmark = pytest.mark.django_db
+
+STOCK, INBOX = "/stock/", "/approvals/inbox/"
+
+
+@pytest.fixture
+def w(org):
+    world = World(org, build_store(org))
+    world.stock(1000)
+    return world
+
+
+def rows(client, query=""):
+    res = send(client, "get", f"{STOCK}{query}")
+    assert res.status_code == 200, res.json()
+    return res.json()
+
+
+def mine(w, data):
+    return [x for x in data["results"] if x["item"] == str(w.store.item.pk)]
+
+
+def test_the_six_states_are_shown_apart_and_add_up(org, w):
+    damage(w, "50")  # blocked at once
+    data = rows(w.sk)
+    row = mine(w, data)[0]
+    assert D(row["unrestricted"]) == D(950) and D(row["blocked"]) == D(50) and D(row["on_hand"]) == D(1000)
+    assert D(row["reserved"]) == 0 and D(row["quality"]) == 0 and D(row["returns"]) == 0 and D(row["in_transfer"]) == 0
+    assert row["office"] == CML and row["pool"] == "IMP" and row["grade"] == "NEW"
+    assert D(data["totals"]["on_hand"]) >= D(1000)
+
+
+def test_reserved_stock_comes_out_of_the_free_column(org, w):
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    row = mine(w, rows(w.sk))[0]
+    assert D(row["reserved"]) == D(100) and D(row["unrestricted"]) == D(900)
+
+
+def test_filters_and_the_reorder_and_empty_flags(org, w):
+    pool = StockPool.objects.get(organization=org, code="IMP")
+    ReorderLevel.objects.create(organization=org, item=w.store.item, pool=pool, office=None, level=D(2000))
+    row = mine(w, rows(w.sk))[0]
+    assert row["below_reorder"] is True and D(row["reorder_level"]) == D(2000) and row["out_of_stock"] is False
+    assert mine(w, rows(w.sk, "?below_reorder=true"))
+    assert not mine(w, rows(w.sk, "?out_of_stock=true"))
+    assert not mine(w, rows(w.sk, "?pool=SAR"))
+    assert not mine(w, rows(w.sk, "?grade=US"))
+    assert mine(w, rows(w.sk, f"?q={w.store.item.code}"))
+    assert not mine(w, rows(w.sk, "?q=zzzz-nothing"))
+    assert not mine(w, rows(w.sk, "?gauge=BG"))  # the item has no gauge
+
+
+def test_a_store_sees_only_itself_and_a_subdivision_its_own_stores(org, w):
+    lkm = build_store(org, key="SSAE/WAY-LKM", name="Laksam item")
+    lkm.receive(5)
+    far = build_store(org, key="SSAE/WAY-DA", name="Dhaka item")
+    far.receive(7)
+    aen = client_for(w.aen, org)
+    data = rows(aen)
+    assert {x["office"] for x in data["results"]} == {"SSAE/WAY-CML", "SSAE/WAY-LKM"}  # Laksam + Cumilla only
+    assert {o["key"] for o in data["offices"]} == {"SSAE/WAY-CML", "SSAE/WAY-LKM"}
+    assert rows(aen, "?office=SSAE/WAY-DA")["results"] == []  # asking for a store out of reach adds nothing
+    assert {x["office"] for x in rows(aen, "?office=SSAE/WAY-LKM")["results"]} == {"SSAE/WAY-LKM"}
+    assert {x["office"] for x in rows(w.sk)["results"]} == {"SSAE/WAY-CML"}
+
+
+def test_the_stock_exports_to_excel_and_pdf(org, w):
+    xlsx = w.sk.get(f"/api/v1/br{STOCK}export/")
+    assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"
+    pdf = w.sk.get(f"/api/v1/br{STOCK}export/?fmt=pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
+def test_the_selector_applies_the_same_scope(org, w):
+    from apps.br_store import selectors_stock
+
+    assert selectors_stock.stock_view(w.aen, org, selectors_stock.StockFilters(offices=["SSAE/WAY-DA"])) == []
+
+
+# ---------------------------------------------------------------- the inbox
+def test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer(org, w):
+    pk = damage(w).json()["id"]
+    data = send(client_for(w.incharge, org), "get", INBOX).json()
+    row = next(x for x in data["results"] if x["document_id"] == pk)
+    assert row["type"] == "br_damage" and row["office"] == CML and "ভেঙে" in row["detail"]
+    assert row["why"]["step"] == 1 and row["waiting_minutes"] >= 0 and data["counts"]["br_damage"] >= 1
+    assert not [x for x in send(w.sk, "get", INBOX).json()["results"] if x["document_id"] == pk]  # not the keeper's
+    assert not [
+        x for x in send(client_for(w.aen, org), "get", INBOX).json()["results"] if x["document_id"] == pk
+    ]  # not yet the AEN's
+    done = send(
+        client_for(w.incharge, org), "post", f"/approvals/{row['id']}/act/", {"action": "APPROVE", "comment": "ok"}
+    )
+    assert done.status_code == 200, done.json()
+    again = [x for x in send(client_for(w.aen, org), "get", INBOX).json()["results"] if x["document_id"] == pk]
+    assert again and again[0]["why"]["step"] == 2  # now it is the AEN's turn
+    assert send(w.sk, "post", f"/approvals/{row['id']}/act/", {"action": "APPROVE"}).status_code in (403, 404)
+
+
+def test_the_inbox_shows_the_over_limit_child_of_a_split_issue(org, w):
+    w.incharge_off()
+    w.limit()
+    other = build_store(org, name="Other item")
+    other.receive(300)
+    doc = w.create(700, extra_lines=[{"item": str(other.item.pk), "pool": "IMP", "grade": "NEW", "qty": "40"}])
+    child = w.go(doc["id"], "submit").json()["children"][0]
+    got = send(client_for(w.aen, org), "get", INBOX).json()
+    assert [x["type"] for x in got["results"] if x["document_id"] == child] == ["br_direct_out_tier"]
+    assert send(client_for(w.aen, org), "get", f"{INBOX}?type=br_damage").json()["results"] == []
+
+
+def test_a_rejection_through_the_inbox_closes_the_document(org, w):
+    pk = damage(w).json()["id"]
+    row = next(x for x in send(client_for(w.incharge, org), "get", INBOX).json()["results"] if x["document_id"] == pk)
+    send(client_for(w.incharge, org), "post", f"/approvals/{row['id']}/act/", {"action": "REJECT", "comment": "no"})
+    assert send(w.sk, "get", f"/damage/{pk}/").json()["stage"] == "REJECTED"
+    assert send(w.sk, "post", f"/approvals/{row['id']}/act/", {"action": "NOPE"}).status_code == 400

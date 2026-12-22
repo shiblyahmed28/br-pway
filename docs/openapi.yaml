@@ -813,6 +813,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditLog'
           description: ''
+  /api/v1/br/approvals/{id}/act/:
+    post:
+      operationId: v1_br_approvals_act_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/approvals/inbox/:
+    get:
+      operationId: v1_br_approvals_inbox_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/audits/:
     get:
       operationId: v1_br_audits_retrieve
@@ -3007,6 +3046,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Section'
           description: ''
+  /api/v1/br/stock/:
+    get:
+      operationId: v1_br_stock_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/stock-in/:
     get:
       operationId: v1_br_stock_in_retrieve
@@ -3146,6 +3198,19 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/br/stock/export/:
+    get:
+      operationId: v1_br_stock_export_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/br/store-settings/:
     get:
