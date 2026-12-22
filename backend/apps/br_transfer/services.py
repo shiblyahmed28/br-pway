@@ -379,7 +379,7 @@ def order(
             message_bn="কোর স্থানান্তর অনুমোদন চালু আছে।",
             code="core_approval_on",
         )
-    carrier = _carrier(organization, data.get("carrier"), required=False)
+    carrier = _carrier(organization, data.get("carrier"), required=False, offices=(source, dest))
     info = TransferOrderInfo.objects.create(
         organization=organization, transfer=transfer, request_line=line, source=source, destination=dest, item=item, pool=pool,
         grade=line.grade, qty=qty, stage=TransferStage.ORDERED, ordered_by=actor, ordered_by_role=_poster(actor, organization),
@@ -399,12 +399,17 @@ def order(
     return info
 
 
-def _carrier(organization: Organization, raw: Any, *, required: bool) -> Employee | None:
+def _carrier(
+    organization: Organization, raw: Any, *, required: bool, offices: tuple[Office, ...] = ()
+) -> Employee | None:
     if raw in (None, ""):
         if required:
             raise _invalid("carrier", "Name the person who carries it.", "কে বহন করবেন তা লিখুন।", "required")
         return None
-    found = Employee.objects.filter(organization=organization, pk=_uuid(raw), is_active=True).first()
+    query = Employee.objects.filter(organization=organization, pk=_uuid(raw), is_active=True)
+    if offices:  # only people of the two stores carry or check the goods
+        query = query.filter(office__in=offices)
+    found = query.first()
     if found is None:
         raise _invalid("carrier", "This person is not found.", "ব্যক্তিকে পাওয়া যায়নি।", "carrier")
     return found
@@ -465,7 +470,9 @@ def dispatch(actor: User, organization: Organization, pk: uuid.UUID, data: dict[
     _in_reach(actor, organization, info.source, DISPATCH_PERM)
     if info.stage != TransferStage.ORDERED:
         raise InvalidState()
-    info.carrier = _carrier(organization, data.get("carrier") or info.carrier_id, required=True)
+    info.carrier = _carrier(
+        organization, data.get("carrier") or info.carrier_id, required=True, offices=(info.source, info.destination)
+    )
     info.updated_by = actor
     if dispatch_needs_incharge(actor, organization, info.source):
         info.stage = TransferStage.WAITING_DISPATCH
@@ -514,7 +521,11 @@ def assign_team(actor: User, organization: Organization, pk: uuid.UUID, employee
             "This transfer is not waiting for an inspection.", message_bn="এই স্থানান্তরে পরিদর্শনের অপেক্ষা নেই।"
         )
     ids = {_uuid(x) for x in employee_ids or []}
-    team = list(Employee.objects.filter(organization=organization, pk__in=ids, is_active=True))
+    team = list(
+        Employee.objects.filter(
+            organization=organization, pk__in=ids, is_active=True, office__in=(info.source, info.destination)
+        )
+    )
     if not team or len(team) != len(ids):
         raise _invalid("team", "Choose the inspection team.", "পরিদর্শন দল বেছে নিন।", "required")
     inspection = TransferInspection.objects.create(

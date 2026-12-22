@@ -10,6 +10,7 @@ from typing import Any
 from django.db.models import QuerySet
 
 from apps.br_org import selectors as org_selectors
+from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from core.accounts.models import User
@@ -67,6 +68,7 @@ def detail(actor: User, organization: Organization, pr: PurchaseRequisition) -> 
 def open_lines(organization: Organization, office: Any) -> list[dict[str, Any]]:
     """The lines of this store's PRs that still wait for supply (the stock-in 'against PR' picker)."""
     found = []
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     for pr in PurchaseRequisition.objects.filter(
         organization=organization, office=office, status__in=OPEN_FOR_SUPPLY
     ).order_by("created_at"):
@@ -77,12 +79,14 @@ def open_lines(organization: Organization, office: Any) -> list[dict[str, Any]]:
                 "item_name_bn": x.item.name_bn,
                 "item_name_en": x.item.name_en,
                 "pool": x.pool.code,
+                "uom": x.item.base_uom.code,
+                "ft_in": x.item.base_uom.code in ft_in,
                 "approved_qty": x.approved_qty,
                 "qty_received": x.qty_received,
                 "remaining": (x.approved_qty or Decimal(0)) - x.qty_received,
                 "est_rate": x.est_rate,
             }
-            for x in pr.lines.select_related("item").order_by("line_no")
+            for x in pr.lines.select_related("item__base_uom").order_by("line_no")
             if not line_done(x)
         ]
         if lines:

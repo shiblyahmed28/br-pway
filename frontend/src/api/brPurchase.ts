@@ -52,6 +52,8 @@ export interface OpenPr {
     item_name_bn: string;
     item_name_en: string;
     pool: string;
+    uom: string;
+    ft_in: boolean;
     approved_qty: number;
     qty_received: number;
     remaining: number;

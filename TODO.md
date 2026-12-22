@@ -59,7 +59,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it.
 - [ ] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only).
 - [ ] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
-- [ ] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it.
+- [x] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it. DONE: `br_sync_roles` brings existing roles up to date.
 
 ## Left TBD (4.5)
 - [ ] (4.5) No browser run and no screenshot of `/br/requisitions` and `/br/returns` (Chrome tool not connected; e2e blocked by the sign-in code gate, see 4.3). One vitest for requisitions; none for the returns page.
@@ -68,10 +68,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) "Backorder allowed" is core's `workflow.reservation_shortage` (PARTIAL or WAIT), not a BR setting; approving above the free stock follows that.
 - [ ] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
-- [ ] (4.5) The shortage link points to `/br/transfers` which arrives with phase 5.
+- [x] (4.5) The shortage link points to `/br/transfers` which arrives with phase 5. DONE: built in 5.2 (`/br/transfer`).
 - [ ] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
-- [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
+- [x] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up. DONE: `br_sync_roles` brings existing roles up to date.
+
+## Left TBD (browser walk 2026-12-22)
+- [ ] The demo database holds "E2E clip ..." items and 500 units at Cumilla left by Playwright runs; the transfer finder cannot be shown because only Cumilla has stock. Seed a second store (Laksam) with stock in `seed_br_demo`.
+- [ ] Current stock: the Store picker shows blank although rows of Cumilla are listed (it should preselect the first store).
+- [x] Header showed "No role assigned" for users whose role is a BR role: it now reads the role from `/br/me/scope/`.
+- [ ] Re-walk the manual TC rows per role (sk.cml, ssae.cml, den1.ctg) in the browser after the demo seed has two stores; only aen.cml was walked (transfer, purchase requisition, stock, approvals load without errors).
 
 ## Left TBD (review 5)
 - [x] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task. DONE (D-BR-038).
@@ -84,11 +90,11 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [x] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask. DONE (D-BR-037).
 - [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path. (still open; a refused write-off keeps the order in SHORTAGE.)
 - [ ] (5.1) Events: `br.transfer.received` and `.shortage` go to the receiver; the doc says the orderer. The In-Charge release reuses `br.damage.submitted`.
-- [ ] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores.
+- [x] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores. DONE: limited to the two stores (`test_a_carrier_from_another_store_is_refused`).
 - [ ] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine.
 - [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view; grade/pool raw codes; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested.
-- [ ] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply.
-- [ ] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test.
+- [x] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply. DONE: ceiling is the current approved quantity (`test_a_later_approver_cannot_undo_an_earlier_cut_and_the_estimate_follows`); all lines cut to 0 gives CANCELLED (`test_a_requisition_with_nothing_approved_is_cancelled_not_left_waiting`).
+- [x] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test. DONE: open-lines returns `uom` and `ft_in`, the picker uses them.
 - [ ] (5.3) Missing tests: CE step through the engine, REJECT with empty comment, approver outside the office on approve/close, `br.pr.submitted` delivery.
 - [ ] (5.3) Module state diagram omits DEN stop from PARTLY_RECEIVED.
 
@@ -96,7 +102,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
 - [ ] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.)
 - [ ] (5.3) The zone (CE) step is tested as a chain (`test_above_the_threshold_the_zone_signs_too`) but no test walks a CE approval through the engine.
-- [ ] (5.3) Estimated total is on the requested quantities; an approver's reduction does not recompute it.
+- [x] (5.3) Estimated total is on the requested quantities; an approver's reduction does not recompute it. DONE: recomputed from the approved quantities at final approval.
 - [ ] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
 - [ ] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
 - [ ] (5.3) No edit screen for a draft (the API has PATCH); the form only creates.

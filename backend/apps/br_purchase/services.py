@@ -248,7 +248,8 @@ def _reduce(organization: Organization, pr: PurchaseRequisition, quantities: dic
             qty = ZERO if _is_zero(raw) else _quantity(line.item, raw, ft_in)
         except ValueError:
             raise _invalid(f"quantities.{key}", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", "number") from None
-        if qty > line.qty:
+        ceiling = line.qty if line.approved_qty is None else line.approved_qty  # a later approver cannot undo a cut
+        if qty > ceiling:
             raise _invalid(f"quantities.{key}", "More than was asked.", "চাওয়ার চেয়ে বেশি।", "over_asked")
         line.approved_qty = qty
         line.save(update_fields=["approved_qty", "updated_at"])
@@ -302,7 +303,12 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         if line.approved_qty is None:
             line.approved_qty = line.qty
             line.save(update_fields=["approved_qty", "updated_at"])
-    pr.status, pr.updated_by = PrStatus.APPROVED_AWAITING_SUPPLY, actor
+    lines = list(pr.lines.all())
+    pr.est_total = sum(((x.approved_qty or ZERO) * (x.est_rate or ZERO) for x in lines), ZERO)  # on what was approved
+    nothing = all((x.approved_qty or ZERO) == 0 for x in lines)
+    pr.status, pr.updated_by = (PrStatus.CANCELLED if nothing else PrStatus.APPROVED_AWAITING_SUPPLY), actor
+    if nothing:
+        pr.closed_reason = "Nothing was approved."
     pr.save()
     _record(actor, "approved", pr, organization)
     emit("br.pr.approved", office=pr.office, actor=actor, ref=("br_purchase.pr", str(pr.pk)),

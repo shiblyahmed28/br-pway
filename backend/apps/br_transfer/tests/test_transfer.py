@@ -462,3 +462,22 @@ def test_core_transfer_routes_are_closed_to_store_staff_and_the_br_steps_still_w
     res = lab.c["sk_cml"].post(f"/api/v1/stock-transfers/{core_id}/receive/", {}, format="json")
     assert res.status_code == 403
     assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "50"}).json()["stage"] == "RECEIVED"
+
+
+def test_a_carrier_from_another_store_is_refused(org, lab):
+    lab.incharge_off()
+
+    def person(code, mobile):
+        return Employee.objects.create(
+            organization=org, name_bn="X", name_en="X", office=Office.objects.get(organization=org, key=f"SSAE/WAY-{code}"),
+            mobile=mobile, email=f"{mobile}@example.test", staff_type="OTHER",
+            designation=Designation.objects.get(organization=org, code="OPERATOR"),
+        )  # fmt: skip
+
+    stranger, receiving = person("FNI", "+8801711000098"), person("CML", "+8801711000097")
+    order = lab.made(20)
+    res = lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(stranger.pk)})
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["field"] == "carrier"
+    assert (
+        lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(receiving.pk)}).status_code == 200
+    )  # one of the two stores

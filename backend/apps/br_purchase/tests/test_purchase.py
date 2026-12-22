@@ -234,3 +234,34 @@ def test_a_blank_or_written_zero_quantity_is_handled(org, w):
     assert send(w.den_c, "get", f"{PR}{made['id']}/").json()["lines"][0]["approved_qty"] is None
     done = act(w.den_c, made["id"], "approve", {"quantities": {"1": "0.00"}})
     assert done.status_code == 200 and done.json()["lines"][0]["approved_qty"] == 0
+
+
+def test_a_later_approver_cannot_undo_an_earlier_cut_and_the_estimate_follows(org, w):
+    made = draft(w, qty="100", rate="50")
+    act(w.sk, made["id"], "submit")
+    assert act(w.aen_c, made["id"], "approve", {"quantities": {"1": "60"}}).status_code == 200
+    up = act(w.den_c, made["id"], "approve", {"quantities": {"1": "90"}})
+    assert up.status_code == 400 and up.json()["error"]["details"][0]["code"] == "over_asked"
+    done = act(w.den_c, made["id"], "approve", {"quantities": {"1": "40"}}).json()
+    assert done["status"] == "APPROVED_AWAITING_SUPPLY" and done["est_total"] == 2000  # 40 x 50, not 100 x 50
+
+
+def test_a_requisition_with_nothing_approved_is_cancelled_not_left_waiting(org, w):
+    made = draft(w)
+    act(w.sk, made["id"], "submit")
+    act(w.aen_c, made["id"], "approve", {"quantities": {"1": "0"}})
+    done = act(w.den_c, made["id"], "approve").json()
+    assert done["status"] == "CANCELLED" and done["closed_reason"] == "Nothing was approved."
+
+
+def test_reject_needs_a_comment_and_an_outsider_cannot_approve_or_close(org, w):
+    pr = approved(w)
+    open_one = draft(w)
+    act(w.sk, open_one["id"], "submit")
+    assert act(w.aen_c, open_one["id"], "reject", {}).status_code == 400
+    build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    outside = client_for(holder(org, "SK-FNI"), org)
+    assert act(outside, open_one["id"], "approve").status_code in (403, 404)
+    assert act(outside, pr["id"], "close", {"reason": "x"}).status_code in (403, 404)
+    rows = send(w.sk, "get", f"{PR}open-lines/?office={CML}").json()["results"]
+    assert rows[0]["lines"][0]["ft_in"] is False and rows[0]["lines"][0]["uom"]

@@ -61,5 +61,8 @@ stateDiagram-v2
 - UI: `/br/pr` (list with status chip and received progress, new requisition form), `/br/pr/:id` (lines asked / approved / received, timeline, approve with quantities, send back, reject, DEN close). Stock in against PR now picks an open requisition and fills the lines with what is still to come.
 - Series `br.pr` (`PR…`). Events: `br.pr.submitted` (approvers), `br.pr.approved` (creator, SSAE), `br.pr.received` (creator).
 
+## States
+`DRAFT` -> `IN_APPROVAL` -> `APPROVED_AWAITING_SUPPLY` -> `PARTLY_RECEIVED` -> `CLOSED`. A send back returns to `DRAFT`; a rejection ends `REJECTED`. The DEN may stop an approved or partly received requisition (`br.pr.close`): nothing received gives `CANCELLED`, otherwise `CLOSED`. A requisition whose lines were all cut to zero ends `CANCELLED`. A later approver can lower an earlier cut but not raise it; the estimate is recomputed on the approved quantities.
+
 ## Open points
 - TBD (ask): whether the Store In-Charge should approve a PR before the sub-division (built: the chain is `br.chain.pr` only).
