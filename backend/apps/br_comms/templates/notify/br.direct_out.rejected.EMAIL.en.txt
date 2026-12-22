@@ -1,0 +1,5 @@
+Subject: Direct out rejected
+
+A direct out at {{ office_name }} was rejected. The stock held for it is free again.
+
+— BR P-Way MMS

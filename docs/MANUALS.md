@@ -131,6 +131,10 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-6 | Damage chain: remove AEN/SAEN, add DEN; choose "SAEN" for the AEN/SAEN office | Saved; chips change | `test_a_chain_is_saved_with_known_steps_only`, `test_the_chain_resolver_names_one_or_either_of_the_two_posts` |
 | TC-STORE-7 | Add a work type, switch it off | Listed, kept after switching off | `test_work_types_are_added_changed_and_switched_off` |
 | TC-STORE-8 | As a manager of Laksam only, open Cumilla's limits | 404; changing the defaults gives 403 | `test_an_office_outside_the_reach_is_a_404_and_organization_wide_changes_need_a_wide_role` |
+| TC-STORE-9 | As SK-CML, make a direct out of 100 clips for a gang member, send it (In-Charge off for Cumilla) | READY at once; ask for the code, enter it from the e-mail: POSTED with a challan number; stock down by 100 | `test_within_limit_goes_straight_to_the_code_and_posts` |
+| TC-STORE-10 | Same with 700 clips (limit 500 per issue) | Waits for AEN/SAEN; after approval the keeper asks for the code and posts | `test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer` |
+| TC-STORE-11 | One document with 700 clips and 40 of another item | Split: the 40 are READY and can post while the 700 wait in a child document | `test_a_mixed_document_splits_and_the_within_part_is_not_held_back` |
+| TC-STORE-12 | Enter a wrong code, then an expired code | Nothing posts; the document stays READY | `test_a_wrong_code_posts_nothing`, `test_an_expired_code_is_refused` |
 
 (other modules: added by the prompts)
 

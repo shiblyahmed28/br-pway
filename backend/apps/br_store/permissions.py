@@ -9,6 +9,7 @@ register(
     ),
     PermissionDef("br.store.receive", "Stock in, returns and recovered material", "স্টক ইন, ফেরত ও উদ্ধারকৃত মালামাল"),
     PermissionDef("br.store.approve", "Store In-Charge approvals", "স্টোর ইনচার্জের অনুমোদন"),
+    PermissionDef("br.issue.approve", "Approve over-limit issues", "সীমা অতিক্রম করা ইস্যুর অনুমোদন"),
     PermissionDef("br.store.damage", "Create damage write-offs", "ক্ষতি বাতিল তৈরি"),
     PermissionDef("br.store.pool_move", "Move stock between pools", "স্টক ক্যাটাগরি স্থানান্তর"),
     PermissionDef("br.settings.manage", "Manage store settings", "স্টোর সেটিংস ব্যবস্থাপনা", sensitive=True),

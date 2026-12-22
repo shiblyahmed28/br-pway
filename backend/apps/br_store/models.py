@@ -1,5 +1,6 @@
 """br_store: store settings tables (docs/DATABASE.md §br_store). Later prompts add the stock-flow tables here."""
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
@@ -78,3 +79,87 @@ class WorkType(BaseModel, OrgOwnedModel):
 
     def __str__(self) -> str:
         return self.code
+
+
+class IssueStage(models.TextChoices):
+    """Where a direct out is. The core document stays a DRAFT until it is posted or cancelled."""
+
+    DRAFT = "DRAFT", "Draft"
+    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for the Store In-Charge"
+    WAITING_TIER = "WAITING_TIER", "Waiting for the over-limit approvers"
+    READY = "READY", "Ready: OTP and post"
+    POSTED = "POSTED", "Posted"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class ReceiverKind(models.TextChoices):
+    GANG_MEMBER = "GANG_MEMBER", "Gang member"
+    EMPLOYEE = "EMPLOYEE", "Employee"
+    OFFICE_USE = "OFFICE_USE", "Office use"
+
+
+class RequestVia(models.TextChoices):
+    PHONE = "PHONE", "Phone"
+    IN_PERSON = "IN_PERSON", "In person"
+    APP = "APP", "App"
+
+
+class BrIssueInfo(BaseModel, OrgOwnedModel):
+    """The BR side of a core stock-out document (one to one): who receives, what for, where the approval is, and the
+    challan number once posted. `split_parent` is set on the child document that holds the over-limit lines."""
+
+    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_issue")
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    stage = models.CharField(max_length=20, choices=IssueStage.choices, default=IssueStage.DRAFT)
+    receiver_kind = models.CharField(max_length=12, choices=ReceiverKind.choices)
+    employee = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    gang = models.ForeignKey("br_org.Gang", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    request_via = models.CharField(max_length=10, choices=RequestVia.choices, default=RequestVia.PHONE)
+    work_type = models.ForeignKey(WorkType, on_delete=models.PROTECT, related_name="+")
+    line_side = ArrayField(models.CharField(max_length=4), default=list, blank=True)  # Up, Down, Yard
+    km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    work_desc_bn = models.TextField(blank=True)  # goes to "To what work issued" of the B.R.E/1730
+    expects_recovery = models.BooleanField(default=False)
+    expected_recovery_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    challan_no = models.CharField(max_length=40, blank=True)
+    # the codes asked for: {"issuer": challenge id, "receiver": challenge id}
+    otp_challenges = models.JSONField(default=dict, blank=True)
+    split_parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
+    note = models.CharField(max_length=500, blank=True)  # the last send-back or rejection comment
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(receiver_kind="OFFICE_USE") | Q(employee__isnull=False), name="br_issue_receiver_named"
+            ),
+            models.CheckConstraint(
+                condition=Q(km_from__isnull=True) | Q(km_to__isnull=True) | Q(km_from__lte=models.F("km_to")),
+                name="br_issue_km_order",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "challan_no"], condition=~Q(challan_no=""), name="uniq_br_issue_challan"
+            ),
+        ]
+        indexes = [models.Index(fields=["office", "stage"], name="br_issue_office_stage_idx")]
+
+
+class ReceiverParty(BaseModel, OrgOwnedModel):
+    """The core party that stands for a BR employee or gang as the receiver of stock (core parties cannot link BR
+    employees). Made on first use."""
+
+    employee = models.OneToOneField(
+        "br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    gang = models.OneToOneField("br_org.Gang", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    party = models.ForeignKey("masterdata.Party", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(employee__isnull=False) & Q(gang__isnull=True))
+                | (Q(employee__isnull=True) & Q(gang__isnull=False)),
+                name="br_receiver_party_one",
+            ),
+        ]

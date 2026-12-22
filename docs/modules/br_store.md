@@ -77,12 +77,24 @@ flowchart LR
 - **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
 - Every change writes an audit entry with old and new values (`br_store.override.*`, `br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, chains and the approver).
 
+## Built in 4.2 (direct stock out, backend)
+- **Tables**: `BrIssueInfo` (one to one with a core `StockDocument` of kind STOCK_OUT), `ReceiverParty` (core party of a BR employee). Migration `br_store.0002`.
+- **Code**: `services_out.py` (all rules), `chains.py` (one engine workflow per store and chain), `views_out.py`, `selectors.month_used`.
+- **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> [Store In-Charge approves when `policy.incharge_required(office, "direct_out")` and the actor is not the In-Charge] -> lines over their limit (`policy.check_line` with the month's posted issues) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
+- **Over-limit chain**: the tiers of the limits reached, in the order sub-division (AEN/SAEN), division (DEN), zone (CE/ACE); a limit with no tiers uses `br.chain.over_limit`. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at the In-Charge step reopens the draft with the comment.
+- **OTP**: purpose `DIRECT_OUT`, recipients by `br.otp.direct_out_recipient` (issuer, receiver or both; an office-use document has only the issuer). A code is asked per document (cooldown per document, not per person). A right code stays accepted if the other one is wrong. With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
+- **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, per warehouse not required), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
+- **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
+- **Audit** (`br_store.direct_out.*` on the stock document): created, updated, submitted, split, incharge_approved, over_limit, tier_approved, ready, otp_sent, rejected, sent_back, cancelled, posted. They are the timeline in the detail answer.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
 | `br.direct_out.submitted` | approver |
 | `br.direct_out.approval_needed` | approver |
 | `br.direct_out.posted` | requester (SMS), SSAE |
+| `br.direct_out.ready` | the issuer (in-app): an over-limit document was approved |
+| `br.direct_out.rejected` | the issuer (in-app) |
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |
 | `br.req.ready` | requester |
