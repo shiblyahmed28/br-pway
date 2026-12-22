@@ -344,6 +344,10 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 ## Upstream requests (core changes for Smart Inventory)
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
+| UPSTREAM-007 | Attachment owner registry must refuse a locked record | open (human to approve) | docs/change-requests/UPSTREAM-007.md |
+| UPSTREAM-006 | Print-template registry for issue/transfer documents | open (human to approve) | docs/change-requests/UPSTREAM-006.md |
+| UPSTREAM-005 | Public call to collect one requisition issue | open (human to approve) | docs/change-requests/UPSTREAM-005.md |
+| UPSTREAM-004 | Public service to write approval steps | open (human to approve) | docs/change-requests/UPSTREAM-004.md |
 | UPSTREAM-002 | Public edition routes (API matrix + web router) and a Keycloak adapter `set_password` | open (BR works around it, D-BR-019) | docs/change-requests/UPSTREAM-002.md |
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
