@@ -81,7 +81,7 @@ _STORE_WORK = (
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
-_REQ_APPROVE = ("workflow.requisition.approve",)
+_REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve")
 
 
 @dataclass(frozen=True)

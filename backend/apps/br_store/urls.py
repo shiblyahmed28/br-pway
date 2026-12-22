@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_in, views_out, views_req
+from . import views, views_in, views_move, views_out, views_req
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -53,4 +53,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("requisitions/<uuid:pk>/collect-code/", views_req.ReqCollectCodeView.as_view(), name="br-req-collect-code"),
     path("requisitions/<uuid:pk>/collect/", views_req.ReqCollectView.as_view(), name="br-req-collect"),
     path("requisitions/<uuid:pk>/return/", views_req.ReqReturnView.as_view(), name="br-req-return"),
+    path("damage/", views_move.DamageListView.as_view(), name="br-damage"),
+    path("damage/<uuid:pk>/", views_move.DamageDetailView.as_view(), name="br-damage-detail"),
+    path("damage/<uuid:pk>/cancel/", views_move.DamageCancelView.as_view(), name="br-damage-cancel"),
+    path("pool-moves/", views_move.MoveListView.as_view(), name="br-pool-move"),
+    path("pool-moves/<uuid:pk>/", views_move.MoveDetailView.as_view(), name="br-pool-move-detail"),
+    path("pool-moves/<uuid:pk>/cancel/", views_move.MoveCancelView.as_view(), name="br-pool-move-cancel"),
 ]
