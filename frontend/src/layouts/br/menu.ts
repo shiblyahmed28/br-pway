@@ -80,6 +80,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'daily',
   },
   {
+    key: 'stock-in',
+    route: '/br/in',
+    icon: 'item',
+    label_key: 'menu.stockIn',
+    permission: 'br.store.receive',
+    group: 'daily',
+  },
+  {
     key: 'opening',
     route: '/br/opening',
     icon: 'item',

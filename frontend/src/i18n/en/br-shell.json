@@ -47,7 +47,8 @@
     "itemMaster": "Item master",
     "opening": "Opening stock",
     "storeSettings": "Store settings",
-    "directOut": "Direct stock out"
+    "directOut": "Direct stock out",
+    "stockIn": "Stock In"
   },
   "demo": {
     "label": "Demo",

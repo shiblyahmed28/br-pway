@@ -195,6 +195,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
         "expects_recovery": info.expects_recovery, "expected_recovery_qty": info.expected_recovery_qty,
         "note": info.note, "version": document.version, "number": document.number, "lines": lines, "checks": checks,
         "children": [str(x.document_id) for x in info.children.all()],
+        "recovery": recovery_dict(info),
         "timeline": [{"at": x.at, "action": x.action.removeprefix("br_store.direct_out."), "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip
 
@@ -286,3 +287,123 @@ def stock_lookup(organization: Organization, office: Office, q: str = "", limit:
             "limits": limits,
         })  # fmt: skip
     return out
+
+
+# ---------------------------------------------------------------- stock in (4.4)
+def recovery_dict(info: Any) -> dict[str, Any] | None:
+    from . import services_in
+
+    return services_in.recovery_state(info)
+
+
+def receipts(organization: Organization, offices: QuerySet[Office], stage: str | None = None) -> QuerySet[Any]:
+    from .models import BrReceiptInfo
+
+    rows = BrReceiptInfo.objects.filter(organization=organization, office__in=offices).select_related(
+        "document", "office", "source_batch", "issue"
+    )
+    return rows.filter(stage=stage) if stage else rows
+
+
+def receipt_row(info: Any) -> dict[str, Any]:
+    return {
+        "id": str(info.document_id), "stage": info.stage, "kind": info.kind, "office": info.office.key,
+        "number": info.document.number, "received_on": info.received_on, "from_whom": info.from_whom,
+        "voucher_no": info.voucher_no, "created_at": info.created_at,
+    }  # fmt: skip
+
+
+def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
+    from core.audit.models import AuditLog
+    from core.files.models import Attachment
+
+    from . import services_in
+
+    lines = []
+    total = Decimal(0)
+    for x in info.document.lines.select_related("item", "pool", "grade", "uom").order_by("line_no"):
+        value = (x.unit_cost or Decimal(0)) * x.qty
+        total += value
+        lines.append({
+            "line_no": x.line_no, "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn,
+            "item_name_en": x.item.name_en, "pool": x.pool.code, "grade": x.grade.code, "qty": x.qty,
+            "uom": x.uom.code, "rate": x.unit_cost, "value": value,
+        })  # fmt: skip
+    papers = Attachment.objects.filter(
+        organization=organization, owner_type=services_in.OWNER_TYPE, owner_id=info.document_id, is_active=True
+    ).order_by("-id")
+    trail = (
+        AuditLog.objects.for_org(organization)
+        .filter(
+            object_type__endswith="stockdocument", object_id=info.document_id, action__startswith="br_store.stock_in."
+        )
+        .order_by("at")
+    )
+    return {
+        **receipt_row(info),
+        "pr_ref": info.pr_ref, "note": info.note, "version": info.document.version,
+        "source": {"id": str(info.source_batch_id), "kind": info.source_batch.kind, "title_bn": info.source_batch.title_bn, "reference_no": info.source_batch.reference_no} if info.source_batch_id else None,
+        "issue": {"id": str(info.issue.document_id), "challan_no": info.issue.challan_no} if info.issue_id else None,
+        "lines": lines, "total": total,
+        "attachments": [{"id": str(a.pk), "name": a.original_name, "size": a.size} for a in papers],
+        "papers_required": info.kind in services_in.PAPER_KINDS,
+        "timeline": [{"at": x.at, "action": x.action.removeprefix("br_store.stock_in."), "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
+    }  # fmt: skip
+
+
+def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any]:
+    """What the receipt form offers for one store: its source batches and the issues still waiting for recovered
+    material."""
+    from core.settings_registry import selectors as settings_selectors
+
+    from . import services_in
+    from .models import BrIssueInfo, IssueStage, SourceBatch
+
+    batches = SourceBatch.objects.filter(organization=organization, office=office).order_by("-date", "title_bn")[:100]
+    issues = []
+    for info in (
+        BrIssueInfo.objects.filter(
+            organization=organization,
+            office=office,
+            stage=IssueStage.POSTED,
+            expects_recovery=True,
+            recovery_closed_at__isnull=True,
+        )
+        .select_related("employee", "document")
+        .order_by("-created_at")[:100]
+    ):
+        state = services_in.recovery_state(info)
+        if state and state["due"]:
+            issues.append(
+                {
+                    "id": str(info.document_id),
+                    "challan_no": info.challan_no,
+                    "receiver_name_bn": info.employee.name_bn if info.employee else "",
+                    "receiver_name_en": info.employee.name_en if info.employee else "",
+                    **state,
+                }
+            )
+    return {
+        "batches": [{"id": str(b.pk), "kind": b.kind, "title_bn": b.title_bn, "reference_no": b.reference_no, "date": b.date} for b in batches],
+        "issues": issues,
+        "rate_required": bool(settings_selectors.get("br.stock_in.rate_required", org=organization)),
+    }  # fmt: skip
+
+
+def receivable_items(organization: Organization, office: Office, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
+    """Items this store may receive (enabled for the office), found by code or either name. For the stock in form."""
+    from django.db.models import Q
+
+    from apps.br_items.models import ItemOfficeSetting
+    from apps.masterdata import selectors as masterdata_selectors
+    from apps.masterdata.models import Item
+
+    items = Item.objects.filter(organization=organization, is_active=True).select_related("base_uom")
+    items = items.exclude(pk__in=ItemOfficeSetting.objects.filter(office=office, is_enabled=False).values("item_id"))
+    if text := q.strip():
+        items = items.filter(Q(code__icontains=text) | Q(name_en__icontains=text) | Q(name_bn__icontains=text))
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
+    return [
+        {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code, "ft_in": i.base_uom.code in ft_in}
+        for i in items.order_by("name_en")[:limit]
+    ]  # fmt: skip

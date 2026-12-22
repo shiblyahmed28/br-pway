@@ -78,6 +78,7 @@ _MONITOR = (*_VIEW, "br.reports.schedule")
 _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
+    "files.attachment.view", "files.attachment.upload",
 )  # fmt: skip
 
 

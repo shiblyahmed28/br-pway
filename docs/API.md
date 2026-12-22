@@ -64,11 +64,18 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade, and each category's limit with the month used | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/ (`?stage=`, `?office=`) | Direct outs of the stores in reach, newest first, paged | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. 400 names each wrong line (`lines[n].field`) | `br.store.issue` | 4.2 | |
-| GET, PATCH | /br/direct-out/{id}/ | One document with lines, the limit check of each item (`checks`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
+| GET, PATCH | /br/direct-out/{id}/ | One document with lines, `recovery` (`expected`, `received`, `due`; 4.4), the limit check of each item (`checks`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/submit/ | Send on: Store In-Charge first when enforced for that store, then over-limit lines split into a child document and go up the tier chain; the rest become READY | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/otp/ | Send the code(s) (`br.otp.direct_out_recipient`): `{otp_required, challenges: {issuer, receiver}}` with the masked target | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/confirm/ | Check the code(s) `{codes: {issuer: {challenge_id, code}}}` and post through core; the challan number from series `br.challan` | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/cancel/ | Cancel an unposted document (and its children); the hold is released | `br.store.issue` | 4.2 | |
+| GET | /br/stock-in/lookup/?office= | What the form offers for one store: source batches, issues still waiting for recovered material (`expected`, `received`), `rate_required`, `needs_incharge` | `br.store.receive` | 4.4 | |
+| GET | /br/stock-in/items/?office=&q= | Items the store may receive (enabled for it), by code or either name; `uom`, `ft_in` | `br.store.receive` | 4.4 | |
+| GET, POST | /br/stock-in/ | List (filters `stage`, `office`; paged) / make a draft `{office, kind, header{received_on, from_whom, voucher_no, pr_ref?, issue?, source{id\|title_bn,reference_no,date}}, lines[{item,pool,grade,qty,rate}]}`; kinds `AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT` | `br.store.receive` | 4.4 | |
+| GET, PATCH | /br/stock-in/{id}/ | One receipt with lines, value, `source`, `issue`, `attachments`, `timeline`; PATCH changes a draft (lines replaced; the kind cannot change) | `br.store.receive` | 4.4 | |
+| POST | /br/stock-in/{id}/submit/ | Papers must be attached for `AGAINST_PR`, `PROJECT`, `CONTRACT`, `SECTION_REHAB` (`papers_required`). Waits for the Store In-Charge when the store's `DIRECT_IN` switch is on and the sender is not the In-Charge; otherwise posts through core | `br.store.receive` | 4.4 | |
+| POST | /br/stock-in/{id}/cancel/ | Cancel a draft or a receipt waiting for the In-Charge | `br.store.receive` | 4.4 | |
+| POST | /br/direct-out/{id}/close-recovery/ | The In-Charge closes an issue's "recovery due" badge `{reason}` (409 when nothing was expected or it is closed) | `br.store.approve` | 4.4 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | POST | /br/returns/ · /br/recovered/ · /br/damage/ · /br/pool-transfer/ | Return, recovered, damage, pool move | `br.store.*` | 4.5–4.6 | |

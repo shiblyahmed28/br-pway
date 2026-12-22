@@ -34,7 +34,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial.
 - [ ] (4.2) A mixed document splits at submit (after the In-Charge). The In-Charge therefore approves the whole document; only the over-limit lines then go to the tier chain. Confirm this is what BR wants.
 - [ ] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears.
-- [ ] (4.2) `expects_recovery` and `expected_recovery_qty` are stored only; the recovery link (`RecoveryLink`) and the `br.recovery.due` event come with 4.4/4.6.
+- [x] (4.2) `expects_recovery` stored only: the link and the `br.recovery.due` reminder are done in 4.4.
 - [ ] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied.
 - [ ] (4.2) `chains.ensure_workflow` writes engine steps with core's private `design._write_steps` (same as 3.4, S5): replace with a public core call when one exists.
 - [ ] (4.2) Open document list has no search or date filter, only stage and office.
@@ -50,6 +50,17 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
 - [ ] (4.3) Over-limit approvers still act in core's approval inbox; a BR screen for them is not built yet.
 
+## Left TBD (4.4)
+- [ ] (4.4) **No browser run and no screenshot** of `/br/in` (the Chrome tool is not connected; no e2e written, the sign-in code gate still blocks Playwright, see 4.3). Covered by 4 vitest tests and 24 backend tests.
+- [ ] (4.4) `AGAINST_PR` takes the PR number as free text and does not check it: the purchase requisition module is 5.1-5.3 (`hooks.register_receipt_hook` is ready). Lines are not pulled from the PR.
+- [ ] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge.
+- [ ] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
+- [ ] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears.
+- [ ] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it.
+- [ ] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only).
+- [ ] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
+- [ ] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it.
+
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
 - [ ] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
@@ -59,7 +70,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.4 Stock in variants with rate and attachments (`phase-04-04-stock-in.md`)
 - [ ] 4.5 Requisitions (office and app), partial issue, return of unused items (`phase-04-05-requisition-issue-return.md`)
 - [ ] 4.6 Recovered and damage tabs, pool transfer (`phase-04-06-damage-pool-move.md`)
 - [ ] 4.7 Physical audit (stock verification) (`phase-04-07-physical-audit.md`)
@@ -206,6 +216,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.4 Stock in variants with rate and attachments (2026-12-22). Six kinds on a core stock-in document + `BrReceiptInfo`, `SourceBatch`, `RecoveryLink` (migration 0003), unit rate and value, papers via core files, In-Charge step, recovery badge cleared by 285 recovered ERCs, daily `br.recovery.due` reminder, `/br/in` screen; D-BR-029. Left TBD: see Left TBD (4.4).
 - [x] 4.3 Direct stock out wizard UI (2026-12-22). `/br/out`: four steps, live stock, limit banner, work details, review with approval chips, code box, end box; lookups `stores|lookup|stock`; autosave in the browser; menu entry; 7 vitest tests; e2e written but not green (see Left TBD 4.3).
 - [x] 4.2 Direct stock out, backend (2026-12-22). `BrIssueInfo` + `ReceiverParty` (migration 0002), `/br/direct-out/*`, reservations, In-Charge step, split of over-limit lines into a child document with its own tier chain, OTP, challan from `br.challan`, posting through core, `br.issue.approve`, 2 new events, D-BR-028. Left TBD: see the 4.2 items.
 - [x] 4.1 Store settings (2026-12-22). `br_store.policy` (In-Charge, inspection, limits with tiers, chains), models OfficeEnforcement/IssueLimit/WorkType, `/br/store-settings/*`, screen `/br/settings/store`, seeds (D-BR-027). Left TBD: see the 4.1 items.

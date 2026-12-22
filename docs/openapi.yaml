@@ -1057,6 +1057,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/direct-out/{id}/close-recovery/:
+    post:
+      operationId: v1_br_direct_out_close_recovery_create
+      description: The Store In-Charge closes the "recovery due" badge of a posted
+        direct out.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/direct-out/{id}/confirm/:
     post:
       operationId: v1_br_direct_out_confirm_create
@@ -2300,6 +2327,146 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Section'
+          description: ''
+  /api/v1/br/stock-in/:
+    get:
+      operationId: v1_br_stock_in_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_stock_in_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/{id}/:
+    get:
+      operationId: v1_br_stock_in_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_br_stock_in_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReceiptWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/{id}/cancel/:
+    post:
+      operationId: v1_br_stock_in_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/{id}/submit/:
+    post:
+      operationId: v1_br_stock_in_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/items/:
+    get:
+      operationId: v1_br_stock_in_items_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/lookup/:
+    get:
+      operationId: v1_br_stock_in_lookup_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/br/store-settings/:
     get:
@@ -13806,6 +13973,12 @@ components:
       - clear
       - employee
       - items
+    CloseRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
     ConfirmRequest:
       type: object
       properties:
@@ -20910,6 +21083,23 @@ components:
         dashboard_layout_id:
           type: string
           maxLength: 64
+    PatchedReceiptWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          minLength: 1
+        header:
+          type: object
+          additionalProperties: {}
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     PatchedReportAccessRequest:
       type: object
       properties:
@@ -21927,6 +22117,23 @@ components:
       - direction
       - name_bn
       - name_en
+    ReceiptWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          minLength: 1
+        header:
+          type: object
+          additionalProperties: {}
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     ReceiveRequest:
       type: object
       properties:

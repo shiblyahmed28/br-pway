@@ -128,6 +128,12 @@ class BrIssueInfo(BaseModel, OrgOwnedModel):
     otp_challenges = models.JSONField(default=dict, blank=True)
     split_parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
     note = models.CharField(max_length=500, blank=True)  # the last send-back or rejection comment
+    # recovered material (4.4): the SSAE may close the "recovery due" badge by hand; the reminder goes out once
+    recovery_closed_at = models.DateTimeField(null=True, blank=True)
+    recovery_closed_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    recovery_reminded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -163,3 +169,76 @@ class ReceiverParty(BaseModel, OrgOwnedModel):
                 name="br_receiver_party_one",
             ),
         ]
+
+
+class SourceKind(models.TextChoices):
+    PROJECT = "PROJECT", "Project"
+    CONTRACT = "CONTRACT", "Contract"
+    SECTION_REHAB = "SECTION_REHAB", "Section rehabilitation"
+    OTHER = "OTHER", "Other"
+
+
+class SourceBatch(BaseModel, OrgOwnedModel):
+    """Where a lot of material came from (a project, a contract, a rehabilitated section), so S A Return stock keeps
+    its source."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=14, choices=SourceKind.choices)
+    title_bn = models.CharField(max_length=200)
+    reference_no = models.CharField(max_length=80, blank=True)
+    date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-date", "title_bn"]
+        indexes = [models.Index(fields=["office", "kind"], name="br_srcbatch_office_idx")]
+
+
+class ReceiptKind(models.TextChoices):
+    AGAINST_PR = "AGAINST_PR", "Against a purchase requisition"
+    PROJECT = "PROJECT", "From a project"
+    CONTRACT = "CONTRACT", "From a contract"
+    SECTION_REHAB = "SECTION_REHAB", "From section rehabilitation"
+    RECOVERED = "RECOVERED", "Recovered after work"
+    DIRECT = "DIRECT", "Direct stock in"
+
+
+class ReceiptStage(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for the Store In-Charge"
+    POSTED = "POSTED", "Posted"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class BrReceiptInfo(BaseModel, OrgOwnedModel):
+    """The BR side of a core stock-in document (one to one): the variant, where it came from and where it is."""
+
+    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_receipt")
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=14, choices=ReceiptKind.choices)
+    stage = models.CharField(max_length=20, choices=ReceiptStage.choices, default=ReceiptStage.DRAFT)
+    source_batch = models.ForeignKey(SourceBatch, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    pr_ref = models.CharField(
+        max_length=60, blank=True
+    )  # AGAINST_PR: the purchase requisition number (lines come with 5.3)
+    issue = models.ForeignKey(BrIssueInfo, null=True, blank=True, on_delete=models.PROTECT, related_name="receipts")
+    received_on = models.DateField()
+    from_whom = models.CharField(max_length=200, blank=True)
+    voucher_no = models.CharField(max_length=80, blank=True)  # contract / voucher / challan number of the papers
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["office", "stage"], name="br_receipt_office_stage_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(kind="RECOVERED") | Q(issue__isnull=False), name="br_receipt_recovered_has_issue"
+            ),
+        ]
+
+
+class RecoveryLink(BaseModel, OrgOwnedModel):
+    """Recovered material received against an issue: how much came back (sum of the receipt's lines)."""
+
+    issue = models.ForeignKey(BrIssueInfo, on_delete=models.PROTECT, related_name="recoveries")
+    receipt = models.OneToOneField(BrReceiptInfo, on_delete=models.PROTECT, related_name="recovery")
+    qty = models.DecimalField(max_digits=14, decimal_places=3)
