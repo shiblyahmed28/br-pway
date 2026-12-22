@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { downloadFile } from './imports';
 import { apiFetch } from './client';
 import type { Page } from './paged';
 
@@ -37,6 +38,7 @@ export interface Inspection {
   result: string;
   report: string;
   accepted_qty: number | null;
+  reported_by: string;
   team: string[];
 }
 export interface TransferOrder {
@@ -203,3 +205,7 @@ export const useSubmitReport = () =>
     'inspection/report',
   );
 export const useApproveReport = () => useStep<{ id: string }>('inspection/approve');
+
+/** The Bangla challan or gate pass of a dispatched transfer, as a PDF download. */
+export const printPaper = (id: string, kind: 'challan' | 'gate-pass', no: string) =>
+  downloadFile(`/api/v1/br/docs/transfer/${id}/${kind}.pdf`, `${no.replace(/\//g, '-')}.pdf`);

@@ -481,3 +481,9 @@ def test_a_carrier_from_another_store_is_refused(org, lab):
     assert (
         lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(receiving.pk)}).status_code == 200
     )  # one of the two stores
+
+
+def test_the_order_wording_is_in_bangla_digits(org, lab):
+    order = lab.made(200)
+    text = order["order_text_bn"]
+    assert "২০০" in text and not any(c in text for c in "0123456789")
