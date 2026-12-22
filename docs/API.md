@@ -105,6 +105,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
 | GET | /br/transfer-requests/{id}/ | One request with its lines and the orders made from it | `br.stock.view` | 5.1 | |
 | POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |
+| GET | /br/transfer-items/?q= | Bulk items to pick (code or name, at most 30) | `br.stock.view` | 5.2 | |
+| GET | /br/transfer-people/?office= | Staff of a store in the caller's transfer reach (carrier, inspection team) | `br.stock.view` | 5.2 | |
 | GET | /br/availability/?item=&grade=&qty=&pool=&for_office= | The finder: stores in the caller's reach with spare stock (free less reorder level), most spare first, then nearest | `br.transfer.order` | 5.1 | |
 | GET, POST | /br/transfer-orders/ | List / order `{request_line, source, qty, pool?, order_text?, carrier?, inspection?}`: core writes and holds the transfer; 403 when the source is outside the caller's reach (ask the DEN); 422 `over_spare`, `over_ordered` | GET `br.stock.view`; POST `br.transfer.order` | 5.1 | |
 | GET | /br/transfer-orders/{id}/ | One order: stage, challan, gate pass, carrier, inspection, shortage | `br.stock.view` | 5.1 | |

@@ -1,0 +1,127 @@
+import { App as AntApp, Button, Input, Modal, Select } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useStores } from '@/api/brDirectOut';
+import { errorText } from '@/api/errors';
+import { useCreateRequest } from '@/api/brTransfer';
+import { BR_TRANSFER_NS } from './i18n';
+import { GRADES, ItemSelect } from './ItemSelect';
+
+interface Row {
+  item: string;
+  grade: string;
+  qty: string;
+}
+export interface RequestPrefill {
+  office?: string;
+  reason?: string;
+  requisition_ref?: string;
+  item?: string;
+  grade?: string;
+  qty?: string;
+}
+
+/** The SSAE's request: what the store lacks and why. Opened empty, or prefilled from a short requisition line. */
+export function RequestForm({
+  open,
+  prefill,
+  onClose,
+}: {
+  open: boolean;
+  prefill?: RequestPrefill;
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation(BR_TRANSFER_NS);
+  const { message } = AntApp.useApp();
+  const stores = useStores();
+  const create = useCreateRequest();
+  const bn = i18n.language === 'bn';
+  const [office, setOffice] = useState<string | undefined>(prefill?.office);
+  const [reason, setReason] = useState(prefill?.reason ?? '');
+  const [needed, setNeeded] = useState('');
+  const [rows, setRows] = useState<Row[]>([
+    { item: prefill?.item ?? '', grade: prefill?.grade ?? 'NEW', qty: prefill?.qty ?? '' },
+  ]);
+  const store = office ?? stores.data?.[0]?.key;
+  const patch = (i: number, part: Partial<Row>) =>
+    setRows((r) => r.map((x, n) => (n === i ? { ...x, ...part } : x)));
+  const send = async () => {
+    const lines = rows.filter((r) => r.item && r.qty);
+    if (!store || !reason.trim() || lines.length === 0) {
+      void message.error(t('form.required'));
+      return;
+    }
+    try {
+      await create.mutateAsync({
+        office: store,
+        reason,
+        needed_by: needed || null,
+        requisition_ref: prefill?.requisition_ref ?? '',
+        lines,
+      });
+      void message.success(t('form.sent'));
+      onClose();
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  return (
+    <Modal open={open} onCancel={onClose} title={t('form.title')} footer={null} destroyOnHidden>
+      <div className="br-out-grid">
+        <label className="br-out-field">
+          <span>{t('form.office')}</span>
+          <Select
+            aria-label={t('form.office')}
+            value={store}
+            onChange={setOffice}
+            options={stores.data?.map((s) => ({ value: s.key, label: bn ? s.name_bn : s.name_en }))}
+          />
+        </label>
+        <label className="br-out-field">
+          <span>{t('form.reason')}</span>
+          <Input
+            aria-label={t('form.reason')}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        <label className="br-out-field">
+          <span>{t('form.neededBy')}</span>
+          <Input
+            aria-label={t('form.neededBy')}
+            type="date"
+            value={needed}
+            onChange={(e) => setNeeded(e.target.value)}
+          />
+        </label>
+        {rows.map((row, i) => (
+          <div key={i} className="br-out-grid">
+            <ItemSelect
+              label={t('form.item')}
+              value={row.item || undefined}
+              onChange={(item) => patch(i, { item })}
+            />
+            <Select
+              aria-label={t('form.grade')}
+              value={row.grade}
+              onChange={(grade) => patch(i, { grade })}
+              options={GRADES.map((g) => ({ value: g, label: g }))}
+            />
+            <Input
+              aria-label={t('form.qty')}
+              placeholder={t('form.qty')}
+              value={row.qty}
+              onChange={(e) => patch(i, { qty: e.target.value })}
+            />
+          </div>
+        ))}
+        <Button onClick={() => setRows([...rows, { item: '', grade: 'NEW', qty: '' }])}>
+          {t('form.add')}
+        </Button>
+        <Button type="primary" loading={create.isPending} onClick={send}>
+          {t('form.send')}
+        </Button>
+      </div>
+    </Modal>
+  );
+}

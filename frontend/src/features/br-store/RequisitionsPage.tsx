@@ -141,7 +141,17 @@ function Detail({ id }: { id: string }) {
                 {l.short && (
                   <div className="br-out-hint">
                     {t('req.lines.short', { n: num(Math.max(l.asked - l.free, 0)) })}{' '}
-                    <Link to="/br/transfers">{t('req.lines.transfer')}</Link>
+                    <Link
+                      to={`/br/transfer?${new URLSearchParams({
+                        item: l.item,
+                        qty: String(Math.max(l.asked - l.free, 0)),
+                        office: d.office,
+                        requisition: d.number,
+                        reason: d.number,
+                      }).toString()}`}
+                    >
+                      {t('req.lines.transfer')}
+                    </Link>
                   </div>
                 )}
                 {l.entitlement.map((e, i) => (

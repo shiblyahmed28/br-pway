@@ -374,3 +374,16 @@ def test_inspection_follows_the_value_threshold_and_the_orderers_flag(org, lab):
     lab.set("br.enforce.inspection_transfer", True)  # the threshold is 500000 and this stock has no value
     assert lab.made(10)["inspection_required"] is False
     assert lab.made(10, inspection=True)["inspection_required"] is True
+
+
+def test_the_pickers_list_items_and_the_staff_of_a_store_in_reach(org, lab):
+    found = send(lab.c["aen"], "get", f"/transfer-items/?q={lab.cml.item.code}").json()["results"]
+    assert [x["id"] for x in found] == [str(lab.cml.item.pk)] and found[0]["uom"]
+    assert send(lab.c["aen"], "get", "/transfer-items/?q=zzzz-none").json()["results"] == []
+    people = send(lab.c["sk_lkm"], "get", "/transfer-people/?office=SSAE/WAY-LKM").json()["results"]
+    assert str(lab.man.pk) in [p["id"] for p in people]
+    fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")
+    assert fni.office.key == "SSAE/WAY-FNI"
+    assert (
+        send(lab.c["sk_lkm"], "get", "/transfer-people/?office=SSAE/WAY-FNI").json()["results"] == []
+    )  # outside the reach

@@ -91,3 +91,29 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
 
 
 _ = org_selectors
+
+
+def items_for(organization: Organization, q: str) -> list[dict[str, Any]]:
+    """Bulk items to pick in the finder and the request form (code or name contains `q`; at most 30)."""
+    from apps.masterdata.models import Item, Tracking
+
+    rows = Item.objects.filter(organization=organization, is_active=True, tracking_mode=Tracking.BULK).select_related(
+        "base_uom"
+    )
+    if q.strip():
+        rows = rows.filter(
+            Q(code__icontains=q.strip()) | Q(name_en__icontains=q.strip()) | Q(name_bn__icontains=q.strip())
+        )
+    return [
+        {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code}
+        for i in rows.order_by("code")[:30]
+    ]
+
+
+def people_of(actor: User, organization: Organization, key: str) -> list[dict[str, Any]]:
+    """The staff of one store in the caller's transfer reach: carriers and inspection teams are picked from them."""
+    from apps.br_org.models import Employee
+
+    reach = _reach(actor, organization, *VIEW_PERMS)
+    rows = Employee.objects.filter(organization=organization, is_active=True, office__key=key, office_id__in=reach)
+    return [{"id": str(e.pk), "name_bn": e.name_bn, "name_en": e.name_en} for e in rows.order_by("name_en")[:200]]

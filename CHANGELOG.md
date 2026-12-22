@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 5.2 Store-to-store transfer (UI): transfer page with workflow strip, finder, requests and active transfers, request form, order drawer (Bangla wording prefilled, carrier, inspection), detail page with timeline and the next step for the role; shortage link on a requisition opens the prefilled request; item and staff pickers (`transfer-items`, `transfer-people`).
 - 5.1 Store-to-store transfer (backend): requests, spare-stock finder (scope, reorder level, distance), order by the post that covers both stores, dispatch with carrier, challan and gate pass (Store In-Charge release), inspection, receive, shortage write-off through the damage chain; role templates carry core's transfer permissions (D-BR-035).
 
 ## v0.1-store (2026-12-22)

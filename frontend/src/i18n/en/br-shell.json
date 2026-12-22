@@ -53,7 +53,8 @@
     "returns": "Returns",
     "audit": "Physical audit",
     "stock": "Current stock",
-    "approvals": "Approvals"
+    "approvals": "Approvals",
+    "transfer": "Store-to-Store Transfer"
   },
   "demo": {
     "label": "Demo",

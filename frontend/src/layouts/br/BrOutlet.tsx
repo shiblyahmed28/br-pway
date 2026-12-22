@@ -17,6 +17,8 @@ const CurrentStockPage = lazy(() => import('@/features/br-store/CurrentStockPage
 const ApprovalsPage = lazy(() => import('@/features/br-store/ApprovalsPage'));
 const AuditPage = lazy(() => import('@/features/br-store/AuditPage'));
 const ReturnsPage = lazy(() => import('@/features/br-store/ReturnsPage'));
+const TransferPage = lazy(() => import('@/features/br-transfer/TransferPage'));
+const TransferDetailPage = lazy(() => import('@/features/br-transfer/TransferDetailPage'));
 const StoreSettingsPage = lazy(() => import('@/features/br-store/StoreSettingsPage'));
 const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
 const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
@@ -77,6 +79,23 @@ export const BR_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.audit.run']} />,
     children: [{ path: '/br/audit', element: <AuditPage /> }],
+  },
+  {
+    element: (
+      <RequirePermission
+        anyOf={[
+          'br.transfer.request',
+          'br.transfer.order',
+          'br.transfer.dispatch',
+          'br.transfer.receive',
+          'br.transfer.inspect',
+        ]}
+      />
+    ),
+    children: [
+      { path: '/br/transfer', element: <TransferPage /> },
+      { path: '/br/transfer/:id', element: <TransferDetailPage /> },
+    ],
   },
   { path: '/br/approvals', element: <ApprovalsPage /> },
   {

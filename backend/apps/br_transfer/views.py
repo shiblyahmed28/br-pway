@@ -273,3 +273,22 @@ class InspectionApproveView(_Step):
 
     def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
         return services.approve_report(_actor(request), organization, pk)
+
+
+class ItemsView(_Base):
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        return Response(
+            {"results": selectors.items_for(current_organization(request), request.query_params.get("q", ""))}
+        )
+
+
+class PeopleView(_Base):
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        key = request.query_params.get("office", "")
+        return Response({"results": selectors.people_of(_actor(request), current_organization(request), key)})
