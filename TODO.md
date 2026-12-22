@@ -22,11 +22,23 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 ## Left TBD (4.1)
 - [ ] (4.1) No settings screenshot and no eyes-on run (no browser).
 - [ ] (4.1) No role template holds `br.settings.manage`: only the Admin (system administrator) can open the store settings. Decide who else (for example DEN for the limits of the division's stores) and grant it in the role templates.
-- [ ] (4.1) `br.chain.over_limit` empty means "the tiers of the limit decide": 4.2/4.3 must build the child-document chain from `check_line()["tier_resolvers"]`, and fall back to the setting when it is not empty.
-- [ ] (4.1) `month_used` for `check_line` is computed by the caller: 4.2 must sum the month's posted issues of the item (and its value) per store.
+- [x] (4.1) Child-document chain from the tiers, fallback to `br.chain.over_limit`; month usage from posted direct outs: done in 4.2.
 - [ ] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores.
 - [ ] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
+
+## Left TBD (4.2)
+- [ ] (4.2) No browser run and no screenshot: the API is tested, the wizard is 4.3.
+- [ ] (4.2) `month_used` counts only posted direct outs of this store (item or pool limit); issues against requisitions (4.x later) and transfers out are not counted yet. Decide whether they should be.
+- [ ] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
+- [ ] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial.
+- [ ] (4.2) A mixed document splits at submit (after the In-Charge). The In-Charge therefore approves the whole document; only the over-limit lines then go to the tier chain. Confirm this is what BR wants.
+- [ ] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears.
+- [ ] (4.2) `expects_recovery` and `expected_recovery_qty` are stored only; the recovery link (`RecoveryLink`) and the `br.recovery.due` event come with 4.4/4.6.
+- [ ] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied.
+- [ ] (4.2) `chains.ensure_workflow` writes engine steps with core's private `design._write_steps` (same as 3.4, S5): replace with a public core call when one exists.
+- [ ] (4.2) Open document list has no search or date filter, only stage and office.
+- [ ] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
@@ -37,7 +49,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.2 Direct stock out (backend) (`phase-04-02-direct-out-backend.md`)
 - [ ] 4.3 Direct stock out wizard (UI) (`phase-04-03-direct-out-ui.md`)
 - [ ] 4.4 Stock in variants with rate and attachments (`phase-04-04-stock-in.md`)
 - [ ] 4.5 Requisitions (office and app), partial issue, return of unused items (`phase-04-05-requisition-issue-return.md`)
@@ -136,7 +147,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 - [ ] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3)
-- [ ] (3.1) Item `is_enabled` per office is enforced in opening stock (3.4); direct-out in 4.2 must enforce it too.
+- [x] (3.1) Item `is_enabled` per office is enforced in opening stock (3.4) and in direct out (4.2, `item_disabled`).
 - [ ] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
 
 - [ ] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
@@ -186,6 +197,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.2 Direct stock out, backend (2026-12-22). `BrIssueInfo` + `ReceiverParty` (migration 0002), `/br/direct-out/*`, reservations, In-Charge step, split of over-limit lines into a child document with its own tier chain, OTP, challan from `br.challan`, posting through core, `br.issue.approve`, 2 new events, D-BR-028. Left TBD: see the 4.2 items.
 - [x] 4.1 Store settings (2026-12-22). `br_store.policy` (In-Charge, inspection, limits with tiers, chains), models OfficeEnforcement/IssueLimit/WorkType, `/br/store-settings/*`, screen `/br/settings/store`, seeds (D-BR-027). Left TBD: see the 4.1 items.
 - [x] 3.4 Opening stock per SSAE/WAY (2026-12-22). Sessions and lines, grid + Excel, BR approver resolvers, approval through core's engine, one core OPENING document, lock (D-BR-025). Left TBD: see the 3.4 items.
 - [x] 3.3 Item master screen (2026-12-22). `/br/items` with KPIs, filters, pool chips, drawer, similar-name warning, store overrides, reorder grid, create service. Left TBD: see the 3.3 items.

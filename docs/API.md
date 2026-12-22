@@ -59,7 +59,13 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | PUT | /br/store-settings/approver/ | AEN, SAEN or either at an AEN/SAEN office | `br.settings.manage`, organization-wide | 4.1 | |
 | GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage` (changes organization-wide) | 4.1 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
-| POST | /br/direct-out/ (+ /{id}/submit/, /{id}/otp/, /{id}/confirm/) | Direct stock out wizard | `br.store.issue` | 4.2 | |
+| GET | /br/direct-out/ (`?stage=`, `?office=`) | Direct outs of the stores in reach, newest first, paged | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. 400 names each wrong line (`lines[n].field`) | `br.store.issue` | 4.2 | |
+| GET, PATCH | /br/direct-out/{id}/ | One document with lines, the limit check of each item (`checks`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/{id}/submit/ | Send on: Store In-Charge first when enforced for that store, then over-limit lines split into a child document and go up the tier chain; the rest become READY | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/{id}/otp/ | Send the code(s) (`br.otp.direct_out_recipient`): `{otp_required, challenges: {issuer, receiver}}` with the masked target | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/{id}/confirm/ | Check the code(s) `{codes: {issuer: {challenge_id, code}}}` and post through core; the challan number from series `br.challan` | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/{id}/cancel/ | Cancel an unposted document (and its children); the hold is released | `br.store.issue` | 4.2 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | POST | /br/returns/ · /br/recovered/ · /br/damage/ · /br/pool-transfer/ | Return, recovered, damage, pool move | `br.store.*` | 4.5–4.6 | |

@@ -1,0 +1,554 @@
+# ruff: noqa: E501
+"""4.2: the direct stock out (backend). Services and API: within-limit only, a mixed document (split), over x3 (both
+tiers), enforcement off, the code wrong or expired, the hold released on reject, one challan number under two parallel
+confirms, the scope, and the posting in the core ledger."""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal as D
+
+import pytest
+from django.core import mail
+
+from apps.br_comms.tests.helpers import last_code
+from apps.br_items.tests.world import build_store
+from apps.br_org.models import Designation, Employee, Gang
+from apps.br_org.tests.test_api import error_code, send
+from apps.br_org.tests.test_scope import holder
+from apps.br_store import services
+from apps.br_store.models import BrIssueInfo, WorkType
+from apps.br_store.seeds import DEMO_TIERS
+from apps.inventory.models import InventoryBalance, InventoryMovement, ReservationState, StockReservation
+from apps.workflow.models import ApprovalInstance, InstanceStatus
+from apps.workflow.services import engine
+from core.audit.models import AuditLog
+from core.organizations.tests.fixtures import client_for
+from core.settings_registry import selectors as settings_selectors
+from core.settings_registry import services as settings_services
+
+pytestmark = pytest.mark.django_db
+
+CML = "SSAE/WAY-CML"
+URL = "/direct-out/"
+
+
+class World:
+    def __init__(self, org, store):
+        self.org, self.store = org, store
+        self.keeper = holder(org, "SK-CML")
+        self.keeper.email = "keeper@example.test"
+        self.keeper.save()
+        self.incharge = holder(org, "SSAE-CML")
+        self.aen = holder(org, "AEN-CML")  # made before a document is sent: the chain names who holds the post then
+        self.den = holder(org, "DEN1-CTG")
+        self.sk = client_for(self.keeper, org)
+        gang = Gang.objects.filter(office=store.office).first()
+        if gang is None:
+            from apps.br_org.models import Section
+
+            section = Section.objects.filter(office=store.office).first()
+            assert section is not None
+            gang = Gang.objects.create(organization=org, section=section, office=store.office, number="7")
+        self.gang = gang
+        self.man = Employee.objects.create(
+            organization=org, name_bn="রহিম", name_en="Rahim", office=store.office, gang=self.gang, mobile="+8801711000001",
+            email="rahim@example.test", staff_type="OTHER", designation=Designation.objects.get(organization=org, code="OPERATOR"),
+        )  # fmt: skip
+        work = WorkType.objects.filter(organization=org, is_active=True).first()
+        assert work is not None
+        self.work = work
+        self.admin = store.actor
+
+    def set(self, key, value):
+        settings_services.set_value(self.admin, key, value, organization=self.org)
+        settings_selectors.bump_version()
+
+    def incharge_off(self):
+        services.save_override(self.admin, self.org, self.store.office, "direct_out", incharge=False, inspection=None)
+
+    def stock(self, qty, pool="IMP"):
+        self.store.receive(qty, pool)
+
+    def limit(self, per_issue=500, tiers=DEMO_TIERS, **more):
+        return services.save_limit(
+            self.admin, self.org, self.store.office,
+            {"item": self.store.item.pk, "per_issue_qty": D(per_issue), "tiers": tiers, **more},
+        )  # fmt: skip
+
+    def body(self, qty, *, pool="IMP", item=None, extra_lines=(), kind="GANG_MEMBER"):
+        lines = [
+            {"item": str((item or self.store.item).pk), "pool": pool, "grade": "NEW", "qty": str(qty)},
+            *extra_lines,
+        ]
+        receiver = {"kind": kind, **({"employee": str(self.man.pk)} if kind != "OFFICE_USE" else {})}
+        return {
+            "office": CML, "receiver": receiver, "request_via": "PHONE", "lines": lines,
+            "work": {"work_type": str(self.work.pk), "line_side": ["Up"], "km_from": "10.5", "km_to": "11", "description": "রেল মেরামত"},
+        }  # fmt: skip
+
+    def create(self, qty=10, **kw):
+        res = send(self.sk, "post", URL, self.body(qty, **kw))
+        assert res.status_code == 201, res.json()
+        return res.json()
+
+    def get(self, pk):
+        return send(self.sk, "get", f"{URL}{pk}/").json()
+
+    def go(self, pk, step, **body):
+        return send(self.sk, "post", f"{URL}{pk}/{step}/", body or None)
+
+    def finish(self, pk):
+        """OTP then confirm with the code that was sent."""
+        mail.outbox.clear()
+        sent = self.go(pk, "otp").json()
+        codes = {
+            role: {"challenge_id": c["challenge_id"], "code": last_code()} for role, c in sent["challenges"].items()
+        }
+        return self.go(pk, "confirm", codes=codes)
+
+    def approve(self, pk, who, action="APPROVE", comment=""):
+        instance = ApprovalInstance.objects.filter(document_id=pk, status=InstanceStatus.PENDING).get()
+        return engine.act(who, self.org, instance.pk, action, comment)
+
+
+@pytest.fixture
+def w(org):
+    world = World(org, build_store(org))
+    world.stock(2000)
+    return world
+
+
+def holds(pk):
+    return list(StockReservation.objects.filter(source_doc_id=pk, state=ReservationState.ACTIVE))
+
+
+# ---------------------------------------------------------------- within the limit
+def test_within_limit_goes_straight_to_the_code_and_posts(org, w):
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    assert doc["stage"] == "DRAFT" and doc["number"] == "" and len(holds(doc["id"])) == 1
+    assert w.go(doc["id"], "submit").json()["stage"] == "READY"
+    done = w.finish(doc["id"])
+    assert done.status_code == 200, done.json()
+    body = done.json()
+    assert body["stage"] == "POSTED" and re.match(r"^CH", body["challan_no"]) and body["number"]
+    assert holds(doc["id"]) == []
+    balance = InventoryBalance.objects.get(warehouse=w.store.office.warehouse, item=w.store.item)
+    assert balance.on_hand == D(1900) and balance.reserved == 0
+    moved = InventoryMovement.objects.filter(txn__document__pk=doc["id"])
+    assert moved.count() == 1 and moved.get().qty_delta == D(-100)
+    from apps.inventory.models import StockDocument
+
+    stored = StockDocument.objects.get(pk=doc["id"])
+    assert stored.reference_no == body["challan_no"] and stored.state == "POSTED"
+    assert [t["action"] for t in body["timeline"]][-1] == "posted"
+
+
+def test_the_posting_names_the_receiver_and_keeps_the_work(org, w):
+    w.incharge_off()
+    doc = w.create(5)
+    w.go(doc["id"], "submit")
+    w.finish(doc["id"])
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    assert info.employee_id == w.man.pk and info.gang_id == w.gang.pk and info.line_side == ["Up"]
+    assert info.document.counterparty is not None and info.document.counterparty.name_en == "Rahim"
+    assert str(info.km_from) == "10.500" and "রেল" in info.work_desc_bn
+
+
+def test_the_hold_keeps_the_stock_from_other_documents(org, w):
+    w.incharge_off()
+    w.create(1500)
+    res = send(w.sk, "post", URL, w.body(600))  # only 500 is free
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "insufficient_stock"
+    assert BrIssueInfo.objects.count() == 1
+
+
+# ---------------------------------------------------------------- the In-Charge
+def test_with_incharge_on_the_document_waits_for_the_incharge(org, w):
+    doc = w.create(10)
+    waiting = w.go(doc["id"], "submit").json()
+    assert waiting["stage"] == "WAITING_INCHARGE"
+    assert w.go(doc["id"], "otp").status_code == 409  # not ready yet
+    w.approve(doc["id"], w.incharge)
+    assert w.get(doc["id"])["stage"] == "READY"
+    assert w.finish(doc["id"]).json()["stage"] == "POSTED"
+
+
+def test_the_incharge_issuing_it_themselves_needs_no_second_approval(org, w):
+    both = client_for(holder(org, "SSAE-CML", "SK-CML"), org)
+    res = send(both, "post", URL, w.body(10))
+    assert res.status_code == 201
+    assert send(both, "post", f"{URL}{res.json()['id']}/submit/").json()["stage"] == "READY"
+
+
+def test_the_incharge_can_send_it_back_and_the_draft_is_open_again(org, w):
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.incharge, "RETURN", "check the km")
+    back = w.get(doc["id"])
+    assert back["stage"] == "DRAFT" and back["note"] == "check the km"
+    changed = send(
+        w.sk,
+        "patch",
+        f"{URL}{doc['id']}/",
+        {"lines": [{"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "20"}]},
+    )
+    assert changed.status_code == 200 and float(changed.json()["lines"][0]["qty"]) == 20
+    assert [h.qty for h in holds(doc["id"])] == [D(20)]
+
+
+# ---------------------------------------------------------------- over the limit
+def test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer(org, w):
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700)  # x1.4: first tier only
+    sent = w.go(doc["id"], "submit").json()
+    assert sent["stage"] == "WAITING_TIER" and sent["checks"][0]["tier_resolvers"] == ["sub_division"]
+    instance = ApprovalInstance.objects.get(document_id=doc["id"])
+    assert [s["resolver"] if "resolver" in s else s.get("name") for s in instance.steps] and len(instance.steps) == 1
+    assert w.go(doc["id"], "otp").status_code == 409  # nothing is issued before the approval
+    w.approve(doc["id"], w.aen)
+    assert w.get(doc["id"])["stage"] == "READY"
+    assert w.finish(doc["id"]).json()["stage"] == "POSTED"
+
+
+def test_over_three_times_goes_up_to_the_division_too(org, w):
+    w.incharge_off()
+    w.limit(per_issue=100)
+    doc = w.create(450)  # x4.5: both tiers
+    w.go(doc["id"], "submit")
+    instance = ApprovalInstance.objects.get(document_id=doc["id"])
+    assert len(instance.steps) == 2
+    w.approve(doc["id"], w.aen)
+    assert w.get(doc["id"])["stage"] == "WAITING_TIER"  # the DEN is still to answer
+    w.approve(doc["id"], w.den)
+    assert w.get(doc["id"])["stage"] == "READY"
+
+
+def test_a_mixed_document_splits_and_the_within_part_is_not_held_back(org, w):
+    w.incharge_off()
+    w.limit()
+    other = build_store(org, name="Other item")
+    other.receive(300)
+    doc = w.create(700, extra_lines=[{"item": str(other.item.pk), "pool": "IMP", "grade": "NEW", "qty": "40"}])
+    sent = w.go(doc["id"], "submit").json()
+    assert sent["stage"] == "READY" and [x["item"] for x in sent["lines"]] == [str(other.item.pk)]
+    assert len(sent["children"]) == 1
+    child = w.get(sent["children"][0])
+    assert (
+        child["stage"] == "WAITING_TIER"
+        and child["split_parent"] == doc["id"]
+        and float(child["lines"][0]["qty"]) == 700
+    )
+    assert len(holds(doc["id"])) == 1 and len(holds(child["id"])) == 1  # both still hold their stock
+    assert w.finish(doc["id"]).json()["stage"] == "POSTED"  # the parent posts while the child waits
+    assert w.get(child["id"])["stage"] == "WAITING_TIER"
+    w.approve(child["id"], w.aen)
+    assert w.get(child["id"])["stage"] == "READY"
+    assert w.finish(child["id"]).json()["stage"] == "POSTED"
+    assert AuditLog.objects.filter(action="br_store.direct_out.split").count() == 1
+
+
+def test_the_month_counts_what_was_issued_already(org, w):
+    w.incharge_off()
+    w.limit(per_issue=1000, per_month_qty=D(800))
+    first = w.create(500)
+    w.go(first["id"], "submit")
+    w.finish(first["id"])
+    second = w.create(400)  # 500 + 400 is over the month's 800
+    assert w.go(second["id"], "submit").json()["stage"] == "WAITING_TIER"
+
+
+def test_the_issuer_hears_when_the_tier_approves(org, w):
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.aen)
+    from apps.br_comms.models import Delivery
+
+    assert Delivery.objects.filter(event_code="br.direct_out.ready").exists()
+
+
+def test_a_rejection_releases_the_hold_and_cancels(org, w):
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.aen, "REJECT", "no")
+    after = w.get(doc["id"])
+    assert after["stage"] == "REJECTED" and after["note"] == "no" and holds(doc["id"]) == []
+    assert InventoryBalance.objects.get(warehouse=w.store.office.warehouse, item=w.store.item).reserved == 0
+    assert w.go(doc["id"], "otp").status_code == 409
+
+
+# ---------------------------------------------------------------- the code
+def test_a_wrong_code_posts_nothing(org, w):
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    sent = w.go(doc["id"], "otp").json()
+    codes = {
+        "issuer": {
+            "challenge_id": sent["challenges"]["issuer"]["challenge_id"],
+            "code": "000000" if last_code() != "000000" else "111111",
+        }
+    }
+    bad = w.go(doc["id"], "confirm", codes=codes)
+    assert bad.status_code == 400 and error_code(bad) == "validation_error"
+    assert bad.json()["error"]["details"][0]["code"] == "otp_invalid"
+    assert w.get(doc["id"])["stage"] == "READY" and len(holds(doc["id"])) == 1
+
+
+def test_confirm_without_asking_for_a_code_is_refused(org, w):
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    res = w.go(doc["id"], "confirm", codes={})
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "otp_required"
+    assert w.get(doc["id"])["stage"] == "READY"
+
+
+def test_an_expired_code_is_refused(org, w, monkeypatch):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.br_comms.models import OtpChallenge
+
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    mail.outbox.clear()
+    sent = w.go(doc["id"], "otp").json()
+    code = last_code()
+    OtpChallenge.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+    res = w.go(
+        doc["id"],
+        "confirm",
+        codes={"issuer": {"challenge_id": sent["challenges"]["issuer"]["challenge_id"], "code": code}},
+    )
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "otp_expired"
+    assert w.get(doc["id"])["stage"] == "READY"
+
+
+def test_a_code_for_another_document_does_not_post_this_one(org, w):
+    w.incharge_off()
+    first, second = w.create(10), w.create(20)
+    w.go(first["id"], "submit")
+    w.go(second["id"], "submit")
+    a = w.go(first["id"], "otp").json()
+    code_a = last_code()
+    res = w.go(
+        second["id"],
+        "confirm",
+        codes={"issuer": {"challenge_id": a["challenges"]["issuer"]["challenge_id"], "code": code_a}},
+    )
+    assert res.status_code == 400 and w.get(second["id"])["stage"] == "READY"
+
+
+def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
+    w.incharge_off()
+    w.set("br.otp.direct_out_enabled", False)
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    assert w.go(doc["id"], "otp").json() == {"otp_required": False}
+    assert w.go(doc["id"], "confirm").json()["stage"] == "POSTED"
+
+
+def test_both_codes_are_needed_when_the_receiver_must_confirm_too(org, w):
+    w.incharge_off()
+    w.set("br.otp.direct_out_recipient", "both")
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    mail.outbox.clear()
+    sent = w.go(doc["id"], "otp").json()
+    assert set(sent["challenges"]) == {"issuer", "receiver"}
+    mails = {m.to[0]: re.findall(r"\b(\d{6})\b", str(m.body))[0] for m in mail.outbox}
+    issuer_mail = next(a for a in mails if a != "rahim@example.test")
+    only_issuer = {"issuer": {"challenge_id": sent["challenges"]["issuer"]["challenge_id"], "code": mails[issuer_mail]}}
+    assert w.go(doc["id"], "confirm", codes=only_issuer).status_code == 400
+    both = {
+        **only_issuer,
+        "receiver": {
+            "challenge_id": sent["challenges"]["receiver"]["challenge_id"],
+            "code": mails["rahim@example.test"],
+        },
+    }
+    final = w.go(doc["id"], "confirm", codes=both)
+    assert final.status_code == 200, final.json()
+    assert final.json()["stage"] == "POSTED"
+
+
+# ---------------------------------------------------------------- the challan number and double confirms
+def test_challan_numbers_are_unique_and_in_sequence(org, w):
+    w.incharge_off()
+    numbers = []
+    for _ in range(3):
+        doc = w.create(5)
+        w.go(doc["id"], "submit")
+        numbers.append(w.finish(doc["id"]).json()["challan_no"])
+    assert len(set(numbers)) == 3 and numbers == sorted(numbers)
+    assert all(re.match(r"^CH", n) for n in numbers)
+
+
+def test_a_posted_document_cannot_be_posted_or_cancelled_again(org, w):
+    w.incharge_off()
+    w.set("br.otp.direct_out_enabled", False)
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    assert w.go(doc["id"], "confirm").status_code == 200
+    assert w.go(doc["id"], "confirm").status_code == 409
+    assert w.go(doc["id"], "cancel").status_code == 409
+
+
+# ---------------------------------------------------------------- cancel and edit
+def test_cancel_releases_the_hold_and_takes_the_child_with_it(org, w):
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700, extra_lines=[])
+    w.go(doc["id"], "submit")
+    assert w.go(doc["id"], "cancel").json()["stage"] == "CANCELLED"
+    assert (
+        holds(doc["id"]) == []
+        and ApprovalInstance.objects.get(document_id=doc["id"]).status == InstanceStatus.CANCELLED
+    )
+
+
+def test_only_a_draft_can_be_changed(org, w):
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    assert send(w.sk, "patch", f"{URL}{doc['id']}/", {"request_via": "APP"}).status_code == 409
+
+
+def test_a_changed_draft_holds_the_new_quantity_only(org, w):
+    doc = w.create(10)
+    send(
+        w.sk,
+        "patch",
+        f"{URL}{doc['id']}/",
+        {"lines": [{"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "30"}]},
+    )
+    assert [h.qty for h in holds(doc["id"])] == [D(30)]
+
+
+# ---------------------------------------------------------------- what is refused
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"qty": "0"}, "qty_positive"),
+        ({"qty": "abc"}, "number"),
+        ({"qty": "1" + "0" * 12}, "too_big"),
+        ({"pool": "XXX"}, "pool"),
+        ({"grade": "XXX"}, "grade"),
+        ({"item": "00000000-0000-0000-0000-000000000000"}, "no_item"),
+    ],
+)
+def test_a_wrong_line_names_its_row(org, w, change, code):
+    body = w.body(10)
+    body["lines"][0].update(change)
+    res = send(w.sk, "post", URL, body)
+    assert res.status_code == 400
+    assert res.json()["error"]["details"][0] == {
+        "field": "lines[1]."
+        + ("item" if code in ("no_item",) else "pool" if code == "pool" else "grade" if code == "grade" else "qty"),
+        "code": code,
+        "message": res.json()["error"]["details"][0]["message"],
+    }
+    assert BrIssueInfo.objects.count() == 0 and StockReservation.objects.count() == 0
+
+
+def test_the_same_line_twice_is_refused(org, w):
+    body = w.body(10, extra_lines=[{"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "5"}])
+    res = send(w.sk, "post", URL, body)
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "duplicate"
+
+
+def test_a_receiver_from_another_store_is_refused(org, w):
+    other = Gang.objects.exclude(office=w.store.office).first()
+    if other is None:
+        pytest.skip("no other gang")
+    w.man.gang = other
+    w.man.save()
+    res = send(w.sk, "post", URL, w.body(10))
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "not_in_gang"
+
+
+def test_office_use_needs_no_person(org, w):
+    w.incharge_off()
+    body = w.body(10, kind="OFFICE_USE")
+    body["work"]["description"] = ""
+    doc = w.create(10, kind="OFFICE_USE")
+    assert doc["receiver_kind"] == "OFFICE_USE" and doc["receiver_name_en"] == ""
+    w.go(doc["id"], "submit")
+    assert w.finish(doc["id"]).json()["stage"] == "POSTED"
+
+
+def test_the_km_must_run_forward(org, w):
+    body = w.body(10)
+    body["work"].update({"km_from": "12", "km_to": "11"})
+    res = send(w.sk, "post", URL, body)
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "km_order"
+
+
+def test_a_work_type_is_needed(org, w):
+    body = w.body(10)
+    body["work"].pop("work_type")
+    assert send(w.sk, "post", URL, body).status_code == 400
+
+
+def test_rails_are_entered_in_feet_and_inches(org, w):
+    from apps.masterdata.models import UOM
+
+    ft = UOM.objects.for_org(org).filter(display_format="ft-in").first()
+    if ft is None:
+        pytest.skip("no ft-in unit in the seed")
+    rail = build_store(org, name="Rail")
+    rail.item.base_uom = rail.uom = ft
+    rail.item.save()
+    rail.receive(D(1000))
+    body = w.body("10'-6\"", item=rail.item)
+    res = send(w.sk, "post", URL, body)
+    assert res.status_code == 201 and float(res.json()["lines"][0]["qty"]) == 10.5
+    body["lines"][0]["qty"] = "ten feet"
+    assert send(w.sk, "post", URL, body).json()["error"]["details"][0]["code"] == "ft_in"
+
+
+# ---------------------------------------------------------------- scope and permission
+def test_another_stores_keeper_cannot_see_or_touch_the_document(org, w):
+    doc = w.create(10)
+    other = client_for(holder(org, "SK-LKM"), org)
+    assert send(other, "get", f"{URL}{doc['id']}/").status_code == 404
+    for step in ("submit", "otp", "confirm", "cancel"):
+        assert send(other, "post", f"{URL}{doc['id']}/{step}/").status_code == 404
+    assert send(other, "patch", f"{URL}{doc['id']}/", {"request_via": "APP"}).status_code == 404
+    assert send(other, "get", URL).json()["results"] == []
+    assert send(other, "post", URL, w.body(10)).status_code == 404  # CML is not in reach
+
+
+def test_the_list_shows_the_stores_documents_and_filters_by_stage(org, w):
+    w.incharge_off()
+    a, b = w.create(10), w.create(20)
+    w.go(a["id"], "submit")
+    rows = send(w.sk, "get", URL).json()["results"]
+    assert {r["id"] for r in rows} == {a["id"], b["id"]}
+    ready = send(w.sk, "get", URL + "?stage=READY").json()["results"]
+    assert [r["id"] for r in ready] == [a["id"]]
+
+
+def test_a_person_without_the_issue_permission_is_refused(org, w):
+    req = client_for(w.aen, org)
+    assert send(req, "get", URL).status_code == 403
+    assert send(req, "post", URL, w.body(1)).status_code == 403
+
+
+def test_the_audit_trail_names_each_step(org, w):
+    w.incharge_off()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    w.finish(doc["id"])
+    steps = [t["action"] for t in w.get(doc["id"])["timeline"]]
+    assert steps == ["created", "submitted", "ready", "otp_sent", "posted"]

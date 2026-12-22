@@ -1,0 +1,151 @@
+"""br_store: thin DRF views of the direct stock out (4.2, permission `br.store.issue`). The store comes from the
+document or the body's office key and must be in the caller's reach (404 when it is not); no id from the browser is
+trusted."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, cast
+
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from apps.br_org import selectors as org_selectors
+from core.audit.context import client_info
+from core.common.api.pagination import PagePagination
+from core.common.exceptions import NotFoundError
+from core.organizations.context import current_organization
+
+from . import selectors, services_out
+from .models import BrIssueInfo, IssueStage
+from .views import _actor, _Base
+
+ISSUE = services_out.ISSUE
+
+
+class DirectOutWriteSerializer(serializers.Serializer[Any]):
+    office = serializers.CharField(required=False)
+    receiver = serializers.DictField(required=False)
+    work = serializers.DictField(required=False)
+    request_via = serializers.CharField(required=False)
+    lines = serializers.ListField(child=serializers.DictField(), required=False)
+
+
+class ConfirmSerializer(serializers.Serializer[Any]):
+    codes = serializers.DictField(child=serializers.DictField(), required=False)
+
+
+def _info(request: Request, pk: uuid.UUID) -> BrIssueInfo:
+    organization = current_organization(request)
+    offices = org_selectors.office_qs(_actor(request), organization, ISSUE)
+    info = selectors.direct_outs(organization, offices).filter(document_id=pk).first()
+    if info is None:
+        raise NotFoundError()
+    return cast(BrIssueInfo, info)
+
+
+def _answer(request: Request, pk: uuid.UUID, status: int = 200) -> Response:
+    organization = current_organization(request)
+    info = BrIssueInfo.objects.select_related("document", "office", "employee", "work_type", "split_parent").get(
+        organization=organization, document_id=pk
+    )
+    return Response(selectors.direct_out_detail(organization, info), status=status)
+
+
+class DirectOutListView(_Base):
+    required_permission = {"get": ISSUE, "post": ISSUE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        offices = org_selectors.office_qs(_actor(request), organization, ISSUE)
+        stage = request.query_params.get("stage")
+        if stage and stage not in IssueStage.values:
+            stage = None
+        rows = selectors.direct_outs(organization, offices, stage).order_by("-created_at")
+        if key := request.query_params.get("office"):
+            rows = rows.filter(office__key=key)
+        paginator = PagePagination()
+        page = paginator.paginate_queryset(rows, request)
+        return paginator.get_paginated_response([selectors.direct_out_row(x) for x in page or []])
+
+    @extend_schema(request=DirectOutWriteSerializer, responses={201: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        organization = current_organization(request)
+        body = DirectOutWriteSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        office = (
+            org_selectors.office_qs(_actor(request), organization, ISSUE)
+            .filter(key=body.validated_data.get("office", ""))
+            .first()
+        )
+        if office is None or office.warehouse_id is None:
+            raise NotFoundError()
+        document = services_out.create_direct_out(_actor(request), organization, office, body.validated_data)
+        return _answer(request, document.pk, 201)
+
+
+class DirectOutDetailView(_Base):
+    required_permission = {"get": ISSUE, "patch": ISSUE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, pk: uuid.UUID) -> Response:
+        _info(request, pk)
+        return _answer(request, pk)
+
+    @extend_schema(request=DirectOutWriteSerializer, responses={200: OpenApiTypes.OBJECT})
+    def patch(self, request: Request, pk: uuid.UUID) -> Response:
+        _info(request, pk)
+        body = DirectOutWriteSerializer(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        services_out.update_direct_out(_actor(request), current_organization(request), pk, body.validated_data)
+        return _answer(request, pk)
+
+
+class _Step(_Base):
+    required_permission = {"post": ISSUE}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        raise NotImplementedError
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        _info(request, pk)
+        self.run(request, pk)
+        return _answer(request, pk)
+
+
+class DirectOutSubmitView(_Step):
+    def run(self, request: Request, pk: uuid.UUID) -> None:
+        services_out.submit(_actor(request), current_organization(request), pk)
+
+
+class DirectOutCancelView(_Step):
+    def run(self, request: Request, pk: uuid.UUID) -> None:
+        services_out.cancel(_actor(request), current_organization(request), pk)
+
+
+class DirectOutOtpView(_Base):
+    required_permission = {"post": ISSUE}
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        _info(request, pk)
+        return Response(
+            services_out.request_otp(_actor(request), current_organization(request), pk, ip=client_info(request).ip)
+        )
+
+
+class DirectOutConfirmView(_Base):
+    required_permission = {"post": ISSUE}
+
+    @extend_schema(request=ConfirmSerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        _info(request, pk)
+        body = ConfirmSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        services_out.confirm(_actor(request), current_organization(request), pk, body.validated_data.get("codes"))
+        return _answer(request, pk)

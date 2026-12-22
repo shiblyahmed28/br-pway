@@ -21,6 +21,16 @@
    "IN_APP"
   ]
  },
+ "br.direct_out.ready": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.direct_out.rejected": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
  "br.direct_out.submitted": {
   "APPROVER": [
    "IN_APP"

@@ -963,6 +963,165 @@ paths:
                 items:
                   $ref: '#/components/schemas/SmsOutbox'
           description: ''
+  /api/v1/br/direct-out/:
+    get:
+      operationId: v1_br_direct_out_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_direct_out_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectOutWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/{id}/:
+    get:
+      operationId: v1_br_direct_out_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_br_direct_out_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDirectOutWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/{id}/cancel/:
+    post:
+      operationId: v1_br_direct_out_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/{id}/confirm/:
+    post:
+      operationId: v1_br_direct_out_confirm_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/{id}/otp/:
+    post:
+      operationId: v1_br_direct_out_otp_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/{id}/submit/:
+    post:
+      operationId: v1_br_direct_out_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/employees/:
     get:
       operationId: v1_br_employees_list
@@ -13603,6 +13762,14 @@ components:
       - clear
       - employee
       - items
+    ConfirmRequest:
+      type: object
+      properties:
+        codes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
     Conversion:
       type: object
       properties:
@@ -14207,6 +14374,26 @@ components:
       description: |-
         * `latin` - Latin
         * `bangla` - Bangla
+    DirectOutWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        receiver:
+          type: object
+          additionalProperties: {}
+        work:
+          type: object
+          additionalProperties: {}
+        request_via:
+          type: string
+          minLength: 1
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     Direction84cEnum:
       enum:
       - IN
@@ -20030,6 +20217,26 @@ components:
           minimum: 0
         is_active:
           type: boolean
+    PatchedDirectOutWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        receiver:
+          type: object
+          additionalProperties: {}
+        work:
+          type: object
+          additionalProperties: {}
+        request_via:
+          type: string
+          minLength: 1
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     PatchedDocumentChangeRequest:
       type: object
       description: 'PATCH: what is given changes; `lines` replaces all lines. The

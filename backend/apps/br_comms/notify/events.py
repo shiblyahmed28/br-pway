@@ -72,6 +72,22 @@ def register_all() -> None:
         ("REQUESTER", "OFFICE_POST:SSAE"),
         variables=("challan_no",),
     )
+    r(
+        "br.direct_out.ready",
+        "br_store",
+        "সরাসরি ইস্যু অনুমোদিত, সম্পন্ন করুন",
+        "Direct out approved: complete it",
+        ("SUBJECT",),
+        variables=("challan_no",),
+    )
+    r(
+        "br.direct_out.rejected",
+        "br_store",
+        "সরাসরি ইস্যু বাতিল",
+        "Direct out rejected",
+        ("SUBJECT",),
+        variables=("challan_no",),
+    )
     r("br.req.created", "br_store", "চাহিদা তৈরি", "Requisition created", _STORE)
     r("br.req.approved", "br_store", "চাহিদা অনুমোদিত", "Requisition approved", ("REQUESTER",))
     r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))

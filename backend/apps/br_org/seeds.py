@@ -97,21 +97,24 @@ class RoleTemplateSeed:
 ROLE_TEMPLATES = (
     RoleTemplateSeed("DG", "HQ", "Director General", "মহাপরিচালক", "HQ", _MONITOR),
     RoleTemplateSeed("ADG-INFRA", "HQ", "ADG (Infrastructure)", "অতিরিক্ত মহাপরিচালক (অবকাঠামো)", "HQ", _MONITOR),
-    RoleTemplateSeed("CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ", (*_MONITOR, "br.pr.approve")),
     RoleTemplateSeed(
-        "ACE", "ZONE", "Additional Chief Engineer", "অতিরিক্ত প্রধান প্রকৌশলী", "HQ", (*_MONITOR, "br.pr.approve")
+        "CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ", (*_MONITOR, "br.pr.approve", "br.issue.approve")
+    ),
+    RoleTemplateSeed(
+        "ACE", "ZONE", "Additional Chief Engineer", "অতিরিক্ত প্রধান প্রকৌশলী", "HQ",
+        (*_MONITOR, "br.pr.approve", "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.return.reopen_approve"),
+        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.return.reopen_approve", "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve"),
+        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve", "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SAEN", "SUBDIV", "Senior Assistant Engineer", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve"),
+        (*_MONITOR, "br.pr.approve", "br.transfer.order", "br.opening.approve", "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SSAE", "SSAEWAY", "Store In-Charge", "স্টোর ইনচার্জ", "INCHARGE",

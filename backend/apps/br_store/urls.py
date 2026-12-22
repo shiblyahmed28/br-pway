@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views
+from . import views, views_out
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -15,4 +15,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(
         "store-settings/work-types/<uuid:work_type_id>/", views.WorkTypeDetailView.as_view(), name="br-store-work-type"
     ),
+    path("direct-out/", views_out.DirectOutListView.as_view(), name="br-direct-out"),
+    path("direct-out/<uuid:pk>/", views_out.DirectOutDetailView.as_view(), name="br-direct-out-detail"),
+    path("direct-out/<uuid:pk>/submit/", views_out.DirectOutSubmitView.as_view(), name="br-direct-out-submit"),
+    path("direct-out/<uuid:pk>/otp/", views_out.DirectOutOtpView.as_view(), name="br-direct-out-otp"),
+    path("direct-out/<uuid:pk>/confirm/", views_out.DirectOutConfirmView.as_view(), name="br-direct-out-confirm"),
+    path("direct-out/<uuid:pk>/cancel/", views_out.DirectOutCancelView.as_view(), name="br-direct-out-cancel"),
 ]

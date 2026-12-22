@@ -5,3 +5,8 @@ class BrStoreConfig(AppConfig):
     name = "apps.br_store"
     label = "br_store"
     verbose_name = "BR: Store stock flows: direct out, stock in, requisitions, returns, audit"
+
+    def ready(self) -> None:
+        from . import services_out
+
+        services_out.register()

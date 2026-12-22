@@ -76,6 +76,7 @@ PERMISSION_CODES: tuple[str, ...] = (
     "br.store.issue",
     "br.store.receive",
     "br.store.approve",
+    "br.issue.approve",
     "br.store.damage",
     "br.store.pool_move",
     "br.settings.manage",
