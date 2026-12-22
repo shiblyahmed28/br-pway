@@ -87,6 +87,12 @@ flowchart LR
 - **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
 - **Audit** (`br_store.direct_out.*` on the stock document): created, updated, submitted, split, incharge_approved, over_limit, tier_approved, ready, otp_sent, rejected, sent_back, cancelled, posted. They are the timeline in the detail answer.
 
+## Built in 4.3 (direct stock out screen)
+- **Screen** `/br/out` (menu: Daily work > Direct stock out; permission `br.store.issue`): `DirectOutPage` with `direct-out/` parts `ReceiverSection`, `LineEditor`, `LimitBanner`, `WorkSection`, `ReviewSection`, `OtpModal`, `DoneModal`. Four numbered steps on one page like the mockup; the step bar follows what is filled.
+- **Lookups** (`/br/direct-out/stores|lookup|stock`): the item box searches code and both names and lists only items with free stock; category and grade lists hold only what the store has; the live chip shows on hand less held; the limit banner and the "Needs approval" chip are computed in the browser from the item's limit and the month used (the server decides again at submit).
+- **Send**: the page makes the draft and submits in one click. Within limit and no In-Charge step: the code box opens (one box per person asked), then the challan number. With the In-Charge step on for that store the button says "Send for approval" and the end box says who it waits for.
+- **Autosave**: the form and the chosen item rows are kept in `localStorage` (`br-direct-out-draft:<store>`) as the keeper types; nothing is held in stock until it is sent.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|

@@ -13,6 +13,7 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.br_comms import otp as otp_service
 from apps.br_org import selectors as org_selectors
 from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
@@ -86,6 +87,63 @@ class DirectOutListView(_Base):
             raise NotFoundError()
         document = services_out.create_direct_out(_actor(request), organization, office, body.validated_data)
         return _answer(request, document.pk, 201)
+
+
+def _store_in_reach(request: Request) -> Any:
+    organization = current_organization(request)
+    office = (
+        org_selectors.office_qs(_actor(request), organization, ISSUE)
+        .filter(key=request.query_params.get("office", ""))
+        .first()
+    )
+    if office is None or office.warehouse_id is None:
+        raise NotFoundError()
+    return organization, office
+
+
+class DirectOutStoresView(_Base):
+    """The stores (with a warehouse) the caller may issue from."""
+
+    required_permission = {"get": ISSUE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        offices = (
+            org_selectors.office_qs(_actor(request), organization, ISSUE)
+            .filter(warehouse__isnull=False)
+            .order_by("key")
+        )
+        return Response([{"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in offices])
+
+
+class DirectOutLookupView(_Base):
+    """What the wizard needs for one store: its work types, gangs with members, other people."""
+
+    required_permission = {"get": ISSUE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization, office = _store_in_reach(request)
+        return Response(
+            {
+                **selectors.receiver_lookup(organization, office),
+                "work_types": [w for w in selectors.work_types(organization) if w["is_active"]],
+                "needs_incharge": services_out.waits_for_incharge(_actor(request), organization, office),
+                "otp_required": otp_service.enabled("DIRECT_OUT"),
+            }
+        )
+
+
+class DirectOutStockView(_Base):
+    """Items with what can be issued now at the store; `q` searches code and both names."""
+
+    required_permission = {"get": ISSUE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization, office = _store_in_reach(request)
+        return Response(selectors.stock_lookup(organization, office, request.query_params.get("q", "")[:60]))
 
 
 class DirectOutDetailView(_Base):

@@ -512,7 +512,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
     if not document.lines.exists():
         raise _invalid("lines", "The document has no lines.", "ডকুমেন্টে কোনো লাইন নেই।", "no_lines")
     _record(actor, "submitted", document, organization)
-    if policy.incharge_required(office, "direct_out") and not _is_incharge(actor, organization, office):
+    if waits_for_incharge(actor, organization, office):
         chain = [policy.INCHARGE]
         chains.ensure_workflow(actor, organization, INCHARGE_TYPE, office, chain, "সরাসরি ইস্যু: স্টোর ইনচার্জ")
         instance = engine.submit(actor, organization, INCHARGE_TYPE, document.pk)
@@ -525,6 +525,11 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
         return document
     _after_incharge(actor, organization, info)
     return document
+
+
+def waits_for_incharge(actor: User, organization: Organization, office: Office) -> bool:
+    """Will a document this person sends wait for the Store In-Charge first?"""
+    return policy.incharge_required(office, "direct_out") and not _is_incharge(actor, organization, office)
 
 
 def _stage(info: BrIssueInfo, actor: User | None, stage: str, note: str = "") -> None:

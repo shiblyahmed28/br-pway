@@ -40,6 +40,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.2) Open document list has no search or date filter, only stage and office.
 - [ ] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 
+## Left TBD (4.3)
+- [ ] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (a shared BR e2e login helper is needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
+- [ ] (4.3) **No screenshots of the four steps** (the e2e writes them to `test-results/` when it runs; the Chrome tool is not connected).
+- [ ] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
+- [ ] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
+- [ ] (4.3) Barcode button: BR items have no barcode (D-BR-026), so the item box searches code and names only.
+- [ ] (4.3) The "Print" button on the end box prints the page (`window.print()`); the Bangla challan and gate pass forms (B.R.E/1730 voucher) come with the print prompts. The dashboard tile link waits for the BR dashboard (phase 8).
+- [ ] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
+- [ ] (4.3) Over-limit approvers still act in core's approval inbox; a BR screen for them is not built yet.
+
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
 - [ ] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
@@ -49,7 +59,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.3 Direct stock out wizard (UI) (`phase-04-03-direct-out-ui.md`)
 - [ ] 4.4 Stock in variants with rate and attachments (`phase-04-04-stock-in.md`)
 - [ ] 4.5 Requisitions (office and app), partial issue, return of unused items (`phase-04-05-requisition-issue-return.md`)
 - [ ] 4.6 Recovered and damage tabs, pool transfer (`phase-04-06-damage-pool-move.md`)
@@ -197,6 +206,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.3 Direct stock out wizard UI (2026-12-22). `/br/out`: four steps, live stock, limit banner, work details, review with approval chips, code box, end box; lookups `stores|lookup|stock`; autosave in the browser; menu entry; 7 vitest tests; e2e written but not green (see Left TBD 4.3).
 - [x] 4.2 Direct stock out, backend (2026-12-22). `BrIssueInfo` + `ReceiverParty` (migration 0002), `/br/direct-out/*`, reservations, In-Charge step, split of over-limit lines into a child document with its own tier chain, OTP, challan from `br.challan`, posting through core, `br.issue.approve`, 2 new events, D-BR-028. Left TBD: see the 4.2 items.
 - [x] 4.1 Store settings (2026-12-22). `br_store.policy` (In-Charge, inspection, limits with tiers, chains), models OfficeEnforcement/IssueLimit/WorkType, `/br/store-settings/*`, screen `/br/settings/store`, seeds (D-BR-027). Left TBD: see the 4.1 items.
 - [x] 3.4 Opening stock per SSAE/WAY (2026-12-22). Sessions and lines, grid + Excel, BR approver resolvers, approval through core's engine, one core OPENING document, lock (D-BR-025). Left TBD: see the 3.4 items.

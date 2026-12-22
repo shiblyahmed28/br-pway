@@ -46,7 +46,8 @@
     "itemCleanup": "Item clean-up",
     "itemMaster": "Item master",
     "opening": "Opening stock",
-    "storeSettings": "Store settings"
+    "storeSettings": "Store settings",
+    "directOut": "Direct stock out"
   },
   "demo": {
     "label": "Demo",

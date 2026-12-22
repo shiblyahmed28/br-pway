@@ -134,6 +134,8 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-9 | As SK-CML, make a direct out of 100 clips for a gang member, send it (In-Charge off for Cumilla) | READY at once; ask for the code, enter it from the e-mail: POSTED with a challan number; stock down by 100 | `test_within_limit_goes_straight_to_the_code_and_posts` |
 | TC-STORE-10 | Same with 700 clips (limit 500 per issue) | Waits for AEN/SAEN; after approval the keeper asks for the code and posts | `test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer` |
 | TC-STORE-11 | One document with 700 clips and 40 of another item | Split: the 40 are READY and can post while the 700 wait in a child document | `test_a_mixed_document_splits_and_the_within_part_is_not_held_back` |
+| TC-STORE-13 | As SK-CML open Daily work > Direct stock out; choose a gang, a person, an item, 800 clips | Live stock shows; the limit warning and "Needs approval" show; with In-Charge approval on the button says "Send for approval" | `DirectOutPage.test.tsx` (warns when the quantity is over the limit; shows "Send for approval") |
+| TC-STORE-14 | Same with 100 clips, In-Charge off | Button "Issue with OTP"; the code comes by e-mail (Mailpit); the challan number is shown | `DirectOutPage.test.tsx` (issues with the code); e2e `br-direct-out.spec.ts` (NOT RUN to the end: see TODO 4.3) |
 | TC-STORE-12 | Enter a wrong code, then an expired code | Nothing posts; the document stays READY | `test_a_wrong_code_posts_nothing`, `test_an_expired_code_is_refused` |
 
 (other modules: added by the prompts)

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from django.db.models import QuerySet
 
@@ -197,3 +197,92 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
         "children": [str(x.document_id) for x in info.children.all()],
         "timeline": [{"at": x.at, "action": x.action.removeprefix("br_store.direct_out."), "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip
+
+
+# ---------------------------------------------------------------- lookups for the direct out wizard (4.3)
+def receiver_lookup(organization: Organization, office: Office) -> dict[str, Any]:
+    """Who can receive at this store: its gangs with their members, and the other people of the store."""
+    from apps.br_org.models import Employee, Gang
+
+    people = Employee.objects.filter(organization=organization, office=office, is_active=True).select_related(
+        "gang", "designation"
+    )
+
+    def row(e: Any) -> dict[str, Any]:
+        return {
+            "id": str(e.pk), "name_bn": e.name_bn, "name_en": e.name_en, "mobile": e.mobile or "",
+            "designation_bn": e.designation.name_bn, "designation_en": e.designation.name_en,
+        }  # fmt: skip
+
+    gangs = (
+        Gang.objects.filter(organization=organization, office=office, is_active=True)
+        .select_related("section")
+        .order_by("number")
+    )
+    return {
+        "gangs": [
+            {
+                "id": str(g.pk),
+                "number": g.number,
+                "section_bn": g.section.name_bn,
+                "section_en": g.section.name_en,
+                "km_from": g.km_from,
+                "km_to": g.km_to,
+                "members": [row(e) for e in people.filter(gang=g).order_by("name_en")],
+            }
+            for g in gangs
+        ],
+        "employees": [row(e) for e in people.order_by("name_en")],
+    }
+
+
+def stock_lookup(organization: Organization, office: Office, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
+    """Items this store may issue, with what can be issued now per category and grade (on hand less held), and the
+    item's limit with what the month has used. Searches code and both names. Only items with stock are listed."""
+    from django.db.models import F, Q
+
+    from apps.br_items.models import ItemOfficeSetting
+    from apps.inventory.models import InventoryBalance
+    from apps.masterdata import selectors as masterdata_selectors
+    from apps.masterdata.models import Item
+
+    free = (
+        InventoryBalance.objects.filter(
+            organization=organization, warehouse_id=cast(Any, office.warehouse_id), status__code="AVAILABLE", lot__isnull=True,
+            unit__isnull=True, on_hand__gt=F("reserved"),
+        ).select_related("pool", "grade").order_by("pool__code", "grade__code")
+    )  # fmt: skip
+    text = q.strip()
+    items = Item.objects.filter(organization=organization, pk__in=free.values("item_id")).select_related("base_uom")
+    items = items.exclude(pk__in=ItemOfficeSetting.objects.filter(office=office, is_enabled=False).values("item_id"))
+    if text:
+        items = items.filter(Q(code__icontains=text) | Q(name_en__icontains=text) | Q(name_bn__icontains=text))
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
+    out = []
+    for item in items.order_by("name_en")[:limit]:
+        places: dict[tuple[str, str], Any] = {}
+        pool_ids: dict[str, Any] = {}
+        for b in free.filter(item=item):
+            key = (b.pool.code, b.grade.code)
+            places[key] = places.get(key, 0) + (b.on_hand - b.reserved)
+            pool_ids[b.pool.code] = b.pool_id
+        limits = []
+        for pool_code, pool_id in pool_ids.items():
+            row = policy.limit_row(office, item.pk, pool_id)
+            if row is not None:
+                used = month_used(organization, office, row)
+                limits.append(
+                    {
+                        "pool": pool_code,
+                        "per_issue_qty": row.per_issue_qty,
+                        "per_month_qty": row.per_month_qty,
+                        "used_qty": used.qty,
+                    }
+                )
+        out.append({
+            "id": str(item.pk), "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
+            "uom": item.base_uom.code, "ft_in": item.base_uom.code in ft_in,
+            "stock": [{"pool": p, "grade": g, "available": qty} for (p, g), qty in places.items()],
+            "limits": limits,
+        })  # fmt: skip
+    return out
