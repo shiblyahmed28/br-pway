@@ -552,3 +552,58 @@ def test_the_audit_trail_names_each_step(org, w):
     w.finish(doc["id"])
     steps = [t["action"] for t in w.get(doc["id"])["timeline"]]
     assert steps == ["created", "submitted", "ready", "otp_sent", "posted"]
+
+
+# ---------------------------------------------------------------- the wizard's lookups (4.3)
+def test_the_lookup_lists_gangs_members_and_active_work_types(org, w):
+    data = send(w.sk, "get", URL + f"lookup/?office={CML}").json()
+    gang = next(g for g in data["gangs"] if g["id"] == str(w.gang.pk))
+    assert str(w.man.pk) in [m["id"] for m in gang["members"]]
+    assert str(w.man.pk) in [e["id"] for e in data["employees"]]
+    assert data["work_types"] and all(x["is_active"] for x in data["work_types"])
+
+
+def test_the_stock_lookup_shows_what_can_be_issued_and_the_limit(org, w):
+    w.limit(per_issue=500, per_month_qty=D(4000))
+    w.create(300)  # held: not free any more
+    rows = send(w.sk, "get", URL + f"stock/?office={CML}&q={w.store.item.code}").json()
+    assert len(rows) == 1 and rows[0]["id"] == str(w.store.item.pk)
+    assert rows[0]["stock"][0]["pool"] == "IMP" and float(rows[0]["stock"][0]["available"]) == 1700
+    assert float(rows[0]["limits"][0]["per_issue_qty"]) == 500 and rows[0]["limits"][0]["pool"] == "IMP"
+    assert send(w.sk, "get", URL + f"stock/?office={CML}&q=zzzz-none").json() == []
+
+
+def test_the_stock_lookup_leaves_out_items_switched_off_for_the_store(org, w):
+    from apps.br_items import services as item_services
+
+    item_services.save_office_setting(w.admin, org, w.store.item.pk, w.store.office, {"is_enabled": False})
+    assert send(w.sk, "get", URL + f"stock/?office={CML}").json() == []
+
+
+def test_the_lookups_are_404_for_a_store_outside_the_reach(org, w):
+    other = client_for(holder(org, "SK-LKM"), org)
+    assert send(other, "get", URL + f"lookup/?office={CML}").status_code == 404
+    assert send(other, "get", URL + f"stock/?office={CML}").status_code == 404
+    assert send(w.sk, "get", URL + "stock/").status_code == 404  # no store named
+
+
+def test_the_stores_list_has_only_the_stores_in_reach(org, w):
+    assert [s["key"] for s in send(w.sk, "get", URL + "stores/").json()] == [CML]
+    lkm = client_for(holder(org, "SK-LKM"), org)
+    assert [s["key"] for s in send(lkm, "get", URL + "stores/").json()] == ["SSAE/WAY-LKM"]
+    assert send(client_for(w.aen, org), "get", URL + "stores/").status_code == 403
+
+
+def test_the_lookup_says_how_a_document_will_go(org, w):
+    first = send(w.sk, "get", URL + f"lookup/?office={CML}").json()
+    assert first["needs_incharge"] is True and first["otp_required"] is True
+    w.incharge_off()
+    w.set("br.otp.direct_out_enabled", False)
+    second = send(w.sk, "get", URL + f"lookup/?office={CML}").json()
+    assert second["needs_incharge"] is False and second["otp_required"] is False
+    both = client_for(holder(org, "SSAE-CML", "SK-CML"), org)
+    w.set("br.otp.direct_out_enabled", True)
+    services.save_override(w.admin, org, w.store.office, "direct_out", incharge=True, inspection=None)
+    assert (
+        send(both, "get", URL + f"lookup/?office={CML}").json()["needs_incharge"] is False
+    )  # the In-Charge issues alone

@@ -1,0 +1,187 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from './client';
+
+/** Typed client for the BR direct stock out endpoints (docs/API.md, prompts 4.2 and 4.3). */
+const BASE = '/api/v1/br/direct-out';
+
+export interface StoreRef {
+  key: string;
+  name_bn: string;
+  name_en: string;
+}
+
+export interface Person {
+  id: string;
+  name_bn: string;
+  name_en: string;
+  mobile: string;
+  designation_bn: string;
+  designation_en: string;
+}
+
+export interface GangRef {
+  id: string;
+  number: string;
+  section_bn: string;
+  section_en: string;
+  km_from: string | null;
+  km_to: string | null;
+  members: Person[];
+}
+
+export interface WorkTypeRef {
+  id: string;
+  code: string;
+  name_bn: string;
+  name_en: string;
+}
+
+export interface Lookup {
+  gangs: GangRef[];
+  employees: Person[];
+  work_types: WorkTypeRef[];
+  needs_incharge: boolean;
+  otp_required: boolean;
+}
+
+export interface StockPlace {
+  pool: string;
+  grade: string;
+  available: string;
+}
+
+export interface StockLimit {
+  pool: string;
+  per_issue_qty: string | null;
+  per_month_qty: string | null;
+  used_qty: string;
+}
+
+export interface StockItem {
+  id: string;
+  code: string;
+  name_bn: string;
+  name_en: string;
+  uom: string;
+  ft_in: boolean;
+  stock: StockPlace[];
+  limits: StockLimit[];
+}
+
+export interface DirectOutInput {
+  office: string;
+  receiver: { kind: string; employee?: string };
+  request_via: string;
+  work: {
+    work_type: string;
+    line_side: string[];
+    km_from: string;
+    km_to: string;
+    description: string;
+    expects_recovery: boolean;
+    expected_recovery_qty: string;
+  };
+  lines: { item: string; pool: string; grade: string; qty: string }[];
+}
+
+export type Stage =
+  'DRAFT' | 'WAITING_INCHARGE' | 'WAITING_TIER' | 'READY' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+
+export interface LineCheck {
+  item: string;
+  pool: string;
+  qty: string;
+  status: 'within' | 'over';
+  factor: string;
+  tier_resolvers: string[];
+}
+
+export interface DirectOutDoc {
+  id: string;
+  stage: Stage;
+  office: string;
+  challan_no: string;
+  note: string;
+  children: string[];
+  split_parent: string | null;
+  checks: LineCheck[];
+  lines: {
+    line_no: number;
+    item: string;
+    item_code: string;
+    qty: string;
+    pool: string;
+    grade: string;
+  }[];
+}
+
+export interface OtpAsk {
+  otp_required: boolean;
+  challenges?: Record<string, { challenge_id: string; channel: string; masked_target: string }>;
+}
+
+export type Codes = Record<string, { challenge_id: string; code: string }>;
+
+export const useStores = () =>
+  useQuery({
+    queryKey: ['br-out', 'stores'],
+    queryFn: () => apiFetch<StoreRef[]>(`${BASE}/stores/`),
+  });
+
+export const useLookup = (office: string | undefined) =>
+  useQuery({
+    queryKey: ['br-out', 'lookup', office],
+    enabled: Boolean(office),
+    queryFn: () => apiFetch<Lookup>(`${BASE}/lookup/`, { query: { office } }),
+  });
+
+export const useStock = (office: string | undefined, q: string) =>
+  useQuery({
+    queryKey: ['br-out', 'stock', office, q],
+    enabled: Boolean(office),
+    queryFn: () => apiFetch<StockItem[]>(`${BASE}/stock/`, { query: { office, q } }),
+  });
+
+/** One send: make the draft, send it on. The draft is made again if the keeper changed it after a failed attempt. */
+export function useSendDirectOut() {
+  return useMutation({
+    mutationFn: async (input: DirectOutInput) => {
+      const made = await apiFetch<DirectOutDoc>(`${BASE}/`, { method: 'POST', body: input });
+      try {
+        return await apiFetch<DirectOutDoc>(`${BASE}/${made.id}/submit/`, { method: 'POST' });
+      } catch (error) {
+        await apiFetch(`${BASE}/${made.id}/cancel/`, { method: 'POST' }).catch(() => undefined);
+        throw error;
+      }
+    },
+  });
+}
+
+export const useDirectOut = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['br-out', 'doc', id],
+    enabled: Boolean(id),
+    queryFn: () => apiFetch<DirectOutDoc>(`${BASE}/${id}/`),
+  });
+
+export const useAskOtp = () =>
+  useMutation({
+    mutationFn: (id: string) => apiFetch<OtpAsk>(`${BASE}/${id}/otp/`, { method: 'POST' }),
+  });
+
+export function useConfirmOut() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; codes: Codes }) =>
+      apiFetch<DirectOutDoc>(`${BASE}/${v.id}/confirm/`, {
+        method: 'POST',
+        body: { codes: v.codes },
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-out'] }),
+  });
+}
+
+export const useCancelOut = () =>
+  useMutation({
+    mutationFn: (id: string) => apiFetch(`${BASE}/${id}/cancel/`, { method: 'POST' }),
+  });

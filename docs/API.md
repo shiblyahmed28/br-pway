@@ -59,6 +59,9 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | PUT | /br/store-settings/approver/ | AEN, SAEN or either at an AEN/SAEN office | `br.settings.manage`, organization-wide | 4.1 | |
 | GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage` (changes organization-wide) | 4.1 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
+| GET | /br/direct-out/stores/ | Stores the caller may issue from | `br.store.issue` | 4.3 | |
+| GET | /br/direct-out/lookup/?office= | Wizard data for one store: gangs with members, people, active work types, `needs_incharge`, `otp_required` | `br.store.issue` | 4.3 | |
+| GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade, and each category's limit with the month used | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/ (`?stage=`, `?office=`) | Direct outs of the stores in reach, newest first, paged | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. 400 names each wrong line (`lines[n].field`) | `br.store.issue` | 4.2 | |
 | GET, PATCH | /br/direct-out/{id}/ | One document with lines, the limit check of each item (`checks`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |

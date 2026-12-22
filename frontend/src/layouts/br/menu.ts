@@ -72,6 +72,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'direct-out',
+    route: '/br/out',
+    icon: 'item',
+    label_key: 'menu.directOut',
+    permission: 'br.store.issue',
+    group: 'daily',
+  },
+  {
     key: 'opening',
     route: '/br/opening',
     icon: 'item',

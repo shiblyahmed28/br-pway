@@ -192,5 +192,130 @@
       "note": "Challan and other number series are in the master settings.",
       "link": "Open number series"
     }
+  },
+  "out": {
+    "title": "Direct stock out (issue items)",
+    "subtitle": "Issue items asked for by phone without a requisition: fill the four steps below.",
+    "noStore": "No store is in your reach.",
+    "store": "Store",
+    "choose": "Choose",
+    "steps": "Steps",
+    "step": {
+      "receiver": "Receiver",
+      "items": "Items & qty",
+      "work": "Work details",
+      "review": "Check & OTP"
+    },
+    "pool": {
+      "IMP": "Imprest Stock",
+      "SAR": "S A Return Stock",
+      "CON": "Consumable Stock",
+      "PET": "Petty Stock",
+      "RLF": "Relief Train Stock"
+    },
+    "grade": {
+      "NEW": "New",
+      "SH": "S/H",
+      "US": "U/S"
+    },
+    "receiver": {
+      "title": "Who is receiving?",
+      "gang": "Gang",
+      "gangNo": "Gang {{n}}",
+      "person": "Person",
+      "mobile": "Mobile",
+      "via": "Request came by",
+      "kind": {
+        "GANG_MEMBER": "Gang member",
+        "EMPLOYEE": "Other employee",
+        "OFFICE_USE": "Office use"
+      },
+      "kindHint": {
+        "GANG_MEMBER": "Mate / Keyman / Wayman",
+        "EMPLOYEE": "From the employee list",
+        "OFFICE_USE": "For office work"
+      },
+      "viaKind": {
+        "PHONE": "Phone call",
+        "IN_PERSON": "In person",
+        "APP": "Mobile app"
+      }
+    },
+    "items": {
+      "title": "Which items, how many?",
+      "item": "Item",
+      "search": "Search by code or name",
+      "pool": "Stock category",
+      "grade": "Condition",
+      "available": "Available",
+      "qty": "Quantity",
+      "ftIn": "e.g. 12'-6\"",
+      "add": "Add another item",
+      "remove": "Remove this line",
+      "hint": "Stock is shown live. Only categories and conditions the store holds are listed."
+    },
+    "limit": {
+      "title": "Issue limit exceeded.",
+      "line": "{{item}}: limit {{limit}}, asked {{qty}}.",
+      "rule": "The line needs approval above the limit; the other lines are issued now."
+    },
+    "work": {
+      "title": "For what work?",
+      "type": "Work type",
+      "line": "Line",
+      "side": {
+        "Up": "Up",
+        "Down": "Down",
+        "Yard": "Yard"
+      },
+      "kmFrom": "From km",
+      "kmTo": "To km",
+      "description": "Description (goes to \"To what work issued\" in the return)",
+      "recovery": "Old material will be recovered and returned to the store",
+      "recoveryHint": "A recovered receipt will be linked to this issue.",
+      "recoveryQty": "Expected qty"
+    },
+    "review": {
+      "title": "Check and issue",
+      "category": "Category / condition",
+      "approval": "Approval",
+      "within": "Within limit",
+      "needsApproval": "Needs approval",
+      "clear": "Clear the form",
+      "sendApproval": "Send for approval",
+      "issueOtp": "Issue with OTP",
+      "issue": "Issue",
+      "autosaved": "The form is saved in this browser as you type.",
+      "incharge": "Store In-Charge approval is on: this goes to the In-Charge first.",
+      "inchargeOver": "Store In-Charge approval is on: this goes to the In-Charge, then the over-limit lines go up the approval chain.",
+      "otp": "An OTP goes to your mobile or e-mail before the stock is issued.",
+      "otpOver": "An OTP is sent before issue. The over-limit lines are issued after approval; the rest now.",
+      "direct": "The stock is issued as soon as you confirm."
+    },
+    "otp": {
+      "title": "Enter the code",
+      "sent": {
+        "issuer": "A 6-digit code was sent to {{target}} (you).",
+        "receiver": "A 6-digit code was sent to {{target}} (the receiver)."
+      },
+      "code": {
+        "issuer": "Issuer's code",
+        "receiver": "Receiver's code"
+      },
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "done": {
+      "title": "Issue completed",
+      "sentTitle": "Sent",
+      "challan": "Challan no.",
+      "print": "Print",
+      "done": "Done",
+      "waiting": {
+        "incharge": "Waiting for the Store In-Charge. You will be told when it is approved.",
+        "tier": "The over-limit lines are waiting for approval. You will be told when you can issue them."
+      },
+      "split": "The lines over the limit were separated and wait for approval; the rest are issued."
+    }
   }
 }

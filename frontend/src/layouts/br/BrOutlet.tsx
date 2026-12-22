@@ -10,6 +10,7 @@ const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
 const ItemMasterPage = lazy(() => import('@/features/br-items/ItemMasterPage'));
 const CleanupPage = lazy(() => import('@/features/br-items/CleanupPage'));
 const OpeningStockPage = lazy(() => import('@/features/br-store/OpeningStockPage'));
+const DirectOutPage = lazy(() => import('@/features/br-store/DirectOutPage'));
 const StoreSettingsPage = lazy(() => import('@/features/br-store/StoreSettingsPage'));
 const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
 const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
@@ -51,6 +52,10 @@ export const BR_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.opening.enter', 'br.opening.approve']} />,
     children: [{ path: '/br/opening', element: <OpeningStockPage /> }],
+  },
+  {
+    element: <RequirePermission anyOf={['br.store.issue']} />,
+    children: [{ path: '/br/out', element: <DirectOutPage /> }],
   },
   { path: '/br/otp-preference', element: <OtpPreferencePage /> },
   {

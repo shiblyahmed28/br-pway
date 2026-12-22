@@ -1122,6 +1122,50 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/direct-out/lookup/:
+    get:
+      operationId: v1_br_direct_out_lookup_retrieve
+      description: 'What the wizard needs for one store: its work types, gangs with
+        members, other people.'
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/stock/:
+    get:
+      operationId: v1_br_direct_out_stock_retrieve
+      description: Items with what can be issued now at the store; `q` searches code
+        and both names.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/direct-out/stores/:
+    get:
+      operationId: v1_br_direct_out_stores_retrieve
+      description: The stores (with a warehouse) the caller may issue from.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/employees/:
     get:
       operationId: v1_br_employees_list
