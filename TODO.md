@@ -82,6 +82,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] Finder result table: columns are cramped (Store/Category/In stock/Reorder/Spare/Distance run together) and Distance is "—" because the demo offices have no coordinates (seed station coordinates).
 - [ ] The order wording shows ASCII digits ("200 NOS") in the Bangla sentence.
 
+- [ ] (browser walk) Purchase requisition list: columns run together (Number, Store, Why, Estimate, Status, Received); give the BR list tables column widths. Create and save draft walked as sk.cml (PR-2026-000001, 100 x 50 = 5000). Submit, approval chain, receipt and close not yet walked in the browser (covered by pytest).
+
 ## Left TBD (review 5)
 - [x] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task. DONE (D-BR-038).
 - [x] (review 5, S2) The shortage write-off is posted as the orderer; post as the approver or a system actor and record the approver. DONE (D-BR-038).
