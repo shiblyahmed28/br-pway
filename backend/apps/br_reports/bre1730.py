@@ -1,0 +1,258 @@
+"""br_reports: the data of the B.R.E/1730 monthly return of one store (6.2), built only from the core ledger.
+
+Sections (one per pool) -> rows (item x grade, ordered by item code) -> receipts[] and issues[]. A row is
+`opening + receipts - issues = closing`, where opening is the stock before the month, and the entries are the month's
+movements of the store grouped by document. Stock in transit and plain status changes are not store stock: they
+are left out (a transfer is an issue at the sender when it leaves and a receipt at the receiver when it arrives)."""
+
+from __future__ import annotations
+
+import calendar
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from django.db.models import Q, Sum
+
+from apps.br_items import selectors as item_selectors
+from apps.br_org.models import Office
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue, PoolTransfer
+from apps.br_transfer.models import TransferOrderInfo
+from apps.inventory.models import InventoryMovement, StockGrade, StockPool
+from apps.inventory.models.transaction import TransactionType
+from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata.models import Item
+
+DHAKA = ZoneInfo("Asia/Dhaka")
+ZERO = Decimal("0")
+LEFT_OUT_TYPES = (TransactionType.STATUS_CHANGE,)
+TYPE_BN = {
+    "OPENING": "প্রারম্ভিক মজুদ", "RECEIPT": "প্রাপ্তি", "ISSUE": "ইস্যু", "RETURN": "ফেরত", "ADJUSTMENT": "সমন্বয়",
+    "AUDIT_ADJUSTMENT": "মজুদ যাচাইয়ের সমন্বয়", "DISPOSAL": "বাতিল", "POOL_MOVE": "ক্যাটাগরি পরিবর্তন",
+    "REVERSAL": "বাতিলকরণ", "TRANSFER_DISPATCH": "স্থানান্তর", "TRANSFER_RECEIVE": "স্থানান্তর (প্রাপ্তি)",
+}  # fmt: skip
+
+
+@dataclass
+class Entry:
+    ref: str
+    party: str
+    work: str
+    voucher: str
+    qty: Decimal
+
+
+@dataclass
+class Row:
+    item_code: str
+    item_name_bn: str
+    unit: str
+    ft_in: bool
+    grade: str
+    grade_name_bn: str
+    sanction: Decimal | None
+    opening: Decimal = ZERO
+    receipts: list[Entry] = field(default_factory=list)
+    issues: list[Entry] = field(default_factory=list)
+
+    @property
+    def received(self) -> Decimal:
+        return sum((e.qty for e in self.receipts), ZERO)
+
+    @property
+    def total(self) -> Decimal:
+        return self.opening + self.received
+
+    @property
+    def issued(self) -> Decimal:
+        return sum((e.qty for e in self.issues), ZERO)
+
+    @property
+    def closing(self) -> Decimal:
+        return self.total - self.issued
+
+
+@dataclass
+class Section:
+    pool_code: str
+    pool_name_bn: str
+    rows: list[Row] = field(default_factory=list)
+
+
+@dataclass
+class Return:
+    office: Office
+    start: date
+    end: date
+    sections: list[Section]
+
+
+def month_bounds(year: int, month: int) -> tuple[datetime, datetime, date, date]:
+    """The month as Dhaka-midnight datetimes `[start, next start)` and its first and last day."""
+    first, last = date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
+    return (
+        datetime.combine(first, time.min, tzinfo=DHAKA),
+        datetime.combine(last + timedelta(days=1), time.min, tzinfo=DHAKA),
+        first,
+        last,
+    )
+
+
+def _store_movements(office: Office) -> Any:
+    assert office.warehouse_id is not None
+    """The ledger of the store's own stock: not what is on the road, not plain status changes."""
+    return InventoryMovement.objects.filter(warehouse_id=office.warehouse_id).exclude(
+        Q(status__code="IN_TRANSIT") | Q(location__system_type="IN_TRANSIT") | Q(txn__txn_type__in=LEFT_OUT_TYPES)
+    )
+
+
+# ---------------------------------------------------------------- who, to whom, for what work, voucher
+class _Papers:
+    """Looks up the BR paper behind each transaction, once, for every transaction of the month."""
+
+    def __init__(self, txns: list[Any]) -> None:
+        docs = {t.source_doc_id for t in txns if t.source_doc_id}
+        txn_ids = {t.pk for t in txns}
+        self.issue = {
+            x.document_id: x
+            for x in BrIssueInfo.objects.filter(document_id__in=docs).select_related("employee", "gang", "work_type")
+        }
+        self.receipt = {
+            x.document_id: x for x in BrReceiptInfo.objects.filter(document_id__in=docs).select_related("source_batch")
+        }
+        self.transfer = {
+            x.transfer_id: x
+            for x in TransferOrderInfo.objects.filter(transfer_id__in=docs).select_related("source", "destination")
+        }
+        self.move = {x.document_id: x for x in PoolTransfer.objects.filter(document_id__in=docs)}
+        self.requisition = {
+            x.issue.transaction_id: x
+            for x in BrReqIssue.objects.filter(issue__transaction_id__in=txn_ids).select_related(
+                "requisition__br_req__work_type", "requisition__br_req__gang", "requisition__br_req__requester_employee"
+            )
+        }
+
+    def describe(self, txn: Any, qty: Decimal, outgoing: bool) -> Entry:
+        number, doc = txn.number, txn.source_doc_id
+        if txn.pk in self.requisition:
+            made = self.requisition[txn.pk]
+            req = made.requisition
+            info = getattr(req, "br_req", None)
+            who = ""
+            if info is not None:
+                who = (info.requester_employee.name_bn if info.requester_employee else "") or (
+                    f"গ্যাং {info.gang.number}" if info.gang else ""
+                )
+            work = info.work_type.name_bn if info is not None and info.work_type else ""
+            return Entry(number, who, work, made.challan_no, qty)
+        if doc in self.issue:
+            x = self.issue[doc]
+            who = x.employee.name_bn if x.employee else (f"গ্যাং {x.gang.number}" if x.gang else "")
+            return Entry(number, who, x.work_desc_bn or x.work_type.name_bn, x.challan_no, qty)
+        if doc in self.receipt:
+            r = self.receipt[doc]
+            whom = r.from_whom or (r.source_batch.title_bn if r.source_batch else "")
+            ref = r.pr_ref or (r.source_batch.reference_no if r.source_batch else "") or number
+            return Entry(ref, whom, r.get_kind_display(), r.voucher_no, qty)
+        if doc in self.transfer:
+            t = self.transfer[doc]
+            other = t.destination if outgoing else t.source
+            word = "স্থানান্তর" if outgoing else "স্থানান্তর (প্রাপ্তি)"
+            return Entry(number, other.name_bn, word, t.challan_no, qty)
+        if doc in self.move:
+            m = self.move[doc]
+            return Entry(number, "", m.reason_bn, m.challan_no, qty)
+        return Entry(number, "", txn.remarks[:80] or TYPE_BN.get(txn.txn_type, txn.txn_type), "", qty)
+
+
+def build_return(office: Office, year: int, month: int) -> Return:
+    """The return of `office` for the month. Raises ValueError for a store with no warehouse."""
+    if office.warehouse_id is None:
+        raise ValueError("This office is not a store.")
+    start, end, first, last = month_bounds(year, month)
+    ledger = _store_movements(office)
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(office.organization))
+    opening: dict[Any, Decimal] = defaultdict(lambda: ZERO)
+    for key in (
+        ledger.filter(posted_at__lt=start).values_list("item_id", "pool_id", "grade_id").annotate(q=Sum("qty_delta"))
+    ):
+        opening[key[:3]] += key[3]
+    moves = list(
+        ledger.filter(posted_at__gte=start, posted_at__lt=end)
+        .select_related("txn", "item__base_uom", "pool", "grade")
+        .order_by("posted_at", "txn__number")
+    )
+    papers = _Papers([m.txn for m in moves])
+    rows: dict[tuple[Any, Any, Any], Row] = {}
+    names: dict[Any, tuple[str, str]] = {}
+
+    def row_for(item: Any, pool: Any, grade: Any) -> Row:
+        key = (item.pk, pool.pk, grade.pk)
+        if key not in rows:
+            rows[key] = Row(
+                item_code=item.code, item_name_bn=item.name_bn or item.name_en, unit=item.base_uom.code,
+                ft_in=item.base_uom.code in ft_in, grade=grade.code, grade_name_bn=grade.name_bn or grade.code,
+                sanction=item_selectors.sanction_scale(item.pk, office.pk), opening=opening.get(key, ZERO),
+            )  # fmt: skip
+            names[pool.pk] = (pool.code, pool.name_bn or pool.code)
+        return rows[key]
+
+    grouped: dict[tuple[Any, Any, Any, Any], list[Any]] = defaultdict(list)
+    for m in moves:
+        grouped[(m.txn_id, m.item_id, m.pool_id, m.grade_id)].append(m)
+    for (_txn, _item, _pool, _grade), movements in grouped.items():
+        net = sum((m.qty_delta for m in movements), ZERO)
+        if net == 0:
+            continue
+        first_move = movements[0]
+        row = row_for(first_move.item, first_move.pool, first_move.grade)
+        entry = papers.describe(first_move.txn, abs(net), net < 0)
+        (row.receipts if net > 0 else row.issues).append(entry)
+    # stock held at the start with no movement in the month still has a row
+    quiet = [k for k, q in opening.items() if q != 0 and k not in rows]
+    if quiet:
+        items = {i.pk: i for i in Item.objects.filter(pk__in={k[0] for k in quiet}).select_related("base_uom")}
+        pools = {p.pk: p for p in StockPool.objects.filter(pk__in={k[1] for k in quiet})}
+        grades = {g.pk: g for g in StockGrade.objects.filter(pk__in={k[2] for k in quiet})}
+        for item_id, pool_id, grade_id in quiet:
+            row_for(items[item_id], pools[pool_id], grades[grade_id])
+    sections: dict[Any, Section] = {}
+    for (_item, pool_id, _grade), row in rows.items():
+        sections.setdefault(pool_id, Section(*names[pool_id])).rows.append(row)
+    ordered = sorted(sections.values(), key=lambda s: s.pool_code)
+    for section in ordered:
+        section.rows.sort(key=lambda r: (r.item_code, r.grade))
+    return Return(office=office, start=first, end=last, sections=ordered)
+
+
+def as_dict(ret: Return) -> dict[str, Any]:
+    """The return as plain JSON (quantities as strings so nothing is rounded on the way)."""
+
+    def entry(e: Entry) -> dict[str, str]:
+        return {"ref": e.ref, "party": e.party, "work": e.work, "voucher": e.voucher, "qty": f"{e.qty.normalize():f}"}
+
+    return {
+        "office": ret.office.key,
+        "from": ret.start.isoformat(),
+        "to": ret.end.isoformat(),
+        "sections": [
+            {
+                "pool": s.pool_code,
+                "pool_name_bn": s.pool_name_bn,
+                "rows": [
+                    {
+                        "item": r.item_code, "name_bn": r.item_name_bn, "unit": r.unit, "grade": r.grade,
+                        "sanction": None if r.sanction is None else f"{r.sanction.normalize():f}",
+                        "opening": f"{r.opening.normalize():f}", "receipts": [entry(e) for e in r.receipts],
+                        "total": f"{r.total.normalize():f}", "issues": [entry(e) for e in r.issues],
+                        "closing": f"{r.closing.normalize():f}",
+                    }
+                    for r in s.rows
+                ],
+            }
+            for s in ret.sections
+        ],
+    }  # fmt: skip

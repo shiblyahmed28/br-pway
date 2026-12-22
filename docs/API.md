@@ -165,4 +165,5 @@ The table is the **planned** index. Each prompt fills in the request and respons
 |---|---|---|
 | GET `/br/docs/issue/{id}/challan.pdf` | `br.reports.view` + office scope | Bangla PDF of one issue (`id` = BR issue). 404 outside scope or before the challan number exists |
 | GET `/br/docs/transfer/{id}/challan.pdf` and `/gate-pass.pdf` | `br.reports.view` + scope of the source or the destination store | Bangla PDF of the dispatch papers; 404 before dispatch |
+| GET `/br/reports/bre1730/?office=&month=YYYY-MM&fmt=json\|pdf\|xlsx` | `br.reports.view` in reach of the store | B.R.E/1730 of one store and month: sections per pool, rows item × grade with receipts and issues. Bad month 400, store out of reach 404 |
 | GET `/br/verify/challan/{code}/` | none (the code is the credential) | HTML: number, date, offices, item count. Anonymous with a wrong code 401, signed-in 404 |

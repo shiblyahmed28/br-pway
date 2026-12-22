@@ -141,6 +141,7 @@ EXPECTED: dict[str, int] = {
     # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
     "api/v1/br/docs/issue/<uuid:pk>/challan.pdf": 403,
     "api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf": 403,
+    "api/v1/br/reports/bre1730/": 403,
     "api/v1/br/verify/challan/<str:code>/": 404,
 }
 
@@ -304,6 +305,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/auth/set-password/confirm/", "post"): "auth",
     ("api/v1/br/docs/issue/<uuid:pk>/challan.pdf", "get"): "br.reports.view",
     ("api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf", "get"): "br.reports.view",
+    ("api/v1/br/reports/bre1730/", "get"): "br.reports.view",
     ("api/v1/br/verify/challan/<str:code>/", "get"): "auth",
     ("api/v1/br/notify/matrix/", "get"): "br.notify.manage",
     ("api/v1/br/notify/matrix/", "put"): "br.notify.manage",

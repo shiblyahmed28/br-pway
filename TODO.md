@@ -95,6 +95,15 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (6.2)
+- [ ] (6.2) Page numbers print as `পৃষ্ঠা n / m` over the whole file with Latin digits; the module doc wants numbering per pool section and Bangla digits. WeasyPrint named pages could do it. Not done.
+- [ ] (6.2) Sanction (अनुमোদিত মজুদ) column is empty until `item_selectors.sanction_scale` has data from BR (check with the human: where the sanctioned stock comes from).
+- [ ] (6.2) Header text (district, branch line, signature titles) follows the module doc; a human must compare the printed page with the paper B.R.E/1730 and `theme.html#monthly` (screenshot).
+- [ ] (6.2) A receipt that came in with no BR paper (seeded opening) shows "প্রাপ্তি" with no source or voucher. Normal for demo data; real receipts carry kind, source and voucher.
+- [ ] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
+- [ ] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
+- [ ] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
+
 ## Left TBD (audit 5, second pass, 2026-12-22)
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
 - [x] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps. DONE (2026-12-23): receive, approve-report visibility and cancel tests added.
@@ -210,8 +219,6 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - (none)
 
 ## Next
-- [ ] 6.2 B.R.E/1730 generator (`phase-06-02-bre1730-generator.md`)
-- [ ] 6.2 B.R.E/1730 monthly return generator (`phase-06-02-bre1730-generator.md`)
 - [ ] 6.3 Monthly return workflow and screens (`phase-06-03-monthly-return-workflow.md`)
 - [ ] 6.4 Report catalogue (stock group) and report page (`phase-06-04-reports-stock.md`)
 - [ ] 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) (`phase-06-05-reports-transactions.md`)
@@ -352,6 +359,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.2 B.R.E/1730 generator (2026-12-23). `br_reports/bre1730.py` (`build_return`, `as_dict`), `bre_render.py` (A4 landscape PDF, Excel), route `GET /br/reports/bre1730/?office=&month=YYYY-MM&fmt=json|pdf|xlsx`, 6 pytest (balance vs ledger, transfer in transit, order, ft-in, PDF/XLSX, scope). Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.2)". Next: 6.3.
 - [x] 6.1 Challan and gate pass (2026-12-23). `br_reports`: `bangla_number_words`, challan builder, WeasyPrint PDF with QR, 3 routes (issue challan, transfer challan or gate pass, public verification), D-BR-040, 19 pytest. Left TBD: see "Left TBD (6.1)".
 - [x] Phase 5 closed (2026-12-22, tag `br-phase-5`). Audit CLEAN, review FAIL then fixed (`br-audit-phase-5.md`, `br-review-phase-5.md`), D-BR-035/036. Due now: the core-transfer bypass fix, then `/start-task 6.1`.
 - [x] 5.3 Purchase requisition, backend and UI (2026-12-22). `br_purchase` models (migration 0001), chain with CE threshold, reduced approval, stock-in check and hook (PARTLY_RECEIVED then CLOSED), DEN close, 9 routes, 10 pytest, 2 vitest, `br.pr.close`, D-BR-036. Left TBD: see the 5.3 items.
