@@ -177,3 +177,10 @@ Consequences: the core audit trail names `br-system` for these steps; the BR aud
 ### D-BR-038: Inspection approver from master settings, refused goods return to the source (2026-12-22) · Status: accepted
 Decision: (1) A transfer inspection report is approved by a holder of `br.transfer.inspect_approve` (AEN, SAEN, DEN templates) whose post is in the master setting `br.transfer.inspect_approver_posts` (default `AEN,SAEN`); the writer of the report never approves it. (2) What the inspection refuses (sent less accepted) is returned to the source store with core `RETURN` and needs no write-off; only a shortage inside the accepted quantity (accepted less received) goes up the damage chain. The order ends `RETURNED` when nothing was received and everything was returned.
 Why: user decisions of 2026-12-22.
+
+### D-BR-039: Decisions taken on the open questions (2026-12-22) · Status: accepted
+1. A purchase requisition has no Store In-Charge step by default; the chain is the master setting `br.chain.pr`, so BR can add one without code.
+2. `br.settings.manage` is in the DEN template (limits and switches of the division's stores, within scope); the admin can grant it to others.
+3. No BR role template holds `inventory.transfer.*` or `inventory.adjustment.post` any more: BR posts every core transfer step (create, approve, dispatch, receive, return, write-off, cancel) as the system actor after its own checks (extends D-BR-037; supersedes the role part of D-BR-035).
+4. Outside demo mode the SMS outbox needs whole-organisation reach (it shows every office's messages).
+5. Still open and left as TBD (needs BR or core): the sample wording of the transfer order, the BR approval of the item mapping, a public core call for collecting one requisition issue (UPSTREAM), the `/br/set-password` page (UPSTREAM-002).

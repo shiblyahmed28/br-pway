@@ -124,6 +124,7 @@ export default function TransferDetailPage() {
       {o.stage === 'ORDERED' && can('br.transfer.dispatch') && (
         <section className="br-out-card">
           <Select
+            style={{ minWidth: 240 }}
             aria-label={t('detail.carrier')}
             value={carrier ?? o.carrier?.id}
             onChange={setCarrier}
@@ -147,6 +148,7 @@ export default function TransferDetailPage() {
       {o.inspection_required && o.stage === 'IN_TRANSIT' && can('br.transfer.inspect') && (
         <section className="br-out-card">
           <Select
+            style={{ minWidth: 280 }}
             mode="multiple"
             aria-label={t('detail.team')}
             value={team}
@@ -167,6 +169,7 @@ export default function TransferDetailPage() {
           {inspection.status === 'ASSIGNED' && can('br.transfer.inspect') && (
             <>
               <Select
+                style={{ minWidth: 200 }}
                 aria-label={t('detail.result')}
                 value={result}
                 onChange={setResult}
@@ -270,12 +273,13 @@ function ReceiveBox(props: {
 }) {
   const { order: o, label } = props;
   const waiting = o.inspection_required && o.inspection?.status !== 'APPROVED';
+  const cap = o.inspection?.status === 'APPROVED' ? (o.inspection.accepted_qty ?? o.qty) : o.qty; // what may arrive
   return (
     <section className="br-out-card">
       {waiting && <p className="br-out-hint">{label.pending}</p>}
       <Input
         aria-label={label.qty}
-        placeholder={String(o.qty)}
+        placeholder={String(cap)}
         value={props.got}
         onChange={(e) => props.setGot(e.target.value)}
       />

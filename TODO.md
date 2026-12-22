@@ -21,7 +21,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (4.1)
 - [ ] (4.1) No settings screenshot and no eyes-on run (no browser).
-- [ ] (4.1) No role template holds `br.settings.manage`: only the Admin (system administrator) can open the store settings. Decide who else (for example DEN for the limits of the division's stores) and grant it in the role templates.
+- [x] (4.1) No role template holds `br.settings.manage`: only the Admin (system administrator) can open the store settings. Decide who else (for example DEN for the limits of the division's stores) and grant it in the role templates. DONE: decided 2026-12-22 (D-BR-039): the DEN template holds it; the admin can grant it elsewhere.
 - [x] (4.1) Child-document chain from the tiers, fallback to `br.chain.over_limit`; month usage from posted direct outs: done in 4.2.
 - [ ] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores.
 - [ ] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
@@ -74,10 +74,13 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [x] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up. DONE: `br_sync_roles` brings existing roles up to date.
 
 ## Left TBD (browser walk 2026-12-22)
-- [ ] The demo database holds "E2E clip ..." items and 500 units at Cumilla left by Playwright runs; the transfer finder cannot be shown because only Cumilla has stock. Seed a second store (Laksam) with stock in `seed_br_demo`.
+- [x] The demo database now has stock at Cumilla (40 each, below its reorder level 300), Laksam (5000, reorder 1000) and Feni (2500, reorder 800) for 6 items (seed step `demo_stock`, keyed so a second run posts nothing). Left TBD: Playwright still leaves "E2E clip" items and 500 units at Cumilla in a shared dev database; give the e2e its own database.
 - [ ] Current stock: the Store picker shows blank although rows of Cumilla are listed (it should preselect the first store).
 - [x] Header showed "No role assigned" for users whose role is a BR role: it now reads the role from `/br/me/scope/`.
-- [ ] Re-walk the manual TC rows per role (sk.cml, ssae.cml, den1.ctg) in the browser after the demo seed has two stores; only aen.cml was walked (transfer, purchase requisition, stock, approvals load without errors).
+- [x] Walked in the browser 2026-12-22 as ssae.cml (request), aen.cml (finder, order, report approval), sk.lkm (dispatch), ssae.lkm (release in Approvals), ssae.cml (team and rejected report), sk.cml (receive 0): the order ended "Refused at inspection: sent back to the source" with Sent back 200. Bugs found and fixed: empty selects too narrow, receive box suggested the full quantity. Not yet walked: purchase requisition create/approve flow, shortage path, den1.ctg.
+
+- [ ] Finder result table: columns are cramped (Store/Category/In stock/Reorder/Spare/Distance run together) and Distance is "—" because the demo offices have no coordinates (seed station coordinates).
+- [ ] The order wording shows ASCII digits ("200 NOS") in the Bangla sentence.
 
 ## Left TBD (review 5)
 - [x] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task. DONE (D-BR-038).
@@ -100,7 +103,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (5.3)
 - [ ] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
-- [ ] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.)
+- [x] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.) DONE: decided (D-BR-039): no In-Charge step by default; the chain stays a setting (`br.chain.pr`).
 - [ ] (5.3) The zone (CE) step is tested as a chain (`test_above_the_threshold_the_zone_signs_too`) but no test walks a CE approval through the engine.
 - [x] (5.3) Estimated total is on the requested quantities; an approver's reduction does not recompute it. DONE: recomputed from the approved quantities at final approval.
 - [ ] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
@@ -117,8 +120,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (5.1)
 - [ ] (5.1) TBD (ask): the BR sample wording of the transfer order text (`br.transfer.order_text_bn` is empty; a built-in Bangla sentence is used).
-- [ ] (5.1) TBD (ask): who approves the inspection report (built: any holder of `br.transfer.inspect` at the destination, the SSAE).
-- [ ] (5.1) D-BR-035: AEN, SAEN and DEN hold core's `inventory.adjustment.post` so a shortage write-off can post; ask BR, or write an UPSTREAM request for a permission override on core transfers. Existing databases need the role re-seed.
+- [x] (5.1) TBD (ask): who approves the inspection report (built: any holder of `br.transfer.inspect` at the destination, the SSAE). DONE: decided (D-BR-038).
+- [x] (5.1) D-BR-035: AEN, SAEN and DEN hold core's `inventory.adjustment.post` so a shortage write-off can post; ask BR, or write an UPSTREAM request for a permission override on core transfers. Existing databases need the role re-seed. DONE: no longer needed: BR posts core transfer steps as the system actor (D-BR-037), so no BR role holds any `inventory.transfer.*` or `inventory.adjustment.post` from the templates.
 - [ ] (5.1) A refused shortage write-off leaves the order in `SHORTAGE` with a note; there is no resubmit or "send back to source" action yet.
 - [ ] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
 - [ ] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order).
@@ -266,7 +269,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
 - [ ] (review 2) S3: new users and resets are sent a set-password link to `/br/set-password/<token>`, which is not mounted until UPSTREAM-002; until then the link leads to sign-in. Decide: wait for UPSTREAM-002, or word the message as "ask the administrator / use Forgot password" meanwhile
-- [ ] (review 2) The SMS outbox page has no office scope (shows every message to anyone holding `br.notify.log`); restrict to whole-organisation scope or mask by office
+- [x] (review 2) The SMS outbox page has no office scope (shows every message to anyone holding `br.notify.log`); restrict to whole-organisation scope or mask by office DONE: outside demo mode it needs whole-organisation reach (`test_a_log_holder_with_only_an_office_scope_is_refused_outside_demo_mode`).
 - [ ] (review 2) N1 a notification e-mail held back by the daily cap shows SENT in the delivery log; N2 `cache.incr` race can raise in `_limit`; N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
 

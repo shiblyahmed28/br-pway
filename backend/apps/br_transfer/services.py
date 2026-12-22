@@ -368,11 +368,11 @@ def order(
     value = sum((q * c for _p, q, c in chunks), ZERO)
     text = str(data.get("order_text") or "").strip() or _order_text(organization, dest, source, item, qty)
     transfer = core.create(
-        actor, organization, source.warehouse_id, dest.warehouse_id,  # type: ignore[arg-type]
+        org_services.system_actor(), organization, source.warehouse_id, dest.warehouse_id,  # type: ignore[arg-type]
         {"remarks": text[:1000]},
         [core.TransferLine(item_id=item.pk, qty=q, from_location_id=place.pk, pool_id=pool.pk, grade_id=line.grade_id) for place, q, _c in chunks],
     )  # fmt: skip
-    transfer = core.approve(actor, organization, transfer.pk)
+    transfer = core.approve(org_services.system_actor(), organization, transfer.pk)
     if transfer.state != TransferState.APPROVED:
         raise UnprocessableError(
             "Core transfer approval is on; BR orders need it off.",
@@ -440,7 +440,7 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> TransferOr
         raise InvalidState()
     if info.stage == TransferStage.WAITING_DISPATCH:
         engine.withdraw(actor, organization, DISPATCH_TYPE, info.pk)
-    core.cancel(actor, organization, info.transfer_id)
+    core.cancel(org_services.system_actor(), organization, info.transfer_id)
     _closed(actor, info, TransferStage.CANCELLED)
     _record(actor, "cancelled", info, organization)
     return info

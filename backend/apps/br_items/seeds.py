@@ -38,3 +38,72 @@ def seed_items_clean(ctx: SeedContext) -> None:
         ctx.record(item)
         ctx.result.created += 1
     ctx.result.existing += len(data["items"]) - ctx.result.created
+
+
+# (office key, quantity per item, reorder level per item). Cumilla runs short on purpose so the transfer finder has a
+# story: Laksam and Feni hold spare stock above their reorder level.
+DEMO_STOCK = (("SSAE/WAY-CML", 40, 300), ("SSAE/WAY-LKM", 5000, 1000), ("SSAE/WAY-FNI", 2500, 800))
+DEMO_STOCK_ITEMS = 6
+
+
+@br_seed(order=80, name="demo_stock")
+def seed_demo_stock(ctx: SeedContext) -> None:
+    """Opening stock at three stores for the demo, posted through core's posting service (a receipt per line, keyed so a
+    second run posts nothing). Stock is never deleted: `--reset` leaves it, because the ledger is append-only."""
+    from decimal import Decimal
+
+    from apps.br_org.models import Office
+    from apps.inventory.models import ItemPool, StockGrade, StockPool
+    from apps.inventory.selectors import statuses
+    from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
+    from apps.masterdata.models import Item
+    from apps.warehouses.models import Location
+
+    from .models import ReorderLevel
+
+    organization = org_services.br_organization()
+    actor = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
+    pool = StockPool.objects.filter(organization=organization, code="IMP").first()
+    grade = StockGrade.objects.filter(organization=organization, code="NEW").first()
+    if actor is None or pool is None or grade is None:
+        return  # the item list or masters are not seeded (the tests seed the organogram only)
+    items = []
+    for item in (
+        Item.objects.filter(organization=organization, code__startswith="PW-")
+        .exclude(name_en__startswith="E2E")
+        .select_related("base_uom")
+        .order_by("code")
+    ):
+        held = set(ItemPool.objects.filter(item=item).values_list("pool_id", flat=True))
+        if not held or pool.pk in held:  # the item may sit in the Imprest pool
+            items.append(item)
+        if len(items) == DEMO_STOCK_ITEMS:
+            break
+    if not items:
+        return
+    available = {s.code: s for s in statuses(organization)}.get("AVAILABLE")
+    if available is None:
+        return
+    for key, qty, level in DEMO_STOCK:
+        office = Office.objects.filter(organization=organization, key=key, warehouse__isnull=False).first()
+        place = Location.objects.filter(warehouse_id=office.warehouse_id).first() if office else None
+        if office is None or place is None:
+            continue
+        for item in items:
+            ReorderLevel.objects.get_or_create(
+                organization=organization, item=item, pool=pool, office=office,
+                defaults={"level": Decimal(level), "created_by": actor, "updated_by": actor},
+            )  # fmt: skip
+            line = PostingLine(
+                item_id=item.pk, qty=Decimal(qty), uom_id=item.base_uom_id, from_location_id=None,
+                to_location_id=place.pk, from_status_id=None, to_status_id=available.pk, pool_id=pool.pk, grade_id=grade.pk,  # noqa: E501
+            )  # fmt: skip
+            result = post_transaction(
+                PostingRequest(
+                    organization=organization, txn_type="RECEIPT", lines=(line,), warehouse_id=office.warehouse_id
+                ),
+                actor,
+                f"br-demo-stock-{key}-{item.code}",
+            )
+            ctx.result.existing += 1 if result.replayed else 0
+            ctx.result.created += 0 if result.replayed else 1

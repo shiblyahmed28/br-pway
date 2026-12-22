@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 from apps.br_org import selectors as org_selectors
 from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
-from core.common.exceptions import ConflictError, NotFoundError, ValidationFailed
+from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
@@ -41,6 +41,14 @@ class SmsOutboxView(APIView):
 
     @extend_schema(responses=SmsOutboxSerializer(many=True))
     def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        if (
+            not org_selectors.get_public_config()["demo_mode"]
+            and not org_selectors.user_scope(
+                request.user, organization, "br.notify.log"  # type: ignore[arg-type]
+            ).everything
+        ):
+            raise PermissionDeniedError()  # every message is here: whole-organisation reach only
         queryset = selectors.sms_outbox(request.query_params.get("to", ""))
         paginator = PagePagination()
         rows = paginator.paginate_queryset(queryset, request)

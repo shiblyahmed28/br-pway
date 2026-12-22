@@ -64,3 +64,14 @@ def test_a_stranger_and_an_anonymous_caller_are_refused(org, settings):
     settings.BR_DEMO_MODE = True
     assert APIClient().get(URL).status_code in (401, 403)
     assert client_for(person("outsider"), org).get(URL).status_code == 403  # not a member of the organization
+
+
+def test_a_log_holder_with_only_an_office_scope_is_refused_outside_demo_mode(org):
+    services.send_sms("01730000228", "code 123456")
+    user = person("scoped-log")
+    role = rbac_services.create_role(
+        None, org,
+        {"code": "SCOPEDLOG", "name_en": "r", "permissions": ["br.notify.log"], "default_scope_type": "WAREHOUSES"},
+    )  # fmt: skip
+    give(user, org, role)
+    assert client_for(user, org).get(URL).status_code == 403  # the outbox shows every office's messages

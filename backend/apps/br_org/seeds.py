@@ -82,11 +82,8 @@ _STORE_WORK = (
     "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
 _REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
-# The officer who orders a transfer writes and holds it in core, and settles a shortage in core (D-BR-035).
-_TRANSFER_ORDER = (
-    "br.transfer.order", "br.transfer.inspect_approve", "inventory.transfer.create", "inventory.transfer.approve",
-    "inventory.adjustment.post",
-)  # fmt: skip
+# Core's own transfer permissions are not given to anyone in BR: BR posts those steps as the system actor (D-BR-037).
+_TRANSFER_ORDER = ("br.transfer.order", "br.transfer.inspect_approve")
 
 
 @dataclass(frozen=True)
@@ -115,7 +112,7 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, "br.return.reopen_approve",
-         "br.issue.approve"),
+         "br.issue.approve", "br.settings.manage"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
