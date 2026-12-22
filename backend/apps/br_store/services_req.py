@@ -332,11 +332,23 @@ def forward(
 # ---------------------------------------------------------------- the store: issue, ready, collect
 @transaction.atomic
 def issue(
-    actor: User, organization: Organization, pk: uuid.UUID, quantities: dict[str, Any] | None = None
+    actor: User,
+    organization: Organization,
+    pk: uuid.UUID,
+    quantities: dict[str, Any] | None = None,
+    client_key: str | None = None,
 ) -> BrReqIssue:
     """Hand goods over, all that is held or the quantities given per line number (a partial issue). What is left stays
-    approved and held for the next issue. Every issue gets its own challan number."""
+    approved and held for the next issue. Every issue gets its own challan number. With a `client_key` (one per click of
+    the button) a second call with the same key returns the first issue and makes no second one."""
     info = visible(actor, organization, pk)
+    posting_key = f"br-req-{pk.hex}-k-{client_key}" if client_key else None
+    if posting_key:
+        again = BrReqIssue.objects.filter(
+            organization=organization, requisition_id=pk, issue__transaction__idempotency_key=posting_key
+        ).first()
+        if again is not None:
+            return again
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.state not in fulfilment.OPEN:
         raise InvalidState()
@@ -378,7 +390,7 @@ def issue(
                     "over_issued",
                 )
     count = requisition.issues.count() + 1
-    row = fulfilment.issue(actor, organization, pk, picks, f"br-req-{pk.hex}-{count}")
+    row = fulfilment.issue(actor, organization, pk, picks, posting_key or f"br-req-{pk.hex}-{count}")
     challan = engine_challan(organization, info.office)
     made = BrReqIssue.objects.create(
         organization=organization,

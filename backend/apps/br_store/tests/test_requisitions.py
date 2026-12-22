@@ -188,6 +188,15 @@ def test_a_partial_issue_leaves_the_rest_open_with_its_own_challan_numbers(org, 
     assert len({i["challan_no"] for i in second["issues"]}) == 2 and BrReqIssue.objects.count() == 2
 
 
+def test_a_double_click_with_one_key_makes_one_issue_and_one_challan(org, w):
+    pk = approved(w, ask="20")
+    first = step(w.sk, pk, "issue", quantities={"1": "8"}, idempotency_key="click-1")
+    again = step(w.sk, pk, "issue", quantities={"1": "8"}, idempotency_key="click-1")
+    assert first.status_code == 200 and again.status_code == 200
+    assert BrReqIssue.objects.count() == 1 and float(again.json()["lines"][0]["issued"]) == 8
+    assert on_hand(w) == D(1992)
+
+
 def test_issuing_more_than_is_held_or_unknown_lines_is_refused(org, w):
     pk = approved(w, ask="5")
     assert step(w.sk, pk, "issue", quantities={"1": "9"}).status_code in (400, 422)

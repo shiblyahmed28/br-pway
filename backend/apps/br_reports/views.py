@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from django.db.models import Q
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -48,7 +49,8 @@ class IssueChallanView(APIView):
         organization = current_organization(request)
         offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
         info = (
-            BrIssueInfo.objects.filter(organization=organization, office__in=offices, pk=pk)
+            BrIssueInfo.objects.filter(organization=organization, office__in=offices)
+            .filter(Q(pk=pk) | Q(document_id=pk))
             .select_related("office", "employee__designation", "gang", "work_type", "document")
             .first()
         )

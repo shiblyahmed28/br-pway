@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { downloadFile } from './imports';
 import { apiFetch } from './client';
 
 /** Typed client for the BR direct stock out endpoints (docs/API.md, prompts 4.2 and 4.3). */
@@ -185,3 +186,7 @@ export const useCancelOut = () =>
   useMutation({
     mutationFn: (id: string) => apiFetch(`${BASE}/${id}/cancel/`, { method: 'POST' }),
   });
+
+/** The Bangla challan of a posted issue, as a PDF download (`id` is the issue document). */
+export const printIssueChallan = (id: string, no: string) =>
+  downloadFile(`/api/v1/br/docs/issue/${id}/challan.pdf`, `${no.replace(/\//g, '-')}.pdf`);

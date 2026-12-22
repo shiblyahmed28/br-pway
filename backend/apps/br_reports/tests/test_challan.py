@@ -66,6 +66,7 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
     assert res.status_code == 200 and res["Content-Type"] == "application/pdf" and res.content.startswith(b"%PDF")
     import io
 
+    assert send(w.sk, "get", f"/docs/issue/{doc['id']}/challan.pdf").status_code == 200  # the document id works too
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(res.content))

@@ -86,9 +86,12 @@ function Wizard({ office }: { office: string }) {
   const [doc, setDoc] = useState<DirectOutDoc | null>(null);
   const [ask, setAsk] = useState<OtpAsk | null>(null);
   const [otpError, setOtpError] = useState('');
-  const [done, setDone] = useState<{ challan: string; waiting: Waiting; split: boolean } | null>(
-    null,
-  );
+  const [done, setDone] = useState<{
+    id: string;
+    challan: string;
+    waiting: Waiting;
+    split: boolean;
+  } | null>(null);
 
   useEffect(() => saveDraft(saved), [saved]);
 
@@ -113,7 +116,7 @@ function Wizard({ office }: { office: string }) {
   const current = ok.findIndex((x) => !x);
   const finish = (d: DirectOutDoc, waiting: Waiting) => {
     clearDraft(office);
-    setDone({ challan: d.challan_no, waiting, split: d.children.length > 0 });
+    setDone({ id: d.id, challan: d.challan_no, waiting, split: d.children.length > 0 });
   };
   const run = async () => {
     try {

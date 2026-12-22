@@ -164,4 +164,76 @@ describe('Transfer pages', () => {
     expect(seen[0]).toEqual({ carrier: 'p1' });
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument(); // no order right
   });
+
+  const detail = (
+    permissions: string[],
+    doc: object,
+    extra: Parameters<typeof server.use> = [],
+  ) => {
+    serveMe(meFixture({ permissions: permissions.map((p) => perm(p)) }));
+    server.use(
+      http.get('*/api/v1/br/transfer-orders/o1/', () => HttpResponse.json(doc)),
+      http.get('*/api/v1/br/transfer-people/', () => HttpResponse.json({ results: [] })),
+      ...extra,
+    );
+    renderApp(
+      <Routes>
+        <Route path="/br/transfer/:id" element={<TransferDetailPage />} />
+      </Routes>,
+      '/br/transfer/o1',
+    );
+  };
+
+  it('lets the destination receive what arrived and name the reason for a shortage', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    detail(
+      ['br.transfer.receive'],
+      { ...order, stage: 'IN_TRANSIT', challan_no: 'CH-1', gate_pass_no: 'GP-1' },
+      [
+        http.post('*/api/v1/br/transfer-orders/o1/receive/', async ({ request: r }) => {
+          seen.push(await r.json());
+          return HttpResponse.json({ ...order, stage: 'SHORTAGE' });
+        }),
+      ],
+    );
+    await user.type(await screen.findByPlaceholderText('200'), '150');
+    await user.type(screen.getByPlaceholderText('Why some did not arrive'), 'lost');
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    await screen.findByText('Received.');
+    expect(seen[0]).toEqual({ qty_received: '150', shortage_reason: 'lost' });
+  });
+
+  it('holds the receipt until the report is approved and shows the approve button only to another officer', async () => {
+    const withReport = (by: string) => ({
+      ...order,
+      stage: 'INSPECTION',
+      inspection_required: true,
+      inspection: {
+        status: 'SUBMITTED',
+        result: 'OK',
+        report: 'fine',
+        accepted_qty: null,
+        reported_by: by,
+        team: [],
+      },
+    });
+    detail(['br.transfer.receive', 'br.transfer.inspect_approve'], withReport('someone-else'));
+    expect(await screen.findByRole('button', { name: 'Approve report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Receive' })).toBeDisabled(); // not approved yet
+  });
+
+  it('lets the orderer cancel an order that has not left', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    detail(['br.transfer.order'], order, [
+      http.post('*/api/v1/br/transfer-orders/o1/cancel/', () => {
+        seen.push('cancel');
+        return HttpResponse.json({ ...order, stage: 'CANCELLED' });
+      }),
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Cancel order' }));
+    await screen.findByText('Order cancelled.');
+    expect(seen).toEqual(['cancel']);
+  });
 });

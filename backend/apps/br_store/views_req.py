@@ -42,6 +42,7 @@ class ActSerializer(serializers.Serializer[Any]):
     issue = serializers.CharField(required=False, allow_blank=True)
     code = serializers.CharField(required=False, allow_blank=True)
     challenge_id = serializers.CharField(required=False, allow_blank=True)
+    idempotency_key = serializers.CharField(required=False, allow_blank=True, max_length=40)
 
 
 class ReturnSerializer(serializers.Serializer[Any]):
@@ -185,7 +186,7 @@ class ReqIssueView(_Step):
     required_permission = {"post": ISSUE}
 
     def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> None:
-        services_req.issue(actor, organization, pk, body.get("quantities"))
+        services_req.issue(actor, organization, pk, body.get("quantities"), body.get("idempotency_key") or None)
 
 
 class ReqReadyView(_Step):
