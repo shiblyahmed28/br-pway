@@ -73,6 +73,14 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (4.8)
+- [ ] (4.8) No browser run and no screenshot of the stock and approvals screens (Chrome tool not connected; e2e blocked, see 4.3).
+- [ ] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
+- [ ] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
+- [ ] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view.
+- [ ] (4.8) The Approvals menu item shows for everyone; it has no badge count yet. Approve, reject and send back have no comment box (empty comment).
+- [ ] (4.8) Stock filters on the page: the grade list and category list are fixed codes (as in the other BR screens), not read from the master tables.
+
 ## Left TBD (4.7)
 - [ ] (4.7) No browser run and no screenshot of the audit screen (Chrome tool not connected; e2e blocked, see 4.3).
 - [ ] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path.
@@ -102,7 +110,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.8 Current stock (6 states) and approvals inbox (`phase-04-08-stock-approvals-ui.md`)
 - [ ] 4.9 Phase 4 review and milestone v0.1-store (`phase-04-09-phase4-review.md`)
 - [ ] 5.1 Store-to-store transfer (backend) (`phase-05-01-transfer-backend.md`)
 - [ ] 5.2 Store-to-store transfer (UI) (`phase-05-02-transfer-ui.md`)
@@ -245,6 +252,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.8 Current stock (6 states) and approvals inbox (2026-12-22). `/br/stock/` (+ export), `/br/approvals/inbox/` and `/act/`, screens `/br/stock` and `/br/approvals`, menu entries; D-BR-033. Left TBD: see Left TBD (4.8).
 - [x] 4.7 Physical audit (2026-12-22). `AuditSheet` + `AuditLine` (migration 0006), `/br/audits/*`, frozen snapshot with moved warning, one core adjustment equal to the differences after the chain approves, Bangla count sheet PDF, `/br/audit` screen; D-BR-032. Left TBD: see Left TBD (4.7).
 - [x] 4.6 Recovered and damage tabs, pool transfer (2026-12-22). `BrDamage` + `PoolTransfer` (migration 0005), `/br/damage/*` and `/br/pool-moves/*`, damage blocks then writes off on approval, pool move out+in with one challan, `/br/returns` tabs; D-BR-031. Left TBD: see Left TBD (4.6).
 - [x] 4.5 Requisitions, partial issue, collection with code, return of unused items (2026-12-22). BrReqInfo/BrReqIssue/BrReturn (migration 0004), `/br/requisitions/*`, approve with quantities, forward up, partial issue with challan numbers, REQ_COLLECT code, returns limited to issued less returned, `/br/requisitions` and `/br/returns` screens; D-BR-030. Left TBD: see Left TBD (4.5).

@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_audit, views_in, views_move, views_out, views_req
+from . import views, views_audit, views_in, views_move, views_out, views_req, views_stock
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -59,6 +59,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("pool-moves/", views_move.MoveListView.as_view(), name="br-pool-move"),
     path("pool-moves/<uuid:pk>/", views_move.MoveDetailView.as_view(), name="br-pool-move-detail"),
     path("pool-moves/<uuid:pk>/cancel/", views_move.MoveCancelView.as_view(), name="br-pool-move-cancel"),
+    path("stock/", views_stock.StockView.as_view(), name="br-stock"),
+    path("stock/export/", views_stock.StockExportView.as_view(), name="br-stock-export"),
+    path("approvals/inbox/", views_stock.InboxView.as_view(), name="br-approvals-inbox"),
+    path("approvals/<uuid:pk>/act/", views_stock.InboxActView.as_view(), name="br-approvals-act"),
     path("audits/", views_audit.AuditListView.as_view(), name="br-audits"),
     path("audits/<uuid:pk>/", views_audit.AuditDetailView.as_view(), name="br-audit-detail"),
     path("audits/<uuid:pk>/counts/", views_audit.AuditCountsView.as_view(), name="br-audit-counts"),

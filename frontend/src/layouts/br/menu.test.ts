@@ -18,7 +18,7 @@ const entry = (
 describe('visibleMenu', () => {
   it('shows Dashboard and Help to everyone', () => {
     const keys = visibleMenu(() => false).flatMap((s) => s.entries.map((e) => e.key));
-    expect(keys).toEqual(['dashboard', 'otp-preference', 'help']);
+    expect(keys).toEqual(['dashboard', 'approvals', 'otp-preference', 'help']);
   });
 
   it('hides entries without the permission and drops empty groups', () => {

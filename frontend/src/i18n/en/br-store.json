@@ -613,5 +613,61 @@
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled"
     }
+  },
+  "stock": {
+    "title": "Current stock",
+    "subtitle": "By item, stock category and condition; the six stock states are shown apart.",
+    "office": "Store",
+    "pool": "Category",
+    "grade": "Condition",
+    "gauge": "Gauge",
+    "all": "All",
+    "search": "Find item",
+    "belowReorder": "Below reorder level",
+    "outOfStock": "Out of stock",
+    "excel": "Excel",
+    "pdf": "PDF",
+    "col": {
+      "item": "Item",
+      "office": "Store",
+      "pool": "Category",
+      "grade": "Cond.",
+      "free": "Unrestricted",
+      "reserved": "Reserved",
+      "quality": "Quality insp.",
+      "blocked": "Blocked",
+      "returns": "Returns",
+      "transfer": "In transfer",
+      "total": "Total",
+      "scale": "Sanction",
+      "reorder": "Reorder",
+      "value": "Value (৳)"
+    },
+    "total": "Total",
+    "empty": "No stock found."
+  },
+  "approvals": {
+    "title": "Approvals",
+    "subtitle": "Everything that waits for your answer.",
+    "all": "All",
+    "empty": "Nothing waits for you.",
+    "col": {
+      "type": "Type",
+      "no": "No.",
+      "office": "Store",
+      "detail": "Details",
+      "why": "Why you",
+      "waiting": "Waiting"
+    },
+    "why": "Step {{step}} of {{of}}",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} d",
+    "approve": "Approve",
+    "reject": "Reject",
+    "return": "Send back",
+    "view": "View",
+    "done": "Answered.",
+    "comment": "Comment"
   }
 }

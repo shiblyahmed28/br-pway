@@ -51,7 +51,9 @@
     "stockIn": "স্টক ইন",
     "requisitions": "চাহিদাপত্র",
     "returns": "ফেরত",
-    "audit": "মজুদ যাচাই"
+    "audit": "মজুদ যাচাই",
+    "stock": "বর্তমান মজুদ",
+    "approvals": "অনুমোদন"
   },
   "demo": {
     "label": "ডেমো",
