@@ -19,6 +19,7 @@ from openpyxl import Workbook, load_workbook
 
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
+from apps.br_store import policy
 from apps.inventory import selectors as inventory_selectors
 from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
@@ -287,14 +288,9 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
 
 # ---------------------------------------------------------------- the approval chain
 def chain_for(organization: Organization, office: Office) -> list[str]:
-    """The chain of `br.chain.opening` for this office. With Store In-Charge approval off here, it starts at the next
-    resolver (BR rule 4)."""
-    chain = [c.strip() for c in str(settings_selectors.get(CHAIN_SETTING, org=organization)).split(",") if c.strip()]
-    chain = [c for c in chain if c in RESOLVERS]
-    incharge = bool(settings_selectors.get(INCHARGE_SETTING, org=organization, warehouse=office.warehouse_id))
-    if not incharge:
-        chain = [c for c in chain if c != "office_in_charge"]
-    return chain
+    """The chain of `br.chain.opening` for this office: the store's In-Charge switch (its own override, else the
+    default) puts `office_in_charge` first or takes it out (BR rule 4; policy in `br_store.policy`)."""
+    return [c for c in policy.chain_for("opening", office) if c in RESOLVERS]
 
 
 def _ensure_workflow(actor: User, organization: Organization, office: Office, chain: list[str]) -> ApprovalWorkflow:

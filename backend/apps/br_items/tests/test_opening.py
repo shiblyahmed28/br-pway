@@ -214,6 +214,10 @@ def test_the_chain_follows_the_setting(org, store):
     from core.settings_registry import selectors
 
     selectors.bump_version()
+    # 4.1: with the store's In-Charge approval on (the default) the Store In-Charge is always the first step
+    assert services_opening.chain_for(org, store.office) == ["office_in_charge", "sub_division", "division"]
+    settings_services.set_value(None, "br.enforce.incharge_opening", False, organization=org)
+    selectors.bump_version()
     assert services_opening.chain_for(org, store.office) == ["sub_division", "division"]
 
 

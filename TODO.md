@@ -8,7 +8,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.2) `seed_items_clean` imports `items_clean.json` although it says `"approved": false` (D-BR-024 (5)). Owner: get BR to approve the mapping, then regenerate the fixture with `export_clean_items --batch <id>` and make `import_fixture` refuse an unapproved file.
 - [ ] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
 - [ ] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
-- [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch is wired in 4.1. Papers attach to the whole session (per-row attach not built).
+- [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025.
 - [ ] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
 - [ ] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted).
@@ -19,6 +19,15 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409.
 - [ ] (3.4) `division` and `zone` resolvers find nobody until DEN/CE roles hold `br.opening.approve`.
 
+## Left TBD (4.1)
+- [ ] (4.1) No settings screenshot and no eyes-on run (no browser).
+- [ ] (4.1) No role template holds `br.settings.manage`: only the Admin (system administrator) can open the store settings. Decide who else (for example DEN for the limits of the division's stores) and grant it in the role templates.
+- [ ] (4.1) `br.chain.over_limit` empty means "the tiers of the limit decide": 4.2/4.3 must build the child-document chain from `check_line()["tier_resolvers"]`, and fall back to the setting when it is not empty.
+- [ ] (4.1) `month_used` for `check_line` is computed by the caller: 4.2 must sum the month's posted issues of the item (and its value) per store.
+- [ ] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores.
+- [ ] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
+- [ ] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
+
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
 - [ ] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
@@ -28,7 +37,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.1 Store settings: enforcement switches, issue limits, chains, work types (`phase-04-01-store-settings.md`)
 - [ ] 4.2 Direct stock out (backend) (`phase-04-02-direct-out-backend.md`)
 - [ ] 4.3 Direct stock out wizard (UI) (`phase-04-03-direct-out-ui.md`)
 - [ ] 4.4 Stock in variants with rate and attachments (`phase-04-04-stock-in.md`)
@@ -178,6 +186,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.1 Store settings (2026-12-22). `br_store.policy` (In-Charge, inspection, limits with tiers, chains), models OfficeEnforcement/IssueLimit/WorkType, `/br/store-settings/*`, screen `/br/settings/store`, seeds (D-BR-027). Left TBD: see the 4.1 items.
 - [x] 3.4 Opening stock per SSAE/WAY (2026-12-22). Sessions and lines, grid + Excel, BR approver resolvers, approval through core's engine, one core OPENING document, lock (D-BR-025). Left TBD: see the 3.4 items.
 - [x] 3.3 Item master screen (2026-12-22). `/br/items` with KPIs, filters, pool chips, drawer, similar-name warning, store overrides, reorder grid, create service. Left TBD: see the 3.3 items.
 - [x] 3.2 Clean up and import the pilot item list (2026-12-22). Normaliser (335 unique items from 526 rows, 30 flagged), draft batches, review screen `/br/items/cleanup`, approval creating items with allowed pools, mapping sheet, `export_clean_items` fixture and seed step (D-BR-024). Left TBD: see the 3.2 items.

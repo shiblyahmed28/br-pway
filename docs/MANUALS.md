@@ -120,6 +120,18 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-OPEN-8 | Download the template, fill some rows (leave a pool code wrong in one), upload | Errors listed by row; nothing saved. Fix and upload again: saved | Auto: `test_a_good_sheet_is_saved_and_a_bad_one_saves_nothing`, vitest "reports the Excel row errors". Eyes-on check pending |
 | TC-OPEN-9 | As `sk.lkm` open Cumilla's opening stock URL | 404 | Auto: `test_a_store_sees_and_changes_only_its_own_opening_stock` |
 
+### Store settings (4.1), as the Admin (`sysadmin`)
+| # | Step | Expected | Evidence |
+|---|---|---|---|
+| TC-STORE-1 | Open Administration > Store settings | Sections: enforcement, limits, chains, work types, monthly return, OTP, numbers | Manual |
+| TC-STORE-2 | Switch off "direct stock out" In-Charge approval, reload | Stays off; the audit log shows the change with old and new values | `test_defaults_are_saved_and_audited_with_old_and_new_values` |
+| TC-STORE-3 | Add an override for Laksam: opening stock off, reason "one person" | Row appears; Laksam's opening chain starts at AEN/SAEN, Cumilla's still at the Store In-Charge | `test_the_opening_chain_follows_the_stores_own_incharge_switch` |
+| TC-STORE-4 | Limits for Cumilla | The elastic rail clip: 500 per issue, 4000 per month, above x1 AEN/SAEN, above x3 DEN | `test_the_seed_makes_the_work_types_and_the_cumilla_limit_once` |
+| TC-STORE-5 | Copy Cumilla's limits to Laksam; copy again | First time 1 created; second time 1 kept (replace off) | `test_limits_are_copied_to_other_stores_and_existing_ones_are_kept_unless_replaced` |
+| TC-STORE-6 | Damage chain: remove AEN/SAEN, add DEN; choose "SAEN" for the AEN/SAEN office | Saved; chips change | `test_a_chain_is_saved_with_known_steps_only`, `test_the_chain_resolver_names_one_or_either_of_the_two_posts` |
+| TC-STORE-7 | Add a work type, switch it off | Listed, kept after switching off | `test_work_types_are_added_changed_and_switched_off` |
+| TC-STORE-8 | As a manager of Laksam only, open Cumilla's limits | 404; changing the defaults gives 403 | `test_an_office_outside_the_reach_is_a_404_and_organization_wide_changes_need_a_wide_role` |
+
 (other modules: added by the prompts)
 
 ## Test run log

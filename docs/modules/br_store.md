@@ -66,6 +66,17 @@ flowchart LR
 | `br.chain.audit_adj` | `[office_in_charge, sub_division]` |  |
 | `br.stock_in.rate_required` | true | unit rate mandatory |
 
+## Built in 4.1 (store settings)
+- **Tables** (`docs/DATABASE.md`): `OfficeEnforcement`, `IssueLimit`, `WorkType`.
+- **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`, `chain_for(doc_type, office)`.
+  - An office's answer wins; a null answer follows the system default (`br.enforce.incharge_<txn>`). Inspection is the row `transfer_receive`; it applies only above `br.inspection.min_value` (0: every transfer; an unknown value is inspected).
+  - The item's own limit beats its pool's limit. The factor is the worst of per-issue and per-month, by quantity and value. A tier applies when the factor is above its `over_factor`, so the chain grows with the excess (x1.5: AEN/SAEN; x4: AEN/SAEN then DEN). A limit of 0 allows nothing. A line within its limit is never held by another line.
+  - `chain_for` reads `br.chain.<type>` (`opening`, `damage`, `audit_adj`, `over_limit`) and puts `office_in_charge` first or takes it out by the store's own In-Charge answer. Opening stock (3.4) now uses it, so a per-store override works there.
+  - `br.approver.subdiv` (`aen`/`saen`/`either`) is read by the `sub_division` resolver (`br_org/approvals.py`): one post or any of the two.
+- **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, issue limits per store (add, edit, remove, copy to other stores), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
+- **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
+- Every change writes an audit entry with old and new values (`br_store.override.*`, `br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, chains and the approver).
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
