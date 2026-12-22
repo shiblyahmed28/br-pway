@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 6.2 B.R.E/1730 monthly return generator: `build_return` from the core ledger, A4 landscape PDF and Excel, `GET /br/reports/bre1730/`.
 - 6.1 Bangla challan and gate pass (PDF, QR, `bangla_number_words`), public verification page, D-BR-040.
 - Demo seed step `demo_stock` (stock at Cumilla, Laksam, Feni). No BR role holds core transfer permissions (BR posts them as the system actor); DEN holds `br.settings.manage`; the SMS outbox needs whole-organisation reach outside demo mode; transfer detail selects are wide enough and the receive box suggests the accepted quantity (D-BR-039).
 - `br_sync_roles` command (adds the permissions role templates give to existing roles; `--prune`, `--dry-run`). Transfers: core dispatch/receive closed to store staff, BR posts them as a system actor (D-BR-037); rejected or partly refused inspection returns the goods to the source; the inspection approver is AEN/SAEN from master settings and never the writer (D-BR-038). Header shows the role from `/br/me/scope/`.

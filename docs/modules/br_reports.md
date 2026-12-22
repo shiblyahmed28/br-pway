@@ -67,5 +67,8 @@ stateDiagram-v2
 ## Built in 6.1 (challan and gate pass)
 `numwords.py` (`bangla_number_words`, feet-inches), `challan.py` (data of an issue or a transfer, HTML, WeasyPrint PDF, QR through `segno`, keyed verification code), thin views and `urls.py`. The code is `<challan no>.<12 hex of an HMAC of the number>`: nothing is stored. The three signature blocks are the receiver, the Store Keeper (Computer Operator) and the Store In-Charge of the office (gate pass: the receiver store's keeper, the carrier, the source In-Charge). The core print-template registration is not done (TBD in TODO.md); the papers are served by BR routes.
 
+## Built in 6.2 (B.R.E/1730)
+`bre1730.py::build_return(office, year, month)` reads only the core ledger (`InventoryMovement` of the store's warehouse, months in Asia/Dhaka). Opening = the sum before the month; entries = the month's movements grouped by document, an increase is a receipt and a decrease an issue. Stock in transit and plain status changes are left out, so a transfer is an issue at the sender when it is dispatched and a receipt at the receiver when it arrives. Receipt reference, whom and work come from `BrReceiptInfo`, `BrIssueInfo`, the requisition issue, `TransferOrderInfo` and `PoolTransfer`; voucher is the challan number. Closing = opening + receipts - issues and equals the ledger. `bre_render.py` makes the A4 landscape PDF (sections per pool, repeating header, signature block, verification code) and the Excel (one sheet per pool, merged item columns). Samples: `docs/reports/samples/`.
+
 ## Open points
 - Gate pass format: no sample yet (Q4).

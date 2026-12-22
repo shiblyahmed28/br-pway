@@ -12,16 +12,17 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
 from apps.br_store.models import BrIssueInfo
 from apps.br_transfer.models import TransferOrderInfo
-from core.common.exceptions import NotFoundError
+from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import challan
+from . import bre1730, bre_render, challan
 
 VIEW = "br.reports.view"
 
@@ -106,3 +107,34 @@ class VerifyChallanView(APIView):
     def get(self, request: Request, code: str) -> HttpResponse:
         data = challan.lookup(self.number)
         return HttpResponse(challan.verify_page(data), content_type="text/html; charset=utf-8")
+
+
+class Bre1730View(APIView):
+    """The B.R.E/1730 of one store for one month: `?office=<key>&month=YYYY-MM&fmt=json|pdf|xlsx`. A store outside the
+    caller's reach is 404."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT, (200, "application/pdf"): OpenApiTypes.BINARY})
+    def get(self, request: Request) -> Any:
+        organization = current_organization(request)
+        offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
+        office = offices.filter(key=request.query_params.get("office", ""), warehouse__isnull=False).first()
+        if office is None:
+            raise NotFoundError("Store not found.")
+        try:
+            year, month = (int(x) for x in request.query_params.get("month", "").split("-"))
+            ret = bre1730.build_return(office, year, month)
+        except ValueError:
+            raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
+        fmt = request.query_params.get("fmt", "json")
+        if fmt == "pdf":
+            kind, data = "application/pdf", bre_render.pdf(ret)
+        elif fmt == "xlsx":
+            kind, data = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bre_render.xlsx(ret)
+        else:
+            return Response(bre1730.as_dict(ret))
+        response = HttpResponse(data, content_type=kind)
+        response["Content-Disposition"] = f'attachment; filename="{bre_render.file_name(ret, fmt)}"'
+        return response

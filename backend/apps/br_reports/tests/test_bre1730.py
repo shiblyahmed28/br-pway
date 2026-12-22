@@ -1,0 +1,124 @@
+"""6.2: the B.R.E/1730 data (closing = opening + receipts - issues against the ledger), ft-in, order, PDF and Excel."""
+
+from __future__ import annotations
+
+import io
+from decimal import Decimal as D
+
+import pytest
+from django.db.models import Sum
+from django.utils import timezone
+from openpyxl import load_workbook
+from pypdf import PdfReader
+
+from apps.br_org.models import Office
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_reports import bre1730, bre_render
+from apps.br_reports.bre1730 import DHAKA
+from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
+from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
+from apps.inventory.models import InventoryMovement
+from core.organizations.tests.fixtures import client_for
+
+pytestmark = pytest.mark.django_db
+URL = "/reports/bre1730/"
+
+
+def this_month():
+    today = timezone.now().astimezone(DHAKA)
+    return today.year, today.month
+
+
+def ledger_closing(office):
+    rows = (
+        InventoryMovement.objects.filter(warehouse=office.warehouse)
+        .exclude(status__code="IN_TRANSIT")
+        .values("item_id", "pool_id", "grade_id")
+        .annotate(q=Sum("qty_delta"))
+    )
+    return {(r["item_id"], r["pool_id"], r["grade_id"]): r["q"] for r in rows}
+
+
+def test_closing_is_opening_plus_receipts_minus_issues_and_matches_the_ledger(org, w):  # noqa: F811
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    w.finish(doc["id"])
+    year, month = this_month()
+    ret = bre1730.build_return(w.store.office, year, month)
+    assert [s.pool_code for s in ret.sections] == ["IMP"]
+    (row,) = ret.sections[0].rows
+    assert row.opening == 0 and row.received == D(2000) and row.issued == D(100)
+    assert row.closing == row.opening + row.received - row.issued == D(1900)
+    assert row.issues[0].voucher.startswith("CH") and row.issues[0].qty == D(100)
+    ledger = ledger_closing(w.store.office)
+    assert dict(ledger) == {(w.store.item.pk, w.store.pool("IMP").pk, row_grade(w, row)): row.closing}
+
+
+def row_grade(world, row):
+    first = InventoryMovement.objects.filter(warehouse=world.store.office.warehouse).first()
+    assert first is not None
+    return first.grade_id
+
+
+def test_a_later_month_opens_with_the_closing_of_the_one_before(org, w):  # noqa: F811
+    year, month = this_month()
+    nxt = (year + (month == 12), month % 12 + 1)
+    ret = bre1730.build_return(w.store.office, *nxt)
+    (row,) = ret.sections[0].rows
+    assert row.opening == D(2000) and row.receipts == [] and row.issues == [] and row.closing == D(2000)
+    earlier = (year - (month == 1), 12 if month == 1 else month - 1)
+    assert bre1730.build_return(w.store.office, *earlier).sections == []
+
+
+def test_a_transfer_is_an_issue_at_the_sender_and_a_receipt_at_the_receiver(org, lab):  # noqa: F811
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    year, month = this_month()
+    sender = bre1730.build_return(lab.lkm.office, year, month).sections[0].rows[0]
+    assert sender.issued == D(200) and sender.issues[0].party == lab.cml.office.name_bn
+    assert sender.issues[0].voucher.startswith("CH")
+    assert bre1730.build_return(lab.cml.office, year, month).sections == []  # on the road: not in the store yet
+    lab.go(order["id"], "receive", "sk_cml", {"qty_received": "200"})
+    receiver = bre1730.build_return(lab.cml.office, year, month).sections[0].rows[0]
+    assert receiver.received == D(200) and receiver.receipts[0].party == lab.lkm.office.name_bn
+    assert receiver.closing == D(200)
+
+
+def test_rows_are_ordered_by_item_code_and_feet_inches_are_spelled(org, w):  # noqa: F811
+    year, month = this_month()
+    ret = bre1730.build_return(w.store.office, year, month)
+    rows = ret.sections[0].rows
+    assert [r.item_code for r in rows] == sorted(r.item_code for r in rows)
+    row = rows[0]
+    row.ft_in = True
+    row.opening = D("12.5")
+    assert "১২ ফুট ৬ ইঞ্চি" in bre_render.html(ret)
+
+
+def test_the_pdf_and_the_excel_render_with_the_same_numbers(org, w):  # noqa: F811
+    year, month = this_month()
+    ret = bre1730.build_return(w.store.office, year, month)
+    pdf = bre_render.pdf(ret)
+    assert pdf.startswith(b"%PDF") and len(PdfReader(io.BytesIO(pdf)).pages) >= 1
+    page = bre_render.html(ret)
+    assert "B.R.E/1730" in page and "২০০০" in page and bre_render.verification(ret) in page
+    book = load_workbook(io.BytesIO(bre_render.xlsx(ret)))
+    sheet = book.worksheets[0]
+    assert sheet.cell(row=3, column=1).value == "ক্রম"
+    assert "২০০০" in [str(c.value) for row in sheet.iter_rows() for c in row if c.value]
+
+
+def test_the_endpoint_serves_json_pdf_and_excel_and_hides_other_stores(org, w):  # noqa: F811
+    year, month = this_month()
+    q = f"?office={w.store.office.key}&month={year}-{month:02d}"
+    data = send(w.sk, "get", URL + q).json()
+    assert data["office"] == w.store.office.key and data["sections"][0]["rows"][0]["closing"] == "2000"
+    assert send(w.sk, "get", URL + q + "&fmt=pdf")["Content-Type"] == "application/pdf"
+    assert "spreadsheetml" in send(w.sk, "get", URL + q + "&fmt=xlsx")["Content-Type"]
+    assert send(w.sk, "get", URL + q.replace(str(month).zfill(2), "13")).status_code == 400
+    other = client_for(holder(org, "SK-LKM"), org)
+    assert send(other, "get", URL + q).status_code == 404
+    assert Office.objects.filter(key="SSAE/WAY-LKM").exists()
