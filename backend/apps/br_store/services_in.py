@@ -185,7 +185,11 @@ def _prepare(actor: User, organization: Organization, office: Office, data: dict
         )
     if kind == ReceiptKind.AGAINST_PR:
         hooks.check_receipt(office, pr, lines)
-    out.update(pr_ref=pr[:60], received_on=_date(header.get("received_on"), "header.received_on"),
+    from apps.br_reports import lock
+
+    received_on = _date(header.get("received_on"), "header.received_on")
+    lock.assert_open(office, received_on)  # a month that was submitted and locked takes no back-dated receipt
+    out.update(pr_ref=pr[:60], received_on=received_on,
                from_whom=str(header.get("from_whom", ""))[:200], voucher_no=str(header.get("voucher_no", ""))[:80])  # fmt: skip
     return out
 

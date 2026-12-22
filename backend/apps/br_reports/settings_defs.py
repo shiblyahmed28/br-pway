@@ -1,5 +1,6 @@
 """br_reports settings (docs/modules/br_reports.md)."""
 
+from apps.br_items.settings_defs import CHAIN_PATTERN
 from core.settings_registry.registry import SettingDef, SettingType, register
 
 register(
@@ -39,5 +40,15 @@ register(
     ),
     SettingDef(
         "br.return.lock_on_submit", SettingType.BOOL, True, "Lock the month when submitted", "জমা দিলে মাস লক করা"
+    ),
+    SettingDef(
+        "br.chain.return_reopen",
+        SettingType.TEXT,
+        "division",
+        "Who approves re-opening a submitted return",
+        "জমা দেওয়া রিটার্ন পুনরায় খোলার অনুমোদনকারী",
+        pattern=CHAIN_PATTERN,
+        help_en="Comma-separated resolvers, in order. Default: the DEN.",
+        help_bn="কমা দিয়ে আলাদা করা অনুমোদনকারী, ক্রমানুসারে। ডিফল্ট: ডিইএন।",
     ),
 )

@@ -37,6 +37,13 @@ def _detail(organization: Organization, instance: ApprovalInstance) -> str:
         m = PoolTransfer.objects.filter(organization=organization, document_id=pk).first()
         if m and (first := m.document.lines.select_related("item").first()):
             return f"{first.item.code} · {sum((x.qty for x in m.document.lines.all()), Decimal(0)).normalize():f} · {m.reason_bn}"
+    elif instance.document_type == "br_return_reopen":
+        from apps.br_reports.models import MonthlyReturn
+        from apps.br_reports.services import month_label
+
+        r = MonthlyReturn.objects.filter(organization=organization, pk=pk).select_related("office").first()
+        if r:
+            return f"{r.office.display_code} · {month_label(r.year, r.month)} · {r.reopen_reason}"
     return instance.document_number
 
 

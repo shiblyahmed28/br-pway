@@ -54,6 +54,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.return.reminder_days_before",
     "br.return.send_not_submitted",
     "br.return.lock_on_submit",
+    "br.chain.return_reopen",
     # br_dash (and the mobile app)
     "br.dead_stock.months",
     "br.value.grade_factor",

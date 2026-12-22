@@ -1,0 +1,243 @@
+import { App as AntApp, Button, Input, Modal, Select, Steps, Tabs, Tag } from 'antd';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import {
+  downloadReturn,
+  returnPdf,
+  useCheckReturn,
+  useRemindReturn,
+  useReopenReturn,
+  useReturn,
+  useReturns,
+  useSubmitReturn,
+  type ReturnRow,
+  type ReturnStatus,
+} from '@/api/brReturns';
+import { errorText } from '@/api/errors';
+import { useCan } from '@/auth/useCan';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
+import '../br-store/br-store.css';
+
+registerBrReportsStrings();
+
+const STATUSES: ReturnStatus[] = [
+  'DRAFT',
+  'CHECKED',
+  'SUBMITTED',
+  'LOCKED',
+  'NOT_SUBMITTED',
+  'REOPEN_REQUESTED',
+  'REOPENED',
+];
+const STEP: Record<ReturnStatus, number> = {
+  DRAFT: 0,
+  NOT_SUBMITTED: 0,
+  REOPENED: 0,
+  CHECKED: 1,
+  SUBMITTED: 2,
+  REOPEN_REQUESTED: 3,
+  LOCKED: 3,
+};
+const OPEN: ReturnStatus[] = ['DRAFT', 'NOT_SUBMITTED', 'REOPENED'];
+
+const daysLeft = (due: string) =>
+  Math.round((new Date(`${due}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+
+/** The preview frame: the paper comes through the API with the user's sign-in, so it is fetched as a blob. */
+function Paper({ id }: { id: string }) {
+  const { t } = useTranslation(BR_REPORTS_NS);
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let made = '';
+    let live = true;
+    returnPdf(id)
+      .then((blob) => {
+        if (!live || !blob) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [id]);
+  if (failed) return <p role="alert">{t('previewFailed')}</p>;
+  return url ? (
+    <iframe title={t('preview')} src={url} style={{ width: '100%', height: 560, border: 0 }} />
+  ) : null;
+}
+
+function Detail({ row }: { row: ReturnRow }) {
+  const { t, i18n } = useTranslation(BR_REPORTS_NS);
+  const { message } = AntApp.useApp();
+  const can = useCan();
+  const detail = useReturn(row.id);
+  const check = useCheckReturn();
+  const submit = useSubmitReturn();
+  const remind = useRemindReturn();
+  const reopen = useReopenReturn();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const num = (v: number) => localizeDigits(v, i18n.language);
+  const d = detail.data ?? { ...row, pools: [], will_send_to: [] };
+  const left = daysLeft(d.due_on);
+  const closed = d.status === 'SUBMITTED' || d.status === 'LOCKED';
+  const run = async (work: Promise<unknown>) => {
+    try {
+      await work;
+      void message.success(t('done'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const name = `BRE1730-${d.office_code}-${d.year}-${String(d.month).padStart(2, '0')}`;
+  const people = closed ? d.sent_to : d.will_send_to;
+  return (
+    <section aria-label={`${d.office_code} ${d.year}-${d.month}`}>
+      <Steps
+        size="small"
+        current={STEP[d.status]}
+        items={['draft', 'check', 'submit', 'lock'].map((k) => ({ title: t(`steps.${k}`) }))}
+      />
+      <p>
+        <strong>{t('due.title')}:</strong>{' '}
+        {closed
+          ? t('due.done')
+          : left > 0
+            ? t('due.left', { n: num(left) })
+            : left === 0
+              ? t('due.today')
+              : t('due.late', { n: num(-left) })}{' '}
+        {d.was_late && <Tag color="red">{t('late')}</Tag>}
+      </p>
+      <p>
+        <strong>{closed ? t('recipients.sent') : t('recipients.title')}:</strong>{' '}
+        {people.length ? people.map((p) => <Tag key={p.user}>{p.name}</Tag>) : t('recipients.none')}
+      </p>
+      {d.status === 'REOPEN_REQUESTED' && (
+        <p role="status">{t('reopen.pending', { reason: d.reopen_reason })}</p>
+      )}
+      <div className="br-actions">
+        {can('br.return.check') && OPEN.includes(d.status) && (
+          <Button type="primary" onClick={() => run(check.mutateAsync({ id: d.id }))}>
+            {t('actions.check')}
+          </Button>
+        )}
+        {can('br.return.submit') && d.status === 'CHECKED' && (
+          <Button type="primary" onClick={() => run(submit.mutateAsync({ id: d.id }))}>
+            {t('actions.submit')}
+          </Button>
+        )}
+        {can('br.return.submit') && closed && (
+          <Button onClick={() => setAsking(true)}>{t('actions.reopen')}</Button>
+        )}
+        {!closed && d.status !== 'REOPEN_REQUESTED' && !can('br.return.submit') && (
+          <Button onClick={() => run(remind.mutateAsync({ id: d.id }))}>
+            {t('actions.remind')}
+          </Button>
+        )}
+        {can('br.return.reopen_approve') && d.status === 'REOPEN_REQUESTED' && (
+          <Link to="/br/approvals">{t('actions.answer')}</Link>
+        )}
+        <Button onClick={() => run(downloadReturn(d.id, 'pdf', name))}>{t('actions.pdf')}</Button>
+        <Button onClick={() => run(downloadReturn(d.id, 'xlsx', name))}>{t('actions.xlsx')}</Button>
+      </div>
+      {d.pools.length === 0 ? (
+        <p>{t('noPools')}</p>
+      ) : (
+        <Tabs
+          items={d.pools.map((p) => ({
+            key: p.code,
+            label: t('pool', { name: p.name_bn, n: num(p.rows) }),
+          }))}
+        />
+      )}
+      <Paper key={d.id} id={d.id} />
+      <Modal
+        open={asking}
+        title={t('reopen.title')}
+        okText={t('reopen.send')}
+        onCancel={() => setAsking(false)}
+        onOk={async () => {
+          await run(reopen.mutateAsync({ id: d.id, reason }));
+          setAsking(false);
+          setReason('');
+        }}
+      >
+        <Input.TextArea
+          aria-label={t('reopen.reason')}
+          placeholder={t('reopen.reason')}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </Modal>
+    </section>
+  );
+}
+
+/** Monthly returns: the list with status chips (store and monitoring), and the chosen return with its paper. */
+export default function MonthlyReturnPage() {
+  const { t, i18n } = useTranslation(BR_REPORTS_NS);
+  const [status, setStatus] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const list = useReturns(status);
+  const rows = list.data?.results ?? [];
+  const current = rows.find((r) => r.id === chosen) ?? rows[0];
+  const bn = i18n.language === 'bn';
+  const num = (v: number) => localizeDigits(v, i18n.language);
+  return (
+    <div className="br-page br-out">
+      <h1>{t('title')}</h1>
+      <p>{t('subtitle')}</p>
+      <Select
+        aria-label={t('list.status')}
+        value={status}
+        style={{ minWidth: 220 }}
+        onChange={setStatus}
+        options={[
+          { value: '', label: t('list.all') },
+          ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
+        ]}
+      />
+      {rows.length === 0 ? (
+        <p>{t('list.empty')}</p>
+      ) : (
+        <table className="br-table">
+          <thead>
+            <tr>
+              <th>{t('list.office')}</th>
+              <th>{t('list.month')}</th>
+              <th>{t('list.due')}</th>
+              <th>{t('list.status')}</th>
+              <th>{t('list.sent')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} aria-selected={r.id === current?.id}>
+                <td>{bn ? r.office_name_bn : r.office_name_en}</td>
+                <td>{`${num(r.year)}-${num(r.month)}`}</td>
+                <td>{r.due_on}</td>
+                <td>
+                  <Tag>{t(`status.${r.status}`)}</Tag>
+                </td>
+                <td>{r.sent_at ? r.sent_at.slice(0, 10) : '—'}</td>
+                <td>
+                  <Button size="small" onClick={() => setChosen(r.id)}>
+                    {t('list.open')}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {current && <Detail key={current.id} row={current} />}
+    </div>
+  );
+}

@@ -184,7 +184,7 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_reports
 | Table | Columns |
 |---|---|
-| br_reports_monthlyreturn | office_id, period (date, 1st of month), status (`DRAFT`,`CHECKED`,`SUBMITTED`,`LOCKED`,`NOT_SUBMITTED`,`REOPEN_REQUESTED`,`REOPENED`), draft_generated_at, checked_by, submitted_by, submitted_at, pdf_file, xlsx_file, sent_to (jsonb), verify_code, version |
+| br_reports_monthlyreturn | office_id, year, month (1–12), status (`DRAFT`,`CHECKED`,`SUBMITTED`,`LOCKED`,`NOT_SUBMITTED`,`REOPEN_REQUESTED`,`REOPENED`), due_on, drafted_at, checked_by/at, submitted_by/at, locked_at, was_late, sent_at, sent_to (jsonb: user, name, email), reminded_on, reopen_reason, reopen_count; unique (org, office, year, month). The papers are never stored: they are built from the ledger on demand. Re-open runs in the core engine, type `br_return_reopen`, keyed by the return id |
 | br_reports_schedule | report_code, cron, filters jsonb, recipients (roles/users), format |
 
 ## br_map

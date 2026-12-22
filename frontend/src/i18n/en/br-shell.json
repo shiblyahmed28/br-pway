@@ -55,7 +55,8 @@
     "stock": "Current stock",
     "approvals": "Approvals",
     "transfer": "Store-to-Store Transfer",
-    "purchase": "Purchase requisition"
+    "purchase": "Purchase requisition",
+    "monthly": "Monthly return"
   },
   "demo": {
     "label": "Demo",

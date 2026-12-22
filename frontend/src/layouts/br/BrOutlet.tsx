@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router';
 import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
+const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturnPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
@@ -107,6 +108,10 @@ export const BR_ROUTES: RouteObject[] = [
       { path: '/br/pr', element: <PurchaseRequisitionPage /> },
       { path: '/br/pr/:id', element: <PrDetailPage /> },
     ],
+  },
+  {
+    element: <RequirePermission anyOf={['br.reports.view']} />,
+    children: [{ path: '/br/monthly', element: <MonthlyReturnPage /> }],
   },
   { path: '/br/approvals', element: <ApprovalsPage /> },
   {

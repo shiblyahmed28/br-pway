@@ -1,0 +1,121 @@
+"""br_reports: thin views of the monthly return workflow (6.3)."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.common.api.pagination import PagePagination
+from core.common.exceptions import ValidationFailed
+from core.organizations.context import current_organization
+from core.rbac.api.permissions import RequiresPermission
+
+from . import bre1730, bre_render, selectors, services
+
+VIEW, CHECK, SUBMIT = services.VIEW, services.CHECK, services.SUBMIT
+STATUSES = ("DRAFT", "CHECKED", "SUBMITTED", "LOCKED", "NOT_SUBMITTED", "REOPEN_REQUESTED", "REOPENED")
+
+
+class ReturnListView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        rows = selectors.returns(request.user, organization, VIEW)  # type: ignore[arg-type]
+        status = request.query_params.get("status", "")
+        if status in STATUSES:
+            rows = rows.filter(status=status)
+        if office := request.query_params.get("office"):
+            rows = rows.filter(office__key=office)
+        if month := request.query_params.get("month"):
+            try:
+                year, number = (int(x) for x in month.split("-"))
+                rows = rows.filter(year=year, month=number)
+            except ValueError:
+                raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
+        paginator = PagePagination()
+        page = paginator.paginate_queryset(rows.order_by("-year", "-month", "office__key"), request)
+        return paginator.get_paginated_response([selectors.row(x) for x in page or []])
+
+
+class ReturnDetailView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, pk: uuid.UUID) -> Response:
+        ret = selectors.one(request.user, current_organization(request), VIEW, pk)  # type: ignore[arg-type]
+        return Response(selectors.detail(ret))
+
+
+class ReturnFileView(APIView):
+    """The return's paper: `?fmt=pdf|xlsx`."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    def get(self, request: Request, pk: uuid.UUID) -> HttpResponse:
+        ret = selectors.one(request.user, current_organization(request), VIEW, pk)  # type: ignore[arg-type]
+        data = bre1730.build_return(ret.office, ret.year, ret.month)
+        fmt = "xlsx" if request.query_params.get("fmt") == "xlsx" else "pdf"
+        body = bre_render.xlsx(data) if fmt == "xlsx" else bre_render.pdf(data)
+        kind = (
+            "application/pdf" if fmt == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response = HttpResponse(body, content_type=kind)
+        response["Content-Disposition"] = (
+            f'{"inline" if fmt == "pdf" else "attachment"}; filename="{bre_render.file_name(data, fmt)}"'
+        )
+        return response
+
+
+class _Step(APIView):
+    permission_classes = [RequiresPermission]
+    action = ""
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        raise NotImplementedError
+
+    @extend_schema(request=OpenApiTypes.OBJECT, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        ret = self.run(request, pk)
+        return Response(selectors.detail(selectors.one(request.user, current_organization(request), VIEW, ret.pk)))  # type: ignore[arg-type]
+
+
+class ReturnCheckView(_Step):
+    required_permission = {"post": CHECK}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        return services.check(request.user, current_organization(request), pk)  # type: ignore[arg-type]
+
+
+class ReturnSubmitView(_Step):
+    required_permission = {"post": SUBMIT}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        return services.submit(request.user, current_organization(request), pk)  # type: ignore[arg-type]
+
+
+class ReturnRemindView(_Step):
+    required_permission = {"post": VIEW}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        return services.remind(request.user, current_organization(request), pk)  # type: ignore[arg-type]
+
+
+class ReturnReopenView(_Step):
+    required_permission = {"post": SUBMIT}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        reason = str(request.data.get("reason", ""))
+        return services.request_reopen(request.user, current_organization(request), pk, reason)  # type: ignore[arg-type]
