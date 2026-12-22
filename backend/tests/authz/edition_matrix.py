@@ -138,6 +138,10 @@ EXPECTED: dict[str, int] = {
     # public flow, POST only; with a token the guard lets GET through to 405 (D-BR-019)
     "api/v1/br/auth/set-password/request/": 405,
     "api/v1/br/auth/set-password/confirm/": 405,
+    # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
+    "api/v1/br/docs/issue/<uuid:pk>/challan.pdf": 403,
+    "api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf": 403,
+    "api/v1/br/verify/challan/<str:code>/": 404,
 }
 
 # (route, method) -> "auth" (signed in) | "member" | "super" | a permission code
@@ -298,6 +302,9 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/item-cleanup/<uuid:batch_id>/export/", "get"): "br.items.manage",
     ("api/v1/br/auth/set-password/request/", "post"): "auth",
     ("api/v1/br/auth/set-password/confirm/", "post"): "auth",
+    ("api/v1/br/docs/issue/<uuid:pk>/challan.pdf", "get"): "br.reports.view",
+    ("api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf", "get"): "br.reports.view",
+    ("api/v1/br/verify/challan/<str:code>/", "get"): "auth",
     ("api/v1/br/notify/matrix/", "get"): "br.notify.manage",
     ("api/v1/br/notify/matrix/", "put"): "br.notify.manage",
     ("api/v1/br/notify/templates/", "get"): "br.notify.manage",

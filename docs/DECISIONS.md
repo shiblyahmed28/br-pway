@@ -184,3 +184,6 @@ Why: user decisions of 2026-12-22.
 3. No BR role template holds `inventory.transfer.*` or `inventory.adjustment.post` any more: BR posts every core transfer step (create, approve, dispatch, receive, return, write-off, cancel) as the system actor after its own checks (extends D-BR-037; supersedes the role part of D-BR-035).
 4. Outside demo mode the SMS outbox needs whole-organisation reach (it shows every office's messages).
 5. Still open and left as TBD (needs BR or core): the sample wording of the transfer order, the BR approval of the item mapping, a public core call for collecting one requisition issue (UPSTREAM), the `/br/set-password` page (UPSTREAM-002).
+
+### D-BR-040: Challan verification page and QR (6.1) · Status: accepted
+The QR points to `/api/v1/br/verify/challan/<code>/`, not `/v/challan/<code>`. A route outside `api/v1/` needs an edit to core's authz test (the public set is fixed) and to nginx; this path is already proxied. The code (`<number>.<HMAC>`) is the credential, so nothing is stored and a guessed number opens nothing. QR images use `segno` (already a dependency).

@@ -1,3 +1,9 @@
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from . import views
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("docs/issue/<uuid:pk>/challan.pdf", views.IssueChallanView.as_view(), name="br-issue-challan"),
+    path("docs/transfer/<uuid:pk>/<str:kind>.pdf", views.TransferPaperView.as_view(), name="br-transfer-paper"),
+    path("verify/challan/<str:code>/", views.VerifyChallanView.as_view(), name="br-verify-challan"),
+]

@@ -1,0 +1,108 @@
+"""6.1: the Bangla challan and gate pass: number words, the PDF, the public verification page and office scope."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+
+import pytest
+
+from apps.br_org.tests.test_api import send
+from apps.br_reports import challan
+from apps.br_reports.numwords import bangla_number_words, bn_digits, quantity_text, quantity_words
+from apps.br_store.models import BrIssueInfo
+from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
+from apps.br_transfer.models import TransferOrderInfo
+from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.mark.parametrize(
+    ("value", "words"),
+    [
+        (0, "শূন্য"),
+        (7, "সাত"),
+        (21, "একুশ"),
+        (99, "নিরানব্বই"),
+        (100, "একশত"),
+        (150, "একশত পঞ্চাশ"),
+        (1000, "এক হাজার"),
+        (12345, "বার হাজার তিনশত পঁয়তাল্লিশ"),
+        (100000, "এক লক্ষ"),
+        (2500000, "পঁচিশ লক্ষ"),
+        (10000000, "এক কোটি"),
+        (123456789, "বার কোটি চৌত্রিশ লক্ষ ছাপ্পান্ন হাজার সাতশত ঊননব্বই"),
+        ("12.5", "বার দশমিক পাঁচ"),
+        (-3, "ঋণাত্মক তিন"),
+    ],
+)
+def test_bangla_number_words(value, words):
+    assert bangla_number_words(value) == words
+
+
+def test_feet_and_inches_are_spelled_as_feet_and_inches():
+    assert quantity_text(D("12.5"), True) == "১২ ফুট ৬ ইঞ্চি" and quantity_words(D("12.5"), True) == "বার ফুট ছয় ইঞ্চি"
+    assert quantity_text(D("30"), True) == "৩০ ফুট" and quantity_words(D("30"), True) == "ত্রিশ ফুট"
+    assert quantity_text(D("100.000"), False) == "১০০" and bn_digits("CH-2026-000001") == "CH-২০২৬-০০০০০১"
+
+
+def test_a_code_proves_its_number_and_a_guess_is_not_found():
+    code = challan.verification_code("CH-2026-000001")
+    assert challan.number_of(code) == "CH-2026-000001"
+    for bad in ("CH-2026-000001", "CH-2026-000001.000000000000", "x.y", ""):
+        with pytest.raises(Exception) as caught:
+            challan.number_of(bad)
+        assert getattr(caught.value, "status_code", 404) == 404
+
+
+def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page(org, w, client):  # noqa: F811
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    number = w.finish(doc["id"]).json()["challan_no"]
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    res = send(w.sk, "get", f"/docs/issue/{info.pk}/challan.pdf")
+    assert res.status_code == 200 and res["Content-Type"] == "application/pdf" and res.content.startswith(b"%PDF")
+    import io
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(res.content))
+    assert len(reader.pages) == 1
+    data = challan.challan_for_issue(info)
+    page = challan.html(data, "http://x/verify")
+    assert number in data["number"] and "চালান" in page and "একশত" in page and bn_digits(number) in page
+    public = client.get(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")  # no sign-in
+    text = public.content.decode()
+    assert public.status_code == 200 and bn_digits(number) in text and "আইটেম সংখ্যা: ১" in text
+    assert (
+        client.get(f"/api/v1/br/verify/challan/{number}.abcdefabcdef/").status_code == 401
+    )  # the code is the credential
+    assert client.post(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/").status_code == 401
+
+
+def test_a_transfer_prints_a_challan_and_a_gate_pass_for_its_two_stores_only(org, lab):  # noqa: F811
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    info = TransferOrderInfo.objects.get()
+    assert info.challan_no and info.gate_pass_no
+    for kind in ("challan", "gate-pass"):
+        for who in ("sk_lkm", "sk_cml"):  # the source and the destination
+            res = send(lab.c[who], "get", f"/docs/transfer/{info.pk}/{kind}.pdf")
+            assert res.status_code == 200 and res.content.startswith(b"%PDF"), (kind, who)
+    gate = challan.challan_for_transfer(info, "gate_pass")
+    assert gate["number"] == info.gate_pass_no and "গেট পাস" in challan.html(gate, "http://x/v")
+    assert send(lab.c["sk_cml"], "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 200
+
+
+def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(org, lab):  # noqa: F811
+    order = lab.made(100)
+    info = TransferOrderInfo.objects.get()
+    assert send(lab.c["sk_lkm"], "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 404
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    from apps.br_org.tests.test_scope import holder
+    from core.organizations.tests.fixtures import client_for
+
+    outsider = client_for(holder(org, "SK-FNI"), org)
+    assert send(outsider, "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 404

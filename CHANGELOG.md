@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 6.1 Bangla challan and gate pass (PDF, QR, `bangla_number_words`), public verification page, D-BR-040.
 - Demo seed step `demo_stock` (stock at Cumilla, Laksam, Feni). No BR role holds core transfer permissions (BR posts them as the system actor); DEN holds `br.settings.manage`; the SMS outbox needs whole-organisation reach outside demo mode; transfer detail selects are wide enough and the receive box suggests the accepted quantity (D-BR-039).
 - `br_sync_roles` command (adds the permissions role templates give to existing roles; `--prune`, `--dry-run`). Transfers: core dispatch/receive closed to store staff, BR posts them as a system actor (D-BR-037); rejected or partly refused inspection returns the goods to the source; the inspection approver is AEN/SAEN from master settings and never the writer (D-BR-038). Header shows the role from `/br/me/scope/`.
 - Phase 5 closed (tag `br-phase-5`): store-to-store transfer and purchase requisition. Audit and review fixes: a receipt is re-checked under lock at posting (two drafts cannot over-receive, a stopped PR stays stopped), `receive` is atomic again, a blank approved quantity means as asked and any written zero is zero.
