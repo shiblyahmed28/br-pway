@@ -44,15 +44,15 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 |  | 3.2 Clean up and import the pilot item list | `phase-03-02-item-cleanup-import.md` | ☑ |
 |  | 3.3 Item master screen | `phase-03-03-item-master-ui.md` | ☑ |
 |  | 3.4 Opening stock per SSAE/WAY (grid + Excel, approval, lock) ★ | `phase-03-04-opening-stock.md` | ☑ |
-| 4 Store work | 4.1 Store settings: enforcement switches, issue limits, chains, work types ★ | `phase-04-01-store-settings.md` | ☐ |
-|  | 4.2 Direct stock out (backend) ★ | `phase-04-02-direct-out-backend.md` | ☐ |
-|  | 4.3 Direct stock out wizard (UI) | `phase-04-03-direct-out-ui.md` | ☐ |
-|  | 4.4 Stock in variants with rate and attachments | `phase-04-04-stock-in.md` | ☐ |
-|  | 4.5 Requisitions (office and app), partial issue, return of unused items | `phase-04-05-requisition-issue-return.md` | ☐ |
-|  | 4.6 Recovered and damage tabs, pool transfer | `phase-04-06-damage-pool-move.md` | ☐ |
-|  | 4.7 Physical audit (stock verification) | `phase-04-07-physical-audit.md` | ☐ |
-|  | 4.8 Current stock (6 states) and approvals inbox | `phase-04-08-stock-approvals-ui.md` | ☐ |
-|  | 4.9 Phase 4 review and milestone v0.1-store | `phase-04-09-phase4-review.md` | ☐ |
+| 4 Store work | 4.1 Store settings: enforcement switches, issue limits, chains, work types ★ | `phase-04-01-store-settings.md` | ☑ |
+|  | 4.2 Direct stock out (backend) ★ | `phase-04-02-direct-out-backend.md` | ☑ |
+|  | 4.3 Direct stock out wizard (UI) | `phase-04-03-direct-out-ui.md` | ☑ |
+|  | 4.4 Stock in variants with rate and attachments | `phase-04-04-stock-in.md` | ☑ |
+|  | 4.5 Requisitions (office and app), partial issue, return of unused items | `phase-04-05-requisition-issue-return.md` | ☑ |
+|  | 4.6 Recovered and damage tabs, pool transfer | `phase-04-06-damage-pool-move.md` | ☑ |
+|  | 4.7 Physical audit (stock verification) | `phase-04-07-physical-audit.md` | ☑ |
+|  | 4.8 Current stock (6 states) and approvals inbox | `phase-04-08-stock-approvals-ui.md` | ☑ |
+|  | 4.9 Phase 4 review and milestone v0.1-store | `phase-04-09-phase4-review.md` | ☑ |
 | 5 Transfers and purchase | 5.1 Store-to-store transfer (backend) ★ | `phase-05-01-transfer-backend.md` | ☐ |
 |  | 5.2 Store-to-store transfer (UI) | `phase-05-02-transfer-ui.md` | ☐ |
 |  | 5.3 Purchase requisition (backend + UI) | `phase-05-03-purchase-requisition.md` | ☐ |

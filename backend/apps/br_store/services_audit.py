@@ -238,6 +238,13 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
             f"{len(missing)}টি পার্থক্যের কারণ নেই।",
             "reason_required",
         )
+    changed = moved(organization, sheet)
+    stale = [x for x in diff if x.pk in changed]
+    if stale:
+        raise _invalid(
+            "lines", f"Stock moved on {len(stale)} counted lines since the count started: recount them.",
+            f"গণনা শুরুর পর {len(stale)}টি লাইনে মজুদ বদলেছে: আবার গুনুন।", "stock_moved",
+        )  # fmt: skip
     sheet.submitted_at, sheet.updated_by = timezone.now(), actor
     if not diff:  # everything matches: nothing to adjust, nothing to approve
         sheet.stage = AuditStage.POSTED

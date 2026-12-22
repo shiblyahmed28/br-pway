@@ -200,3 +200,12 @@ def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
     w.approve(pk, w.incharge, "RETURN", "recount please")
     got = send(w.sk, "get", f"{AUD}{pk}/").json()
     assert got["stage"] == "REJECTED" and got["note"] == "recount please" and on_hand(w) == D(1000)
+
+
+def test_a_count_on_a_line_whose_stock_moved_cannot_be_sent(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "990")
+    w.stock(50)  # stock arrived after the count started: the difference would be wrong
+    res = send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "stock_moved"
+    assert on_hand(w) == D(1050)

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import replace
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import transaction
@@ -258,7 +258,7 @@ def approve(
             qty = (
                 _quantity(line.item, raw, ft) if Decimal(str(raw or 0)) != 0 or line.item.base_uom.code in ft else ZERO
             )
-        except ValueError:
+        except (ValueError, InvalidOperation):
             qty = ZERO if str(raw).strip() in ("0", "") else None  # type: ignore[assignment]
         if qty is None:
             raise _invalid(f"quantities.{key}", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", "number")

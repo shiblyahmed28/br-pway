@@ -73,6 +73,16 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (review 4)
+- [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human).
+- [ ] (review 4) S2: the over-limit split deletes core `StockDocumentLine` rows directly (`services_out.py` split); use `drafts.update` so the version and audit stay right.
+- [ ] (review 4) S3: a pool move waiting for the In-Charge holds no stock; hold it with `reservations.reserve` like direct out (BR rule 3).
+- [ ] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry).
+- [ ] (review 4) S5: the verified OTP roles are stored per role, not per user (a second keeper could confirm after the first verified); store the verifying user.
+- [ ] (review 4) S8: answering a requisition from the approvals inbox skips `services_req` notifications and audit; route BR requisition types through `services_req` or move them into the `on_*` hooks.
+- [ ] (review 4) S9: requisition issue has no client idempotency key (a double click can make a second issue and challan).
+- [ ] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
+
 ## Left TBD (audit 4)
 - [ ] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer.
 - [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`).
@@ -261,6 +271,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] Phase 4 closed (2026-12-22, tags `br-phase-4` and `v0.1-store`). Audit CLEAN, review PASS WITH FIXES (`br-audit-phase-4.md`, `br-review-phase-4.md`), D-BR-027 to 034. Due now: `/start-task 5.1`.
 - [x] 4.9 Phase 4 review and milestone v0.1-store (2026-12-22). Demo script steps 2-6 written, TC-STORE evidence and test run log entered; every BR route is in the authz matrix (the matrix test fails on a missing one). Tag `v0.1-store` follows `/audit-phase 4` and `/phase-done 4`.
 - [x] 4.8 Current stock (6 states) and approvals inbox (2026-12-22). `/br/stock/` (+ export), `/br/approvals/inbox/` and `/act/`, screens `/br/stock` and `/br/approvals`, menu entries; D-BR-033. Left TBD: see Left TBD (4.8).
 - [x] 4.7 Physical audit (2026-12-22). `AuditSheet` + `AuditLine` (migration 0006), `/br/audits/*`, frozen snapshot with moved warning, one core adjustment equal to the differences after the chain approves, Bangla count sheet PDF, `/br/audit` screen; D-BR-032. Left TBD: see Left TBD (4.7).

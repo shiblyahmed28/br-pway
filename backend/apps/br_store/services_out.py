@@ -286,7 +286,10 @@ def _work(organization: Organization, kind: str, data: dict[str, Any]) -> dict[s
     for name in ("km_from", "km_to"):
         raw = data.get(name)
         try:
-            km[name] = None if raw in (None, "") else Decimal(str(raw)).quantize(Decimal("0.001"))
+            value = None if raw in (None, "") else Decimal(str(raw)).quantize(Decimal("0.001"))
+            if value is not None and (not value.is_finite() or value < 0):
+                raise InvalidOperation
+            km[name] = value
         except InvalidOperation:
             raise _invalid(f"work.{name}", "Enter a number.", "সংখ্যা লিখুন।") from None
     if km["km_from"] is not None and km["km_to"] is not None and km["km_from"] > km["km_to"]:
@@ -294,6 +297,8 @@ def _work(organization: Organization, kind: str, data: dict[str, Any]) -> dict[s
     recovery = data.get("expected_recovery_qty")
     try:
         recovery_qty = None if recovery in (None, "") else Decimal(str(recovery)).quantize(Decimal("0.001"))
+        if recovery_qty is not None and (not recovery_qty.is_finite() or recovery_qty < 0):
+            raise InvalidOperation
     except InvalidOperation:
         raise _invalid("work.expected_recovery_qty", "Enter a number.", "সংখ্যা লিখুন।") from None
     return {

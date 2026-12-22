@@ -300,3 +300,8 @@ def test_the_detail_shows_the_entitlement_and_the_ready_event_is_delivered(org, 
     step(w.sk, pk, "ready")
     assert Delivery.objects.filter(event_code="br.req.ready").exists()
     assert Delivery.objects.filter(event_code="br.req.approved").exists()
+
+
+def test_a_text_quantity_on_approval_is_a_400_not_a_500(org, w):
+    pk = sent(w, "20")
+    assert step(w.ic, pk, "approve", quantities={"1": "abc"}).status_code == 400

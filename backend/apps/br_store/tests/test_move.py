@@ -181,3 +181,12 @@ def test_moves_are_office_bound_and_challan_numbers_differ(org, w):
     assert send(other, "get", f"{MOVE}{a['id']}/").status_code == 404
     assert send(other, "get", MOVE).json()["results"] == []
     assert send(other, "post", f"{MOVE}{a['id']}/cancel/").status_code == 404
+
+
+@pytest.mark.parametrize("action", ["REJECT", "RETURN"])
+def test_the_second_approver_can_reject_or_send_back_a_damage_report(org, w, action):
+    pk = damage(w).json()["id"]
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen, action, "no")  # the AEN holds no stock right: the release is posted as the writer
+    got = send(w.sk, "get", f"{DMG}{pk}/").json()
+    assert got["stage"] == "REJECTED" and qty(w) == D(1000) and qty(w, "DAMAGED") == D(0)

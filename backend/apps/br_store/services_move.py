@@ -162,7 +162,7 @@ def _release(actor: Any, organization: Organization, info: BrDamage) -> None:
         ],
     )  # fmt: skip
     drafts.post(
-        BLOCK_KIND, actor, organization, back.pk, _version(back.pk), f"br-damage-release-{info.document_id.hex}"
+        BLOCK_KIND, owner, organization, back.pk, _version(back.pk), f"br-damage-release-{info.document_id.hex}"
     )
 
 
