@@ -160,7 +160,6 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-28 | Stock > Current stock as SK-CML | Only Cumilla rows; the six states are separate columns; an item under its reorder level has a mark | `test_the_six_states_are_shown_apart_and_add_up`, `test_filters_and_the_reorder_and_empty_flags` |
 | TC-STORE-29 | Stock > Current stock as AEN-CML | The store picker and rows list only Laksam and Cumilla | `test_a_store_sees_only_itself_and_a_subdivision_its_own_stores` |
 | TC-STORE-30 | Approvals as the AEN after an over-limit issue | The over-limit part is in the inbox; Approve answers it | `test_the_inbox_shows_the_over_limit_child_of_a_split_issue`, `test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer` |
-
 | TC-TRANSFER-1 | As SSAE-CML: Store-to-Store Transfer > Request transfer for 200 Fish Plates | The request appears with a TRQ number; the AEN-CML gets a notification | `test_laksam_to_cumilla_from_request_to_receipt`, `TransferPage.test.tsx` |
 | TC-TRANSFER-2 | As AEN-CML: finder for Fish Plate | Laksam is listed with free, reorder level, spare and distance; Cumilla itself and stores outside the sub-division are not | `test_the_finder_shows_spare_stock_in_reach_most_first_and_never_the_asking_store` |
 | TC-TRANSFER-3 | As AEN-CML: Order from Laksam, then try Feni | Order drawer has the Bangla wording prefilled; Feni gives "ask the DEN"; the DEN can order it | `test_across_sub_divisions_only_the_den_can_order`, `TransferPage.test.tsx` |
@@ -169,7 +168,6 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-TRANSFER-6 | Inspection on: SSAE-CML names a team, sends a PARTIAL report and approves it | Receive is blocked until then and cannot exceed the accepted quantity | `test_inspection_on_holds_the_receipt_until_the_report_is_approved` |
 | TC-TRANSFER-7 | As SK-FNI open a Cumilla transfer | Not found (404); the list is empty | `test_a_store_outside_the_transfer_sees_nothing_of_it` |
 | TC-TRANSFER-8 | Requisitions > a short line > Transfer link | The request form opens prefilled with item, quantity and store | Manual |
-
 | TC-PR-1 | As SK-CML: Purchase requisition > New requisition (100 clips at 50) | A draft with a PR number and an estimate of 5,000; Send for approval makes it "In approval" | `test_approved_then_partly_received_then_closed` |
 | TC-PR-2 | As AEN-CML: open it, type 80 as the approved quantity, Approve; then DEN1-CTG approves | Status becomes "Awaiting supply"; approved shows 80; the creator and SSAE get a notification | `test_approved_then_partly_received_then_closed`, `PurchasePages.test.tsx` |
 | TC-PR-3 | As SK-CML: Stock In > Against a PR, pick the requisition | The lines fill with what is still to come; receive 50, then 30 | `test_open_lines_list_what_is_still_to_come` |

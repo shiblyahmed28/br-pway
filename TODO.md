@@ -73,6 +73,18 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (audit 5)
+- [ ] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask.
+- [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path.
+- [ ] (5.1) Events: `br.transfer.received` and `.shortage` go to the receiver; the doc says the orderer. The In-Charge release reuses `br.damage.submitted`.
+- [ ] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores.
+- [ ] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine.
+- [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view; grade/pool raw codes; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested.
+- [ ] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply.
+- [ ] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test.
+- [ ] (5.3) Missing tests: CE step through the engine, REJECT with empty comment, approver outside the office on approve/close, `br.pr.submitted` delivery.
+- [ ] (5.3) Module state diagram omits DEN stop from PARTLY_RECEIVED.
+
 ## Left TBD (5.3)
 - [ ] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
 - [ ] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.)

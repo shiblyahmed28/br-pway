@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 import uuid
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
 
@@ -584,6 +584,13 @@ def approve_report(actor: User, organization: Organization, pk: uuid.UUID) -> Tr
 
 # ---------------------------------------------------------------- receive
 @transaction.atomic
+def _is_zero(raw: Any) -> bool:
+    try:
+        return Decimal(str(raw).strip()) == 0
+    except InvalidOperation:
+        return False
+
+
 def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> TransferOrderInfo:
     """`{qty_received, shortage_reason}`. With inspection required the approved report comes first and caps the
     quantity. A shortage (sent less received) needs a reason and goes up the damage chain at the source store."""
@@ -602,7 +609,7 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
     try:
         got = (
             ZERO
-            if str(raw).strip() in ("0", "0.0", "0.000")
+            if _is_zero(raw)
             else _quantity(info.item, raw, set(masterdata_selectors.ft_in_unit_codes(organization)))
         )
     except ValueError:

@@ -356,10 +356,21 @@ def on_receipt(info: BrReceiptInfo, rows: list[dict[str, Any]]) -> None:
     )
     if pr is None:
         return
+    if pr.status not in OPEN_FOR_SUPPLY:  # stopped or closed after the draft was written
+        raise _invalid(
+            "header.pr_ref",
+            "This purchase requisition is not open for supply.",
+            "এই ক্রয় চাহিদা সরবরাহের জন্য খোলা নেই।",
+            "pr_not_open",
+        )
     for row in rows:
         line = PrLine.objects.select_for_update().filter(pr=pr, item_id=row["item"], pool__code=row["pool"]).first()
         if line is None:
             continue
+        if line.qty_received + Decimal(row["qty"]) > (line.approved_qty or ZERO):  # another receipt got there first
+            raise _invalid(
+                "lines.qty", "More than is still approved.", "অনুমোদিত অবশিষ্টের চেয়ে বেশি।", "over_approved"
+            )
         line.qty_received += Decimal(row["qty"])
         line.save(update_fields=["qty_received", "updated_at"])
         link, _ = ReceiptLink.objects.get_or_create(

@@ -198,3 +198,30 @@ def test_another_store_never_sees_a_requisition(org, w):
         and send(w.aen_c, "get", f"{PR}?status=CLOSED").json()["count"] == 0
     )
     assert D(1) == 1
+
+
+def test_two_drafts_cannot_together_receive_more_than_approved(org, w):
+    pr = approved(w, cut="80")
+    drafts = []
+    for _ in range(2):  # both pass the draft check: nothing is received yet
+        doc = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="80", header={"pr_ref": pr["no"]}))
+        assert doc.status_code == 201
+        papers(w, doc.json()["id"])
+        drafts.append(doc.json()["id"])
+    assert go(w, drafts[0], "submit").json()["stage"] == "POSTED"
+    second = go(w, drafts[1], "submit")
+    assert second.status_code == 400 and second.json()["error"]["details"][0]["code"] in (
+        "over_approved",
+        "pr_not_open",
+    )
+    assert send(w.sk, "get", f"{PR}{pr['id']}/").json()["lines"][0]["qty_received"] == 80
+
+
+def test_a_receipt_drafted_before_the_den_stopped_the_pr_cannot_post(org, w):
+    pr = approved(w)
+    doc = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="10", header={"pr_ref": pr["no"]})).json()
+    papers(w, doc["id"])
+    assert act(w.den_c, pr["id"], "close", {"reason": "stop"}).json()["status"] == "CANCELLED"
+    res = go(w, doc["id"], "submit")
+    assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "pr_not_open"
+    assert send(w.sk, "get", f"{PR}{pr['id']}/").json()["status"] == "CANCELLED"
