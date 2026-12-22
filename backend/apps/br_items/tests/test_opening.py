@@ -441,3 +441,14 @@ def test_opening_figures_are_for_those_who_enter_or_approve_them(org, who, store
     assert send(den, "get", URL + "grid/").status_code == 404
     assert CML not in [r["office"] for r in send(den, "get", "/opening/").json()]
     assert send(who["SK-CML"], "get", URL).status_code == 200
+
+
+def test_the_audit_entry_of_a_save_keeps_each_line_before_and_after(org, who, store):
+    from core.audit.models import AuditLog
+
+    sk = who["SK-CML"]
+    put(sk, [line(store.item, 5)])
+    put(sk, [line(store.item, 8)])
+    entry = AuditLog.objects.filter(action="br_items.opening.lines_saved").order_by("-id").first()
+    changes = entry.changes["after"]["changes"]
+    assert changes[0]["before"]["qty"].startswith("5") and changes[0]["after"]["qty"].startswith("8")

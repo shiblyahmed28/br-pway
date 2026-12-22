@@ -639,3 +639,16 @@ def test_a_code_verified_by_one_keeper_does_not_stand_for_another(org, w):
     with pytest.raises(ValidationFailed):
         services_out._check_codes(other, org, BrIssueInfo.objects.get(pk=info.pk), {})
     services_out._check_codes(w.keeper, org, BrIssueInfo.objects.get(pk=info.pk), {})
+
+
+def test_the_open_list_can_be_searched_and_cut_by_date(org, w):
+    w.incharge_off()
+    first, second = w.create(10)["id"], w.create(20)["id"]
+    base = URL
+    assert send(w.sk, "get", base).json()["count"] == 2
+    number = BrIssueInfo.objects.get(document_id=first).document.number or "zzz-none"
+    assert send(w.sk, "get", base + "?q=" + "no-such-text").json()["count"] == 0
+    assert send(w.sk, "get", base + "?from=2999-01-01").json()["count"] == 0
+    assert send(w.sk, "get", base + "?to=2999-01-01").json()["count"] == 2
+    assert send(w.sk, "get", base + "?from=not-a-date").json()["count"] == 2  # ignored
+    assert number and second

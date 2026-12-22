@@ -60,5 +60,6 @@
   "demo": {
     "label": "Demo",
     "note": "This is a demo environment. The data shown is fictional."
-  }
+  },
+  "waitingBadge": "{{n}} waiting for you"
 }

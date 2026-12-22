@@ -257,6 +257,7 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
             details=[{"field": f"rows[{e['row']}].{e['field']}", "code": e["code"], "message": e["message"]} for e in errors],
         )  # fmt: skip
     saved = removed = 0
+    changes: list[dict[str, Any]] = []  # per-line before/after for the audit entry (draft lines are replaced in place)
     for number, line in clean:
         row = rows[number - 1]
         pool = checked.pools.get(str(row.get("pool", "")).upper())
@@ -265,10 +266,15 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
             continue
         item_id = uuid.UUID(str(row["item"]))
         existing = OpeningLine.objects.filter(session=session, item_id=item_id, pool=pool, grade=grade)
+        existing_one = existing.first()
+        was = None if existing_one is None else {"qty": str(existing_one.qty), "rate": str(existing_one.unit_rate)}
+        key = f"{item_id}|{pool.code}|{grade.code}"
         if line is None or line["qty"] == 0:
             removed += existing.delete()[0]
+            if was:
+                changes.append({"line": key, "before": was, "after": None})
             continue
-        existing_one = existing.first()
+        changes.append({"line": key, "before": was, "after": {"qty": str(line["qty"]), "rate": str(line["unit_rate"])}})
         if existing_one is None:
             OpeningLine.objects.create(
                 organization=organization, session=session, item=line["item"], pool=pool, grade=grade,
@@ -280,7 +286,8 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
         saved += 1
     _bump(actor, session)
     audit.record(
-        actor, "br_items.opening.lines_saved", session, {"after": {"saved": saved, "removed": removed}},
+        actor, "br_items.opening.lines_saved", session, {"before": {"lines": [c["before"] for c in changes]},
+                                                   "after": {"saved": saved, "removed": removed, "changes": changes}},
         organization=organization,
     )  # fmt: skip
     return {"saved": saved, "removed": removed}

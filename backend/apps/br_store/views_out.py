@@ -69,6 +69,12 @@ class DirectOutListView(_Base):
         rows = selectors.direct_outs(organization, offices, stage).order_by("-created_at")
         if key := request.query_params.get("office"):
             rows = rows.filter(office__key=key)
+        rows = selectors.filter_direct_outs(
+            rows,
+            q=request.query_params.get("q", ""),
+            day_from=request.query_params.get("from", ""),
+            day_to=request.query_params.get("to", ""),
+        )
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows, request)
         return paginator.get_paginated_response([selectors.direct_out_row(x) for x in page or []])

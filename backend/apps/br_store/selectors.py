@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, cast
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
 from apps.br_org.models import Office
 from apps.inventory.models import StockPool
@@ -14,7 +15,7 @@ from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 
 from . import policy
-from .models import IssueLimit, IssueStage, OfficeEnforcement, WorkType
+from .models import BrIssueInfo, IssueLimit, IssueStage, OfficeEnforcement, WorkType
 from .settings_defs import TXN_TYPES
 
 
@@ -407,3 +408,22 @@ def receivable_items(organization: Organization, office: Office, q: str = "", li
         {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code, "ft_in": i.base_uom.code in ft_in}
         for i in items.order_by("name_en")[:limit]
     ]  # fmt: skip
+
+
+def filter_direct_outs(
+    rows: QuerySet[BrIssueInfo], *, q: str = "", day_from: str = "", day_to: str = ""
+) -> QuerySet[BrIssueInfo]:
+    """The list search: part of the challan or document number, the receiver's name or the work; and a date range
+    (`YYYY-MM-DD`, on the day the document was written). A date that does not parse is ignored."""
+    q = q.strip()
+    if q:
+        rows = rows.filter(
+            Q(challan_no__icontains=q) | Q(document__number__icontains=q) | Q(employee__name_bn__icontains=q)
+            | Q(employee__name_en__icontains=q) | Q(work_desc_bn__icontains=q)
+        )  # fmt: skip
+    for value, lookup in ((day_from, "created_at__date__gte"), (day_to, "created_at__date__lte")):
+        try:
+            rows = rows.filter(**{lookup: date.fromisoformat(value)}) if value else rows
+        except ValueError:
+            continue
+    return rows
