@@ -143,6 +143,11 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-17 | Issue 350 with "recovery expected 285", then receive 285 U/S as "Recovered" linked to that issue | The issue's badge `recovery.due` is false | `test_recovering_285_against_the_demo_issue_clears_the_badge` |
 | TC-STORE-18 | Wait `br.recovery.remind_days` (3) with the recovery still out | One `br.recovery.due` message to the store keepers, once | `test_the_reminder_goes_once_after_the_set_days_and_not_for_closed_ones` |
 
+| TC-STORE-19 | Requester asks 20, In-Charge approves 12 | Approved qty 12; 12 held | `test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_and_2_come_back` |
+| TC-STORE-20 | Keeper issues, taps "Tell requester", sends the code, enters it | Challan number; collected | same test; `test_the_collection_code_must_be_asked_for_and_must_be_right` |
+| TC-STORE-21 | Return 2 unused (S/H) | Item shows returned 2; stock RETURNED +2; 11 more is refused | `test_returns_are_limited_to_what_was_issued_less_what_came_back` |
+| TC-STORE-22 | In-Charge forwards a requisition up | Only the AEN/SAEN can then approve | `test_forward_up_hands_the_approval_to_the_sub_division` |
+
 (other modules: added by the prompts)
 
 ## Test run log

@@ -328,3 +328,22 @@
   text-align: center;
   margin: 8px 0 12px;
 }
+
+/* requisitions (4.5) */
+.br-req-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(360px, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+.br-req-grid tr {
+  cursor: pointer;
+}
+.br-req-on {
+  background: var(--g-50);
+}
+@media (max-width: 900px) {
+  .br-req-grid {
+    grid-template-columns: 1fr;
+  }
+}

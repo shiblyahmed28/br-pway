@@ -2256,6 +2256,406 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/requisitions/:
+    get:
+      operationId: v1_br_requisitions_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_requisitions_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReqWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/:
+    get:
+      operationId: v1_br_requisitions_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_br_requisitions_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReqWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/approve/:
+    post:
+      operationId: v1_br_requisitions_approve_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/cancel/:
+    post:
+      operationId: v1_br_requisitions_cancel_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/collect/:
+    post:
+      operationId: v1_br_requisitions_collect_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/collect-code/:
+    post:
+      operationId: v1_br_requisitions_collect_code_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/forward/:
+    post:
+      operationId: v1_br_requisitions_forward_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/forward-targets/:
+    get:
+      operationId: v1_br_requisitions_forward_targets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/issue/:
+    post:
+      operationId: v1_br_requisitions_issue_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/ready/:
+    post:
+      operationId: v1_br_requisitions_ready_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/reject/:
+    post:
+      operationId: v1_br_requisitions_reject_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/return/:
+    post:
+      operationId: v1_br_requisitions_return_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/send-back/:
+    post:
+      operationId: v1_br_requisitions_send_back_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/requisitions/{id}/submit/:
+    post:
+      operationId: v1_br_requisitions_submit_create
+      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
+        detail comes back.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/sections/:
     get:
       operationId: v1_br_sections_list
@@ -21110,6 +21510,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ActionsEnum'
+    PatchedReqWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        via:
+          type: string
+          minLength: 1
+        requester:
+          type: string
+        collector:
+          type: string
+        gang:
+          type: string
+        purpose:
+          type: string
+          maxLength: 500
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        work:
+          type: object
+          additionalProperties: {}
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     PatchedRequisitionInputRequest:
       type: object
       properties:
@@ -22442,6 +22872,36 @@ components:
           default: separate
         filters:
           $ref: '#/components/schemas/ReportFiltersRequest'
+    ReqWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        via:
+          type: string
+          minLength: 1
+        requester:
+          type: string
+        collector:
+          type: string
+        gang:
+          type: string
+        purpose:
+          type: string
+          maxLength: 500
+        required_by:
+          type: string
+          format: date
+          nullable: true
+        work:
+          type: object
+          additionalProperties: {}
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
     Requisition:
       type: object
       properties:
@@ -22976,6 +23436,25 @@ components:
         * `ALREADY_ISSUED` - Already issued
         * `NOT_FOUND` - Not found
         * `OUT_OF_SCOPE` - Out of scope
+    ReturnRequest:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          minimum: 1
+        qty:
+          type: string
+          minLength: 1
+        grade:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - grade
+      - line_no
+      - qty
     ReverseRequest:
       type: object
       properties:

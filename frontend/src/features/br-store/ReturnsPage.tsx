@@ -1,0 +1,118 @@
+import { App as AntApp, Button, Input, Select } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useReq, useReqList, useReturnUnused } from '@/api/brRequisitions';
+import { errorText } from '@/api/errors';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import './br-store.css';
+
+registerBrStoreStrings();
+
+const GRADES = ['NEW', 'SH', 'US'];
+
+/** Returns, tab 1 (docs/mockup/theme.html#returns): unused items come back against the requisition they left on. */
+export default function ReturnsPage() {
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const { message } = AntApp.useApp();
+  const list = useReqList('issued');
+  const [id, setId] = useState<string | undefined>();
+  const [line, setLine] = useState<number | undefined>();
+  const [qty, setQty] = useState('');
+  const [grade, setGrade] = useState('NEW');
+  const [reason, setReason] = useState('');
+  const doc = useReq(id);
+  const send = useReturnUnused();
+  const bn = i18n.language === 'bn';
+  const lines = doc.data?.lines.filter((l) => l.issued - l.returned > 0) ?? [];
+  const chosen = lines.find((l) => l.line_no === line);
+  const submit = async () => {
+    if (!id || !line) return;
+    try {
+      await send.mutateAsync({ id, line_no: line, qty, grade, reason });
+      setQty('');
+      setReason('');
+      void message.success(t('ret.done'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  return (
+    <div className="br-page br-out">
+      <h1>{t('ret.title')}</h1>
+      <p>{t('ret.subtitle')}</p>
+      <section className="br-out-card">
+        <h2>{t('ret.unused')}</h2>
+        {list.data?.results.length === 0 && <p>{t('ret.none')}</p>}
+        <div className="br-out-grid">
+          <label className="br-out-field">
+            <span>{t('ret.req')}</span>
+            <Select
+              aria-label={t('ret.req')}
+              value={id}
+              onChange={(v) => {
+                setId(v);
+                setLine(undefined);
+              }}
+              options={list.data?.results.map((r) => ({
+                value: r.id,
+                label: `${r.number} · ${bn ? r.requester_bn : r.requester_en}`,
+              }))}
+            />
+          </label>
+          <label className="br-out-field">
+            <span>{t('ret.line')}</span>
+            <Select
+              aria-label={t('ret.line')}
+              value={line}
+              disabled={!id}
+              onChange={setLine}
+              options={lines.map((l) => ({
+                value: l.line_no,
+                label: `${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en}`,
+              }))}
+            />
+          </label>
+          <label className="br-out-field">
+            <span>{t('ret.qty')}</span>
+            <Input aria-label={t('ret.qty')} value={qty} onChange={(e) => setQty(e.target.value)} />
+            {chosen && (
+              <span className="br-out-hint">
+                {t('ret.max', {
+                  n: localizeDigits(chosen.issued - chosen.returned, i18n.language),
+                })}
+              </span>
+            )}
+          </label>
+          <label className="br-out-field">
+            <span>{t('ret.grade')}</span>
+            <Select
+              aria-label={t('ret.grade')}
+              value={grade}
+              onChange={setGrade}
+              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
+            />
+          </label>
+          <label className="br-out-field grow">
+            <span>{t('ret.reason')}</span>
+            <Input
+              aria-label={t('ret.reason')}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="br-out-actions">
+          <Button
+            type="primary"
+            disabled={!line || !qty}
+            loading={send.isPending}
+            onClick={() => void submit()}
+          >
+            {t('ret.submit')}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}

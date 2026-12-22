@@ -88,6 +88,22 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'daily',
   },
   {
+    key: 'requisitions',
+    route: '/br/requisitions',
+    icon: 'item',
+    label_key: 'menu.requisitions',
+    permission: 'workflow.requisition.create',
+    group: 'daily',
+  },
+  {
+    key: 'returns',
+    route: '/br/returns',
+    icon: 'item',
+    label_key: 'menu.returns',
+    permission: 'br.store.receive',
+    group: 'daily',
+  },
+  {
     key: 'opening',
     route: '/br/opening',
     icon: 'item',

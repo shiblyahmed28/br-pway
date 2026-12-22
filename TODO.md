@@ -61,6 +61,18 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
 - [ ] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it.
 
+## Left TBD (4.5)
+- [ ] (4.5) No browser run and no screenshot of `/br/requisitions` and `/br/returns` (Chrome tool not connected; e2e blocked by the sign-in code gate, see 4.3). One vitest for requisitions; none for the returns page.
+- [ ] (4.5) The mobile app side (requester asks from the phone, picks collector) is phase 9; the office writes requisitions through the API only: there is no office "new requisition" form yet (the page lists, approves, issues, collects).
+- [ ] (4.5) Collection uses core's private `fulfilment._confirm` after BR's code check (D-BR-030): write `docs/change-requests/UPSTREAM-NNN.md` for a public call if the human wants it. Delegation is on org-wide in the seed.
+- [ ] (4.5) "Backorder allowed" is core's `workflow.reservation_shortage` (PARTIAL or WAIT), not a BR setting; approving above the free stock follows that.
+- [ ] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
+- [ ] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
+- [ ] (4.5) The shortage link points to `/br/transfers` which arrives with phase 5.
+- [ ] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
+- [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
+- [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
+
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged
 - [ ] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
@@ -70,7 +82,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.5 Requisitions (office and app), partial issue, return of unused items (`phase-04-05-requisition-issue-return.md`)
 - [ ] 4.6 Recovered and damage tabs, pool transfer (`phase-04-06-damage-pool-move.md`)
 - [ ] 4.7 Physical audit (stock verification) (`phase-04-07-physical-audit.md`)
 - [ ] 4.8 Current stock (6 states) and approvals inbox (`phase-04-08-stock-approvals-ui.md`)
@@ -216,6 +227,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.5 Requisitions, partial issue, collection with code, return of unused items (2026-12-22). BrReqInfo/BrReqIssue/BrReturn (migration 0004), `/br/requisitions/*`, approve with quantities, forward up, partial issue with challan numbers, REQ_COLLECT code, returns limited to issued less returned, `/br/requisitions` and `/br/returns` screens; D-BR-030. Left TBD: see Left TBD (4.5).
 - [x] 4.4 Stock in variants with rate and attachments (2026-12-22). Six kinds on a core stock-in document + `BrReceiptInfo`, `SourceBatch`, `RecoveryLink` (migration 0003), unit rate and value, papers via core files, In-Charge step, recovery badge cleared by 285 recovered ERCs, daily `br.recovery.due` reminder, `/br/in` screen; D-BR-029. Left TBD: see Left TBD (4.4).
 - [x] 4.3 Direct stock out wizard UI (2026-12-22). `/br/out`: four steps, live stock, limit banner, work details, review with approval chips, code box, end box; lookups `stores|lookup|stock`; autosave in the browser; menu entry; 7 vitest tests; e2e written but not green (see Left TBD 4.3).
 - [x] 4.2 Direct stock out, backend (2026-12-22). `BrIssueInfo` + `ReceiverParty` (migration 0002), `/br/direct-out/*`, reservations, In-Charge step, split of over-limit lines into a child document with its own tier chain, OTP, challan from `br.challan`, posting through core, `br.issue.approve`, 2 new events, D-BR-028. Left TBD: see the 4.2 items.

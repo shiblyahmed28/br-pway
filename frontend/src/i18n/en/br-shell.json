@@ -48,7 +48,9 @@
     "opening": "Opening stock",
     "storeSettings": "Store settings",
     "directOut": "Direct stock out",
-    "stockIn": "Stock In"
+    "stockIn": "Stock In",
+    "requisitions": "Requisitions",
+    "returns": "Returns"
   },
   "demo": {
     "label": "Demo",

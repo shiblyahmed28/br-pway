@@ -400,5 +400,117 @@
       "waiting": "Waiting for the Store In-Charge. You will be told when it is approved.",
       "done": "Done"
     }
+  },
+  "req": {
+    "title": "Requisitions",
+    "subtitle": "Requests for items from the offices and the mobile app. Approve, issue and hand over.",
+    "tabs": {
+      "pending": "Waiting for approval",
+      "to_issue": "To issue",
+      "done": "Issued",
+      "closed": "Closed",
+      "draft": "Drafts"
+    },
+    "empty": "No requisitions here.",
+    "pick": "Choose a requisition from the list.",
+    "col": {
+      "no": "No.",
+      "requester": "Requester",
+      "via": "Via",
+      "lines": "Items",
+      "state": "Status"
+    },
+    "via": {
+      "APP": "Mobile app",
+      "OFFICE": "Office"
+    },
+    "state": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Waiting for approval",
+      "APPROVED": "Approved",
+      "PARTIALLY_ISSUED": "Partly issued",
+      "COMPLETED": "Issued",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "d": {
+      "requester": "Requester",
+      "via": "Via",
+      "gang": "Gang",
+      "collector": "Collected by",
+      "work": "Work",
+      "km": "Km",
+      "side": "Line",
+      "purpose": "Purpose"
+    },
+    "lines": {
+      "item": "Item",
+      "asked": "Asked",
+      "stock": "In stock",
+      "approve": "Approve",
+      "issued": "Issued",
+      "issueNow": "Issue now",
+      "returned": "Returned",
+      "short": "{{n}} short. Ask a nearby store to transfer the rest.",
+      "transfer": "Ask for a transfer",
+      "entitlement": "Entitlement: {{used}} of {{allowed}} used per {{period}}"
+    },
+    "act": {
+      "submit": "Send for approval",
+      "cancel": "Cancel",
+      "approve": "Approve",
+      "sendBack": "Send back",
+      "reject": "Reject",
+      "forward": "Forward up",
+      "forwardTo": "Forward to",
+      "comment": "Comment (required to reject or send back)",
+      "issue": "Issue",
+      "ready": "Tell requester it is ready",
+      "code": "Send collection code",
+      "collect": "Confirm collected",
+      "codeBox": "Code",
+      "done": "Done"
+    },
+    "issues": {
+      "title": "Issues",
+      "challan": "Challan",
+      "ready": "Ready",
+      "collected": "Collected",
+      "waiting": "Waiting for collection"
+    },
+    "timeline": "Progress",
+    "timelineAction": {
+      "created": "Written",
+      "submitted": "Sent for approval",
+      "approved": "Approved",
+      "sent_back": "Sent back",
+      "rejected": "Rejected",
+      "forwarded": "Forwarded up",
+      "issued": "Issued",
+      "ready": "Ready to collect",
+      "collect_code_sent": "Code sent",
+      "collected": "Collected",
+      "returned": "Items returned",
+      "updated": "Changed",
+      "cancelled": "Cancelled"
+    },
+    "msg": {
+      "ok": "Done."
+    }
+  },
+  "ret": {
+    "title": "Returns",
+    "subtitle": "Unused items come back against the requisition they were issued on.",
+    "unused": "Return unused items",
+    "req": "Issued requisition",
+    "line": "Item",
+    "qty": "Quantity",
+    "grade": "Condition",
+    "reason": "Reason",
+    "submit": "Return",
+    "max": "At most {{n}} can still be returned.",
+    "none": "Nothing issued yet that can be returned.",
+    "done": "Returned. The items wait in the returned state until checked."
   }
 }
