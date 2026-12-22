@@ -74,9 +74,9 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
 ## Left TBD (review 5)
-- [ ] (review 5, S1) TBD (ask): a REJECTED inspection currently becomes a shortage of the whole consignment and is written off at the source. Goods that arrived and were refused need a return-to-source path or a decision.
+- [ ] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task.
 - [ ] (review 5, S2) The shortage write-off is posted as the orderer; post as the approver or a system actor and record the approver.
-- [ ] (review 5, S4) The inspection report writer can also approve it; separate the two once it is decided who approves (AEN/SAEN?).
+- [ ] (review 5, S4) DECIDED 2026-12-22: any SAEN or AEN of the destination sub-division may approve an inspection report; WHO approves is a master setting (role/post list per office or system default), and the writer may not approve their own report. Build in the phase 6 fix task (setting in the settings registry, `br.transfer.inspect_approve` permission, tests).
 - [ ] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skips a posted row with no PR line (raise instead); the order's source-office lock is not taken by issue reservations.
 - [ ] (decided 2026-12-22) Remove `inventory.transfer.dispatch` and `.receive` from SK and SSAE and make BR's service post dispatch and receive itself after its own checks (closes the core-route bypass). First task of phase 6, with tests.
 
