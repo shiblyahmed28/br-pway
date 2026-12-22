@@ -64,5 +64,8 @@ stateDiagram-v2
 | `br.return.not_submitted` | SSAE, AEN/SAEN, DEN |
 | `br.return.reopen_requested` | DEN |
 
+## Built in 6.1 (challan and gate pass)
+`numwords.py` (`bangla_number_words`, feet-inches), `challan.py` (data of an issue or a transfer, HTML, WeasyPrint PDF, QR through `segno`, keyed verification code), thin views and `urls.py`. The code is `<challan no>.<12 hex of an HMAC of the number>`: nothing is stored. The three signature blocks are the receiver, the Store Keeper (Computer Operator) and the Store In-Charge of the office (gate pass: the receiver store's keeper, the carrier, the source In-Charge). The core print-template registration is not done (TBD in TODO.md); the papers are served by BR routes.
+
 ## Open points
 - Gate pass format: no sample yet (Q4).

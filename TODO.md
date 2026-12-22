@@ -84,6 +84,14 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 - [ ] (browser walk) Purchase requisition list: columns run together (Number, Store, Why, Estimate, Status, Received); give the BR list tables column widths. Create and save draft walked as sk.cml (PR-2026-000001, 100 x 50 = 5000). Submit, approval chain, receipt and close not yet walked in the browser (covered by pytest).
 
+## Left TBD (6.1)
+- [ ] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
+- [ ] (6.1) The emblem prints only if `docs/images/gov-emblem.png` is reachable from the backend container (the dev image holds `backend/` only); otherwise the dashed placeholder prints. Mount or copy it to a BR asset folder.
+- [ ] (6.1) Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages).
+- [ ] (6.1) Signature names: the Store Keeper and Store In-Charge are the first employee of the office with that designation; confirm with BR who signs.
+- [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
+- [ ] (6.1) Verification page is plain HTML without the BR theme.
+
 ## Left TBD (audit 5, second pass, 2026-12-22)
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
 - [ ] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps.
@@ -199,7 +207,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 6.1 Challan and gate pass (Bangla government forms) (`phase-06-01-challan-gatepass.md`)
+- [ ] 6.2 B.R.E/1730 generator (`phase-06-02-bre1730-generator.md`)
 - [ ] 6.2 B.R.E/1730 monthly return generator (`phase-06-02-bre1730-generator.md`)
 - [ ] 6.3 Monthly return workflow and screens (`phase-06-03-monthly-return-workflow.md`)
 - [ ] 6.4 Report catalogue (stock group) and report page (`phase-06-04-reports-stock.md`)
@@ -337,6 +345,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.1 Challan and gate pass (2026-12-23). `br_reports`: `bangla_number_words`, challan builder, WeasyPrint PDF with QR, 3 routes (issue challan, transfer challan or gate pass, public verification), D-BR-040, 19 pytest. Left TBD: see "Left TBD (6.1)".
 - [x] Phase 5 closed (2026-12-22, tag `br-phase-5`). Audit CLEAN, review FAIL then fixed (`br-audit-phase-5.md`, `br-review-phase-5.md`), D-BR-035/036. Due now: the core-transfer bypass fix, then `/start-task 6.1`.
 - [x] 5.3 Purchase requisition, backend and UI (2026-12-22). `br_purchase` models (migration 0001), chain with CE threshold, reduced approval, stock-in check and hook (PARTLY_RECEIVED then CLOSED), DEN close, 9 routes, 10 pytest, 2 vitest, `br.pr.close`, D-BR-036. Left TBD: see the 5.3 items.
 - [x] 5.2 Store-to-store transfer, UI (2026-12-22). `/br/transfer` (strip, finder, requests, active, request form, order drawer) and `/br/transfer/:id` (timeline, dispatch, inspection, receive, cancel); two small read endpoints (`transfer-items`, `transfer-people`); requisition shortage link prefills the request form; menu entries; 2 vitest + 1 pytest. Left TBD: see the 5.2 items.

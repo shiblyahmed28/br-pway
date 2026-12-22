@@ -160,3 +160,9 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/opening/{office}/template/ | The Excel template (item code, item name, pool, grade, qty, unit, unit rate; every enabled item x allowed pool x grade, with the saved values) | `br.opening.enter` in reach | 3.4 | |
 | POST | /br/opening/{office}/import/ | Multipart `file`; `?check=1` checks only. `{rows, filled, errors:[{row,field,code,message,message_bn}], saved}`; nothing is saved when any row has an error; a blank qty removes that line | `br.opening.enter` in reach | 3.4 | |
 
+### Challan and gate pass (6.1, `br_reports`)
+| Method and path | Permission | Notes |
+|---|---|---|
+| GET `/br/docs/issue/{id}/challan.pdf` | `br.reports.view` + office scope | Bangla PDF of one issue (`id` = BR issue). 404 outside scope or before the challan number exists |
+| GET `/br/docs/transfer/{id}/challan.pdf` and `/gate-pass.pdf` | `br.reports.view` + scope of the source or the destination store | Bangla PDF of the dispatch papers; 404 before dispatch |
+| GET `/br/verify/challan/{code}/` | none (the code is the credential) | HTML: number, date, offices, item count. Anonymous with a wrong code 401, signed-in 404 |

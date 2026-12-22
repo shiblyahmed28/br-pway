@@ -1453,6 +1453,56 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/docs/issue/{id}/challan.pdf:
+    get:
+      operationId: v1_br_docs_issue_challan.pdf_retrieve
+      description: The challan of one issue (a BR issue document), as a Bangla PDF.
+        Another office's issue is 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/br/docs/transfer/{id}/{kind}.pdf:
+    get:
+      operationId: v1_br_docs_transfer_.pdf_retrieve
+      description: |-
+        The challan (`kind=challan`) or the gate pass (`kind=gate_pass`) of one transfer, as a Bangla PDF. Visible to the
+        source and the destination store; any other office gets 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/employees/:
     get:
       operationId: v1_br_employees_list
@@ -4029,6 +4079,27 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/br/verify/challan/{code}/:
+    get:
+      operationId: v1_br_verify_challan_retrieve
+      description: |-
+        Public: what anyone with the QR code sees about a challan (number, date, offices, item count). The code is the
+        credential, like a signed download link: with a wrong hash an anonymous caller gets 401 (a signed-in one 404).
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            text/html:
+              schema:
+                type: string
           description: ''
   /api/v1/brands/:
     get:
