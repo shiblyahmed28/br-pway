@@ -160,8 +160,7 @@ def qr_data_uri(url: str) -> str:
 def _emblem() -> str:
     from pathlib import Path
 
-    base = Path(settings.BASE_DIR)
-    for candidate in (base.parent / "docs" / "images" / "gov-emblem.png", base / "docs" / "images" / "gov-emblem.png"):
+    for candidate in (Path(__file__).parent / "assets" / "gov-emblem.png",):
         if candidate.exists():
             return str(
                 format_html('<img src="data:image/png;base64,{}">', base64.b64encode(candidate.read_bytes()).decode())

@@ -518,7 +518,11 @@ def template_xlsx(organization: Organization, office: Office) -> bytes:
 def import_xlsx(
     actor: User, organization: Organization, office: Office, content: bytes, *, save: bool = True
 ) -> dict[str, Any]:
-    """Check every row of the uploaded template. Nothing is saved when any row is wrong; the report names each one."""
+    """Check every row of the uploaded template. Nothing is saved when any row is wrong; the report names each one.
+    A locked session answers 409 also for a check only."""
+    existing = session_of(organization, office)
+    if existing is not None and existing.status != OpeningStatus.DRAFT:
+        raise _locked_error()
     try:
         book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
         sheet = book.active

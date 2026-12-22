@@ -136,7 +136,9 @@
     "inspectionPending": "Inspection report not approved yet.",
     "done": "Done.",
     "note": "Note",
-    "returned": "Sent back"
+    "returned": "Sent back",
+    "printChallan": "Print challan",
+    "printGatePass": "Print gate pass"
   },
   "result": {
     "OK": "Accepted",

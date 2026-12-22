@@ -289,8 +289,9 @@ def _order_text(organization: Organization, dest: Office, source: Office, item: 
             return template.format(**values)
         except (KeyError, IndexError, ValueError):
             pass
-    return (f"{dest.name_bn} এর চাহিদা অনুযায়ী {values['item']} {values['qty']} {values['uom']} "
+    text = (f"{dest.name_bn} এর চাহিদা অনুযায়ী {values['item']} {values['qty']} {values['uom']} "
             f"{source.name_bn} থেকে {dest.name_bn}-এ স্থানান্তরের আদেশ দেওয়া হলো।")  # fmt: skip
+    return text.translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))  # a BR paper is in Bangla digits (rule 10)
 
 
 def _poster(actor: User, organization: Organization) -> str:

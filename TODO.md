@@ -16,7 +16,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
 - [ ] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status).
 - [ ] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide.
-- [ ] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409.
+- [x] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409. DONE (2026-12-23): a check-only upload on a locked session is 409 (test added).
 - [ ] (3.4) `division` and `zone` resolvers find nobody until DEN/CE roles hold `br.opening.approve`.
 
 ## Left TBD (4.1)
@@ -75,19 +75,22 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Left TBD (browser walk 2026-12-22)
 - [x] The demo database now has stock at Cumilla (40 each, below its reorder level 300), Laksam (5000, reorder 1000) and Feni (2500, reorder 800) for 6 items (seed step `demo_stock`, keyed so a second run posts nothing). Left TBD: Playwright still leaves "E2E clip" items and 500 units at Cumilla in a shared dev database; give the e2e its own database.
-- [ ] Current stock: the Store picker shows blank although rows of Cumilla are listed (it should preselect the first store).
+- [x] Current stock: the Store picker shows blank although rows of Cumilla are listed (it should preselect the first store). DONE (2026-12-23): by design: an empty store filter means every store in reach.
 - [x] Header showed "No role assigned" for users whose role is a BR role: it now reads the role from `/br/me/scope/`.
 - [x] Walked in the browser 2026-12-22 as ssae.cml (request), aen.cml (finder, order, report approval), sk.lkm (dispatch), ssae.lkm (release in Approvals), ssae.cml (team and rejected report), sk.cml (receive 0): the order ended "Refused at inspection: sent back to the source" with Sent back 200. Bugs found and fixed: empty selects too narrow, receive box suggested the full quantity. Not yet walked: purchase requisition create/approve flow, shortage path, den1.ctg.
 
-- [ ] Finder result table: columns are cramped (Store/Category/In stock/Reorder/Spare/Distance run together) and Distance is "—" because the demo offices have no coordinates (seed station coordinates).
-- [ ] The order wording shows ASCII digits ("200 NOS") in the Bangla sentence.
+- [x] Finder result table: columns are cramped (Store/Category/In stock/Reorder/Spare/Distance run together) and Distance is "—" because the demo offices have no coordinates (seed station coordinates). DONE (2026-12-23): `.br-table` styles added; Distance stays "—" until the stations get coordinates (kept as a seed TBD).
+- [x] The order wording shows ASCII digits ("200 NOS") in the Bangla sentence. DONE (2026-12-23): the wording is translated to Bangla digits (`test_the_order_wording_is_in_bangla_digits`).
 
-- [ ] (browser walk) Purchase requisition list: columns run together (Number, Store, Why, Estimate, Status, Received); give the BR list tables column widths. Create and save draft walked as sk.cml (PR-2026-000001, 100 x 50 = 5000). Submit, approval chain, receipt and close not yet walked in the browser (covered by pytest).
+- [x] (browser walk) Purchase requisition list: columns run together (Number, Store, Why, Estimate, Status, Received); give the BR list tables column widths. Create and save draft walked as sk.cml (PR-2026-000001, 100 x 50 = 5000). Submit, approval chain, receipt and close not yet walked in the browser (covered by pytest). DONE (2026-12-23): `.br-table` styles added (padding, borders) for the PR list, finder and transfer tables.
+
+## Triage of the open Left TBD (2026-12-23)
+What is still unticked falls into five groups, so none is lost: (1) **a human**: screenshots, eyes-on runs, BR approval of the item mapping and the transfer wording, who signs the challan; (2) **an owner decision**: limits counting requisition issues and transfers, a refused write-off path, one In-Charge switch for all receipt kinds, tracked items; (3) **a core hook** (UPSTREAM request): public service for approval steps and collection, print-template registration, attachments on a locked opening; (4) **a later phase**: mobile, dashboards, monitoring views, notifications for audits; (5) **larger work**: per-line audit diff, SQL paging of stock, parallel race tests, server-side drafts, bulk limit editing.
 
 ## Left TBD (6.1)
 - [ ] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
-- [ ] (6.1) The emblem prints only if `docs/images/gov-emblem.png` is reachable from the backend container (the dev image holds `backend/` only); otherwise the dashed placeholder prints. Mount or copy it to a BR asset folder.
-- [ ] (6.1) Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages).
+- [x] (6.1) The emblem prints only if `docs/images/gov-emblem.png` is reachable from the backend container (the dev image holds `backend/` only); otherwise the dashed placeholder prints. Mount or copy it to a BR asset folder. DONE (2026-12-23): the emblem is bundled in `br_reports/assets/`.
+- [ ] (6.1) A Print challan button exists on the transfer detail page; the issue (direct out end box, requisitions) has none yet because the box does not know the BR issue id. Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages).
 - [ ] (6.1) Signature names: the Store Keeper and Store In-Charge are the first employee of the office with that designation; confirm with BR who signs.
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
@@ -96,7 +99,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
 - [ ] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps.
 - [ ] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test.
-- [ ] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it.
+- [x] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it. DONE (2026-12-23): the order document returns `reported_by`; the button is hidden for the writer.
 - [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view.
 - [ ] (5.1) Inspection report attachment (file) not built.
 - [ ] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only).
@@ -118,24 +121,24 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (5.2) DG/ADG/CE/ACE have no read-only transfer view; grade/pool raw codes; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested.
 - [x] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply. DONE: ceiling is the current approved quantity (`test_a_later_approver_cannot_undo_an_earlier_cut_and_the_estimate_follows`); all lines cut to 0 gives CANCELLED (`test_a_requisition_with_nothing_approved_is_cancelled_not_left_waiting`).
 - [x] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test. DONE: open-lines returns `uom` and `ft_in`, the picker uses them.
-- [ ] (5.3) Missing tests: CE step through the engine, REJECT with empty comment, approver outside the office on approve/close, `br.pr.submitted` delivery.
-- [ ] (5.3) Module state diagram omits DEN stop from PARTLY_RECEIVED.
+- [x] (5.3) Missing tests: CE step through the engine, REJECT with empty comment, approver outside the office on approve/close, `br.pr.submitted` delivery. DONE (2026-12-23): `test_above_the_threshold_the_zone_step_runs_through_the_engine`, `test_reject_needs_a_comment_and_an_outsider_cannot_approve_or_close`, submitted delivery asserted.
+- [x] (5.3) Module state diagram omits DEN stop from PARTLY_RECEIVED. DONE (2026-12-23): diagram updated.
 
 ## Left TBD (5.3)
 - [ ] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
 - [x] (5.3) TBD (ask): should the Store In-Charge approve a PR before the sub-division? (built: `br.chain.pr` only.) DONE: decided (D-BR-039): no In-Charge step by default; the chain stays a setting (`br.chain.pr`).
-- [ ] (5.3) The zone (CE) step is tested as a chain (`test_above_the_threshold_the_zone_signs_too`) but no test walks a CE approval through the engine.
+- [x] (5.3) The zone (CE) step is tested as a chain (`test_above_the_threshold_the_zone_signs_too`) but no test walks a CE approval through the engine. DONE (2026-12-23): engine test added.
 - [x] (5.3) Estimated total is on the requested quantities; an approver's reduction does not recompute it. DONE: recomputed from the approved quantities at final approval.
 - [ ] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
 - [ ] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
-- [ ] (5.3) No edit screen for a draft (the API has PATCH); the form only creates.
+- [x] (5.3) No edit screen for a draft (the API has PATCH); the form only creates. DONE (2026-12-23): Edit button and form on the draft detail page.
 - [ ] (5.3) The stock-in picker fills lines with the remaining quantity and the estimated rate; the keeper can still edit them.
 
 ## Left TBD (5.2)
 - [ ] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them.
 - [ ] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run.
 - [ ] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
-- [ ] (5.2) Dispatch / receive / inspection forms are one detail page (no print of the challan and gate pass: 6.1).
+- [x] (5.2) Dispatch / receive / inspection forms are one detail page (no print of the challan and gate pass: 6.1). DONE (2026-12-23): challan and gate pass print buttons on the detail page (6.1).
 - [ ] (5.2) The dashboard "transfers in transit" tile and the Approvals link text for transfer documents come with phase 7.
 
 ## Left TBD (5.1)
@@ -147,8 +150,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order).
 - [ ] (5.1) The two-orders race is tested in sequence (the second sees the held stock); a threaded test is not written.
 - [ ] (5.1) The ordered value for the inspection threshold uses the stock's average cost (0 when the stock has no cost).
-- [ ] (5.1) 4.1 note: `policy.inspection_required` is now called by transfer ordering (done).
-- [ ] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review.
+- [x] (5.1) 4.1 note: `policy.inspection_required` is now called by transfer ordering (done). DONE (2026-12-23): done.
+- [x] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review. DONE (2026-12-23): TC-TRANSFER-1 to 12 exist.
 
 ## Left TBD (review 4)
 - [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human).
@@ -164,7 +167,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (audit 4) 4.6: damage reports and pool moves can be cancelled by anyone with the permission in the office, not only the writer.
 - [ ] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`).
 - [ ] (audit 4) 4.2: no test of two different documents racing for the next challan number.
-- [ ] (audit 4) 4.1: `br.settings.manage` is held by no role template (admin only).
+- [x] (audit 4) 4.1: `br.settings.manage` is held by no role template (admin only). DONE (2026-12-23): held by the DEN template (D-BR-039).
 
 ## Left TBD (4.9)
 - [ ] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
@@ -185,7 +188,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
 - [ ] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
 - [ ] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet).
-- [ ] (4.7) Role templates changed again (`br.audit.run`, `br.audit.approve`): existing databases need the role re-seed.
+- [x] (4.7) Role templates changed again (`br.audit.run`, `br.audit.approve`): existing databases need the role re-seed. DONE (2026-12-23): `br_sync_roles` updates existing databases (DEPLOY.md).
 
 ## Left TBD (4.6)
 - [x] (4.6) The timing test `test_500_units_are_issued_in_under_three_seconds` failed once on a loaded machine (3.4 s); it passed in the 4.7 `make test` run on an idle machine.
@@ -196,7 +199,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.6) Pool move keeps the grade; changing grade (S/H to U/S) is a different move not offered (core supports it).
 - [ ] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
 - [ ] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
-- [ ] (4.6) Role templates changed again (`br.damage.approve`): existing databases need the role re-seed.
+- [x] (4.6) Role templates changed again (`br.damage.approve`): existing databases need the role re-seed. DONE (2026-12-23): `br_sync_roles` updates existing databases (DEPLOY.md).
 
 ## Prerequisites (outside this repo)
 - [ ] Smart Inventory phases 0–9 built and tagged

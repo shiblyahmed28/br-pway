@@ -136,7 +136,9 @@
     "inspectionPending": "পরিদর্শন প্রতিবেদন এখনও অনুমোদিত নয়।",
     "done": "সম্পন্ন।",
     "note": "মন্তব্য",
-    "returned": "ফেরত"
+    "returned": "ফেরত",
+    "printChallan": "চালান ছাপুন",
+    "printGatePass": "গেট পাস ছাপুন"
   },
   "result": {
     "OK": "গৃহীত",

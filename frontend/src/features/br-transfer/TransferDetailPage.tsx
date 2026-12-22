@@ -6,6 +6,7 @@ import {
   useApproveReport,
   useAssignTeam,
   useCancelOrder,
+  printPaper,
   useDispatch,
   usePeople,
   useReceive,
@@ -14,6 +15,7 @@ import {
   type TransferOrder,
 } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
+import { useMe } from '@/api/me';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_TRANSFER_NS, registerBrTransferStrings } from './i18n';
@@ -29,6 +31,7 @@ export default function TransferDetailPage() {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
   const { message } = AntApp.useApp();
   const can = useCan();
+  const me = useMe();
   const order = useTransferOrder(id);
   const o = order.data;
   const bn = i18n.language === 'bn';
@@ -103,6 +106,16 @@ export default function TransferDetailPage() {
           {t('detail.challan')}: {o.challan_no || '—'} · {t('detail.gatePass')}:{' '}
           {o.gate_pass_no || '—'}
         </div>
+        {o.challan_no && (
+          <div className="br-out-actions">
+            <Button onClick={() => void printPaper(o.id, 'challan', o.challan_no)}>
+              {t('detail.printChallan')}
+            </Button>
+            <Button onClick={() => void printPaper(o.id, 'gate-pass', o.gate_pass_no)}>
+              {t('detail.printGatePass')}
+            </Button>
+          </div>
+        )}
         <div>
           {t('detail.carrier')}: {o.carrier ? (bn ? o.carrier.name_bn : o.carrier.name_en) : '—'}
         </div>
@@ -209,7 +222,7 @@ export default function TransferDetailPage() {
               <div>
                 {t(`result.${inspection.result}`)}: {inspection.report}
               </div>
-              {can('br.transfer.inspect_approve') && (
+              {can('br.transfer.inspect_approve') && inspection.reported_by !== me.data?.id && (
                 <Button
                   onClick={() => void run(approve.mutateAsync({ id: o.id }), t('detail.done'))}
                 >

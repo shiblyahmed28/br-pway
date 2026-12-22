@@ -347,3 +347,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.br-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.br-table th,
+.br-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.br-table .num {
+  text-align: right;
+}

@@ -185,6 +185,12 @@ def test_after_the_lock_every_change_is_a_409(org, who, store):
         format="multipart",
     )
     assert (imp.status_code, error_code(imp)) == (409, "session_locked")
+    checked = sk.post(
+        f"/api/v1/br{URL}import/?check=1",
+        {"file": SimpleUploadedFile("o.xlsx", sheet([[store.item.code, "x", "IMP", "NEW", 1, "NOS", None]]))},
+        format="multipart",
+    )
+    assert (checked.status_code, error_code(checked)) == (409, "session_locked")  # a check only is refused as well
     assert services.pool_balance(store.item.pk, store.pool("IMP").pk, store.office.warehouse_id) == Decimal("7")
 
 
