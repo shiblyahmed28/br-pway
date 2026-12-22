@@ -133,6 +133,7 @@ export const BR_MENU: BrMenuEntry[] = [
     route: '/br/approvals',
     icon: 'item',
     label_key: 'menu.approvals',
+    badgeSource: 'approvals.pending',
     permission: null,
     group: 'daily',
   },

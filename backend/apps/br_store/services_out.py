@@ -574,7 +574,16 @@ def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) 
         expected_recovery_qty=info.expected_recovery_qty, split_parent=info, created_by=actor, updated_by=actor,
     )  # fmt: skip
     _release(actor, organization, document)
-    document.lines.filter(line_no__in=over_lines).delete()
+    kept = [
+        drafts.DocumentLine(
+            item_id=k.item_id, qty=k.qty, location_id=k.location_id, pool_id=k.pool_id, grade_id=k.grade_id
+        )
+        for k in document.lines.exclude(line_no__in=over_lines).order_by("line_no")
+    ]
+    drafts.update(
+        KIND, actor, organization, document.pk, _version(document.pk), {}, kept
+    )  # version and audit stay right
+    document.refresh_from_db()
     _hold(actor, organization, document)
     _hold(actor, organization, child)
     _stage(info, actor, IssueStage.READY)

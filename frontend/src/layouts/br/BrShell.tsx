@@ -1,4 +1,5 @@
 import { useMyScope } from '@/api/brScope';
+import { useInbox } from '@/api/brStock';
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -90,6 +91,8 @@ export function BrShell() {
   const name =
     me.data?.display_name || me.data?.username || (user?.profile.name as string | undefined) || '';
   const scope = useMyScope();
+  const inbox = useInbox('');
+  const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
   const first = scope.data?.roles[0];
   const roleName = first
     ? i18n.language === 'bn'
@@ -225,6 +228,14 @@ export function BrShell() {
                     >
                       <Icon name={e.icon} />
                       {t(e.label_key)}
+                      {e.badgeSource === 'approvals.pending' && waiting > 0 && (
+                        <span
+                          className="br-nav-badge"
+                          aria-label={t('waitingBadge', { n: waiting })}
+                        >
+                          {waiting}
+                        </span>
+                      )}
                     </NavLink>
                   ))}
                 </div>

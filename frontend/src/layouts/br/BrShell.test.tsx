@@ -119,4 +119,21 @@ describe('formatShellDate', () => {
     expect(formatShellDate(d, 'bn')).toMatch(/২২/);
     expect(formatShellDate(d, 'en')).toMatch(/22/);
   });
+
+  it('shows how many approvals wait on the Approvals entry', async () => {
+    server.use(
+      http.get('*/api/v1/br/approvals/inbox/', () =>
+        HttpResponse.json({
+          count: 0,
+          next: null,
+          previous: null,
+          results: [],
+          counts: { a: 2, b: 1 },
+        }),
+      ),
+    );
+    shell();
+    const badge = await screen.findByText('3', { selector: '.br-nav-badge' });
+    expect(badge.closest('a')).toHaveAttribute('data-nav', 'approvals');
+  });
 });

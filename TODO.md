@@ -11,7 +11,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
 - [ ] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
-- [ ] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted).
+- [x] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted). DONE (2026-12-23): the audit entry holds each line before and after (`test_the_audit_entry_of_a_save_keeps_each_line_before_and_after`).
 - [ ] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
 - [ ] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
 - [ ] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status). NOTE (2026-12-23): written up as UPSTREAM-007; waits for the human.
@@ -37,7 +37,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [x] (4.2) `expects_recovery` stored only: the link and the `br.recovery.due` reminder are done in 4.4.
 - [ ] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied.
 - [ ] (4.2) `chains.ensure_workflow` writes engine steps with core's private `design._write_steps` (same as 3.4, S5): replace with a public core call when one exists. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
-- [ ] (4.2) Open document list has no search or date filter, only stage and office.
+- [x] (4.2) Open document list has no search or date filter, only stage and office. DONE (2026-12-23): `?q=` (challan or document number, receiver, work) and `?from=`/`?to=` dates on `GET /br/direct-out/`; no search box on the screen yet.
 - [ ] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 
 ## Left TBD (4.3)
@@ -155,7 +155,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 
 ## Left TBD (review 4)
 - [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human). NOTE (2026-12-23): written up as UPSTREAM-005; waits for the human.
-- [ ] (review 4) S2: the over-limit split deletes core `StockDocumentLine` rows directly (`services_out.py` split); use `drafts.update` so the version and audit stay right.
+- [x] (review 4) S2: the over-limit split deletes core `StockDocumentLine` rows directly (`services_out.py` split); use `drafts.update` so the version and audit stay right. DONE (2026-12-23): the split rewrites the kept lines through `drafts.update` (version and audit stay right).
 - [x] (review 4) S3: a pool move waiting for the In-Charge holds no stock; hold it with `reservations.reserve` like direct out (BR rule 3). DONE (2026-12-23): a move waiting for the In-Charge holds its stock and releases it on approve, reject and cancel (`test_a_move_waiting_for_the_incharge_holds_its_stock`).
 - [ ] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry).
 - [x] (review 4) S5: the verified OTP roles are stored per role, not per user (a second keeper could confirm after the first verified); store the verifying user. DONE (2026-12-23): the verifying keeper is stored (`verified_by`); `test_a_code_verified_by_one_keeper_does_not_stand_for_another`.
@@ -178,7 +178,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
 - [ ] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
 - [ ] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view.
-- [ ] (4.8) The Approvals menu item shows for everyone; it has no badge count yet. Approve, reject and send back have no comment box (empty comment). NOTE (2026-12-23): the comment box exists (tested); the menu badge is still open.
+- [x] (4.8) The Approvals menu item shows for everyone; it has no badge count yet. Approve, reject and send back have no comment box (empty comment). NOTE (2026-12-23): the comment box exists (tested); the menu badge is still open. DONE (2026-12-23): a count badge shows how many wait (`BrShell.test`: shows how many approvals wait); the comment box was done earlier.
 - [ ] (4.8) Stock filters on the page: the grade list and category list are fixed codes (as in the other BR screens), not read from the master tables.
 
 ## Left TBD (4.7)
