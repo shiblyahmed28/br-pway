@@ -105,6 +105,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'store-settings',
+    route: '/br/settings/store',
+    icon: 'item',
+    label_key: 'menu.storeSettings',
+    permission: 'br.settings.manage',
+    group: 'admin',
+  },
+  {
     key: 'notify-matrix',
     route: '/br/settings/notifications',
     icon: 'bell',

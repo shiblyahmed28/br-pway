@@ -45,7 +45,8 @@
     "notifyDeliveries": "Delivery log",
     "itemCleanup": "Item clean-up",
     "itemMaster": "Item master",
-    "opening": "Opening stock"
+    "opening": "Opening stock",
+    "storeSettings": "Store settings"
   },
   "demo": {
     "label": "Demo",

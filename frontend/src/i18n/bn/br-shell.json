@@ -45,7 +45,8 @@
     "notifyDeliveries": "বিতরণ লগ",
     "itemCleanup": "আইটেম পরিষ্কার",
     "itemMaster": "আইটেম মাস্টার",
-    "opening": "প্রারম্ভিক মজুদ"
+    "opening": "প্রারম্ভিক মজুদ",
+    "storeSettings": "স্টোর সেটিংস"
   },
   "demo": {
     "label": "ডেমো",

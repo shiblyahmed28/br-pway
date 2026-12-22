@@ -79,5 +79,118 @@
     "GALLON": "Gallon",
     "CUFT": "Cubic foot",
     "FT": "Foot (ft-in)"
+  },
+  "settings": {
+    "title": "Store settings",
+    "subtitle": "Change the rules without changing code. Every change is kept in the audit log.",
+    "sections": "Settings sections",
+    "saved": "Saved",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "nav": {
+      "enf": "Enforcement (optional steps)",
+      "lim": "Issue limits",
+      "wf": "Approval chains",
+      "work": "Work types",
+      "ret": "Monthly return",
+      "otp": "OTP and security",
+      "num": "Number series and labels"
+    },
+    "resolver": {
+      "office_in_charge": "Store In-Charge",
+      "sub_division": "AEN/SAEN",
+      "division": "DEN",
+      "zone": "CE"
+    },
+    "enf": {
+      "title": "Store In-Charge and inspection: enforce?",
+      "help": "When off, the SSAE/WAY works as before (one person does everything). When on, the transactions below need the Store In-Charge (SSAE) approval first.",
+      "defaultTitle": "Store In-Charge approval (system default)",
+      "inspection": "Inspection on transfer receipt",
+      "minValue": "Only above (BDT)",
+      "minValueHelp": "0 means every transfer is inspected.",
+      "overrides": "Per SSAE/WAY overrides",
+      "noOverrides": "No overrides: every store follows the default.",
+      "office": "SSAE/WAY",
+      "txn": "Transaction",
+      "reason": "Reason",
+      "addOverride": "Save override",
+      "answer": {
+        "title": "Answer",
+        "default": "Default",
+        "on": "On",
+        "off": "Off"
+      }
+    },
+    "lim": {
+      "title": "Issue limits (per SSAE/WAY)",
+      "office": "SSAE/WAY",
+      "copy": "Copy to other SSAE/WAY",
+      "copyTo": "Copy to",
+      "copyDo": "Copy",
+      "replace": "Replace limits that already exist",
+      "copied": "Copied: {{created}} new, {{replaced}} replaced, {{skipped}} kept",
+      "add": "Add limit",
+      "editTitle": "Change limit",
+      "empty": "No limits: this store issues without a limit.",
+      "removeAsk": "Remove this limit?",
+      "target": "Limit for",
+      "byItem": "An item",
+      "byPool": "A category",
+      "pickItem": "Search an item",
+      "pickPool": "Choose a category",
+      "addTier": "Add a step",
+      "above": "Above ×",
+      "factor": "Factor",
+      "approver": "Approver",
+      "tierText": "above ×{{n}}: {{who}}",
+      "col": {
+        "target": "Item / category",
+        "per_issue_qty": "Per issue (qty)",
+        "per_month_qty": "Per month (qty)",
+        "per_issue_value": "Per issue (BDT)",
+        "per_month_value": "Per month (BDT)",
+        "tiers": "Above the limit"
+      }
+    },
+    "chain": {
+      "title": "Approval chains (by document)",
+      "doc": {
+        "opening": "Opening stock",
+        "damage": "Damage write-off",
+        "audit_adj": "Audit adjustment",
+        "over_limit": "Over-limit issue"
+      },
+      "addStep": "Add step",
+      "up": "Move up",
+      "subdiv": "Who approves at an AEN/SAEN office",
+      "aen": "AEN",
+      "saen": "SAEN",
+      "either": "Either one",
+      "overLimitNote": "Empty: the tiers of each issue limit decide.",
+      "inchargeNote": "The Store In-Charge step is put first or taken out by the In-Charge switch of each store."
+    },
+    "work": {
+      "title": "Work types",
+      "help": "What material is issued for. A work type is switched off, never deleted.",
+      "code": "Code",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "active": "Active",
+      "add": "Add work type"
+    },
+    "ret": {
+      "note": "The monthly return settings (draft day, due date, reminders, lock) arrive with the monthly return (6.3)."
+    },
+    "otp": {
+      "note": "OTP channel and rules are in the master settings.",
+      "link": "Open master settings"
+    },
+    "num": {
+      "note": "Challan and other number series are in the master settings.",
+      "link": "Open number series"
+    }
   }
 }

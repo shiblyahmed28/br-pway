@@ -2098,6 +2098,237 @@ paths:
               schema:
                 $ref: '#/components/schemas/Section'
           description: ''
+  /api/v1/br/store-settings/:
+    get:
+      operationId: v1_br_store_settings_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/approver/:
+    put:
+      operationId: v1_br_store_settings_approver_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubdivWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/chains/:
+    put:
+      operationId: v1_br_store_settings_chains_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChainWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/defaults/:
+    put:
+      operationId: v1_br_store_settings_defaults_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DefaultsWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/limits/:
+    get:
+      operationId: v1_br_store_settings_limits_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_store_settings_limits_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LimitWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/limits/{limit_id}/:
+    patch:
+      operationId: v1_br_store_settings_limits_partial_update
+      parameters:
+      - in: path
+        name: limit_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLimitWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: v1_br_store_settings_limits_destroy
+      parameters:
+      - in: path
+        name: limit_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/br/store-settings/limits/copy/:
+    post:
+      operationId: v1_br_store_settings_limits_copy_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LimitCopyRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/overrides/:
+    put:
+      operationId: v1_br_store_settings_overrides_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverrideWriteRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/work-types/:
+    get:
+      operationId: v1_br_store_settings_work_types_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_store_settings_work_types_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkTypeWriteRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/work-types/{work_type_id}/:
+    patch:
+      operationId: v1_br_store_settings_work_types_partial_update
+      parameters:
+      - in: path
+        name: work_type_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkTypeWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/users/:
     post:
       operationId: v1_br_users_create
@@ -13229,6 +13460,23 @@ components:
       - enabled
       - event_code
       - recipient_kind
+    ChainWriteRequest:
+      type: object
+      properties:
+        doc_type:
+          type: string
+          minLength: 1
+          maxLength: 30
+        chain:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          maxItems: 6
+      required:
+      - chain
+      - doc_type
     ChannelA8dEnum:
       enum:
       - IN_APP
@@ -13744,6 +13992,20 @@ components:
         * `BULK` - Bulk (quantity only)
         * `LOT` - Lot or batch
         * `SERIALIZED` - Serialized
+    DefaultsWriteRequest:
+      type: object
+      properties:
+        incharge:
+          type: object
+          additionalProperties:
+            type: boolean
+        inspection_transfer:
+          type: boolean
+        inspection_min_value:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
     Delivery:
       type: object
       properties:
@@ -16366,6 +16628,58 @@ components:
           maxItems: 10
       required:
       - levels
+    LimitCopyRequest:
+      type: object
+      properties:
+        from_office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        to_offices:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          maxItems: 200
+          minItems: 1
+        replace:
+          type: boolean
+          default: false
+      required:
+      - from_office
+      - to_offices
+    LimitWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        per_issue_qty:
+          type: string
+          nullable: true
+        per_issue_value:
+          type: string
+          nullable: true
+        per_month_qty:
+          type: string
+          nullable: true
+        per_month_value:
+          type: string
+          nullable: true
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TierRequest'
     Location:
       type: object
       properties:
@@ -17909,6 +18223,30 @@ components:
         * `UPDATE` - Changed
         * `UNCHANGED` - Unchanged
         * `ERROR` - Error
+    OverrideWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        txn_type:
+          type: string
+          minLength: 1
+          maxLength: 30
+        incharge_required:
+          type: boolean
+          nullable: true
+        inspection_required:
+          type: boolean
+          nullable: true
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - office
+      - txn_type
     PaginatedApiSessionList:
       type: object
       required:
@@ -20023,6 +20361,37 @@ components:
           maxItems: 100
         filters:
           $ref: '#/components/schemas/SavedFiltersRequest'
+    PatchedLimitWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        item:
+          type: string
+          format: uuid
+          nullable: true
+        pool:
+          type: string
+          format: uuid
+          nullable: true
+        per_issue_qty:
+          type: string
+          nullable: true
+        per_issue_value:
+          type: string
+          nullable: true
+        per_month_qty:
+          type: string
+          nullable: true
+        per_month_value:
+          type: string
+          nullable: true
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TierRequest'
     PatchedLocationUpdateRequest:
       type: object
       properties:
@@ -20744,6 +21113,26 @@ components:
           additionalProperties: {}
         status:
           $ref: '#/components/schemas/StatusBceEnum'
+    PatchedWorkTypeWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_bn:
+          type: string
+          minLength: 1
+          maxLength: 120
+        name_en:
+          type: string
+          maxLength: 120
+        sort:
+          type: integer
+          maximum: 9999
+          minimum: 0
+        is_active:
+          type: boolean
     PatchedWorkflowInputRequest:
       type: object
       properties:
@@ -23706,6 +24095,15 @@ components:
       - id
       - name_bn
       - name_en
+    SubdivWriteRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          minLength: 1
+          maxLength: 10
+      required:
+      - mode
     SubmitRequest:
       type: object
       properties:
@@ -24155,6 +24553,20 @@ components:
         * `light` - Light
         * `dark` - Dark
         * `green` - Green
+    TierRequest:
+      type: object
+      properties:
+        over_factor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        resolver:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+      - over_factor
+      - resolver
     TrackingModeEnum:
       enum:
       - BULK
@@ -25379,6 +25791,26 @@ components:
         * `DESIGNATION` - Designation
         * `ORG_UNIT` - Organization unit
         * `EMPLOYEE` - Employee
+    WorkTypeWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 30
+        name_bn:
+          type: string
+          minLength: 1
+          maxLength: 120
+        name_en:
+          type: string
+          maxLength: 120
+        sort:
+          type: integer
+          maximum: 9999
+          minimum: 0
+        is_active:
+          type: boolean
     Workflow:
       type: object
       properties:

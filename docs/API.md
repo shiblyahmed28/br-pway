@@ -49,6 +49,15 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, PUT | /br/items/{id}/profile/ · /br/items/{id}/office-settings/ · /br/items/{id}/reorder-levels/ | BR item attributes | `br.items.manage` | 3.1 | |
 | POST/GET | /br/item-cleanup/ … | Clean-up batches and decisions | `br.items.manage` | 3.2 | |
 | GET/PUT/POST | /br/opening/{office}/ (+ /grid/, /lines/, /submit/, /approve/, /send-back/, /template/, /import/) | Opening stock | `br.opening.*` | 3.4 | |
+| GET | /br/store-settings/ | Store settings overview (defaults, overrides, chains, approver, work types, pools, stores in reach) | `br.settings.manage` | 4.1 | |
+| PUT | /br/store-settings/defaults/ | System-wide In-Charge and inspection switches | `br.settings.manage`, organization-wide | 4.1 | |
+| PUT | /br/store-settings/overrides/ | One store's own answer for a transaction type or transfer inspection (both null removes it) | `br.settings.manage`, store in reach (404) | 4.1 | |
+| GET, POST | /br/store-settings/limits/ | Issue limits of a store (`?office=`); add one | `br.settings.manage`, store in reach (404) | 4.1 | |
+| PATCH, DELETE | /br/store-settings/limits/{id}/ | Change or switch off a limit | `br.settings.manage`, store in reach (404) | 4.1 | |
+| POST | /br/store-settings/limits/copy/ | Copy a store's limits to other stores | `br.settings.manage`, all stores in reach | 4.1 | |
+| PUT | /br/store-settings/chains/ | Set the chain of a document type | `br.settings.manage`, organization-wide | 4.1 | |
+| PUT | /br/store-settings/approver/ | AEN, SAEN or either at an AEN/SAEN office | `br.settings.manage`, organization-wide | 4.1 | |
+| GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage` (changes organization-wide) | 4.1 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
 | POST | /br/direct-out/ (+ /{id}/submit/, /{id}/otp/, /{id}/confirm/) | Direct stock out wizard | `br.store.issue` | 4.2 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |

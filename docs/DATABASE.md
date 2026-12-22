@@ -154,9 +154,9 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_store
 | Table | Columns |
 |---|---|
-| br_store_officeenforcement | office_id, txn_type, incharge_required (null = system default), inspection_required (null = default) |
-| br_store_issuelimit | office_id, item_id null, pool_id null (one of the two), per_issue_qty, per_issue_value, per_month_qty, per_month_value, tiers jsonb (`[{"over_factor":1,"resolver":"sub_division"},{"over_factor":3,"resolver":"division"}]`) |
-| br_store_worktype | code, name_bn/en, active |
+| br_store_officeenforcement | office_id, txn_type (a transaction type, or `transfer_receive` for inspection), incharge_required (null = system default), inspection_required (null = default), reason · unique (office, txn_type) · at least one answer set (4.1) |
+| br_store_issuelimit | office_id, item_id xor pool_id (check), per_issue_qty `(14,3)`, per_issue_value `(14,2)`, per_month_qty, per_month_value (each null = not limited), tiers jsonb (`[{"over_factor":"1","resolver":"sub_division"},{"over_factor":"3","resolver":"division"}]`), is_active · one active row per office+item and per office+pool (4.1) |
+| br_store_worktype | organization, code (unique per organization), name_bn, name_en, sort, is_active (switched off, never deleted) (4.1) |
 | br_store_brissueinfo | document_id (core doc, unique), receiver_kind (`GANG_MEMBER`,`EMPLOYEE`,`OFFICE_USE`), employee_id, gang_id, request_via (`PHONE`,`IN_PERSON`,`APP`), work_type_id, line_side (array Up/Down/Yard), km_from, km_to, work_desc_bn, expects_recovery, expected_recovery_qty, challan_no, otp_challenge_id, split_parent_id |
 | br_store_recoverylink | issue_document_id, receipt_document_id, qty |
 | br_store_sourcebatch | office_id, kind (`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`OTHER`), title_bn, reference_no, date |
