@@ -86,6 +86,12 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/requisitions/{id}/ready/ | Tell the requester it waits (event `br.req.ready`) | `workflow.requisition.issue` | 4.5 | |
 | POST | /br/requisitions/{id}/collect-code/ \| collect/ | Send the code (purpose `REQ_COLLECT`) to the collector or the requester, then `{issue, code, challenge_id}`; no code when `br.otp.req_collect_enabled` is off | `workflow.requisition.issue` | 4.5 | |
 | POST | /br/requisitions/{id}/return/ | Unused items back: `{line_no, qty, grade, reason}`; at most issued less returned; stock waits as RETURNED | `br.store.receive` | 4.5 | |
+| GET, POST | /br/damage/ | List (`stage`, `office`; paged) / report damage `{office, item, pool, grade, qty, reason}`: the quantity is blocked (core status change to DAMAGED) and the report goes up the chain `br.chain.damage` | `br.store.damage` | 4.6 | |
+| GET | /br/damage/{id}/ | One report: stage `WAITING`, `WRITTEN_OFF`, `REJECTED`, `CANCELLED`, item, qty, reason, approver note | `br.store.damage` | 4.6 | |
+| POST | /br/damage/{id}/cancel/ | Withdraw a waiting report; the stock is released | `br.store.damage` | 4.6 | |
+| GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, qty, reason}`: posts at once or waits for the Store In-Charge (`POOL_MOVE` switch); one challan number | `br.store.pool_move` | 4.6 | |
+| GET | /br/pool-moves/{id}/ | One move with `challan_no`, stage | `br.store.pool_move` | 4.6 | |
+| POST | /br/pool-moves/{id}/cancel/ | Withdraw a move waiting for the In-Charge | `br.store.pool_move` | 4.6 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | POST | /br/returns/ · /br/recovered/ · /br/damage/ · /br/pool-transfer/ | Return, recovered, damage, pool move | `br.store.*` | 4.5–4.6 | |

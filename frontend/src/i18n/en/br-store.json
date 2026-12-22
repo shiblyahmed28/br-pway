@@ -511,6 +511,62 @@
     "submit": "Return",
     "max": "At most {{n}} can still be returned.",
     "none": "Nothing issued yet that can be returned.",
-    "done": "Returned. The items wait in the returned state until checked."
+    "done": "Returned. The items wait in the returned state until checked.",
+    "tabs": {
+      "unused": "Return unused",
+      "recovered": "Recovered",
+      "damage": "Damage",
+      "move": "Pool move"
+    },
+    "rec": {
+      "title": "Recovered material",
+      "hint": "Material that came back from the work. Linked to the issue it follows; stock goes to S A Return as S/H or U/S.",
+      "issue": "Issue (challan)",
+      "none": "No issue is waiting for recovered material.",
+      "item": "Item",
+      "qty": "Quantity",
+      "grade": "Condition",
+      "submit": "Receive",
+      "done": "Received."
+    },
+    "dmg": {
+      "title": "Report damage",
+      "hint": "The quantity is blocked at once. It is written off when the approvers agree; if they refuse it comes back to stock.",
+      "item": "Item",
+      "pool": "Category",
+      "grade": "Condition",
+      "qty": "Quantity",
+      "reason": "What damaged it",
+      "submit": "Report",
+      "list": "Reports",
+      "cancel": "Cancel report",
+      "done": "Reported. The quantity is blocked.",
+      "stage": {
+        "WAITING": "Waiting for approval",
+        "WRITTEN_OFF": "Written off",
+        "REJECTED": "Rejected, stock released",
+        "CANCELLED": "Cancelled, stock released"
+      }
+    },
+    "mv": {
+      "title": "Move between categories",
+      "hint": "Moves stock of this store from one category to another with a challan number.",
+      "item": "Item",
+      "grade": "Condition",
+      "from": "From category",
+      "to": "To category",
+      "qty": "Quantity",
+      "reason": "Reason",
+      "submit": "Move",
+      "list": "Moves",
+      "done": "Moved.",
+      "waiting": "Sent to the Store In-Charge.",
+      "stage": {
+        "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+        "POSTED": "Done",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      }
+    }
   }
 }

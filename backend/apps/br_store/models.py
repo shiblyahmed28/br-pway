@@ -306,3 +306,53 @@ class BrReturn(BaseModel, OrgOwnedModel):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_qty_gt_0")]
+
+
+class DamageStage(models.TextChoices):
+    WAITING = "WAITING", "Waiting for approval"
+    WRITTEN_OFF = "WRITTEN_OFF", "Written off"
+    REJECTED = "REJECTED", "Rejected, stock released"
+    CANCELLED = "CANCELLED", "Cancelled, stock released"
+
+
+class BrDamage(BaseModel, OrgOwnedModel):
+    """A damage / unserviceable report. `document` is the core status change that blocked the stock (AVAILABLE to
+    DAMAGED); approval posts `writeoff` (a core adjustment out of DAMAGED), rejection releases the stock again."""
+
+    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_damage")
+    writeoff = models.OneToOneField(
+        "inventory.StockDocument", null=True, blank=True, on_delete=models.PROTECT, related_name="br_damage_writeoff"
+    )
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    stage = models.CharField(max_length=12, choices=DamageStage.choices, default=DamageStage.WAITING)
+    reason_bn = models.CharField(max_length=300)
+    note = models.CharField(max_length=500, blank=True)  # the approver's comment on a rejection
+
+    class Meta:
+        indexes = [models.Index(fields=["office", "stage"], name="br_damage_office_stage_idx")]
+
+
+class MoveStage(models.TextChoices):
+    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for the Store In-Charge"
+    POSTED = "POSTED", "Posted"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class PoolTransfer(BaseModel, OrgOwnedModel):
+    """Stock moved between pools of one store (core POOL_MOVE document), with its own challan number."""
+
+    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_pool_move")
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    stage = models.CharField(max_length=18, choices=MoveStage.choices)
+    challan_no = models.CharField(max_length=60, blank=True)
+    reason_bn = models.CharField(max_length=300)
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["office", "stage"], name="br_pmove_office_stage_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "challan_no"], condition=~Q(challan_no=""), name="br_pmove_challan_uniq"
+            )
+        ]

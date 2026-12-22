@@ -148,6 +148,9 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-21 | Return 2 unused (S/H) | Item shows returned 2; stock RETURNED +2; 11 more is refused | `test_returns_are_limited_to_what_was_issued_less_what_came_back` |
 | TC-STORE-22 | In-Charge forwards a requisition up | Only the AEN/SAEN can then approve | `test_forward_up_hands_the_approval_to_the_sub_division` |
 
+| TC-STORE-23 | Returns > Damage: report 50 as damaged | 50 blocked (not issuable); after In-Charge and AEN approve it is written off; if rejected it is back in stock | `test_a_damage_report_blocks_the_stock_and_approval_writes_it_off`, `test_a_rejected_damage_report_gives_the_stock_back` |
+| TC-STORE-24 | Returns > Pool move: 100 from Imprest to S A Return | One challan number; out of Imprest and into S A Return in one transaction; with the In-Charge switch on it waits | `test_a_pool_move_is_out_and_in_in_one_transaction_with_one_challan`, `test_with_the_incharge_step_on_the_move_waits_then_posts` |
+
 (other modules: added by the prompts)
 
 ## Test run log

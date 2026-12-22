@@ -109,6 +109,11 @@ flowchart LR
 - **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
 - **Screens**: `/br/requisitions` (tabs with counts, list, detail with quantity inputs, approve / send back / reject / forward, issue, ready, code, collect, shortage hint) and `/br/returns` (return unused items). Events used: `br.req.created|approved|rejected|sent_back|ready`.
 
+## Built in 4.6 (damage and pool move)
+- **Damage** (`services_move.propose_damage`, `BrDamage`): blocks the quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection, send back or cancel releases the stock (DAMAGED to AVAILABLE). Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.
+- **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document (out of one pool, into another, same grade, same places), challan number from `br.challan` set before posting. Store In-Charge approval when `br.enforce.incharge_pool_move` (or the store override) is on and the sender is not the In-Charge (engine type `br_pool_move`).
+- **Screens**: `/br/returns` now has tabs Return unused, Recovered (uses the 4.4 receipt), Damage, Pool move. The pool move form is a tab for now: the current stock page (4.8) gets the row action.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|

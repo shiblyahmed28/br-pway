@@ -1,0 +1,69 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import i18n from '@/i18n';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+import ReturnsPage from './ReturnsPage';
+
+const page = (results: unknown[], extra = {}) => ({
+  count: results.length,
+  next: null,
+  previous: null,
+  results,
+  ...extra,
+});
+
+beforeEach(async () => {
+  await act(() => i18n.changeLanguage('en'));
+});
+
+describe('ReturnsPage', () => {
+  it('reports damage from the Damage tab and sends the quantity and reason', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/requisitions/', () =>
+        HttpResponse.json(
+          page([], { counts: { pending: 0, to_issue: 0, done: 0, closed: 0, draft: 0 } }),
+        ),
+      ),
+      http.get('*/api/v1/br/damage/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/stock-in/items/', () =>
+        HttpResponse.json([
+          {
+            id: 'i1',
+            code: 'PW-1',
+            name_bn: 'ফিস প্লেট',
+            name_en: 'Fish plate',
+            uom: 'NOS',
+            ft_in: false,
+          },
+        ]),
+      ),
+      http.post('*/api/v1/br/damage/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json({ id: 'd1', stage: 'WAITING' }, { status: 201 });
+      }),
+    );
+    renderApp(<ReturnsPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Damage' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Item' }));
+    await user.click(
+      await screen.findByText('PW-1 · Fish plate', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.type(screen.getAllByLabelText('Quantity').at(-1) as HTMLElement, '5');
+    await user.type(screen.getByLabelText('What damaged it'), 'broken');
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await screen.findByText(/Reported/);
+    expect(seen[0]).toMatchObject({
+      office: 'SSAE/WAY-CML',
+      item: 'i1',
+      qty: '5',
+      reason: 'broken',
+    });
+  });
+});
