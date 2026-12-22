@@ -27,7 +27,7 @@ from apps.workflow.models import InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, ValidationFailed
+from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
 
 from . import chains, policy
@@ -179,9 +179,16 @@ def _damage_closed(stage: str, action: str) -> Any:
     return done
 
 
+def _only_the_writer(actor: User, info: Any) -> None:
+    """A report or a move is withdrawn by the person who wrote it (a super admin may too), not by any keeper."""
+    if info.created_by_id and info.created_by_id != actor.pk and not actor.is_super_admin:
+        raise PermissionDeniedError()
+
+
 @transaction.atomic
 def cancel_damage(actor: User, organization: Organization, pk: uuid.UUID) -> BrDamage:
     info = _damage(organization, pk, lock=True)
+    _only_the_writer(actor, info)
     if info.stage != DamageStage.WAITING:
         raise InvalidState()
     engine.withdraw(actor, organization, DAMAGE_TYPE, pk)
@@ -301,6 +308,7 @@ def _move_closed(stage: str) -> Any:
 @transaction.atomic
 def cancel_move(actor: User, organization: Organization, pk: uuid.UUID) -> PoolTransfer:
     info = _move(organization, pk, lock=True)
+    _only_the_writer(actor, info)
     if info.stage != MoveStage.WAITING_INCHARGE:
         raise InvalidState()
     engine.withdraw(actor, organization, MOVE_TYPE, pk)

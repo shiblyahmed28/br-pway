@@ -234,6 +234,9 @@
   ]
  },
  "br.transfer.received": {
+  "SUBJECT": [
+   "IN_APP"
+  ],
   "ACTOR": [
    "IN_APP"
   ],
@@ -254,6 +257,10 @@
   ]
  },
  "br.transfer.shortage": {
+  "SUBJECT": [
+   "IN_APP",
+   "EMAIL"
+  ],
   "ACTOR": [
    "IN_APP",
    "EMAIL"
