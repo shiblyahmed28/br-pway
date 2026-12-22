@@ -356,3 +356,54 @@ class PoolTransfer(BaseModel, OrgOwnedModel):
                 fields=["organization", "challan_no"], condition=~Q(challan_no=""), name="br_pmove_challan_uniq"
             )
         ]
+
+
+class AuditStage(models.TextChoices):
+    COUNTING = "COUNTING", "Counting"
+    WAITING = "WAITING", "Waiting for approval"
+    POSTED = "POSTED", "Adjusted"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class AuditSheet(BaseModel, OrgOwnedModel):
+    """A physical stock verification of one store (4.7). `pool` limits it to one stock category (null: all). The lines
+    keep the system quantity as it was when the count started; approval posts one core adjustment (`adjustment`) for the
+    lines whose counted quantity differs."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    ref_no = models.CharField(max_length=40)
+    team_bn = models.CharField(max_length=300, blank=True)
+    stage = models.CharField(max_length=10, choices=AuditStage.choices, default=AuditStage.COUNTING)
+    started_at = models.DateTimeField()
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=500, blank=True)  # the approver's comment on a rejection
+    adjustment = models.OneToOneField(
+        "inventory.StockDocument", null=True, blank=True, on_delete=models.PROTECT, related_name="br_audit"
+    )
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "ref_no"], name="br_audit_ref_unique")]
+        indexes = [models.Index(fields=["office", "stage"], name="br_audit_office_stage_idx")]
+
+
+class AuditLine(BaseModel, OrgOwnedModel):
+    """One item, category and condition on a sheet. `system_qty` is frozen at the start; `counted_qty` is null until
+    entered (an uncounted line is left alone, never adjusted)."""
+
+    sheet = models.ForeignKey(AuditSheet, on_delete=models.CASCADE, related_name="lines")
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    system_qty = models.DecimalField(max_digits=14, decimal_places=3)
+    counted_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    reason_bn = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["sheet", "item", "pool", "grade"], name="br_audit_line_unique"),
+            models.CheckConstraint(
+                condition=Q(counted_qty__isnull=True) | Q(counted_qty__gte=0), name="br_audit_counted_not_negative"
+            ),
+        ]

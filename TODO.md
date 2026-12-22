@@ -73,8 +73,17 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (4.7)
+- [ ] (4.7) No browser run and no screenshot of the audit screen (Chrome tool not connected; e2e blocked, see 4.3).
+- [ ] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path.
+- [ ] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
+- [ ] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
+- [ ] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
+- [ ] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet).
+- [ ] (4.7) Role templates changed again (`br.audit.run`, `br.audit.approve`): existing databases need the role re-seed.
+
 ## Left TBD (4.6)
-- [ ] (4.6) `make test` last step (`pytest -m timing`): `test_500_units_are_issued_in_under_three_seconds` (core, identification) took 3.4 s against 3 s while the machine load was 13-15 (other sessions running). Not related to this change; run it again on an idle machine.
+- [x] (4.6) The timing test `test_500_units_are_issued_in_under_three_seconds` failed once on a loaded machine (3.4 s); it passed in the 4.7 `make test` run on an idle machine.
 - [ ] (4.6) No browser run and no screenshot of the Returns tabs (Chrome tool not connected; e2e blocked, see 4.3).
 - [ ] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
 - [ ] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
@@ -93,7 +102,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 4.7 Physical audit (stock verification) (`phase-04-07-physical-audit.md`)
 - [ ] 4.8 Current stock (6 states) and approvals inbox (`phase-04-08-stock-approvals-ui.md`)
 - [ ] 4.9 Phase 4 review and milestone v0.1-store (`phase-04-09-phase4-review.md`)
 - [ ] 5.1 Store-to-store transfer (backend) (`phase-05-01-transfer-backend.md`)
@@ -237,6 +245,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 4.7 Physical audit (2026-12-22). `AuditSheet` + `AuditLine` (migration 0006), `/br/audits/*`, frozen snapshot with moved warning, one core adjustment equal to the differences after the chain approves, Bangla count sheet PDF, `/br/audit` screen; D-BR-032. Left TBD: see Left TBD (4.7).
 - [x] 4.6 Recovered and damage tabs, pool transfer (2026-12-22). `BrDamage` + `PoolTransfer` (migration 0005), `/br/damage/*` and `/br/pool-moves/*`, damage blocks then writes off on approval, pool move out+in with one challan, `/br/returns` tabs; D-BR-031. Left TBD: see Left TBD (4.6).
 - [x] 4.5 Requisitions, partial issue, collection with code, return of unused items (2026-12-22). BrReqInfo/BrReqIssue/BrReturn (migration 0004), `/br/requisitions/*`, approve with quantities, forward up, partial issue with challan numbers, REQ_COLLECT code, returns limited to issued less returned, `/br/requisitions` and `/br/returns` screens; D-BR-030. Left TBD: see Left TBD (4.5).
 - [x] 4.4 Stock in variants with rate and attachments (2026-12-22). Six kinds on a core stock-in document + `BrReceiptInfo`, `SourceBatch`, `RecoveryLink` (migration 0003), unit rate and value, papers via core files, In-Charge step, recovery badge cleared by 285 recovered ERCs, daily `br.recovery.due` reminder, `/br/in` screen; D-BR-029. Left TBD: see Left TBD (4.4).

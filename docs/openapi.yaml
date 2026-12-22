@@ -813,6 +813,143 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditLog'
           description: ''
+  /api/v1/br/audits/:
+    get:
+      operationId: v1_br_audits_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_audits_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/audits/{id}/:
+    get:
+      operationId: v1_br_audits_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/audits/{id}/cancel/:
+    post:
+      operationId: v1_br_audits_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/audits/{id}/counts/:
+    post:
+      operationId: v1_br_audits_counts_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountsRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/audits/{id}/sheet/:
+    get:
+      operationId: v1_br_audits_sheet_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/br/audits/{id}/submit/:
+    post:
+      operationId: v1_br_audits_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/auth/set-password/confirm/:
     post:
       operationId: v1_br_auth_set_password_confirm_create
@@ -14651,6 +14788,36 @@ components:
       - id
       - is_active
       - name_en
+    CountRowRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          minLength: 1
+        item:
+          type: string
+          minLength: 1
+        pool:
+          type: string
+          minLength: 1
+        grade:
+          type: string
+          minLength: 1
+        counted:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          maxLength: 300
+    CountsRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountRowRequest'
+      required:
+      - lines
     Custody:
       type: object
       properties:
@@ -24776,6 +24943,19 @@ components:
         * `KEYMAN` - Keyman
         * `WAYMAN` - Wayman
         * `OTHER` - Other
+    StartRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        pool:
+          type: string
+        team:
+          type: string
+          maxLength: 300
+      required:
+      - office
     State1c7Enum:
       enum:
       - DRAFT

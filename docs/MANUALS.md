@@ -150,6 +150,9 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 
 | TC-STORE-23 | Returns > Damage: report 50 as damaged | 50 blocked (not issuable); after In-Charge and AEN approve it is written off; if rejected it is back in stock | `test_a_damage_report_blocks_the_stock_and_approval_writes_it_off`, `test_a_rejected_damage_report_gives_the_stock_back` |
 | TC-STORE-24 | Returns > Pool move: 100 from Imprest to S A Return | One challan number; out of Imprest and into S A Return in one transaction; with the In-Charge switch on it waits | `test_a_pool_move_is_out_and_in_in_one_transaction_with_one_challan`, `test_with_the_incharge_step_on_the_move_waits_then_posts` |
+| TC-STORE-25 | Stock > Physical audit: start a count, enter 990 against 1000 with a reason, send | Nothing posts yet; after In-Charge and AEN approve, stock is 990 and one adjustment of -10 is posted | `test_a_count_with_a_difference_posts_only_after_approval_and_equals_it` |
+| TC-STORE-26 | Receive 50 while the count is open | The sheet still shows 1000 as the system quantity and warns that stock moved (now 1050) | `test_the_snapshot_is_not_changed_by_later_postings_and_the_sheet_warns` |
+| TC-STORE-27 | Print count sheet | A Bangla PDF with Bangla digits | `test_the_count_sheet_prints_as_a_pdf` |
 
 (other modules: added by the prompts)
 

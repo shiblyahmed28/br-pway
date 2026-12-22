@@ -50,7 +50,8 @@
     "directOut": "Direct stock out",
     "stockIn": "Stock In",
     "requisitions": "Requisitions",
-    "returns": "Returns"
+    "returns": "Returns",
+    "audit": "Physical audit"
   },
   "demo": {
     "label": "Demo",

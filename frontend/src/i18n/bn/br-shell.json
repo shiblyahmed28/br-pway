@@ -50,7 +50,8 @@
     "directOut": "সরাসরি স্টক আউট",
     "stockIn": "স্টক ইন",
     "requisitions": "চাহিদাপত্র",
-    "returns": "ফেরত"
+    "returns": "ফেরত",
+    "audit": "মজুদ যাচাই"
   },
   "demo": {
     "label": "ডেমো",

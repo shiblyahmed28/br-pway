@@ -76,12 +76,12 @@ def _record_roles(ctx: SeedContext, profiles: Iterable[BrRoleProfile]) -> None:
 _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
 _MONITOR = (*_VIEW, "br.reports.schedule")
 _STORE_WORK = (
-    "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.opening.enter",
+    "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
-_REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve")
+_REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
 
 
 @dataclass(frozen=True)

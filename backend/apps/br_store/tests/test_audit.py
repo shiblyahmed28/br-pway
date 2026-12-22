@@ -1,0 +1,188 @@
+"""4.7: physical audit: a frozen snapshot, counts, differences with reasons, approval, one adjustment equal to the
+differences."""
+
+from __future__ import annotations
+
+from decimal import Decimal as D
+
+import pytest
+
+from apps.br_items.tests.world import build_store
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_store.models import AuditSheet
+from apps.br_store.tests.test_direct_out import CML, World
+from apps.inventory.models import InventoryBalance, InventoryMovement
+from core.organizations.tests.fixtures import client_for
+
+pytestmark = pytest.mark.django_db
+
+AUD = "/audits/"
+
+
+@pytest.fixture
+def w(org):
+    world = World(org, build_store(org))
+    world.stock(1000)
+    return world
+
+
+def on_hand(w, pool="IMP", grade="NEW"):
+    rows = InventoryBalance.objects.filter(
+        warehouse=w.store.office.warehouse,
+        item=w.store.item,
+        status__code="AVAILABLE",
+        pool__code=pool,
+        grade__code=grade,
+    )
+    return sum((r.on_hand for r in rows), D(0))
+
+
+def start(w, **more):
+    return send(w.sk, "post", AUD, {"office": CML, "team": "SSAE, SK", **more})
+
+
+def count(w, pk, counted, reason="গণনায় পাওয়া"):
+    sheet = send(w.sk, "get", f"{AUD}{pk}/").json()
+    row = next(x for x in sheet["lines"] if x["pool"] == "IMP" and x["grade"] == "NEW")
+    return send(
+        w.sk, "post", f"{AUD}{pk}/counts/", {"lines": [{"line": row["id"], "counted": counted, "reason": reason}]}
+    )
+
+
+def test_start_freezes_the_system_quantity_and_numbers_the_sheet(org, w):
+    res = start(w)
+    assert res.status_code == 201, res.json()
+    sheet = res.json()
+    assert sheet["stage"] == "COUNTING" and sheet["ref_no"].startswith("PV")
+    row = next(x for x in sheet["lines"] if x["pool"] == "IMP" and x["grade"] == "NEW")
+    assert D(row["system"]) == D(1000) and row["counted"] is None and row["moved"] is False
+    assert start(w).status_code == 400  # one open audit per store and category
+    assert start(w, pool="SAR").status_code == 400  # no stock in that category: nothing to count
+
+
+def test_a_count_with_a_difference_posts_only_after_approval_and_equals_it(org, w):
+    pk = start(w).json()["id"]
+    assert count(w, pk, "990").status_code == 200
+    assert send(w.sk, "post", f"{AUD}{pk}/submit/").json()["stage"] == "WAITING"
+    assert on_hand(w) == D(1000)  # nothing is posted before the approval
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    done = send(w.sk, "get", f"{AUD}{pk}/").json()
+    assert done["stage"] == "POSTED" and on_hand(w) == D(990)
+    sheet = AuditSheet.objects.get(pk=pk)
+    moves = InventoryMovement.objects.filter(txn__source_doc_id=sheet.adjustment_id)
+    assert [m.qty_delta for m in moves] == [D(-10)]  # exactly the difference, nothing else
+
+
+def test_a_surplus_is_booked_in(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "1007")
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    assert on_hand(w) == D(1007)
+
+
+def test_only_changed_lines_post(org, w):
+    w.stock(40, "SAR")
+    pk = start(w).json()["id"]
+    sheet = send(w.sk, "get", f"{AUD}{pk}/").json()
+    rows = [
+        (
+            {"line": x["id"], "counted": x["system"], "reason": ""}
+            if x["pool"] == "SAR"
+            else {"line": x["id"], "counted": "995", "reason": "ক্ষয়"}
+        )
+        for x in sheet["lines"]
+    ]
+    send(w.sk, "post", f"{AUD}{pk}/counts/", {"lines": rows})
+    assert send(w.sk, "get", f"{AUD}{pk}/").json()["difference_count"] == 1
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    assert on_hand(w, "SAR") == D(40) and on_hand(w) == D(995)
+
+
+def test_a_clean_count_closes_without_approval(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "1000", reason="")
+    done = send(w.sk, "post", f"{AUD}{pk}/submit/").json()
+    assert done["stage"] == "POSTED"
+    assert AuditSheet.objects.get(pk=pk).adjustment_id is None and on_hand(w) == D(1000)
+
+
+def test_an_uncounted_line_is_left_alone_and_nothing_counted_cannot_be_sent(org, w):
+    pk = start(w).json()["id"]
+    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 400
+
+
+def test_a_difference_needs_a_reason(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "990", reason="")
+    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 400
+
+
+def test_the_snapshot_is_not_changed_by_later_postings_and_the_sheet_warns(org, w):
+    pk = start(w).json()["id"]
+    w.stock(50)  # stock arrives while the team counts
+    sheet = send(w.sk, "get", f"{AUD}{pk}/").json()
+    row = next(x for x in sheet["lines"] if x["pool"] == "IMP")
+    assert D(row["system"]) == D(1000)  # still what it was when the count started
+    assert row["moved"] is True and D(row["current"]) == D(1050) and sheet["moved_count"] == 1
+
+
+def test_found_stock_can_be_added_to_the_sheet(org, w):
+    pk = start(w).json()["id"]
+    body = {
+        "lines": [
+            {"item": str(w.store.item.pk), "pool": "IMP", "grade": "SH", "counted": "12", "reason": "পাওয়া গেছে"}
+        ]
+    }
+    assert send(w.sk, "post", f"{AUD}{pk}/counts/", body).status_code == 200
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    assert on_hand(w, "IMP", "SH") == D(12)
+
+
+def test_rejection_posts_nothing_and_cancel_works(org, w):
+    pk = start(w).json()["id"]
+    count(w, pk, "900")
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    w.approve(pk, w.incharge, "REJECT", "recount")
+    got = send(w.sk, "get", f"{AUD}{pk}/").json()
+    assert got["stage"] == "REJECTED" and got["note"] == "recount" and on_hand(w) == D(1000)
+    again = send(w.sk, "post", f"{AUD}{start(w).json()['id']}/cancel/").json()
+    assert again["stage"] == "CANCELLED"
+
+
+def test_counts_are_checked_and_locked_after_submit(org, w):
+    pk = start(w).json()["id"]
+    assert count(w, pk, "abc").status_code == 400
+    assert count(w, pk, "-5").status_code == 400
+    count(w, pk, "990")
+    send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert count(w, pk, "100").status_code == 409
+
+
+def test_the_count_sheet_prints_as_a_pdf(org, w):
+    pk = start(w).json()["id"]
+    res = w.sk.get(f"/api/v1/br{AUD}{pk}/sheet/")
+    assert res.status_code == 200 and res["Content-Type"] == "application/pdf" and res.content.startswith(b"%PDF")
+
+
+def test_audits_are_office_bound(org, w):
+    pk = start(w).json()["id"]
+    other = client_for(holder(org, "SK-LKM"), org)
+    for method, url in (
+        ("get", f"{AUD}{pk}/"),
+        ("post", f"{AUD}{pk}/counts/"),
+        ("post", f"{AUD}{pk}/submit/"),
+        ("post", f"{AUD}{pk}/cancel/"),
+        ("get", f"{AUD}{pk}/sheet/"),
+    ):
+        assert send(other, method, url, {"lines": []} if method == "post" else None).status_code == 404, url
+    assert send(other, "get", AUD).json()["results"] == []
+    assert send(other, "post", AUD, {"office": CML}).status_code == 404
+    assert send(client_for(w.aen, org), "get", AUD).status_code == 403
