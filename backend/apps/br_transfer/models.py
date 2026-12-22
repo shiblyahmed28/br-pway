@@ -57,6 +57,7 @@ class TransferStage(models.TextChoices):
     INSPECTION = "INSPECTION", "Being inspected"
     RECEIVED = "RECEIVED", "Received"
     SHORTAGE = "SHORTAGE", "Received, shortage waiting for write-off"
+    RETURNED = "RETURNED", "Refused at inspection and sent back to the source"
     CLOSED = "CLOSED", "Closed"
     CANCELLED = "CANCELLED", "Cancelled"
 
@@ -84,6 +85,9 @@ class TransferOrderInfo(BaseModel, OrgOwnedModel):
     gate_pass_no = models.CharField(max_length=40, blank=True, default="")
     challan_no = models.CharField(max_length=40, blank=True, default="")
     qty_received = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    qty_returned = models.DecimalField(
+        max_digits=14, decimal_places=3, default=0
+    )  # refused at inspection, back at the source
     shortage_qty = models.DecimalField(max_digits=14, decimal_places=3, default=0)
     shortage_reason = models.CharField(max_length=300, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")
@@ -121,4 +125,5 @@ class TransferInspection(BaseModel, OrgOwnedModel):
     result = models.CharField(max_length=10, choices=InspectionResult.choices, blank=True, default="")
     report_bn = models.TextField(blank=True, default="")
     accepted_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    reported_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     approved_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")

@@ -74,7 +74,7 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": str(o.pk), "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination), "item": str(o.item_id),
         "item_code": o.item.code, "item_name_bn": o.item.name_bn, "item_name_en": o.item.name_en, "uom": o.item.base_uom.code,
-        "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "qty_received": o.qty_received, "shortage_qty": o.shortage_qty,
+        "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "qty_received": o.qty_received, "shortage_qty": o.shortage_qty, "qty_returned": o.qty_returned,
         "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
         "carrier": {"id": str(o.carrier_id), "name_bn": o.carrier.name_bn, "name_en": o.carrier.name_en} if o.carrier else None,
         "ordered_by_role": o.ordered_by_role, "resolver_office": _names(o.resolver_office), "created_at": o.created_at,

@@ -9,4 +9,5 @@ register(
     PermissionDef("br.transfer.dispatch", "Dispatch a transfer", "স্থানান্তর প্রেরণ"),
     PermissionDef("br.transfer.receive", "Receive a transfer", "স্থানান্তর গ্রহণ"),
     PermissionDef("br.transfer.inspect", "Inspect a received transfer", "গৃহীত স্থানান্তর পরিদর্শন"),
+    PermissionDef("br.transfer.inspect_approve", "Approve an inspection report", "পরিদর্শন প্রতিবেদন অনুমোদন"),
 )

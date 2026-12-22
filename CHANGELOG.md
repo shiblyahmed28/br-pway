@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- `br_sync_roles` command (adds the permissions role templates give to existing roles; `--prune`, `--dry-run`). Transfers: core dispatch/receive closed to store staff, BR posts them as a system actor (D-BR-037); rejected or partly refused inspection returns the goods to the source; the inspection approver is AEN/SAEN from master settings and never the writer (D-BR-038). Header shows the role from `/br/me/scope/`.
 - Phase 5 closed (tag `br-phase-5`): store-to-store transfer and purchase requisition. Audit and review fixes: a receipt is re-checked under lock at posting (two drafts cannot over-receive, a stopped PR stays stopped), `receive` is atomic again, a blank approved quantity means as asked and any written zero is zero.
 - 5.3 Purchase requisition (backend and UI): drafts, approval chain `br.chain.pr` with the CE above the threshold, approvers can reduce quantities, stock in against a PR (open-PR picker, checked against the approved remainder, PARTLY_RECEIVED then CLOSED), DEN close or cancel (`br.pr.close`), notifications (D-BR-036).
 - 5.2 Store-to-store transfer (UI): transfer page with workflow strip, finder, requests and active transfers, request form, order drawer (Bangla wording prefilled, carrier, inspection), detail page with timeline and the next step for the role; shortage link on a requisition opens the prefilled request; item and staff pickers (`transfer-items`, `transfer-people`).

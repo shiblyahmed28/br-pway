@@ -78,14 +78,14 @@ _MONITOR = (*_VIEW, "br.reports.schedule")
 _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
-    "inventory.transfer.dispatch", "inventory.transfer.receive",  # core's own checks behind the two BR steps (D-BR-035)
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue",
 )  # fmt: skip
 _REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
 # The officer who orders a transfer writes and holds it in core, and settles a shortage in core (D-BR-035).
 _TRANSFER_ORDER = (
-    "br.transfer.order", "inventory.transfer.create", "inventory.transfer.approve", "inventory.adjustment.post",
+    "br.transfer.order", "br.transfer.inspect_approve", "inventory.transfer.create", "inventory.transfer.approve",
+    "inventory.adjustment.post",
 )  # fmt: skip
 
 

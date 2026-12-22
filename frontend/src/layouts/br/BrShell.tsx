@@ -1,3 +1,4 @@
+import { useMyScope } from '@/api/brScope';
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -88,7 +89,14 @@ export function BrShell() {
   const sections = visibleMenu(can);
   const name =
     me.data?.display_name || me.data?.username || (user?.profile.name as string | undefined) || '';
-  const role = me.data?.profile.designation || t('roleUnknown');
+  const scope = useMyScope();
+  const first = scope.data?.roles[0];
+  const roleName = first
+    ? i18n.language === 'bn'
+      ? first.name_bn || first.name_en
+      : first.name_en
+    : '';
+  const role = me.data?.profile.designation || roleName || t('roleUnknown');
   const logo = config.data?.logo_url || DEFAULT_LOGO;
 
   const setSize = (n: number) => setFs(saveTextSize(n));

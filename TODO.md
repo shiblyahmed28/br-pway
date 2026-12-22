@@ -74,15 +74,15 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
 ## Left TBD (review 5)
-- [ ] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task.
-- [ ] (review 5, S2) The shortage write-off is posted as the orderer; post as the approver or a system actor and record the approver.
-- [ ] (review 5, S4) DECIDED 2026-12-22: any SAEN or AEN of the destination sub-division may approve an inspection report; WHO approves is a master setting (role/post list per office or system default), and the writer may not approve their own report. Build in the phase 6 fix task (setting in the settings registry, `br.transfer.inspect_approve` permission, tests).
+- [x] (review 5, S1) DECIDED 2026-12-22: a rejected inspection returns the goods to the source store (not a write-off). Build the return leg (core transfer back to the source, challan, events) in the phase 6 fix task. DONE (D-BR-038).
+- [x] (review 5, S2) The shortage write-off is posted as the orderer; post as the approver or a system actor and record the approver. DONE (D-BR-038).
+- [x] (review 5, S4) DECIDED 2026-12-22: any SAEN or AEN of the destination sub-division may approve an inspection report; WHO approves is a master setting (role/post list per office or system default), and the writer may not approve their own report. Build in the phase 6 fix task (setting in the settings registry, `br.transfer.inspect_approve` permission, tests). DONE (D-BR-038).
 - [ ] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skips a posted row with no PR line (raise instead); the order's source-office lock is not taken by issue reservations.
-- [ ] (decided 2026-12-22) Remove `inventory.transfer.dispatch` and `.receive` from SK and SSAE and make BR's service post dispatch and receive itself after its own checks (closes the core-route bypass). First task of phase 6, with tests.
+- [x] (decided 2026-12-22) Remove `inventory.transfer.dispatch` and `.receive` from SK and SSAE and make BR's service post dispatch and receive itself after its own checks (closes the core-route bypass). First task of phase 6, with tests. DONE (D-BR-037, `br_sync_roles`).
 
 ## Left TBD (audit 5)
-- [ ] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask.
-- [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path.
+- [x] (5.1) SECURITY/DESIGN: core routes `inventory/stock-transfers/<pk>/dispatch|receive/` are open to SK/SSAE through D-BR-035 and skip the In-Charge release, challan, inspection and shortage chain. Needs an UPSTREAM CR (guard BR-owned transfers) or a human decision. Ask. DONE (D-BR-037).
+- [ ] (5.1) A refused shortage leaves the order in SHORTAGE with stock IN_TRANSIT: no resubmit or close path. (still open; a refused write-off keeps the order in SHORTAGE.)
 - [ ] (5.1) Events: `br.transfer.received` and `.shortage` go to the receiver; the doc says the orderer. The In-Charge release reuses `br.damage.submitted`.
 - [ ] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores.
 - [ ] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine.

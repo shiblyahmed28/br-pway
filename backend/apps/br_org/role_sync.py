@@ -1,0 +1,66 @@
+"""Bring existing roles up to date with the role templates in `seeds.ROLE_TEMPLATES` (`manage.py br_sync_roles`).
+
+The seed only gives a role its permissions when the role is made, so later prompts that add a permission to a template
+never reached the roles of an install that already existed. This adds what is missing (and with `prune` removes what a
+template no longer gives) for every role made from a template that nobody customized. Customized roles are listed and
+left alone."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from django.db import transaction
+
+from core.rbac import services as rbac_services
+from core.rbac.models import Permission, Role, RolePermission
+
+from . import services
+from .models import BrRoleProfile, OfficeRoleTemplate
+from .seeds import ROLE_TEMPLATES
+
+
+@dataclass
+class SyncReport:
+    templates_changed: int = 0
+    roles_changed: int = 0
+    added: int = 0
+    removed: int = 0
+    customized: list[str] = field(default_factory=list)
+    unknown: list[str] = field(default_factory=list)
+
+
+@transaction.atomic
+def sync_roles(*, prune: bool = False) -> SyncReport:
+    organization = services.br_organization()
+    report = SyncReport()
+    wanted_by_post = {(t.level, t.post): list(t.codes) for t in ROLE_TEMPLATES}
+    known = {p.code: p for p in Permission.objects.filter(is_active=True)}
+    for template in OfficeRoleTemplate.objects.select_related("level"):
+        codes = wanted_by_post.get((template.level.code, template.post))
+        if codes is None:
+            continue  # a template the admin made
+        report.unknown += [c for c in codes if c not in known and c not in report.unknown]
+        merged = list(dict.fromkeys([*codes] if prune else [*template.permissions, *codes]))
+        if merged != list(template.permissions):
+            template.permissions = merged
+            template.save(update_fields=["permissions", "updated_at"])
+            report.templates_changed += 1
+    profiles = BrRoleProfile.objects.select_related("role", "template").filter(template__isnull=False)
+    for profile in profiles.filter(role__organization=organization):
+        role: Role = profile.role
+        if role.is_customized:
+            report.customized.append(role.code)
+            continue
+        wanted = {c for c in profile.template.permissions if c in known}  # type: ignore[union-attr]
+        have = {rp.permission.code: rp for rp in RolePermission.objects.filter(role=role).select_related("permission")}
+        add = sorted(wanted - have.keys())
+        drop = sorted(have.keys() - wanted) if prune else []
+        if not add and not drop:
+            continue
+        RolePermission.objects.bulk_create([RolePermission(role=role, permission=known[c]) for c in add])
+        RolePermission.objects.filter(role=role, permission__code__in=drop).delete()
+        report.roles_changed += 1
+        report.added += len(add)
+        report.removed += len(drop)
+    rbac_services._changed("rbac.role.synced", None, organization.pk)
+    return report

@@ -269,7 +269,7 @@ class InspectionReportView(_Step):
 
 
 class InspectionApproveView(_Step):
-    required_permission = {"post": services.INSPECT_PERM}
+    required_permission = {"post": services.INSPECT_APPROVE_PERM}
 
     def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
         return services.approve_report(_actor(request), organization, pk)

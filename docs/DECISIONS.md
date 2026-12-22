@@ -168,3 +168,12 @@ Consequences: the same people can use core's own transfer screens; existing data
 ### D-BR-036: Purchase requisition links to stock in through two hooks, and a DEN close permission (2026-12-22) · Status: accepted
 Decision: `br_store.hooks` gets a second registry, `register_receipt_check`, called when an AGAINST_PR receipt is written (so a wrong PR number, a closed PR or a line over the approved remainder is refused before anything is posted); the existing `register_receipt_hook` updates the PR when the receipt is posted. `br_purchase` registers both, so `br_store` never imports it. A new permission `br.pr.close` (DEN) lets the DEN close or cancel an approved requisition.
 Consequences: a stock-in against a PR now needs a real, open PR of the same store; the old free-text number no longer works (the 4.4 TODO item is done).
+
+### D-BR-037: BR posts transfer dispatch, receive and write-off itself, as a system actor (2026-12-22) · Status: accepted
+Decision: SK and SSAE no longer hold the core permissions `inventory.transfer.dispatch` and `.receive` (this replaces the store-staff part of D-BR-035). `br_org.services.system_actor()` is an internal user (`br-system`, no Keycloak account, cannot sign in) that BR's transfer service posts the core dispatch, receive, return and write-off as, after BR's own checks. BR's own audit still records the real person.
+Why: core's own routes let a keeper dispatch or receive a BR transfer directly and skip the In-Charge release, challan, inspection and shortage chain. Core cannot be changed in this repo.
+Consequences: the core audit trail names `br-system` for these steps; the BR audit (`br_transfer.*`) names the person. Run `br_sync_roles --prune` on an existing install.
+
+### D-BR-038: Inspection approver from master settings, refused goods return to the source (2026-12-22) · Status: accepted
+Decision: (1) A transfer inspection report is approved by a holder of `br.transfer.inspect_approve` (AEN, SAEN, DEN templates) whose post is in the master setting `br.transfer.inspect_approver_posts` (default `AEN,SAEN`); the writer of the report never approves it. (2) What the inspection refuses (sent less accepted) is returned to the source store with core `RETURN` and needs no write-off; only a shortage inside the accepted quantity (accepted less received) goes up the damage chain. The order ends `RETURNED` when nothing was received and everything was returned.
+Why: user decisions of 2026-12-22.

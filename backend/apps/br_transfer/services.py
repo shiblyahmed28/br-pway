@@ -23,6 +23,7 @@ from apps.br_comms.notify.services import emit
 from apps.br_items import selectors as item_selectors
 from apps.br_org import approvals as org_approvals
 from apps.br_org import selectors as org_selectors
+from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
 from apps.br_store import chains, policy
 from apps.br_store.services_out import Line, _allocate, _invalid, _is_incharge, _quantity, _uuid, engine_challan
@@ -58,11 +59,13 @@ from .models import (
 
 REQUEST_PERM, ORDER_PERM = "br.transfer.request", "br.transfer.order"
 DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM = "br.transfer.dispatch", "br.transfer.receive", "br.transfer.inspect"
+INSPECT_APPROVE_PERM = "br.transfer.inspect_approve"
+APPROVER_POSTS_SETTING = "br.transfer.inspect_approver_posts"
 DAMAGE_APPROVE, INCHARGE_APPROVE = "br.damage.approve", "br.store.approve"
 DISPATCH_TYPE, SHORTAGE_TYPE = "br_transfer_dispatch", "br_transfer_shortage"
 REQUEST_SERIES, GATEPASS_SERIES = "br.transfer_request", "br.gatepass"
 ZERO = Decimal(0)
-VIEW_PERMS = (REQUEST_PERM, ORDER_PERM, DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM)
+VIEW_PERMS = (REQUEST_PERM, ORDER_PERM, DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM, INSPECT_APPROVE_PERM)
 
 
 def _record(actor: User | None, action: str, subject: Any, organization: Organization, **after: Any) -> None:
@@ -487,7 +490,7 @@ def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> Tr
             warehouse_id=info.source.warehouse_id,
         )
     StockTransfer.objects.filter(pk=info.transfer_id).update(reference_no=challan)
-    core.dispatch(actor, organization, info.transfer_id, f"br-transfer-dispatch-{info.pk.hex}")
+    core.dispatch(org_services.system_actor(), organization, info.transfer_id, f"br-transfer-dispatch-{info.pk.hex}")
     info.challan_no, info.stage, info.dispatched_at, info.updated_by = (
         challan,
         TransferStage.IN_TRANSIT,
@@ -562,7 +565,7 @@ def submit_report(actor: User, organization: Organization, pk: uuid.UUID, data: 
                 "accepted_qty", "Partly accepted is less than was sent.", "আংশিক গ্রহণ পাঠানোর চেয়ে কম।", "qty"
             )
     inspection.result, inspection.report_bn, inspection.accepted_qty = result, text, accepted
-    inspection.status, inspection.updated_by = InspectionStatus.SUBMITTED, actor
+    inspection.status, inspection.updated_by, inspection.reported_by = InspectionStatus.SUBMITTED, actor, actor
     inspection.save()
     _record(actor, "inspection_reported", info, organization, result=result, accepted=str(accepted))
     return inspection
@@ -571,10 +574,19 @@ def submit_report(actor: User, organization: Organization, pk: uuid.UUID, data: 
 @transaction.atomic
 def approve_report(actor: User, organization: Organization, pk: uuid.UUID) -> TransferInspection:
     info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, INSPECT_PERM)
+    _in_reach(actor, organization, info.destination, INSPECT_APPROVE_PERM)
+    posts = {
+        x.strip().upper()
+        for x in str(settings_selectors.get(APPROVER_POSTS_SETTING, org=organization)).split(",")
+        if x.strip()
+    }
+    if not any(p.post.upper() in posts for p in org_selectors.user_profiles(actor, organization)):
+        raise PermissionDeniedError()  # master settings say which posts approve a report
     inspection = _inspection(info)
     if inspection.status != InspectionStatus.SUBMITTED:
         raise InvalidState()
+    if inspection.reported_by_id == actor.pk:  # the writer never approves their own report
+        raise PermissionDeniedError()
     inspection.status, inspection.approved_by, inspection.updated_by = InspectionStatus.APPROVED, actor, actor
     inspection.save()
     _record(actor, "inspection_approved", info, organization)
@@ -618,7 +630,8 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
     if got > cap:
         raise UnprocessableError(f"At most {cap:f} can be received.", message_bn=f"সর্বোচ্চ {cap:f} গ্রহণ করা যায়।", code="over_received",
                                  details=[{"field": "qty_received", "code": "over_received", "message": f"At most {cap:f}"}])  # fmt: skip
-    shortage = info.qty - got
+    refused = info.qty - cap  # refused at inspection: goes back to the source store, not a shortage
+    shortage = cap - got
     reason = str(data.get("shortage_reason", "")).strip()
     if shortage > 0 and not reason:
         raise _invalid(
@@ -631,10 +644,31 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
             if take > 0:
                 parts.append(core.Part(line.pk, take))
                 left -= take
-        core.receive(actor, organization, info.transfer_id, parts, f"br-transfer-receive-{info.pk.hex}")
+        core.receive(
+            org_services.system_actor(), organization, info.transfer_id, parts, f"br-transfer-receive-{info.pk.hex}"
+        )
+    if refused > 0:  # core returns it to where it left from
+        back, left, taken = [], refused, got
+        for line in info.transfer.lines.order_by("line_no"):
+            used = min(line.base_qty, taken)  # what the receipt above took from this line
+            taken -= used
+            take = min(line.base_qty - used, left)
+            if take > 0:
+                back.append(core.Part(line.pk, take))
+                left -= take
+        core.resolve_discrepancy(
+            org_services.system_actor(), organization, info.transfer_id, core.RETURN, back,
+            f"br-transfer-return-{info.pk.hex}", reason_code="", remarks=f"পরিদর্শনে প্রত্যাখ্যাত {info.challan_no}",
+        )  # fmt: skip
+        info.qty_returned = refused
+        _record(actor, "returned_to_source", info, organization, qty=str(refused))
     info.qty_received, info.shortage_qty, info.shortage_reason = got, shortage, reason[:300]
     info.received_at, info.updated_by = timezone.now(), actor
-    info.stage = TransferStage.SHORTAGE if shortage > 0 else TransferStage.RECEIVED
+    info.stage = (
+        TransferStage.SHORTAGE
+        if shortage > 0
+        else (TransferStage.RETURNED if got == 0 and refused > 0 else TransferStage.RECEIVED)
+    )
     info.save()
     _record(actor, "received", info, organization, qty=str(got), shortage=str(shortage))
     asked = info.request_line.request.created_by_id if info.request_line else None
@@ -682,16 +716,16 @@ def _dispatch_closed(actor: Any, organization: Organization, pk: uuid.UUID, comm
 
 
 def _shortage_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
-    """The write-off is posted in core as the officer who ordered (the approver may not hold the destination's stock rights)."""
+    """The write-off is posted in core as the BR system actor (D-BR-037); the approver is named in BR's own audit."""
     info = _info(organization, pk, lock=True)
     if info.stage != TransferStage.SHORTAGE:
         return
     core.resolve_discrepancy(
-        info.ordered_by, organization, info.transfer_id, core.WRITE_OFF, [], f"br-transfer-writeoff-{info.pk.hex}",
+        org_services.system_actor(), organization, info.transfer_id, core.WRITE_OFF, [], f"br-transfer-writeoff-{info.pk.hex}",
         reason_code="", remarks=f"ঘাটতি {info.challan_no}: {info.shortage_reason}",
     )  # fmt: skip
     _closed(actor, info, TransferStage.CLOSED)
-    _record(actor, "shortage_written_off", info, organization, qty=str(info.shortage_qty))
+    _record(actor, "shortage_written_off", info, organization, qty=str(info.shortage_qty), approver=str(actor.pk))
 
 
 def _shortage_refused(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:

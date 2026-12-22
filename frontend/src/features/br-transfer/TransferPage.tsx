@@ -28,6 +28,7 @@ const STEP_OF: Record<string, number> = {
   INSPECTION: 5,
   RECEIVED: 6,
   SHORTAGE: 6,
+  RETURNED: 6,
   CLOSED: 6,
 };
 

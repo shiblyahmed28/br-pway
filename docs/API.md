@@ -124,7 +124,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/transfer-orders/{id}/cancel/ | Cancel before it leaves the source | `br.transfer.order` | 5.1 | |
 | POST | /br/transfer-orders/{id}/inspection/team/ | Name the team `{team[employee ids]}` | `br.transfer.inspect` | 5.1 | |
 | POST | /br/transfer-orders/{id}/inspection/report/ | Report `{result OK/PARTIAL/REJECTED, report, accepted_qty?}` | `br.transfer.inspect` | 5.1 | |
-| POST | /br/transfer-orders/{id}/inspection/approve/ | Approve the report; receiving is then allowed up to the accepted quantity | `br.transfer.inspect` | 5.1 | |
+| POST | /br/transfer-orders/{id}/inspection/approve/ | Approve the report (the post must be in `br.transfer.inspect_approver_posts`; the writer cannot approve); receiving is then allowed up to the accepted quantity, the refused part goes back to the source | `br.transfer.inspect_approve` | 5.1 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | CRUD | /br/audits/ | Physical audit | `br.audit.*` | 4.7 | |

@@ -259,7 +259,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/transfer-orders/<uuid:pk>/cancel/", "post"): "br.transfer.order",
     ("api/v1/br/transfer-orders/<uuid:pk>/inspection/team/", "post"): "br.transfer.inspect",
     ("api/v1/br/transfer-orders/<uuid:pk>/inspection/report/", "post"): "br.transfer.inspect",
-    ("api/v1/br/transfer-orders/<uuid:pk>/inspection/approve/", "post"): "br.transfer.inspect",
+    ("api/v1/br/transfer-orders/<uuid:pk>/inspection/approve/", "post"): "br.transfer.inspect_approve",
     ("api/v1/br/purchase-requisitions/", "get"): "br.pr.view",
     ("api/v1/br/purchase-requisitions/", "post"): "br.pr.create",
     ("api/v1/br/purchase-requisitions/open-lines/", "get"): "br.store.receive",

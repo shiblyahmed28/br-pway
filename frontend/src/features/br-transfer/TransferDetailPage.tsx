@@ -96,7 +96,8 @@ export default function TransferDetailPage() {
         </div>
         <div>
           {t('detail.qty')}: {num(o.qty)} {o.uom} · {t('detail.received')}: {num(o.qty_received)} ·{' '}
-          {t('detail.shortage')}: {num(o.shortage_qty)}
+          {t('detail.shortage')}: {num(o.shortage_qty)} · {t('detail.returned')}:{' '}
+          {num(o.qty_returned)}
         </div>
         <div>
           {t('detail.challan')}: {o.challan_no || '—'} · {t('detail.gatePass')}:{' '}
@@ -205,7 +206,7 @@ export default function TransferDetailPage() {
               <div>
                 {t(`result.${inspection.result}`)}: {inspection.report}
               </div>
-              {can('br.transfer.inspect') && (
+              {can('br.transfer.inspect_approve') && (
                 <Button
                   onClick={() => void run(approve.mutateAsync({ id: o.id }), t('detail.done'))}
                 >

@@ -211,6 +211,19 @@ def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationF
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
 
 
+SYSTEM_SUB = "br-system"
+
+
+def system_actor() -> User:
+    """The internal user BR posts core steps as, after BR's own checks (D-BR-037). It cannot sign in (no Keycloak
+    account, no password); BR's own audit records the real person."""
+    user, _ = User.objects.get_or_create(
+        keycloak_sub=SYSTEM_SUB,
+        defaults={"username": SYSTEM_SUB, "display_name": "BR system", "is_super_admin": True, "is_active": True},
+    )
+    return user
+
+
 def br_organization() -> Organization:
     """The Bangladesh Railway organization that `br_setup` creates."""
     organization = Organization.objects.filter(code=br_profile.ORG_CODE).first()

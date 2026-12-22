@@ -51,6 +51,7 @@ const order = {
   qty: 200,
   qty_received: null,
   shortage_qty: 0,
+  qty_returned: 0,
   challan_no: '',
   gate_pass_no: '',
   inspection_required: false,

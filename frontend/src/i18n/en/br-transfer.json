@@ -89,7 +89,8 @@
     "RECEIVED": "Received",
     "SHORTAGE": "Shortage: write-off waiting",
     "CLOSED": "Closed",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "RETURNED": "Refused at inspection: sent back to the source"
   },
   "status": {
     "OPEN": "Open",
@@ -134,7 +135,8 @@
     "approveReport": "Approve report",
     "inspectionPending": "Inspection report not approved yet.",
     "done": "Done.",
-    "note": "Note"
+    "note": "Note",
+    "returned": "Sent back"
   },
   "result": {
     "OK": "Accepted",

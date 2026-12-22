@@ -12,6 +12,7 @@ When an SSAE/WAY lacks an item, the SSAE sends a request to its AEN/SAEN. The of
 | `br.transfer.order` | AEN, SAEN, DEN (in scope) |
 | `br.transfer.dispatch` / `br.transfer.receive` | SK, SSAE of the respective office |
 | `br.transfer.inspect` | receiving SSAE (when inspection on) |
+| `br.transfer.inspect_approve` | AEN, SAEN, DEN; only the posts in the master setting `br.transfer.inspect_approver_posts` (default `AEN,SAEN`) may use it, never the report's writer |
 
 ## Entities
 TransferRequest(+Line), TransferOrderInfo (one per core transfer document), TransferInspection. Full columns: `docs/DATABASE.md`.
@@ -73,4 +74,4 @@ stateDiagram-v2
 
 ## Open points
 - TBD (ask): the BR sample wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
-- TBD (ask): who approves the inspection report (built: the receiving SSAE or any holder of `br.transfer.inspect`).
+- Decided 2026-12-22 (D-BR-038): the report is approved by AEN or SAEN (master setting), a refused or partly refused consignment goes back to the source store (stage `RETURNED`, core `RETURN`), only a true shortage is written off. Core transfer routes are closed to store staff (D-BR-037).

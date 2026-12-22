@@ -323,29 +323,78 @@ def test_inspection_on_holds_the_receipt_until_the_report_is_approved(org, lab):
     )
     assert sent.status_code == 200 and sent.json()["inspection"]["status"] == "SUBMITTED"
     assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "150"}).status_code == 422  # not approved yet
-    assert lab.go(order["id"], "inspection/approve", "ssae_cml").json()["inspection"]["status"] == "APPROVED"
+    assert lab.go(order["id"], "inspection/approve", "aen").json()["inspection"]["status"] == "APPROVED"
     assert (
         lab.go(order["id"], "receive", "sk_cml", {"qty_received": "160", "shortage_reason": "x"}).status_code == 422
     )  # above what was accepted
     done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "150", "shortage_reason": "বাঁকা"}).json()
-    assert done["stage"] == "SHORTAGE" and done["shortage_qty"] == 50
+    assert done["stage"] == "RECEIVED" and done["shortage_qty"] == 0 and done["qty_returned"] == 50  # the 50 went back
 
 
-def test_a_rejected_inspection_receives_nothing(org, lab):
+def test_a_rejected_inspection_sends_the_goods_back_to_the_source(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    before = lab.on_hand(lab.lkm)
+    order = lab.made(40)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "REJECTED", "report": "সব নষ্ট"})
+    assert lab.go(order["id"], "inspection/approve", "aen").status_code == 200
+    assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "1", "shortage_reason": "x"}).status_code == 422
+    done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "0"}).json()
+    assert done["stage"] == "RETURNED" and done["qty_returned"] == 40 and done["shortage_qty"] == 0
+    assert lab.on_hand(lab.lkm) == before  # back where it left from
+    assert not ApprovalInstance.objects.filter(document_id=order["id"], status="PENDING").exists()  # no write-off
+
+
+def test_a_partly_accepted_consignment_returns_the_refused_part_and_writes_off_only_a_real_shortage(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    before = lab.on_hand(lab.lkm)
+    order = lab.made(100)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "PARTIAL", "report": "x", "accepted_qty": "70"})
+    lab.go(order["id"], "inspection/approve", "aen")
+    done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "60", "shortage_reason": "পথে হারিয়েছে"}).json()
+    assert done["qty_returned"] == 30 and done["shortage_qty"] == 10 and done["stage"] == "SHORTAGE"
+    assert lab.on_hand(lab.lkm) == before - 100 + 30
+
+
+def test_who_approves_an_inspection_report_comes_from_master_settings(org, lab):
     lab.incharge_off()
     lab.set("br.enforce.inspection_transfer", True)
     lab.set("br.inspection.min_value", 0)
     order = lab.made(40)
     lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
     lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
-    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "REJECTED", "report": "সব নষ্ট"})
-    lab.go(order["id"], "inspection/approve", "ssae_cml")
-    res = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "1", "shortage_reason": "x"})
-    assert res.status_code == 422
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "OK", "report": "ঠিক"})
     assert (
-        lab.go(order["id"], "receive", "sk_cml", {"qty_received": "0", "shortage_reason": "বাতিল"}).json()["stage"]
-        == "SHORTAGE"
+        lab.go(order["id"], "inspection/approve", "ssae_cml").status_code == 403
+    )  # the writer's post does not approve
+    lab.set("br.transfer.inspect_approver_posts", "SAEN")
+    assert lab.go(order["id"], "inspection/approve", "aen").status_code == 403  # the setting names SAEN only
+    lab.set("br.transfer.inspect_approver_posts", "AEN, SAEN")
+    assert lab.go(order["id"], "inspection/approve", "aen").status_code == 200
+
+
+def test_the_writer_of_a_report_cannot_approve_it_even_with_both_rights(org, lab):
+    from core.rbac.models import Permission, Role, RolePermission
+
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    RolePermission.objects.create(
+        role=Role.objects.get(code="AEN-CML"), permission=Permission.objects.get(code="br.transfer.inspect")
     )
+    settings_selectors.bump_version()
+    order = lab.made(40)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "inspection/team", "aen", {"team": [str(lab.checker.pk)]})
+    assert lab.go(order["id"], "inspection/report", "aen", {"result": "OK", "report": "ঠিক"}).status_code == 200
+    assert lab.go(order["id"], "inspection/approve", "aen").status_code == 403
 
 
 # ---------------------------------------------------------------- scope
@@ -397,3 +446,19 @@ def test_receive_and_the_report_steps_run_in_one_transaction():
     for fn in (services.receive, services.order, services.dispatch, services.approve_report, services.cancel):
         assert hasattr(fn, "__wrapped__"), fn.__name__
     assert not hasattr(services._is_zero, "__wrapped__")
+
+
+def test_core_transfer_routes_are_closed_to_store_staff_and_the_br_steps_still_work(org, lab):
+    """D-BR-037: SK and SSAE hold no core dispatch/receive permission, so a BR transfer cannot be moved around BR's
+    checks through core's own routes. The BR steps post as the system actor."""
+    lab.incharge_off()
+    order = lab.made(50)
+    core_id = TransferOrderInfo.objects.get(pk=order["id"]).transfer_id
+    for who in ("sk_lkm", "ssae_lkm"):
+        res = lab.c[who].post(f"/api/v1/stock-transfers/{core_id}/dispatch/", {}, format="json")
+        assert res.status_code == 403, (who, res.status_code)
+    sent = lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    assert sent.status_code == 200 and sent.json()["stage"] == "IN_TRANSIT"
+    res = lab.c["sk_cml"].post(f"/api/v1/stock-transfers/{core_id}/receive/", {}, format="json")
+    assert res.status_code == 403
+    assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "50"}).json()["stage"] == "RECEIVED"
