@@ -5,3 +5,8 @@ class BrTransferConfig(AppConfig):
     name = "apps.br_transfer"
     label = "br_transfer"
     verbose_name = "BR: Inter-office transfers"
+
+    def ready(self) -> None:
+        from . import services
+
+        services.register()

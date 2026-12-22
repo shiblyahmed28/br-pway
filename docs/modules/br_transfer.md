@@ -14,7 +14,7 @@ When an SSAE/WAY lacks an item, the SSAE sends a request to its AEN/SAEN. The of
 | `br.transfer.inspect` | receiving SSAE (when inspection on) |
 
 ## Entities
-TransferRequest(+Line), TransferOrderInfo (on core transfer document), InspectionReport. Full columns: `docs/DATABASE.md`.
+TransferRequest(+Line), TransferOrderInfo (one per core transfer document), TransferInspection. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -60,5 +60,14 @@ stateDiagram-v2
 | `br.transfer.received` | source, orderer, requester |
 | `br.transfer.shortage` | orderer, DEN |
 
+## Built in 5.1 (backend)
+- One order = one core transfer with one line per place the stock is taken from. Core `create` and `approve` hold the stock (reservation); `dispatch` moves it to the in-transit state; `receive` posts it at the destination. BR writes no ledger rows.
+- The orderer needs core's `inventory.transfer.create/approve` and `inventory.adjustment.post`; the two stores' staff need `inventory.transfer.dispatch/receive`. The role templates carry them (D-BR-035).
+- Dispatch with `transfer_dispatch` In-Charge enforcement on: stage `WAITING_DISPATCH`, approval type `br_transfer_dispatch` (Store In-Charge); a refusal puts the order back to `ORDERED` with the words kept in `note`.
+- Inspection (`inspection_required`): set by the orderer's flag, or by `policy.inspection_required(destination, value)` (office override, system switch, value threshold). Receiving waits for an approved report and cannot exceed `accepted_qty`.
+- Shortage: sent less received, reason required, stage `SHORTAGE`, approval type `br_transfer_shortage` on the **source** store's damage chain (`br.chain.damage`). Approval writes the missing quantity off in core (`resolve_discrepancy WRITE_OFF`) as the officer who ordered, and closes the order.
+- Numbers: requests `TRQ…` (series `br.transfer_request`), challan from `br.challan`, gate pass from `br.gatepass` (when `br.gatepass.on_dispatch`).
+
 ## Open points
-- none
+- TBD (ask): the BR sample wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
+- TBD (ask): who approves the inspection report (built: the receiving SSAE or any holder of `br.transfer.inspect`).

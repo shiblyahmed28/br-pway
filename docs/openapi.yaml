@@ -1037,6 +1037,19 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/availability/:
+    get:
+      operationId: v1_br_availability_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/config/:
     get:
       operationId: v1_br_config_retrieve
@@ -3435,6 +3448,266 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedWorkTypeWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/:
+    get:
+      operationId: v1_br_transfer_orders_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_transfer_orders_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderWriteRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/:
+    get:
+      operationId: v1_br_transfer_orders_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/cancel/:
+    post:
+      operationId: v1_br_transfer_orders_cancel_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/dispatch/:
+    post:
+      operationId: v1_br_transfer_orders_dispatch_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/inspection/approve/:
+    post:
+      operationId: v1_br_transfer_orders_inspection_approve_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/inspection/report/:
+    post:
+      operationId: v1_br_transfer_orders_inspection_report_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/inspection/team/:
+    post:
+      operationId: v1_br_transfer_orders_inspection_team_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/receive/:
+    post:
+      operationId: v1_br_transfer_orders_receive_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-requests/:
+    get:
+      operationId: v1_br_transfer_requests_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_transfer_requests_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestWriteRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-requests/{id}/:
+    get:
+      operationId: v1_br_transfer_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-requests/{id}/reject/:
+    post:
+      operationId: v1_br_transfer_requests_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectWriteRequest'
+        required: true
       responses:
         '200':
           content:
@@ -19123,6 +19396,35 @@ components:
       required:
       - lines
       - warehouse
+    OrderWriteRequest:
+      type: object
+      properties:
+        request_line:
+          type: string
+          format: uuid
+        source:
+          type: string
+          minLength: 1
+        qty:
+          type: string
+          minLength: 1
+        pool:
+          type: string
+          default: ''
+        order_text:
+          type: string
+          default: ''
+        carrier:
+          type: string
+          format: uuid
+          nullable: true
+        inspection:
+          type: boolean
+          default: false
+      required:
+      - qty
+      - request_line
+      - source
     OrgUnit:
       type: object
       properties:
@@ -23045,6 +23347,15 @@ components:
         * `CATEGORY` - Category
         * `BRAND` - Brand
         * `MANUFACTURER` - Manufacturer
+    RejectWriteRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - reason
     RenderedTemplate:
       type: object
       properties:
@@ -23338,6 +23649,35 @@ components:
           items:
             type: object
             additionalProperties: {}
+    RequestWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+        needed_by:
+          type: string
+          format: date
+          nullable: true
+        requisition_ref:
+          type: string
+          default: ''
+          maxLength: 60
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 50
+          minItems: 1
+      required:
+      - lines
+      - office
+      - reason
     Requisition:
       type: object
       properties:

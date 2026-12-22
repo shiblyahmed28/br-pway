@@ -73,6 +73,18 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - [ ] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
 - [ ] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up.
 
+## Left TBD (5.1)
+- [ ] (5.1) TBD (ask): the BR sample wording of the transfer order text (`br.transfer.order_text_bn` is empty; a built-in Bangla sentence is used).
+- [ ] (5.1) TBD (ask): who approves the inspection report (built: any holder of `br.transfer.inspect` at the destination, the SSAE).
+- [ ] (5.1) D-BR-035: AEN, SAEN and DEN hold core's `inventory.adjustment.post` so a shortage write-off can post; ask BR, or write an UPSTREAM request for a permission override on core transfers. Existing databases need the role re-seed.
+- [ ] (5.1) A refused shortage write-off leaves the order in `SHORTAGE` with a note; there is no resubmit or "send back to source" action yet.
+- [ ] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
+- [ ] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order).
+- [ ] (5.1) The two-orders race is tested in sequence (the second sees the held stock); a threaded test is not written.
+- [ ] (5.1) The ordered value for the inspection threshold uses the stock's average cost (0 when the stock has no cost).
+- [ ] (5.1) 4.1 note: `policy.inspection_required` is now called by transfer ordering (done).
+- [ ] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review.
+
 ## Left TBD (review 4)
 - [ ] (review 4) S1: one collection code marks every issue of a requisition collected; confirm only the chosen issue through a public core call (write UPSTREAM-NNN, ask the human).
 - [ ] (review 4) S2: the over-limit split deletes core `StockDocumentLine` rows directly (`services_out.py` split); use `drafts.update` so the version and audit stay right.
@@ -130,7 +142,6 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 - (none)
 
 ## Next
-- [ ] 5.1 Store-to-store transfer (backend) (`phase-05-01-transfer-backend.md`)
 - [ ] 5.2 Store-to-store transfer (UI) (`phase-05-02-transfer-ui.md`)
 - [ ] 5.3 Purchase requisition (backend + UI) (`phase-05-03-purchase-requisition.md`)
 - [ ] 6.1 Challan and gate pass (Bangla government forms) (`phase-06-01-challan-gatepass.md`)
@@ -271,6 +282,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 5.1 Store-to-store transfer, backend (2026-12-22). `br_transfer` models (migration 0001), request, finder, order (resolver, spare, hold), dispatch (carrier, challan, gate pass, In-Charge), inspection, receive, shortage through the damage chain, 12 routes, 18 tests, D-BR-035. Left TBD: see the 5.1 items.
 - [x] Phase 4 closed (2026-12-22, tags `br-phase-4` and `v0.1-store`). Audit CLEAN, review PASS WITH FIXES (`br-audit-phase-4.md`, `br-review-phase-4.md`), D-BR-027 to 034. Due now: `/start-task 5.1`.
 - [x] 4.9 Phase 4 review and milestone v0.1-store (2026-12-22). Demo script steps 2-6 written, TC-STORE evidence and test run log entered; every BR route is in the authz matrix (the matrix test fails on a missing one). Tag `v0.1-store` follows `/audit-phase 4` and `/phase-done 4`.
 - [x] 4.8 Current stock (6 states) and approvals inbox (2026-12-22). `/br/stock/` (+ export), `/br/approvals/inbox/` and `/act/`, screens `/br/stock` and `/br/approvals`, menu entries; D-BR-033. Left TBD: see Left TBD (4.8).

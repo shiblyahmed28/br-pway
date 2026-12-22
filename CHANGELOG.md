@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 5.1 Store-to-store transfer (backend): requests, spare-stock finder (scope, reorder level, distance), order by the post that covers both stores, dispatch with carrier, challan and gate pass (Store In-Charge release), inspection, receive, shortage write-off through the damage chain; role templates carry core's transfer permissions (D-BR-035).
 
 ## v0.1-store (2026-12-22)
 - Phase 4 closed (tags `br-phase-4`, `v0.1-store`): one SSAE/WAY runs day to day. Review fixes: an AEN rejecting or sending back a damage report works (the release is posted as the writer), a count whose stock moved cannot be sent, a text quantity on requisition approval is a 400, a recovered receipt needs an issue that expects recovery, km and recovery quantities refuse NaN and negatives (D-BR-034).
