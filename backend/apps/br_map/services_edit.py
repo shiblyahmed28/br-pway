@@ -197,6 +197,7 @@ def set_jurisdiction(actor: User, line: RailLine, ranges: list[dict[str, Any]]) 
     off) that an import keeps. Rules: from < to, inside the line, the office is an SSAE/WAY of this organization, and
     no two ranges overlap (touching at one km is fine). Gaps are allowed: a stretch with no range has no store."""
     org = line.organization
+    RailLine.objects.select_for_update().get(pk=line.pk)  # two saves of one line's ranges never interleave
     length = line.segments.order_by("-seq").values_list("km_to", flat=True).first() or Decimal(0)
     offices = {o.key: o for o in Office.objects.filter(organization=org, level__is_store=True)}
     rows: list[tuple[Decimal, Decimal, Office]] = []

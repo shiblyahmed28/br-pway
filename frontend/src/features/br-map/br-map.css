@@ -200,3 +200,24 @@
   pointer-events: none;
   white-space: nowrap;
 }
+
+@media (max-width: 720px) {
+  .br-map-layers {
+    width: 170px;
+    padding: 8px 10px;
+  }
+  .br-map-search {
+    left: 14px;
+    top: auto;
+    bottom: 14px;
+    width: calc(100% - 28px);
+  }
+  .br-map-info {
+    width: auto;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    max-height: 55%;
+  }
+}

@@ -184,7 +184,9 @@ def test_only_br_map_edit_may_change_anything(org, lab, demo):
 def test_out_of_range_numbers_are_a_400_not_a_500(org, admin, demo):
     assert send(admin, "patch", "/map/stations/CML/", {"platforms": 99999}).status_code == 400
     assert send(admin, "patch", "/map/lines/L01/", {"mps_kmh": 99999}).status_code == 400
-    assert send(admin, "patch", "/map/segments/L01-0/", {"mps_kmh": 99999}).status_code in (400, 404)
+    assert (
+        send(admin, "patch", f"/map/segments/{TrackSegment.objects.first().pk}/", {"mps_kmh": 99999}).status_code == 400
+    )
 
 
 def test_a_new_demo_import_does_not_undo_a_hand_edit(org, admin, demo):
@@ -200,3 +202,14 @@ def test_a_demo_import_leaves_osm_stations_alone(org, demo):
     Station.objects.filter(code="CML").update(source="OSM", name_en="From OSM")
     services.import_demo_map()
     assert Station.objects.get(code="CML").name_en == "From OSM"
+
+
+def test_an_osm_import_keeps_the_hand_edited_details_of_a_line(org, admin, demo, tmp_path):
+    send(admin, "patch", "/map/lines/L01/", {"name_en": "Line Edited", "mps_kmh": 42})
+    from apps.br_map.tests.test_map import osm_files
+
+    rails, defs, *_ = osm_files(tmp_path)
+    defs.write_text(defs.read_text(encoding="utf-8").replace('"LX"', '"L01"'), encoding="utf-8")
+    services.import_osm(rails, None, defs)
+    line = RailLine.objects.get(code="L01")
+    assert (line.name_en, line.mps_kmh, line.source) == ("Line Edited", 42, "MANUAL")

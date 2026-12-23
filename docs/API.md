@@ -7,7 +7,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 
 | Method | Path | Purpose | Permission | Prompt | Used by |
 |---|---|---|---|---|---|
-| GET | /br/config/ | UI config: `{demo_mode, default_lang, logo_url}`. No office data | any signed-in user | 0.2 | `BrShell`, `DemoBar` |
+| GET | /br/config/ | UI config: `{demo_mode, default_lang, logo_url}`. No office data | any signed-in user | 0.2 | `BrShell` |
 | GET | /br/offices/tree/ | Office tree for the organogram (1.5 adds `level_rank`, `band_color`, `node_color`, `holders_count` per node): nested `{key, display_code, level, level_name_bn/en, name_bn/en, status, station_code, lat, lon, has_store, roles_count, children[]}`. Only offices in the caller's `br.org.view` scope; an office whose parent is out of scope becomes a root | `br.org.view` | 1.3 | |
 | GET | /br/offices/{key}/ | One office. `key` may hold `/` (`SSAE/WAY-CML`). Out of scope or unknown: 404 | `br.org.view` | 1.3 | |
 | POST | /br/offices/ | Create an office `{level, parent (key), display_code, name_bn, name_en, status?, den_number?, station_code?, lat?, lon?, address?, phone?, email?, sort?}`. Makes the core unit, the warehouse (store level) and the roles from the level's templates. Parent must be in the caller's `br.org.manage` scope; a top-level office needs scope over everything. 201 | `br.org.manage` | 1.3 | |

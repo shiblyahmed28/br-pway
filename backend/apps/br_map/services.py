@@ -127,19 +127,31 @@ def _build_line(org: Organization, source: MapSource, d: dict[str, Any], report:
         report.straight_segments += int(len(coords) <= 2)
         parts.append(coords)
         rows.append((sa, sb, coords, path_km(coords)))
-    kept = RailLine.objects.filter(organization=org, code=d["code"]).exclude(source=source.name).first()
-    if kept is not None and source.name == Source.DEMO:
-        return kept  # edited by hand or from OSM: the demo file leaves it and its segments alone
+    existing = RailLine.objects.filter(organization=org, code=d["code"]).first()
+    geometry = {"type": "LineString", "coordinates": [list(c) for c in _join(parts)]}
+    if existing is not None and existing.source != source.name:
+        if source.name == Source.DEMO:
+            return existing  # edited by hand or from OSM: the demo file leaves it and its segments alone
+        if existing.source == Source.MANUAL:  # an OSM import brings the track, not back the edited details
+            existing.geometry, existing.station_codes = geometry, codes
+            existing.save(update_fields=["geometry", "station_codes", "updated_at"])
+            return _build_segments(existing, org, rows, report)
     line, _ = RailLine.objects.update_or_create(
         organization=org,
         code=d["code"],
         defaults={
             "name_en": d["name_en"], "name_bn": d.get("name_bn") or d["name_en"], "gauge": d["gauge"],
             "track": d.get("track", "S"), "traction": d.get("traction", ""), "mps_kmh": d.get("mps"),
-            "geometry": {"type": "LineString", "coordinates": [list(c) for c in _join(parts)]},
+            "geometry": geometry,
             "station_codes": codes, "source": source.name,
         },
     )  # fmt: skip
+    return _build_segments(line, org, rows, report)
+
+
+def _build_segments(
+    line: RailLine, org: Organization, rows: list[tuple[Station, Station, list[Coord], float]], report: ImportReport
+) -> RailLine:
     km = Decimal(0)
     for seq, (sa, sb, coords, length) in enumerate(rows):
         end = km + _dec(length)
@@ -208,7 +220,7 @@ def seed_jurisdictions(org: Organization) -> tuple[int, int]:
     if not positions:
         return 0, 0
     made = 0
-    for line in RailLine.objects.filter(organization=org):
+    for line in RailLine.objects.select_for_update().filter(organization=org):  # one writer per line
         Jurisdiction.objects.filter(line=line, auto=True).delete()
         manual = list(Jurisdiction.objects.filter(line=line, auto=False))
         current: list[Any] = []  # [office, km_from, km_to]
