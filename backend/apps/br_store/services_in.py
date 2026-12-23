@@ -275,10 +275,15 @@ def attachment_count(organization: Organization, pk: uuid.UUID) -> int:
     ).count()
 
 
-def waits_for_incharge(actor: User, organization: Organization, office: Office) -> bool:
+def txn_of(kind: str) -> str:
+    """The In-Charge switch of a receipt kind (D-BR-048 (9)): `direct_in` for a direct receipt, `in_<kind>` otherwise."""
+    return "direct_in" if kind in ("", ReceiptKind.DIRECT) else f"in_{str(kind).lower()}"
+
+
+def waits_for_incharge(actor: User, organization: Organization, office: Office, kind: str = "") -> bool:
     from .services_out import _is_incharge
 
-    return policy.incharge_required(office, "direct_in") and not _is_incharge(actor, organization, office)
+    return policy.incharge_required(office, txn_of(kind)) and not _is_incharge(actor, organization, office)
 
 
 @transaction.atomic
@@ -299,7 +304,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
             "papers_required",
         )
     _record(actor, "submitted", document, organization)
-    if waits_for_incharge(actor, organization, office):
+    if waits_for_incharge(actor, organization, office, info.kind):
         chains.ensure_workflow(actor, organization, INCHARGE_TYPE, office, [policy.INCHARGE], "স্টক ইন: স্টোর ইনচার্জ")
         instance = engine.submit(actor, organization, INCHARGE_TYPE, pk)
         info.stage, info.updated_by = ReceiptStage.WAITING_INCHARGE, actor
