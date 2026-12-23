@@ -7,6 +7,7 @@ Each BR prompt that adds an endpoint adds its rows here. BR's own permission and
 EXPECTED: dict[str, int] = {
     "api/v1/br/config/": 200,
     "api/v1/br/me/scope/": 403,
+    "api/v1/br/dashboard/<str:kind>/": 403,
     "api/v1/br/offices/tree/": 403,
     "api/v1/br/offices/": 403,
     "api/v1/br/offices/<path:key>/": 403,
@@ -161,6 +162,7 @@ EXPECTED: dict[str, int] = {
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/config/", "get"): "auth",
     ("api/v1/br/me/scope/", "get"): "member",
+    ("api/v1/br/dashboard/<str:kind>/", "get"): "member",
     ("api/v1/br/offices/tree/", "get"): "br.org.view",
     ("api/v1/br/offices/", "post"): "br.org.manage",
     ("api/v1/br/offices/<path:key>/", "get"): "br.org.view",

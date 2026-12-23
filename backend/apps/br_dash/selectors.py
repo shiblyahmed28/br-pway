@@ -1,1 +1,378 @@
-"""br_dash: read-only queries. Office scope comes from br_org.selectors once it exists (1.3)."""
+"""br_dash: scope-aware KPIs for the dashboards (docs/modules/br_dash.md). Every number starts from the stores the
+caller reaches (`br_store.selectors_stock.stores_in_reach`, which wraps core's scope); `?offices=` can only narrow
+that. The stock figures come from the same `stock_view` the reports use, so a tile equals its report's total."""
+
+from __future__ import annotations
+
+import hashlib
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.core.cache import cache
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.br_org import selectors as org_selectors
+from apps.br_org.models import DashboardType, Office, OfficeStatus
+from apps.br_reports.catalogue import Params
+from apps.br_reports.models import MonthlyReturn, ReturnStatus
+from apps.br_reports.reports_stock import dead_stock
+from apps.br_store import selectors_inbox
+from apps.br_store.selectors_stock import StockFilters, stock_view, stores_in_reach
+from apps.br_transfer.models import TransferOrderInfo, TransferStage
+from apps.inventory.models import InventoryMovement
+from core.accounts.models import User
+from core.organizations.models import Organization
+
+from .models import DailySnapshot
+
+ZERO = Decimal("0")
+TYPES = tuple(
+    str(t)
+    for t in (
+        DashboardType.HQ,
+        DashboardType.DEN,
+        DashboardType.SUBDIV,
+        DashboardType.INCHARGE,
+        DashboardType.KEEPER,
+        DashboardType.ADMIN,
+    )
+)
+CACHE_SECONDS = 120
+
+
+def allowed_types(user: User, organization: Organization) -> set[str]:
+    """The dashboards this person may open: those of their roles (and Admin when they manage offices)."""
+    from core.rbac import selectors as rbac_selectors
+
+    types = {str(p.dashboard_type) for p in org_selectors.user_profiles(user, organization)}
+    if rbac_selectors.has_permission(user, organization, "br.org.manage"):
+        types.add(str(DashboardType.ADMIN))
+    return types & set(TYPES)
+
+
+def scope_offices(user: User, organization: Organization, wanted: list[str]) -> list[Office]:
+    """The stores the caller reaches, narrowed by `?offices=` (keys). A key outside their reach is ignored: the filter
+    is intersected with the scope and never widens it."""
+    qs = stores_in_reach(user, organization)
+    if wanted:
+        qs = qs.filter(key__in=wanted)
+    return list(qs.select_related("parent").order_by("key"))
+
+
+def _ancestor(office: Office, level: str, everyone: dict[Any, Office]) -> Office | None:
+    node: Office | None = office
+    for _ in range(12):
+        if node is None:
+            return None
+        if node.level.code == level:
+            return node
+        node = everyone.get(node.parent_id) if node.parent_id else None
+    return None
+
+
+def _link(report: str, **query: str) -> str:
+    extra = "".join(f"&{k}={v}" for k, v in query.items() if v)
+    return f"/br/reports?open={report}{extra}"
+
+
+def kpis(rows: list[dict[str, Any]], pending: int, transit: int, returns: tuple[int, int]) -> list[dict[str, Any]]:
+    value = sum((r["value"] for r in rows), ZERO)
+    return [
+        {"key": "stock_value", "value": value, "link": _link("current_stock")},
+        {"key": "lines", "value": len(rows), "link": _link("current_stock")},
+        {
+            "key": "below_reorder",
+            "value": sum(1 for r in rows if r["below_reorder"]),
+            "link": _link("reorder_out_of_stock"),
+        },
+        {
+            "key": "out_of_stock",
+            "value": sum(1 for r in rows if r["out_of_stock"]),
+            "link": _link("reorder_out_of_stock"),
+        },
+        {"key": "pending", "value": pending, "link": "/approvals"},
+        {"key": "in_transit", "value": transit, "link": "/br/transfer"},
+        {"key": "returns", "value": returns[0], "of": returns[1], "link": "/br/monthly"},
+    ]
+
+
+def value_by_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    per: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for r in rows:
+        per[r["pool"]] += r["value"]
+    return [{"pool": k, "value": v, "link": _link("current_stock", pool=k)} for k, v in sorted(per.items())]
+
+
+def reorder_list(rows: list[dict[str, Any]], limit: int = 15) -> list[dict[str, Any]]:
+    low = [r for r in rows if r["below_reorder"] or r["out_of_stock"]]
+    low.sort(key=lambda r: (not r["out_of_stock"], r["unrestricted"]))
+    return [
+        {
+            k: r[k]
+            for k in (
+                "office",
+                "office_name_bn",
+                "item_code",
+                "item_name_bn",
+                "pool",
+                "grade",
+                "unrestricted",
+                "reorder_level",
+                "out_of_stock",
+            )
+        }
+        for r in low[:limit]
+    ]
+
+
+def ssae_table(rows: list[dict[str, Any]], offices: list[Office]) -> list[dict[str, Any]]:
+    per: dict[str, dict[str, Any]] = {
+        o.key: {
+            "office": o.key,
+            "name_bn": o.name_bn,
+            "name_en": o.name_en,
+            "value": ZERO,
+            "lines": 0,
+            "below": 0,
+            "out": 0,
+        }
+        for o in offices
+    }
+    for r in rows:
+        x = per[r["office"]]
+        x["value"] += r["value"]
+        x["lines"] += 1
+        x["below"] += int(r["below_reorder"])
+        x["out"] += int(r["out_of_stock"])
+    return list(per.values())
+
+
+def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[str, Any]]:
+    """The items most issued in the last 12 months, by issued quantity."""
+    since = timezone.now() - timedelta(days=365)
+    rows = (
+        InventoryMovement.objects.filter(
+            warehouse_id__in=[o.warehouse_id for o in offices],
+            posted_at__gte=since,
+            txn__txn_type="ISSUE",
+            qty_delta__lt=0,
+        )
+        .values("item__code", "item__name_bn", "item__name_en")
+        .annotate(q=Sum("qty_delta"))
+        .order_by("q")[:limit]
+    )
+    return [
+        {
+            "item_code": r["item__code"],
+            "name_bn": r["item__name_bn"] or r["item__name_en"],
+            "qty": -r["q"],
+            "link": _link("item_issue_by_item", q=r["item__code"]),
+        }
+        for r in rows
+    ]
+
+
+def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str, Any]]:
+    """Receipts and issues per month, and the stock value at the last snapshot of each month, from the snapshots."""
+    first = (today.replace(day=1) - timedelta(days=31 * (months - 1))).replace(day=1)
+    snaps = list(
+        DailySnapshot.objects.filter(office__in=offices, day__gte=first, day__lte=today).values(
+            "office_id", "day", "value", "receipts_qty", "issues_qty"
+        )
+    )
+    per: dict[tuple[int, int], dict[str, Any]] = {}
+    last_day: dict[tuple[Any, int, int], date] = {}
+    for s in snaps:
+        key = (s["day"].year, s["day"].month)
+        x = per.setdefault(key, {"month": f"{key[0]}-{key[1]:02d}", "receipts": ZERO, "issues": ZERO, "value": ZERO})
+        x["receipts"] += s["receipts_qty"]
+        x["issues"] += s["issues_qty"]
+        office_month = (s["office_id"], *key)
+        if s["value"] and (office_month not in last_day or s["day"] > last_day[office_month]):
+            last_day[office_month] = s["day"]
+    for s in snaps:
+        key = (s["day"].year, s["day"].month)
+        if last_day.get((s["office_id"], *key)) == s["day"]:
+            per[key]["value"] += s["value"]
+    return [per[k] for k in sorted(per)]
+
+
+def returns_status(offices: list[Office], organization: Organization, today: date) -> dict[str, Any]:
+    """Last month's returns of these stores: how many are in (submitted or locked) of how many stores."""
+    last = today.replace(day=1) - timedelta(days=1)
+    rows = list(
+        MonthlyReturn.objects.filter(
+            organization=organization, office__in=offices, year=last.year, month=last.month
+        ).select_related("office")
+    )
+    done = sum(1 for r in rows if r.status in (ReturnStatus.SUBMITTED, ReturnStatus.LOCKED))
+    return {
+        "month": f"{last.year}-{last.month:02d}",
+        "submitted": done,
+        "of": len(offices),
+        "late": sum(1 for r in rows if r.status == ReturnStatus.NOT_SUBMITTED),
+        "link": "/br/monthly",
+    }
+
+
+def returns_by_den(offices: list[Office], organization: Organization, today: date) -> list[dict[str, Any]]:
+    """For the HQ dashboard: the same count per division (DEN)."""
+    everyone = {o.pk: o for o in Office.objects.filter(organization=organization).select_related("level")}
+    groups: dict[Any, list[Office]] = defaultdict(list)
+    for o in offices:
+        den = _ancestor(everyone[o.pk], "DIV", everyone)
+        if den is not None:
+            groups[den.pk].append(o)
+    out = []
+    for den_pk, stores in groups.items():
+        out.append(
+            {
+                "den": everyone[den_pk].display_code,
+                "name_bn": everyone[den_pk].name_bn,
+                **returns_status(stores, organization, today),
+            }
+        )
+    return sorted(out, key=lambda r: r["den"])
+
+
+def value_by_level(rows: list[dict[str, Any]], organization: Organization, level: str) -> list[dict[str, Any]]:
+    everyone = {o.pk: o for o in Office.objects.filter(organization=organization).select_related("level")}
+    keyed = {o.key: o for o in everyone.values()}
+    per: dict[Any, Decimal] = defaultdict(lambda: ZERO)
+    for r in rows:
+        top = _ancestor(keyed[r["office"]], level, everyone)
+        if top is not None:
+            per[top.pk] += r["value"]
+    return sorted(
+        ({"code": everyone[k].display_code, "name_bn": everyone[k].name_bn, "value": v} for k, v in per.items()),
+        key=lambda x: x["code"],
+    )
+
+
+def transfers_in_transit(offices: list[Office]) -> int:
+    ids = [o.pk for o in offices]
+    return (
+        TransferOrderInfo.objects.filter(stage=TransferStage.IN_TRANSIT, destination_id__in=ids).count()
+        + TransferOrderInfo.objects.filter(stage=TransferStage.IN_TRANSIT, source_id__in=ids)
+        .exclude(destination_id__in=ids)
+        .count()
+    )
+
+
+def pending_tasks(user: User, organization: Organization, limit: int = 8) -> dict[str, Any]:
+    rows = selectors_inbox.inbox(user, organization)
+    return {
+        "count": len(rows),
+        "items": [
+            {"title": r.get("title", ""), "type": r.get("document_type", ""), "link": "/approvals"}
+            for r in rows[:limit]
+        ],
+        "link": "/approvals",
+    }
+
+
+def admin_widgets(organization: Organization) -> dict[str, Any]:
+    from apps.br_comms.models import Delivery, DeliveryStatus
+    from apps.masterdata.models import Item
+    from core.audit.models import AuditLog
+    from core.organizations.models import OrganizationMembership
+    from core.rbac.models import Role
+
+    tail = AuditLog.objects.filter(organization=organization).order_by("-at")[:8]
+    return {
+        "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
+        "users": OrganizationMembership.objects.filter(organization=organization).count(),
+        "roles": Role.objects.filter(organization=organization).count(),
+        "items": Item.objects.filter(organization=organization).count(),
+        "deliveries_failed": Delivery.objects.filter(status=DeliveryStatus.FAILED).count(),
+        "failed_logins": AuditLog.objects.filter(organization=organization, action__icontains="login_failed").count(),
+        "audit_tail": [{"at": a.at, "action": a.action, "object_type": a.object_type} for a in tail],
+    }
+
+
+WIDGETS: dict[str, tuple[str, ...]] = {
+    "HQ": (
+        "kpis",
+        "trend",
+        "by_pool",
+        "by_zone",
+        "by_den",
+        "top_used",
+        "dead_stock",
+        "returns_by_den",
+        "pending",
+        "reorder",
+    ),
+    "DEN": ("kpis", "trend", "by_pool", "top_used", "dead_stock", "stores", "returns", "pending", "reorder"),
+    "SUBDIV": ("kpis", "stores", "top_used", "dead_stock", "returns", "pending", "reorder"),
+    "INCHARGE": ("kpis", "trend", "by_pool", "top_used", "pending", "reorder"),
+    "KEEPER": ("kpis", "pending", "reorder"),
+    "ADMIN": ("kpis", "admin", "pending", "reorder"),
+}
+
+
+def dashboard(user: User, organization: Organization, kind: str, wanted: list[str]) -> dict[str, Any]:
+    """The widgets of one dashboard type for the caller, cached for a short time per (person, scope, offices, day)."""
+    offices = scope_offices(user, organization, wanted)
+    today = timezone.localdate()
+    scope = hashlib.sha1(",".join(sorted(o.key for o in offices)).encode()).hexdigest()[:12]  # noqa: S324
+    key = f"br-dash:{user.pk}:{kind}:{scope}:{today.isoformat()}"
+    hit = cache.get(key)
+    if hit is not None:
+        return hit  # type: ignore[no-any-return]
+    rows = stock_view(user, organization, StockFilters(offices=[o.key for o in offices])) if offices else []
+    pending = pending_tasks(user, organization)
+    want = WIDGETS[kind]
+    out: dict[str, Any] = {
+        "type": kind,
+        "offices": [{"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in offices],
+        "day": today.isoformat(),
+    }
+    returns = returns_status(offices, organization, today)
+    if "kpis" in want:
+        out["kpis"] = kpis(rows, pending["count"], transfers_in_transit(offices), (returns["submitted"], returns["of"]))
+    if "trend" in want:
+        out["trend"] = trend(offices, today)
+    if "by_pool" in want:
+        out["by_pool"] = value_by_pool(rows)
+    if "by_zone" in want:
+        out["by_zone"] = value_by_level(rows, organization, "ZONE")
+    if "by_den" in want:
+        out["by_den"] = value_by_level(rows, organization, "DIV")
+    if "top_used" in want:
+        out["top_used"] = most_used(offices, today)
+    if "dead_stock" in want and offices:
+        table = dead_stock(user, organization, Params(offices=[o.key for o in offices]))
+        out["dead_stock"] = {
+            "count": len(table.rows),
+            "value": table.totals.get("value", ZERO),
+            "items": [
+                {
+                    "office": r["office"],
+                    "item_code": r["item_code"],
+                    "name_bn": r["item_name_bn"],
+                    "pool": r["pool"],
+                    "months": r["months"],
+                    "value": r["value"],
+                }
+                for r in table.rows[:8]
+            ],
+            "link": _link("dead_stock"),
+        }
+    if "stores" in want:
+        out["stores"] = ssae_table(rows, offices)
+    if "returns" in want:
+        out["returns"] = returns
+    if "returns_by_den" in want:
+        out["returns_by_den"] = returns_by_den(offices, organization, today)
+    if "pending" in want:
+        out["pending"] = pending
+    if "reorder" in want:
+        out["reorder"] = reorder_list(rows)
+    if "admin" in want:
+        out["admin"] = admin_widgets(organization)
+    cache.set(key, out, CACHE_SECONDS)
+    return out

@@ -200,3 +200,8 @@ Every report exports to PDF, Excel and Word. Core has no Word exporter and `pyth
 1. The challan, gate pass and B.R.E/1730 are built as HTML strings in `challan.py` and `bre_render.py` and turned into PDF by WeasyPrint, not as template files. The papers are small, the Bangla wording sits next to the data, and one function serves the PDF and the preview. A later change to template files is possible without a data change.
 2. The code on a QR is `<number>.<12 hex of an HMAC of the number>`. The key is Django's `SECRET_KEY`, so **rotating it invalidates every printed QR**. A separate key was not added: BR has one deployment, and the secret is already managed. If BR ever needs to rotate `SECRET_KEY` without breaking printed papers, add `BR_VERIFY_KEY` and accept both.
 3. The public verification page prints the number, date, issuing office, receiving office (transfers only) and the item count. It never prints a person's name.
+
+## D-BR-044: dashboard values use the grade's value factor and the same selector as the reports
+- **Context:** 7.1 must show numbers equal to the report totals. The module doc named the setting `br.value.grade_factor` for valuation, while `stock_view` (and so every stock report) uses `StockGrade.value_factor`.
+- **Decision:** the dashboard tiles call `br_store.selectors_stock.stock_view` and so use the grade's `value_factor`. The setting `br.value.grade_factor` stays registered but the tiles do not read it. Trends come from `DailySnapshot`, which applies the same factors when it is written.
+- **Consequence:** a tile and its linked report can never disagree. If BR wants the setting to rule, `stock_view` has to read it (one place) and the snapshots must be rebuilt.

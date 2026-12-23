@@ -1135,6 +1135,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/dashboard/{kind}/:
+    get:
+      operationId: v1_br_dashboard_retrieve
+      description: |-
+        `GET /br/dashboard/{type}/?offices=A,B`: the widgets of one dashboard. The type must be one of the caller's
+        own (their roles' dashboards, Admin for office managers): any other is 404. `offices` only narrows the scope.
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: offices
+        schema:
+          type: string
+        description: Store keys, comma separated; intersected with scope
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/designations/:
     get:
       operationId: v1_br_designations_list
