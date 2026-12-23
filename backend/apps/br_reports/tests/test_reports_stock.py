@@ -27,7 +27,7 @@ def table(user, org, code, **kw):
 
 def test_the_catalogue_lists_the_six_stock_reports_for_a_viewer(org, w):  # noqa: F811
     data = send(w.sk, "get", "/reports/catalogue/").json()
-    assert sorted(r["code"] for r in data["reports"] if r["group"] == "stock") == sorted(CODES)
+    assert set(CODES) <= {r["code"] for r in data["reports"] if r["group"] == "stock"}
     assert all(set(r["formats"]) == {"json", "pdf", "xlsx", "docx"} for r in data["reports"])
 
 

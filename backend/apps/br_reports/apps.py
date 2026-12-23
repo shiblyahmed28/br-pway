@@ -7,6 +7,6 @@ class BrReportsConfig(AppConfig):
     verbose_name = "BR: BR reports, challans and the B.R.E/1730 return"
 
     def ready(self) -> None:
-        from . import reports_stock, services  # noqa: F401  (the stock reports register themselves)
+        from . import reports_stock, reports_tx, services  # noqa: F401  (the reports register themselves)
 
         services.register()

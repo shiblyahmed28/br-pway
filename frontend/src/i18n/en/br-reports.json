@@ -74,8 +74,9 @@
     "groups": {
       "stock": "Stock",
       "transactions": "Transactions",
-      "returns": "Returns and damage",
-      "approvals": "Approvals"
+      "issues": "Issues and consumption",
+      "requisitions": "Requisitions",
+      "ledger": "Ledger"
     },
     "open": "Preview",
     "close": "Close",
