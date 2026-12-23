@@ -220,3 +220,28 @@ Every report exports to PDF, Excel and Word. Core has no Word exporter and `pyth
 - **Context:** D-BR-009 chose a self-hosted base map. The browser needs a renderer and a reader for the single-file tile archive.
 - **Decision:** add `maplibre-gl` (BSD-3, WebGL vector map) and `pmtiles` (BSD-3, protocol for HTTP range reads of `.pmtiles`) to `frontend/package.json`. The style is hand-written (`features/br-map/style/baseStyle.ts`) with the colours of the 8.2 prompt, so no Protomaps style package is added. Nothing is fetched from another origin.
 - **Consequence:** the map code is a separate chunk (loaded with the map screen in 8.3). Labels need glyph files, which are left out for now (Left TBD 8.2): no new fonts without an approved decision.
+
+## D-BR-048: owner decisions for phases 0 to 8 (2026-12-24) · Status: accepted
+The owner answered 22 open questions. Each is applied as the sub-list says; items that need a core change point at `UPSTREAM-BUNDLE.md`.
+1. **PROPOSED stores** may not take stock (receive, issue, transfer) until PILOTED or ACTIVE; the refusal says so.
+2. **Gang km** `298/1` means km 298 plus kilometre post 1 (1/10 km), stored `298.100`. Show it back as `298/1`; accept both forms when typing.
+3. **OTP on logout:** signing out clears the person's OTP session rows.
+4. **Set-password link:** until UPSTREAM-002 is applied the message points to "Forgot password" on the sign-in page, never to `/br/set-password/<token>`.
+5. **Item code** stays core's `PW-<GROUP>-<5 digits>`; the module rule is corrected (D-BR-024).
+6. **`items_clean.json`** (approved:false) is still seeded for the demo, `import_fixture` refuses an unapproved file on any database that is not a demo seed, and the seed prints a note.
+7. **Limit counting:** a month's use counts posted direct issues, posted issues against requisitions and open documents (READY or waiting for approval) of that store. Transfers out do not count.
+8. **Mixed issue document:** unchanged. The In-Charge approves the whole document; only over-limit lines then go up the tier chain.
+9. **In-Charge on receipts:** one switch per receipt kind (system default plus office override), all off by default.
+10. **Keeper raises a requisition for a requester** with the new permission `br.req.raise_for` (SK, SSAE). Both people are recorded and the requester is told.
+11. **Challan signers** are the people who acted (keeper who issued, In-Charge who approved, else the office's In-Charge). The transfer order text and gate pass keep the built-in wording until BR sends samples; the text is a master setting.
+12. **Consumption** = issued minus recovered. Damage is its own column; transfers out are excluded.
+13. **Report schedules:** Admin (and a DEN for their division) may set a schedule for a named person; a schedule whose owner lost the right or was deactivated is switched off and listed.
+14. **Monthly return check:** besides negative closing balances, the keeper's check refuses an opening balance that differs from last month's closing and documents still open in the month.
+15. **Who owes a return:** ACTIVE and PILOTED stores. PROPOSED stores are left out of "returns in x of N".
+16. **Grade value factor:** the master setting `br.value.grade_factor` rules; the grade's `value_factor` is only the fallback. Supersedes D-BR-044 point 2.
+17. **Dashboard:** unknown usernames count in failed sign-ins (shown separately); a person's cached tiles are cleared when a posting, approval or return changes numbers.
+18. **Dashboard deferrals** (six-variant screenshots, sparklines, HQ stores table) are scheduled in phase 10.
+19. **Map contacts:** outside scope a viewer sees name, post and the office's official phone and email; personal mobile and email only in scope or with `br.hrm.manage`; user id only with `br.hrm.manage`.
+20. **Remove on map:** places and stations get an `active` flag (soft hide, audited, restorable); a station used by a line or an office cannot be hidden.
+21. **Map labels** stay DOM labels. With a big OSM import only our own stations are labelled. No font or glyph decision is needed.
+22. **UPSTREAM-002, 004 to 009** are approved by the owner. `docs/change-requests/UPSTREAM-BUNDLE.md` holds the patches for the Smart Inventory repo; BR keeps its workarounds until `git merge upstream/master` brings them.
