@@ -5,6 +5,7 @@ import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
 const DashboardPage = lazy(() => import('@/features/br-dash/DashboardPage'));
+const RailMapPage = lazy(() => import('@/features/br-map/RailMapPage'));
 const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturnPage'));
 const ReportsPage = lazy(() => import('@/features/br-reports/ReportsPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
@@ -42,6 +43,10 @@ const DevGate = lazy(() =>
  */
 export const BR_ROUTES: RouteObject[] = [
   { path: '/br/dashboard', element: <DashboardPage /> },
+  {
+    element: <RequirePermission anyOf={['br.map.view']} />,
+    children: [{ path: '/br/map', element: <RailMapPage /> }],
+  },
   { path: '/', element: <Navigate to="/br/dashboard" replace /> }, // the BR dashboard is the home page
   {
     element: <RequirePermission anyOf={['br.org.view']} />,

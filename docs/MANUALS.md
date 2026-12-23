@@ -135,6 +135,10 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MAP-02 | As `sk.cml` open `/api/v1/br/map/layers/stations.geojson` (and lines, segments, offices, places) | Valid GeoJSON | auto: `test_every_layer_is_valid_geojson`; not walked in a browser (the map screen is 8.3) |
 | TC-MAP-03 | As `sk.lkm` read the offices layer | Laksam has `kpi`; Cumilla only name, level and contacts | auto: `test_the_office_numbers_are_shown_only_for_offices_in_scope` |
 | TC-MAP-04 | `import_osm --file <HDX railways.geojson>` with a real export | The unmatched OSM stations are listed; lines follow the ways | auto with a small synthetic file only; the real file is not imported yet |
+| TC-MAP-05 | Sign in as `sk.lkm`, open Rail map (`/br/map`). Needs `import_demo_map` run and the base map file for a map background | Tracks coloured by gauge, double lines dashed, station names appear as you zoom in, offices as pins | auto: `RailMapPage.test`; browser walk on the live stack, see TODO Left TBD (8.3) |
+| TC-MAP-06 | Search "Akhaura" or "আখাউড়া", pick the result | The map flies there and the panel opens with station details | auto: `finds a station by Bangla name` |
+| TC-MAP-07 | Click the Laksam pin, then the Cumilla pin as `sk.lkm` | Laksam shows stock value, items, below reorder, return status; Cumilla shows only name, level, phone and people | auto: `opens an office in scope with its numbers…`, `test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope` |
+| TC-MAP-08 | Click a track | Gauge, track, length, km range, stations, then SSAE/WAY, sub-division, division with people and phone links; no Edit button unless `br.map.edit` | auto: `opens a track with gauge…` |
 
 ### Store settings (4.1), as the Admin (`sysadmin`)
 | # | Step | Expected | Evidence |

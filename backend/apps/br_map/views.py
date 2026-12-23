@@ -36,8 +36,16 @@ class LayerView(_Base):
         return Response(data, content_type="application/geo+json")
 
 
+class ConfigView(_Base):
+    """`GET /br/map/config/`: the label zoom levels and default view from the settings registry."""
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        return Response(selectors.config(current_organization(request)))
+
+
 class DetailView(_Base):
-    """`GET /br/map/{stations|segments|lines|places}/{id}/`: what the popup shows."""
+    """`GET /br/map/{stations|segments|lines|places|offices}/{id}/`: what the popup shows."""
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, kind: str, ident: str) -> Response:
@@ -47,6 +55,11 @@ class DetailView(_Base):
             found = selectors.station_detail(org, ident)
         elif kind == "lines":
             found = selectors.line_detail(org, ident)
+        elif kind == "offices":
+            try:
+                found = selectors.office_detail(request.user, org, uuid.UUID(ident))  # type: ignore[arg-type]
+            except ValueError:
+                raise NotFound() from None
         elif kind in ("segments", "places"):
             try:
                 pk = uuid.UUID(ident)
