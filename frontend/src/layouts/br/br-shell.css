@@ -19,15 +19,6 @@
   background: var(--card);
   padding: 8px 12px;
 }
-.br-demobar {
-  background: var(--gold-50);
-  color: var(--ink);
-  border-bottom: 1px solid var(--gold-600);
-  padding: 4px 16px;
-  display: flex;
-  gap: 12px;
-  font-size: 0.85em;
-}
 .br-strip {
   background: var(--g-900);
   color: var(--card);
