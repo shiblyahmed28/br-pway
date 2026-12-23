@@ -19,6 +19,7 @@ import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
 import '../br-store/br-store.css';
+import './br-reports.css';
 
 registerBrReportsStrings();
 

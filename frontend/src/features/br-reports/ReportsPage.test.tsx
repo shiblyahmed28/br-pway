@@ -1,0 +1,70 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import i18n from '@/i18n';
+import { meFixture, perm, serveMe } from '@/test/fixtures';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+import ReportsPage from './ReportsPage';
+
+const report = {
+  code: 'current_stock',
+  group: 'stock',
+  name_bn: 'বর্তমান মজুদ',
+  name_en: 'Current stock',
+  desc_bn: 'মজুদ',
+  desc_en: 'Stock per store',
+  filters: ['office'],
+  formats: ['json', 'pdf', 'xlsx', 'docx'],
+};
+
+beforeEach(async () => {
+  await act(() => i18n.changeLanguage('en'));
+  serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+  server.use(
+    http.get('*/api/v1/br/reports/catalogue/', () =>
+      HttpResponse.json({ groups: ['stock', 'transactions'], reports: [report] }),
+    ),
+    http.get('*/api/v1/br/direct-out/stores/', () =>
+      HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+    ),
+  );
+});
+
+describe('ReportsPage', () => {
+  it('groups the cards, hiding a group with no report', async () => {
+    renderApp(<ReportsPage />);
+    const card = await screen.findByRole('article', { name: 'Current stock' });
+    expect(within(card).getByRole('button', { name: 'Current stock XLSX' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Stock' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Transactions' })).not.toBeInTheDocument();
+  });
+
+  it('previews a report with the chosen store in the drawer', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    server.use(
+      http.get('*/api/v1/br/reports/current_stock/', ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json({
+          code: 'current_stock',
+          title_bn: 'বর্তমান মজুদ',
+          title_en: 'Current stock',
+          note_bn: '',
+          columns: [
+            { key: 'item_code', bn: 'কোড', en: 'Code', kind: 'text' },
+            { key: 'on_hand', bn: 'মোট', en: 'On hand', kind: 'qty' },
+          ],
+          rows: [{ item_code: 'PW-1', on_hand: 40 }],
+          count: 1,
+          totals: {},
+        });
+      }),
+    );
+    renderApp(<ReportsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Preview' }));
+    expect(await screen.findByText('PW-1')).toBeInTheDocument();
+    expect(screen.getByText('40')).toBeInTheDocument();
+    expect(seen[0]).toBe('');
+  });
+});

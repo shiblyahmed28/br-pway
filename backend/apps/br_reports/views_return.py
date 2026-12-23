@@ -117,5 +117,6 @@ class ReturnReopenView(_Step):
     required_permission = {"post": SUBMIT}
 
     def run(self, request: Request, pk: uuid.UUID) -> Any:
-        reason = str(request.data.get("reason", ""))
+        data: Any = request.data
+        reason = str(data.get("reason", ""))
         return services.request_reopen(request.user, current_organization(request), pk, reason)  # type: ignore[arg-type]

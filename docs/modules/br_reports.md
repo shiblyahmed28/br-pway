@@ -79,5 +79,8 @@ stateDiagram-v2
 - The lock: `lock.on_posted` (a core posted hook) refuses any posting dated in a locked month of the store, and stock-in refuses a back-dated `received_on` there. Core postings are always dated now, so in practice the lock holds when a month is submitted before it ends, and for back-dated BR documents.
 - Re-open: the In-Charge asks with a reason; the core engine routes it through `br.chain.return_reopen` (default the DEN); approval makes it REOPENED and lifts the lock, refusal keeps it locked.
 
+## Built in 6.4 (report catalogue, stock group)
+`catalogue.py` (registry: code, group, names, filters, formats, permission, `run`), `reports_stock.py` (six reports, each returns one `Table`), `export.py` (PDF, Excel, Word from that one table), `services_catalogue.py`, views `ReportCatalogueView` and `ReportRunView`, UI `features/br-reports/ReportsPage.tsx` at `/br/reports` (grouped cards, filters bar, preview drawer, downloads). Every report starts from `selectors_stock.stores_in_reach` (`br.stock.view`), so another office's figures never show. The register puts a recovered receipt under "return to store", transfers under "in/out other", disposals under "damage", and its current column equals the stock view. Dead stock uses `br.dead_stock.months`. The Word file is written by hand (D-BR-042). The transaction, return and approval groups arrive in 6.5.
+
 ## Open points
 - Gate pass format: no sample yet (Q4).

@@ -58,5 +58,33 @@
     "send": "Send request",
     "pending": "Waiting for the DEN: {{reason}}"
   },
-  "done": "Done."
+  "done": "Done.",
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Pick a report, set the filters, look at it here or download it.",
+    "filters": {
+      "office": "Store",
+      "pool": "Pool",
+      "grade": "Grade",
+      "q": "Search item",
+      "from": "From",
+      "to": "To",
+      "allOffices": "All my stores"
+    },
+    "groups": {
+      "stock": "Stock",
+      "transactions": "Transactions",
+      "returns": "Returns and damage",
+      "approvals": "Approvals"
+    },
+    "open": "Preview",
+    "close": "Close",
+    "download": "Download",
+    "rows": "{{n}} rows",
+    "more": "Showing the first 500 rows; the files hold all of them.",
+    "empty": "No data for these filters.",
+    "loading": "Loading…",
+    "total": "Total",
+    "none": "No reports are open to you."
+  }
 }
