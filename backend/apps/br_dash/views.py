@@ -35,6 +35,7 @@ class DashboardView(APIView):
         kind = kind.upper()
         if kind not in selectors.allowed_types(request.user, organization):  # type: ignore[arg-type]
             raise NotFound()
-        wanted = [k for k in (request.query_params.get("offices") or "").split(",") if k.strip()]
-        data: dict[str, Any] = selectors.dashboard(request.user, organization, kind, [k.strip() for k in wanted])  # type: ignore[arg-type]
+        raw = (request.query_params.get("offices") or "").replace("\x00", "")
+        wanted = [k.strip()[:60] for k in raw.split(",") if k.strip()][:60]  # no NUL bytes, bounded length and count
+        data: dict[str, Any] = selectors.dashboard(request.user, organization, kind, wanted)  # type: ignore[arg-type]
         return Response(data)

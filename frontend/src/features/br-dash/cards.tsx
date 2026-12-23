@@ -104,6 +104,25 @@ export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
       ) : (
         <>
           <TrendBars rows={rows} lang={lang} names={[t('trend.receipts'), t('trend.issues')]} />
+          <table className="br-dash-sr">
+            <caption>{t('trend.title')}</caption>
+            <thead>
+              <tr>
+                <th>{t('trend.month')}</th>
+                <th>{t('trend.receipts')}</th>
+                <th>{t('trend.issues')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label}>
+                  <td>{r.label}</td>
+                  <td>{formatNumber(r.a, lang)}</td>
+                  <td>{formatNumber(r.b, lang)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <div className="br-dash-legend">
             <span>
               <i style={{ background: 'var(--g-700)' }} />
@@ -197,6 +216,7 @@ export function TopUsedCard({ data, lang }: { data: Dashboard; lang: string }) {
           rows={rows.map((r) => ({
             label: (lang === 'bn' ? r.name_bn : r.name_en) || r.item_code,
             value: num(r.qty),
+            to: r.link,
           }))}
           lang={lang}
         />
@@ -211,28 +231,30 @@ export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
   return (
     <div className="br-dash-card">
       <h3>{t('stores.title')}</h3>
-      <table className="br-dash-table">
-        <thead>
-          <tr>
-            <th>{t('stores.name')}</th>
-            <th className="num">{t('stores.value')}</th>
-            <th className="num">{t('stores.lines')}</th>
-            <th className="num">{t('stores.below')}</th>
-            <th className="num">{t('stores.out')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data.stores ?? []).map((s) => (
-            <tr key={s.office}>
-              <td>{bn ? s.name_bn : s.name_en}</td>
-              <td className="num">{formatTaka(num(s.value), lang)}</td>
-              <td className="num">{formatNumber(s.lines, lang)}</td>
-              <td className="num">{formatNumber(s.below, lang)}</td>
-              <td className="num">{formatNumber(s.out, lang)}</td>
+      <div className="br-dash-scroll">
+        <table className="br-dash-table">
+          <thead>
+            <tr>
+              <th>{t('stores.name')}</th>
+              <th className="num">{t('stores.value')}</th>
+              <th className="num">{t('stores.lines')}</th>
+              <th className="num">{t('stores.below')}</th>
+              <th className="num">{t('stores.out')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {(data.stores ?? []).map((s) => (
+              <tr key={s.office}>
+                <td>{bn ? s.name_bn : s.name_en}</td>
+                <td className="num">{formatTaka(num(s.value), lang)}</td>
+                <td className="num">{formatNumber(s.lines, lang)}</td>
+                <td className="num">{formatNumber(s.below, lang)}</td>
+                <td className="num">{formatNumber(s.out, lang)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -332,7 +354,10 @@ export function ReorderCard({ data, lang }: { data: Dashboard; lang: string }) {
           ))}
         </ul>
       )}
-      <Link className="br-dash-more" to="/br/reports?open=reorder_out_of_stock">
+      <Link
+        className="br-dash-more"
+        to={data.reorder_link ?? '/br/reports?open=reorder_out_of_stock'}
+      >
         {t('reorder.report')}
       </Link>
     </div>
@@ -379,7 +404,7 @@ export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
     ['roles', a.roles],
     ['items', a.items],
     ['deliveries', a.deliveries_failed],
-    ['logins', a.failed_logins],
+    ...(a.failed_logins === null ? [] : ([['logins', a.failed_logins]] as [string, number][])),
   ];
   return (
     <>

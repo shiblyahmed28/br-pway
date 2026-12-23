@@ -58,8 +58,7 @@ def test_the_stock_tiles_equal_the_current_stock_report_totals(org, lab):  # noq
     assert D(str(tile(data, "stock_value")["value"])) == report.totals["value"] == totals(rows)["value"]
     assert tile(data, "lines")["value"] == len(report.rows) > 0
     low = catalogue.get("reorder_out_of_stock").run(lab.aen, org, Params())
-    assert tile(data, "below_reorder")["value"] + tile(data, "out_of_stock")["value"] >= 0
-    assert len(data["reorder"]) <= max(len(low.rows), 15)
+    assert tile(data, "below_reorder")["value"] + tile(data, "out_of_stock")["value"] == len(low.rows)  # no overlap
 
 
 def test_below_reorder_counts_the_lines_the_reorder_report_lists(org, lab):  # noqa: F811
@@ -92,7 +91,9 @@ def test_the_offices_filter_narrows_and_never_widens(org, lab):  # noqa: F811
 
 def test_the_result_is_cached_per_scope_and_the_day(org, lab):  # noqa: F811
     stocked(lab)
+    services.snapshot_all(timezone.localdate() - timedelta(days=1))
     first = selectors.dashboard(lab.aen, org, "SUBDIV", [])
+    assert first["trend"]
     DailySnapshot.objects.all().delete()
     again = selectors.dashboard(lab.aen, org, "SUBDIV", [])
     assert first == again  # the second call is the cached one
@@ -154,7 +155,7 @@ def test_the_hq_dashboard_adds_the_value_by_zone_and_division_and_the_returns_by
     stocked(lab)
     hq = send(client_for(holder(org, "ADG-INFRA-HQ"), org), "get", "/dashboard/HQ/").json()
     assert {"by_zone", "by_den", "returns_by_den", "trend", "top_used"} <= set(hq)
-    assert {d["den"] for d in hq["returns_by_den"]} >= {"CTG"} or hq["returns_by_den"]
+    assert "DEN1-CTG" in {d["den"] for d in hq["returns_by_den"]}
     assert len(hq["offices"]) >= 44
 
 
@@ -245,14 +246,17 @@ def test_the_pending_card_names_what_waits_and_links_to_the_br_inbox(org, lab, m
 def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F811
     from core.audit.models import LoginEvent
 
+    now = timezone.now()
     before = selectors.admin_widgets(lab.admin, org)["failed_logins"]
+    mine = {"user": lab.aen, "username_attempted": "aen", "at": now}
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-1", **mine)
+    LoginEvent.objects.create(event_type="LOGIN", keycloak_event_id="e-2", **mine)  # not an error
     LoginEvent.objects.create(
-        event_type="LOGIN_ERROR", keycloak_event_id="e-1", username_attempted="nobody", at=timezone.now()
+        event_type="LOGIN_ERROR", keycloak_event_id="e-3", user=lab.aen, at=now - timedelta(days=2)
     )
-    LoginEvent.objects.create(
-        event_type="LOGIN", keycloak_event_id="e-2", username_attempted="nobody", at=timezone.now()
-    )
-    assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-4", username_attempted="x", at=now)
+    assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1  # last 24 hours, known people only
+    assert selectors.admin_widgets(lab.aen, org)["failed_logins"] is None  # no right to the login history
 
 
 def test_the_audit_tail_needs_the_audit_permission(org, lab):  # noqa: F811
@@ -272,3 +276,46 @@ def test_the_hq_groups_have_unique_keys_and_english_names(org, lab):  # noqa: F8
     keys = [d["code"] for d in hq["by_den"]]
     assert len(keys) == len(set(keys)) and all(d["name_en"] for d in hq["by_den"])
     assert len({d["den"] for d in hq["returns_by_den"]}) == len(hq["returns_by_den"])
+
+
+def test_a_rebuild_keeps_the_real_state_of_a_nightly_day_and_refreshes_its_movements(org, lab):  # noqa: F811
+    stocked(lab)
+    day = timezone.localdate() - timedelta(days=3)
+    services.snapshot_office(office(org, "LKM"), day)  # a nightly row with a real state
+    DailySnapshot.objects.filter(office=office(org, "LKM"), day=day).update(
+        items=7, value=D("123.00")
+    )  # its real state
+    services.backfill(1, force=True)
+    again = DailySnapshot.objects.get(office=office(org, "LKM"), day=day)
+    assert again.has_state and again.items == 7 and again.value == D("123.00")
+
+
+def test_the_nightly_job_fills_a_missed_day_and_survives_one_bad_store(org, lab, monkeypatch):  # noqa: F811
+    stocked(lab)
+    today = timezone.localdate()
+    services.snapshot_all(today - timedelta(days=1))
+    DailySnapshot.objects.filter(day=today - timedelta(days=2)).delete()  # a missed run
+    real = services.snapshot_office
+
+    def flaky(o, d, **kw):
+        if o.key == "SSAE/WAY-CML":
+            raise RuntimeError("boom")
+        return real(o, d, **kw)
+
+    monkeypatch.setattr(services, "snapshot_office", flaky)
+    n = services.snapshot_all(today - timedelta(days=1))
+    assert n == Office.objects.filter(organization=org, warehouse__isnull=False).count() - 1
+    assert DailySnapshot.objects.filter(office=office(org, "LKM"), day=today - timedelta(days=2)).exists()
+
+
+def test_a_nul_byte_or_a_long_offices_list_does_not_break_the_endpoint(org, lab):  # noqa: F811
+    assert send(lab.c["aen"], "get", "/dashboard/SUBDIV/?offices=SSAE/WAY-LKM%00x").status_code == 200
+    many = ",".join(f"K{i}" for i in range(500))
+    assert send(lab.c["aen"], "get", f"/dashboard/SUBDIV/?offices={many}").status_code == 200
+
+
+def test_the_reorder_link_is_sent_and_narrowed_with_the_store(org, lab):  # noqa: F811
+    stocked(lab)
+    one = selectors.dashboard(lab.aen, org, "SUBDIV", ["SSAE/WAY-LKM"])
+    assert one["reorder_link"] == "/br/reports?open=reorder_out_of_stock&office=SSAE/WAY-LKM"
+    assert selectors.dashboard(lab.aen, org, "SUBDIV", [])["reorder_link"] == "/br/reports?open=reorder_out_of_stock"

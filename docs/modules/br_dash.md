@@ -11,7 +11,7 @@ Provides the scope-aware KPI services and the eight dashboards: HQ, DEN, AEN/SAE
 | dashboard type of the role | HQ, DEN, SUBDIV, INCHARGE, KEEPER, ADMIN (a type that is not one of the caller's is 404) |
 
 ## Entities
-No new tables except `br_dash_dailysnapshot` (office, date, value, items, below_reorder, out_of_stock, receipts_qty, issues_qty) filled nightly to keep trends fast. Full columns: `docs/DATABASE.md`.
+No new tables except `br_dash_dailysnapshot` (office, day, value, items, below_reorder, out_of_stock, receipts_qty, issues_qty, has_state) filled nightly to keep trends fast. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -37,8 +37,8 @@ flowchart LR
 ## Jobs and commands
 | Name | When | What |
 |---|---|---|
-| `br_dash.snapshot_nightly` | beat, 01:00 Dhaka | yesterday's `DailySnapshot` for every active store; safe to run twice |
-| `python manage.py br_dash_backfill [--months 12]` | by hand | snapshots for the past months (receipts and issues every day, the full state at month ends and yesterday) |
+| `br_dash.snapshot_nightly` | beat, 01:00 Dhaka | yesterday's `DailySnapshot` for every store with a warehouse, and the movements of any of the last 7 days a missed run left out; one store failing is logged and skipped; safe to run twice |
+| `python manage.py br_dash_backfill [--months 12] [--rebuild]` | by hand, once on a new or upgraded database | snapshots for the past months (receipts and issues every day, the full state at month ends and yesterday). `--rebuild` redoes existing days but never replaces a real stored state |
 
 ## Settings (core settings registry)
 | Key | Default | Meaning |
@@ -47,4 +47,4 @@ flowchart LR
 | `br.value.grade_factor` | `{"NEW":1,"SH":0.6,"US":0.2}` | valuation display |
 
 ## Open points
-- none
+- See TODO.md "Left TBD (7.1)", "(7.2)" and "(audit 7)"/"(review 7)" (tile versus report filters, HQ stores table, sparkline, query count, screenshots).

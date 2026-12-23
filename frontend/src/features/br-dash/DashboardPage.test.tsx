@@ -175,4 +175,31 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('button', { name: /২টি স্টোরের/ })).toBeInTheDocument();
     expect((await screen.findAllByText('১১')).length).toBeGreaterThan(0); // the trend label of November
   });
+
+  it('opens the reorder report with the store the server chose, and hides a sign-in count it was not given', async () => {
+    serve('SUBDIV', { reorder_link: '/br/reports?open=reorder_out_of_stock&office=SSAE/WAY-LKM' });
+    renderApp(<DashboardPage />);
+    expect(await screen.findByRole('link', { name: 'Open the report' })).toHaveAttribute(
+      'href',
+      '/br/reports?open=reorder_out_of_stock&office=SSAE/WAY-LKM',
+    );
+  });
+
+  it('leaves out the failed sign-ins when the person may not read the login history', async () => {
+    serve('ADMIN', {
+      kpis: undefined,
+      admin: {
+        offices: 1,
+        users: 2,
+        roles: 3,
+        items: 4,
+        deliveries_failed: 0,
+        failed_logins: null,
+        audit_tail: [],
+      },
+    });
+    renderApp(<DashboardPage />);
+    expect(await screen.findByText('Active users')).toBeInTheDocument();
+    expect(screen.queryByText('Failed sign-ins (24 h)')).not.toBeInTheDocument();
+  });
 });

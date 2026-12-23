@@ -9,9 +9,10 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
+from urllib.parse import quote
 
 from django.core.cache import cache
-from django.db.models import Q, Sum
+from django.db.models import Sum
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
@@ -75,7 +76,7 @@ def _ancestor(office: Office, level: str, everyone: dict[Any, Office]) -> Office
 
 
 def _link(report: str, **query: str) -> str:
-    extra = "".join(f"&{k}={v}" for k, v in query.items() if v)
+    extra = "".join(f"&{k}={quote(str(v), safe='/')}" for k, v in query.items() if v)
     return f"/br/reports?open={report}{extra}"
 
 
@@ -310,10 +311,19 @@ def pending_tasks(user: User, organization: Organization, limit: int = 8) -> dic
     return {"count": len(rows), "items": items, "link": "/br/approvals"}
 
 
+def failed_logins(organization: Organization) -> int:
+    from core.audit.models import LoginEvent
+    from core.organizations.models import OrganizationMembership
+
+    members = OrganizationMembership.objects.filter(organization=organization).values("user_id")
+    since = timezone.now() - timedelta(hours=24)
+    return LoginEvent.objects.filter(event_type="LOGIN_ERROR", at__gte=since, user_id__in=members).count()
+
+
 def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     from apps.br_comms.models import Delivery, DeliveryStatus
     from apps.masterdata.models import Item
-    from core.audit.models import AuditLog, LoginEvent
+    from core.audit.models import AuditLog
     from core.organizations.models import OrganizationMembership
     from core.rbac.models import Role
     from core.rbac.selectors import has_permission
@@ -322,16 +332,16 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     tail = AuditLog.objects.filter(organization=organization).order_by("-at")[:8] if can_see_log else []
     return {
         "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
-        "users": OrganizationMembership.objects.filter(organization=organization).count(),
+        "users": OrganizationMembership.objects.filter(organization=organization, user__is_active=True).count(),
         "roles": Role.objects.filter(organization=organization).count(),
         "items": Item.objects.filter(organization=organization).count(),
-        "deliveries_failed": Delivery.objects.filter(status=DeliveryStatus.FAILED).count(),
-        "failed_logins": LoginEvent.objects.filter(event_type="LOGIN_ERROR")
-        .filter(
-            Q(user__isnull=True)
-            | Q(user_id__in=OrganizationMembership.objects.filter(organization=organization).values("user_id"))
-        )
-        .count(),
+        "deliveries_failed": Delivery.objects.filter(
+            status=DeliveryStatus.FAILED, office__organization=organization
+        ).count(),
+        # the last 24 hours, for people of this organization, and only for who may read the login history
+        "failed_logins": (
+            failed_logins(organization) if has_permission(user, organization, "audit.login.view") else None
+        ),
         "audit_tail": [{"at": a.at, "action": a.action, "object_type": a.object_type} for a in tail],
     }
 
@@ -340,7 +350,7 @@ def _narrow(node: Any, office: str) -> None:
     """Add `&office=<key>` to every report link in the result, so a tile and its report agree after narrowing."""
     if isinstance(node, dict):
         for k, v in node.items():
-            if k == "link" and isinstance(v, str) and v.startswith("/br/reports?"):
+            if (k == "link" or k.endswith("_link")) and isinstance(v, str) and v.startswith("/br/reports?"):
                 node[k] = f"{v}&office={office}"
             else:
                 _narrow(v, office)
@@ -436,6 +446,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
         out["pending"] = pending
     if "reorder" in want:
         out["reorder"] = reorder_list(rows)
+        out["reorder_link"] = _link("reorder_out_of_stock")
     if "admin" in want:
         out["admin"] = admin_widgets(user, organization)
     if len(offices) == 1:  # a report filters by one store, so a tile of one store opens that store's report

@@ -60,7 +60,8 @@
     "title": "Receipts and issues, last 12 months",
     "receipts": "Receipts",
     "issues": "Issues",
-    "empty": "The snapshots fill this chart night by night."
+    "empty": "The snapshots fill this chart night by night.",
+    "month": "Month"
   },
   "pool": {
     "title": "Value by category",
@@ -111,11 +112,11 @@
   },
   "admin": {
     "offices": "Offices",
-    "users": "Users",
+    "users": "Active users",
     "roles": "Roles",
     "items": "Item master",
     "deliveries": "Failed deliveries",
-    "logins": "Failed sign-ins",
+    "logins": "Failed sign-ins (24 h)",
     "audit": "Latest in the audit log",
     "none": "Nothing yet."
   },

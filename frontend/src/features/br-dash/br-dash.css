@@ -188,3 +188,15 @@
   background: var(--gold-50);
   color: var(--ink);
 }
+
+.br-dash-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.br-dash-scroll {
+  overflow-x: auto;
+}

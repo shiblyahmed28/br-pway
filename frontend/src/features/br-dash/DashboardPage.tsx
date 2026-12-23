@@ -39,7 +39,7 @@ const STORE_TILES: Tile[] = [
     permission: 'workflow.requisition.create',
   },
   { key: 'transfer', to: '/br/transfer', icon: 'warehouse', permission: 'br.transfer.request' },
-  { key: 'stock', to: '/br/stock', icon: 'item', permission: 'br.reports.view' },
+  { key: 'stock', to: '/br/stock', icon: 'item', permission: 'br.stock.view' },
   { key: 'reports', to: '/br/reports', icon: 'reports', permission: 'br.reports.view' },
   { key: 'monthly', to: '/br/monthly', icon: 'reports', permission: 'br.reports.view' },
 ];
@@ -133,7 +133,7 @@ export default function DashboardPage() {
       {dash.isError ? (
         <p role="alert">{errorText(dash.error) || t('error')}</p>
       ) : !data ? (
-        <p>{t('loading')}</p>
+        <p role="status">{t('loading')}</p>
       ) : (
         <>
           {store ? <ReturnBanner data={data} lang={lang} /> : null}

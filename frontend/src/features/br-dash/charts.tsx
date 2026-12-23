@@ -1,4 +1,5 @@
 /** Small SVG charts (no chart library), drawn like docs/mockup/theme.html. Colours are the BR token variables. */
+import { Link } from 'react-router';
 import { formatNumber } from '../br-common/format';
 
 const POOL_VAR: Record<string, string> = {
@@ -139,13 +140,21 @@ export function Donut({ parts, centre }: { parts: Part[]; centre: string }) {
 }
 
 /** Horizontal bars, one row per item. */
-export function HBars({ rows, lang }: { rows: { label: string; value: number }[]; lang: string }) {
+export function HBars({
+  rows,
+  lang,
+}: {
+  rows: { label: string; value: number; to?: string }[];
+  lang: string;
+}) {
   const top = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="br-dash-hbars">
       {rows.map((r, i) => (
         <li key={`${r.label}-${i}`}>
-          <span className="br-dash-hbar-label">{r.label}</span>
+          <span className="br-dash-hbar-label">
+            {r.to ? <Link to={r.to}>{r.label}</Link> : r.label}
+          </span>
           <span className="br-dash-hbar-track">
             <span className="br-dash-hbar-fill" style={{ width: `${(r.value / top) * 100}%` }} />
           </span>

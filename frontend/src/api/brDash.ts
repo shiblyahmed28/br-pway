@@ -98,13 +98,14 @@ export interface Dashboard {
     items: { title_bn: string; title_en: string; detail: string; link: string }[];
   };
   reorder?: DashReorder[];
+  reorder_link?: string;
   admin?: {
     offices: number;
     users: number;
     roles: number;
     items: number;
     deliveries_failed: number;
-    failed_logins: number;
+    failed_logins: number | null;
     audit_tail: { at: string; action: string; object_type: string }[];
   };
 }

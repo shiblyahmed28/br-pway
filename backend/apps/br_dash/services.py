@@ -4,6 +4,7 @@ numbers on screen come from `selectors`."""
 from __future__ import annotations
 
 import calendar
+import logging
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
@@ -23,6 +24,7 @@ from core.organizations.models import Organization
 from .models import DailySnapshot
 
 DHAKA = ZoneInfo("Asia/Dhaka")
+logger = logging.getLogger(__name__)
 ZERO = Decimal("0")
 RECEIPTS = ("RECEIPT", "RETURN", "TRANSFER_RECEIVE", "TRANSFER_DISPATCH")  # a dispatch put back is a positive leg
 ISSUES = ("ISSUE", "TRANSFER_DISPATCH")  # only the negative legs count (see below)
@@ -82,6 +84,12 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
     inside = ledger([office], Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
     receipts = inside.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(t=Sum("qty_delta"))["t"] or ZERO
     issues = inside.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(t=Sum("qty_delta"))["t"] or ZERO
+    if not with_stock:
+        kept = DailySnapshot.objects.filter(office=office, day=day, has_state=True).first()
+        if kept is not None:  # a real state stays: only the day's movements are refreshed
+            kept.receipts_qty, kept.issues_qty = receipts, -issues
+            kept.save(update_fields=["receipts_qty", "issues_qty", "updated_at"])
+            return kept
     row, _ = DailySnapshot.objects.update_or_create(
         office=office,
         day=day,
@@ -104,14 +112,29 @@ def _stores(organization: Organization) -> Any:
     return Office.objects.filter(organization=organization, warehouse__isnull=False)
 
 
+CATCH_UP_DAYS = 7
+
+
 def snapshot_all(day: date | None = None) -> int:
-    """The nightly job (01:00 Dhaka): yesterday's snapshot for every active store. Safe to run twice."""
+    """The nightly job (01:00 Dhaka): yesterday's full snapshot for every store, and the movements of any of the last
+    week's days a missed run left out. One store failing is logged and does not stop the others. Safe to run twice."""
     organization = org_services.br_organization()
     day = day or (timezone.localdate() - timedelta(days=1))
     count = 0
     for office in _stores(organization).select_related("organization"):
-        snapshot_office(office, day)
-        count += 1
+        try:
+            have = set(
+                DailySnapshot.objects.filter(office=office, day__gte=day - timedelta(days=CATCH_UP_DAYS)).values_list(
+                    "day", flat=True
+                )
+            )
+            for missed in (day - timedelta(days=n) for n in range(CATCH_UP_DAYS, 0, -1)):
+                if missed not in have:
+                    snapshot_office(office, missed, with_stock=False)
+            snapshot_office(office, day)
+            count += 1
+        except Exception:
+            logger.exception("dashboard snapshot failed for %s", office.key)
     return count
 
 

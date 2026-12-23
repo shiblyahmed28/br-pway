@@ -3,6 +3,9 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+
+## v0.2-monitoring (2026-12-23)
+- Phase 7 closed (tags `br-phase-7`, `v0.2-monitoring`): dashboards. Review fixes: a rebuild never overwrites a real nightly state, the nightly job catches up missed days and survives one failing store, admin counts follow organization and audit permissions (failed sign-ins last 24 h, active users), the reorder card and top-used bars link to their report with the chosen store, accessible trend table, scroll on small screens.
 - Phase 7 audit fixes: pending tasks show their names and link to the BR inbox, failed sign-ins count Keycloak login errors, the trend is exactly 12 months and shows a real zero, snapshots cover every store and count transfer returns as receipts, reorder counts use the unrestricted state, report links carry the chosen store, requesters see no broken page, Bangla digits and English names on the cards, `br_dash_backfill --rebuild`.
 - 7.2 Dashboards UI: `/br/dashboard` (home) lays out the six role variants from `GET /br/dashboard/{type}/`: KPI tiles linked to their reports (`/br/reports?open=<code>`), service tiles and the late monthly-return banner for store roles, SVG trend, category donut and most-used bars, stores table, return status (by DEN for HQ), pending, reorder and dead stock cards, the "Showing data of" store picker. New `alerts` widget.
 - 7.1 Dashboard KPI services: `DailySnapshot` and the 01:00 `br_dash.snapshot_nightly` job, `br_dash_backfill` command, scope-aware selectors (stock tiles come from the same `stock_view` as the reports), `GET /br/dashboard/{type}/?offices=` for the six types, D-BR-044.
