@@ -131,6 +131,11 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-DASH-05 | A requester (no BR dashboard) opens `/` | "No dashboard is set for your role", no error | vitest only |
 | TC-DASH-06 | Run `br_dash_backfill --months 12 --rebuild` once on a new demo | Trend fills; no month twice | auto: `test_the_trend_never_has_more_than_twelve_months` |
 
+| TC-MAP-01 | `make migrate`, then `python manage.py import_demo_map` (or `seed_br_demo --only demo_map`) | 86 stations, 29 lines, 89 segments; run again: the same numbers | auto: `test_the_demo_import_creates_every_station_line_and_segment`, `test_a_second_import_changes_nothing` |
+| TC-MAP-02 | As `sk.cml` open `/api/v1/br/map/layers/stations.geojson` (and lines, segments, offices, places) | Valid GeoJSON | auto: `test_every_layer_is_valid_geojson`; not walked in a browser (the map screen is 8.3) |
+| TC-MAP-03 | As `sk.lkm` read the offices layer | Laksam has `kpi`; Cumilla only name, level and contacts | auto: `test_the_office_numbers_are_shown_only_for_offices_in_scope` |
+| TC-MAP-04 | `import_osm --file <HDX railways.geojson>` with a real export | The unmatched OSM stations are listed; lines follow the ways | auto with a small synthetic file only; the real file is not imported yet |
+
 ### Store settings (4.1), as the Admin (`sysadmin`)
 | # | Step | Expected | Evidence |
 |---|---|---|---|

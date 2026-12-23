@@ -1964,6 +1964,53 @@ paths:
                 items:
                   $ref: '#/components/schemas/Similar'
           description: ''
+  /api/v1/br/map/{kind}/{ident}/:
+    get:
+      operationId: v1_br_map_retrieve
+      description: '`GET /br/map/{stations|segments|lines|places}/{id}/`: what the
+        popup shows.'
+      parameters:
+      - in: path
+        name: ident
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/map/layers/{kind}.geojson:
+    get:
+      operationId: v1_br_map_layers_.geojson_retrieve
+      description: '`GET /br/map/layers/{lines|segments|stations|offices|places}.geojson`:
+        a GeoJSON FeatureCollection.'
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/me/scope/:
     get:
       operationId: v1_br_me_scope_retrieve

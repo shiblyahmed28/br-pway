@@ -192,15 +192,18 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 |---|---|
 | br_dash_dailysnapshot | organization_id, office_id, day (Dhaka date), value (Σ stock value × grade factor, 2 dp), items (lines with stock), below_reorder, out_of_stock, receipts_qty, issues_qty (that day's, 3 dp). Unique (office, day). `has_state` is false for a backfilled day that carries only receipts and issues (the trend ignores its value). Filled at 01:00 for yesterday (`br_dash.snapshot_nightly`) and by `br_dash_backfill`; the full state is stored at month ends and yesterday, the day's receipts and issues every day |
 
-## br_map
+## br_map (8.1, migration `0001_map_models`)
+Rail network as plain tables with GeoJSON in jsonb (no PostGIS, D-BR-008). All have the base columns and `organization_id`.
 | Table | Columns |
 |---|---|
-| br_map_station | code unique, name_bn/en, type (`JUNCTION`,`REGULAR`,`HALT`,`TERMINAL`), lat, lon, platforms, elevation_m, address, zone, details_bn/en, osm_id, source (`DEMO`,`OSM`,`MANUAL`) |
-| br_map_railline | code, name_bn/en, gauge, track (`S`,`D`), traction, mps_kmh, geometry (GeoJSON LineString/MultiLineString, jsonb), km_start, details, osm_ids |
-| br_map_tracksegment | line_id, from_station, to_station, geometry jsonb, km_from, km_to, length_km, gauge/track/mps overrides |
-| br_map_jurisdiction | line_id, km_from, km_to, office_id (SSAE/WAY) |
-| br_map_place | kind (`BRIDGE`,`LEVEL_CROSSING`,`OFFICE`,`WORKSHOP`,`OTHER`), name_bn/en, lat, lon, line_id null, km, details |
-| br_map_attachment | target_type (`station`,`segment`,`place`,`line`), target_id, file (core files), caption |
+| br_map_station | code (unique per organization), name_bn/en, type (`JUNCTION`,`REGULAR`,`HALT`,`TERMINAL`), lat, lon (numeric(9,6), range checks), platforms, elevation_m, address, zone, details_bn/en, osm_id, source (`DEMO`,`OSM`,`MANUAL`) |
+| br_map_railline | code (unique), name_bn/en, gauge (`BG`,`MG`,`DG`), track (`S`,`D`), traction, mps_kmh, geometry (GeoJSON LineString, jsonb: the segments joined), km_start, station_codes (jsonb list, in order), details_bn/en, osm_ids, source |
+| br_map_tracksegment | line_id (cascade), seq (unique per line), from_station_id, to_station_id, geometry jsonb, km_from, km_to (check from ≤ to), length_km, gauge/track/mps_kmh overrides (blank = the line's) |
+| br_map_jurisdiction | line_id, km_from, km_to, office_id (SSAE/WAY), auto (true = made by the nearest-store rule and rebuilt by an import; false = edited by hand and kept) |
+| br_map_place | kind (`BRIDGE`,`LEVEL_CROSSING`,`OFFICE`,`WORKSHOP`,`OTHER`), name_bn/en, lat, lon, line_id null, km, details_bn/en |
+
+Attachments (photos, papers) are core's `files.Attachment` rows with owner types `br_map.station`, `br_map.segment`, `br_map.line`, `br_map.place` (D-BR-046); there is no `br_map_attachment` table.
+`br_org_section` gets `line_id` (FK `br_map_railline`, null, set null), migration `br_org.0005_map_models`: the import links a store's section to the line whose jurisdiction overlaps its km range.
 
 ## Seed data
 `python manage.py seed_br_demo [--only NAME] [--reset]` (framework built in 0.4; each step is added by the prompt that needs the data) loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).

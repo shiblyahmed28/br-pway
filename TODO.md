@@ -129,6 +129,15 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (8.1)
+- [ ] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`.
+- [ ] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds.
+- [ ] (8.1) No `Place` data (bridges, level crossings) is seeded or imported from OSM; needs BR's list or OSM `railway=level_crossing` / `bridge` handling.
+- [ ] (8.1) Jurisdiction is the nearest store to each segment's midpoint, not BR's real section boundaries; the edit screen and manual ranges arrive with 8.4. The import links existing sections by km overlap only; the demo sections have no km ranges, so none are linked yet.
+- [ ] (8.1) The OSM snap scans every node per station (fine for the demo file, slow on the whole country); add a grid index before a full import. Parallel tracks are joined in one graph, so a double line follows the shorter track.
+- [ ] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR).
+- [ ] (8.1) Station type from OSM is not read (`railway=station` only); junction / terminal flags come from the demo file.
+
 ## Left TBD (review 7, 2026-12-23)
 - [ ] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
 - [ ] (7.1) The Admin audit tail is not narrowed by org unit like core's log screen (S2); unknown usernames are not counted in failed sign-ins (decision: count them or not).
@@ -323,10 +332,9 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- (none)
+- 8.1 Rail map data model and OSM import: built; built
 
 ## Next
-- [ ] 8.1 Rail map data model and OSM import (`phase-08-01-map-data-import.md`)
 - [ ] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
 - [ ] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
 - [ ] 8.4 Map details editing and attachments (`phase-08-04-map-editing.md`)
@@ -460,6 +468,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 8.1 Rail map data model and OSM import (2026-12-23). `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place`, `Section.line`; `import_demo_map` (86 stations, 29 lines, 89 segments) and `import_osm` (shortest path over the ways, matched and unmatched report); nearest-store jurisdiction ranges; GeoJSON layers and popup details (office numbers only in scope); core attachments (D-BR-046); 22 pytest. Left TBD: "Left TBD (8.1)". Next: 8.2.
 - [x] Phase 7 closed (2026-12-23, tags `br-phase-7` and `v0.2-monitoring`). Audit: 7 bugs in 7.1 and 8 in 7.2 found and fixed (`br-audit-phase-7.md`); review PASS WITH FIXES, S1 to S3, S5, S6, S10, S11 and N1, N2, N5 fixed (`br-review-phase-7.md`), D-BR-044/045. Due now: screenshots of the six dashboards, then `/start-task 8.1`.
 - [x] 7.2 Dashboards UI (2026-12-23). `features/br-dash` (page, cards, SVG charts, scope picker, return banner), `/` redirects to `/br/dashboard`, Reports page opens `?open=<code>`, `alerts` widget; 5 vitest, 1 pytest; walked in Chrome as aen.cml and sk.cml. Left TBD: "Left TBD (7.2)". Next: 8.1.
 - [x] 7.1 Dashboard KPI services and snapshots (2026-12-23). `DailySnapshot` + 01:00 job + `br_dash_backfill`, scope-aware selectors on `stock_view` (tiles equal the report totals), `GET /br/dashboard/{type}/`, 13 pytest, D-BR-044. Left TBD: "Left TBD (7.1)". Next: 7.2.

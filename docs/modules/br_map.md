@@ -12,7 +12,7 @@ An interactive Bangladesh Railway map in the style of IndiaRailInfo. It shows li
 | `br.map.edit` | Admin (and roles granted) |
 
 ## Entities
-Station, RailLine, TrackSegment, Jurisdiction, Place, MapAttachment. Full columns: `docs/DATABASE.md`.
+Station, RailLine, TrackSegment, Jurisdiction, Place. Photos and papers are core attachments (owner types `br_map.*`, D-BR-046). Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -31,6 +31,13 @@ flowchart LR
 6. Jurisdiction is a km range on a line mapped to an SSAE/WAY. The segment's office is the jurisdiction covering the segment midpoint.
 7. Labels are shown by zoom level: major junctions first, all stations when zoomed in.
 8. OSM data is under ODbL; the attribution "© OpenStreetMap contributors" stays visible.
+
+## Import (8.1)
+| Command | What |
+|---|---|
+| `python manage.py import_demo_map` | the 86 stations and 29 lines of `docs/data/stations-demo.json` with straight segments (also the seed step `demo_map`) |
+| `python manage.py import_osm --file railways.geojson [--stations stations.geojson] [--lines lines-define.json]` | keeps `railway=rail` ways except yards, sidings, spurs and industrial/military/tourism use; matches `railway=station` points to our stations by code (`ref`) or Bangla/English name (matched stations take the OSM position and id); builds each line of `docs/data/lines-define.json` with the shortest path over the ways between consecutive stations (a station more than 2 km from any way is drawn straight and counted); prints the unmatched OSM stations and unknown codes |
+Both are idempotent (rows are updated by code; segments by line and order, so attachments stay attached). After each, every segment's midpoint goes to the nearest store (positions: the office's lat/lon, else its station) and neighbouring segments of one store merge into a km range (`auto`); ranges edited by hand are kept. The app keeps a copy of the two data files in `apps/br_map/data/` (a test keeps them equal to `docs/data/`).
 
 ## Screens
 | Screen | Route | Mockup | API used |
@@ -56,3 +63,4 @@ flowchart LR
 
 ## Open points
 - Office coordinates to be confirmed by BR (Q6).
+- The real OSM file (HDX or Geofabrik) has not been imported; the demo positions are approximate. Line definitions (`lines-define.json`) are the demo's station sequences and need BR's review.

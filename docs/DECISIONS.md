@@ -210,3 +210,8 @@ Every report exports to PDF, Excel and Word. Core has no Word exporter and `pyth
 - **Context:** 7.2 says to use the chart library Smart Inventory already uses. SI ships `echarts` but its shared `EChart` component (core, `features/analytics`) registers bar charts only, and core files cannot be edited here.
 - **Decision:** the trend bars, donut and horizontal bars are small SVG components in `features/br-dash/charts.tsx`, like the mockup, coloured with the BR token variables. No library is added.
 - **Consequence:** no tooltips beyond the SVG `title`. If richer charts are wanted, either ask for an UPSTREAM change to `EChart` (line and pie) or register echarts in a BR component.
+
+## D-BR-046: map attachments use core's attachments; map data files are copied into the app
+- **Context:** DATABASE.md planned a `br_map_attachment` table. Core already has `files.Attachment` with registered owner types, upload and download rules.
+- **Decision:** no BR table; `br_map.station|segment|line|place` are registered owner types (`view_permission=br.map.view`, no org unit). The import files are copied to `apps/br_map/data/` (the container does not mount `docs/`), like the organogram, and a test keeps the copies equal.
+- **Consequence:** attachment rights follow core (an org-level record is reachable with an organization-wide scope). Segments keep their ids across imports so attachments stay attached.

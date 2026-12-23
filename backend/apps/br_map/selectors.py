@@ -1,1 +1,274 @@
-"""br_map: read-only queries. Office scope comes from br_org.selectors once it exists (1.3)."""
+# ruff: noqa: E501
+"""br_map: the layers and details the map draws, as GeoJSON. Positions and track are public inside the organization
+(everyone who may open the map); the numbers behind an office are shown only if the office is in the caller's scope."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from apps.br_org import selectors as org_selectors
+from apps.br_org.models import BrRoleProfile, Gang, Office
+from apps.br_reports.models import MonthlyReturn
+from apps.br_store.selectors_stock import StockFilters, stock_view, stores_in_reach
+from core.accounts.models import User
+from core.files.models import Attachment
+from core.organizations.models import Organization
+
+from .models import Jurisdiction, Place, RailLine, Station, TrackSegment
+
+KINDS = ("lines", "segments", "stations", "offices", "places")
+OWNER = "br_map.{}"  # the core attachment owner type of each kind: br_map.station, br_map.segment, ...
+
+
+def _num(v: Any) -> float | None:
+    return None if v is None else float(v)
+
+
+def feature(geometry: dict[str, Any], **props: Any) -> dict[str, Any]:
+    return {"type": "Feature", "geometry": geometry, "properties": props}
+
+
+def point(lon: Any, lat: Any) -> dict[str, Any]:
+    return {"type": "Point", "coordinates": [float(lon), float(lat)]}
+
+
+def collection(features: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"type": "FeatureCollection", "features": features}
+
+
+def lines_layer(org: Organization) -> dict[str, Any]:
+    out = []
+    for line in RailLine.objects.filter(organization=org).prefetch_related("segments"):
+        length = sum((s.length_km for s in line.segments.all()), Decimal(0))
+        out.append(
+            feature(
+                line.geometry, id=str(line.pk), code=line.code, name_bn=line.name_bn, name_en=line.name_en,
+                gauge=line.gauge, track=line.track, traction=line.traction, mps_kmh=line.mps_kmh,
+                length_km=_num(length), km_start=_num(line.km_start),
+            )
+        )  # fmt: skip
+    return collection(out)
+
+
+def _owner_of_segment(org: Organization) -> dict[Any, Office]:
+    """The office whose range covers each segment's midpoint (rule 6)."""
+    ranges: dict[Any, list[tuple[Decimal, Decimal, Office]]] = defaultdict(list)
+    for j in Jurisdiction.objects.filter(organization=org).select_related("office"):
+        ranges[j.line_id].append((j.km_from, j.km_to, j.office))
+    out: dict[Any, Office] = {}
+    for s in TrackSegment.objects.filter(organization=org):
+        mid = (s.km_from + s.km_to) / 2
+        for lo, hi, office in ranges.get(s.line_id, ()):
+            if lo <= mid <= hi:
+                out[s.pk] = office
+                break
+    return out
+
+
+def segments_layer(org: Organization) -> dict[str, Any]:
+    owners = _owner_of_segment(org)
+    out = []
+    for s in TrackSegment.objects.filter(organization=org).select_related("line", "from_station", "to_station"):
+        office = owners.get(s.pk)
+        out.append(
+            feature(
+                s.geometry, id=str(s.pk), line=s.line.code, seq=s.seq, gauge=s.gauge or s.line.gauge,
+                track=s.track or s.line.track, mps_kmh=s.mps_kmh or s.line.mps_kmh, km_from=_num(s.km_from),
+                km_to=_num(s.km_to), length_km=_num(s.length_km), from_station=s.from_station.code,
+                to_station=s.to_station.code, office=office.key if office else "",
+            )
+        )  # fmt: skip
+    return collection(out)
+
+
+def stations_layer(org: Organization) -> dict[str, Any]:
+    return collection(
+        [
+            feature(
+                point(s.lon, s.lat), id=str(s.pk), code=s.code, name_bn=s.name_bn, name_en=s.name_en, type=s.type,
+                platforms=s.platforms, zone=s.zone,
+            )
+            for s in Station.objects.filter(organization=org)
+        ]
+    )  # fmt: skip
+
+
+def places_layer(org: Organization) -> dict[str, Any]:
+    return collection(
+        [
+            feature(
+                point(p.lon, p.lat), id=str(p.pk), kind=p.kind, name_bn=p.name_bn, name_en=p.name_en,
+                line=p.line.code if p.line else "", km=_num(p.km),
+            )
+            for p in Place.objects.filter(organization=org).select_related("line")
+        ]
+    )  # fmt: skip
+
+
+def office_points(org: Organization) -> dict[Any, tuple[float, float]]:
+    stations = {s.code: (float(s.lon), float(s.lat)) for s in Station.objects.filter(organization=org)}
+    out: dict[Any, tuple[float, float]] = {}
+    for o in Office.objects.filter(organization=org):
+        if o.lat is not None and o.lon is not None:
+            out[o.pk] = (float(o.lon), float(o.lat))
+        elif o.station_code in stations:
+            out[o.pk] = stations[o.station_code]
+    return out
+
+
+def office_kpis(user: User, org: Organization) -> dict[str, dict[str, Any]]:
+    """The numbers of the stores the caller may see (and nobody else's), keyed by office key."""
+    stores = list(stores_in_reach(user, org))
+    if not stores:
+        return {}
+    rows = stock_view(user, org, StockFilters(offices=[o.key for o in stores]))
+    per: dict[str, dict[str, Any]] = {
+        o.key: {"value": Decimal(0), "items": 0, "below_reorder": 0, "out_of_stock": 0} for o in stores
+    }
+    for r in rows:
+        k = per[r["office"]]
+        k["value"] += r["value"]
+        k["items"] += 1
+        k["below_reorder"] += int(r["below_reorder"])
+        k["out_of_stock"] += int(r["out_of_stock"])
+    last = date.today().replace(day=1) - timedelta(days=1)
+    status = {
+        m.office.key: m.status
+        for m in MonthlyReturn.objects.filter(
+            organization=org, office__in=stores, year=last.year, month=last.month
+        ).select_related("office")
+    }
+    return {key: {**k, "value": float(k["value"]), "return_status": status.get(key, "")} for key, k in per.items()}
+
+
+def offices_layer(user: User, org: Organization) -> dict[str, Any]:
+    """Every office with a position: name, level and contacts for all; the KPIs only for offices in the caller's scope."""
+    points = office_points(org)
+    kpis = office_kpis(user, org)
+    out = []
+    for o in Office.objects.filter(organization=org).select_related("level"):
+        if o.pk not in points:
+            continue
+        props: dict[str, Any] = {
+            "id": str(o.pk), "key": o.key, "code": o.display_code, "name_bn": o.name_bn, "name_en": o.name_en,
+            "level": o.level.code, "status": o.status, "phone": o.phone, "email": o.email,
+            "in_scope": o.key in kpis,
+        }  # fmt: skip
+        if o.key in kpis:
+            props["kpi"] = kpis[o.key]
+        out.append(feature(point(*points[o.pk]), **props))
+    return collection(out)
+
+
+def layer(user: User, org: Organization, kind: str) -> dict[str, Any] | None:
+    if kind == "lines":
+        return lines_layer(org)
+    if kind == "segments":
+        return segments_layer(org)
+    if kind == "stations":
+        return stations_layer(org)
+    if kind == "places":
+        return places_layer(org)
+    if kind == "offices":
+        return offices_layer(user, org)
+    return None
+
+
+# ---------------------------------------------------------------- details
+def holders_of(office: Office) -> list[dict[str, Any]]:
+    out = []
+    for profile in BrRoleProfile.objects.filter(office=office).select_related("role").order_by("role__code"):
+        for h in org_selectors.role_holders(profile.role):
+            out.append(
+                {
+                    "post": profile.post,
+                    "role": profile.role.code,
+                    **{k: h[k] for k in ("name_bn", "name_en", "mobile", "email", "user_id")},
+                }
+            )
+    return out
+
+
+def responsible(office: Office | None) -> dict[str, Any] | None:
+    """The store, its sub-division and division, each with the people who hold its roles; the store's gangs."""
+    if office is None:
+        return None
+    chain, node, seen = [], office, set()
+    while node is not None and node.pk not in seen:
+        seen.add(node.pk)
+        chain.append(node)
+        node = node.parent
+    people = [
+        {"office": o.key, "level": o.level.code, "name_bn": o.name_bn, "name_en": o.name_en, "holders": holders_of(o)}
+        for o in chain
+        if o.level.code in ("SSAEWAY", "SUBDIV", "DIV")
+    ]
+    gangs = list(Gang.objects.filter(office=office).values_list("number", flat=True))
+    return {"office": office.key, "chain": people, "gangs": sorted(gangs)}
+
+
+def attachments(org: Organization, kind: str, pk: Any) -> list[dict[str, Any]]:
+    rows = Attachment.objects.filter(organization=org, owner_type=OWNER.format(kind), owner_id=pk)
+    return [{"id": str(a.pk), "name": a.original_name, "content_type": a.content_type, "size": a.size} for a in rows]
+
+
+def station_detail(org: Organization, code: str) -> dict[str, Any] | None:
+    s = Station.objects.filter(organization=org, code=code).first()
+    if s is None:
+        return None
+    maintaining = Office.objects.filter(organization=org, station_code=s.code, warehouse__isnull=False).first()
+    lines = RailLine.objects.filter(organization=org, station_codes__contains=[s.code]).values_list("code", flat=True)
+    return {
+        "kind": "station", "id": str(s.pk), "code": s.code, "name_bn": s.name_bn, "name_en": s.name_en, "type": s.type,
+        "lat": float(s.lat), "lon": float(s.lon), "platforms": s.platforms, "elevation_m": _num(s.elevation_m),
+        "address": s.address, "zone": s.zone, "details_bn": s.details_bn, "details_en": s.details_en,
+        "lines": sorted(lines), "responsible": responsible(maintaining), "attachments": attachments(org, "station", s.pk),
+    }  # fmt: skip
+
+
+def segment_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
+    s = (
+        TrackSegment.objects.filter(organization=org, pk=pk)
+        .select_related("line", "from_station", "to_station")
+        .first()
+    )
+    if s is None:
+        return None
+    office = _owner_of_segment(org).get(s.pk)
+    return {
+        "kind": "segment", "id": str(s.pk), "line": {"code": s.line.code, "name_bn": s.line.name_bn, "name_en": s.line.name_en},
+        "gauge": s.gauge or s.line.gauge, "track": s.track or s.line.track, "traction": s.line.traction,
+        "mps_kmh": s.mps_kmh or s.line.mps_kmh, "length_km": float(s.length_km), "km_from": float(s.km_from),
+        "km_to": float(s.km_to), "from_station": s.from_station.code, "to_station": s.to_station.code,
+        "stations": s.line.station_codes, "responsible": responsible(office), "attachments": attachments(org, "segment", s.pk),
+    }  # fmt: skip
+
+
+def line_detail(org: Organization, code: str) -> dict[str, Any] | None:
+    line = RailLine.objects.filter(organization=org, code=code).first()
+    if line is None:
+        return None
+    return {
+        "kind": "line", "id": str(line.pk), "code": line.code, "name_bn": line.name_bn, "name_en": line.name_en,
+        "gauge": line.gauge, "track": line.track, "traction": line.traction, "mps_kmh": line.mps_kmh,
+        "stations": line.station_codes, "details_bn": line.details_bn, "details_en": line.details_en,
+        "jurisdiction": [
+            {"km_from": float(j.km_from), "km_to": float(j.km_to), "office": j.office.key, "auto": j.auto}
+            for j in line.jurisdictions.select_related("office")
+        ],
+        "attachments": attachments(org, "line", line.pk),
+    }  # fmt: skip
+
+
+def place_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
+    p = Place.objects.filter(organization=org, pk=pk).select_related("line").first()
+    if p is None:
+        return None
+    return {
+        "kind": "place", "id": str(p.pk), "place_kind": p.kind, "name_bn": p.name_bn, "name_en": p.name_en,
+        "lat": float(p.lat), "lon": float(p.lon), "line": p.line.code if p.line else "", "km": _num(p.km),
+        "details_bn": p.details_bn, "details_en": p.details_en, "attachments": attachments(org, "place", p.pk),
+    }  # fmt: skip
