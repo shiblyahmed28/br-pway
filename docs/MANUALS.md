@@ -47,7 +47,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 |---|---|---|---|
 | TC-SCOPE-01 | AEN-CML opens `/br/stock/?office=FNI` | Empty or only permitted offices; no Feni data | DEFERRED: stock screens arrive in phase 3; rerun then. Org-level check: `test_scope_matrix` |
 | TC-SCOPE-02 | AEN-CML opens a Feni direct-out URL directly | 404 | DEFERRED: direct-out arrives in phase 4. Org-level: offices outside reach are 404 (`test_an_office_card_and_its_roles_are_404_outside_reach`, 14 roles) |
-| TC-SCOPE-03 | DEN1-CTG dashboard office picker | Lists only the SSAE/WAY offices under DEN-1 Chattogram | DEFERRED: the DEN dashboard arrives in phase 7. The store list is proven: `test_den1_ctg_sees_the_six_stores_under_it` |
+| TC-SCOPE-03 | DEN1-CTG dashboard office picker | Lists only the SSAE/WAY offices under DEN-1 Chattogram | PASS (auto, 7.1 audit): `test_the_den_dashboard_lists_the_stores_of_its_own_division_only`; the store list: `test_den1_ctg_sees_the_six_stores_under_it` |
 | TC-SCOPE-04 | Give a user `AEN-CML`; `GET /api/v1/br/me/scope/` | Exactly Laksam and Cumilla; dashboard SUBDIV | PASS live 2026-12-21: `aen.cml` reaches CML and LKM, dashboard SUBDIV; auto `test_aen_cml_sees_exactly_laksam_and_cumilla` |
 | TC-SCOPE-05 | Give a user `DEN1-CTG`; same call | The 6 SSAE/WAY under DEN-1 Chattogram; dashboard DEN | PASS live 2026-12-21: `den1.ctg` reaches the 6 stores (CML, CNKA, CTG, FNI, LKM, SLHR), dashboard DEN |
 | TC-SCOPE-06 | Give a user `SSAE-CML`; same call; then `GET /api/v1/br/offices/SSAE/WAY-LKM/` | Only Cumilla; Laksam is 404 | PASS live 2026-12-21: `ssae.cml` reaches CML only; auto: `test_ssae_cml_sees_only_cumilla`, Laksam card 404 in `test_scope_matrix` |
@@ -123,6 +123,13 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-OPEN-7 | Turn Store In-Charge approval for opening off (master setting `br.enforce.incharge_opening`); submit | Only the AEN/SAEN step remains | Auto: `test_without_incharge_approval_the_chain_starts_at_the_sub_division` |
 | TC-OPEN-8 | Download the template, fill some rows (leave a pool code wrong in one), upload | Errors listed by row; nothing saved. Fix and upload again: saved | Auto: `test_a_good_sheet_is_saved_and_a_bad_one_saves_nothing`, vitest "reports the Excel row errors". Eyes-on check pending |
 | TC-OPEN-9 | As `sk.lkm` open Cumilla's opening stock URL | 404 | Auto: `test_a_store_sees_and_changes_only_its_own_opening_stock` |
+
+| TC-DASH-01 | `aen.cml` opens `/br/dashboard` (also `/`) | KPI tiles, trend, category, pending, reorder, stores, return status; each tile opens its report | PASS live 2026-12-23 (Chrome); `DashboardPage.test.tsx` |
+| TC-DASH-02 | `sk.cml` opens the dashboard | Banner "Submit the 2026-11 monthly return", service tiles, own store only | PASS live 2026-12-23 (Chrome) |
+| TC-DASH-03 | HQ (`adg.infra`) narrows with "Showing data of" to Laksam | Every number and every report link shows Laksam only; a tile opens the report with `office=SSAE/WAY-LKM` | auto: `test_narrowing_to_one_store_puts_that_store_in_the_report_links`, vitest "narrows the numbers"; not walked |
+| TC-DASH-04 | `br.admin`, `den1.ctg`, `ssae.cml`, `adg.infra` open the dashboard | Their own variant, matching `theme.html#dash` | not yet walked in the browser (screenshots owed) |
+| TC-DASH-05 | A requester (no BR dashboard) opens `/` | "No dashboard is set for your role", no error | vitest only |
+| TC-DASH-06 | Run `br_dash_backfill --months 12 --rebuild` once on a new demo | Trend fills; no month twice | auto: `test_the_trend_never_has_more_than_twelve_months` |
 
 ### Store settings (4.1), as the Admin (`sysadmin`)
 | # | Step | Expected | Evidence |

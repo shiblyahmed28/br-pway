@@ -18,6 +18,8 @@ export interface DashReorder {
   office_name_bn: string;
   item_code: string;
   item_name_bn: string;
+  item_name_en: string;
+  office_name_en: string;
   pool: string;
   grade: string;
   unrestricted: number | string;
@@ -61,26 +63,40 @@ export interface Dashboard {
     value: number | string;
   }[];
   by_pool?: { pool: string; value: number | string; link: string }[];
-  by_zone?: { code: string; name_bn: string; value: number | string }[];
-  by_den?: { code: string; name_bn: string; value: number | string }[];
-  top_used?: { item_code: string; name_bn: string; qty: number | string; link: string }[];
+  by_zone?: { code: string; name_bn: string; name_en: string; value: number | string }[];
+  by_den?: { code: string; name_bn: string; name_en: string; value: number | string }[];
+  top_used?: {
+    item_code: string;
+    name_bn: string;
+    name_en: string;
+    qty: number | string;
+    link: string;
+  }[];
   dead_stock?: {
     count: number;
     value: number | string;
     link: string;
     items: {
       office: string;
+      office_name_bn: string;
+      office_name_en: string;
       item_code: string;
       name_bn: string;
+      name_en: string;
       pool: string;
+      grade: string;
       months: number;
       value: number | string;
     }[];
   };
   stores?: DashStore[];
   returns?: DashReturnStatus;
-  returns_by_den?: (DashReturnStatus & { den: string; name_bn: string })[];
-  pending?: { count: number; link: string; items: { title: string; type: string; link: string }[] };
+  returns_by_den?: (DashReturnStatus & { den: string; name_bn: string; name_en: string })[];
+  pending?: {
+    count: number;
+    link: string;
+    items: { title_bn: string; title_en: string; detail: string; link: string }[];
+  };
   reorder?: DashReorder[];
   admin?: {
     offices: number;

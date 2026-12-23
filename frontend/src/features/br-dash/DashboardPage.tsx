@@ -6,6 +6,7 @@ import { useMyScope } from '@/api/brScope';
 import { useMe } from '@/api/me';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
+import { formatNumber } from '../br-common/format';
 import { LoadingState } from '@/components/states';
 import {
   AdminCard,
@@ -49,6 +50,7 @@ const ADMIN_TILES: Tile[] = [
   { key: 'settings', to: '/br/settings/store', icon: 'settings', permission: 'br.settings.manage' },
 ];
 const MONITORING = ['HQ', 'DEN', 'SUBDIV'];
+const KNOWN = ['HQ', 'DEN', 'SUBDIV', 'INCHARGE', 'KEEPER', 'ADMIN']; // a requester (MOBILE) has no dashboard here
 
 /** The dashboard of the signed-in person's role (docs/mockup/theme.html#dash). The server picks the numbers; this page
  *  only lays them out. Monitoring roles can narrow the stores with the "Showing data of" picker. */
@@ -64,7 +66,7 @@ export default function DashboardPage() {
   const type = scope.data?.dashboard_type ?? undefined;
   const dash = useDashboard(type, picked);
   if (scope.isLoading) return <LoadingState />;
-  if (!type) {
+  if (!type || !KNOWN.includes(type)) {
     return (
       <div className="br-page">
         <h1>{t('title')}</h1>
@@ -87,7 +89,7 @@ export default function DashboardPage() {
               setOpen(true);
             }}
           >
-            {t('scope.button', { n: data?.offices.length ?? stores.length })}
+            {t('scope.button', { n: formatNumber(data?.offices.length ?? stores.length, lang) })}
           </Button>
           <Drawer
             open={open}

@@ -129,6 +129,16 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (audit 7, 2026-12-23)
+- [ ] (7.1) Whether the 5 stores that are not ACTIVE (PILOTED, PROPOSED) must submit monthly returns: snapshots now cover every store with a warehouse (same as the tiles), but `draft_all` drafts ACTIVE stores only, so HQ "returns in" reads x of 49 while 44 can submit. Owner decision.
+- [ ] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).
+- [ ] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
+- [ ] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
+- [ ] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months).
+- [ ] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
+- [ ] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; pool names show codes (IMP) instead of Bangla names; a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
+- [ ] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
+
 ## Left TBD (7.2)
 - [ ] (7.2) Screenshots of all six role variants against the mockup (HQ, DEN, AEN, In-Charge, Keeper, Admin) for the acceptance row; only AEN and Keeper were walked in Chrome. Human or a later walk.
 - [ ] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots.
@@ -144,7 +154,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (7.1) The lab test stock carries no rate, so the value tiles are 0 in tests; add a test with a priced receipt (stock value tile equals Σ qty × rate).
 - [ ] (7.1) `most_used` and `trend` are tested for shape only; add a test with issues and receipts on known days (trend sums equal the ledger).
 - [ ] (7.1) Dashboard cache is 2 minutes per person and is not cleared on a posting; a number can lag. Decide whether to bust it on posting signals.
-- [ ] (7.1) `failed_logins` on the Admin dashboard counts audit actions that contain `login_failed`; check the real action name in core and fix.
+- [x] (7.1) `failed_logins` on the Admin dashboard counts audit actions that contain `login_failed`; check the real action name in core and fix. DONE: counts `LoginEvent` rows of type `LOGIN_ERROR` (audit 7).
 
 ## Left TBD (6.6)
 - [ ] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others.
@@ -307,7 +317,6 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - (none)
 
 ## Next
-- [ ] 7.2 The 8 dashboards (UI) (`phase-07-02-dashboards-ui.md`)
 - [ ] 8.1 Rail map data model and OSM import (`phase-08-01-map-data-import.md`)
 - [ ] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
 - [ ] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)

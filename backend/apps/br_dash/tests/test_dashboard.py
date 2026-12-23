@@ -122,8 +122,8 @@ def test_snapshot_all_covers_every_store_and_can_run_twice(org, lab):  # noqa: F
     stocked(lab)
     day = timezone.localdate()
     n = services.snapshot_all(day)
-    active = Office.objects.filter(organization=org, warehouse__isnull=False, status="ACTIVE").count()
-    assert n == active >= 2
+    stores = Office.objects.filter(organization=org, warehouse__isnull=False).count()
+    assert n == stores >= 2
     services.snapshot_all(day)
     assert DailySnapshot.objects.filter(day=day).count() == n  # updated, not duplicated
 
@@ -180,3 +180,95 @@ def test_the_store_roles_get_a_banner_for_a_return_that_waits(org, lab):  # noqa
     assert [a["office"] for a in keeper["alerts"]] == ["SSAE/WAY-LKM"]  # only their own store
     assert keeper["alerts"][0]["status"] == "DRAFT" and keeper["alerts"][0]["due_on"]
     assert "alerts" not in send(lab.c["den"], "get", "/dashboard/DEN/").json()  # monitoring roles use the status card
+
+
+# ---------------------------------------------------------------- phase 7 audit fixes
+def test_the_window_is_exactly_twelve_months():
+    from datetime import date
+
+    assert services.window_start(date(2026, 12, 23)) == date(2026, 1, 1)
+    assert services.window_start(date(2026, 1, 5)) == date(2025, 2, 1)
+    assert services.window_start(date(2026, 3, 31), 3) == date(2026, 1, 1)
+
+
+def test_the_trend_never_has_more_than_twelve_months(org, lab):  # noqa: F811
+    stocked(lab)
+    services.backfill(14)
+    series = selectors.trend(selectors.scope_offices(lab.aen, org, []), timezone.localdate())
+    months = [m["month"] for m in series]
+    assert len(months) == len(set(months)) <= 12
+
+
+def test_a_store_that_ran_down_to_nothing_shows_zero_not_its_old_value(org, lab):  # noqa: F811
+    from datetime import date
+
+    cml = office(org, "CML")
+    mk = lambda d, v, state: DailySnapshot.objects.create(  # noqa: E731
+        organization=org, office=cml, day=d, value=D(v), has_state=state
+    )
+    mk(date(2026, 11, 10), "500", True)
+    mk(date(2026, 11, 30), "0", True)  # really empty at the month end
+    mk(date(2026, 11, 20), "0", False)  # a backfilled day that carries no state: ignored
+    series = selectors.trend([cml], date(2026, 12, 23))
+    assert next(m for m in series if m["month"] == "2026-11")["value"] == 0
+
+
+def test_a_backfilled_day_without_state_is_marked_so(org, lab):  # noqa: F811
+    stocked(lab)
+    services.backfill(1)
+    assert (
+        DailySnapshot.objects.filter(has_state=False).exists() and DailySnapshot.objects.filter(has_state=True).exists()
+    )
+    full = DailySnapshot.objects.filter(has_state=True).count()
+    assert services.backfill(1, force=True) > 0 and DailySnapshot.objects.filter(has_state=True).count() == full
+
+
+def test_every_store_with_a_warehouse_gets_a_snapshot_whatever_its_status(org, lab):  # noqa: F811
+    stocked(lab)
+    n = services.snapshot_all(timezone.localdate())
+    assert n == Office.objects.filter(organization=org, warehouse__isnull=False).count()
+
+
+def test_the_pending_card_names_what_waits_and_links_to_the_br_inbox(org, lab, monkeypatch):  # noqa: F811
+    row = {
+        "type": "br_issue", "type_name_bn": "ইস্যু", "type_name_en": "Issue", "number": "CH/1",
+        "detail": "50 rail clips", "link": "/br/approvals?id=1",
+    }  # fmt: skip
+    monkeypatch.setattr(selectors.selectors_inbox, "inbox", lambda *a, **k: [row])
+    pending = selectors.pending_tasks(lab.aen, org)
+    assert pending["items"] == [
+        {"title_bn": "ইস্যু CH/1", "title_en": "Issue CH/1", "detail": "50 rail clips", "link": "/br/approvals?id=1"}
+    ]
+    assert pending["link"] == "/br/approvals"
+
+
+def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F811
+    from core.audit.models import LoginEvent
+
+    before = selectors.admin_widgets(lab.admin, org)["failed_logins"]
+    LoginEvent.objects.create(
+        event_type="LOGIN_ERROR", keycloak_event_id="e-1", username_attempted="nobody", at=timezone.now()
+    )
+    LoginEvent.objects.create(
+        event_type="LOGIN", keycloak_event_id="e-2", username_attempted="nobody", at=timezone.now()
+    )
+    assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1
+
+
+def test_the_audit_tail_needs_the_audit_permission(org, lab):  # noqa: F811
+    assert selectors.admin_widgets(lab.aen, org)["audit_tail"] == []  # an AEN does not hold audit.log.view
+
+
+def test_narrowing_to_one_store_puts_that_store_in_the_report_links(org, lab):  # noqa: F811
+    stocked(lab)
+    one = selectors.dashboard(lab.aen, org, "SUBDIV", ["SSAE/WAY-LKM"])
+    assert all(k["link"].endswith("&office=SSAE/WAY-LKM") for k in one["kpis"] if k["link"].startswith("/br/reports"))
+    assert not any("&office=" in k["link"] for k in selectors.dashboard(lab.aen, org, "SUBDIV", [])["kpis"])
+
+
+def test_the_hq_groups_have_unique_keys_and_english_names(org, lab):  # noqa: F811
+    stocked(lab)
+    hq = send(client_for(holder(org, "ADG-INFRA-HQ"), org), "get", "/dashboard/HQ/").json()
+    keys = [d["code"] for d in hq["by_den"]]
+    assert len(keys) == len(set(keys)) and all(d["name_en"] for d in hq["by_den"])
+    assert len({d["den"] for d in hq["returns_by_den"]}) == len(hq["returns_by_den"])

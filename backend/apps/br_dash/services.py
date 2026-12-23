@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.br_items.models import ReorderLevel
 from apps.br_org import services as org_services
-from apps.br_org.models import Office, OfficeStatus
+from apps.br_org.models import Office
 from apps.br_reports.catalogue import Params
 from apps.br_reports.ledger import ledger
 from apps.inventory.models import InventoryMovement
@@ -24,8 +24,14 @@ from .models import DailySnapshot
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 ZERO = Decimal("0")
-RECEIPTS = ("RECEIPT", "RETURN", "TRANSFER_RECEIVE")
-ISSUES = ("ISSUE", "TRANSFER_DISPATCH")
+RECEIPTS = ("RECEIPT", "RETURN", "TRANSFER_RECEIVE", "TRANSFER_DISPATCH")  # a dispatch put back is a positive leg
+ISSUES = ("ISSUE", "TRANSFER_DISPATCH")  # only the negative legs count (see below)
+
+
+def window_start(today: date, months: int = 12) -> date:
+    """The first day of the month `months - 1` months before this one (so the window holds exactly `months` months)."""
+    index = today.year * 12 + today.month - 1 - (months - 1)
+    return date(index // 12, index % 12 + 1, 1)
 
 
 def _end_of(day: date) -> datetime:
@@ -55,17 +61,23 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
         held = (
             movements.filter(posted_at__lt=end, status__counts_as_stock=True)
             .values("item_id", "pool_id", "grade_id")
-            .annotate(q=Sum("qty_delta"), v=Sum("value_delta"))
+            .annotate(
+                q=Sum("qty_delta"),
+                v=Sum("value_delta"),
+                free=Sum("qty_delta", filter=Q(status__stock_state="UNRESTRICTED")),
+            )
         )
         for r in held:
             value += (r["v"] or ZERO) * factors.get(r["grade_id"], Decimal(1))
-            qty = r["q"] or ZERO
-            if qty > 0:
+            if (r["q"] or ZERO) > 0:
                 items += 1
+            free = (
+                r["free"] or ZERO
+            )  # unrestricted, as the stock view counts it (past reservations are not recoverable)
             level = levels.get((r["item_id"], r["pool_id"]))
-            if level is not None and qty < level:
+            if level is not None and free < level:
                 below += 1
-            if qty <= 0:
+            if free <= 0:
                 out += 1
     inside = ledger([office], Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
     receipts = inside.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(t=Sum("qty_delta"))["t"] or ZERO
@@ -81,13 +93,15 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
             "out_of_stock": out,
             "receipts_qty": receipts,
             "issues_qty": -issues,
+            "has_state": with_stock,
         },
     )
     return row
 
 
 def _stores(organization: Organization) -> Any:
-    return Office.objects.filter(organization=organization, warehouse__isnull=False, status=OfficeStatus.ACTIVE)
+    # every store with a warehouse: the same set the tiles cover (`stores_in_reach`), whatever its rollout status
+    return Office.objects.filter(organization=organization, warehouse__isnull=False)
 
 
 def snapshot_all(day: date | None = None) -> int:
@@ -101,13 +115,14 @@ def snapshot_all(day: date | None = None) -> int:
     return count
 
 
-def backfill(months: int = 12, today: date | None = None) -> int:
+def backfill(months: int = 12, today: date | None = None, *, force: bool = False) -> int:
     """Snapshots for the past `months`: every day gets its receipts and issues, every month end (and yesterday) the
-    full state. For seeded or imported history. Returns the number of rows written."""
+    full state. For seeded or imported history. `force` redoes days that already have a row (after a rule changed).
+    Returns the number of rows written."""
     organization = org_services.br_organization()
     today = today or timezone.localdate()
     yesterday = today - timedelta(days=1)
-    first = (today.replace(day=1) - timedelta(days=31 * (months - 1))).replace(day=1)
+    first = window_start(today, months)
     days: list[date] = []
     cursor = first
     while cursor <= yesterday:
@@ -118,7 +133,7 @@ def backfill(months: int = 12, today: date | None = None) -> int:
     for office in _stores(organization).select_related("organization"):
         have = set(DailySnapshot.objects.filter(office=office).values_list("day", flat=True))
         for d in days:
-            if d in have and d != yesterday:
+            if d in have and d != yesterday and not force:
                 continue
             snapshot_office(office, d, with_stock=d in month_ends or d == yesterday)
             written += 1

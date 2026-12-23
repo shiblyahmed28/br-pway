@@ -30,7 +30,14 @@ const base = {
   pending: {
     count: 1,
     link: '/approvals',
-    items: [{ title: 'Issue over the limit', type: 'x', link: '/approvals' }],
+    items: [
+      {
+        title_bn: 'ইস্যু CH/1',
+        title_en: 'Issue CH/1',
+        detail: 'over the limit',
+        link: '/br/approvals?id=1',
+      },
+    ],
   },
   reorder: [
     {
@@ -38,6 +45,8 @@ const base = {
       office_name_bn: 'কুমিল্লা',
       item_code: 'PW-1',
       item_name_bn: 'ফিস প্লেট',
+      item_name_en: 'Fish plate',
+      office_name_en: 'Cumilla',
       pool: 'IMP',
       grade: 'NEW',
       unrestricted: '0',
@@ -89,8 +98,11 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /Total stock value/ })).toHaveTextContent(
       'BDT 1.25 Cr',
     );
-    expect(screen.getByText('Issue over the limit')).toBeInTheDocument();
-    expect(screen.getByText(/ফিস প্লেট · IMP\/NEW/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Issue CH/1' })).toHaveAttribute(
+      'href',
+      '/br/approvals?id=1',
+    );
+    expect(screen.getByText(/Fish plate · IMP\/NEW/)).toBeInTheDocument(); // English names in the English UI
   });
 
   it('shows the monthly return banner and the service tiles to a store role, and no picker', async () => {
@@ -144,5 +156,23 @@ describe('DashboardPage', () => {
     );
     renderApp(<DashboardPage />);
     expect(await screen.findByText('No dashboard is set for your role.')).toBeInTheDocument();
+  });
+
+  it('shows no dashboard to a requester (MOBILE) instead of a broken page', async () => {
+    server.use(
+      http.get('*/api/v1/br/me/scope/', () =>
+        HttpResponse.json({ dashboard_type: 'MOBILE', roles: [], offices: [] }),
+      ),
+    );
+    renderApp(<DashboardPage />);
+    expect(await screen.findByText('No dashboard is set for your role.')).toBeInTheDocument();
+  });
+
+  it('writes the store count and the month labels in Bangla digits in Bangla', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    serve('HQ', {});
+    renderApp(<DashboardPage />);
+    expect(await screen.findByRole('button', { name: /২টি স্টোরের/ })).toBeInTheDocument();
+    expect((await screen.findAllByText('১১')).length).toBeGreaterThan(0); // the trend label of November
   });
 });

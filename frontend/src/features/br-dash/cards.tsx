@@ -92,7 +92,7 @@ const localMonth = (ym: string, lang: string) => localizeDigits(ym, lang);
 export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
   const { t } = useTranslation(BR_DASH_NS);
   const rows = (data.trend ?? []).map((m) => ({
-    label: m.month.slice(5),
+    label: localizeDigits(m.month.slice(5), lang),
     a: num(m.receipts),
     b: num(m.issues),
   }));
@@ -167,14 +167,17 @@ export function ValueCard({
   lang,
 }: {
   title: string;
-  rows: { code: string; name_bn: string; value: number | string }[];
+  rows: { code: string; name_bn: string; name_en: string; value: number | string }[];
   lang: string;
 }) {
   return (
     <div className="br-dash-card">
       <h3>{title}</h3>
       <HBars
-        rows={rows.map((r) => ({ label: r.name_bn || r.code, value: num(r.value) }))}
+        rows={rows.map((r) => ({
+          label: (lang === 'bn' ? r.name_bn : r.name_en) || r.code,
+          value: num(r.value),
+        }))}
         lang={lang}
       />
     </div>
@@ -191,7 +194,10 @@ export function TopUsedCard({ data, lang }: { data: Dashboard; lang: string }) {
         <p className="br-dash-muted">{t('top.empty')}</p>
       ) : (
         <HBars
-          rows={rows.map((r) => ({ label: r.name_bn || r.item_code, value: num(r.qty) }))}
+          rows={rows.map((r) => ({
+            label: (lang === 'bn' ? r.name_bn : r.name_en) || r.item_code,
+            value: num(r.qty),
+          }))}
           lang={lang}
         />
       )}
@@ -255,7 +261,7 @@ export function ReturnsCard({ data, lang }: { data: Dashboard; lang: string }) {
           <ul>
             {byDen.map((d) => (
               <li key={d.den}>
-                {d.name_bn || d.den}:{' '}
+                {(lang === 'bn' ? d.name_bn : d.name_en) || d.den}:{' '}
                 {t('returns.submitted', {
                   n: formatNumber(d.submitted, lang),
                   of: formatNumber(d.of, lang),
@@ -283,7 +289,10 @@ export function PendingCard({ data, lang }: { data: Dashboard; lang: string }) {
       ) : (
         <ul>
           {p.items.map((i, n) => (
-            <li key={`${i.title}-${n}`}>{i.title}</li>
+            <li key={`${i.link}-${n}`}>
+              <Link to={i.link}>{lang === 'bn' ? i.title_bn : i.title_en}</Link>
+              {i.detail ? <small className="br-dash-muted"> · {i.detail}</small> : null}
+            </li>
           ))}
         </ul>
       )}
@@ -309,10 +318,11 @@ export function ReorderCard({ data, lang }: { data: Dashboard; lang: string }) {
               <span className={`br-dash-tag ${r.out_of_stock ? 'out' : 'low'}`}>
                 {r.out_of_stock ? t('reorder.out') : t('reorder.low')}
               </span>{' '}
-              {r.item_name_bn || r.item_code} · {r.pool}/{r.grade}
+              {(lang === 'bn' ? r.item_name_bn : r.item_name_en) || r.item_code} · {r.pool}/
+              {r.grade}
               <br />
               <small className="br-dash-muted">
-                {r.office_name_bn} ·{' '}
+                {lang === 'bn' ? r.office_name_bn : r.office_name_en} ·{' '}
                 {t('reorder.left', {
                   n: qty(num(r.unrestricted), lang),
                   level: qty(num(r.reorder_level), lang),
@@ -343,8 +353,9 @@ export function DeadStockCard({ data, lang }: { data: Dashboard; lang: string })
       ) : (
         <ul>
           {d.items.map((i) => (
-            <li key={`${i.office}-${i.item_code}-${i.pool}`}>
-              {i.name_bn || i.item_code} · {i.pool} ·{' '}
+            <li key={`${i.office}-${i.item_code}-${i.pool}-${i.grade}`}>
+              {(lang === 'bn' ? i.name_bn : i.name_en) || i.item_code} ·{' '}
+              {lang === 'bn' ? i.office_name_bn : i.office_name_en} · {i.pool}/{i.grade} ·{' '}
               {t('dead.months', { n: formatNumber(i.months, lang) })} ·{' '}
               {formatTaka(num(i.value), lang)}
             </li>

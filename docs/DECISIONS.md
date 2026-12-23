@@ -205,3 +205,8 @@ Every report exports to PDF, Excel and Word. Core has no Word exporter and `pyth
 - **Context:** 7.1 must show numbers equal to the report totals. The module doc named the setting `br.value.grade_factor` for valuation, while `stock_view` (and so every stock report) uses `StockGrade.value_factor`.
 - **Decision:** the dashboard tiles call `br_store.selectors_stock.stock_view` and so use the grade's `value_factor`. The setting `br.value.grade_factor` stays registered but the tiles do not read it. Trends come from `DailySnapshot`, which applies the same factors when it is written.
 - **Consequence:** a tile and its linked report can never disagree. If BR wants the setting to rule, `stock_view` has to read it (one place) and the snapshots must be rebuilt.
+
+## D-BR-045: dashboard charts are drawn as small SVG, not with echarts
+- **Context:** 7.2 says to use the chart library Smart Inventory already uses. SI ships `echarts` but its shared `EChart` component (core, `features/analytics`) registers bar charts only, and core files cannot be edited here.
+- **Decision:** the trend bars, donut and horizontal bars are small SVG components in `features/br-dash/charts.tsx`, like the mockup, coloured with the BR token variables. No library is added.
+- **Consequence:** no tooltips beyond the SVG `title`. If richer charts are wanted, either ask for an UPSTREAM change to `EChart` (line and pie) or register echarts in a BR component.
