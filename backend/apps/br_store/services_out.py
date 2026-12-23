@@ -395,7 +395,7 @@ def line_checks(organization: Organization, office: Office, document: StockDocum
     out = []
     for entry in grouped.values():
         row = policy.limit_row(office, entry["item"].pk, entry["pool"].pk)
-        used = selectors.month_used(organization, office, row) if row else policy.Used()
+        used = selectors.month_used(organization, office, row, exclude_document=document.pk) if row else policy.Used()
         result = policy.check_line(office, entry["item"], entry["pool"], entry["qty"], entry["value"], used)
         out.append({**entry, **result})
     return out

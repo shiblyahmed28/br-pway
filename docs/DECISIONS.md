@@ -231,7 +231,7 @@ The owner answered 22 open questions. Each is applied as the sub-list says; item
 6. **`items_clean.json`** (approved:false) is still seeded for the demo, `import_fixture` refuses an unapproved file on any database that is not a demo seed, and the seed prints a note.
 7. **Limit counting:** a month's use counts posted direct issues, posted issues against requisitions and open documents (READY or waiting for approval) of that store. Transfers out do not count.
 8. **Mixed issue document:** unchanged. The In-Charge approves the whole document; only over-limit lines then go up the tier chain.
-9. **In-Charge on receipts:** one switch per receipt kind (system default plus office override), all off by default.
+9. **In-Charge on receipts:** one switch per receipt kind (system default plus office override); the defaults keep today's behaviour (on).
 10. **Keeper raises a requisition for a requester** with the new permission `br.req.raise_for` (SK, SSAE). Both people are recorded and the requester is told.
 11. **Challan signers** are the people who acted (keeper who issued, In-Charge who approved, else the office's In-Charge). The transfer order text and gate pass keep the built-in wording until BR sends samples; the text is a master setting.
 12. **Consumption** = issued minus recovered. Damage is its own column; transfers out are excluded.
