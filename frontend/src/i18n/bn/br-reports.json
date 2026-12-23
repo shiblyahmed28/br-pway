@@ -74,8 +74,9 @@
     "groups": {
       "stock": "মজুদ",
       "transactions": "লেনদেন",
-      "returns": "ফেরত ও ক্ষতি",
-      "approvals": "অনুমোদন"
+      "issues": "ইস্যু ও ব্যবহার",
+      "requisitions": "চাহিদাপত্র",
+      "ledger": "লেজার"
     },
     "open": "প্রিভিউ",
     "close": "বন্ধ",

@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 6.5 Report catalogue: 21 more reports (direct in/out, purchase, transfer, return, damage, count, adjustment, issue and consumption, requisition, entitlement, ledgers); 27 in all.
 - 6.4 Report catalogue and stock reports (current stock, overview, register, opening, reorder, dead stock) in PDF, Excel and Word; `/br/reports` page; D-BR-042.
 - 6.3 Monthly return workflow: `MonthlyReturn`, daily job (draft, reminder, due-date flag), SK check, In-Charge submit with month lock and PDF+Excel mail, re-open through the approval engine, `/br/monthly` page, D-BR-041.
 - 6.2 B.R.E/1730 monthly return generator: `build_return` from the core ledger, A4 landscape PDF and Excel, `GET /br/reports/bre1730/`.

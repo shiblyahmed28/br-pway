@@ -95,6 +95,16 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (6.5)
+- [ ] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
+- [ ] (6.5) Consumption = issued minus recovered. Ask BR whether damage or transfers count.
+- [ ] (6.5) "Stock out by employee" and "item issue by employee" group by the receiver's name text, not by employee id; two people with one name merge. `my_issued_items` uses the employee id and the user link.
+- [ ] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
+- [ ] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.
+- [ ] (6.5) Entitlement report shows what the rules said at submit. A live "what is left now" per employee is not built.
+- [ ] (6.5) The 21 new reports have smoke tests for all and figure checks for the issue and ledger ones; requisition, damage, count, recovery and entitlement reports are only smoke-tested with no data (seed a month of demo documents to check them in the browser).
+- [ ] (6.5) Report groups on the page are stock, transactions, issues, requisitions, ledger (the mockup's grouping was not followed exactly: human check against `theme.html#reports`).
+
 ## Left TBD (6.4)
 - [ ] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
 - [ ] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data.
@@ -238,7 +248,6 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - (none)
 
 ## Next
-- [ ] 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) (`phase-06-05-reports-transactions.md`)
 - [ ] 6.6 Scheduled email reports (`phase-06-06-scheduled-reports.md`)
 - [ ] 7.1 Dashboard KPI services and snapshots (`phase-07-01-dashboard-services.md`)
 - [ ] 7.2 The 8 dashboards (UI) (`phase-07-02-dashboards-ui.md`)
@@ -376,6 +385,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.5 Report catalogue: transactions, issues, requisitions, ledger, consumption (2026-12-23). `ledger.py`, `reports_tx.py` (21 reports; 27 in all), 8 pytest. Left TBD: "Left TBD (6.5)". Next: 6.6.
 - [x] 6.4 Report catalogue (stock group) and report page (2026-12-23). `catalogue.py`, six stock reports, PDF/Excel/Word export, `/br/reports` page, 9 pytest + 2 vitest, D-BR-042. Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.4)". Next: 6.5.
 - [x] 6.3 Monthly return workflow and screens (2026-12-23). `MonthlyReturn` + migration, beat job, check/submit/lock/reopen/remind services, papers attached to the mail, month lock hook, `/br/monthly` page, 12 pytest + 3 vitest, D-BR-041. Left TBD: "Left TBD (6.3)". Next: 6.4.
 - [x] 6.2 B.R.E/1730 generator (2026-12-23). `br_reports/bre1730.py` (`build_return`, `as_dict`), `bre_render.py` (A4 landscape PDF, Excel), route `GET /br/reports/bre1730/?office=&month=YYYY-MM&fmt=json|pdf|xlsx`, 6 pytest (balance vs ledger, transfer in transit, order, ft-in, PDF/XLSX, scope). Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.2)". Next: 6.3.

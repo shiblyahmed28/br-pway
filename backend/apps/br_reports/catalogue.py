@@ -14,7 +14,7 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 
 FORMATS = ("json", "pdf", "xlsx", "docx")
-GROUPS = ("stock", "transactions", "returns", "approvals")  # the mockup's card groups; 6.5 fills the rest
+GROUPS = ("stock", "transactions", "issues", "requisitions", "ledger")
 FILTERS = ("office", "pool", "grade", "q", "from", "to")
 
 
