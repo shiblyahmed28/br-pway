@@ -353,6 +353,6 @@ describe('RailMapPage', () => {
         features: [{ properties: { id: 's1' } }],
       } as never),
     );
-    expect(await screen.findByRole('button', { name: 'Edit' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeEnabled();
   });
 });

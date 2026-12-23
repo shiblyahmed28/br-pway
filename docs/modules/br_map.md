@@ -48,6 +48,9 @@ Both are idempotent (rows are updated by code; segments by line and order, so at
 ## The map screen (8.3)
 `features/br-map/RailMapPage.tsx` on `MapView`: tracks as MapLibre line layers (white casing, colour by gauge, dashed white overlay for double track, violet highlight for the selected track, a wide invisible layer for clicks), jurisdiction mode (colour per store), station circles (red ring for junction/terminal) and places as circle layers. Offices are DOM markers (star HQ, square zone/division, diamond sub-division, pin SSAE/WAY) and station names are DOM labels shown by zoom from `br.map.label_min_zoom`, so no glyph files are needed (D-BR-047). Search finds stations and offices by Bangla/English name or code, flies there and opens the panel. The info panel shows the popup contents above; people have `tel:` links and, with `br.hrm.manage`, a profile link. The edit button appears only with `br.map.edit` and is disabled until 8.4.
 
+## Editing (8.4)
+With `br.map.edit` the info panel has **Edit** (station, track, place) and the page has **Add place** (click a point on the map). The drawer (`EditDrawer.tsx`) edits station details, a track's overrides and its line's names and traction, a place, and a line's **jurisdiction ranges** (table of km from / km to / SSAE/WAY, add and remove rows; saving replaces the line's ranges; overlaps and ranges beyond the line are refused by the server). Photos and papers use the shared attachment list on the panel (owner types `br_map.*`). Every save is audited and raises `br.map.edited` (admin copy). Line geometry is not edited here (a later step).
+
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|

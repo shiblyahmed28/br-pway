@@ -129,6 +129,14 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (8.4)
+- [ ] (8.4) Attachment upload uses core's `files.attachment.upload` (not `br.map.edit`), so a person with upload rights could attach a file to a map record without the map edit right. Needs a manage permission per owner type in core's owner registry (UPSTREAM request); until then the Upload button shows for anyone core allows.
+- [ ] (8.4) Not walked in a browser (needs the base map and WebGL); the drawer and the add-place click are tested with the map mocked.
+- [ ] (8.4) Deleting a place or a station is not offered (business records are never hard-deleted; a status field is needed, so a migration and a decision).
+- [ ] (8.4) Editing a station's position and a line's geometry is out of scope (the prompt: no geometry drawing); positions come from the import.
+- [ ] (8.4) The jurisdiction editor replaces all of a line's ranges at once; there is no per-range audit row, only before and after lists. Gaps are allowed, so a stretch can end up with no store (its popup has no `responsible`).
+- [ ] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
+
 ## Left TBD (8.3)
 - [ ] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. Section "Browser walk 8.3" below records what was walked.
 - [ ] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
@@ -484,6 +492,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 8.4 Map details editing and attachments (2026-12-23). `PATCH` station/line/segment/place, `POST /br/map/places/`, `PUT /br/map/lines/{code}/jurisdiction/` (range, beyond-line, office and overlap checks), audit + `br.map.edited`, `EditDrawer` (details, place by click, km range table), attachments via the shared list; 21 pytest, 4 vitest. Left TBD: "Left TBD (8.4)". Next: 9.1. **Phase 8 sub-phases done: audit and close next.**
 - [x] 8.3 Rail map screen (2026-12-23). `RailMapPage` (gauge colours, double-line dash, jurisdiction mode, station labels by `br.map.label_min_zoom`, office markers, places, search, layer panel, legend, info panel with people), `/br/map` with `br.map.view`, `GET /br/map/config/` and office popup `GET /br/map/offices/{id}/` (numbers only in scope); 3 pytest, 14 vitest. Left TBD: "Left TBD (8.3)". Next: 8.4.
 - [x] 8.2 Self-hosted base map (2026-12-23). `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`, `features/br-map` (`MapView`, hand-written style, `baseMapPresent`), deps `maplibre-gl` and `pmtiles` (D-BR-047), UPSTREAM-008 for the Nginx include; 4 vitest. Left TBD: "Left TBD (8.2)". Next: 8.3.
 - [x] 8.1 Rail map data model and OSM import (2026-12-23). `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place`, `Section.line`; `import_demo_map` (86 stations, 29 lines, 89 segments) and `import_osm` (shortest path over the ways, matched and unmatched report); nearest-store jurisdiction ranges; GeoJSON layers and popup details (office numbers only in scope); core attachments (D-BR-046); 22 pytest. Left TBD: "Left TBD (8.1)". Next: 8.2.

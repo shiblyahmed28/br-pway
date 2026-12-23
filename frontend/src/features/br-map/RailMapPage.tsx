@@ -1,11 +1,14 @@
-import { Checkbox, Input } from 'antd';
+import { Button, Checkbox, Input } from 'antd';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
 import * as maplibregl from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMapConfig, useMapLayer } from '@/api/brMap';
+import { useCan } from '@/auth/useCan';
 import type { DetailKind, LabelZoom, MapCollection } from '@/api/brMap';
 import { BR_TOKENS } from '@/theme/br';
+import EditDrawer from './EditDrawer';
+import type { EditTarget } from './EditDrawer';
 import InfoPanel from './InfoPanel';
 import MapView from './MapView';
 import { BR_MAP_NS, registerBrMapStrings } from './i18n';
@@ -93,6 +96,9 @@ export default function RailMapPage() {
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const [sel, setSel] = useState<Sel | null>(null);
   const [query, setQuery] = useState('');
+  const can = useCan();
+  const [adding, setAdding] = useState(false);
+  const [edit, setEdit] = useState<EditTarget | null>(null);
   const markers = useRef<MarkerRec[]>([]);
 
   const hits = useMemo(
@@ -294,6 +300,27 @@ export default function RailMapPage() {
     map.setFilter('seg-selected', ['==', ['get', 'id'], sel?.kind === 'segments' ? sel.id : '']);
   }, [map, sel, segments.data]);
 
+  // "Add place": the next click on the map sets the point and opens the form
+  useEffect(() => {
+    if (!map || !adding) return;
+    map.getCanvas().style.cursor = 'crosshair';
+    const onClick = (e: MapMouseEvent) => {
+      setAdding(false);
+      setEdit({ mode: 'create', lat: e.lngLat.lat, lon: e.lngLat.lng });
+    };
+    map.once('click', onClick);
+    return () => {
+      map.off('click', onClick);
+      map.getCanvas().style.cursor = '';
+    };
+  }, [map, adding]);
+  const stores = (offices.data?.features ?? [])
+    .filter((f) => f.properties.level === 'SSAEWAY')
+    .map((f) => ({
+      key: text(f.properties.key),
+      label: text(f.properties.code) || name(f.properties, lang),
+    }));
+
   const open = (hit: (typeof hits)[number]) => {
     map?.flyTo({ center: [hit.lon, hit.lat], zoom: Math.max(map.getZoom(), 9) });
     setSel({ kind: hit.kind, id: hit.id });
@@ -316,6 +343,11 @@ export default function RailMapPage() {
     <div className="br-map-page">
       <h1 className="br-map-title">{t('title')}</h1>
       <p className="br-map-sub">{t('sub')}</p>
+      {can('br.map.edit') && (
+        <Button onClick={() => setAdding(true)} disabled={adding} style={{ marginBottom: 8 }}>
+          {adding ? t('edit.clickMap') : t('edit.addPlace')}
+        </Button>
+      )}
       {failed && <div role="alert">{t('loadFailed')}</div>}
       <div className="br-map-wrap">
         <MapView height="100%" onReady={setMap} />
@@ -365,7 +397,33 @@ export default function RailMapPage() {
             {t('legend.double')}
           </span>
         </div>
-        {sel && <InfoPanel kind={sel.kind} id={sel.id} onClose={() => setSel(null)} />}
+        {sel && (
+          <InfoPanel
+            kind={sel.kind}
+            id={sel.id}
+            onClose={() => setSel(null)}
+            onEdit={(detail) => {
+              if (detail.kind === 'station' || detail.kind === 'segment' || detail.kind === 'place')
+                setEdit({
+                  mode: 'edit',
+                  kind: `${detail.kind}s` as 'stations' | 'segments' | 'places',
+                  id: sel.id,
+                  detail,
+                });
+            }}
+          />
+        )}
+        {edit && (
+          <EditDrawer
+            target={edit}
+            stores={stores}
+            onClose={() => setEdit(null)}
+            onSaved={(kind, id) => {
+              setEdit(null);
+              setSel({ kind, id });
+            }}
+          />
+        )}
       </div>
     </div>
   );

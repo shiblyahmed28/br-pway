@@ -106,11 +106,35 @@
     "attachments": "Attachments",
     "call": "Call",
     "profile": "Profile",
-    "edit": "Edit",
-    "editSoon": "Editing arrives in the next step"
+    "edit": "Edit"
   },
   "baseMissing": "The base map file (bangladesh.pmtiles) was not found. Lines and stations are shown on a plain background.",
   "baseMissingHint": "Run deploy/br/maps/fetch.sh to install it (needs internet).",
   "attribution": "© OpenStreetMap contributors · Protomaps",
-  "loading": "Loading the map…"
+  "loading": "Loading the map…",
+  "edit": {
+    "addPlace": "Add place",
+    "clickMap": "Click a point on the map…",
+    "title": "Edit {{what}}",
+    "position": "Position: {{lat}}, {{lon}}",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "required": "Required",
+    "address": "Address",
+    "km": "km",
+    "detailsBn": "Details (Bangla)",
+    "detailsEn": "Details (English)",
+    "segment": "This track",
+    "blankIsLine": "Leave blank to use the line's value.",
+    "line": "Line",
+    "jurisdiction": "Jurisdiction (by km)",
+    "noOverlap": "Two ranges cannot overlap. Gaps are allowed.",
+    "kmFrom": "km from",
+    "kmTo": "km to",
+    "office": "SSAE/WAY office",
+    "removeRange": "Remove range",
+    "addRange": "Add range",
+    "save": "Save",
+    "cancel": "Cancel"
+  }
 }

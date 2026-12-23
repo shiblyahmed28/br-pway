@@ -139,6 +139,10 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MAP-06 | Search "Akhaura" or "আখাউড়া", pick the result | The map flies there and the panel opens with station details | auto: `finds a station by Bangla name` |
 | TC-MAP-07 | Click the Laksam pin, then the Cumilla pin as `sk.lkm` | Laksam shows stock value, items, below reorder, return status; Cumilla shows only name, level, phone and people | auto: `opens an office in scope with its numbers…`, `test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope` |
 | TC-MAP-08 | Click a track | Gauge, track, length, km range, stations, then SSAE/WAY, sub-division, division with people and phone links; no Edit button unless `br.map.edit` | auto: `opens a track with gauge…` |
+| TC-MAP-09 | As `br.admin` open a station, Edit, set platforms to 4, Save | The popup shows 4 platforms; the audit log has `br_map.station.updated` | auto: `test_editing_a_station_shows_in_its_popup_and_is_audited`, `EditDrawer.test` |
+| TC-MAP-10 | As `br.admin` click Add place, click the map, fill the names, Save | The place appears as a gold dot; popup opens | auto: `test_a_place_is_created_by_a_click_edited_and_validated`, `creates a place at the clicked point` |
+| TC-MAP-11 | Edit a track, add a km range that overlaps another, Save | The drawer shows "Two ranges overlap." and nothing changes | auto: `test_bad_jurisdiction_ranges_are_refused_and_change_nothing`, `edits the km ranges…` |
+| TC-MAP-12 | As `sk.cml` open a station | No Edit button; a PATCH is refused 403 | auto: `test_only_br_map_edit_may_change_anything` |
 
 ### Store settings (4.1), as the Admin (`sysadmin`)
 | # | Step | Expected | Evidence |

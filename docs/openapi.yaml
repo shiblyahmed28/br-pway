@@ -1967,8 +1967,6 @@ paths:
   /api/v1/br/map/{kind}/{ident}/:
     get:
       operationId: v1_br_map_retrieve
-      description: '`GET /br/map/{stations|segments|lines|places|offices}/{id}/`:
-        what the popup shows.'
       parameters:
       - in: path
         name: ident
@@ -1982,6 +1980,37 @@ paths:
         required: true
       tags:
       - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    patch:
+      operationId: v1_br_map_partial_update
+      description: 'Edit details (`br.map.edit`): a station or line by code, a segment
+        or place by id. Geometry never changes.'
+      parameters:
+      - in: path
+        name: ident
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
       responses:
         '200':
           content:
@@ -2020,6 +2049,53 @@ paths:
       - v1
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/map/lines/{code}/jurisdiction/:
+    put:
+      operationId: v1_br_map_lines_jurisdiction_update
+      description: '`PUT /br/map/lines/{code}/jurisdiction/`: replace the km ranges
+        of a line (no overlaps).'
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JurisdictionRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/map/places/:
+    post:
+      operationId: v1_br_map_places_create
+      description: '`POST /br/map/places/`: a point place put on the map.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceCreateRequest'
+        required: true
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -16465,7 +16541,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/KindEabEnum'
           readOnly: true
         state:
           allOf:
@@ -16692,7 +16768,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/KindEabEnum'
           readOnly: true
         state:
           allOf:
@@ -18751,7 +18827,35 @@ components:
       - label_count
       - printed_by
       - template_code
-    KindEnum:
+    JurisdictionRangeRequest:
+      type: object
+      properties:
+        km_from:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+        km_to:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+        office:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - km_from
+      - km_to
+      - office
+    JurisdictionRequest:
+      type: object
+      properties:
+        ranges:
+          type: array
+          items:
+            $ref: '#/components/schemas/JurisdictionRangeRequest'
+      required:
+      - ranges
+    KindEabEnum:
       enum:
       - STOCK_IN
       - STOCK_OUT
@@ -23596,6 +23700,61 @@ components:
       - line
       - location
       - qty
+    PlaceCreateKindEnum:
+      enum:
+      - BRIDGE
+      - LEVEL_CROSSING
+      - OFFICE
+      - WORKSHOP
+      - OTHER
+      type: string
+      description: |-
+        * `BRIDGE` - Bridge
+        * `LEVEL_CROSSING` - Level crossing
+        * `OFFICE` - Office
+        * `WORKSHOP` - Workshop
+        * `OTHER` - Other
+    PlaceCreateRequest:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/PlaceCreateKindEnum'
+          default: OTHER
+        name_bn:
+          type: string
+          minLength: 1
+          maxLength: 150
+        name_en:
+          type: string
+          minLength: 1
+          maxLength: 150
+        lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        line:
+          type: string
+          nullable: true
+          maxLength: 20
+        km:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+          nullable: true
+        details_bn:
+          type: string
+        details_en:
+          type: string
+      required:
+      - lat
+      - lon
+      - name_bn
+      - name_en
     PlacedRequest:
       type: object
       properties:
