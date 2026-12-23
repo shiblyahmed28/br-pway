@@ -129,6 +129,15 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (8.3)
+- [ ] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. Section "Browser walk 8.3" below records what was walked.
+- [ ] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
+- [ ] (8.3) Station names and offices are DOM markers (no glyph files). With all 86 stations this is fine; with a full OSM import (thousands of stations) switch to a symbol layer and bundle glyphs (needs a font decision).
+- [ ] (8.3) The Edit button is disabled until 8.4. The profile link goes to `/br/users?q=<name>` (the users page search), not a per-user page.
+- [ ] (8.3) The jurisdiction colours cycle through 8 colours, so two neighbouring stores can share a colour on a large network.
+- [ ] (8.3) The office layer shows every office with a position; the demo has only offices with a `station_code`. Offices without a position are not on the map.
+- [ ] (8.3) `br.map.default_view` is returned by `/br/map/config/` but the screen always fits Bangladesh.
+
 ## Left TBD (8.2)
 - [ ] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL.
 - [ ] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
@@ -475,6 +484,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 8.3 Rail map screen (2026-12-23). `RailMapPage` (gauge colours, double-line dash, jurisdiction mode, station labels by `br.map.label_min_zoom`, office markers, places, search, layer panel, legend, info panel with people), `/br/map` with `br.map.view`, `GET /br/map/config/` and office popup `GET /br/map/offices/{id}/` (numbers only in scope); 3 pytest, 14 vitest. Left TBD: "Left TBD (8.3)". Next: 8.4.
 - [x] 8.2 Self-hosted base map (2026-12-23). `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`, `features/br-map` (`MapView`, hand-written style, `baseMapPresent`), deps `maplibre-gl` and `pmtiles` (D-BR-047), UPSTREAM-008 for the Nginx include; 4 vitest. Left TBD: "Left TBD (8.2)". Next: 8.3.
 - [x] 8.1 Rail map data model and OSM import (2026-12-23). `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place`, `Section.line`; `import_demo_map` (86 stations, 29 lines, 89 segments) and `import_osm` (shortest path over the ways, matched and unmatched report); nearest-store jurisdiction ranges; GeoJSON layers and popup details (office numbers only in scope); core attachments (D-BR-046); 22 pytest. Left TBD: "Left TBD (8.1)". Next: 8.2.
 - [x] Phase 7 closed (2026-12-23, tags `br-phase-7` and `v0.2-monitoring`). Audit: 7 bugs in 7.1 and 8 in 7.2 found and fixed (`br-audit-phase-7.md`); review PASS WITH FIXES, S1 to S3, S5, S6, S10, S11 and N1, N2, N5 fixed (`br-review-phase-7.md`), D-BR-044/045. Due now: screenshots of the six dashboards, then `/start-task 8.1`.

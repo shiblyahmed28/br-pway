@@ -304,3 +304,40 @@ def test_the_demo_seed_step_loads_the_network(org):
 
     call_command("seed_br_demo", "--only", "demo_map")
     assert Station.objects.count() == 86
+
+
+# ---------------------------------------------------------------- 8.3: office popup and screen config
+def test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope(org, lab, demo):  # noqa: F811
+    lab.made(200)
+    lkm = Office.objects.get(organization=org, key="SSAE/WAY-LKM")
+    cml = Office.objects.get(organization=org, key="SSAE/WAY-CML")
+    own = send(lab.c["sk_lkm"], "get", f"/map/offices/{lkm.pk}/").json()
+    assert own["in_scope"] and own["kpi"]["items"] > 0 and own["level"] == "SSAEWAY"
+    assert any(h["post"] == "SK" and h["mobile"] is not None for h in own["holders"])
+    other = send(lab.c["sk_lkm"], "get", f"/map/offices/{cml.pk}/").json()
+    assert not other["in_scope"] and "kpi" not in other  # name, level and contacts only
+    assert other["name_bn"] and other["level"] and other["holders"]
+    assert send(lab.c["sk_lkm"], "get", "/map/offices/not-a-uuid/").status_code == 404
+    import uuid
+
+    assert send(lab.c["sk_lkm"], "get", f"/map/offices/{uuid.uuid4()}/").status_code == 404
+
+
+def test_the_config_reads_the_label_zoom_setting_and_falls_back_on_a_bad_value(org, lab):  # noqa: F811
+    from core.settings_registry import services as settings_services
+
+    assert send(lab.c["sk_cml"], "get", "/map/config/").json()["label_min_zoom"] == {
+        "major": 6,
+        "junction": 8,
+        "all": 10,
+    }
+    settings_services.set_value(
+        lab.admin, "br.map.label_min_zoom", '{"major":5,"junction":7,"all":9}', organization=org
+    )
+    assert send(lab.c["sk_cml"], "get", "/map/config/").json()["label_min_zoom"] == {
+        "major": 5,
+        "junction": 7,
+        "all": 9,
+    }
+    settings_services.set_value(lab.admin, "br.map.label_min_zoom", "not json", organization=org)
+    assert send(lab.c["sk_cml"], "get", "/map/config/").json()["label_min_zoom"]["all"] == 10

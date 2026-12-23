@@ -272,3 +272,38 @@ def place_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
         "lat": float(p.lat), "lon": float(p.lon), "line": p.line.code if p.line else "", "km": _num(p.km),
         "details_bn": p.details_bn, "details_en": p.details_en, "attachments": attachments(org, "place", p.pk),
     }  # fmt: skip
+
+
+def office_detail(user: User, org: Organization, pk: Any) -> dict[str, Any] | None:
+    """An office popup: name, level, contacts and the people for everyone; the numbers only if it is in scope."""
+    office = Office.objects.filter(organization=org, pk=pk).select_related("level", "parent").first()
+    if office is None:
+        return None
+    kpis = office_kpis(user, org)
+    out: dict[str, Any] = {
+        "kind": "office", "id": str(office.pk), "key": office.key, "code": office.display_code,
+        "name_bn": office.name_bn, "name_en": office.name_en, "level": office.level.code, "status": office.status,
+        "phone": office.phone, "email": office.email, "in_scope": office.key in kpis, "holders": holders_of(office),
+        "gangs": sorted(Gang.objects.filter(office=office).values_list("number", flat=True)),
+    }  # fmt: skip
+    if office.key in kpis:
+        out["kpi"] = kpis[office.key]
+    return out
+
+
+DEFAULT_LABEL_ZOOM = {"major": 6, "junction": 8, "all": 10}
+
+
+def config(org: Organization) -> dict[str, Any]:
+    """What the screen needs from the settings registry: the zoom levels of the labels (a bad value falls back)."""
+    import json
+
+    from core.settings_registry import selectors as settings_selectors
+
+    zoom = dict(DEFAULT_LABEL_ZOOM)
+    try:
+        raw = json.loads(str(settings_selectors.get("br.map.label_min_zoom", org=org)))
+        zoom.update({k: float(raw[k]) for k in zoom if isinstance(raw.get(k), int | float)})
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return {"label_min_zoom": zoom, "default_view": str(settings_selectors.get("br.map.default_view", org=org))}

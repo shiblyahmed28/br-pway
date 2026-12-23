@@ -1,6 +1,116 @@
 {
+  "title": "Rail map",
+  "sub": "Lines, stations and all offices. Click a line, a station or an office for the details and the people responsible.",
+  "loadFailed": "The map data could not be loaded.",
+  "layers": {
+    "title": "Layers",
+    "lines": "Rail lines",
+    "stations": "Stations",
+    "labels": "Station names",
+    "ssae": "SSAE/WAY offices",
+    "aen": "AEN / SAEN offices",
+    "den": "DEN / HQ",
+    "places": "Bridges, level crossings and other places",
+    "juris": "Colour lines by jurisdiction"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Search station or office (e.g. Akhaura, CML)",
+    "results": "Search results",
+    "none": "No match"
+  },
+  "legend": {
+    "BG": "Broad gauge",
+    "MG": "Metre gauge",
+    "DG": "Dual gauge",
+    "double": "Double line"
+  },
+  "kind": {
+    "segment": "Track",
+    "line": "Line",
+    "station": "Station",
+    "place": "Place",
+    "office": "Office"
+  },
+  "level": {
+    "HQ": "Headquarters",
+    "ZONE": "Zone",
+    "DIV": "Division (DEN)",
+    "SUBDIV": "Sub-division (AEN/SAEN)",
+    "SSAEWAY": "SSAE/WAY"
+  },
+  "gauge": {
+    "BG": "Broad gauge",
+    "MG": "Metre gauge",
+    "DG": "Dual gauge"
+  },
+  "track": {
+    "S": "Single line",
+    "D": "Double line"
+  },
+  "stationType": {
+    "JUNCTION": "Junction",
+    "REGULAR": "Regular",
+    "HALT": "Halt",
+    "TERMINAL": "Terminal / border"
+  },
+  "placeKind": {
+    "BRIDGE": "Bridge",
+    "LEVEL_CROSSING": "Level crossing",
+    "OFFICE": "Office",
+    "WORKSHOP": "Workshop",
+    "OTHER": "Other"
+  },
+  "returnStatus": {
+    "DRAFT": "Draft",
+    "SUBMITTED": "Submitted",
+    "LOCKED": "Locked",
+    "CHECKED": "Checked",
+    "NOT_SUBMITTED": "Not submitted by the due date",
+    "REOPEN_REQUESTED": "Re-open requested"
+  },
+  "info": {
+    "title": "Details",
+    "close": "Close",
+    "notFound": "This record was not found.",
+    "gauge": "Gauge",
+    "track": "Track",
+    "traction": "Traction",
+    "mps": "Max speed",
+    "kmh": "km/h",
+    "km": "km",
+    "m": "m",
+    "length": "Length",
+    "chainage": "km (from – to)",
+    "stations": "Stations",
+    "code": "Code",
+    "type": "Type",
+    "platforms": "Platforms",
+    "elevation": "Elevation",
+    "zone": "Zone",
+    "position": "Position",
+    "lines": "Lines",
+    "line": "Line",
+    "phone": "Phone",
+    "email": "Email",
+    "value": "Stock value",
+    "items": "Items",
+    "below": "Below reorder level",
+    "return": "Monthly return",
+    "noReturn": "Not submitted",
+    "outOfScope": "This office's stock figures are outside your scope; only its name, level and contacts are shown.",
+    "people": "People",
+    "responsible": "Responsible offices and people",
+    "noPeople": "No one is assigned.",
+    "gangs": "Gangs",
+    "attachments": "Attachments",
+    "call": "Call",
+    "profile": "Profile",
+    "edit": "Edit",
+    "editSoon": "Editing arrives in the next step"
+  },
   "baseMissing": "The base map file (bangladesh.pmtiles) was not found. Lines and stations are shown on a plain background.",
   "baseMissingHint": "Run deploy/br/maps/fetch.sh to install it (needs internet).",
-  "attribution": "© OpenStreetMap contributors",
+  "attribution": "© OpenStreetMap contributors · Protomaps",
   "loading": "Loading the map…"
 }

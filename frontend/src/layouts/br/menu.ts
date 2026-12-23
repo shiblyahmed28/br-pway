@@ -30,6 +30,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'daily',
   },
   {
+    key: 'map',
+    route: '/br/map',
+    icon: 'warehouse',
+    label_key: 'menu.map',
+    permission: 'br.map.view',
+    group: 'monitoring',
+  },
+  {
     key: 'org',
     route: '/br/org',
     icon: 'warehouse',

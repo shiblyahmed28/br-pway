@@ -42,8 +42,11 @@ Both are idempotent (rows are updated by code; segments by line and order, so at
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Rail map | /br/map | theme.html#map | /br/map/layers/* |
+| Rail map (8.3) | /br/map (`br.map.view`) | theme.html#map | /br/map/layers/*, /br/map/config/, /br/map/{kind}/{id}/ |
 | Edit drawer (track / station / place) | drawer | theme.html#map → Edit details | PATCH /br/map/{kind}/{id}/ |
+
+## The map screen (8.3)
+`features/br-map/RailMapPage.tsx` on `MapView`: tracks as MapLibre line layers (white casing, colour by gauge, dashed white overlay for double track, violet highlight for the selected track, a wide invisible layer for clicks), jurisdiction mode (colour per store), station circles (red ring for junction/terminal) and places as circle layers. Offices are DOM markers (star HQ, square zone/division, diamond sub-division, pin SSAE/WAY) and station names are DOM labels shown by zoom from `br.map.label_min_zoom`, so no glyph files are needed (D-BR-047). Search finds stations and offices by Bangla/English name or code, flies there and opens the panel. The info panel shows the popup contents above; people have `tel:` links and, with `br.hrm.manage`, a profile link. The edit button appears only with `br.map.edit` and is disabled until 8.4.
 
 ## Settings (core settings registry)
 | Key | Default | Meaning |

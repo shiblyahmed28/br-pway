@@ -29,7 +29,6 @@ export function baseStyle(url: string = BASEMAP_PATH): StyleSpecification {
       basemap: {
         type: 'vector',
         url: `pmtiles://${url}`,
-        attribution: '© OpenStreetMap contributors · Protomaps',
       },
     },
     layers: [

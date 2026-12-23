@@ -1967,8 +1967,8 @@ paths:
   /api/v1/br/map/{kind}/{ident}/:
     get:
       operationId: v1_br_map_retrieve
-      description: '`GET /br/map/{stations|segments|lines|places}/{id}/`: what the
-        popup shows.'
+      description: '`GET /br/map/{stations|segments|lines|places|offices}/{id}/`:
+        what the popup shows.'
       parameters:
       - in: path
         name: ident
@@ -1980,6 +1980,21 @@ paths:
         schema:
           type: string
         required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/map/config/:
+    get:
+      operationId: v1_br_map_config_retrieve
+      description: '`GET /br/map/config/`: the label zoom levels and default view
+        from the settings registry.'
       tags:
       - v1
       responses:
