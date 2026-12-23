@@ -1,0 +1,5 @@
+Subject: Scheduled report: {{ report_en }}
+
+Your scheduled report "{{ report_en }}" ({{ date }}) is attached. It holds only the offices you may see.
+
+— BR P-Way MMS

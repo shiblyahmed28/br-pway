@@ -19,3 +19,13 @@ def monthly_return_daily(actor_id: str | None = None) -> dict[str, int]:
     result = {"drafted": services.draft_all(), "reminded": services.remind_all(), "flagged": services.sweep_due()}
     logger.info("monthly return jobs", extra=result)
     return result
+
+
+@shared_task(base=BaseTask, name="br_reports.dispatch_scheduled")
+def dispatch_scheduled(actor_id: str | None = None) -> dict[str, int]:
+    """Every morning, 07:00 Dhaka: mail the scheduled reports that are due today (6.6)."""
+    from . import services_schedule
+
+    result = services_schedule.dispatch_due()
+    logger.info("scheduled reports", extra=result)
+    return result

@@ -162,6 +162,11 @@
    "EMAIL"
   ]
  },
+ "br.report.scheduled": {
+  "SUBJECT": [
+   "EMAIL"
+  ]
+ },
  "br.return.reminder": {
   "OFFICE_POST:SK": [
    "IN_APP"

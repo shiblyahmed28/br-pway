@@ -10,8 +10,10 @@ import {
   type ReportFilters,
 } from '@/api/brReports';
 import { errorText } from '@/api/errors';
+import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
+import ScheduleSection from './ScheduleSection';
 import '../br-store/br-store.css';
 import './br-reports.css';
 
@@ -26,6 +28,7 @@ export default function ReportsPage() {
   const { message } = AntApp.useApp();
   const catalogue = useCatalogue();
   const stores = useStores();
+  const can = useCan();
   const [filters, setFilters] = useState<ReportFilters>({});
   const [open, setOpen] = useState<CatalogueReport | null>(null);
   const data = useReportData(open?.code ?? null, filters);
@@ -136,6 +139,7 @@ export default function ReportsPage() {
           </section>
         );
       })}
+      {can('br.reports.schedule') && reports.length > 0 && <ScheduleSection reports={reports} />}
       <Drawer
         open={open !== null}
         size="large"

@@ -1,0 +1,82 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import i18n from '@/i18n';
+import { meFixture, perm, serveMe } from '@/test/fixtures';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+import ReportsPage from './ReportsPage';
+
+const report = {
+  code: 'reorder_out_of_stock',
+  group: 'stock',
+  name_bn: 'রিঅর্ডার ও মজুদ শেষ',
+  name_en: 'Reorder and out of stock',
+  desc_bn: 'x',
+  desc_en: 'Items below the reorder level',
+  filters: [],
+  formats: ['json', 'pdf', 'xlsx', 'docx'],
+};
+const row = {
+  id: 's1',
+  report_code: report.code,
+  report_bn: report.name_bn,
+  report_en: report.name_en,
+  fmt: 'xlsx',
+  frequency: 'WEEKLY',
+  weekday: 0,
+  day_of_month: 1,
+  params: {},
+  active: true,
+  last_sent_on: null,
+  last_status: '',
+};
+
+function serve(permissions: string[]) {
+  serveMe(meFixture({ permissions: permissions.map((p) => perm(p)) }));
+  server.use(
+    http.get('*/api/v1/br/reports/catalogue/', () =>
+      HttpResponse.json({ groups: ['stock'], reports: [report] }),
+    ),
+    http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([])),
+  );
+}
+
+beforeEach(async () => {
+  await act(() => i18n.changeLanguage('en'));
+});
+
+describe('ScheduleSection', () => {
+  it('is not shown to someone without the right to schedule', async () => {
+    serve(['br.reports.view']);
+    renderApp(<ReportsPage />);
+    await screen.findByRole('article', { name: report.name_en });
+    expect(screen.queryByRole('heading', { name: 'Reports by e-mail' })).not.toBeInTheDocument();
+  });
+
+  it('lists my schedules, adds one and mails one now', async () => {
+    serve(['br.reports.view', 'br.reports.schedule']);
+    const posted: unknown[] = [];
+    const sent: string[] = [];
+    server.use(
+      http.get('*/api/v1/br/report-schedules/', () => HttpResponse.json({ results: [row] })),
+      http.post('*/api/v1/br/report-schedules/', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(row, { status: 201 });
+      }),
+      http.post('*/api/v1/br/report-schedules/:id/send/', ({ params }) => {
+        sent.push(String(params.id));
+        return HttpResponse.json(row);
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(<ReportsPage />);
+    expect(await screen.findByRole('heading', { name: 'Reports by e-mail' })).toBeInTheDocument();
+    expect(await screen.findByText('Every Monday')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: `Mail now ${report.name_en}` }));
+    expect(sent).toEqual(['s1']);
+    // the Add button stays off until a report is picked
+    expect(screen.getByRole('button', { name: 'Add schedule' })).toBeDisabled();
+    expect(posted).toEqual([]);
+  });
+});

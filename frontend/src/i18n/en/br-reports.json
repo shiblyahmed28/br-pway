@@ -87,5 +87,41 @@
     "loading": "Loading…",
     "total": "Total",
     "none": "No reports are open to you."
+  },
+  "schedule": {
+    "title": "Reports by e-mail",
+    "subtitle": "Have a report mailed to you on a day you choose. You get only the offices you may see.",
+    "add": "Add schedule",
+    "report": "Report",
+    "frequency": "How often",
+    "weekday": "Day of the week",
+    "dayOfMonth": "Day of the month",
+    "format": "File",
+    "last": "Last mailed",
+    "on": "On",
+    "never": "Not yet",
+    "sendNow": "Mail now",
+    "remove": "Remove",
+    "none": "You have no scheduled reports.",
+    "added": "Schedule added.",
+    "saved": "Saved.",
+    "sent": "The mail is on its way.",
+    "removed": "Removed.",
+    "freq": {
+      "DAILY": "Every day",
+      "WEEKLY": "Every week",
+      "MONTHLY": "Every month"
+    },
+    "when": {
+      "DAILY": "Every day",
+      "WEEKLY": "Every {{day}}",
+      "MONTHLY": "On day {{day}} of each month"
+    },
+    "weekdays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    "status": {
+      "SENT": "mailed",
+      "LOST_RIGHT": "no longer allowed",
+      "ERROR": "failed"
+    }
   }
 }
