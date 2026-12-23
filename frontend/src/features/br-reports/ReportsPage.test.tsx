@@ -71,4 +71,21 @@ describe('ReportsPage', () => {
     expect(screen.getByText('Total')).toBeInTheDocument();
     expect(seen[0]).toBe('');
   });
+
+  it('opens the report a dashboard tile names, with its store and search from the link', async () => {
+    server.use(
+      http.get('*/api/v1/br/reports/current_stock/', ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        return HttpResponse.json({
+          columns: [],
+          rows: [],
+          totals: {},
+          title_bn: 'x',
+          title_en: `store ${q.get('office')} q ${q.get('q')}`,
+        });
+      }),
+    );
+    renderApp(<ReportsPage />, '/br/reports?open=current_stock&office=SSAE/WAY-LKM&q=PW-1');
+    expect(await screen.findByDisplayValue('PW-1')).toBeInTheDocument();
+  });
 });

@@ -143,8 +143,8 @@ export function HBars({ rows, lang }: { rows: { label: string; value: number }[]
   const top = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="br-dash-hbars">
-      {rows.map((r) => (
-        <li key={r.label}>
+      {rows.map((r, i) => (
+        <li key={`${r.label}-${i}`}>
           <span className="br-dash-hbar-label">{r.label}</span>
           <span className="br-dash-hbar-track">
             <span className="br-dash-hbar-fill" style={{ width: `${(r.value / top) * 100}%` }} />

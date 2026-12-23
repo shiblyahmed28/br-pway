@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.core.cache import cache
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
@@ -27,6 +27,7 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 
 from .models import DailySnapshot
+from .services import window_start
 
 ZERO = Decimal("0")
 TYPES = tuple(
@@ -93,8 +94,8 @@ def kpis(rows: list[dict[str, Any]], pending: int, transit: int, returns: tuple[
             "value": sum(1 for r in rows if r["out_of_stock"]),
             "link": _link("reorder_out_of_stock"),
         },
-        {"key": "pending", "value": pending, "link": "/approvals"},
-        {"key": "in_transit", "value": transit, "link": "/br/transfer"},
+        {"key": "pending", "value": pending, "link": "/br/approvals"},
+        {"key": "in_transit", "value": transit, "link": _link("transfer_report")},
         {"key": "returns", "value": returns[0], "of": returns[1], "link": "/br/monthly"},
     ]
 
@@ -115,8 +116,10 @@ def reorder_list(rows: list[dict[str, Any]], limit: int = 15) -> list[dict[str, 
             for k in (
                 "office",
                 "office_name_bn",
+                "office_name_en",
                 "item_code",
                 "item_name_bn",
+                "item_name_en",
                 "pool",
                 "grade",
                 "unrestricted",
@@ -168,6 +171,7 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
         {
             "item_code": r["item__code"],
             "name_bn": r["item__name_bn"] or r["item__name_en"],
+            "name_en": r["item__name_en"] or r["item__name_bn"],
             "qty": -r["q"],
             "link": _link("item_issue_by_item", q=r["item__code"]),
         }
@@ -177,10 +181,10 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
 
 def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str, Any]]:
     """Receipts and issues per month, and the stock value at the last snapshot of each month, from the snapshots."""
-    first = (today.replace(day=1) - timedelta(days=31 * (months - 1))).replace(day=1)
+    first = window_start(today, months)
     snaps = list(
         DailySnapshot.objects.filter(office__in=offices, day__gte=first, day__lte=today).values(
-            "office_id", "day", "value", "receipts_qty", "issues_qty"
+            "office_id", "day", "value", "receipts_qty", "issues_qty", "has_state"
         )
     )
     per: dict[tuple[int, int], dict[str, Any]] = {}
@@ -191,11 +195,11 @@ def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str
         x["receipts"] += s["receipts_qty"]
         x["issues"] += s["issues_qty"]
         office_month = (s["office_id"], *key)
-        if s["value"] and (office_month not in last_day or s["day"] > last_day[office_month]):
+        if s["has_state"] and (office_month not in last_day or s["day"] > last_day[office_month]):
             last_day[office_month] = s["day"]
     for s in snaps:
         key = (s["day"].year, s["day"].month)
-        if last_day.get((s["office_id"], *key)) == s["day"]:
+        if s["has_state"] and last_day.get((s["office_id"], *key)) == s["day"]:
             per[key]["value"] += s["value"]
     return [per[k] for k in sorted(per)]
 
@@ -256,7 +260,8 @@ def returns_by_den(offices: list[Office], organization: Organization, today: dat
     for den_pk, stores in groups.items():
         out.append(
             {
-                "den": everyone[den_pk].display_code,
+                "den": everyone[den_pk].key,
+                "name_en": everyone[den_pk].name_en,
                 "name_bn": everyone[den_pk].name_bn,
                 **returns_status(stores, organization, today),
             }
@@ -273,7 +278,10 @@ def value_by_level(rows: list[dict[str, Any]], organization: Organization, level
         if top is not None:
             per[top.pk] += r["value"]
     return sorted(
-        ({"code": everyone[k].display_code, "name_bn": everyone[k].name_bn, "value": v} for k, v in per.items()),
+        (
+            {"code": everyone[k].key, "name_bn": everyone[k].name_bn, "name_en": everyone[k].name_en, "value": v}
+            for k, v in per.items()
+        ),
         key=lambda x: x["code"],
     )
 
@@ -290,33 +298,55 @@ def transfers_in_transit(offices: list[Office]) -> int:
 
 def pending_tasks(user: User, organization: Organization, limit: int = 8) -> dict[str, Any]:
     rows = selectors_inbox.inbox(user, organization)
-    return {
-        "count": len(rows),
-        "items": [
-            {"title": r.get("title", ""), "type": r.get("document_type", ""), "link": "/approvals"}
-            for r in rows[:limit]
-        ],
-        "link": "/approvals",
-    }
+    items = [
+        {
+            "title_bn": f"{r['type_name_bn']} {r['number']}".strip(),
+            "title_en": f"{r['type_name_en']} {r['number']}".strip(),
+            "detail": r["detail"],
+            "link": r["link"] or "/br/approvals",
+        }
+        for r in rows[:limit]
+    ]
+    return {"count": len(rows), "items": items, "link": "/br/approvals"}
 
 
-def admin_widgets(organization: Organization) -> dict[str, Any]:
+def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     from apps.br_comms.models import Delivery, DeliveryStatus
     from apps.masterdata.models import Item
-    from core.audit.models import AuditLog
+    from core.audit.models import AuditLog, LoginEvent
     from core.organizations.models import OrganizationMembership
     from core.rbac.models import Role
+    from core.rbac.selectors import has_permission
 
-    tail = AuditLog.objects.filter(organization=organization).order_by("-at")[:8]
+    can_see_log = has_permission(user, organization, "audit.log.view")  # the tail shows what the log screen shows
+    tail = AuditLog.objects.filter(organization=organization).order_by("-at")[:8] if can_see_log else []
     return {
         "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
         "users": OrganizationMembership.objects.filter(organization=organization).count(),
         "roles": Role.objects.filter(organization=organization).count(),
         "items": Item.objects.filter(organization=organization).count(),
         "deliveries_failed": Delivery.objects.filter(status=DeliveryStatus.FAILED).count(),
-        "failed_logins": AuditLog.objects.filter(organization=organization, action__icontains="login_failed").count(),
+        "failed_logins": LoginEvent.objects.filter(event_type="LOGIN_ERROR")
+        .filter(
+            Q(user__isnull=True)
+            | Q(user_id__in=OrganizationMembership.objects.filter(organization=organization).values("user_id"))
+        )
+        .count(),
         "audit_tail": [{"at": a.at, "action": a.action, "object_type": a.object_type} for a in tail],
     }
+
+
+def _narrow(node: Any, office: str) -> None:
+    """Add `&office=<key>` to every report link in the result, so a tile and its report agree after narrowing."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "link" and isinstance(v, str) and v.startswith("/br/reports?"):
+                node[k] = f"{v}&office={office}"
+            else:
+                _narrow(v, office)
+    elif isinstance(node, list):
+        for v in node:
+            _narrow(v, office)
 
 
 WIDGETS: dict[str, tuple[str, ...]] = {
@@ -345,7 +375,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
     offices = scope_offices(user, organization, wanted)
     today = timezone.localdate()
     scope = hashlib.sha1(",".join(sorted(o.key for o in offices)).encode()).hexdigest()[:12]  # noqa: S324
-    key = f"br-dash:{user.pk}:{kind}:{scope}:{today.isoformat()}"
+    key = f"br-dash:{organization.pk}:{user.pk}:{kind}:{scope}:{today.isoformat()}"
     hit = cache.get(key)
     if hit is not None:
         return hit  # type: ignore[no-any-return]
@@ -370,6 +400,8 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
         out["by_den"] = value_by_level(rows, organization, "DIV")
     if "top_used" in want:
         out["top_used"] = most_used(offices, today)
+    if "dead_stock" in want and not offices:
+        out["dead_stock"] = {"count": 0, "value": ZERO, "items": [], "link": _link("dead_stock")}
     if "dead_stock" in want and offices:
         table = dead_stock(user, organization, Params(offices=[o.key for o in offices]))
         out["dead_stock"] = {
@@ -378,9 +410,13 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
             "items": [
                 {
                     "office": r["office"],
+                    "office_name_bn": r["office_name_bn"],
+                    "office_name_en": r["office_name_en"],
                     "item_code": r["item_code"],
                     "name_bn": r["item_name_bn"],
+                    "name_en": r["item_name_en"],
                     "pool": r["pool"],
+                    "grade": r["grade"],
                     "months": r["months"],
                     "value": r["value"],
                 }
@@ -401,6 +437,8 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
     if "reorder" in want:
         out["reorder"] = reorder_list(rows)
     if "admin" in want:
-        out["admin"] = admin_widgets(organization)
+        out["admin"] = admin_widgets(user, organization)
+    if len(offices) == 1:  # a report filters by one store, so a tile of one store opens that store's report
+        _narrow(out, offices[0].key)
     cache.set(key, out, CACHE_SECONDS)
     return out

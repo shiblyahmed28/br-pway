@@ -190,7 +190,7 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 ## br_dash
 | Table | Columns |
 |---|---|
-| br_dash_dailysnapshot | organization_id, office_id, day (Dhaka date), value (Σ stock value × grade factor, 2 dp), items (lines with stock), below_reorder, out_of_stock, receipts_qty, issues_qty (that day's, 3 dp). Unique (office, day). Filled at 01:00 for yesterday (`br_dash.snapshot_nightly`) and by `br_dash_backfill`; the full state is stored at month ends and yesterday, the day's receipts and issues every day |
+| br_dash_dailysnapshot | organization_id, office_id, day (Dhaka date), value (Σ stock value × grade factor, 2 dp), items (lines with stock), below_reorder, out_of_stock, receipts_qty, issues_qty (that day's, 3 dp). Unique (office, day). `has_state` is false for a backfilled day that carries only receipts and issues (the trend ignores its value). Filled at 01:00 for yesterday (`br_dash.snapshot_nightly`) and by `br_dash_backfill`; the full state is stored at month ends and yesterday, the day's receipts and issues every day |
 
 ## br_map
 | Table | Columns |

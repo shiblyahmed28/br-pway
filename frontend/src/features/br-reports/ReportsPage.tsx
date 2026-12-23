@@ -32,6 +32,7 @@ export default function ReportsPage() {
   const [filters, setFilters] = useState<ReportFilters>(() => ({
     ...(params.get('pool') ? { pool: params.get('pool') as string } : {}),
     ...(params.get('q') ? { q: params.get('q') as string } : {}),
+    ...(params.get('office') ? { office: params.get('office') as string } : {}),
   }));
   const [picked, setOpen] = useState<CatalogueReport | null>(null);
   const [dismissed, setDismissed] = useState(false);
@@ -96,6 +97,7 @@ export default function ReportsPage() {
         <Input
           aria-label={t('reports.filters.q')}
           placeholder={t('reports.filters.q')}
+          value={filters.q ?? ''}
           style={{ width: 200 }}
           onChange={(e) => set('q')(e.target.value)}
         />
