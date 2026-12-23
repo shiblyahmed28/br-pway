@@ -152,3 +152,9 @@ def test_the_papers_of_a_return_are_not_built_for_someone_who_no_longer_reaches_
     with pytest.raises(notify.AttachmentGone):
         services.papers(outsider)
     assert services._recipients(None) == []
+
+
+def test_the_catalogue_lists_the_stores_a_monitoring_officer_may_filter_by(org, lab):  # noqa: F811
+    stores = send(lab.c["aen"], "get", "/reports/catalogue/").json()["stores"]  # an AEN may not issue, but reaches both
+    assert {s["key"] for s in stores} == {"SSAE/WAY-CML", "SSAE/WAY-LKM"}
+    assert {s["key"] for s in send(lab.c["sk_lkm"], "get", "/reports/catalogue/").json()["stores"]} == {"SSAE/WAY-LKM"}

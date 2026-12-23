@@ -53,6 +53,7 @@ export default function StoreSettingsPage() {
           <div className="br-set-card" id="s-ret">
             <h2>{t('settings.nav.ret')}</h2>
             <p className="br-set-note">{t('settings.ret.note')}</p>
+            <Link to="/admin/settings">{t('settings.ret.link')}</Link>
           </div>
           <div className="br-set-card" id="s-otp">
             <h2>{t('settings.nav.otp')}</h2>

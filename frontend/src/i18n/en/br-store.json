@@ -182,7 +182,8 @@
       "add": "Add work type"
     },
     "ret": {
-      "note": "The monthly return settings (draft day, due date, reminders, lock) arrive with the monthly return (6.3)."
+      "note": "The draft day, due day, reminder days, the lock on submit, sending when late, and who approves a re-open are in the master settings (group \"Monthly return\").",
+      "link": "Open the master settings"
     },
     "otp": {
       "note": "OTP channel and rules are in the master settings.",

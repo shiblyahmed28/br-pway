@@ -1,7 +1,6 @@
 import { App as AntApp, Button, Drawer, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStores } from '@/api/brDirectOut';
 import {
   downloadReport,
   useCatalogue,
@@ -27,7 +26,6 @@ export default function ReportsPage() {
   const { t, i18n } = useTranslation(BR_REPORTS_NS);
   const { message } = AntApp.useApp();
   const catalogue = useCatalogue();
-  const stores = useStores();
   const can = useCan();
   const [filters, setFilters] = useState<ReportFilters>({});
   const [open, setOpen] = useState<CatalogueReport | null>(null);
@@ -61,7 +59,7 @@ export default function ReportsPage() {
           onChange={set('office')}
           options={[
             { value: '', label: t('reports.filters.allOffices') },
-            ...(stores.data ?? []).map((s) => ({
+            ...(catalogue.data?.stores ?? []).map((s) => ({
               value: s.key,
               label: bn ? s.name_bn : s.name_en,
             })),

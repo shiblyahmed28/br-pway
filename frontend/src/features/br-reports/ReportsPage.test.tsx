@@ -23,10 +23,11 @@ beforeEach(async () => {
   serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
   server.use(
     http.get('*/api/v1/br/reports/catalogue/', () =>
-      HttpResponse.json({ groups: ['stock', 'transactions'], reports: [report] }),
-    ),
-    http.get('*/api/v1/br/direct-out/stores/', () =>
-      HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      HttpResponse.json({
+        groups: ['stock', 'transactions'],
+        reports: [report],
+        stores: [{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }],
+      }),
     ),
   );
 });

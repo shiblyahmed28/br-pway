@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -52,6 +52,21 @@ describe('MonthlyReturnPage', () => {
     expect(screen.getByText(/ইমপ্রেস্ট \(3 rows\)/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark as checked' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remind' })).toBeInTheDocument();
+  });
+
+  it('asks the server for one month when the month filter is set', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    const seen: string[] = [];
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/', ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json(page([row]));
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    await screen.findByText('AEN Cumilla');
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-11' } });
+    await waitFor(() => expect(seen.some((q) => q.includes('month=2026-11'))).toBe(true));
   });
 
   it('lets the keeper mark it checked and the in-charge submit it', async () => {

@@ -40,7 +40,12 @@ const clean = (f: ReportFilters) =>
 export const useCatalogue = () =>
   useQuery({
     queryKey: ['br-reports', 'catalogue'],
-    queryFn: () => apiFetch<{ groups: string[]; reports: CatalogueReport[] }>(`${BASE}/catalogue/`),
+    queryFn: () =>
+      apiFetch<{
+        groups: string[];
+        reports: CatalogueReport[];
+        stores: { key: string; name_bn: string; name_en: string }[];
+      }>(`${BASE}/catalogue/`),
   });
 
 export const useReportData = (code: string | null, filters: ReportFilters) =>
