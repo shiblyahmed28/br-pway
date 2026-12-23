@@ -32,7 +32,7 @@ flowchart LR
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Dashboards (6 role variants) | /br/dashboard | theme.html#dash with the Demo bar | /br/dashboard/{type}/ |
+| Dashboards (6 role variants; `/` redirects here) | /br/dashboard | theme.html#dash with the Demo bar | /br/dashboard/{type}/ |
 
 ## Jobs and commands
 | Name | When | What |

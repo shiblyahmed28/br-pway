@@ -218,6 +218,32 @@ def returns_status(offices: list[Office], organization: Organization, today: dat
     }
 
 
+OPEN_RETURN = (ReturnStatus.DRAFT, ReturnStatus.CHECKED, ReturnStatus.NOT_SUBMITTED, ReturnStatus.REOPENED)
+
+
+def return_alerts(offices: list[Office], organization: Organization, today: date) -> list[dict[str, Any]]:
+    """For the store roles' banner: the returns of these stores that still wait for a check or a submit."""
+    rows = (
+        MonthlyReturn.objects.filter(organization=organization, office__in=offices, status__in=OPEN_RETURN)
+        .select_related("office")
+        .order_by("year", "month", "office__key")[:5]
+    )
+    return [
+        {
+            "id": str(r.pk),
+            "office": r.office.key,
+            "name_bn": r.office.name_bn,
+            "name_en": r.office.name_en,
+            "month": f"{r.year}-{r.month:02d}",
+            "status": r.status,
+            "due_on": r.due_on.isoformat() if r.due_on else "",
+            "late": bool(r.due_on and r.due_on < today),
+            "link": "/br/monthly",
+        }
+        for r in rows
+    ]
+
+
 def returns_by_den(offices: list[Office], organization: Organization, today: date) -> list[dict[str, Any]]:
     """For the HQ dashboard: the same count per division (DEN)."""
     everyone = {o.pk: o for o in Office.objects.filter(organization=organization).select_related("level")}
@@ -307,9 +333,9 @@ WIDGETS: dict[str, tuple[str, ...]] = {
         "reorder",
     ),
     "DEN": ("kpis", "trend", "by_pool", "top_used", "dead_stock", "stores", "returns", "pending", "reorder"),
-    "SUBDIV": ("kpis", "stores", "top_used", "dead_stock", "returns", "pending", "reorder"),
-    "INCHARGE": ("kpis", "trend", "by_pool", "top_used", "pending", "reorder"),
-    "KEEPER": ("kpis", "pending", "reorder"),
+    "SUBDIV": ("kpis", "trend", "by_pool", "stores", "top_used", "dead_stock", "returns", "pending", "reorder"),
+    "INCHARGE": ("kpis", "alerts", "trend", "by_pool", "top_used", "pending", "reorder"),
+    "KEEPER": ("kpis", "alerts", "trend", "by_pool", "top_used", "pending", "reorder"),
     "ADMIN": ("kpis", "admin", "pending", "reorder"),
 }
 
@@ -364,6 +390,8 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
         }
     if "stores" in want:
         out["stores"] = ssae_table(rows, offices)
+    if "alerts" in want:
+        out["alerts"] = return_alerts(offices, organization, today)
     if "returns" in want:
         out["returns"] = returns
     if "returns_by_den" in want:

@@ -129,6 +129,15 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (7.2)
+- [ ] (7.2) Screenshots of all six role variants against the mockup (HQ, DEN, AEN, In-Charge, Keeper, Admin) for the acceptance row; only AEN and Keeper were walked in Chrome. Human or a later walk.
+- [ ] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots.
+- [ ] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
+- [ ] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
+- [ ] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted.
+- [ ] (7.2) The 2-minute server cache means a new posting shows up in the tiles after up to 2 minutes; the page does not poll.
+- [ ] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January.
+
 ## Left TBD (7.1)
 - [ ] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
 - [ ] (7.1) Tile values use the grade's `value_factor`, not the setting `br.value.grade_factor` (D-BR-044). Owner: decide whether the setting should rule.
@@ -298,7 +307,6 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - (none)
 
 ## Next
-- [ ] 7.2 The 8 dashboards (UI) is next (`phase-07-02-dashboards-ui.md`)
 - [ ] 7.2 The 8 dashboards (UI) (`phase-07-02-dashboards-ui.md`)
 - [ ] 8.1 Rail map data model and OSM import (`phase-08-01-map-data-import.md`)
 - [ ] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
@@ -434,6 +442,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 7.2 Dashboards UI (2026-12-23). `features/br-dash` (page, cards, SVG charts, scope picker, return banner), `/` redirects to `/br/dashboard`, Reports page opens `?open=<code>`, `alerts` widget; 5 vitest, 1 pytest; walked in Chrome as aen.cml and sk.cml. Left TBD: "Left TBD (7.2)". Next: 8.1.
 - [x] 7.1 Dashboard KPI services and snapshots (2026-12-23). `DailySnapshot` + 01:00 job + `br_dash_backfill`, scope-aware selectors on `stock_view` (tiles equal the report totals), `GET /br/dashboard/{type}/`, 13 pytest, D-BR-044. Left TBD: "Left TBD (7.1)". Next: 7.2.
 - [x] Phase 6 closed (2026-12-23, tag `br-phase-6`). Audit: six bugs per prompt found and fixed (`br-audit-phase-6.md`); review PASS WITH FIXES, S1 to S7 fixed (`br-review-phase-6.md`). Due now: fix the Left TBD of phases 0 to 6 that can be fixed, re-walk the browser tests, then `/start-task 7.1`.
 - [x] 6.6 Scheduled email reports (2026-12-23). `ReportSchedule`, `services_schedule.py`, beat 07:00 `br_reports.dispatch_scheduled`, event `br.report.scheduled`, `/br/report-schedules/`, schedule section on `/br/reports`, 9 pytest + 2 vitest. Left TBD: "Left TBD (6.6)". Next: 7.1.

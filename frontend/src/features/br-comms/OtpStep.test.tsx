@@ -122,9 +122,10 @@ describe('BrShell with the gate closed', () => {
     renderApp(
       <Routes>
         <Route element={<BrShell />}>
-          <Route index element={<p>page body</p>} />
+          <Route path="/page" element={<p>page body</p>} />
         </Route>
       </Routes>,
+      '/page', // not '/': the BR home redirects to the dashboard
     );
     expect(await screen.findByText(/01911-xxx456/)).toBeInTheDocument();
     expect(screen.getByText(/by SMS/)).toBeInTheDocument();

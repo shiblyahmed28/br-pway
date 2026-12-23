@@ -1,0 +1,123 @@
+{
+  "title": "Dashboard",
+  "greeting": "Hello, {{name}}",
+  "sub": {
+    "HQ": "Central HQ · data of the stores you may see",
+    "DEN": "DEN · data of your division's stores",
+    "SUBDIV": "Monitoring · data of the stores of your sub-division",
+    "INCHARGE": "Store In-Charge · your store",
+    "KEEPER": "Store Keeper · your store",
+    "ADMIN": "System administration"
+  },
+  "type": {
+    "HQ": "HQ",
+    "DEN": "DEN",
+    "SUBDIV": "AEN/SAEN",
+    "INCHARGE": "Store In-Charge",
+    "KEEPER": "Store Keeper",
+    "ADMIN": "Admin"
+  },
+  "loading": "Loading the dashboard…",
+  "none": "No dashboard is set for your role.",
+  "kpi": {
+    "stock_value": "Total stock value",
+    "lines": "Item lines",
+    "below_reorder": "Below reorder level",
+    "out_of_stock": "Out of stock",
+    "pending": "Waiting for me",
+    "in_transit": "Transfers on the road",
+    "returns": "Returns in"
+  },
+  "of": "of",
+  "scope": {
+    "button": "Showing data of {{n}} stores",
+    "title": "Showing data of",
+    "apply": "Show",
+    "all": "All stores I may see",
+    "hint": "Pick stores to narrow every number on this page. You can only narrow what your role already sees.",
+    "close": "Close"
+  },
+  "alert": {
+    "title": "Submit the {{month}} monthly return",
+    "body": "{{office}}: check it and submit it by {{due}}.",
+    "late": "It is late.",
+    "open": "Open the monthly return"
+  },
+  "tiles": {
+    "out": ["Direct stock out", "Issue to a gang"],
+    "in": ["Stock in", "Receive material"],
+    "req": ["Requisitions", "Ask for and issue"],
+    "transfer": ["Store to store", "Ask another store"],
+    "stock": ["Current stock", "What is on the shelf"],
+    "reports": ["Reports", "Print and mail"],
+    "monthly": ["Monthly return", "B.R.E/1730"],
+    "org": ["Organogram", "Offices and roles"],
+    "users": ["Users", "People and roles"],
+    "items": ["Item master", "Codes and levels"],
+    "settings": ["Master settings", "Limits and approvals"]
+  },
+  "trend": {
+    "title": "Receipts and issues, last 12 months",
+    "receipts": "Receipts",
+    "issues": "Issues",
+    "empty": "The snapshots fill this chart night by night."
+  },
+  "pool": {
+    "title": "Value by category",
+    "empty": "No stock yet."
+  },
+  "zone": {
+    "title": "Stock value by zone",
+    "den": "Stock value by division (DEN)"
+  },
+  "top": {
+    "title": "Most used items (12 months)",
+    "empty": "No issues yet."
+  },
+  "stores": {
+    "title": "Stores",
+    "name": "Store",
+    "value": "Value",
+    "lines": "Lines",
+    "below": "Below reorder",
+    "out": "Out"
+  },
+  "returns": {
+    "title": "Monthly return, {{month}}",
+    "submitted": "{{n}} of {{of}} stores have submitted",
+    "late": "{{n}} late",
+    "byDen": "Return status by DEN",
+    "open": "Open"
+  },
+  "pending": {
+    "title": "Waiting for me",
+    "empty": "Nothing is waiting for you.",
+    "all": "Open the approvals"
+  },
+  "reorder": {
+    "title": "Out of stock and reorder",
+    "empty": "Nothing is below its level.",
+    "out": "Out",
+    "low": "Low",
+    "report": "Open the report",
+    "left": "{{n}} left of {{level}}"
+  },
+  "dead": {
+    "title": "Unused stock",
+    "count": "{{n}} lines",
+    "empty": "No dead stock.",
+    "months": "{{n}} months",
+    "report": "Open the report"
+  },
+  "admin": {
+    "offices": "Offices",
+    "users": "Users",
+    "roles": "Roles",
+    "items": "Item master",
+    "deliveries": "Failed deliveries",
+    "logins": "Failed sign-ins",
+    "audit": "Latest in the audit log",
+    "none": "Nothing yet."
+  },
+  "error": "The dashboard could not be loaded."
+}
