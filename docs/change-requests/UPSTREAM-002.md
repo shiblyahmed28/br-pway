@@ -4,7 +4,7 @@
 |-------|-------|
 | Requested by | BR build, prompt 2.2 |
 | Date | 2026-12-21 |
-| Status | open: BR works around each point (below); nothing is blocked |
+| Status | approved by the owner (2026-12-24, D-BR-048 (22)); to be made in the Smart Inventory repo, see UPSTREAM-BUNDLE.md |
 | Target | Smart Inventory, then `git merge upstream/master` here |
 
 ## Why BR cannot do it alone

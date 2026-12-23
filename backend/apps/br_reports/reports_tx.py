@@ -193,7 +193,9 @@ def consumption_all(user: User, organization: Organization, params: Params) -> T
                 ln,
                 issued=abs(ln.qty) if ln.category in ledger.ISSUES else ZERO,
                 back=ln.qty if ln.category == "recovered" else ZERO,
-                damage=abs(ln.qty) if ln.category == "damage" else ZERO,  # its own column, not consumption (D-BR-048 (12))
+                damage=(
+                    abs(ln.qty) if ln.category == "damage" else ZERO
+                ),  # its own column, not consumption (D-BR-048 (12))
             )
         )
     grouped = _by(

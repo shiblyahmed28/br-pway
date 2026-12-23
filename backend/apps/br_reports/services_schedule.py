@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.br_comms.models import Delivery
@@ -18,7 +19,7 @@ from apps.br_comms.notify.services import emit
 from apps.br_org import services as org_services
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import NotFoundError, ValidationFailed
+from core.common.exceptions import NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
@@ -28,6 +29,7 @@ from .models import Frequency, ReportSchedule
 
 logger = logging.getLogger(__name__)
 SCHEDULE = "br.reports.schedule"
+SCHEDULE_OTHERS = "br.reports.schedule_others"  # D-BR-048 (13)
 REF = "br_reports.schedule"
 EVENT = "br.report.scheduled"
 FILTER_KEYS = ("office", "pool", "grade", "q")
@@ -75,7 +77,8 @@ def _clean(data: dict[str, Any], current: ReportSchedule | None = None) -> dict[
 
 
 def mine(user: User, organization: Organization) -> Any:
-    return ReportSchedule.objects.filter(organization=organization, owner=user)
+    """The schedules the person owns, or that they set up for somebody else."""
+    return ReportSchedule.objects.filter(Q(owner=user) | Q(created_by=user), organization=organization)
 
 
 def one(user: User, organization: Organization, pk: uuid.UUID) -> ReportSchedule:
@@ -95,12 +98,32 @@ def _record(actor: User, action: str, row: ReportSchedule) -> None:
     )
 
 
+def _owner_for(actor: User, organization: Organization, wanted: Any) -> User:
+    """Whose schedule it is: the actor's own, or (with `br.reports.schedule_others`) that of an active member."""
+    if not wanted or str(wanted) == str(actor.pk):
+        return actor
+    if not has_permission(actor, organization, SCHEDULE_OTHERS):
+        raise PermissionDeniedError()
+    from core.organizations.models import OrganizationMembership
+
+    member = (
+        OrganizationMembership.objects.filter(organization=organization, user_id=wanted, user__is_active=True)
+        .select_related("user")
+        .first()
+    )
+    if member is None:
+        raise _invalid("owner", "Choose an active person of this organization.", "সক্রিয় ব্যক্তি বাছুন।", "owner")
+    return member.user
+
+
 @transaction.atomic
 def create(actor: User, organization: Organization, data: dict[str, Any]) -> ReportSchedule:
-    _report(actor, organization, str(data.get("report_code", "")))
+    owner = _owner_for(actor, organization, data.get("owner"))
+    _report(owner, organization, str(data.get("report_code", "")))
     row = ReportSchedule.objects.create(
-        organization=organization, owner=actor, report_code=data["report_code"], **_clean(data)
-    )
+        organization=organization, owner=owner, created_by=actor, updated_by=actor,
+        report_code=data["report_code"], **_clean(data),
+    )  # fmt: skip
     _record(actor, "created", row)
     return row
 
@@ -152,6 +175,8 @@ def _send(row: ReportSchedule, today: date, actor: User | None = None) -> str:
     report = get(row.report_code)
     if not owner.is_active or report is None or not has_permission(owner, row.organization, report.permission):
         status = "LOST_RIGHT"
+        row.active = False  # switched off and listed, not left on silently (D-BR-048 (13))
+        _record(actor or owner, "switched_off", row)
     else:
         event = emit(
             EVENT,
@@ -167,7 +192,7 @@ def _send(row: ReportSchedule, today: date, actor: User | None = None) -> str:
         )
         status = _outcome(event)
     row.last_sent_on, row.last_status = today, status
-    row.save(update_fields=["last_sent_on", "last_status", "updated_at"])
+    row.save(update_fields=["last_sent_on", "last_status", "active", "updated_at"])
     return status
 
 

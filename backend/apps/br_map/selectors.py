@@ -210,7 +210,13 @@ def responsible(office: Office | None, profile_ids: bool = False) -> dict[str, A
         chain.append(node)
         node = node.parent
     people = [
-        {"office": o.key, "level": o.level.code, "name_bn": o.name_bn, "name_en": o.name_en, "holders": holders_of(o, profile_ids=profile_ids)}
+        {
+            "office": o.key,
+            "level": o.level.code,
+            "name_bn": o.name_bn,
+            "name_en": o.name_en,
+            "holders": holders_of(o, profile_ids=profile_ids),
+        }
         for o in chain
         if o.level.code in ("SSAEWAY", "SUBDIV", "DIV")
     ]

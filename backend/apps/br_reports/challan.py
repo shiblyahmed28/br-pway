@@ -83,9 +83,7 @@ def _staff(office: Office, code: str) -> Employee | None:
 def _employee_of(office: Office, user: Any) -> Employee | None:
     if user is None:
         return None
-    return (
-        Employee.objects.filter(office=office, user=user, is_active=True).select_related("designation").first()
-    )
+    return Employee.objects.filter(office=office, user=user, is_active=True).select_related("designation").first()
 
 
 def _keeper(office: Office, issued_by: Any) -> Employee | None:

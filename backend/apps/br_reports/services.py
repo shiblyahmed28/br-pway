@@ -90,7 +90,9 @@ def _invalid(field: str, en: str, bn: str, code: str) -> ValidationFailed:
 
 # ---------------------------------------------------------------- the beat jobs
 def _stores(organization: Organization) -> Any:
-    return Office.objects.filter(organization=organization, warehouse__isnull=False,
+    return Office.objects.filter(
+        organization=organization,
+        warehouse__isnull=False,
         status__in=(OfficeStatus.ACTIVE, OfficeStatus.PILOTED),  # D-BR-048 (15)
     )
 
@@ -190,7 +192,13 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
     before = bre1730.build_return(ret.office, prev_year, prev_month)
     closing = {(s.pool_code, r.item_code, r.grade): r.closing for s in before.sections for r in s.rows}
     moved = sorted(
-        {r.item_code for s in data.sections for r in s.rows if (s.pool_code, r.item_code, r.grade) in closing and r.opening != closing[(s.pool_code, r.item_code, r.grade)]}
+        {
+            r.item_code
+            for s in data.sections
+            for r in s.rows
+            if (s.pool_code, r.item_code, r.grade) in closing
+            and r.opening != closing[(s.pool_code, r.item_code, r.grade)]
+        }
     )
     if moved:
         raise _invalid(
@@ -199,9 +207,12 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
             "প্রারম্ভিক মজুদ গত মাসের সমাপনী মজুদের সঙ্গে মেলে না।",
             "opening_mismatch",
         )
-    waiting = BrIssueInfo.objects.filter(
-        office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
-    ).count() + BrReceiptInfo.objects.filter(office=ret.office, stage=ReceiptStage.WAITING_INCHARGE).count()
+    waiting = (
+        BrIssueInfo.objects.filter(
+            office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
+        ).count()
+        + BrReceiptInfo.objects.filter(office=ret.office, stage=ReceiptStage.WAITING_INCHARGE).count()
+    )
     if waiting:
         raise _invalid(
             "documents",

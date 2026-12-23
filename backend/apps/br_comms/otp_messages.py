@@ -47,17 +47,17 @@ def link_email(link: str, language: str) -> tuple[str, str]:
     if language == "bn":
         return (
             "বিআর পি-ওয়ে এমএমএস: পাসওয়ার্ড নির্ধারণ করুন",
-            f"আপনার অ্যাকাউন্ট তৈরি হয়েছে। সাইন-ইন পাতায় গিয়ে \"পাসওয়ার্ড ভুলে গেছেন\" চেপে পাসওয়ার্ড নির্ধারণ করুন:\n{link}\n\n"
-            f"Your account is ready. On the sign-in page choose \"Forgot password\" to set your password:\n{link}",
+            f'আপনার অ্যাকাউন্ট তৈরি হয়েছে। সাইন-ইন পাতায় গিয়ে "পাসওয়ার্ড ভুলে গেছেন" চেপে পাসওয়ার্ড নির্ধারণ করুন:\n{link}\n\n'
+            f'Your account is ready. On the sign-in page choose "Forgot password" to set your password:\n{link}',
         )
     return (
         "BR P-Way MMS: set your password",
-        f"Your account is ready. On the sign-in page choose \"Forgot password\" to set your password:\n{link}\n\n"
-        f"আপনার অ্যাকাউন্ট তৈরি হয়েছে। সাইন-ইন পাতায় \"পাসওয়ার্ড ভুলে গেছেন\" চাপুন:\n{link}",
+        f'Your account is ready. On the sign-in page choose "Forgot password" to set your password:\n{link}\n\n'
+        f'আপনার অ্যাকাউন্ট তৈরি হয়েছে। সাইন-ইন পাতায় "পাসওয়ার্ড ভুলে গেছেন" চাপুন:\n{link}',
     )
 
 
 def link_sms(link: str, language: str) -> str:
     if language == "bn":
-        return f"BR P-Way: সাইন-ইন পাতায় \"পাসওয়ার্ড ভুলে গেছেন\" চাপুন {link}"
+        return f'BR P-Way: সাইন-ইন পাতায় "পাসওয়ার্ড ভুলে গেছেন" চাপুন {link}'
     return f"BR P-Way: on the sign-in page choose Forgot password {link}"

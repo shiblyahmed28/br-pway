@@ -151,10 +151,7 @@ def month_used(
     req_moves = InventoryMovement.objects.filter(
         organization=organization, txn_id__in=req_txns, posted_at__gte=start, qty_delta__lt=0
     )
-    if row.item_id:
-        key = {"item_id": row.item_id}
-    else:
-        key = {"pool_id": row.pool_id}
+    key = {"item_id": row.item_id} if row.item_id else {"pool_id": row.pool_id}
     lines, moves, open_lines, req_moves = (q.filter(**key) for q in (lines, moves, open_lines, req_moves))
     qty = (lines.aggregate(t=Sum("qty"))["t"] or 0) + (open_lines.aggregate(t=Sum("qty"))["t"] or 0)
     qty += -(req_moves.aggregate(t=Sum("qty_delta"))["t"] or 0)

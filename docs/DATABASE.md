@@ -196,11 +196,11 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 Rail network as plain tables with GeoJSON in jsonb (no PostGIS, D-BR-008). All have the base columns and `organization_id`.
 | Table | Columns |
 |---|---|
-| br_map_station | code (unique per organization), name_bn/en, type (`JUNCTION`,`REGULAR`,`HALT`,`TERMINAL`), lat, lon (numeric(9,6), range checks), platforms, elevation_m, address, zone, details_bn/en, osm_id, source (`DEMO`,`OSM`,`MANUAL`) |
+| br_map_station | code (unique per organization), name_bn/en, type (`JUNCTION`,`REGULAR`,`HALT`,`TERMINAL`), lat, lon (numeric(9,6), range checks), platforms, elevation_m, address, zone, details_bn/en, osm_id, source (`DEMO`,`OSM`,`MANUAL`), active (bool, soft-hide; D-BR-048 (20)) |
 | br_map_railline | code (unique), name_bn/en, gauge (`BG`,`MG`,`DG`), track (`S`,`D`), traction, mps_kmh, geometry (GeoJSON LineString, jsonb: the segments joined), km_start, station_codes (jsonb list, in order), details_bn/en, osm_ids, source |
 | br_map_tracksegment | line_id (cascade), seq (unique per line), from_station_id, to_station_id, geometry jsonb, km_from, km_to (check from ≤ to), length_km, gauge/track/mps_kmh overrides (blank = the line's) |
 | br_map_jurisdiction | line_id, km_from, km_to, office_id (SSAE/WAY), auto (true = made by the nearest-store rule and rebuilt by an import; false = edited by hand and kept) |
-| br_map_place | kind (`BRIDGE`,`LEVEL_CROSSING`,`OFFICE`,`WORKSHOP`,`OTHER`), name_bn/en, lat, lon, line_id null, km, details_bn/en |
+| br_map_place | kind (`BRIDGE`,`LEVEL_CROSSING`,`OFFICE`,`WORKSHOP`,`OTHER`), name_bn/en, lat, lon, line_id null, km, details_bn/en, active (bool, soft-hide) |
 
 Attachments (photos, papers) are core's `files.Attachment` rows with owner types `br_map.station`, `br_map.segment`, `br_map.line`, `br_map.place` (D-BR-046); there is no `br_map_attachment` table.
 `br_org_section` gets `line_id` (FK `br_map_railline`, null, set null), migration `br_org.0005_map_models`: the import links a store's section to the line whose jurisdiction overlaps its km range.

@@ -202,3 +202,13 @@ def test_the_seed_step_runs_twice_and_the_second_run_creates_nothing(org, actor,
     assert first[0].created == 335
     again = seeding.run(only="items_clean")
     assert again[0].created == 0
+
+
+def test_an_unapproved_item_list_is_refused_outside_the_demo_seed(org):
+    from core.common.exceptions import ConflictError
+
+    actor = User.objects.filter(is_super_admin=True).first()
+    spec = {"approved": False, "items": []}
+    with pytest.raises(ConflictError):
+        cleanup.import_fixture(actor, org, spec)
+    assert cleanup.import_fixture(actor, org, spec, demo=True) == []  # D-BR-048 (6)

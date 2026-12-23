@@ -356,8 +356,15 @@ def fixture_from_batch(batch: CleanupBatch) -> dict[str, Any]:
 
 
 @transaction.atomic
-def import_fixture(actor: User, organization: Organization, data: dict[str, Any]) -> list[Item]:
-    """Create the items of a clean list that do not exist yet (found by Bangla name). Returns the ones created."""
+def import_fixture(actor: User, organization: Organization, data: dict[str, Any], *, demo: bool = False) -> list[Item]:
+    """Create the items of a clean list that do not exist yet (found by Bangla name). Returns the ones created. A list
+    that BR has not approved (`"approved": false`) is only for the demo seed (D-BR-048 (6)); anywhere else it is
+    refused."""
+    if data.get("approved") is False and not demo:
+        raise ConflictError(
+            "This item list is not approved by BR yet.", message_bn="এই আইটেম তালিকা এখনও অনুমোদিত নয়।",
+            code="list_not_approved",
+        )  # fmt: skip
     have = set(Item.objects.filter(organization=organization).values_list("name_bn", flat=True))
     made = []
     for spec in data["items"]:

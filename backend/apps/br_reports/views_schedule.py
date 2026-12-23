@@ -30,6 +30,7 @@ def _row(x: ReportSchedule) -> dict[str, Any]:
         "report_en": report.name_en if report else x.report_code, "fmt": x.fmt, "frequency": x.frequency,
         "weekday": x.weekday, "day_of_month": x.day_of_month, "params": x.params, "active": x.active,
         "last_sent_on": x.last_sent_on.isoformat() if x.last_sent_on else None, "last_status": x.last_status,
+        "owner": str(x.owner_id), "owner_name": x.owner.display_name or x.owner.username,
     }  # fmt: skip
 
 
@@ -39,7 +40,7 @@ class ScheduleListView(APIView):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
-        rows = services.mine(request.user, current_organization(request))  # type: ignore[arg-type]
+        rows = services.mine(request.user, current_organization(request)).select_related("owner")  # type: ignore[arg-type]
         return Response({"results": [_row(x) for x in rows]})
 
     @extend_schema(request=OpenApiTypes.OBJECT, responses={201: OpenApiTypes.OBJECT})

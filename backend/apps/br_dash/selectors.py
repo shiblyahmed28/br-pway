@@ -350,7 +350,9 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
             status=DeliveryStatus.FAILED, office__organization=organization
         ).count(),
         # the last 24 hours, for people of this organization, and only for who may read the login history
-        "failed_logins_unknown": failed_logins_unknown() if has_permission(user, organization, "audit.login.view") else None,
+        "failed_logins_unknown": (
+            failed_logins_unknown() if has_permission(user, organization, "audit.login.view") else None
+        ),
         "failed_logins": (
             failed_logins(organization) if has_permission(user, organization, "audit.login.view") else None
         ),

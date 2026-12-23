@@ -10,15 +10,17 @@ class BrDashConfig(AppConfig):
         from django.db.models.signals import post_save
 
         from apps.br_reports.models import MonthlyReturn
-        from core.common import events
         from apps.workflow.models import ApprovalInstance
+        from core.common import events
 
         from . import selectors
 
         def posted(*, transaction_id: object, **_: object) -> None:
             from apps.inventory.models import InventoryTransaction
 
-            org = InventoryTransaction.objects.filter(pk=transaction_id).values_list("organization_id", flat=True).first()
+            org = (
+                InventoryTransaction.objects.filter(pk=transaction_id).values_list("organization_id", flat=True).first()
+            )
             if org:
                 selectors.bump(org)
 

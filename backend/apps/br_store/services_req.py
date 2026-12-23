@@ -38,6 +38,7 @@ from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
+from core.rbac.selectors import has_permission
 
 from . import chains
 from .models import BrReqInfo, BrReqIssue, BrReturn, ReqVia, WorkType
@@ -154,6 +155,8 @@ def create_requisition(actor: User, organization: Organization, office: Office, 
     if office.warehouse_id is None or office.organization_id != organization.pk:
         raise NotFoundError()
     header = _header(organization, office, data)
+    if header["via"] == ReqVia.OFFICE and not has_permission(actor, organization, "br.req.raise_for"):
+        raise PermissionDeniedError()  # writing a requisition for somebody else needs its own right (D-BR-048 (10))
     requisition = requisitions.create(
         actor, organization, office.warehouse_id,
         {"purpose": str(data.get("purpose", ""))[:500], "required_by": data.get("required_by") or None},
@@ -163,6 +166,10 @@ def create_requisition(actor: User, organization: Organization, office: Office, 
         organization=organization, requisition=requisition, office=office, created_by=actor, updated_by=actor, **header
     )
     _record(actor, "created", requisition, organization, via=header["via"])
+    who = header["requester_employee"]
+    if header["via"] == ReqVia.OFFICE and who is not None and who.user_id and who.user_id != actor.pk:
+        emit("br.req.raised_for", office=office, actor=actor, ref=("workflow.requisition", requisition.number),
+             context={"requester_user_id": str(who.user_id), "office": office.display_code})  # fmt: skip
     return requisition
 
 

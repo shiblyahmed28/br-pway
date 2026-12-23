@@ -217,7 +217,10 @@ def test_an_osm_import_keeps_the_hand_edited_details_of_a_line(org, admin, demo,
 
 def test_a_place_can_be_hidden_and_restored_but_a_station_in_use_cannot(org, admin, demo):
     made = send(
-        admin, "post", "/map/places/", {"kind": "BRIDGE", "name_bn": "সেতু", "name_en": "Bridge", "lat": "23.8", "lon": "90.4"}
+        admin,
+        "post",
+        "/map/places/",
+        {"kind": "BRIDGE", "name_bn": "সেতু", "name_en": "Bridge", "lat": "23.8", "lon": "90.4"},
     ).json()
     pid = made["id"]
     assert send(admin, "patch", f"/map/places/{pid}/", {"active": False}).status_code == 200

@@ -28,7 +28,8 @@ PR = "/purchase-requisitions/"
 @pytest.fixture
 def w(org):
     world = World(org, build_store(org))
-    store_services.save_override(world.admin, org, world.store.office, "direct_in", incharge=False, inspection=None)
+    for kind in ("direct_in", "in_against_pr", "in_project", "in_contract", "in_section_rehab", "in_recovered"):
+        store_services.save_override(world.admin, org, world.store.office, kind, incharge=False, inspection=None)
     world.ssae = client_for(world.incharge, org)
     world.aen_c, world.den_c = client_for(world.aen, org), client_for(world.den, org)
     return world

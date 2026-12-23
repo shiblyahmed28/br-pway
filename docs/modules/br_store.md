@@ -9,6 +9,7 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | Permission / role | Can |
 |---|---|
 | `br.store.issue` | direct out, issue against requisition (SK, SSAE) |
+| `br.req.raise_for` | write a requisition on a requester's behalf (SK, SSAE; D-BR-048 (10)) |
 | `br.store.receive` | stock in, return, recovered (SK, SSAE) |
 | `br.store.approve` | In-Charge approvals (SSAE) |
 | `br.store.damage` / `br.store.pool_move` | create (SK, SSAE); approvals by chain |
@@ -136,6 +137,7 @@ flowchart LR
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |
 | `br.req.ready` | requester |
+| `br.req.raised_for` | requester (a keeper raised a requisition for them) |
 | `br.recovery.due` | SK (after N days) |
 | `br.damage.submitted` | approver |
 

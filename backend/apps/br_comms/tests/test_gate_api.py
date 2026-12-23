@@ -358,7 +358,9 @@ def test_the_hrm_reset_sends_the_link_by_e_mail_with_an_absolute_address(org, se
     user = make_person(org, mobile=MOBILE)
     Employee.objects.get(user=user)
     assert services_hrm.reset_login(user) is True
-    body = mail.outbox[0].body  # D-BR-048 (4): the sign-in page and "Forgot password", never the unmounted set-password page
+    body = mail.outbox[
+        0
+    ].body  # D-BR-048 (4): the sign-in page and "Forgot password", never the unmounted set-password page
     assert "https://pway.example.org" in body and "/br/set-password/" not in body and "Forgot password" in body
     assert mail.outbox[0].to == [user.email]
 
