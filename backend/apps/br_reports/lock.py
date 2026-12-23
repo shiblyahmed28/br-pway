@@ -12,10 +12,13 @@ DHAKA = ZoneInfo("Asia/Dhaka")
 
 
 def locked_months(office: Any) -> set[tuple[int, int]]:
+    from django.db.models import Q
+
     from .models import MonthlyReturn, ReturnStatus
 
+    # a re-open request keeps the lock only if the month was locked (the lock switch may be off)
     rows = MonthlyReturn.objects.filter(
-        office=office, status__in=(ReturnStatus.LOCKED, ReturnStatus.REOPEN_REQUESTED)
+        Q(status=ReturnStatus.LOCKED) | Q(status=ReturnStatus.REOPEN_REQUESTED, locked_at__isnull=False), office=office
     ).values_list("year", "month")
     return set(rows)
 

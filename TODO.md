@@ -95,6 +95,22 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (audit 6, 2026-12-23)
+Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-audit-phase-6.md`). What remains:
+- [ ] (6.1) A requisition issue has its challan number (`BrReqIssue.challan_no`) but no PDF and no verification page; `RequisitionsPage.tsx` shows the number with no print button. Build `challan_for_req_issue`, serve it and let `lookup()` find it.
+- [ ] (6.1) The unit on a challan prints as its English code (`২০০ NOS`); print `UOM.name_bn` (the mockup has `টি`).
+- [ ] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
+- [ ] (6.1/6.2) The papers are inline HTML strings (`challan.py`, `bre_render.py`), not `templates/` files; no D-entry records the choice.
+- [ ] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only).
+- [ ] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
+- [ ] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist.
+- [ ] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing.
+- [ ] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
+- [ ] (6.4) The preview drawer ignores `ft_in` (rails show as decimals) and the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
+- [ ] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
+- [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
+- [ ] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked.
+
 ## Left TBD (6.6)
 - [ ] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others.
 - [ ] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".

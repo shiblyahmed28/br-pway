@@ -19,7 +19,7 @@ from django.db.models import Q, Sum
 
 from apps.br_items import selectors as item_selectors
 from apps.br_org.models import Office
-from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue, PoolTransfer
+from apps.br_store.models import BrDamage, BrIssueInfo, BrReceiptInfo, BrReqIssue, PoolTransfer
 from apps.br_transfer.models import TransferOrderInfo
 from apps.inventory.models import InventoryMovement, StockGrade, StockPool
 from apps.inventory.models.transaction import TransactionType
@@ -127,6 +127,7 @@ class _Papers:
             x.transfer_id: x
             for x in TransferOrderInfo.objects.filter(transfer_id__in=docs).select_related("source", "destination")
         }
+        self.writeoff = set(BrDamage.objects.filter(writeoff_id__in=docs).values_list("writeoff_id", flat=True))
         self.move = {x.document_id: x for x in PoolTransfer.objects.filter(document_id__in=docs)}
         self.requisition = {
             x.issue.transaction_id: x

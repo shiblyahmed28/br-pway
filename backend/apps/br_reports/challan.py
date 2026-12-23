@@ -245,6 +245,10 @@ def lookup(number: str) -> dict[str, Any]:
     is not shown (it cannot be told apart)."""
     issues = list(BrIssueInfo.objects.filter(challan_no=number).select_related("organization")[:2])
     transfers = list(TransferOrderInfo.objects.filter(challan_no=number).select_related("organization")[:2])
+    if not issues and not transfers:  # the QR of a gate pass carries the gate pass number
+        passes = list(TransferOrderInfo.objects.filter(gate_pass_no=number).select_related("organization")[:2])
+        if len(passes) == 1:
+            return challan_for_transfer(passes[0], "gate_pass")
     if len(issues) + len(transfers) != 1:
         raise NotFoundError("Challan not found.")
     return challan_for_issue(issues[0]) if issues else challan_for_transfer(transfers[0])

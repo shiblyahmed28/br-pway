@@ -355,3 +355,20 @@ def test_an_issue_that_expects_no_recovery_cannot_be_recovered_against(org, w):
         body(w, kind="RECOVERED", qty="5", rate="0", pool="SAR", grade="US", header={"issue": made["id"]}),
     )
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "no_recovery_expected"
+
+
+def test_a_draft_saved_before_the_lock_cannot_post_into_the_locked_month(org, w):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.br_reports.models import MonthlyReturn, ReturnStatus
+
+    doc = make(w, header={"received_on": "2026-11-30"})  # a draft: the month is still open
+    MonthlyReturn.objects.create(
+        organization=org, office=w.store.office, year=2026, month=11, status=ReturnStatus.LOCKED,
+        due_on=timezone.localdate() + timedelta(days=5), drafted_at=timezone.now(), locked_at=timezone.now(),
+    )  # fmt: skip
+    res = go(w, doc["id"], "submit")
+    assert res.status_code == 400 and "month_locked" in str(res.json())
+    assert on_hand(w) == 0

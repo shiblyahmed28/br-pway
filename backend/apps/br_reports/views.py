@@ -70,6 +70,8 @@ class TransferPaperView(APIView):
 
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     def get(self, request: Request, pk: uuid.UUID, kind: str) -> HttpResponse:
+        if kind not in ("challan", "gate-pass"):
+            raise NotFoundError("Unknown paper.")
         organization = current_organization(request)
         offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
         info = (

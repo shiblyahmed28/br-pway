@@ -312,6 +312,9 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
 
 
 def _post(actor: User, organization: Organization, info: BrReceiptInfo) -> StockDocument:
+    from apps.br_reports import lock
+
+    lock.assert_open(info.office, info.received_on)  # a draft saved before the lock must not post into a locked month
     document, _ = drafts.post(
         KIND, actor, organization, info.document_id, _version(info.document_id), f"br-stock-in-{info.document_id.hex}"
     )
