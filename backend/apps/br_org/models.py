@@ -209,7 +209,8 @@ class Section(BaseModel, OrgOwnedModel):
     km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     is_active = models.BooleanField(default=True)
-    # line_id (FK br_map_railline) is added by the map prompt (8.x), with its own migration.
+    # the line this stretch is on (8.1); set by the map import when the km ranges overlap
+    line = models.ForeignKey("br_map.RailLine", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         ordering = ["office__key", "km_from", "name_en"]

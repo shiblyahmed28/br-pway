@@ -51,7 +51,7 @@ backend/apps/
   br_purchase/   PurchaseRequisition(+Line), SupplyReceiptLink
   br_reports/    templates/ (challan, gate pass, bre1730), generators, MonthlyReturn, report catalogue registrations, schedules
   br_dash/       selectors (kpis by scope), snapshot job, dashboard API per type
-  br_map/        Station, RailLine, TrackSegment, Jurisdiction, Place, MapAttachment, import_osm command
+  br_map/        Station, RailLine, TrackSegment, Jurisdiction, Place (attachments via core files), `import_osm` and `import_demo_map` commands
   (every app: tests/, fixtures/, urls.py, apps.py registering hooks)
 backend/config/settings/br.py   BR defaults included by base settings (env-driven)
 frontend/src/

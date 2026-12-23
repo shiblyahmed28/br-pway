@@ -1,0 +1,442 @@
+{
+ "note": "Line definitions for import_osm: the station codes in order along each line. Gauge BG/MG/DG, track S/D, mps in km/h. The Bangla name is first and last station; edit freely.",
+ "lines": [
+  {
+   "code": "L01",
+   "name_en": "Dhaka – Tongi – Joydebpur",
+   "name_bn": "ঢাকা কমলাপুর – জয়দেবপুর",
+   "gauge": "DG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "DA",
+    "TJN",
+    "DABB",
+    "TGI",
+    "JYR"
+   ]
+  },
+  {
+   "code": "L02",
+   "name_en": "Dhaka – Narayanganj",
+   "name_bn": "ঢাকা কমলাপুর – নারায়ণগঞ্জ",
+   "gauge": "DG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "DA",
+    "NJ"
+   ]
+  },
+  {
+   "code": "L03",
+   "name_en": "Tongi – Bhairab – Akhaura",
+   "name_bn": "টঙ্গী – আখাউড়া",
+   "gauge": "MG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "TGI",
+    "GRS",
+    "NRC",
+    "BCI",
+    "BBA",
+    "AKA"
+   ]
+  },
+  {
+   "code": "L04",
+   "name_en": "Akhaura – Laksam – Chattogram",
+   "name_bn": "আখাউড়া – চট্টগ্রাম",
+   "gauge": "MG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "AKA",
+    "CML",
+    "LKM",
+    "FNI",
+    "CNKA",
+    "SKD",
+    "CTG"
+   ]
+  },
+  {
+   "code": "L05",
+   "name_en": "Chattogram – Sholashahar",
+   "name_bn": "চট্টগ্রাম – ষোলশহর",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 40,
+   "stations": [
+    "CTG",
+    "SLHR"
+   ]
+  },
+  {
+   "code": "L06",
+   "name_en": "Chattogram – CGD",
+   "name_bn": "চট্টগ্রাম – চট্টগ্রাম গুডস (সিজিডি)",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 25,
+   "stations": [
+    "CTG",
+    "CGD"
+   ]
+  },
+  {
+   "code": "L07",
+   "name_en": "Chattogram – Cox's Bazar",
+   "name_bn": "চট্টগ্রাম – কক্সবাজার",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 100,
+   "stations": [
+    "CTG",
+    "DHZ",
+    "CHKRA",
+    "CXBZR"
+   ]
+  },
+  {
+   "code": "L08",
+   "name_en": "Laksam – Chandpur",
+   "name_bn": "লাকসাম – চাঁদপুর",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "LKM",
+    "CHP"
+   ]
+  },
+  {
+   "code": "L09",
+   "name_en": "Laksam – Noakhali",
+   "name_bn": "লাকসাম – নোয়াখালী",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "LKM",
+    "NKL"
+   ]
+  },
+  {
+   "code": "L10",
+   "name_en": "Akhaura – Sylhet",
+   "name_bn": "আখাউড়া – সিলেট",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "AKA",
+    "SSJ",
+    "SRG",
+    "KRF",
+    "SYT"
+   ]
+  },
+  {
+   "code": "L11",
+   "name_en": "Bhairab – Kishoreganj – Mymensingh",
+   "name_bn": "ভৈরব বাজার – ময়মনসিংহ",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "BCI",
+    "KFJ",
+    "MYM"
+   ]
+  },
+  {
+   "code": "L12",
+   "name_en": "Joydebpur – Mymensingh – Jamalpur",
+   "name_bn": "জয়দেবপুর – দেওয়ানগঞ্জ বাজার",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "JYR",
+    "GFN",
+    "MYM",
+    "KYTO",
+    "JLX",
+    "DWB"
+   ]
+  },
+  {
+   "code": "L13",
+   "name_en": "Kewatkhali – Mohanganj",
+   "name_bn": "কেওয়াটখালী – মোহনগঞ্জ",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "KYTO",
+    "SZG",
+    "NTK",
+    "MHG"
+   ]
+  },
+  {
+   "code": "L14",
+   "name_en": "Jamalpur – Tarakandi",
+   "name_bn": "জামালপুর – তারাকান্দি",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "JLX",
+    "TKND"
+   ]
+  },
+  {
+   "code": "L15",
+   "name_en": "Joydebpur – Bangabandhu Setu – Ishwardi",
+   "name_bn": "জয়দেবপুর – ঈশ্বরদী",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "JYR",
+    "TNG",
+    "BBE",
+    "BBW",
+    "ULP",
+    "ISD"
+   ]
+  },
+  {
+   "code": "L16",
+   "name_en": "BB Setu West – Sirajganj Bazar",
+   "name_bn": "বঙ্গবন্ধু সেতু পশ্চিম – সিরাজগঞ্জ বাজার",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "BBW",
+    "SJYB"
+   ]
+  },
+  {
+   "code": "L17",
+   "name_en": "Ishwardi – Poradah – Darshana",
+   "name_bn": "ঈশ্বরদী – দর্শনা",
+   "gauge": "BG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ISD",
+    "PEY",
+    "BYM",
+    "PDH",
+    "CO",
+    "DSA"
+   ]
+  },
+  {
+   "code": "L18",
+   "name_en": "Darshana – Jashore – Khulna",
+   "name_bn": "দর্শনা – খুলনা",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "DSA",
+    "MBRG",
+    "JS",
+    "NWP",
+    "KLN"
+   ]
+  },
+  {
+   "code": "L19",
+   "name_en": "Khulna – Mongla",
+   "name_bn": "খুলনা – মোংলা",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 80,
+   "stations": [
+    "KLN",
+    "MOGA"
+   ]
+  },
+  {
+   "code": "L20",
+   "name_en": "Poradah – Rajbari – Bhanga",
+   "name_bn": "পোড়াদহ – ভাঙ্গা",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PDH",
+    "KST",
+    "KLKH",
+    "RB",
+    "FDP",
+    "BGA"
+   ]
+  },
+  {
+   "code": "L21",
+   "name_en": "Kalukhali – Gopalganj",
+   "name_bn": "কালুখালী – গোপালগঞ্জ",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "KLKH",
+    "KSNI",
+    "GPG"
+   ]
+  },
+  {
+   "code": "L22",
+   "name_en": "Dhaka – Mawa – Bhanga – Jashore (Padma Link)",
+   "name_bn": "ঢাকা কমলাপুর – যশোর",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 120,
+   "stations": [
+    "DA",
+    "MWA",
+    "BGA",
+    "NRL",
+    "JS"
+   ]
+  },
+  {
+   "code": "L23",
+   "name_en": "Ishwardi – Abdulpur – Rajshahi",
+   "name_bn": "ঈশ্বরদী – চাঁপাইনবাবগঞ্জ",
+   "gauge": "BG",
+   "track": "D",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ISD",
+    "ABD",
+    "RJHI",
+    "AUA",
+    "CPN"
+   ]
+  },
+  {
+   "code": "L24",
+   "name_en": "Abdulpur – Santahar – Parbatipur",
+   "name_bn": "আব্দুলপুর – পার্বতীপুর",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 90,
+   "stations": [
+    "ABD",
+    "NTR",
+    "STU",
+    "JPH",
+    "HL",
+    "PBT"
+   ]
+  },
+  {
+   "code": "L25",
+   "name_en": "Parbatipur – Dinajpur – Panchagarh",
+   "name_bn": "পার্বতীপুর – পঞ্চগড়",
+   "gauge": "DG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PBT",
+    "DGP",
+    "THRD",
+    "PCG"
+   ]
+  },
+  {
+   "code": "L26",
+   "name_en": "Parbatipur – Saidpur – Chilahati",
+   "name_bn": "পার্বতীপুর – চিলাহাটি",
+   "gauge": "BG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 70,
+   "stations": [
+    "PBT",
+    "SDP",
+    "CLH"
+   ]
+  },
+  {
+   "code": "L27",
+   "name_en": "Parbatipur – Rangpur – Kaunia – Lalmonirhat",
+   "name_bn": "পার্বতীপুর – লালমনিরহাট",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "PBT",
+    "RNP",
+    "KAU",
+    "TTA",
+    "LMH"
+   ]
+  },
+  {
+   "code": "L28",
+   "name_en": "Lalmonirhat – Burimari",
+   "name_bn": "লালমনিরহাট – বুড়িমারী",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 50,
+   "stations": [
+    "LMH",
+    "BRM"
+   ]
+  },
+  {
+   "code": "L29",
+   "name_en": "Santahar – Bogura – Bonarpara – Kaunia",
+   "name_bn": "সান্তাহার – কাউনিয়া",
+   "gauge": "MG",
+   "track": "S",
+   "traction": "Diesel",
+   "mps": 60,
+   "stations": [
+    "STU",
+    "BGC",
+    "BNPR2",
+    "GBD",
+    "BMV",
+    "KAU"
+   ]
+  }
+ ]
+}

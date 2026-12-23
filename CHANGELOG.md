@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 8.1 Rail map data: `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place` (GeoJSON in jsonb), `import_demo_map` and `import_osm` (shortest path over the OSM ways, stations matched by code or name, unmatched reported), nearest-store jurisdiction ranges, `Section.line`, layers `/br/map/layers/*.geojson` (office numbers only in scope) and popup details, core attachments (D-BR-046).
 
 ## v0.2-monitoring (2026-12-23)
 - Phase 7 closed (tags `br-phase-7`, `v0.2-monitoring`): dashboards. Review fixes: a rebuild never overwrites a real nightly state, the nightly job catches up missed days and survives one failing store, admin counts follow organization and audit permissions (failed sign-ins last 24 h, active users), the reorder card and top-used bars link to their report with the chosen store, accessible trend table, scroll on small screens.
