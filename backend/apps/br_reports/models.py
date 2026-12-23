@@ -71,7 +71,7 @@ class ReportSchedule(BaseModel, OrgOwnedModel):
     params = models.JSONField(default=dict, blank=True)  # the filters: office (keys), pool, grade, q
     active = models.BooleanField(default=True)
     last_sent_on = models.DateField(null=True, blank=True)  # Dhaka date of the last dispatch
-    last_status = models.CharField(max_length=20, blank=True, default="")  # SENT | NOTHING | LOST_RIGHT | ERROR
+    last_status = models.CharField(max_length=20, blank=True, default="")  # SENT | NO_EMAIL | LOST_RIGHT | ERROR
 
     class Meta:
         ordering = ["report_code", "created_at"]

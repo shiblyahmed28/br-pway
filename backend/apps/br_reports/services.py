@@ -10,13 +10,13 @@ from __future__ import annotations
 import calendar
 import logging
 import uuid
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
 
-from apps.br_comms.models import Delivery, NotifyChannel
+from apps.br_comms.models import Delivery, DeliveryStatus, NotifyChannel
 from apps.br_comms.notify import services as notify
 from apps.br_comms.notify.services import emit
 from apps.br_org import selectors as org_selectors
@@ -152,6 +152,15 @@ def sweep_due(today: date | None = None) -> int:
         organization=organization, status__in=(ReturnStatus.DRAFT, ReturnStatus.CHECKED), due_on__lt=today
     ).select_related("office"):
         with transaction.atomic():
+            # re-read under lock: a submit that landed while this loop ran must not be overwritten
+            ret = (
+                MonthlyReturn.objects.select_for_update(of=("self",))
+                .select_related("office")
+                .filter(pk=ret.pk, status__in=(ReturnStatus.DRAFT, ReturnStatus.CHECKED))
+                .first()
+            )
+            if ret is None:
+                continue
             ret.status, ret.was_late = ReturnStatus.NOT_SUBMITTED, True
             ret.save(update_fields=["status", "was_late", "updated_at"])
             _record(None, "not_submitted", ret, sent=send)
@@ -226,18 +235,28 @@ def _recipients(event_id: Any) -> list[dict[str, str]]:
     if event_id is None:
         return []
     seen: dict[str, dict[str, str]] = {}
-    for d in Delivery.objects.filter(
-        event_id=event_id, channel=NotifyChannel.EMAIL, recipient__isnull=False
-    ).select_related("recipient"):
+    for d in (
+        Delivery.objects.filter(event_id=event_id, channel=NotifyChannel.EMAIL, recipient__isnull=False)
+        .exclude(status=DeliveryStatus.SKIPPED)  # no address, or the e-mail switched off: nobody was mailed
+        .select_related("recipient")
+    ):
         seen.setdefault(str(d.recipient_id), {"user": str(d.recipient_id), "name": d.recipient.display_name or d.recipient.username, "email": d.address})  # type: ignore[union-attr]
     return list(seen.values())
 
 
 def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
     """The PDF and Excel that ride with the mail of a return (built from the ledger when the mail is sent)."""
-    ret = MonthlyReturn.objects.filter(pk=delivery.ref_id).select_related("office").first()
-    if ret is None or delivery.event_code not in ("br.return.submitted", "br.return.not_submitted"):
+    if delivery.event_code not in ("br.return.submitted", "br.return.not_submitted"):
         return []
+    ret = MonthlyReturn.objects.filter(pk=delivery.ref_id).select_related("office", "organization").first()
+    person = delivery.recipient
+    if (
+        ret is None
+        or person is None
+        or not person.is_active
+        or not org_selectors.office_qs(person, ret.organization, VIEW).filter(pk=ret.office_id).exists()
+    ):
+        raise notify.AttachmentGone()  # the person no longer reaches this store: the papers are not sent
     data = bre1730.build_return(ret.office, ret.year, ret.month)
     return [
         (bre_render.file_name(data, "pdf"), "application/pdf", bre_render.pdf(data)),
@@ -358,6 +377,3 @@ def register() -> None:
     )  # fmt: skip
     posting.on_posted(lock.on_posted)
     notify.register_attachments(REF, papers)
-
-
-_ = (datetime,)

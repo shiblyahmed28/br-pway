@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-22 · **Branch:** `master` · **Last:** phase 5 closed (tag `br-phase-5`)
+**Updated:** 2026-12-23 · **Branch:** `master` · **Last:** phase 6 closed (tag `br-phase-6`)
 
 | Phase | State |
 |---|---|
@@ -10,11 +10,12 @@
 | 3 Items and opening stock | CLOSED (`br-phase-3`) |
 | 4 Store work | CLOSED (`br-phase-4`, `v0.1-store`) |
 | 5 Transfers and purchase | CLOSED (`br-phase-5`) |
-| 6 onward | not started |
+| 6 Documents and reports | CLOSED (`br-phase-6`) |
+| 7 onward | not started |
 
 ## Due now
-1. First fix of phase 6: remove the core transfer dispatch/receive permissions from SK and SSAE and let BR's service post them (decided 2026-12-22), then `/start-task 6.1`; start a fresh session and run `/where` first.
-2. Needs you: screenshots of the transfer and purchase screens; a decision on rejected inspections (return to source?) and on who approves an inspection report.
+1. Fix the Left TBD of phases 0 to 6 that can be fixed, re-run the browser tests, update TODO.md; then `/start-task 7.1`.
+2. Needs you: eyes on the challan, gate pass, B.R.E/1730 and report samples in `docs/reports/samples/`; walk TC-RETURN and TC-SCHED in a browser (`make migrate`, restart worker and beat first); the open decisions in TODO.md; UPSTREAM-004..007.
 
-## Last check results (phase 5 close)
-`make lint` OK · `make migrate-check` OK · `make ledger-verify` OK · backend 4356 passed, 30 skipped (then the touched suites re-run after the review fixes: 33 passed) · Playwright smoke 2 passed · frontend 466 passed.
+## Last check results (phase 6 close)
+`make lint` OK · `make migrate-check` OK · backend 4507 passed, 30 skipped · Playwright smoke 2 passed · frontend 478 passed.

@@ -95,6 +95,16 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (review 6, 2026-12-23)
+Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
+- [ ] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error.
+- [ ] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it.
+- [ ] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). Quantity totals add feet, numbers and kilograms into one figure in the ledger summary and the register: total per unit or drop them.
+- [ ] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
+- [ ] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key.
+- [ ] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised.
+- [ ] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover.
+
 ## Left TBD (audit 6, 2026-12-23)
 Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-audit-phase-6.md`). What remains:
 - [ ] (6.1) A requisition issue has its challan number (`BrReqIssue.challan_no`) but no PDF and no verification page; `RequisitionsPage.tsx` shows the number with no print button. Build `challan_for_req_issue`, serve it and let `lookup()` find it.
@@ -408,6 +418,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] Phase 6 closed (2026-12-23, tag `br-phase-6`). Audit: six bugs per prompt found and fixed (`br-audit-phase-6.md`); review PASS WITH FIXES, S1 to S7 fixed (`br-review-phase-6.md`). Due now: fix the Left TBD of phases 0 to 6 that can be fixed, re-walk the browser tests, then `/start-task 7.1`.
 - [x] 6.6 Scheduled email reports (2026-12-23). `ReportSchedule`, `services_schedule.py`, beat 07:00 `br_reports.dispatch_scheduled`, event `br.report.scheduled`, `/br/report-schedules/`, schedule section on `/br/reports`, 9 pytest + 2 vitest. Left TBD: "Left TBD (6.6)". Next: 7.1.
 - [x] 6.5 Report catalogue: transactions, issues, requisitions, ledger, consumption (2026-12-23). `ledger.py`, `reports_tx.py` (21 reports; 27 in all), 8 pytest. Left TBD: "Left TBD (6.5)". Next: 6.6.
 - [x] 6.4 Report catalogue (stock group) and report page (2026-12-23). `catalogue.py`, six stock reports, PDF/Excel/Word export, `/br/reports` page, 9 pytest + 2 vitest, D-BR-042. Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.4)". Next: 6.5.

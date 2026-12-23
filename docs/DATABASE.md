@@ -185,7 +185,7 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | Table | Columns |
 |---|---|
 | br_reports_monthlyreturn | office_id, year, month (1–12), status (`DRAFT`,`CHECKED`,`SUBMITTED`,`LOCKED`,`NOT_SUBMITTED`,`REOPEN_REQUESTED`,`REOPENED`), due_on, drafted_at, checked_by/at, submitted_by/at, locked_at, was_late, sent_at, sent_to (jsonb: user, name, email), reminded_on, reopen_reason, reopen_count; unique (org, office, year, month). The papers are never stored: they are built from the ledger on demand. Re-open runs in the core engine, type `br_return_reopen`, keyed by the return id |
-| br_reports_reportschedule | organization_id, owner_id (the recipient), report_code, fmt (`pdf`,`xlsx`,`docx`), frequency (`DAILY`,`WEEKLY`,`MONTHLY`), weekday (0 = Monday), day_of_month (1–28), params jsonb (office, pool, grade, q), active, last_sent_on (Dhaka date), last_status (`SENT`,`LOST_RIGHT`,`ERROR`). The file is never stored; it is built for the owner when the mail leaves |
+| br_reports_reportschedule | organization_id, owner_id (the recipient), report_code, fmt (`pdf`,`xlsx`,`docx`), frequency (`DAILY`,`WEEKLY`,`MONTHLY`), weekday (0 = Monday), day_of_month (1–28), params jsonb (office, pool, grade, q), active, last_sent_on (Dhaka date), last_status (`SENT`,`NO_EMAIL`,`LOST_RIGHT`,`ERROR`). The file is never stored; it is built for the owner when the mail leaves |
 
 ## br_map
 | Table | Columns |

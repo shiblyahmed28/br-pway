@@ -26,6 +26,8 @@ from apps.inventory.models.transaction import TransactionType
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
 
+from .labels import bn as bn_label
+
 DHAKA = ZoneInfo("Asia/Dhaka")
 ZERO = Decimal("0")
 LEFT_OUT_TYPES = (TransactionType.STATUS_CHANGE,)
@@ -157,7 +159,7 @@ class _Papers:
             r = self.receipt[doc]
             whom = r.from_whom or (r.source_batch.title_bn if r.source_batch else "")
             ref = r.pr_ref or (r.source_batch.reference_no if r.source_batch else "") or number
-            return Entry(ref, whom, r.get_kind_display(), r.voucher_no, qty)
+            return Entry(ref, whom, bn_label(r.kind, r.get_kind_display()), r.voucher_no, qty)
         if doc in self.transfer:
             t = self.transfer[doc]
             other = t.destination if outgoing else t.source

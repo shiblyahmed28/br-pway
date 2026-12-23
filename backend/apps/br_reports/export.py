@@ -56,6 +56,23 @@ def total_cells(table: Table) -> list[str]:
 
 
 # ---------------------------------------------------------------- Excel
+def safe_row(values: list[Any]) -> list[Any]:
+    """Text typed by store staff reaches the sheets: drop control characters (openpyxl refuses them)."""
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
+    return [ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v for v in values]
+
+
+def as_text(book: Any) -> None:
+    """Keep every text cell text: openpyxl turns a string that starts with "=" into a live formula, and a voucher or a
+    name typed as `=HYPERLINK(...)` must not run in the Excel of an officer."""
+    for sheet in book.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and cell.value[:1] in ("=", "+", "-", "@") and cell.data_type == "f":
+                    cell.data_type = "s"
+
+
 def xlsx(table: Table, header: str) -> bytes:
     book = Workbook()
     sheet = book.active
@@ -71,14 +88,16 @@ def xlsx(table: Table, header: str) -> bytes:
         sheet.cell(row=3, column=c).alignment = Alignment(wrap_text=True, horizontal="center")
     for row in table.rows:
         sheet.append(
-            [
-                (
-                    float(row[c.key])
-                    if c.kind in ("qty", "money", "int") and row.get(c.key) is not None
-                    else row.get(c.key, "")
-                )
-                for c in table.columns
-            ]
+            safe_row(
+                [
+                    (
+                        float(row[c.key])
+                        if c.kind in ("qty", "money", "int") and row.get(c.key) is not None
+                        else row.get(c.key, "")
+                    )
+                    for c in table.columns
+                ]
+            )
         )
     if table.totals:
         sheet.append(
@@ -96,6 +115,7 @@ def xlsx(table: Table, header: str) -> bytes:
     for i in range(1, len(table.columns) + 1):
         sheet.column_dimensions[sheet.cell(row=3, column=i).column_letter].width = 24 if i <= 3 else 14
     sheet.freeze_panes = "A4"
+    as_text(book)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()

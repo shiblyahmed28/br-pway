@@ -45,8 +45,7 @@ def test_the_running_balance_is_the_balance_of_the_item_not_of_one_core_row(org,
     for code in ("stock_ledger", "ledger_detail"):
         rows = run(store.keeper, org, code).rows
         assert rows[-1]["balance"] == D(950), code  # on hand, though the stock sits in several core balances
-        balances = [r["balance"] for r in rows]
-        assert balances == sorted(balances, reverse=True) or len(set(balances)) >= 1
+        assert rows[0]["balance"] == D(1000), code  # it starts from the whole stock, then the 50 goes out
 
 
 def test_the_transfer_report_honours_pool_and_grade(org, lab):  # noqa: F811
@@ -98,3 +97,58 @@ def test_a_mail_whose_file_can_no_longer_be_made_is_not_sent_empty(org, lab):  #
     assert delivery.status == "FAILED" and delivery.error == "no_attachment"
     with pytest.raises(notify.AttachmentGone):
         services_schedule.papers(delivery)
+
+
+def test_text_typed_by_staff_never_becomes_a_formula_or_breaks_the_sheet(org, store):  # noqa: F811
+    from apps.br_reports.catalogue import Column, Table
+
+    table = Table("টেস্ট", "Test", [Column("a", "ক", "A"), Column("b", "খ", "B")], [{"a": "=1+1", "b": "x\x07y"}])
+    sheet = load_workbook(io.BytesIO(export.render(table, "", "xlsx"))).active
+    assert sheet["A4"].value == "=1+1" and sheet["A4"].data_type == "s"  # text, not a live formula
+    assert sheet["B4"].value == "xy"
+
+
+def test_a_period_report_in_a_schedule_covers_the_schedules_period(org):
+    from apps.br_reports.models import Frequency
+
+    today = date(2026, 12, 21)
+    assert services_schedule.period_for(Frequency.DAILY, today) == (date(2026, 12, 20), date(2026, 12, 20))
+    assert services_schedule.period_for(Frequency.WEEKLY, today) == (date(2026, 12, 14), date(2026, 12, 20))
+    assert services_schedule.period_for(Frequency.MONTHLY, date(2027, 1, 1)) == (date(2026, 12, 1), date(2026, 12, 31))
+
+
+def test_the_sweep_leaves_a_return_that_was_submitted_in_the_meantime(org, store):  # noqa: F811
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.br_reports import services
+    from apps.br_reports.models import MonthlyReturn, ReturnStatus
+
+    ret = MonthlyReturn.objects.create(
+        organization=org, office=store.store.office, year=2026, month=11, status=ReturnStatus.LOCKED,
+        due_on=timezone.localdate() - timedelta(days=3), drafted_at=timezone.now(), locked_at=timezone.now(),
+    )  # fmt: skip
+    assert services.sweep_due() == 0
+    ret.refresh_from_db()
+    assert ret.status == ReturnStatus.LOCKED
+
+
+def test_the_papers_of_a_return_are_not_built_for_someone_who_no_longer_reaches_the_store(org, lab):  # noqa: F811
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.br_reports import services
+    from apps.br_reports.models import MonthlyReturn, ReturnStatus
+
+    ret = MonthlyReturn.objects.create(
+        organization=org, office=lab.lkm.office, year=2026, month=11, status=ReturnStatus.SUBMITTED,
+        due_on=timezone.localdate() + timedelta(days=3), drafted_at=timezone.now(),
+    )  # fmt: skip
+    ok = Delivery(event_code="br.return.submitted", ref_id=str(ret.pk), recipient=lab.den)
+    assert len(services.papers(ok)) == 2
+    outsider = Delivery(event_code="br.return.submitted", ref_id=str(ret.pk), recipient=lab.sk_cml)  # another store
+    with pytest.raises(notify.AttachmentGone):
+        services.papers(outsider)
+    assert services._recipients(None) == []

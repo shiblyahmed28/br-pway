@@ -23,6 +23,7 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 
+from . import labels
 from .bre1730 import DHAKA
 from .catalogue import Column, Params, Report, Table, register
 
@@ -247,7 +248,7 @@ def opening_stock(user: User, organization: Organization, params: Params) -> Tab
     for ln in lines.order_by("session__office__key", "item__code", "pool__code", "grade__code"):
         rate = ln.unit_rate or ZERO
         o = offices[ln.session.office_id]
-        rows.append({"office_name_bn": o.name_bn, "item_code": ln.item.code, "item_name_bn": ln.item.name_bn or ln.item.name_en, "pool": ln.pool.code, "grade": ln.grade.code, "ft_in": ln.item.base_uom.code in ft, "qty": ln.qty, "unit_rate": ln.unit_rate, "value": (ln.qty * rate).quantize(Decimal("0.01")), "status": OpeningStatus(ln.session.status).label})  # fmt: skip
+        rows.append({"office_name_bn": o.name_bn, "item_code": ln.item.code, "item_name_bn": ln.item.name_bn or ln.item.name_en, "pool": ln.pool.code, "grade": ln.grade.code, "ft_in": ln.item.base_uom.code in ft, "qty": ln.qty, "unit_rate": ln.unit_rate, "value": (ln.qty * rate).quantize(Decimal("0.01")), "status": labels.bn(ln.session.status, OpeningStatus(ln.session.status).label)})  # fmt: skip
     return Table("প্রারম্ভিক মজুদ", "Opening stock", OPENING_COLUMNS, rows, {"value": _sum(rows, "value")["value"]})
 
 

@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Phase 6 closed (tag `br-phase-6`): documents and reports. Audit and review fixes: gate pass QR, division code on the B.R.E/1730, CE and ADG mailed by default, a saved draft cannot post into a locked month, the due-date sweep cannot overwrite a submit, damage write-offs and a true running balance in the ledger reports, schedules report what really happened and never send an empty "attached" mail, no names on the public verification page, Excel text can no longer run as a formula, Bangla stage labels and digits.
 - 6.6 Scheduled email reports: `ReportSchedule`, daily 07:00 dispatcher, per-recipient scope (the file is built as the recipient when the mail leaves), `/br/report-schedules/` (list, change, remove, mail now), schedule section on `/br/reports`, event `br.report.scheduled`.
 - 6.5 Report catalogue: 21 more reports (direct in/out, purchase, transfer, return, damage, count, adjustment, issue and consumption, requisition, entitlement, ledgers); 27 in all.
 - 6.4 Report catalogue and stock reports (current stock, overview, register, opening, reorder, dead stock) in PDF, Excel and Word; `/br/reports` page; D-BR-042.

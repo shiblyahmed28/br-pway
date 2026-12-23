@@ -34,6 +34,12 @@ def make(w, *, year=None, month=None, due=None, status=ReturnStatus.DRAFT):  # n
     )  # fmt: skip
 
 
+def with_mail(*users):
+    """The people of the chain have an address (a person with none is skipped, and is not listed as mailed)."""
+    for user in users:
+        type(user).objects.filter(pk=user.pk).update(email=f"{user.username}@example.test")
+
+
 def run(w):  # noqa: F811
     """A return of the current month that the Store Keeper checked."""
     ret = make(w)
@@ -86,6 +92,7 @@ def test_with_the_lock_switched_off_a_submitted_return_stays_submitted(org, w): 
 
 
 def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, w):  # noqa: F811
+    with_mail(w.aen, w.den)
     ret = run(w)
     done = send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/").json()
     people = {x["user"] for x in done["sent_to"]}
@@ -113,6 +120,7 @@ def test_a_locked_month_refuses_a_posting_and_a_back_dated_receipt(org, w):  # n
 
 
 def test_an_unsubmitted_return_is_flagged_after_the_due_date_and_still_sent(org, w):  # noqa: F811
+    with_mail(w.aen, w.den)
     ret = make(w, due=today() - timedelta(days=1))
     assert services.sweep_due() == 1
     ret.refresh_from_db()

@@ -18,7 +18,10 @@ def _day(raw: str, field: str) -> date | None:
     if not raw:
         return None
     try:
-        return date.fromisoformat(raw)
+        day = date.fromisoformat(raw)
+        if not 2000 <= day.year <= 2100:
+            raise ValueError(raw)
+        return day
     except ValueError:
         raise ValidationFailed(
             "Enter a date like 2026-12-17.",

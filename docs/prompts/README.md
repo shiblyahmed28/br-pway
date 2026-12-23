@@ -56,12 +56,12 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 | 5 Transfers and purchase | 5.1 Store-to-store transfer (backend) ★ | `phase-05-01-transfer-backend.md` | ☑ |
 |  | 5.2 Store-to-store transfer (UI) | `phase-05-02-transfer-ui.md` | ☑ |
 |  | 5.3 Purchase requisition (backend + UI) | `phase-05-03-purchase-requisition.md` | ☑ |
-| 6 Documents and reports | 6.1 Challan and gate pass (Bangla government forms) | `phase-06-01-challan-gatepass.md` | ☐ |
-|  | 6.2 B.R.E/1730 monthly return generator ★ | `phase-06-02-bre1730-generator.md` | ☐ |
-|  | 6.3 Monthly return workflow and screens | `phase-06-03-monthly-return-workflow.md` | ☐ |
-|  | 6.4 Report catalogue (stock group) and report page | `phase-06-04-reports-stock.md` | ☐ |
-|  | 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) | `phase-06-05-reports-transactions.md` | ☐ |
-|  | 6.6 Scheduled email reports | `phase-06-06-scheduled-reports.md` | ☐ |
+| 6 Documents and reports | 6.1 Challan and gate pass (Bangla government forms) | `phase-06-01-challan-gatepass.md` | ☑ |
+|  | 6.2 B.R.E/1730 monthly return generator ★ | `phase-06-02-bre1730-generator.md` | ☑ |
+|  | 6.3 Monthly return workflow and screens | `phase-06-03-monthly-return-workflow.md` | ☑ |
+|  | 6.4 Report catalogue (stock group) and report page | `phase-06-04-reports-stock.md` | ☑ |
+|  | 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) | `phase-06-05-reports-transactions.md` | ☑ |
+|  | 6.6 Scheduled email reports | `phase-06-06-scheduled-reports.md` | ☑ |
 | 7 Dashboards | 7.1 Dashboard KPI services and snapshots | `phase-07-01-dashboard-services.md` | ☐ |
 |  | 7.2 The 8 dashboards (UI) | `phase-07-02-dashboards-ui.md` | ☐ |
 | 8 Rail map | 8.1 Rail map data model and OSM import | `phase-08-01-map-data-import.md` | ☐ |

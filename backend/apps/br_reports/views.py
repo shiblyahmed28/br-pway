@@ -128,8 +128,10 @@ class Bre1730View(APIView):
             raise NotFoundError("Store not found.")
         try:
             year, month = (int(x) for x in request.query_params.get("month", "").split("-"))
+            if not 2000 <= year <= 2100:
+                raise ValueError(year)
             ret = bre1730.build_return(office, year, month)
-        except ValueError:
+        except (ValueError, OverflowError):
             raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
         fmt = request.query_params.get("fmt", "json")
         if fmt == "pdf":

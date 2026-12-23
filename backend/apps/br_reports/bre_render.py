@@ -18,6 +18,7 @@ from core.common.fonts import font_faces
 
 from .bre1730 import Entry, Return, Row, Section
 from .challan import verification_code
+from .export import as_text, safe_row
 from .numwords import bn_digits, quantity_text
 
 CSS = (
@@ -165,7 +166,7 @@ def xlsx(ret: Return) -> bytes:
                 r_, s_ = (row.receipts[i] if i < len(row.receipts) else None), (
                     row.issues[i] if i < len(row.issues) else None
                 )
-                sheet.append([
+                sheet.append(safe_row([
                     bn_digits(n) if i == 0 else None, f"{row.item_name_bn} ({row.item_code})" if i == 0 else None,
                     row.grade_name_bn if i == 0 else None, ("" if row.sanction is None else _q(row, row.sanction)) if i == 0 else None,
                     _q(row, row.opening) if i == 0 else None,
@@ -173,7 +174,7 @@ def xlsx(ret: Return) -> bytes:
                     _q(row, r_.qty) if r_ else None, _q(row, row.total) if i == 0 else None,
                     s_.ref if s_ else None, s_.party if s_ else None, s_.work if s_ else None, s_.voucher if s_ else None,
                     _q(row, s_.qty) if s_ else None, _q(row, row.closing) if i == 0 else None, None,
-                ])  # fmt: skip
+                ]))  # fmt: skip
             if height > 1:
                 for col in (1, 2, 3, 4, 5, 11, 17, 18):
                     sheet.merge_cells(start_row=line, start_column=col, end_row=line + height - 1, end_column=col)
@@ -186,6 +187,7 @@ def xlsx(ret: Return) -> bytes:
         for c in range(1, len(columns) + 1):
             sheet.column_dimensions[get_column_letter(c)].width = 28 if c == 2 else 14
         sheet.freeze_panes = "A4"
+    as_text(book)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()

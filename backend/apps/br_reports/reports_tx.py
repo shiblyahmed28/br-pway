@@ -12,14 +12,13 @@ from typing import Any
 
 from django.db.models import Q, Sum
 
-from apps.br_items.models import ReorderLevel  # noqa: F401  (kept import-light: models are loaded by the app registry)
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo, RecoveryLink
 from apps.br_transfer.models import TransferOrderInfo
 from core.accounts.models import User
 from core.organizations.models import Organization
 
-from . import ledger
+from . import labels, ledger
 from .catalogue import Column, Params, Report, Table, register
 from .reports_stock import stock_register
 
@@ -367,7 +366,7 @@ def damage_writeoff(user: User, organization: Organization, params: Params) -> T
         .order_by("office__key", "created_at")
     ):
         for ln in d.document.lines.select_related("item__base_uom").order_by("line_no"):
-            rows.append({"day": d.created_at.astimezone(ledger.DHAKA).date().isoformat(), "office_name_bn": offices[d.office_id].name_bn, "office": offices[d.office_id].key, "no": d.document.number, "item_code": ln.item.code, "item_name": ln.item.name_bn or ln.item.name_en, "qty": ln.qty, "ft_in": False, "reason": d.reason_bn, "stage": d.get_stage_display()})  # fmt: skip
+            rows.append({"day": d.created_at.astimezone(ledger.DHAKA).date().isoformat(), "office_name_bn": offices[d.office_id].name_bn, "office": offices[d.office_id].key, "no": d.document.number, "item_code": ln.item.code, "item_name": ln.item.name_bn or ln.item.name_en, "qty": ln.qty, "ft_in": False, "reason": d.reason_bn, "stage": labels.bn(d.stage, d.get_stage_display())})  # fmt: skip
     cols = [
         C("day", "তারিখ", "Date", "date"),
         OFFICE,
@@ -405,7 +404,7 @@ def physical_stock_entry(user: User, organization: Organization, params: Params)
     rows = []
     for ln in lines:
         counted = ln.counted_qty
-        rows.append({"office_name_bn": offices[ln.sheet.office_id].name_bn, "sheet": ln.sheet.ref_no, "stage": ln.sheet.get_stage_display(), "item_code": ln.item.code, "item_name": ln.item.name_bn or ln.item.name_en, "pool": ln.pool.code, "grade": ln.grade.code, "system": ln.system_qty, "counted": counted, "diff": None if counted is None else counted - ln.system_qty, "reason": ln.reason_bn, "ft_in": False})  # fmt: skip
+        rows.append({"office_name_bn": offices[ln.sheet.office_id].name_bn, "sheet": ln.sheet.ref_no, "stage": labels.bn(ln.sheet.stage, ln.sheet.get_stage_display()), "item_code": ln.item.code, "item_name": ln.item.name_bn or ln.item.name_en, "pool": ln.pool.code, "grade": ln.grade.code, "system": ln.system_qty, "counted": counted, "diff": None if counted is None else counted - ln.system_qty, "reason": ln.reason_bn, "ft_in": False})  # fmt: skip
     cols = [
         OFFICE,
         C("sheet", "শীট", "Sheet"),
@@ -467,7 +466,7 @@ def transfer_report(user: User, organization: Organization, params: Params) -> T
         orders = orders.filter(grade__code=params.grade.upper())
     if params.q.strip():
         orders = orders.filter(Q(item__code__icontains=params.q.strip()) | Q(item__name_bn__icontains=params.q.strip()))
-    rows = [{"day": o.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.challan_no, "source": o.source.name_bn, "destination": o.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.shortage_qty, "stage": o.get_stage_display(), "ft_in": False} for o in orders]  # fmt: skip
+    rows = [{"day": o.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.challan_no, "source": o.source.name_bn, "destination": o.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.shortage_qty, "stage": labels.bn(o.stage, o.get_stage_display()), "ft_in": False} for o in orders]  # fmt: skip
     cols = [
         C("day", "তারিখ", "Date", "date"),
         C("challan", "চালান", "Challan"),
@@ -502,7 +501,7 @@ def _who(i: BrReqInfo) -> str:
 
 
 def requisition_list(user: User, organization: Organization, params: Params) -> Table:
-    rows = [{"day": i.requisition.created_at.astimezone(ledger.DHAKA).date().isoformat(), "office_name_bn": i.office.name_bn, "number": i.requisition.number, "who": _who(i), "gang": i.gang.number if i.gang else "", "work": i.work_type.name_bn if i.work_type else "", "state": i.requisition.get_state_display(), "lines": i.requisition.lines.count(), "ft_in": False} for i in _reqs(user, organization, params)]  # fmt: skip
+    rows = [{"day": i.requisition.created_at.astimezone(ledger.DHAKA).date().isoformat(), "office_name_bn": i.office.name_bn, "number": i.requisition.number, "who": _who(i), "gang": i.gang.number if i.gang else "", "work": i.work_type.name_bn if i.work_type else "", "state": labels.bn(i.requisition.state, i.requisition.get_state_display()), "lines": i.requisition.lines.count(), "ft_in": False} for i in _reqs(user, organization, params)]  # fmt: skip
     cols = [
         C("day", "তারিখ", "Date", "date"),
         OFFICE,

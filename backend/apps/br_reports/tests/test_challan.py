@@ -77,6 +77,7 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
     public = client.get(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")  # no sign-in
     text = public.content.decode()
     assert public.status_code == 200 and bn_digits(number) in text and "আইটেম সংখ্যা: ১" in text
+    assert data["to"] and data["to"] not in text  # the public page never shows the receiver's name and post
     assert (
         client.get(f"/api/v1/br/verify/challan/{number}.abcdefabcdef/").status_code == 401
     )  # the code is the credential

@@ -118,6 +118,7 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "date": _stamp(getattr(transaction, "created_at", None) or info.created_at),
         "office": info.office,
         "to": to,
+        "to_public": "",  # the public page never shows a person's name
         "lines": lines,
         "remarks": info.work_desc_bn or info.work_type.name_bn,
         "signers": [
@@ -140,6 +141,7 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
         "date": _stamp(info.dispatched_at or info.created_at),
         "office": info.source,
         "to": info.destination.name_bn,
+        "to_public": info.destination.name_bn,  # an office, not a person
         "lines": [_line(info.item, uom, info.qty, info.pool, info.grade, ft_in)],
         "remarks": info.order_text_bn,
         "carrier": _person(info.carrier),
@@ -234,7 +236,7 @@ def verify_page(data: dict[str, Any]) -> str:
             bn_digits(data["number"]),
             bn_digits(data["date"].strftime("%d/%m/%Y")),
             data["office"].name_bn,
-            data["to"],
+            data.get("to_public") or "—",
             bn_digits(len(data["lines"])),
         )
     )

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
@@ -180,8 +180,13 @@ def dispatch_due(today: date | None = None) -> dict[str, int]:
     for row in rows:
         if not is_due(row, today):
             continue
-        with transaction.atomic():
-            status = _send(row, today)
+        try:
+            with transaction.atomic():
+                status = _send(row, today)
+        except Exception:  # one broken schedule must not stop the others
+            logger.exception("scheduled report failed", extra={"schedule": str(row.pk)})
+            status = "ERROR"
+            ReportSchedule.objects.filter(pk=row.pk).update(last_status="ERROR", last_sent_on=today)
         done["sent" if status == "SENT" else "skipped"] += 1
     return done
 
@@ -205,6 +210,18 @@ def send_now(actor: User, organization: Organization, pk: uuid.UUID) -> ReportSc
 
 
 # ---------------------------------------------------------------- the file
+def period_for(frequency: str, today: date) -> tuple[date, date]:
+    """The period a scheduled period report covers when it is sent on `today`: yesterday for a daily schedule, the last
+    seven days for a weekly one, the previous calendar month for a monthly one."""
+    yesterday = today - timedelta(days=1)
+    if frequency == Frequency.DAILY:
+        return yesterday, yesterday
+    if frequency == Frequency.WEEKLY:
+        return today - timedelta(days=7), yesterday
+    last_month_end = today.replace(day=1) - timedelta(days=1)
+    return last_month_end.replace(day=1), last_month_end
+
+
 def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
     """The file that rides with the mail: the report built now, for the person the mail is addressed to."""
     if delivery.event_code != EVENT:
@@ -215,6 +232,8 @@ def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
     if row is None or user is None or report is None or not has_permission(user, row.organization, report.permission):
         raise notify.AttachmentGone()  # the schedule is gone or the person lost the right since it was queued
     params = services_catalogue.params_from(row.params)
+    if "from" in report.filters or "to" in report.filters:  # a period report covers the period the schedule is about
+        params.day_from, params.day_to = period_for(row.frequency, timezone.localtime(delivery.created_at).date())
     table = services_catalogue.run(user, row.organization, report, params)
     header = services_catalogue.header_for(user, row.organization, report, params)
     fmt = row.fmt if row.fmt in report.formats else "pdf"
