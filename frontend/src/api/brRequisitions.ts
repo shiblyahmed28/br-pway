@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
+import { downloadFile } from './imports';
 import type { Page } from './paged';
+
+/** The Bangla challan of one handing out (the `BrReqIssue` id), as a PDF download. */
+export const printIssueChallan = (id: string, no: string) =>
+  downloadFile(`/api/v1/br/docs/issue/${id}/challan.pdf`, `${no.replace(/\//g, '-')}.pdf`);
 
 /** Typed client for the BR requisition endpoints (docs/API.md, prompt 4.5). */
 const BASE = '/api/v1/br/requisitions';

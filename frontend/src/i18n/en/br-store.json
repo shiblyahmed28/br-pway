@@ -477,7 +477,8 @@
       "challan": "Challan",
       "ready": "Ready",
       "collected": "Collected",
-      "waiting": "Waiting for collection"
+      "waiting": "Waiting for collection",
+      "print": "Print challan"
     },
     "timeline": "Progress",
     "timelineAction": {

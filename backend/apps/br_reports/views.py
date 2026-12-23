@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
-from apps.br_store.models import BrIssueInfo
+from apps.br_store.models import BrIssueInfo, BrReqIssue
 from apps.br_transfer.models import TransferOrderInfo
 from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
@@ -56,7 +56,14 @@ class IssueChallanView(APIView):
             .select_related("office", "employee__designation", "gang", "work_type", "document")
             .first()
         )
-        if info is None:
+        if info is None:  # an issue against a requisition: the id of its `BrReqIssue`
+            made = (
+                BrReqIssue.objects.filter(organization=organization, pk=pk, requisition__br_req__office__in=offices)
+                .select_related("organization", "issue__transaction", "requisition__br_req__office")
+                .first()
+            )
+            if made is not None:
+                return _paper(request, challan.challan_for_req_issue(made))
             raise NotFoundError("Issue not found.")
         return _paper(request, challan.challan_for_issue(info))
 

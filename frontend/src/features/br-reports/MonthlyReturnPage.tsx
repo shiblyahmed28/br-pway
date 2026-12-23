@@ -204,7 +204,11 @@ export default function MonthlyReturnPage() {
           ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
         ]}
       />
-      {rows.length === 0 ? (
+      {list.isError ? (
+        <p role="alert">{errorText(list.error)}</p>
+      ) : list.isLoading ? (
+        <p>{t('list.loading')}</p>
+      ) : rows.length === 0 ? (
         <p>{t('list.empty')}</p>
       ) : (
         <table className="br-table">

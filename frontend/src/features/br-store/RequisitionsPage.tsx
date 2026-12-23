@@ -2,7 +2,13 @@ import { App as AntApp, Button, Input, Select, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useForwardTargets, useReq, useReqList, useReqStep } from '@/api/brRequisitions';
+import {
+  printIssueChallan,
+  useForwardTargets,
+  useReq,
+  useReqList,
+  useReqStep,
+} from '@/api/brRequisitions';
 import type { ReqDoc, ReqRow, ReqState, ReqStep, ReqTab } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
@@ -246,7 +252,20 @@ function Detail({ id }: { id: string }) {
             <p key={i.id}>
               {t('req.issues.challan')} <b>{localizeDigits(i.challan_no, i18n.language)}</b>
               {i.ready_at && ` · ${t('req.issues.ready')}`}
-              {i.collected_at ? ` · ${t('req.issues.collected')}` : ` · ${t('req.issues.waiting')}`}
+              {i.collected_at
+                ? ` · ${t('req.issues.collected')}`
+                : ` · ${t('req.issues.waiting')}`}{' '}
+              <Button
+                size="small"
+                aria-label={`${t('req.issues.print')} ${i.challan_no}`}
+                onClick={() =>
+                  void printIssueChallan(i.id, i.challan_no).catch((e: unknown) =>
+                    message.error(errorText(e)),
+                  )
+                }
+              >
+                {t('req.issues.print')}
+              </Button>
             </p>
           ))}
           {waiting.length > 0 && can('workflow.requisition.issue') && (

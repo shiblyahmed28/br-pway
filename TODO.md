@@ -97,20 +97,20 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 
 ## Left TBD (review 6, 2026-12-23)
 Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
-- [ ] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error.
-- [ ] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it.
+- [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
+- [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
 - [ ] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). Quantity totals add feet, numbers and kilograms into one figure in the ledger summary and the register: total per unit or drop them.
 - [ ] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
-- [ ] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key.
+- [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
 - [ ] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised.
 - [ ] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover.
 
 ## Left TBD (audit 6, 2026-12-23)
 Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-audit-phase-6.md`). What remains:
-- [ ] (6.1) A requisition issue has its challan number (`BrReqIssue.challan_no`) but no PDF and no verification page; `RequisitionsPage.tsx` shows the number with no print button. Build `challan_for_req_issue`, serve it and let `lookup()` find it.
-- [ ] (6.1) The unit on a challan prints as its English code (`২০০ NOS`); print `UOM.name_bn` (the mockup has `টি`).
+- [x] (6.1) A requisition issue has its challan number (`BrReqIssue.challan_no`) but no PDF and no verification page; `RequisitionsPage.tsx` shows the number with no print button. Build `challan_for_req_issue`, serve it and let `lookup()` find it. DONE: Built 2026-12-23: `challan_for_req_issue`, the print button on `/br/requisitions`, `lookup()` finds it (`test_an_issue_against_a_requisition_prints_a_challan_and_the_code_verifies_it`).
+- [x] (6.1) The unit on a challan prints as its English code (`২০০ NOS`); print `UOM.name_bn` (the mockup has `টি`). DONE: Fixed 2026-12-23: the challan prints `UOM.name_bn`.
 - [ ] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
-- [ ] (6.1/6.2) The papers are inline HTML strings (`challan.py`, `bre_render.py`), not `templates/` files; no D-entry records the choice.
+- [x] (6.1/6.2) The papers are inline HTML strings (`challan.py`, `bre_render.py`), not `templates/` files; no D-entry records the choice. DONE: Recorded 2026-12-23 as D-BR-043.
 - [ ] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only).
 - [ ] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [ ] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist.

@@ -149,8 +149,10 @@ def xlsx(ret: Return) -> bytes:
                 f"রিটার্ন {bn_digits(ret.start.strftime('%d/%m/%Y'))} থেকে {bn_digits(ret.end.strftime('%d/%m/%Y'))} · {section.pool_name_bn}"
             ]
         )
-        sheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=15)
-        sheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=15)
+        sheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=18)
+        sheet.merge_cells(start_row=2, start_column=1, end_row=2, end_column=18)
+        sheet.cell(row=1, column=1).font = Font(name="Nirmala UI", size=12, bold=True)
+        sheet.cell(row=2, column=1).font = font
         columns = ["ক্রম", "মালামালের বিবরণ", "ক্যাটাগরি", "অনুমোদিত মজুদ", "প্রারম্ভিক",
                    "প্রাপ্তি: সূত্র", "কার কাছ থেকে", "কোন কাজের জন্য", "ভাউচার", "পরিমাণ", "মোট",
                    "ইস্যু: সূত্র", "কাকে", "কোন কাজে", "ভাউচার", "পরিমাণ", "সমাপনী", "মন্তব্য"]  # fmt: skip

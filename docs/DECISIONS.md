@@ -195,3 +195,8 @@ The QR points to `/api/v1/br/verify/challan/<code>/`, not `/v/challan/<code>`. A
 
 ### D-BR-042: Word export written by hand, no python-docx (6.4) · Status: accepted
 Every report exports to PDF, Excel and Word. Core has no Word exporter and `python-docx` would be a new dependency. A report is one table with a title, so `br_reports/export.py` writes a minimal WordprocessingML package (a table, Nirmala UI, A4 landscape) with `zipfile`. If BR later wants styled Word letters, add `python-docx` then with its own entry.
+
+### D-BR-043: Printed papers are built as HTML in code; verification codes use `SECRET_KEY` (6.1, 6.2) · Status: accepted
+1. The challan, gate pass and B.R.E/1730 are built as HTML strings in `challan.py` and `bre_render.py` and turned into PDF by WeasyPrint, not as template files. The papers are small, the Bangla wording sits next to the data, and one function serves the PDF and the preview. A later change to template files is possible without a data change.
+2. The code on a QR is `<number>.<12 hex of an HMAC of the number>`. The key is Django's `SECRET_KEY`, so **rotating it invalidates every printed QR**. A separate key was not added: BR has one deployment, and the secret is already managed. If BR ever needs to rotate `SECRET_KEY` without breaking printed papers, add `BR_VERIFY_KEY` and accept both.
+3. The public verification page prints the number, date, issuing office, receiving office (transfers only) and the item count. It never prints a person's name.

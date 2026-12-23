@@ -32,9 +32,16 @@ def _day(raw: str, field: str) -> date | None:
 
 def params_from(query: Any) -> Params:
     offices = [x for x in str(query.get("office", "")).split(",") if x]
+    start, end = _day(str(query.get("from", "")), "from"), _day(str(query.get("to", "")), "to")
+    if start and end and start > end:
+        raise ValidationFailed(
+            "The first day is after the last day.",
+            message_bn="শুরুর তারিখ শেষ তারিখের পরে।",
+            details=[{"field": "from", "code": "range", "message": "From is after to."}],
+        )
     return Params(
         offices=offices, pool=str(query.get("pool", "")), grade=str(query.get("grade", "")), q=str(query.get("q", "")),
-        day_from=_day(str(query.get("from", "")), "from"), day_to=_day(str(query.get("to", "")), "to"),
+        day_from=start, day_to=end,
     )  # fmt: skip
 
 

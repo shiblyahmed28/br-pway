@@ -149,6 +149,7 @@ export default function ReportsPage() {
         closeIcon={<span>{t('reports.close')}</span>}
       >
         {data.isLoading && <p>{t('reports.loading')}</p>}
+        {data.isError && <p role="alert">{errorText(data.error)}</p>}
         {data.data && (
           <>
             <p>

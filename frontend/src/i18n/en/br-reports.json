@@ -9,7 +9,8 @@
     "sent": "Sent",
     "empty": "No returns yet.",
     "open": "Open",
-    "all": "All statuses"
+    "all": "All statuses",
+    "loading": "Loading…"
   },
   "status": {
     "DRAFT": "Draft",

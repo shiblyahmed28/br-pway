@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -75,8 +75,13 @@ describe('ScheduleSection', () => {
     expect(await screen.findByText('Every Monday')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: `Mail now ${report.name_en}` }));
     expect(sent).toEqual(['s1']);
-    // the Add button stays off until a report is picked
-    expect(screen.getByRole('button', { name: 'Add schedule' })).toBeDisabled();
-    expect(posted).toEqual([]);
+    // the Add button stays off until a report is picked, then it sends what was chosen
+    const add = screen.getByRole('button', { name: 'Add schedule' });
+    expect(add).toBeDisabled();
+    await user.click(screen.getByRole('combobox', { name: 'Report' }));
+    await user.click(await screen.findByTitle(report.name_en));
+    await user.click(add);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ report_code: report.code, frequency: 'WEEKLY', fmt: 'pdf' });
   });
 });
