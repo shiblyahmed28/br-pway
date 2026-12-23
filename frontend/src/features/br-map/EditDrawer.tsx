@@ -81,8 +81,9 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
         line_mps: 'mps_kmh',
       };
       for (const [k, v] of Object.entries(values)) {
-        if (k in lineKeys) lineBody[lineKeys[k]!] = v;
-        else own[k] = v;
+        if (k in lineKeys) {
+          if (form.isFieldTouched(k)) lineBody[lineKeys[k]!] = v; // a track save does not edit the line
+        } else own[k] = v;
       }
       if (kind === 'segments') {
         // the form shows the inherited value; only what the person changed becomes an override

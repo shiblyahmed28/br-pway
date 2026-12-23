@@ -98,6 +98,10 @@ export default function RailMapPage() {
   const [query, setQuery] = useState('');
   const can = useCan();
   const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false); // read by map click handlers, which are bound once
+  useEffect(() => {
+    addingRef.current = adding;
+  }, [adding]);
   const [edit, setEdit] = useState<EditTarget | null>(null);
   const markers = useRef<MarkerRec[]>([]);
 
@@ -199,7 +203,7 @@ export default function RailMapPage() {
         layer,
         (e: MapMouseEvent & { features?: { properties: Record<string, unknown> }[] }) => {
           const p = e.features?.[0]?.properties;
-          if (p) setSel({ kind, id: text(p[prop]) });
+          if (p && !addingRef.current) setSel({ kind, id: text(p[prop]) });
         },
       );
       map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
@@ -214,7 +218,7 @@ export default function RailMapPage() {
         // a station dot on top wins over the track under it
         if (map.queryRenderedFeatures(e.point, { layers: ['st-circle', 'places'] }).length) return;
         const p = e.features?.[0]?.properties;
-        if (p) setSel({ kind: 'segments', id: text(p.id) });
+        if (p && !addingRef.current) setSel({ kind: 'segments', id: text(p.id) });
       },
     );
     map.on('mouseenter', 'seg-hit', () => (map.getCanvas().style.cursor = 'pointer'));

@@ -366,6 +366,14 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (8.3) Office markers at one station stack (DEN1-3 at Dhaka etc.) and a marker can cover the station dot; the legend lacks the office symbols; no "fit" button; the station popup for an AEN/DEN opening their own office shows "outside your scope".
 - [ ] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 
+## Left TBD (review phase 8)
+- [ ] (S1) Map attachments are unreadable for scoped roles and upload is not tied to `br.map.edit`: `docs/change-requests/UPSTREAM-009.md` written, waiting for the human. Until then hide the attachment list for roles that cannot reach it, and add an upload-and-read test as a store user.
+- [ ] (S4) DECISION for the human: an out-of-scope office popup returns each role holder's name, personal mobile, email and user id (module rule 4 says name, level and contacts; the API doc says holders are shown to everyone). Choose: keep, or drop email and user id for people who cannot open the profile.
+- [ ] (S7) The 8.3 screenshots and the 8.2 same-origin check with a real file need a real browser and `bangladesh.pmtiles`; do them after UPSTREAM-008 and `fetch.sh`.
+- [ ] (S8) The data-copies-equal test skips in Docker because `docs/` is not mounted; run the comparison on the host (for example in `make lint`).
+- [ ] (N1) `br_map` writes `br_org.Section.line` directly; move it into a `br_org` service.
+- [ ] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; use `timezone.localdate()`; `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
+
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
 - [x] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
