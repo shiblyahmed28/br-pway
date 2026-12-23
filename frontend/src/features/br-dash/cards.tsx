@@ -1,0 +1,399 @@
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { Dashboard, DashKpi } from '@/api/brDash';
+import { Icon } from '@/layouts/icons';
+import type { IconName } from '@/layouts/icons';
+import { localizeDigits } from '@/i18n/digits';
+import { formatNumber, formatTaka } from '../br-common/format';
+import { HBars, TrendBars, Donut, poolColor } from './charts';
+import { BR_DASH_NS } from './i18n';
+
+const num = (v: number | string | null | undefined): number => Number(v ?? 0);
+const qty = (v: number, lang: string) => formatNumber(v, lang, Number.isInteger(v) ? 0 : 3);
+
+export function KpiCard({ kpi, lang }: { kpi: DashKpi; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const value = num(kpi.value);
+  const text =
+    kpi.key === 'stock_value'
+      ? formatTaka(value, lang)
+      : kpi.key === 'returns'
+        ? `${formatNumber(value, lang)} ${t('of')} ${formatNumber(kpi.of ?? 0, lang)}`
+        : formatNumber(value, lang);
+  const tone =
+    kpi.key === 'out_of_stock' || kpi.key === 'below_reorder'
+      ? value > 0
+        ? kpi.key === 'out_of_stock'
+          ? 'alert'
+          : 'warn'
+        : ''
+      : '';
+  return (
+    <Link className={`br-dash-kpi ${tone}`} to={kpi.link}>
+      <small>{t(`kpi.${kpi.key}`)}</small>
+      <strong>{text}</strong>
+    </Link>
+  );
+}
+
+export interface Tile {
+  key: string;
+  to: string;
+  icon: IconName;
+  permission: string;
+}
+
+export function Tiles({ tiles, can }: { tiles: Tile[]; can: (p: string) => boolean }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  return (
+    <div className="br-dash-tiles">
+      {tiles
+        .filter((x) => can(x.permission))
+        .map((x) => (
+          <Link key={x.key} className="br-dash-tile" to={x.to}>
+            <span className="ic">
+              <Icon name={x.icon} size={24} />
+            </span>
+            <span>
+              <strong>{t(`tiles.${x.key}.0`)}</strong>
+              <small>{t(`tiles.${x.key}.1`)}</small>
+            </span>
+          </Link>
+        ))}
+    </div>
+  );
+}
+
+export function ReturnBanner({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const first = data.alerts?.[0];
+  if (!first) return null;
+  return (
+    <div className="br-dash-banner" role="alert">
+      <div>
+        <strong>{t('alert.title', { month: localMonth(first.month, lang) })}</strong>{' '}
+        {t('alert.body', {
+          office: lang === 'bn' ? first.name_bn : first.name_en,
+          due: localDate(first.due_on, lang),
+        })}{' '}
+        {first.late ? <b>{t('alert.late')}</b> : null}
+      </div>
+      <Link to={first.link}>{t('alert.open')}</Link>
+    </div>
+  );
+}
+
+const localDate = (iso: string, lang: string) => {
+  const [y, m, d] = iso.split('-');
+  return localizeDigits(`${d}.${m}.${y}`, lang);
+};
+const localMonth = (ym: string, lang: string) => localizeDigits(ym, lang);
+
+export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const rows = (data.trend ?? []).map((m) => ({
+    label: m.month.slice(5),
+    a: num(m.receipts),
+    b: num(m.issues),
+  }));
+  return (
+    <div className="br-dash-card">
+      <h3>{t('trend.title')}</h3>
+      {rows.length === 0 ? (
+        <p className="br-dash-muted">{t('trend.empty')}</p>
+      ) : (
+        <>
+          <TrendBars rows={rows} lang={lang} names={[t('trend.receipts'), t('trend.issues')]} />
+          <div className="br-dash-legend">
+            <span>
+              <i style={{ background: 'var(--g-700)' }} />
+              {t('trend.receipts')}
+            </span>
+            <span>
+              <i style={{ background: 'var(--orange-600)' }} />
+              {t('trend.issues')}
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function PoolCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const pools = (data.by_pool ?? []).filter((p) => num(p.value) > 0);
+  const parts = pools.map((p, i) => ({
+    key: p.pool,
+    value: num(p.value),
+    color: poolColor(p.pool, i),
+  }));
+  const total = pools.reduce((s, p) => s + num(p.value), 0);
+  return (
+    <div className="br-dash-card">
+      <h3>{t('pool.title')}</h3>
+      {pools.length === 0 ? (
+        <p className="br-dash-muted">{t('pool.empty')}</p>
+      ) : (
+        <>
+          <Donut parts={parts} centre={formatTaka(total, lang)} />
+          <ul>
+            {pools.map((p, i) => (
+              <li key={p.pool}>
+                <i
+                  className="br-dash-swatch"
+                  style={{
+                    background: poolColor(p.pool, i),
+                    display: 'inline-block',
+                    width: 10,
+                    height: 10,
+                    borderRadius: 2,
+                    marginRight: 6,
+                  }}
+                />
+                <Link to={p.link}>{p.pool}</Link> · {formatTaka(num(p.value), lang)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function ValueCard({
+  title,
+  rows,
+  lang,
+}: {
+  title: string;
+  rows: { code: string; name_bn: string; value: number | string }[];
+  lang: string;
+}) {
+  return (
+    <div className="br-dash-card">
+      <h3>{title}</h3>
+      <HBars
+        rows={rows.map((r) => ({ label: r.name_bn || r.code, value: num(r.value) }))}
+        lang={lang}
+      />
+    </div>
+  );
+}
+
+export function TopUsedCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const rows = data.top_used ?? [];
+  return (
+    <div className="br-dash-card">
+      <h3>{t('top.title')}</h3>
+      {rows.length === 0 ? (
+        <p className="br-dash-muted">{t('top.empty')}</p>
+      ) : (
+        <HBars
+          rows={rows.map((r) => ({ label: r.name_bn || r.item_code, value: num(r.qty) }))}
+          lang={lang}
+        />
+      )}
+    </div>
+  );
+}
+
+export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const bn = lang === 'bn';
+  return (
+    <div className="br-dash-card">
+      <h3>{t('stores.title')}</h3>
+      <table className="br-dash-table">
+        <thead>
+          <tr>
+            <th>{t('stores.name')}</th>
+            <th className="num">{t('stores.value')}</th>
+            <th className="num">{t('stores.lines')}</th>
+            <th className="num">{t('stores.below')}</th>
+            <th className="num">{t('stores.out')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(data.stores ?? []).map((s) => (
+            <tr key={s.office}>
+              <td>{bn ? s.name_bn : s.name_en}</td>
+              <td className="num">{formatTaka(num(s.value), lang)}</td>
+              <td className="num">{formatNumber(s.lines, lang)}</td>
+              <td className="num">{formatNumber(s.below, lang)}</td>
+              <td className="num">{formatNumber(s.out, lang)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function ReturnsCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const r = data.returns;
+  const byDen = data.returns_by_den;
+  if (!r && !byDen) return null;
+  return (
+    <div className="br-dash-card">
+      <h3>{t('returns.title', { month: localMonth((r ?? byDen?.[0])?.month ?? '', lang) })}</h3>
+      {r ? (
+        <p>
+          {t('returns.submitted', {
+            n: formatNumber(r.submitted, lang),
+            of: formatNumber(r.of, lang),
+          })}
+          {r.late > 0 ? ` · ${t('returns.late', { n: formatNumber(r.late, lang) })}` : ''}{' '}
+          <Link to={r.link}>{t('returns.open')}</Link>
+        </p>
+      ) : null}
+      {byDen ? (
+        <>
+          <h4>{t('returns.byDen')}</h4>
+          <ul>
+            {byDen.map((d) => (
+              <li key={d.den}>
+                {d.name_bn || d.den}:{' '}
+                {t('returns.submitted', {
+                  n: formatNumber(d.submitted, lang),
+                  of: formatNumber(d.of, lang),
+                })}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function PendingCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const p = data.pending;
+  if (!p) return null;
+  return (
+    <div className="br-dash-card">
+      <h3>
+        {t('pending.title')} ({formatNumber(p.count, lang)})
+      </h3>
+      {p.items.length === 0 ? (
+        <p className="br-dash-muted">{t('pending.empty')}</p>
+      ) : (
+        <ul>
+          {p.items.map((i, n) => (
+            <li key={`${i.title}-${n}`}>{i.title}</li>
+          ))}
+        </ul>
+      )}
+      <Link className="br-dash-more" to={p.link}>
+        {t('pending.all')}
+      </Link>
+    </div>
+  );
+}
+
+export function ReorderCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const rows = data.reorder ?? [];
+  return (
+    <div className="br-dash-card">
+      <h3>{t('reorder.title')}</h3>
+      {rows.length === 0 ? (
+        <p className="br-dash-muted">{t('reorder.empty')}</p>
+      ) : (
+        <ul>
+          {rows.map((r) => (
+            <li key={`${r.office}-${r.item_code}-${r.pool}-${r.grade}`}>
+              <span className={`br-dash-tag ${r.out_of_stock ? 'out' : 'low'}`}>
+                {r.out_of_stock ? t('reorder.out') : t('reorder.low')}
+              </span>{' '}
+              {r.item_name_bn || r.item_code} · {r.pool}/{r.grade}
+              <br />
+              <small className="br-dash-muted">
+                {r.office_name_bn} ·{' '}
+                {t('reorder.left', {
+                  n: qty(num(r.unrestricted), lang),
+                  level: qty(num(r.reorder_level), lang),
+                })}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="br-dash-more" to="/br/reports?open=reorder_out_of_stock">
+        {t('reorder.report')}
+      </Link>
+    </div>
+  );
+}
+
+export function DeadStockCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const d = data.dead_stock;
+  if (!d) return null;
+  return (
+    <div className="br-dash-card">
+      <h3>
+        {t('dead.title')} · {t('dead.count', { n: formatNumber(d.count, lang) })}
+      </h3>
+      {d.items.length === 0 ? (
+        <p className="br-dash-muted">{t('dead.empty')}</p>
+      ) : (
+        <ul>
+          {d.items.map((i) => (
+            <li key={`${i.office}-${i.item_code}-${i.pool}`}>
+              {i.name_bn || i.item_code} · {i.pool} ·{' '}
+              {t('dead.months', { n: formatNumber(i.months, lang) })} ·{' '}
+              {formatTaka(num(i.value), lang)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="br-dash-more" to={d.link}>
+        {t('dead.report')}
+      </Link>
+    </div>
+  );
+}
+
+export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
+  const { t } = useTranslation(BR_DASH_NS);
+  const a = data.admin;
+  if (!a) return null;
+  const rows: [string, number][] = [
+    ['offices', a.offices],
+    ['users', a.users],
+    ['roles', a.roles],
+    ['items', a.items],
+    ['deliveries', a.deliveries_failed],
+    ['logins', a.failed_logins],
+  ];
+  return (
+    <>
+      <div className="br-dash-kpis">
+        {rows.map(([k, v]) => (
+          <div key={k} className="br-dash-kpi">
+            <small>{t(`admin.${k}`)}</small>
+            <strong>{formatNumber(v, lang)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="br-dash-card">
+        <h3>{t('admin.audit')}</h3>
+        {a.audit_tail.length === 0 ? (
+          <p className="br-dash-muted">{t('admin.none')}</p>
+        ) : (
+          <ul>
+            {a.audit_tail.map((e, i) => (
+              <li key={`${e.at}-${i}`}>
+                {e.action} <small className="br-dash-muted">· {e.object_type}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}

@@ -3,7 +3,16 @@ import { apiFetch } from './client';
 
 /** Who the caller is in BR terms (docs/API.md, GET /br/me/scope/): roles with office, used for the header line. */
 export interface MyScope {
-  roles: { code: string; name_bn: string; name_en: string; post: string; office: string }[];
+  /** The dashboard of the person's highest role (null when they hold no BR role). */
+  dashboard_type?: string | null;
+  roles: {
+    code: string;
+    name_bn: string;
+    name_en: string;
+    post: string;
+    office: string;
+    dashboard_type?: string;
+  }[];
   offices: { key: string; display_code: string; name_bn: string; name_en: string }[];
 }
 

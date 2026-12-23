@@ -23,7 +23,7 @@ export interface BrMenuEntry {
 export const BR_MENU: BrMenuEntry[] = [
   {
     key: 'dashboard',
-    route: '/',
+    route: '/br/dashboard',
     icon: 'dashboard',
     label_key: 'menu.dashboard',
     permission: null,

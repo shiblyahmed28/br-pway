@@ -1,5 +1,6 @@
 import { App as AntApp, Button, Drawer, Input, Select } from 'antd';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   downloadReport,
@@ -27,8 +28,15 @@ export default function ReportsPage() {
   const { message } = AntApp.useApp();
   const catalogue = useCatalogue();
   const can = useCan();
-  const [filters, setFilters] = useState<ReportFilters>({});
-  const [open, setOpen] = useState<CatalogueReport | null>(null);
+  const [params] = useSearchParams(); // a dashboard tile opens its report: ?open=<code>&pool=&q=
+  const [filters, setFilters] = useState<ReportFilters>(() => ({
+    ...(params.get('pool') ? { pool: params.get('pool') as string } : {}),
+    ...(params.get('q') ? { q: params.get('q') as string } : {}),
+  }));
+  const [picked, setOpen] = useState<CatalogueReport | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const linked = (catalogue.data?.reports ?? []).find((r) => r.code === params.get('open'));
+  const open = picked ?? (dismissed ? null : (linked ?? null));
   const data = useReportData(open?.code ?? null, filters);
   const bn = i18n.language === 'bn';
   const set = (key: keyof ReportFilters) => (value: string) =>
@@ -143,7 +151,10 @@ export default function ReportsPage() {
         open={open !== null}
         size="large"
         title={open ? (bn ? open.name_bn : open.name_en) : ''}
-        onClose={() => setOpen(null)}
+        onClose={() => {
+          setOpen(null);
+          setDismissed(true);
+        }}
         closeIcon={<span>{t('reports.close')}</span>}
       >
         {data.isLoading && <p>{t('reports.loading')}</p>}

@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { matchRoutes, Outlet, useLocation, useRoutes } from 'react-router';
+import { matchRoutes, Navigate, Outlet, useLocation, useRoutes } from 'react-router';
 import type { RouteObject } from 'react-router';
 import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
+const DashboardPage = lazy(() => import('@/features/br-dash/DashboardPage'));
 const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturnPage'));
 const ReportsPage = lazy(() => import('@/features/br-reports/ReportsPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
@@ -40,6 +41,8 @@ const DevGate = lazy(() =>
  * serves these paths itself and leaves every other path to core's router through `<Outlet />`.
  */
 export const BR_ROUTES: RouteObject[] = [
+  { path: '/br/dashboard', element: <DashboardPage /> },
+  { path: '/', element: <Navigate to="/br/dashboard" replace /> }, // the BR dashboard is the home page
   {
     element: <RequirePermission anyOf={['br.org.view']} />,
     children: [{ path: '/br/org', element: <OrganogramPage /> }],

@@ -49,9 +49,10 @@ function shell(demo = false) {
   return renderApp(
     <Routes>
       <Route element={<BrShell />}>
-        <Route index element={<p>page body</p>} />
+        <Route path="/page" element={<p>page body</p>} />
       </Route>
     </Routes>,
+    '/page', // not '/': the BR home redirects to the dashboard
   );
 }
 

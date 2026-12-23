@@ -170,3 +170,13 @@ def test_the_backfill_command_runs(org, lab, capsys):  # noqa: F811
 
     call_command("br_dash_backfill", "--months", "1")
     assert "snapshot rows written" in capsys.readouterr().out
+
+
+def test_the_store_roles_get_a_banner_for_a_return_that_waits(org, lab):  # noqa: F811
+    from apps.br_reports import services as return_services
+
+    return_services.draft_all()
+    keeper = send(lab.c["sk_lkm"], "get", "/dashboard/KEEPER/").json()
+    assert [a["office"] for a in keeper["alerts"]] == ["SSAE/WAY-LKM"]  # only their own store
+    assert keeper["alerts"][0]["status"] == "DRAFT" and keeper["alerts"][0]["due_on"]
+    assert "alerts" not in send(lab.c["den"], "get", "/dashboard/DEN/").json()  # monitoring roles use the status card
