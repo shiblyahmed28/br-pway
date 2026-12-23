@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Phase 8 closed (2026-12-24, tag `br-phase-8`): rail map data, self-hosted base map, map screen and editing. Audit: bugs in all four sub-phases fixed (`br-audit-phase-8.md`); review PASS WITH FIXES, S2, S3, S5, S6, S8 (part), N2, N7 fixed, S1 filed as UPSTREAM-009, S4 awaits the owner (`br-review-phase-8.md`).
 - Phase 8 audit fixes: auto jurisdiction ranges never overlap hand-made ones; a demo re-import no longer undoes OSM or hand edits (edits set `source=MANUAL`); out-of-range platforms/speed give 400; the map labels follow the language, a place on a track can be clicked, the attribution stays visible, the MapLibre worker is in the build, the info panel shows address and details, a segment edit only overrides what was changed, ranges are saved first, the user list reads `?q=`; `fetch.sh` works on macOS.
 - Removed the yellow "Demo: this is a demo environment" strip from the BR shell (the `demo_mode` flag stays; it still opens the SMS outbox in demo setups).
 - 8.4 Map editing: edit station, track, line and place details, add a place by clicking the map, edit a line's jurisdiction km ranges (overlaps refused), attachments on map records; audited, event `br.map.edited`. Needs `br.map.edit`.
