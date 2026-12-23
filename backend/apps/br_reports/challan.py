@@ -80,6 +80,36 @@ def _staff(office: Office, code: str) -> Employee | None:
     )
 
 
+def _employee_of(office: Office, user: Any) -> Employee | None:
+    if user is None:
+        return None
+    return (
+        Employee.objects.filter(office=office, user=user, is_active=True).select_related("designation").first()
+    )
+
+
+def _keeper(office: Office, issued_by: Any) -> Employee | None:
+    """The Store Keeper who issued (D-BR-048 (11)); the office's first operator when that person is not one of its
+    employees."""
+    return _employee_of(office, issued_by) or _staff(office, "OPERATOR")
+
+
+def _incharge(office: Office, document_id: Any) -> Employee | None:
+    """The Store In-Charge who approved this document, else the office's In-Charge."""
+    from apps.workflow.models import ActionKind, ApprovalAction
+
+    action = (
+        ApprovalAction.objects.filter(instance__document_id=document_id, action=ActionKind.APPROVE)
+        .select_related("actor")
+        .order_by("created_at")
+        .first()
+    )
+    approver = _employee_of(office, action.actor) if action else None
+    if approver is not None and approver.designation.code == "SSAE/WAY":
+        return approver
+    return _staff(office, "SSAE/WAY")
+
+
 def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[str]) -> dict[str, str]:
     is_ft = uom.code in ft_in
     return {
@@ -123,8 +153,8 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "remarks": info.work_desc_bn or info.work_type.name_bn,
         "signers": [
             ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _person(_staff(info.office, "OPERATOR"))),
-            ("স্টোর ইনচার্জ", _person(_staff(info.office, "SSAE/WAY"))),
+            ("স্টোর কিপার", _person(_keeper(info.office, info.created_by))),
+            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.document_id))),
         ],
     }
 
@@ -180,8 +210,8 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         "remarks": info.work_type.name_bn if info.work_type else "",
         "signers": [
             ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _person(_staff(info.office, "OPERATOR"))),
-            ("স্টোর ইনচার্জ", _person(_staff(info.office, "SSAE/WAY"))),
+            ("স্টোর কিপার", _person(_keeper(info.office, made.issue.issued_by))),
+            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.requisition_id))),
         ],
     }
 

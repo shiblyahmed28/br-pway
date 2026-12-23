@@ -213,3 +213,21 @@ def test_an_osm_import_keeps_the_hand_edited_details_of_a_line(org, admin, demo,
     services.import_osm(rails, None, defs)
     line = RailLine.objects.get(code="L01")
     assert (line.name_en, line.mps_kmh, line.source) == ("Line Edited", 42, "MANUAL")
+
+
+def test_a_place_can_be_hidden_and_restored_but_a_station_in_use_cannot(org, admin, demo):
+    made = send(
+        admin, "post", "/map/places/", {"kind": "BRIDGE", "name_bn": "সেতু", "name_en": "Bridge", "lat": "23.8", "lon": "90.4"}
+    ).json()
+    pid = made["id"]
+    assert send(admin, "patch", f"/map/places/{pid}/", {"active": False}).status_code == 200
+    ids = lambda hidden: [  # noqa: E731
+        f["properties"]["id"]
+        for f in send(admin, "get", f"/map/layers/places.geojson{'?hidden=1' if hidden else ''}").json()["features"]
+    ]
+    assert pid not in ids(False) and pid in ids(True)  # the map skips it; an editor can still list it
+    assert send(admin, "patch", f"/map/places/{pid}/", {"active": True}).status_code == 200
+    assert pid in ids(False)
+    refused = send(admin, "patch", "/map/stations/CML/", {"active": False})
+    assert refused.status_code == 400  # a line runs through it (D-BR-048 (20))
+    assert Station.objects.get(code="CML").active is True

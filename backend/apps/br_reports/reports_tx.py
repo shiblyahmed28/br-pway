@@ -187,15 +187,18 @@ def item_issue_by_employee(user: User, organization: Organization, params: Param
 # ---------------------------------------------------------------- consumption
 def consumption_all(user: User, organization: Organization, params: Params) -> Table:
     rows = []
-    for ln in ledger.lines(user, organization, params, categories=(*ledger.ISSUES, "recovered")):
+    for ln in ledger.lines(user, organization, params, categories=(*ledger.ISSUES, "recovered", "damage")):
         rows.append(
             _row(
                 ln,
                 issued=abs(ln.qty) if ln.category in ledger.ISSUES else ZERO,
                 back=ln.qty if ln.category == "recovered" else ZERO,
+                damage=abs(ln.qty) if ln.category == "damage" else ZERO,  # its own column, not consumption (D-BR-048 (12))
             )
         )
-    grouped = _by(rows, ("office_name_bn", "item_code", "item_name", "pool", "grade"), ("issued", "back", "value"))
+    grouped = _by(
+        rows, ("office_name_bn", "item_code", "item_name", "pool", "grade"), ("issued", "back", "damage", "value")
+    )
     for g in grouped:
         g["consumed"] = g["issued"] - g["back"]
     cols = [
@@ -204,6 +207,7 @@ def consumption_all(user: User, organization: Organization, params: Params) -> T
         C("issued", "ইস্যু", "Issued", "qty"),
         C("back", "ফেরত/উদ্ধার", "Recovered", "qty"),
         C("consumed", "ব্যবহৃত", "Consumed", "qty"),
+        C("damage", "ক্ষতি/বাতিল", "Damaged / written off", "qty"),
     ]
     return _table("ব্যবহার (সারাংশ)", "Consumption (all)", cols, grouped, (), _note(params))
 

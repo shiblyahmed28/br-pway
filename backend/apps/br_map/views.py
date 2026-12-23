@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
+from core.rbac.selectors import has_permission
 
 from . import selectors, serializers, services_edit
 from .models import Place, RailLine, Station, TrackSegment
@@ -38,7 +39,9 @@ class LayerView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, kind: str) -> Response:
-        data = selectors.layer(request.user, current_organization(request), kind)  # type: ignore[arg-type]
+        org = current_organization(request)
+        hidden = request.query_params.get("hidden") == "1" and has_permission(request.user, org, "br.map.edit")  # type: ignore[arg-type]
+        data = selectors.layer(request.user, org, kind, hidden)  # type: ignore[arg-type]
         if data is None:
             raise NotFound()
         return Response(data, content_type="application/geo+json")
@@ -61,8 +64,9 @@ class DetailView(_Base):
     def get(self, request: Request, kind: str, ident: str) -> Response:
         org = current_organization(request)
         found: dict[str, Any] | None
+        ids = has_permission(request.user, org, "br.hrm.manage")  # type: ignore[arg-type]
         if kind == "stations":
-            found = selectors.station_detail(org, ident)
+            found = selectors.station_detail(org, ident, ids)
         elif kind == "lines":
             found = selectors.line_detail(org, ident)
         elif kind == "offices":
@@ -75,7 +79,7 @@ class DetailView(_Base):
                 pk = uuid.UUID(ident)
             except ValueError:
                 raise NotFound() from None
-            found = selectors.segment_detail(org, pk) if kind == "segments" else selectors.place_detail(org, pk)
+            found = selectors.segment_detail(org, pk, ids) if kind == "segments" else selectors.place_detail(org, pk)
         else:
             found = None
         if found is None:
@@ -92,7 +96,7 @@ class DetailView(_Base):
             if obj is None:
                 raise NotFound()
             services_edit.update_station(actor, obj, **_data(serializers.StationUpdateSerializer, request))  # type: ignore[arg-type]
-            return Response(selectors.station_detail(org, obj.code))
+            return Response(selectors.station_detail(org, obj.code, has_permission(actor, org, "br.hrm.manage")))
         if kind == "lines":
             line = RailLine.objects.filter(organization=org, code=ident).first()
             if line is None:
@@ -108,7 +112,7 @@ class DetailView(_Base):
             if seg is None:
                 raise NotFound()
             services_edit.update_segment(actor, seg, **_data(serializers.SegmentUpdateSerializer, request))  # type: ignore[arg-type]
-            return Response(selectors.segment_detail(org, pk))
+            return Response(selectors.segment_detail(org, pk, has_permission(actor, org, "br.hrm.manage")))
         if kind == "places":
             place = Place.objects.filter(organization=org, pk=pk).first()
             if place is None:

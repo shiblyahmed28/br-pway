@@ -88,15 +88,16 @@ export default function RailMapPage() {
   const lang = i18n.language;
   const lines = useMapLayer('lines');
   const segments = useMapLayer('segments');
-  const stations = useMapLayer('stations');
+  const can = useCan();
+  const [showHidden, setShowHidden] = useState(false);
+  const stations = useMapLayer('stations', showHidden && can('br.map.edit'));
   const offices = useMapLayer('offices');
-  const places = useMapLayer('places');
+  const places = useMapLayer('places', showHidden && can('br.map.edit'));
   const config = useMapConfig();
   const [map, setMap] = useState<MlMap | null>(null);
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const [sel, setSel] = useState<Sel | null>(null);
   const [query, setQuery] = useState('');
-  const can = useCan();
   const [adding, setAdding] = useState(false);
   const addingRef = useRef(false); // read by map click handlers, which are bound once
   useEffect(() => {
@@ -175,6 +176,7 @@ export default function RailMapPage() {
       source: 'stations',
       paint: {
         'circle-radius': ['match', ['get', 'type'], ['JUNCTION', 'TERMINAL'], 5.5, 3.6],
+        'circle-opacity': ['case', ['==', ['get', 'active'], false], 0.35, 1],
         'circle-color': BR_TOKENS.card,
         'circle-stroke-width': ['match', ['get', 'type'], ['JUNCTION', 'TERMINAL'], 2.4, 1.6],
         'circle-stroke-color': [
@@ -192,6 +194,7 @@ export default function RailMapPage() {
       source: 'places',
       paint: {
         'circle-radius': 4,
+        'circle-opacity': ['case', ['==', ['get', 'active'], false], 0.35, 1],
         'circle-color': BR_TOKENS.gold600,
         'circle-stroke-color': BR_TOKENS.card,
         'circle-stroke-width': 1.5,
@@ -367,6 +370,15 @@ export default function RailMapPage() {
               {t(label)}
             </Checkbox>
           ))}
+          {can('br.map.edit') && (
+            <Checkbox
+              checked={showHidden}
+              onChange={() => setShowHidden((v) => !v)}
+              style={{ display: 'flex', marginInlineStart: 0 }}
+            >
+              {t('layers.hidden')}
+            </Checkbox>
+          )}
         </div>
         <div className="br-map-panel br-map-search">
           <Input

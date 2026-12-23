@@ -117,6 +117,7 @@
     "items": "Item master",
     "deliveries": "Failed deliveries",
     "logins": "Failed sign-ins (24 h)",
+    "loginsUnknown": "Failed sign-ins, unknown user (24 h)",
     "audit": "Latest in the audit log",
     "none": "Nothing yet."
   },

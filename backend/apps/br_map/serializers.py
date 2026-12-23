@@ -19,6 +19,7 @@ class StationUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     zone = serializers.CharField(max_length=60, required=False, allow_blank=True)
     details_bn = serializers.CharField(required=False, allow_blank=True)
     details_en = serializers.CharField(required=False, allow_blank=True)
+    active = serializers.BooleanField(required=False)
 
 
 class LineUpdateSerializer(serializers.Serializer[dict[str, Any]]):
@@ -48,6 +49,7 @@ class PlaceUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     km = serializers.DecimalField(max_digits=8, decimal_places=3, required=False, allow_null=True)
     details_bn = serializers.CharField(required=False, allow_blank=True)
     details_en = serializers.CharField(required=False, allow_blank=True)
+    active = serializers.BooleanField(required=False)
 
 
 class PlaceCreateSerializer(PlaceUpdateSerializer):

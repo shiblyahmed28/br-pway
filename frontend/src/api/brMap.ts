@@ -30,9 +30,9 @@ export interface MapPerson {
   role: string;
   name_bn: string;
   name_en: string;
-  mobile: string | null;
-  email: string | null;
-  user_id: string | null;
+  mobile?: string | null;
+  email?: string | null;
+  user_id?: string | null;
 }
 export interface MapResponsible {
   office: string;
@@ -90,23 +90,26 @@ export interface MapDetail {
   responsible?: MapResponsible | null;
   attachments?: { id: string; name: string }[];
   address?: string;
+  active?: boolean;
   details_bn?: string;
   details_en?: string;
   jurisdiction?: { km_from: number; km_to: number; office: string; auto: boolean }[];
 }
 
 /** Fields of a PATCH or a place POST (docs/API.md, 8.4); geometry is never sent. */
-export type MapEditBody = Record<string, string | number | null>;
+export type MapEditBody = Record<string, string | number | boolean | null>;
 export interface JurisdictionRange {
   km_from: number | string;
   km_to: number | string;
   office: string;
 }
 
-export function useMapLayer(kind: MapKind) {
+/** `hidden` also lists hidden stations and places (only people with br.map.edit get them). */
+export function useMapLayer(kind: MapKind, hidden = false) {
   return useQuery({
-    queryKey: ['br-map', 'layer', kind],
-    queryFn: () => apiFetch<MapCollection>(`/api/v1/br/map/layers/${kind}.geojson`),
+    queryKey: ['br-map', 'layer', kind, hidden],
+    queryFn: () =>
+      apiFetch<MapCollection>(`/api/v1/br/map/layers/${kind}.geojson${hidden ? '?hidden=1' : ''}`),
     staleTime: 60_000,
   });
 }

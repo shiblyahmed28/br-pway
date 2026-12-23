@@ -200,7 +200,7 @@ export default function InfoPanel({
                 </div>
                 {c.holders.map((p) => (
                   <Person
-                    key={`${c.office}${p.role}${p.user_id}`}
+                    key={`${c.office}${p.role}${p.user_id ?? p.name_en}`}
                     p={p}
                     lang={lang}
                     profile={can('br.hrm.manage')}
@@ -210,7 +210,7 @@ export default function InfoPanel({
             ))}
             {data.holders?.map((p) => (
               <Person
-                key={`${p.role}${p.user_id}`}
+                key={`${p.role}${p.user_id ?? p.name_en}`}
                 p={p}
                 lang={lang}
                 profile={can('br.hrm.manage')}
