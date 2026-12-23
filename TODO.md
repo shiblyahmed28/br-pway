@@ -96,6 +96,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
 ## Left TBD (review 6, 2026-12-23)
+- [ ] (6.4) The Reports page store filter reads `/br/direct-out/stores/` (needs `br.store.issue`), so monitoring roles (AEN, DEN, CE) get a "no permission" toast and an empty store list (found in the browser walk). Serve the stores from a `br.reports.view` endpoint.
 Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
 - [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
 - [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
@@ -104,6 +105,13 @@ Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these 
 - [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
 - [ ] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised.
 - [ ] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover.
+
+## Browser walk 2026-12-23 (after phase 6)
+Chrome on the live local stack (`make migrate`, worker and beat restarted, frontend rebuilt), signed in as aen.cml with the code from Mailpit:
+- `/br/reports`: all five groups render (27 reports); the "Reports by e-mail" section shows; Add schedule then Mail now gives "The mail is on its way" and Mailpit holds the mail with its attachment (TC-SCHED-01 passes).
+- `/br/monthly`: after the daily draft job (44 drafts made), Cumilla and Laksam show a November draft; the recipients list names ADG Infrastructure and the officers of the chain (the CE and ADG fix works).
+- Found: the Reports page toasts "You do not have permission" for an AEN because its store list comes from `/br/direct-out/stores/` (permission `br.store.issue`). Left TBD below.
+- Not walked: the B.R.E/1730 PDF preview in the frame, submit and lock as SSAE, the challan print for a requisition issue, Bangla mode.
 
 ## Left TBD (audit 6, 2026-12-23)
 Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-audit-phase-6.md`). What remains:
@@ -119,14 +127,14 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.4) The preview drawer ignores `ft_in` (rails show as decimals) and the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
-- [ ] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked.
+- [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
 ## Left TBD (6.6)
 - [ ] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others.
 - [ ] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
 - [ ] (6.6) Filters kept on a schedule are office, pool, grade and search; the UI form does not offer them yet (the API takes `params`). A date range is never kept: reports run for the moment of sending (period-based ones use their own default).
 - [ ] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
-- [ ] (6.6) Mailpit acceptance (weekly reorder list reaching Mailpit) is tested with `Delivery` rows and the attachment builder, not yet walked in the browser (use "Mail now" on `/br/reports`).
+- [x] (6.6) Mailpit acceptance (weekly reorder list reaching Mailpit) is tested with `Delivery` rows and the attachment builder, not yet walked in the browser (use "Mail now" on `/br/reports`). DONE: 2026-12-23 walked in Chrome as aen.cml: Add schedule, Mail now, Mailpit got the mail with 1 attachment.
 - [ ] (6.6) A schedule whose owner lost the right or was deactivated is marked LOST_RIGHT and stays on; it is not switched off or reported to anyone.
 
 ## Left TBD (6.5)
