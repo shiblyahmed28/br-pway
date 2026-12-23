@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- 8.2 Self-hosted base map: `MapView` (MapLibre + PMTiles, plain background and a note when the file is missing), hand-written style, `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`; UPSTREAM-008 asks for the Nginx include hook; D-BR-047.
 - 8.1 Rail map data: `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place` (GeoJSON in jsonb), `import_demo_map` and `import_osm` (shortest path over the OSM ways, stations matched by code or name, unmatched reported), nearest-store jurisdiction ranges, `Section.line`, layers `/br/map/layers/*.geojson` (office numbers only in scope) and popup details, core attachments (D-BR-046).
 
 ## v0.2-monitoring (2026-12-23)

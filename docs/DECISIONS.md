@@ -215,3 +215,8 @@ Every report exports to PDF, Excel and Word. Core has no Word exporter and `pyth
 - **Context:** DATABASE.md planned a `br_map_attachment` table. Core already has `files.Attachment` with registered owner types, upload and download rules.
 - **Decision:** no BR table; `br_map.station|segment|line|place` are registered owner types (`view_permission=br.map.view`, no org unit). The import files are copied to `apps/br_map/data/` (the container does not mount `docs/`), like the organogram, and a test keeps the copies equal.
 - **Consequence:** attachment rights follow core (an org-level record is reachable with an organization-wide scope). Segments keep their ids across imports so attachments stay attached.
+
+## D-BR-047: map dependencies `maplibre-gl` and `pmtiles`  (2026-12-23) · Status: accepted
+- **Context:** D-BR-009 chose a self-hosted base map. The browser needs a renderer and a reader for the single-file tile archive.
+- **Decision:** add `maplibre-gl` (BSD-3, WebGL vector map) and `pmtiles` (BSD-3, protocol for HTTP range reads of `.pmtiles`) to `frontend/package.json`. The style is hand-written (`features/br-map/style/baseStyle.ts`) with the colours of the 8.2 prompt, so no Protomaps style package is added. Nothing is fetched from another origin.
+- **Consequence:** the map code is a separate chunk (loaded with the map screen in 8.3). Labels need glyph files, which are left out for now (Left TBD 8.2): no new fonts without an approved decision.

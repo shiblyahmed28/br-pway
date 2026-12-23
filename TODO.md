@@ -129,6 +129,12 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (8.2)
+- [ ] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL.
+- [ ] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
+- [ ] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run.
+- [ ] (8.2) `MapView` is not mounted on any route yet (8.3); it was tested with maplibre mocked, not in a real WebGL browser.
+
 ## Left TBD (8.1)
 - [ ] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`.
 - [ ] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds.
@@ -461,6 +467,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
 | UPSTREAM-007 | Attachment owner registry must refuse a locked record | open (human to approve) | docs/change-requests/UPSTREAM-007.md |
+| UPSTREAM-008 | Nginx include hook and maps volume for the base map | open (human to approve) | docs/change-requests/UPSTREAM-008.md |
 | UPSTREAM-006 | Print-template registry for issue/transfer documents | open (human to approve) | docs/change-requests/UPSTREAM-006.md |
 | UPSTREAM-005 | Public call to collect one requisition issue | open (human to approve) | docs/change-requests/UPSTREAM-005.md |
 | UPSTREAM-004 | Public service to write approval steps | open (human to approve) | docs/change-requests/UPSTREAM-004.md |
@@ -468,6 +475,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 8.2 Self-hosted base map (2026-12-23). `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`, `features/br-map` (`MapView`, hand-written style, `baseMapPresent`), deps `maplibre-gl` and `pmtiles` (D-BR-047), UPSTREAM-008 for the Nginx include; 4 vitest. Left TBD: "Left TBD (8.2)". Next: 8.3.
 - [x] 8.1 Rail map data model and OSM import (2026-12-23). `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place`, `Section.line`; `import_demo_map` (86 stations, 29 lines, 89 segments) and `import_osm` (shortest path over the ways, matched and unmatched report); nearest-store jurisdiction ranges; GeoJSON layers and popup details (office numbers only in scope); core attachments (D-BR-046); 22 pytest. Left TBD: "Left TBD (8.1)". Next: 8.2.
 - [x] Phase 7 closed (2026-12-23, tags `br-phase-7` and `v0.2-monitoring`). Audit: 7 bugs in 7.1 and 8 in 7.2 found and fixed (`br-audit-phase-7.md`); review PASS WITH FIXES, S1 to S3, S5, S6, S10, S11 and N1, N2, N5 fixed (`br-review-phase-7.md`), D-BR-044/045. Due now: screenshots of the six dashboards, then `/start-task 8.1`.
 - [x] 7.2 Dashboards UI (2026-12-23). `features/br-dash` (page, cards, SVG charts, scope picker, return banner), `/` redirects to `/br/dashboard`, Reports page opens `?open=<code>`, `alerts` widget; 5 vitest, 1 pytest; walked in Chrome as aen.cml and sk.cml. Left TBD: "Left TBD (7.2)". Next: 8.1.

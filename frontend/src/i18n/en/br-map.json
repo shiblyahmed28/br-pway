@@ -1,0 +1,6 @@
+{
+  "baseMissing": "The base map file (bangladesh.pmtiles) was not found. Lines and stations are shown on a plain background.",
+  "baseMissingHint": "Run deploy/br/maps/fetch.sh to install it (needs internet).",
+  "attribution": "© OpenStreetMap contributors",
+  "loading": "Loading the map…"
+}
