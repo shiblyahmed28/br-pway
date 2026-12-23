@@ -1,6 +1,7 @@
 import { Alert } from 'antd';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,9 @@ import { BASEMAP_PATH, BD_BOUNDS, baseStyle, plainStyle } from './style/baseStyl
 import { BR_MAP_NS, registerBrMapStrings } from './i18n';
 
 registerBrMapStrings();
+
+// The worker file name is computed inside maplibre-gl, so Vite does not emit it; name it here so a built page has it.
+maplibregl.setWorkerUrl(workerUrl);
 
 let protocolAdded = false;
 /** The `pmtiles://` protocol is registered once for the page. */
@@ -57,7 +61,7 @@ export default function MapView({ onReady, height = 520 }: Props) {
           [BD_BOUNDS[0] - 1, BD_BOUNDS[1] - 1],
           [BD_BOUNDS[2] + 1, BD_BOUNDS[3] + 1],
         ],
-        attributionControl: { compact: true, customAttribution: t('attribution') },
+        attributionControl: { compact: false, customAttribution: t('attribution') },
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', () => map && onReady?.(map));
@@ -71,7 +75,7 @@ export default function MapView({ onReady, height = 520 }: Props) {
   }, []);
 
   return (
-    <div>
+    <div style={{ height, display: 'flex', flexDirection: 'column' }}>
       {missing && (
         <Alert
           type="info"
@@ -84,7 +88,7 @@ export default function MapView({ onReady, height = 520 }: Props) {
       <div
         ref={box}
         data-testid="br-map"
-        style={{ height, borderRadius: 12, overflow: 'hidden' }}
+        style={{ flex: 1, minHeight: 0, borderRadius: 12, overflow: 'hidden' }}
       />
     </div>
   );

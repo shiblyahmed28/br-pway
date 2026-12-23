@@ -178,3 +178,25 @@ def test_only_br_map_edit_may_change_anything(org, lab, demo):
     assert send(c, "get", "/map/stations/CML/").status_code == 200  # viewing is still allowed
     assert Station.objects.get(code="CML").zone == "" and Place.objects.count() == 0
     assert not AuditLog.objects.filter(action__startswith="br_map.").exists()
+
+
+# ---------------------------------------------------------------- audit phase 8 fixes
+def test_out_of_range_numbers_are_a_400_not_a_500(org, admin, demo):
+    assert send(admin, "patch", "/map/stations/CML/", {"platforms": 99999}).status_code == 400
+    assert send(admin, "patch", "/map/lines/L01/", {"mps_kmh": 99999}).status_code == 400
+    assert send(admin, "patch", "/map/segments/L01-0/", {"mps_kmh": 99999}).status_code in (400, 404)
+
+
+def test_a_new_demo_import_does_not_undo_a_hand_edit(org, admin, demo):
+    send(admin, "patch", "/map/stations/CML/", {"name_en": "Cumilla Edited"})
+    send(admin, "patch", "/map/lines/L01/", {"name_en": "Line Edited", "mps_kmh": 42})
+    services.import_demo_map()
+    assert Station.objects.get(code="CML").name_en == "Cumilla Edited"
+    line = RailLine.objects.get(code="L01")
+    assert (line.name_en, line.mps_kmh) == ("Line Edited", 42)
+
+
+def test_a_demo_import_leaves_osm_stations_alone(org, demo):
+    Station.objects.filter(code="CML").update(source="OSM", name_en="From OSM")
+    services.import_demo_map()
+    assert Station.objects.get(code="CML").name_en == "From OSM"

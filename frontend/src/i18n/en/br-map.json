@@ -88,6 +88,8 @@
     "platforms": "Platforms",
     "elevation": "Elevation",
     "zone": "Zone",
+    "address": "Address",
+    "details": "Details",
     "position": "Position",
     "lines": "Lines",
     "line": "Line",

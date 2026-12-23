@@ -85,16 +85,18 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
         else own[k] = v;
       }
       if (kind === 'segments') {
-        own.gauge = own.gauge ?? ''; // cleared = the line's own value
-        own.track = own.track ?? '';
-        own.mps_kmh = own.mps_kmh ?? null;
+        // the form shows the inherited value; only what the person changed becomes an override
+        for (const k of ['gauge', 'track', 'mps_kmh']) {
+          if (!form.isFieldTouched(k)) delete own[k];
+          else if (own[k] === undefined) own[k] = k === 'mps_kmh' ? null : ''; // cleared = the line's own value
+        }
       }
-      await patch.mutateAsync({ kind, id, body: own });
-      if (lineCode && kind === 'segments') {
-        if (Object.keys(lineBody).length)
-          await patch.mutateAsync({ kind: 'lines', id: lineCode, body: lineBody });
-        if (ranges) await jurisdiction.mutateAsync({ code: lineCode, ranges });
-      }
+      // the ranges go first: they are checked as a whole, so a refusal leaves everything else unchanged
+      if (lineCode && kind === 'segments' && ranges)
+        await jurisdiction.mutateAsync({ code: lineCode, ranges });
+      if (Object.keys(own).length) await patch.mutateAsync({ kind, id, body: own });
+      if (lineCode && kind === 'segments' && Object.keys(lineBody).length)
+        await patch.mutateAsync({ kind: 'lines', id: lineCode, body: lineBody });
       onSaved(kind, id);
     } catch (e) {
       fail(e);

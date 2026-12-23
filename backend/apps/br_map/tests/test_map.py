@@ -341,3 +341,14 @@ def test_the_config_reads_the_label_zoom_setting_and_falls_back_on_a_bad_value(o
     }
     settings_services.set_value(lab.admin, "br.map.label_min_zoom", "not json", organization=org)
     assert send(lab.c["sk_cml"], "get", "/map/config/").json()["label_min_zoom"]["all"] == 10
+
+
+def test_auto_ranges_never_overlap_a_hand_made_one(org, demo):
+    line = RailLine.objects.get(code="L01")
+    office = Office.objects.get(organization=org, key="SSAE/WAY-LKM")
+    Jurisdiction.objects.create(organization=org, line=line, km_from=D(0), km_to=D(1), office=office, auto=False)
+    Jurisdiction.objects.create(organization=org, line=line, km_from=D(5), km_to=D(7), office=office, auto=False)
+    services.import_demo_map()
+    rows = sorted(Jurisdiction.objects.filter(line=line), key=lambda j: j.km_from)
+    for a, b in itertools.pairwise(rows):
+        assert a.km_to <= b.km_from, (a.km_from, a.km_to, b.km_from, b.km_to)

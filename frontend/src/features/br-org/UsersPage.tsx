@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router';
 import {
   App as AntApp,
   Alert,
@@ -42,7 +43,8 @@ export function UsersPage() {
   const can = useCan();
   const tree = useOfficeTree();
   const bn = i18n.language === 'bn';
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? ''); // the map's person link opens the list filtered
   const [office, setOffice] = useState(ALL);
   const [roleType, setRoleType] = useState(ALL);
   const [page, setPage] = useState(1);

@@ -212,7 +212,7 @@ export default function RailMapPage() {
       'seg-hit',
       (e: MapMouseEvent & { features?: { properties: Record<string, unknown> }[] }) => {
         // a station dot on top wins over the track under it
-        if (map.queryRenderedFeatures(e.point, { layers: ['st-circle'] }).length) return;
+        if (map.queryRenderedFeatures(e.point, { layers: ['st-circle', 'places'] }).length) return;
         const p = e.features?.[0]?.properties;
         if (p) setSel({ kind: 'segments', id: text(p.id) });
       },
@@ -276,7 +276,7 @@ export default function RailMapPage() {
     syncVisibility();
     map.on('zoom', syncVisibility);
     return () => void map.off('zoom', syncVisibility);
-  }, [map, syncVisibility, offices.data, stations.data]);
+  }, [map, syncVisibility, offices.data, stations.data, lang]);
 
   // layer toggles, jurisdiction colouring and the selected track
   useEffect(() => {

@@ -23,10 +23,14 @@ case "$arch" in x86_64|amd64) arch=x86_64 ;; arm64|aarch64) arch=arm64 ;; *) ech
 
 mkdir -p "$BIN"
 if [ ! -x "$BIN/pmtiles" ]; then
-  asset="go-pmtiles_${PMTILES_VERSION}_${os}_${arch}.tar.gz"
+  if [ "$os" = Darwin ]; then  # macOS releases are zip files named with a hyphen
+    asset="go-pmtiles-${PMTILES_VERSION}_${os}_${arch}.zip"
+  else
+    asset="go-pmtiles_${PMTILES_VERSION}_${os}_${arch}.tar.gz"
+  fi
   echo "Downloading pmtiles $PMTILES_VERSION ($os/$arch)..."
   curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/${asset}" -o "$BIN/$asset"
-  tar -xzf "$BIN/$asset" -C "$BIN" pmtiles
+  case "$asset" in *.zip) unzip -oq "$BIN/$asset" pmtiles -d "$BIN" ;; *) tar -xzf "$BIN/$asset" -C "$BIN" pmtiles ;; esac
   rm -f "$BIN/$asset"
   chmod +x "$BIN/pmtiles"
 fi

@@ -16,7 +16,7 @@ from core.audit import services as audit
 from core.common.exceptions import ValidationFailed
 from core.organizations.models import Organization
 
-from .models import Gauge, Jurisdiction, Place, PlaceKind, RailLine, Station, StationType, Track, TrackSegment
+from .models import Gauge, Jurisdiction, Place, PlaceKind, RailLine, Source, Station, StationType, Track, TrackSegment
 
 STATION_FIELDS = (
     "name_bn",
@@ -98,6 +98,8 @@ def _done(
 def _apply(obj: Any, fields: tuple[str, ...], changes: dict[str, Any], actor: User) -> None:
     for name, value in changes.items():
         setattr(obj, name, value.strip() if isinstance(value, str) else value)
+    if hasattr(obj, "source"):
+        obj.source = Source.MANUAL  # a re-import from the demo file must not undo this
     obj.updated_by = actor
     obj.save()
 
