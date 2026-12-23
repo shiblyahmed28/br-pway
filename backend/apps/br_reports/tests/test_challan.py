@@ -107,3 +107,14 @@ def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(or
 
     outsider = client_for(holder(org, "SK-FNI"), org)
     assert send(outsider, "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 404
+
+
+def test_the_qr_of_a_gate_pass_opens_its_verification_page_and_an_odd_paper_is_not_found(org, lab):  # noqa: F811
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    info = TransferOrderInfo.objects.get()
+    data = challan.lookup(info.gate_pass_no)  # the QR of a gate pass carries the gate pass number
+    assert data["kind"] == "gate_pass" and data["challan_no"] == info.challan_no
+    code = challan.verification_code(info.gate_pass_no)
+    assert challan.number_of(code) == info.gate_pass_no
+    assert send(lab.c["sk_cml"], "get", f"/docs/transfer/{info.pk}/nonsense.pdf").status_code == 404

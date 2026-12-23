@@ -54,17 +54,20 @@ describe('ReportsPage', () => {
           columns: [
             { key: 'item_code', bn: 'কোড', en: 'Code', kind: 'text' },
             { key: 'on_hand', bn: 'মোট', en: 'On hand', kind: 'qty' },
+            { key: 'last_move', bn: 'শেষ', en: 'Last move', kind: 'date' },
           ],
-          rows: [{ item_code: 'PW-1', on_hand: 40 }],
+          rows: [{ item_code: 'PW-1', on_hand: 40, last_move: '2026-12-17' }],
           count: 1,
-          totals: {},
+          totals: { on_hand: 40 },
         });
       }),
     );
     renderApp(<ReportsPage />);
     await user.click(await screen.findByRole('button', { name: 'Preview' }));
     expect(await screen.findByText('PW-1')).toBeInTheDocument();
-    expect(screen.getByText('40')).toBeInTheDocument();
+    expect(screen.getAllByText('40')).toHaveLength(2); // the row and the total
+    expect(screen.getByText('2026-12-17')).toBeInTheDocument(); // a date is a date, not NaN
+    expect(screen.getByText('Total')).toBeInTheDocument();
     expect(seen[0]).toBe('');
   });
 });

@@ -121,7 +121,8 @@
     "status": {
       "SENT": "mailed",
       "LOST_RIGHT": "no longer allowed",
-      "ERROR": "failed"
+      "ERROR": "failed",
+      "NO_EMAIL": "no e-mail address"
     }
   }
 }

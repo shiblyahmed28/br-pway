@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
@@ -105,6 +105,8 @@ def category(txn: Any, papers: _Papers, qty: Decimal) -> str:
         return "recovered"
     if kind == "ISSUE":
         return "req_issue" if txn.pk in papers.requisition else ("direct_out" if doc in papers.issue else "other_out")
+    if kind == "ADJUSTMENT" and doc in papers.writeoff:  # a damage write-off posts as an adjustment out of DAMAGED
+        return "damage"
     pair = {
         "TRANSFER_DISPATCH": ("transfer_in", "transfer_out"), "TRANSFER_RECEIVE": ("transfer_in", "transfer_out"),
         "AUDIT_ADJUSTMENT": ("audit_in", "audit_out"), "ADJUSTMENT": ("adjust_in", "adjust_out"),
@@ -170,4 +172,21 @@ def lines(
                 balance=tail.balance_after, reason=head.txn.reason_code,
             )
         )  # fmt: skip
+    return _running(out, offices, first, params)
+
+
+def _running(out: list[Line], offices: dict[Any, Office], first: date, params: Params) -> list[Line]:
+    """The balance after each line, per office + item + pool + grade (core's `balance_after` is the balance of one
+    location/status/lot row, which is not what a store keeper reads): what was there before the period plus the lines
+    so far."""
+    keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
+    before: dict[tuple[str, str, str, str], Decimal] = defaultdict(lambda: ZERO)
+    qs = ledger(list(offices.values()), params).filter(posted_at__lt=day_start(first))
+    for r in qs.values(*keys, "item__code", "pool__code", "grade__code").annotate(q=Sum("qty_delta")):
+        code = (offices[r["warehouse_id"]].key, r["item__code"], r["pool__code"], r["grade__code"])
+        before[code] += r["q"]
+    for ln in out:
+        key = (ln.office.key, ln.item_code, ln.pool, ln.grade)
+        before[key] += ln.qty
+        ln.balance = before[key]
     return out

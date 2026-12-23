@@ -155,7 +155,7 @@ def register_all() -> None:
         "br_reports",
         "মাসিক রিটার্ন জমা",
         "Monthly return submitted",
-        _CHAIN,
+        (*_CHAIN, "SCOPE_POST:CE", "SCOPE_POST:ADG-INFRA"),
         variables=("month",),
     )
     r(

@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from apps.br_items.models import OpeningLine, OpeningStatus
 from apps.br_org.models import Office
-from apps.br_store.models import BrReceiptInfo, ReceiptKind
+from apps.br_store.models import BrDamage, BrReceiptInfo, ReceiptKind
 from apps.br_store.selectors_stock import PERMISSION, StockFilters, stock_view, stores_in_reach
 from apps.inventory.models import InventoryMovement
 from apps.masterdata import selectors as masterdata_selectors
@@ -176,12 +176,15 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
             "document_id", flat=True
         )
     )
+    written_off = set(BrDamage.objects.filter(writeoff_id__in=docs).values_list("writeoff_id", flat=True))
     for r in inside.values(*keys, "txn__txn_type", "txn__source_doc_id").annotate(q=Sum("qty_delta")):
         key = tuple(r[k] for k in keys)
         if r["txn__txn_type"] == "OPENING":
             table[key]["opening"] += r["q"]
             continue
         bucket = _bucket(r["txn__txn_type"], r["q"], r["txn__source_doc_id"] in recovered)
+        if r["txn__source_doc_id"] in written_off and r["q"] < 0:  # a damage write-off posts as an adjustment out
+            bucket = "damage"
         table[key][bucket] += abs(r["q"]) if bucket in ("issued", "damage", "out_other") else r["q"]
     from apps.inventory.models import StockGrade, StockPool
     from apps.masterdata.models import Item

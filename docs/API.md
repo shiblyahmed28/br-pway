@@ -135,7 +135,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/docs/{type}/{id}/challan.pdf · gate-pass.pdf | Printed forms | doc visible | 6.1 | |
 | GET | /br/monthly-returns/ (`?status=&office=&month=`), /br/monthly-returns/{id}/, …/file/?fmt=pdf\|xlsx | Monthly return list, detail (pool tabs, who will receive it), paper | `br.reports.view` | 6.3 | |
 | POST | /br/monthly-returns/{id}/check/ · submit/ · remind/ · reopen/ | Keeper checks (`br.return.check`); In-Charge submits and asks to re-open (`br.return.submit`, reason required); monitoring reminds. The DEN answers the re-open in Approvals (type `br_return_reopen`) | see left | 6.3 | 409 in the wrong state, 404 outside the caller's reach |
-| GET | /br/reports/catalogue/ · /br/reports/{code}/?format=pdf\|xlsx\|docx | Report catalogue | `br.reports.view` | 6.4–6.5 | |
+| GET | /br/reports/catalogue/ · /br/reports/{code}/?fmt=json\|pdf\|xlsx\|docx&office=&pool=&grade=&q=&from=&to= | Report catalogue; one report in the chosen format. 404 for an unknown report or one the caller may not open, 400 for a bad format or date | `br.reports.view` | 6.4–6.5 | |
 | GET, POST | /br/report-schedules/ | My scheduled reports: list; add (`report_code`, `frequency` DAILY/WEEKLY/MONTHLY, `weekday` 0–6, `day_of_month` 1–28, `fmt` pdf/xlsx/docx, `params` office/pool/grade/q, `active`) | `br.reports.schedule` | 6.6 | 400 for a report the caller may not open |
 | GET, PATCH, DELETE | /br/report-schedules/{id}/ | One of my schedules | `br.reports.schedule` | 6.6 | 404 for anyone else's |
 | POST | /br/report-schedules/{id}/send/ | Mail it now (does not move the schedule) | `br.reports.schedule` | 6.6 | 400 if the right was lost |

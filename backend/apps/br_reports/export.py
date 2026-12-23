@@ -103,7 +103,7 @@ def xlsx(table: Table, header: str) -> bytes:
 
 # ---------------------------------------------------------------- PDF
 CSS = (
-    "@page{size:A4 landscape;margin:10mm 8mm 14mm;@bottom-right{content:'পৃষ্ঠা ' counter(page) ' / ' counter(pages);font-size:8pt}}"
+    "@page{size:A4 landscape;margin:10mm 8mm 14mm;@bottom-right{content:'পৃষ্ঠা ' counter(page, bengali) ' / ' counter(pages, bengali);font-size:8pt}}"
     "body{font-family:RepBangla,RepLatin;font-size:8pt;color:#000}h1{font-size:13pt;text-align:center;margin:0}"
     "h2{font-size:10pt;text-align:center;margin:1mm 0}p.n{text-align:center;margin:0 0 2mm}table{width:100%;border-collapse:collapse}"
     "th,td{border:1px solid #000;padding:1mm}thead{display:table-header-group}tr{break-inside:avoid}td.r{text-align:right;white-space:nowrap}"
@@ -213,4 +213,11 @@ def docx(table: Table, header: str) -> bytes:
 
 
 def render(table: Table, header: str, fmt: str) -> bytes:
-    return {"pdf": pdf, "xlsx": xlsx, "docx": docx}[fmt](table, header)
+    """Printed BR papers are Bangla, digits included: the period line and the store count are turned to Bangla digits
+    here, so the report functions can write them with plain f-strings."""
+    from dataclasses import replace
+
+    from .numwords import bn_digits
+
+    table = replace(table, note_bn=bn_digits(table.note_bn))
+    return {"pdf": pdf, "xlsx": xlsx, "docx": docx}[fmt](table, bn_digits(header))

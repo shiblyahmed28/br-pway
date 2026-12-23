@@ -139,7 +139,7 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
                 <td>{s.fmt.toUpperCase()}</td>
                 <td>
                   {s.last_sent_on
-                    ? `${s.last_sent_on} · ${t(`schedule.status.${s.last_status}`, { defaultValue: s.last_status })}`
+                    ? `${localizeDigits(s.last_sent_on, i18n.language)} · ${t(`schedule.status.${s.last_status}`, { defaultValue: s.last_status })}`
                     : t('schedule.never')}
                 </td>
                 <td>

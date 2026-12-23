@@ -135,6 +135,17 @@ def is_due(row: ReportSchedule, today: date) -> bool:
     return today.day == row.day_of_month
 
 
+def _outcome(event: Any) -> str:
+    """What became of the mail of one event: SENT when an e-mail is queued, NO_EMAIL when it was skipped (no address
+    or the matrix switched it off), ERROR when nothing could be made."""
+    if not event:
+        return "ERROR"
+    from apps.br_comms.models import DeliveryStatus
+
+    mails = Delivery.objects.filter(event_id=event, channel="EMAIL")
+    return "SENT" if mails.exclude(status=DeliveryStatus.SKIPPED).exists() else "NO_EMAIL"
+
+
 def _send(row: ReportSchedule, today: date, actor: User | None = None) -> str:
     """Queue the mail of one schedule. The file is built when the mail leaves (`papers`), as the recipient."""
     owner = row.owner
@@ -154,7 +165,7 @@ def _send(row: ReportSchedule, today: date, actor: User | None = None) -> str:
                 "link": "/br/reports",
             },
         )
-        status = "SENT" if event else "ERROR"
+        status = _outcome(event)
     row.last_sent_on, row.last_status = today, status
     row.save(update_fields=["last_sent_on", "last_status", "updated_at"])
     return status
@@ -164,7 +175,7 @@ def dispatch_due(today: date | None = None) -> dict[str, int]:
     """Beat job (07:00 Dhaka): mail every schedule that is due today. Safe to run twice in a day."""
     today = today or timezone.localdate()
     organization = org_services.br_organization()
-    done = {"sent": 0, "skipped": 0}
+    done = {"sent": 0, "skipped": 0}  # skipped: lost the right, no address, or the e-mail switched off
     rows = ReportSchedule.objects.filter(organization=organization, active=True).select_related("owner", "organization")
     for row in rows:
         if not is_due(row, today):
@@ -184,6 +195,8 @@ def send_now(actor: User, organization: Organization, pk: uuid.UUID) -> ReportSc
         status = _send(row, today, actor)
         row.last_sent_on = before
         row.save(update_fields=["last_sent_on", "updated_at"])
+    if status == "NO_EMAIL":
+        raise _invalid("owner", "There is no e-mail address to send to.", "ইমেইল পাঠানোর ঠিকানা নেই।", "no_email")
     if status != "SENT":
         raise _invalid(
             "report_code", "You may no longer open this report.", "আপনি আর এই রিপোর্ট খুলতে পারেন না।", "lost_right"
@@ -194,13 +207,13 @@ def send_now(actor: User, organization: Organization, pk: uuid.UUID) -> ReportSc
 # ---------------------------------------------------------------- the file
 def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
     """The file that rides with the mail: the report built now, for the person the mail is addressed to."""
+    if delivery.event_code != EVENT:
+        return []
     row = ReportSchedule.objects.filter(pk=delivery.ref_id).select_related("organization").first()
     user = delivery.recipient
-    if row is None or user is None or delivery.event_code != EVENT:
-        return []
-    report = get(row.report_code)
-    if report is None or not has_permission(user, row.organization, report.permission):
-        return []
+    report = get(row.report_code) if row else None
+    if row is None or user is None or report is None or not has_permission(user, row.organization, report.permission):
+        raise notify.AttachmentGone()  # the schedule is gone or the person lost the right since it was queued
     params = services_catalogue.params_from(row.params)
     table = services_catalogue.run(user, row.organization, report, params)
     header = services_catalogue.header_for(user, row.organization, report, params)

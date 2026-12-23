@@ -43,6 +43,11 @@ RESERVED = ("subject_user_id", "requester_user_id", "approver_user_ids", "extra_
 ADMIN_COPY_KIND = "ADMIN_COPY"
 
 
+class AttachmentGone(Exception):
+    """Raised by an attachment provider when the file this mail promises can no longer be made (the report is gone or
+    the recipient lost the right to it). The mail is then not sent at all: an empty "attached" mail is worse."""
+
+
 class UnknownEvent(ValueError):
     """`emit()` was called with a code nobody registered (a programming error; `test_catalogue_complete`)."""
 
@@ -209,6 +214,8 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
             error = "sms_failed" if failed else ""
         else:  # IN_APP and PUSH are never queued
             return False
+    except AttachmentGone:
+        return _give_up(row, "no_attachment")
     except (ValidationFailed, NotConfigured) as exc:
         return _give_up(row, "bad_address" if isinstance(exc, ValidationFailed) else "not_configured")
     except Exception:

@@ -46,6 +46,7 @@ export default function ReportsPage() {
   const cell = (value: unknown, kind: string) => {
     if (value === null || value === undefined || value === '') return '';
     if (kind === 'text' || typeof value === 'boolean') return String(value);
+    if (kind === 'date') return localizeDigits(String(value), i18n.language);
     return localizeDigits(Number(value), i18n.language);
   };
   return (
@@ -174,6 +175,21 @@ export default function ReportsPage() {
                     </tr>
                   ))}
                 </tbody>
+                {Object.keys(data.data.totals).length > 0 && (
+                  <tfoot>
+                    <tr>
+                      {data.data.columns.map((c, i) => (
+                        <th key={c.key}>
+                          {i === 0 && !(c.key in data.data.totals)
+                            ? t('reports.total')
+                            : c.key in data.data.totals
+                              ? cell(data.data.totals[c.key], c.kind)
+                              : ''}
+                        </th>
+                      ))}
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             )}
             {data.data.count > data.data.rows.length && <p>{t('reports.more')}</p>}

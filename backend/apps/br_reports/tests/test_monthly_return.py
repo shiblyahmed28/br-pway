@@ -186,3 +186,21 @@ def test_the_list_detail_and_files_are_scoped_to_the_office(org, w):  # noqa: F8
         assert send(stranger, "get", f"{BASE}{ret.pk}/{path}").status_code == 404
     assert send(stranger, "post", f"{BASE}{ret.pk}/check/").status_code == 404
     assert Office.objects.filter(pk=ret.office_id).exists()
+
+
+def test_a_reopen_request_does_not_lock_a_month_when_locking_is_off(org, w):  # noqa: F811
+    w.set("br.return.lock_on_submit", False)
+    ret = run(w)
+    ssae = client_for(w.incharge, org)
+    send(ssae, "post", f"{BASE}{ret.pk}/submit/")
+    asked = send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "A challan was missed."}).json()
+    assert asked["status"] == "REOPEN_REQUESTED"
+    assert lock.locked_months(w.store.office) == set()  # it was never locked
+
+
+def test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default(org, w):  # noqa: F811
+    ce, adg = holder(org, "CE-E"), holder(org, "ADG-INFRA-HQ")
+    ret = run(w)
+    send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
+    got = {d.recipient_id for d in Delivery.objects.filter(event_code="br.return.submitted", channel="EMAIL")}
+    assert {ce.pk, adg.pk, w.aen.pk, w.den.pk} <= got

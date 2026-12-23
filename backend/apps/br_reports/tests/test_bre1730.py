@@ -122,3 +122,13 @@ def test_the_endpoint_serves_json_pdf_and_excel_and_hides_other_stores(org, w): 
     other = client_for(holder(org, "SK-LKM"), org)
     assert send(other, "get", URL + q).status_code == 404
     assert Office.objects.filter(key="SSAE/WAY-LKM").exists()
+
+
+def test_the_district_of_the_header_is_the_division_code_not_the_sub_division(org, w):  # noqa: F811
+    from apps.br_reports.bre_render import division_code
+
+    assert w.store.office.parent.level.code != "DIV"
+    code = division_code(w.store.office)
+    assert code and code == w.store.office.parent.parent.display_code
+    year, month = this_month()
+    assert f"জেলা: {code}" in bre_render.html(bre1730.build_return(w.store.office, year, month))

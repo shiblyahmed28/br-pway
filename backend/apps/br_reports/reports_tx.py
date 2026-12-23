@@ -54,7 +54,21 @@ def _row(ln: ledger.Line, **more: Any) -> dict[str, Any]:
 def _table(
     bn: str, en: str, cols: list[Column], rows: list[dict[str, Any]], totals: tuple[str, ...] = (), note: str = ""
 ) -> Table:
+    _feet_and_inches(rows)
     return Table(bn, en, cols, rows, _sum(rows, *totals) if totals else {}, note)
+
+
+def _feet_and_inches(rows: list[dict[str, Any]]) -> None:
+    """Rows that did not know their unit are marked here: an item whose unit is written as feet and inches (rails)
+    must print as feet and inches in every report."""
+    from apps.masterdata.models import Item
+
+    codes = {r["item_code"] for r in rows if r.get("item_code") and r.get("ft_in") is False}
+    if codes:
+        ft = set(Item.objects.filter(code__in=codes, base_uom__display_format="ft-in").values_list("code", flat=True))
+        for r in rows:
+            if r.get("item_code") in ft:
+                r["ft_in"] = True
 
 
 def _note(params: Params) -> str:
@@ -447,6 +461,10 @@ def transfer_report(user: User, organization: Organization, params: Params) -> T
     if params.offices:
         orders = orders.filter(Q(source__key__in=params.offices) | Q(destination__key__in=params.offices))
     orders = _within(orders, "created_at", params)
+    if params.pool:
+        orders = orders.filter(pool__code=params.pool.upper())
+    if params.grade:
+        orders = orders.filter(grade__code=params.grade.upper())
     if params.q.strip():
         orders = orders.filter(Q(item__code__icontains=params.q.strip()) | Q(item__name_bn__icontains=params.q.strip()))
     rows = [{"day": o.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.challan_no, "source": o.source.name_bn, "destination": o.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.shortage_qty, "stage": o.get_stage_display(), "ft_in": False} for o in orders]  # fmt: skip
@@ -587,7 +605,7 @@ def register_all() -> None:
         ("direct_stock_out", "transactions", "সরাসরি স্টক আউট", "Direct stock out", "ফোনে চাওয়া মালের ইস্যু", "Issues made on request", LINE_FILTERS, P, _titled(_flow(("direct_out",), "গ্রহীতা", "Receiver"), "সরাসরি স্টক আউট", "Direct stock out")),
         ("transfer_report", "transactions", "স্থানান্তর", "Transfer", "স্টোর থেকে স্টোরে স্থানান্তর", "Store to store transfers", LINE_FILTERS, P, transfer_report),
         ("return_recovered", "transactions", "ফেরত ও উদ্ধার", "Return and recovered", "ইস্যুর পর ফেরত আসা মাল", "Material that came back after an issue", ("office", "from", "to"), P, return_recovered),
-        ("damage_writeoff", "transactions", "ক্ষতিগ্রস্ত মাল বাদ", "Damage write-off", "অনুমোদিত ক্ষতি ও বাতিল", "Approved damage and write-offs", ("office", "from", "to"), P, damage_writeoff),
+        ("damage_writeoff", "transactions", "ক্ষতিগ্রস্ত মাল বাদ", "Damage write-off", "ক্ষতির প্রতিবেদন ও বাতিলের অবস্থা", "Damage reports and where each write-off stands", ("office", "from", "to"), P, damage_writeoff),
         ("physical_stock_entry", "transactions", "প্রকৃত মজুদ গণনা", "Physical stock entry", "গণনার শীট ও পার্থক্য", "Count sheets and differences", ("office", "pool", "from", "to"), P, physical_stock_entry),
         ("stock_adjustment", "transactions", "স্টক সমন্বয়", "Stock adjustment", "গণনা ও সমন্বয়ে জমা-বাদ", "Counts and adjustments posted", LINE_FILTERS, P, stock_adjustment),
         ("stock_out_by_employee", "issues", "কর্মচারী অনুযায়ী স্টক আউট", "Stock out by employee", "কে কতবার মাল নিয়েছেন", "How often each employee or gang took material", LINE_FILTERS, P, stock_out_by_employee),

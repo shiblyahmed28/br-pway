@@ -182,6 +182,14 @@
   ]
  },
  "br.return.submitted": {
+  "SCOPE_POST:ADG-INFRA": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "SCOPE_POST:CE": [
+   "IN_APP",
+   "EMAIL"
+  ],
   "SCOPE_POST:AEN": [
    "IN_APP",
    "EMAIL"

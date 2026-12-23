@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
@@ -20,7 +21,7 @@ from .challan import verification_code
 from .numwords import bn_digits, quantity_text
 
 CSS = (
-    "@page{size:A4 landscape;margin:10mm 8mm 14mm;@bottom-right{content:'পৃষ্ঠা ' counter(page) ' / ' counter(pages);font-size:8pt}}"
+    "@page{size:A4 landscape;margin:10mm 8mm 14mm;@bottom-right{content:'পৃষ্ঠা ' counter(page, bengali) ' / ' counter(pages, bengali);font-size:8pt}}"
     "body{font-family:BreBangla,BreLatin;font-size:8pt;color:#000}"
     ".sec{break-before:page}.sec:first-of-type{break-before:auto}h1{font-size:12pt;text-align:center;margin:0}"
     "h2{font-size:10pt;text-align:center;margin:1mm 0 2mm}.head{width:100%;margin-bottom:2mm}.head td{padding:0}"
@@ -41,6 +42,16 @@ HEAD = (
     "সমাপনী",
     "মন্তব্য",
 )
+
+
+def division_code(office: Any) -> str:
+    """The code of the division above a store (the "District" of the form), e.g. CTG."""
+    node, seen = office, 0
+    while node is not None and seen < 10:
+        if node.level.code == "DIV":
+            return str(node.display_code)
+        node, seen = node.parent, seen + 1
+    return ""
 
 
 def _q(row: Row, qty: Decimal) -> str:
@@ -80,7 +91,7 @@ def _section(ret: Return, section: Section, number: int, code: str) -> str:
             "<h2>{} (বিভাগ {})</h2><table class=r><thead><tr>{}</tr></thead><tbody>{}</tbody></table>"
             "<div class=signs><div>স্টোর কিপার</div><div>স্টোর ইনচার্জ</div><div>সহকারী প্রকৌশলী</div></div>"
             "<div class=code>যাচাই কোড: {}</div></section>",
-            ret.office.parent.name_bn if ret.office.parent else "",
+            division_code(ret.office),
             ret.office.display_code,
             ret.office.name_bn,
             bn_digits(first.strftime("%d/%m/%Y")),
