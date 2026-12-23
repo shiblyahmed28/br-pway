@@ -1,0 +1,152 @@
+"""6.6: scheduled e-mail reports. The report is built for each recipient as that recipient: an office outside their
+scope never appears in their copy, a person who lost the right gets nothing, and a schedule is private to its owner."""
+
+from __future__ import annotations
+
+import io
+from datetime import date, timedelta
+
+import pytest
+from openpyxl import load_workbook
+
+from apps.br_comms.models import Delivery
+from apps.br_org.tests.test_api import send
+from apps.br_org.tests.test_scope import holder
+from apps.br_reports import services_catalogue, services_schedule
+from apps.br_reports.models import ReportSchedule
+from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
+from core.common.exceptions import ValidationFailed
+from core.organizations.tests.fixtures import client_for
+
+pytestmark = pytest.mark.django_db
+BASE = "/report-schedules/"
+CODE = "reorder_out_of_stock"
+
+
+def make(who, **more):
+    body = {"report_code": CODE, "fmt": "xlsx", "frequency": "WEEKLY", "weekday": 0, **more}
+    return send(who, "post", BASE, body)
+
+
+def offices(user, org):
+    from apps.br_reports.catalogue import get
+
+    report = get(CODE)
+    assert report is not None
+    return {r["office"] for r in report.run(user, org, services_catalogue.params_from({})).rows}
+
+
+def sheet_rows(files):
+    assert len(files) == 1 and files[0][0].endswith(".xlsx")
+    return load_workbook(io.BytesIO(files[0][2])).active.max_row
+
+
+def test_a_person_makes_lists_changes_and_removes_their_own_schedule(org, lab):  # noqa: F811
+    made = make(lab.c["aen"])
+    assert made.status_code == 201, made.json()
+    row = made.json()
+    assert row["report_code"] == CODE and row["frequency"] == "WEEKLY" and row["active"] and row["last_sent_on"] is None
+    assert [x["id"] for x in send(lab.c["aen"], "get", BASE).json()["results"]] == [row["id"]]
+    changed = send(
+        lab.c["aen"], "patch", f"{BASE}{row['id']}/", {"frequency": "MONTHLY", "day_of_month": 5, "active": False}
+    )
+    assert (
+        changed.status_code == 200 and changed.json()["frequency"] == "MONTHLY" and changed.json()["day_of_month"] == 5
+    )
+    assert changed.json()["active"] is False
+    assert send(lab.c["aen"], "delete", f"{BASE}{row['id']}/").status_code == 204
+    assert ReportSchedule.objects.count() == 0
+
+
+def test_a_schedule_is_private_to_its_owner(org, lab):  # noqa: F811
+    row = make(lab.c["aen"]).json()
+    assert send(lab.c["den"], "get", BASE).json()["results"] == []
+    for method in ("get", "patch", "delete", "post"):
+        path = f"{BASE}{row['id']}/" + ("send/" if method == "post" else "")
+        assert send(lab.c["den"], method, path, {} if method in ("patch", "post") else None).status_code == 404
+    assert ReportSchedule.objects.count() == 1
+
+
+def test_a_schedule_needs_the_permission_and_a_report_the_person_may_open(org, lab):  # noqa: F811
+    assert make(lab.c["sk_cml"]).status_code == 403  # a Store Keeper has no right to schedule
+    assert make(lab.c["aen"], report_code="nope").status_code == 400
+    assert make(lab.c["aen"], frequency="HOURLY").status_code == 400
+    assert make(lab.c["aen"], fmt="exe").status_code == 400
+    assert make(lab.c["aen"], day_of_month=40).status_code == 400
+    assert make(lab.c["aen"], weekday=7).status_code == 400
+    assert ReportSchedule.objects.count() == 0
+
+
+def test_the_dispatcher_mails_only_what_is_due_and_only_once_a_day(org, lab):  # noqa: F811
+    monday = date(2026, 12, 21)
+    assert monday.weekday() == 0
+    weekly = ReportSchedule.objects.get(pk=make(lab.c["aen"], weekday=0).json()["id"])
+    daily = ReportSchedule.objects.get(pk=make(lab.c["den"], frequency="DAILY").json()["id"])
+    monthly = ReportSchedule.objects.get(pk=make(lab.c["den"], frequency="MONTHLY", day_of_month=21).json()["id"])
+    other = ReportSchedule.objects.get(pk=make(lab.c["aen"], weekday=3).json()["id"])
+    off = ReportSchedule.objects.get(pk=make(lab.c["den"], frequency="DAILY").json()["id"])
+    off.active = False
+    off.save()
+    assert services_schedule.dispatch_due(monday) == {"sent": 3, "skipped": 0}
+    mails = Delivery.objects.filter(event_code="br.report.scheduled", channel="EMAIL")
+    assert mails.count() == 3 and {m.recipient_id for m in mails} == {lab.aen.pk, lab.den.pk}
+    for row in (weekly, daily, monthly):
+        row.refresh_from_db()
+        assert row.last_sent_on == monday and row.last_status == "SENT"
+    other.refresh_from_db()
+    assert other.last_sent_on is None
+    assert services_schedule.dispatch_due(monday) == {"sent": 0, "skipped": 0}  # run twice in a day: nothing again
+    assert services_schedule.dispatch_due(monday + timedelta(days=1)) == {"sent": 1, "skipped": 0}  # the daily one
+
+
+def test_each_recipient_gets_only_their_own_scope(org, lab):  # noqa: F811
+    lab.reorder(10**6, "LKM")  # Laksam holds the stock in this lab
+    elsewhere = holder(org, "AEN-DA")  # a sub-division that has no part in Laksam
+    assert offices(lab.den, org) == {"SSAE/WAY-LKM"} and offices(elsewhere, org) == set()  # the premise
+    make(lab.c["den"])
+    make(client_for(elsewhere, org))
+    services_schedule.dispatch_due(date(2026, 12, 21))
+    got = {}
+    for mail in Delivery.objects.filter(event_code="br.report.scheduled", channel="EMAIL"):
+        got[mail.recipient_id] = sheet_rows(services_schedule.papers(mail))
+    assert set(got) == {lab.den.pk, elsewhere.pk}
+    assert got[elsewhere.pk] < got[lab.den.pk]  # the outsider's file has no line of the store they cannot see
+
+
+def test_a_person_who_lost_the_right_gets_nothing_and_the_schedule_says_so(org, lab):  # noqa: F811
+    row = ReportSchedule.objects.get(pk=make(lab.c["aen"]).json()["id"])
+    lab.aen.is_active = False
+    lab.aen.save()
+    assert services_schedule.dispatch_due(date(2026, 12, 21)) == {"sent": 0, "skipped": 1}
+    row.refresh_from_db()
+    assert row.last_status == "LOST_RIGHT" and not Delivery.objects.filter(event_code="br.report.scheduled").exists()
+
+
+def test_the_file_is_made_in_the_chosen_format_with_the_chosen_filters(org, lab):  # noqa: F811
+    lab.reorder(10**6, "CML")
+    lab.reorder(10**6, "LKM")
+    row = make(lab.c["den"], fmt="pdf", params={"office": "SSAE/WAY-CML", "junk": "x"}).json()
+    assert row["params"] == {"office": "SSAE/WAY-CML"}  # only the known filters are kept
+    services_schedule.dispatch_due(date(2026, 12, 21))
+    ReportSchedule.objects.filter(pk=row["id"]).update(last_sent_on=None)
+    services_schedule.send_now(lab.den, org, ReportSchedule.objects.get(pk=row["id"]).pk)
+    mail = Delivery.objects.filter(event_code="br.report.scheduled", channel="EMAIL").latest("created_at")
+    files = services_schedule.papers(mail)
+    assert files[0][0].endswith(".pdf") and files[0][2].startswith(b"%PDF")
+    assert services_schedule.papers(Delivery(event_code="br.return.reminder", ref_id=str(row["id"]))) == []
+
+
+def test_send_now_mails_at_once_and_does_not_move_the_schedule(org, lab):  # noqa: F811
+    row = make(lab.c["aen"]).json()
+    res = send(lab.c["aen"], "post", f"{BASE}{row['id']}/send/")
+    assert res.status_code == 200 and res.json()["last_sent_on"] is None
+    assert Delivery.objects.filter(event_code="br.report.scheduled", recipient=lab.aen, channel="EMAIL").count() == 1
+
+
+def test_the_scheduled_report_event_is_in_the_catalogue_and_mails_only_the_subject(org, lab):  # noqa: F811
+    from apps.br_comms.models import MatrixCell
+
+    cells = MatrixCell.objects.filter(event_code="br.report.scheduled", enabled=True)
+    assert {(c.recipient_kind, c.channel) for c in cells} == {("SUBJECT", "EMAIL")}
+    with pytest.raises(ValidationFailed):
+        services_schedule.create(lab.aen, org, {"report_code": "nope"})

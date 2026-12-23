@@ -64,6 +64,7 @@ stateDiagram-v2
 | `br.return.submitted` | scope monitoring roles (email with PDF+XLSX) |
 | `br.return.not_submitted` | SSAE, AEN/SAEN, DEN |
 | `br.return.reopen_requested` | DEN |
+| `br.report.scheduled` | the schedule's owner (email with the report) |
 
 ## Built in 6.1 (challan and gate pass)
 `numwords.py` (`bangla_number_words`, feet-inches), `challan.py` (data of an issue or a transfer, HTML, WeasyPrint PDF, QR through `segno`, keyed verification code), thin views and `urls.py`. The code is `<challan no>.<12 hex of an HMAC of the number>`: nothing is stored. The three signature blocks are the receiver, the Store Keeper (Computer Operator) and the Store In-Charge of the office (gate pass: the receiver store's keeper, the carrier, the source In-Charge). The core print-template registration is not done (TBD in TODO.md); the papers are served by BR routes.
@@ -87,3 +88,6 @@ stateDiagram-v2
 
 ## Open points
 - Gate pass format: no sample yet (Q4).
+
+## Built in 6.6 (scheduled e-mail reports)
+`ReportSchedule` (owner, report code, format, DAILY / WEEKLY / MONTHLY with weekday or day 1–28, filters, active, last sent), `services_schedule.py`, views `views_schedule.py` at `/br/report-schedules/`, beat job `br_reports.dispatch_scheduled` at 07:00 Dhaka, event `br.report.scheduled` (recipient kind `SUBJECT`, e-mail), and the "Reports by e-mail" section of `/br/reports` (`ScheduleSection.tsx`, shown with `br.reports.schedule`). The dispatcher queues one mail per due schedule; the attachment is built when the mail leaves (`papers`, registered with `register_attachments`) by running the catalogued report **as the recipient**, so the copy holds only the offices that person may see. A person who lost the right or was deactivated gets nothing and the schedule shows LOST_RIGHT. Running twice in a day mails once.

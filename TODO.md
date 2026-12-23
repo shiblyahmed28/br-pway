@@ -95,6 +95,14 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (6.6)
+- [ ] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others.
+- [ ] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
+- [ ] (6.6) Filters kept on a schedule are office, pool, grade and search; the UI form does not offer them yet (the API takes `params`). A date range is never kept: reports run for the moment of sending (period-based ones use their own default).
+- [ ] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
+- [ ] (6.6) Mailpit acceptance (weekly reorder list reaching Mailpit) is tested with `Delivery` rows and the attachment builder, not yet walked in the browser (use "Mail now" on `/br/reports`).
+- [ ] (6.6) A schedule whose owner lost the right or was deactivated is marked LOST_RIGHT and stays on; it is not switched off or reported to anyone.
+
 ## Left TBD (6.5)
 - [ ] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
 - [ ] (6.5) Consumption = issued minus recovered. Ask BR whether damage or transfers count.
@@ -248,7 +256,6 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - (none)
 
 ## Next
-- [ ] 6.6 Scheduled email reports (`phase-06-06-scheduled-reports.md`)
 - [ ] 7.1 Dashboard KPI services and snapshots (`phase-07-01-dashboard-services.md`)
 - [ ] 7.2 The 8 dashboards (UI) (`phase-07-02-dashboards-ui.md`)
 - [ ] 8.1 Rail map data model and OSM import (`phase-08-01-map-data-import.md`)
@@ -385,6 +392,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.6 Scheduled email reports (2026-12-23). `ReportSchedule`, `services_schedule.py`, beat 07:00 `br_reports.dispatch_scheduled`, event `br.report.scheduled`, `/br/report-schedules/`, schedule section on `/br/reports`, 9 pytest + 2 vitest. Left TBD: "Left TBD (6.6)". Next: 7.1.
 - [x] 6.5 Report catalogue: transactions, issues, requisitions, ledger, consumption (2026-12-23). `ledger.py`, `reports_tx.py` (21 reports; 27 in all), 8 pytest. Left TBD: "Left TBD (6.5)". Next: 6.6.
 - [x] 6.4 Report catalogue (stock group) and report page (2026-12-23). `catalogue.py`, six stock reports, PDF/Excel/Word export, `/br/reports` page, 9 pytest + 2 vitest, D-BR-042. Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.4)". Next: 6.5.
 - [x] 6.3 Monthly return workflow and screens (2026-12-23). `MonthlyReturn` + migration, beat job, check/submit/lock/reopen/remind services, papers attached to the mail, month lock hook, `/br/monthly` page, 12 pytest + 3 vitest, D-BR-041. Left TBD: "Left TBD (6.3)". Next: 6.4.

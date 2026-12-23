@@ -1,0 +1,3 @@
+Subject: Scheduled report
+
+Your scheduled report "{{ report_en }}" ({{ date }}) was e-mailed to you.

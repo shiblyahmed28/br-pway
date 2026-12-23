@@ -50,3 +50,29 @@ class MonthlyReturn(BaseModel, OrgOwnedModel):
             models.CheckConstraint(condition=Q(month__gte=1, month__lte=12), name="br_return_month_valid"),
         ]
         indexes = [models.Index(fields=["office", "status"], name="br_return_office_status_idx")]
+
+
+class Frequency(models.TextChoices):
+    DAILY = "DAILY", "Every day"
+    WEEKLY = "WEEKLY", "Every week"
+    MONTHLY = "MONTHLY", "Every month"
+
+
+class ReportSchedule(BaseModel, OrgOwnedModel):
+    """A person's standing order for one catalogued report by e-mail (6.6). The report is made for the owner, as the
+    owner, on the day: it holds only what their office scope allows, and a person who lost the right gets nothing."""
+
+    owner = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    report_code = models.CharField(max_length=60)
+    fmt = models.CharField(max_length=5, default="pdf")  # pdf | xlsx | docx
+    frequency = models.CharField(max_length=8, choices=Frequency.choices, default=Frequency.WEEKLY)
+    weekday = models.PositiveSmallIntegerField(default=0)  # WEEKLY: 0 = Monday
+    day_of_month = models.PositiveSmallIntegerField(default=1)  # MONTHLY: 1..28
+    params = models.JSONField(default=dict, blank=True)  # the filters: office (keys), pool, grade, q
+    active = models.BooleanField(default=True)
+    last_sent_on = models.DateField(null=True, blank=True)  # Dhaka date of the last dispatch
+    last_status = models.CharField(max_length=20, blank=True, default="")  # SENT | NOTHING | LOST_RIGHT | ERROR
+
+    class Meta:
+        ordering = ["report_code", "created_at"]
+        indexes = [models.Index(fields=["organization", "active"], name="br_sched_active")]

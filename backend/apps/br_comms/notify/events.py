@@ -167,6 +167,14 @@ def register_all() -> None:
         variables=("month",),
     )
     r(
+        "br.report.scheduled",
+        "br_reports",
+        "নির্ধারিত রিপোর্ট",
+        "Scheduled report",
+        ("SUBJECT",),
+        variables=("report", "report_en", "date"),
+    )
+    r(
         "br.return.reopen_requested",
         "br_reports",
         "রিটার্ন পুনরায় খোলার অনুরোধ",

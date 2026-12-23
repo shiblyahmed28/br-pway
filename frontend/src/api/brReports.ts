@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { downloadFile } from './imports';
 
@@ -58,3 +58,59 @@ export const downloadReport = (
   const query = new URLSearchParams({ ...clean(filters), fmt } as Record<string, string>);
   return downloadFile(`${BASE}/${code}/?${query.toString()}`, `${code}.${fmt}`);
 };
+
+/** Scheduled e-mail reports (docs/API.md, prompt 6.6): a person's own standing orders. */
+export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+export interface ReportSchedule {
+  id: string;
+  report_code: string;
+  report_bn: string;
+  report_en: string;
+  fmt: 'pdf' | 'xlsx' | 'docx';
+  frequency: Frequency;
+  weekday: number;
+  day_of_month: number;
+  params: Record<string, string>;
+  active: boolean;
+  last_sent_on: string | null;
+  last_status: string;
+}
+export type ScheduleInput = Partial<
+  Pick<ReportSchedule, 'report_code' | 'fmt' | 'frequency' | 'weekday' | 'day_of_month' | 'active'>
+> & { params?: Record<string, string> };
+
+const SCHEDULES = '/api/v1/br/report-schedules';
+const SKEY = ['br-reports', 'schedules'];
+
+export const useSchedules = (enabled: boolean) =>
+  useQuery({
+    queryKey: SKEY,
+    enabled,
+    queryFn: () => apiFetch<{ results: ReportSchedule[] }>(`${SCHEDULES}/`),
+  });
+
+export function useScheduleActions() {
+  const client = useQueryClient();
+  const done = () => client.invalidateQueries({ queryKey: SKEY });
+  return {
+    create: useMutation({
+      mutationFn: (body: ScheduleInput) =>
+        apiFetch<ReportSchedule>(`${SCHEDULES}/`, { method: 'POST', body }),
+      onSuccess: done,
+    }),
+    change: useMutation({
+      mutationFn: ({ id, ...body }: ScheduleInput & { id: string }) =>
+        apiFetch<ReportSchedule>(`${SCHEDULES}/${id}/`, { method: 'PATCH', body }),
+      onSuccess: done,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => apiFetch<void>(`${SCHEDULES}/${id}/`, { method: 'DELETE' }),
+      onSuccess: done,
+    }),
+    sendNow: useMutation({
+      mutationFn: (id: string) =>
+        apiFetch<ReportSchedule>(`${SCHEDULES}/${id}/send/`, { method: 'POST', body: {} }),
+      onSuccess: done,
+    }),
+  };
+}

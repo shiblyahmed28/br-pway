@@ -1,0 +1,1 @@
+BR P-Way: Scheduled report "{{ report_en }}" ({{ date }}) was e-mailed to you.
