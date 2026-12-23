@@ -106,11 +106,35 @@
     "attachments": "সংযুক্তি",
     "call": "ফোন",
     "profile": "প্রোফাইল",
-    "edit": "সম্পাদনা",
-    "editSoon": "সম্পাদনা পরের ধাপে আসছে"
+    "edit": "সম্পাদনা"
   },
   "baseMissing": "মানচিত্রের ভিত্তি ফাইল (bangladesh.pmtiles) পাওয়া যায়নি। লাইন ও স্টেশন সাদামাটা পটভূমিতে দেখানো হচ্ছে।",
   "baseMissingHint": "ফাইলটি বসাতে deploy/br/maps/fetch.sh চালান (ইন্টারনেট লাগবে)।",
   "attribution": "© OpenStreetMap contributors · Protomaps",
-  "loading": "মানচিত্র লোড হচ্ছে…"
+  "loading": "মানচিত্র লোড হচ্ছে…",
+  "edit": {
+    "addPlace": "নতুন স্থান যোগ",
+    "clickMap": "মানচিত্রে একটি স্থানে ক্লিক করুন…",
+    "title": "{{what}} সম্পাদনা",
+    "position": "অবস্থান: {{lat}}, {{lon}}",
+    "nameBn": "নাম (বাংলা)",
+    "nameEn": "নাম (ইংরেজি)",
+    "required": "এটি আবশ্যক",
+    "address": "ঠিকানা",
+    "km": "কিমি",
+    "detailsBn": "বিবরণ (বাংলা)",
+    "detailsEn": "বিবরণ (ইংরেজি)",
+    "segment": "এই রেলপথ",
+    "blankIsLine": "ফাঁকা রাখলে লাইনের মান প্রযোজ্য।",
+    "line": "লাইন",
+    "jurisdiction": "দায়িত্ব এলাকা (কিমি অনুযায়ী)",
+    "noOverlap": "দুটি পরিসর মিলতে পারবে না। ফাঁক থাকতে পারে।",
+    "kmFrom": "কিমি থেকে",
+    "kmTo": "কিমি পর্যন্ত",
+    "office": "SSAE/WAY অফিস",
+    "removeRange": "পরিসর মুছুন",
+    "addRange": "পরিসর যোগ",
+    "save": "সংরক্ষণ",
+    "cancel": "বাতিল"
+  }
 }

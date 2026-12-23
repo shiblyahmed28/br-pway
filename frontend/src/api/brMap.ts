@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 
 /** GET /br/map/... (docs/API.md, 8.1 and 8.3). Layers are GeoJSON FeatureCollections. */
@@ -89,6 +89,18 @@ export interface MapDetail {
   gangs?: (string | number)[];
   responsible?: MapResponsible | null;
   attachments?: { id: string; name: string }[];
+  address?: string;
+  details_bn?: string;
+  details_en?: string;
+  jurisdiction?: { km_from: number; km_to: number; office: string; auto: boolean }[];
+}
+
+/** Fields of a PATCH or a place POST (docs/API.md, 8.4); geometry is never sent. */
+export type MapEditBody = Record<string, string | number | null>;
+export interface JurisdictionRange {
+  km_from: number | string;
+  km_to: number | string;
+  office: string;
 }
 
 export function useMapLayer(kind: MapKind) {
@@ -110,5 +122,39 @@ export function useMapDetail(kind: DetailKind | null, id: string | null) {
     queryKey: ['br-map', 'detail', kind, id],
     queryFn: () => apiFetch<MapDetail>(`/api/v1/br/map/${kind}/${encodeURIComponent(id ?? '')}/`),
     enabled: kind !== null && id !== null,
+  });
+}
+
+/** PATCH /br/map/{stations|lines|segments|places}/{id}/ (`br.map.edit`). */
+export function usePatchMap() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { kind: DetailKind; id: string; body: MapEditBody }) =>
+      apiFetch<MapDetail>(`/api/v1/br/map/${v.kind}/${encodeURIComponent(v.id)}/`, {
+        method: 'PATCH',
+        body: v.body,
+      }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),
+  });
+}
+/** POST /br/map/places/: a point place put on the map. */
+export function useCreatePlace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MapEditBody) =>
+      apiFetch<MapDetail>('/api/v1/br/map/places/', { method: 'POST', body }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),
+  });
+}
+/** PUT /br/map/lines/{code}/jurisdiction/: replaces the km ranges of a line (no overlaps). */
+export function useSetJurisdiction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { code: string; ranges: JurisdictionRange[] }) =>
+      apiFetch<MapDetail>(`/api/v1/br/map/lines/${encodeURIComponent(v.code)}/jurisdiction/`, {
+        method: 'PUT',
+        body: { ranges: v.ranges },
+      }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),
   });
 }

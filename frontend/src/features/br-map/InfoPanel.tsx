@@ -1,8 +1,9 @@
 import { Alert, Button } from 'antd';
+import { AttachmentList } from '@/components/AttachmentList';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useMapDetail } from '@/api/brMap';
-import type { DetailKind, MapPerson } from '@/api/brMap';
+import type { DetailKind, MapDetail, MapPerson } from '@/api/brMap';
 import { useCan } from '@/auth/useCan';
 import { formatNumber } from '../br-common/format';
 import { OFFICE_COLOR, name } from './mapLogic';
@@ -60,14 +61,23 @@ function Rows({ rows }: { rows: [string, string | number | null | undefined][] }
 }
 
 /** The popup of the map (docs/modules/br_map.md): track, station, line, place or office with the people responsible. */
+const OWNER: Record<string, string> = {
+  station: 'br_map.station',
+  segment: 'br_map.segment',
+  line: 'br_map.line',
+  place: 'br_map.place',
+};
+
 export default function InfoPanel({
   kind,
   id,
   onClose,
+  onEdit,
 }: {
   kind: DetailKind;
   id: string;
   onClose: () => void;
+  onEdit?: (detail: MapDetail) => void;
 }) {
   const { t, i18n } = useTranslation(BR_MAP_NS);
   const lang = i18n.language;
@@ -205,18 +215,9 @@ export default function InfoPanel({
               <p className="br-map-note">{t('info.noPeople')}</p>
             )}
             {gangs.length > 0 && <Rows rows={[[t('info.gangs'), gangs.join(', ')]]} />}
-            {data.attachments && data.attachments.length > 0 && (
-              <>
-                <h5>{t('info.attachments')}</h5>
-                <ul>
-                  {data.attachments.map((a) => (
-                    <li key={a.id}>{a.name}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {can('br.map.edit') && (
-              <Button disabled title={t('info.editSoon')} style={{ marginTop: 8 }}>
+            {OWNER[data.kind] && <AttachmentList ownerType={OWNER[data.kind]!} ownerId={data.id} />}
+            {can('br.map.edit') && data.kind !== 'office' && data.kind !== 'line' && (
+              <Button style={{ marginTop: 8 }} onClick={() => onEdit?.(data)}>
                 {t('info.edit')}
               </Button>
             )}
