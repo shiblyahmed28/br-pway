@@ -8,7 +8,7 @@ Provides the scope-aware KPI services and the eight dashboards: HQ, DEN, AEN/SAE
 ## Users and permissions
 | Permission / role | Can |
 |---|---|
-| dashboard type of the role | HQ, DEN, SUBDIV, INCHARGE, KEEPER, ADMIN |
+| dashboard type of the role | HQ, DEN, SUBDIV, INCHARGE, KEEPER, ADMIN (a type that is not one of the caller's is 404) |
 
 ## Entities
 No new tables except `br_dash_dailysnapshot` (office, date, value, items, below_reorder, out_of_stock, receipts_qty, issues_qty) filled nightly to keep trends fast. Full columns: `docs/DATABASE.md`.
@@ -25,6 +25,7 @@ flowchart LR
 ## Business rules
 1. `?offices=` is intersected with the caller's scope and is never widened.
 2. KPIs: stock value (Σ qty × weighted average rate; S/H and U/S at the rate factors `br.value.grade_factor`), item lines, below reorder, out of stock, pending approvals (for me), transfers in transit, returns submitted x/y, receipts vs issues (12 months), value by pool, most used (12 months by issue qty), dead stock (no movement in `br.dead_stock.months`).
+2a. Stock values use the grade's own `value_factor` (as `stock_view` and the stock reports do), so a tile equals its report's total; `br.value.grade_factor` is not read by the tiles (D-BR-044).
 3. The HQ dashboard adds value by zone and DEN and return status by DEN. The Admin dashboard shows offices, users, roles, items, failed logins, deliveries and the audit log tail.
 4. Every number links to the report that explains it.
 
@@ -32,6 +33,12 @@ flowchart LR
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
 | Dashboards (6 role variants) | /br/dashboard | theme.html#dash with the Demo bar | /br/dashboard/{type}/ |
+
+## Jobs and commands
+| Name | When | What |
+|---|---|---|
+| `br_dash.snapshot_nightly` | beat, 01:00 Dhaka | yesterday's `DailySnapshot` for every active store; safe to run twice |
+| `python manage.py br_dash_backfill [--months 12]` | by hand | snapshots for the past months (receipts and issues every day, the full state at month ends and yesterday) |
 
 ## Settings (core settings registry)
 | Key | Default | Meaning |

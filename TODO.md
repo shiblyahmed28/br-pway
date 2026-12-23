@@ -129,6 +129,14 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
+## Left TBD (7.1)
+- [ ] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
+- [ ] (7.1) Tile values use the grade's `value_factor`, not the setting `br.value.grade_factor` (D-BR-044). Owner: decide whether the setting should rule.
+- [ ] (7.1) The lab test stock carries no rate, so the value tiles are 0 in tests; add a test with a priced receipt (stock value tile equals Σ qty × rate).
+- [ ] (7.1) `most_used` and `trend` are tested for shape only; add a test with issues and receipts on known days (trend sums equal the ledger).
+- [ ] (7.1) Dashboard cache is 2 minutes per person and is not cleared on a posting; a number can lag. Decide whether to bust it on posting signals.
+- [ ] (7.1) `failed_logins` on the Admin dashboard counts audit actions that contain `login_failed`; check the real action name in core and fix.
+
 ## Left TBD (6.6)
 - [ ] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others.
 - [ ] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
@@ -290,7 +298,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - (none)
 
 ## Next
-- [ ] 7.1 Dashboard KPI services and snapshots (`phase-07-01-dashboard-services.md`)
+- [ ] 7.2 The 8 dashboards (UI) is next (`phase-07-02-dashboards-ui.md`)
 - [ ] 7.2 The 8 dashboards (UI) (`phase-07-02-dashboards-ui.md`)
 - [ ] 8.1 Rail map data model and OSM import (`phase-08-01-map-data-import.md`)
 - [ ] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
@@ -426,6 +434,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 7.1 Dashboard KPI services and snapshots (2026-12-23). `DailySnapshot` + 01:00 job + `br_dash_backfill`, scope-aware selectors on `stock_view` (tiles equal the report totals), `GET /br/dashboard/{type}/`, 13 pytest, D-BR-044. Left TBD: "Left TBD (7.1)". Next: 7.2.
 - [x] Phase 6 closed (2026-12-23, tag `br-phase-6`). Audit: six bugs per prompt found and fixed (`br-audit-phase-6.md`); review PASS WITH FIXES, S1 to S7 fixed (`br-review-phase-6.md`). Due now: fix the Left TBD of phases 0 to 6 that can be fixed, re-walk the browser tests, then `/start-task 7.1`.
 - [x] 6.6 Scheduled email reports (2026-12-23). `ReportSchedule`, `services_schedule.py`, beat 07:00 `br_reports.dispatch_scheduled`, event `br.report.scheduled`, `/br/report-schedules/`, schedule section on `/br/reports`, 9 pytest + 2 vitest. Left TBD: "Left TBD (6.6)". Next: 7.1.
 - [x] 6.5 Report catalogue: transactions, issues, requisitions, ledger, consumption (2026-12-23). `ledger.py`, `reports_tx.py` (21 reports; 27 in all), 8 pytest. Left TBD: "Left TBD (6.5)". Next: 6.6.

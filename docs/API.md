@@ -139,7 +139,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST | /br/report-schedules/ | My scheduled reports: list; add (`report_code`, `frequency` DAILY/WEEKLY/MONTHLY, `weekday` 0–6, `day_of_month` 1–28, `fmt` pdf/xlsx/docx, `params` office/pool/grade/q, `active`) | `br.reports.schedule` | 6.6 | 400 for a report the caller may not open |
 | GET, PATCH, DELETE | /br/report-schedules/{id}/ | One of my schedules | `br.reports.schedule` | 6.6 | 404 for anyone else's |
 | POST | /br/report-schedules/{id}/send/ | Mail it now (does not move the schedule) | `br.reports.schedule` | 6.6 | 400 if the right was lost |
-| GET | /br/dashboard/{type}/?offices= | Dashboard data | dashboard type of role | 7.1 | |
+| GET | /br/dashboard/{type}/?offices=A,B | Widgets of one dashboard (`HQ`,`DEN`,`SUBDIV`,`INCHARGE`,`KEEPER`,`ADMIN`): `kpis[]` (key, value, link), `trend`, `by_pool`, `by_zone`, `by_den`, `top_used`, `dead_stock`, `stores`, `returns`, `returns_by_den`, `pending`, `reorder`, `admin`, as the type needs. `offices` only narrows the caller's scope; a type that is not one of the caller's roles' dashboards (Admin for office managers) is 404. Cached 2 minutes per person, type, scope and day | any member; the type must be the caller's | 7.1 | |
 | GET | /br/map/layers/{lines\|segments\|stations\|offices\|places}.geojson | Map layers (scope applied to office popups) | `br.map.view` | 8.1 | |
 | GET/PATCH | /br/map/{kind}/{id}/ (+ attachments) | Feature details / edit | `br.map.view` / `br.map.edit` | 8.1, 8.4 | |
 | GET/POST | /br/m/… | Mobile-optimised endpoints (requester home, my requests, quick approve) | requester / SSAE / officer | 9.x | |
