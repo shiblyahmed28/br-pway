@@ -22,7 +22,7 @@ class OtpSetPasswordNotifier(SetPasswordNotifier):
     def send(self, *, user: User, employee: Any, link: str) -> None:
         contacts = otp.contacts_of(user)
         channels = otp.resolve_channels(contacts, user=user)  # raises OtpUnreachable: the caller reports "not sent"
-        absolute = f"{str(settings.BR_PUBLIC_URL).rstrip('/')}{link}"
+        absolute = str(settings.BR_PUBLIC_URL).rstrip("/")  # the sign-in page; `link` (set-password page) waits for UPSTREAM-002
         language = otp.language_of(user)
         delivered = False
         if "email" in channels:

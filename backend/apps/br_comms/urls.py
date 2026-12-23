@@ -6,6 +6,7 @@ from .notify import views as notify
 urlpatterns: list[URLPattern | URLResolver] = [
     path("otp/send/", views.OtpSendView.as_view(), name="br-otp-send"),
     path("otp/verify/", views.OtpVerifyView.as_view(), name="br-otp-verify"),
+    path("otp/end-session/", views.OtpEndSessionView.as_view(), name="br-otp-end-session"),
     path("otp/preference/", views.OtpPreferenceView.as_view(), name="br-otp-preference"),
     path("auth/set-password/request/", views.SetPasswordRequestView.as_view(), name="br-set-password-request"),
     path("auth/set-password/confirm/", views.SetPasswordConfirmView.as_view(), name="br-set-password-confirm"),

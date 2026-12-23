@@ -113,6 +113,19 @@ class OtpVerifyView(APIView):
         return Response({"verified": True, "purpose": result.purpose})
 
 
+class OtpEndSessionView(APIView):
+    """Called by the shell just before it signs out of Keycloak: the verified session of this sign-in ends."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": ANY_MEMBER}
+
+    @extend_schema(request=None, responses=dict)
+    def post(self, request: Request) -> Response:
+        claims = request.auth if isinstance(request.auth, dict) else {}
+        ended = otp.end_session(cast(Any, request.user), session_key(claims)) if claims else 0
+        return Response({"ended": ended})
+
+
 class OtpPreferenceView(APIView):
     """The person's own channel choice, used when the setting `br.otp.channel` is `user_choice`."""
 

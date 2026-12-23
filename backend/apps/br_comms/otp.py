@@ -234,6 +234,12 @@ def grant_session(user: User, key: str) -> OtpSession:
     return row
 
 
+def end_session(user: User, key: str) -> int:
+    """The person signed out: this sign-in's verified session ends at once (D-BR-048 (3))."""
+    cache.delete(_session_cache_key(user.pk, key))
+    return OtpSession.objects.filter(user=user, session_key=key).delete()[0]
+
+
 def revoke_sessions(user: User) -> int:
     """End every verified session of the person: their next request asks for a code again."""
     keys = list(OtpSession.objects.filter(user=user).values_list("session_key", flat=True))

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
+import { endOtpSession } from '@/api/brComms';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
 import { ApiError } from '@/api/errors';
@@ -191,7 +192,7 @@ export function BrShell() {
             menu={{
               items: [{ key: 'signout', label: t('signOut'), icon: <Icon name="logout" /> }],
               onClick: ({ key }) => {
-                if (key === 'signout') void signOut();
+                if (key === 'signout') void endOtpSession().then(() => signOut());
               },
             }}
           >
