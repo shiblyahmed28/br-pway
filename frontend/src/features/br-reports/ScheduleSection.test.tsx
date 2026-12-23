@@ -36,9 +36,8 @@ function serve(permissions: string[]) {
   serveMe(meFixture({ permissions: permissions.map((p) => perm(p)) }));
   server.use(
     http.get('*/api/v1/br/reports/catalogue/', () =>
-      HttpResponse.json({ groups: ['stock'], reports: [report] }),
+      HttpResponse.json({ groups: ['stock'], reports: [report], stores: [] }),
     ),
-    http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([])),
   );
 }
 

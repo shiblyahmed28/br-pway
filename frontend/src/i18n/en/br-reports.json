@@ -10,7 +10,8 @@
     "empty": "No returns yet.",
     "open": "Open",
     "all": "All statuses",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "allOffices": "All stores"
   },
   "status": {
     "DRAFT": "Draft",

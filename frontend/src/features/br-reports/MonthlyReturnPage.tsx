@@ -185,8 +185,12 @@ export default function MonthlyReturnPage() {
   const { t, i18n } = useTranslation(BR_REPORTS_NS);
   const [status, setStatus] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
-  const list = useReturns(status);
+  const [office, setOffice] = useState('');
+  const [month, setMonth] = useState('');
+  const list = useReturns({ status, office, month });
   const rows = list.data?.results ?? [];
+  const everything = useReturns({}); // the unfiltered list gives the store choices
+  const known = new Map((everything.data?.results ?? []).map((r) => [r.office, r]));
   const current = rows.find((r) => r.id === chosen) ?? rows[0];
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
@@ -203,6 +207,26 @@ export default function MonthlyReturnPage() {
           { value: '', label: t('list.all') },
           ...STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
         ]}
+      />
+      <Select
+        aria-label={t('list.office')}
+        value={office}
+        style={{ minWidth: 220 }}
+        onChange={setOffice}
+        options={[
+          { value: '', label: t('list.allOffices') },
+          ...[...known.values()].map((r) => ({
+            value: r.office,
+            label: bn ? r.office_name_bn : r.office_name_en,
+          })),
+        ]}
+      />
+      <Input
+        type="month"
+        aria-label={t('list.month')}
+        value={month}
+        style={{ width: 170 }}
+        onChange={(e) => setMonth(e.target.value)}
       />
       {list.isError ? (
         <p role="alert">{errorText(list.error)}</p>

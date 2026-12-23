@@ -96,7 +96,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
 ## Left TBD (review 6, 2026-12-23)
-- [ ] (6.4) The Reports page store filter reads `/br/direct-out/stores/` (needs `br.store.issue`), so monitoring roles (AEN, DEN, CE) get a "no permission" toast and an empty store list (found in the browser walk). Serve the stores from a `br.reports.view` endpoint.
+- [x] (6.4) The Reports page store filter reads `/br/direct-out/stores/` (needs `br.store.issue`), so monitoring roles (AEN, DEN, CE) get a "no permission" toast and an empty store list (found in the browser walk). Serve the stores from a `br.reports.view` endpoint. DONE: 2026-12-23: the catalogue returns `stores` (reach for `br.reports.view`); test `test_the_catalogue_lists_the_stores_a_monitoring_officer_may_filter_by`.
 Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
 - [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
 - [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
@@ -121,7 +121,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (6.1/6.2) The papers are inline HTML strings (`challan.py`, `bre_render.py`), not `templates/` files; no D-entry records the choice. DONE: Recorded 2026-12-23 as D-BR-043.
 - [ ] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only).
 - [ ] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
-- [ ] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist.
+- [x] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist. DONE: 2026-12-23: the section now says where the keys are and links to the master settings (the generic screen edits `br.return.*`).
 - [ ] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing.
 - [ ] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
 - [ ] (6.4) The preview drawer ignores `ft_in` (rails show as decimals) and the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
@@ -161,7 +161,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (6.3) Acceptance screenshot: Mailpit with the PDF + Excel mails to AEN-CML, SAEN-CML, DEN1-CTG, CE-E, ADG-INFRA. The recipients come from the notification matrix (`br.return.submitted`: AEN, SAEN, DEN in scope); CE and ADG get it only if the matrix names them. Check the matrix with the human, then walk TC-RETURN-01 in the browser.
 - [ ] (6.3) Core has no pre-posting period lock (D-BR-041): a posting dated in a locked month is refused only through the posted hook and BR stock-in. If BR needs it for every core path, write an UPSTREAM request.
 - [ ] (6.3) The SK check only refuses negative closing balances. What else a keeper must confirm is not specified (ask BR).
-- [ ] (6.3) The monitoring list has no office, month or search filter on screen (the API has `?office=&month=&status=`), and no "Remind all" for several stores.
+- [x] (6.3) The monitoring list has no office, month or search filter on screen (the API has `?office=&month=&status=`), and no "Remind all" for several stores. DONE: 2026-12-23: office and month filters on the list (vitest); "Remind all" still open.
 - [ ] (6.3) The re-open answer is given in Approvals; the monthly page only links there. A direct approve/refuse on the page is not built.
 - [ ] (6.3) Reminders and the due-date sweep run once a day at 06:00; a return drafted late in the day is reminded the next morning. Draft job catches up on any day after the draft day, but only for last month.
 - [ ] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.

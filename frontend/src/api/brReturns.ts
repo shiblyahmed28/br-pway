@@ -36,12 +36,22 @@ export interface ReturnDetail extends ReturnRow {
 const BASE = '/api/v1/br/monthly-returns';
 const KEY = ['br-returns'];
 
-export const useReturns = (status = '') =>
+export interface ReturnFilters {
+  status?: string;
+  office?: string;
+  month?: string;
+}
+export const useReturns = (filters: ReturnFilters = {}) =>
   useQuery({
-    queryKey: [...KEY, 'list', status],
+    queryKey: [...KEY, 'list', filters],
     queryFn: () =>
       apiFetch<Page<ReturnRow>>(`${BASE}/`, {
-        query: { page_size: 100, status: status || undefined },
+        query: {
+          page_size: 100,
+          status: filters.status || undefined,
+          office: filters.office || undefined,
+          month: filters.month || undefined,
+        },
       }),
   });
 export const useReturn = (id: string | undefined) =>

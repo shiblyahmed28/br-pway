@@ -170,7 +170,18 @@ class ReportCatalogueView(APIView):
             }
             for r in catalogue.visible(request.user, organization, lambda p: has_permission(request.user, organization, p))  # type: ignore[arg-type]
         ]  # fmt: skip
-        return Response({"groups": list(catalogue.GROUPS), "reports": rows})
+        stores = (
+            org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
+            .filter(warehouse__isnull=False)
+            .order_by("key")
+        )  # the store filter: every store in the caller's reach, not only those they may issue from
+        return Response(
+            {
+                "groups": list(catalogue.GROUPS),
+                "reports": rows,
+                "stores": [{"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in stores],
+            }
+        )
 
 
 class ReportRunView(APIView):
