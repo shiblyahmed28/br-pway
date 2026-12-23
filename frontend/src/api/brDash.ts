@@ -106,6 +106,7 @@ export interface Dashboard {
     items: number;
     deliveries_failed: number;
     failed_logins: number | null;
+    failed_logins_unknown?: number | null;
     audit_tail: { at: string; action: string; object_type: string }[];
   };
 }

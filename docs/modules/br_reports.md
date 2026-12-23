@@ -13,6 +13,7 @@ Produces BR's printed forms: the Bangla government **challan**, the **gate pass*
 | `br.return.submit` | SSAE |
 | `br.return.reopen_approve` | DEN |
 | `br.reports.schedule` | monitoring roles, Admin |
+| `br.reports.schedule_others` | DEN, Admin (sets a schedule for a named person; D-BR-048 (13)) |
 
 ## Entities
 MonthlyReturn, Schedule. Generated files use core files. Full columns: `docs/DATABASE.md`.

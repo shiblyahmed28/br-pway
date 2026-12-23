@@ -90,7 +90,11 @@ def _invalid(field: str, en: str, bn: str, code: str) -> ValidationFailed:
 
 # ---------------------------------------------------------------- the beat jobs
 def _stores(organization: Organization) -> Any:
-    return Office.objects.filter(organization=organization, warehouse__isnull=False, status=OfficeStatus.ACTIVE)
+    return Office.objects.filter(
+        organization=organization,
+        warehouse__isnull=False,
+        status__in=(OfficeStatus.ACTIVE, OfficeStatus.PILOTED),  # D-BR-048 (15)
+    )
 
 
 def draft_all(today: date | None = None) -> int:
@@ -179,6 +183,45 @@ def sweep_due(today: date | None = None) -> int:
 
 
 # ---------------------------------------------------------------- the steps
+def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
+    """D-BR-048 (14): the opening balance must equal last month's closing, and no document of the store may still wait
+    for approval or for posting (drafts do not count: they have not happened)."""
+    from apps.br_store.models import BrIssueInfo, BrReceiptInfo, IssueStage, ReceiptStage
+
+    prev_year, prev_month = (ret.year - 1, 12) if ret.month == 1 else (ret.year, ret.month - 1)
+    before = bre1730.build_return(ret.office, prev_year, prev_month)
+    closing = {(s.pool_code, r.item_code, r.grade): r.closing for s in before.sections for r in s.rows}
+    moved = sorted(
+        {
+            r.item_code
+            for s in data.sections
+            for r in s.rows
+            if (s.pool_code, r.item_code, r.grade) in closing
+            and r.opening != closing[(s.pool_code, r.item_code, r.grade)]
+        }
+    )
+    if moved:
+        raise _invalid(
+            "rows",
+            f"The opening balance differs from last month's closing for {', '.join(moved[:5])}.",
+            "প্রারম্ভিক মজুদ গত মাসের সমাপনী মজুদের সঙ্গে মেলে না।",
+            "opening_mismatch",
+        )
+    waiting = (
+        BrIssueInfo.objects.filter(
+            office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
+        ).count()
+        + BrReceiptInfo.objects.filter(office=ret.office, stage=ReceiptStage.WAITING_INCHARGE).count()
+    )
+    if waiting:
+        raise _invalid(
+            "documents",
+            f"{waiting} document(s) still wait for approval or posting. Finish or cancel them first.",
+            "কিছু ডকুমেন্ট এখনও অনুমোদন বা পোস্টিংয়ের অপেক্ষায়। আগে শেষ করুন বা বাতিল করুন।",
+            "open_documents",
+        )
+
+
 @transaction.atomic
 def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyReturn:
     """The Store Keeper's check: the figures must be sound (no closing balance below nothing). DRAFT, NOT_SUBMITTED or
@@ -195,6 +238,7 @@ def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRetu
             "সমাপনী মজুদ শূন্যের নিচে।",
             "negative_closing",
         )
+    _check_continuity_and_open_documents(ret, data)
     ret.status, ret.checked_by, ret.checked_at = ReturnStatus.CHECKED, actor, timezone.now()
     ret.save()
     _record(actor, "checked", ret)

@@ -71,6 +71,12 @@ export const useOtpPreference = () =>
 export const saveOtpPreference = (channel: 'email' | 'sms') =>
   apiFetch<OtpPreference>(`${BASE}/otp/preference/`, { method: 'PATCH', body: { channel } });
 
+/** Ends this sign-in's verified code session; the shell calls it just before it signs out (D-BR-048 (3)). */
+export const endOtpSession = () =>
+  apiFetch<{ ended: number }>(`${BASE}/otp/end-session/`, { method: 'POST' }).catch(
+    () => undefined,
+  );
+
 export const unlockOtp = (employeeId: string) =>
   apiFetch<{ unlocked: boolean }>(`${BASE}/users/${employeeId}/unlock-otp/`, { method: 'POST' });
 

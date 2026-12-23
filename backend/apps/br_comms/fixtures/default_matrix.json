@@ -118,6 +118,12 @@
    "IN_APP"
   ]
  },
+ "br.req.raised_for": {
+  "REQUESTER": [
+   "IN_APP",
+   "SMS"
+  ]
+ },
  "br.req.ready": {
   "REQUESTER": [
    "SMS",

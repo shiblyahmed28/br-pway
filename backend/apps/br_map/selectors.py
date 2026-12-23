@@ -16,6 +16,7 @@ from apps.br_store.selectors_stock import StockFilters, stock_view, stores_in_re
 from core.accounts.models import User
 from core.files.models import Attachment
 from core.organizations.models import Organization
+from core.rbac.selectors import has_permission
 
 from .models import Jurisdiction, Place, RailLine, Station, TrackSegment
 
@@ -84,26 +85,26 @@ def segments_layer(org: Organization) -> dict[str, Any]:
     return collection(out)
 
 
-def stations_layer(org: Organization) -> dict[str, Any]:
+def stations_layer(org: Organization, hidden: bool = False) -> dict[str, Any]:
     return collection(
         [
             feature(
                 point(s.lon, s.lat), id=str(s.pk), code=s.code, name_bn=s.name_bn, name_en=s.name_en, type=s.type,
-                platforms=s.platforms, zone=s.zone,
+                platforms=s.platforms, zone=s.zone, active=s.active,
             )
-            for s in Station.objects.filter(organization=org)
+            for s in Station.objects.filter(organization=org, **({} if hidden else {"active": True}))
         ]
     )  # fmt: skip
 
 
-def places_layer(org: Organization) -> dict[str, Any]:
+def places_layer(org: Organization, hidden: bool = False) -> dict[str, Any]:
     return collection(
         [
             feature(
                 point(p.lon, p.lat), id=str(p.pk), kind=p.kind, name_bn=p.name_bn, name_en=p.name_en,
-                line=p.line.code if p.line else "", km=_num(p.km),
+                line=p.line.code if p.line else "", km=_num(p.km), active=p.active,
             )
-            for p in Place.objects.filter(organization=org).select_related("line")
+            for p in Place.objects.filter(organization=org, **({} if hidden else {"active": True})).select_related("line")
         ]
     )  # fmt: skip
 
@@ -163,22 +164,25 @@ def offices_layer(user: User, org: Organization) -> dict[str, Any]:
     return collection(out)
 
 
-def layer(user: User, org: Organization, kind: str) -> dict[str, Any] | None:
+def layer(user: User, org: Organization, kind: str, hidden: bool = False) -> dict[str, Any] | None:
+    """`hidden` (for people who may edit the map) also lists the hidden stations and places."""
     if kind == "lines":
         return lines_layer(org)
     if kind == "segments":
         return segments_layer(org)
     if kind == "stations":
-        return stations_layer(org)
+        return stations_layer(org, hidden)
     if kind == "places":
-        return places_layer(org)
+        return places_layer(org, hidden)
     if kind == "offices":
         return offices_layer(user, org)
     return None
 
 
 # ---------------------------------------------------------------- details
-def holders_of(office: Office) -> list[dict[str, Any]]:
+def holders_of(office: Office, *, personal: bool = True, profile_ids: bool = False) -> list[dict[str, Any]]:
+    """The people of an office's roles. `personal` off drops their own mobile and e-mail; `profile_ids` off drops the
+    user id (D-BR-048 (19)): the name and the post always stay."""
     out = []
     for profile in BrRoleProfile.objects.filter(office=office).select_related("role").order_by("role__code"):
         for h in org_selectors.role_holders(profile.role):
@@ -186,13 +190,17 @@ def holders_of(office: Office) -> list[dict[str, Any]]:
                 {
                     "post": profile.post,
                     "role": profile.role.code,
-                    **{k: h[k] for k in ("name_bn", "name_en", "mobile", "email", "user_id")},
+                    **{
+                        k: h[k]
+                        for k in ("name_bn", "name_en", "mobile", "email", "user_id")
+                        if (personal or k not in ("mobile", "email")) and (profile_ids or k != "user_id")
+                    },
                 }
             )
     return out
 
 
-def responsible(office: Office | None) -> dict[str, Any] | None:
+def responsible(office: Office | None, profile_ids: bool = False) -> dict[str, Any] | None:
     """The store, its sub-division and division, each with the people who hold its roles; the store's gangs."""
     if office is None:
         return None
@@ -202,7 +210,13 @@ def responsible(office: Office | None) -> dict[str, Any] | None:
         chain.append(node)
         node = node.parent
     people = [
-        {"office": o.key, "level": o.level.code, "name_bn": o.name_bn, "name_en": o.name_en, "holders": holders_of(o)}
+        {
+            "office": o.key,
+            "level": o.level.code,
+            "name_bn": o.name_bn,
+            "name_en": o.name_en,
+            "holders": holders_of(o, profile_ids=profile_ids),
+        }
         for o in chain
         if o.level.code in ("SSAEWAY", "SUBDIV", "DIV")
     ]
@@ -215,21 +229,21 @@ def attachments(org: Organization, kind: str, pk: Any) -> list[dict[str, Any]]:
     return [{"id": str(a.pk), "name": a.original_name, "content_type": a.content_type, "size": a.size} for a in rows]
 
 
-def station_detail(org: Organization, code: str) -> dict[str, Any] | None:
+def station_detail(org: Organization, code: str, profile_ids: bool = False) -> dict[str, Any] | None:
     s = Station.objects.filter(organization=org, code=code).first()
     if s is None:
         return None
     maintaining = Office.objects.filter(organization=org, station_code=s.code, warehouse__isnull=False).first()
     lines = RailLine.objects.filter(organization=org, station_codes__contains=[s.code]).values_list("code", flat=True)
     return {
-        "kind": "station", "id": str(s.pk), "code": s.code, "name_bn": s.name_bn, "name_en": s.name_en, "type": s.type,
+        "kind": "station", "active": s.active, "id": str(s.pk), "code": s.code, "name_bn": s.name_bn, "name_en": s.name_en, "type": s.type,
         "lat": float(s.lat), "lon": float(s.lon), "platforms": s.platforms, "elevation_m": _num(s.elevation_m),
         "address": s.address, "zone": s.zone, "details_bn": s.details_bn, "details_en": s.details_en,
-        "lines": sorted(lines), "responsible": responsible(maintaining), "attachments": attachments(org, "station", s.pk),
+        "lines": sorted(lines), "responsible": responsible(maintaining, profile_ids), "attachments": attachments(org, "station", s.pk),
     }  # fmt: skip
 
 
-def segment_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
+def segment_detail(org: Organization, pk: Any, profile_ids: bool = False) -> dict[str, Any] | None:
     s = (
         TrackSegment.objects.filter(organization=org, pk=pk)
         .select_related("line", "from_station", "to_station")
@@ -243,7 +257,7 @@ def segment_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
         "gauge": s.gauge or s.line.gauge, "track": s.track or s.line.track, "traction": s.line.traction,
         "mps_kmh": s.mps_kmh or s.line.mps_kmh, "length_km": float(s.length_km), "km_from": float(s.km_from),
         "km_to": float(s.km_to), "from_station": s.from_station.code, "to_station": s.to_station.code,
-        "stations": s.line.station_codes, "responsible": responsible(office), "attachments": attachments(org, "segment", s.pk),
+        "stations": s.line.station_codes, "responsible": responsible(office, profile_ids), "attachments": attachments(org, "segment", s.pk),
     }  # fmt: skip
 
 
@@ -268,7 +282,7 @@ def place_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
     if p is None:
         return None
     return {
-        "kind": "place", "id": str(p.pk), "place_kind": p.kind, "name_bn": p.name_bn, "name_en": p.name_en,
+        "kind": "place", "active": p.active, "id": str(p.pk), "place_kind": p.kind, "name_bn": p.name_bn, "name_en": p.name_en,
         "lat": float(p.lat), "lon": float(p.lon), "line": p.line.code if p.line else "", "km": _num(p.km),
         "details_bn": p.details_bn, "details_en": p.details_en, "attachments": attachments(org, "place", p.pk),
     }  # fmt: skip
@@ -280,10 +294,16 @@ def office_detail(user: User, org: Organization, pk: Any) -> dict[str, Any] | No
     if office is None:
         return None
     kpis = office_kpis(user, org)
+    can_manage_people = has_permission(user, org, "br.hrm.manage")
     out: dict[str, Any] = {
         "kind": "office", "id": str(office.pk), "key": office.key, "code": office.display_code,
         "name_bn": office.name_bn, "name_en": office.name_en, "level": office.level.code, "status": office.status,
-        "phone": office.phone, "email": office.email, "in_scope": office.key in kpis, "holders": holders_of(office),
+        "phone": office.phone, "email": office.email, "in_scope": office.key in kpis,
+        "holders": holders_of(
+            office,
+            personal=office.key in kpis or can_manage_people,
+            profile_ids=can_manage_people,
+        ),
         "gangs": sorted(Gang.objects.filter(office=office).values_list("number", flat=True)),
     }  # fmt: skip
     if office.key in kpis:

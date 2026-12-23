@@ -53,6 +53,25 @@ def _total(state: str | None = None, field_name: str = "on_hand") -> Any:
     return Coalesce(Sum(field_name, filter=cond), Value(ZERO), output_field=_DEC)
 
 
+def grade_factor(organization: Organization, grade: Any, table: dict[str, Decimal] | None = None) -> Decimal:
+    """The value factor of a grade: the master setting `br.value.grade_factor` rules, the grade's own `value_factor`
+    is the fallback when the setting does not name the grade (D-BR-048 (16))."""
+    rules = table if table is not None else grade_factor_table(organization)
+    return rules.get(grade.code, grade.value_factor)
+
+
+def grade_factor_table(organization: Organization) -> dict[str, Decimal]:
+    import json
+
+    from core.settings_registry import selectors as settings_selectors
+
+    try:
+        raw = json.loads(str(settings_selectors.get("br.value.grade_factor", org=organization)))
+        return {str(k): Decimal(str(v)) for k, v in raw.items() if Decimal(str(v)) >= 0}
+    except (ValueError, TypeError, ArithmeticError, AttributeError):
+        return {}
+
+
 def stock_view(user: User, organization: Organization, filters: StockFilters) -> list[dict[str, Any]]:
     """The rows, ordered by store, item code, category and condition."""
     offices = stores_in_reach(user, organization)
@@ -95,6 +114,7 @@ def stock_view(user: User, organization: Organization, filters: StockFilters) ->
     pools = {p.pk: p for p in StockPool.objects.filter(pk__in={r["pool_id"] for r in data})}
     grades = {g.pk: g for g in StockGrade.objects.filter(pk__in={r["grade_id"] for r in data})}
     gauges = dict(BrItemProfile.objects.filter(item_id__in=list(items)).values_list("item_id", "gauge"))
+    factors = grade_factor_table(organization)
     out: list[dict[str, Any]] = []
     for r in data:
         office = by_warehouse[r["warehouse_id"]]
@@ -109,7 +129,7 @@ def stock_view(user: User, organization: Organization, filters: StockFilters) ->
             "unrestricted": free, "reserved": r["s_reserved"], "quality": r["s_quality"], "blocked": r["s_blocked"], "returns": r["s_returns"],
             "in_transfer": r["s_in_transfer"], "on_hand": r["s_on_hand"],
             "sanction_scale": scale, "reorder_level": level,
-            "value": (r["s_value"] * grade.value_factor).quantize(Decimal("0.01")),
+            "value": (r["s_value"] * grade_factor(organization, grade, factors)).quantize(Decimal("0.01")),
             "below_reorder": level is not None and free < level, "out_of_stock": free <= 0,
         }  # fmt: skip
         out.append(row)

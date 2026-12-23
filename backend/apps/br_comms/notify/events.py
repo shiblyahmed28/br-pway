@@ -97,6 +97,13 @@ def register_all() -> None:
         variables=(),
     )
     r("br.req.created", "br_store", "চাহিদা তৈরি", "Requisition created", _STORE)
+    r(
+        "br.req.raised_for",
+        "br_store",
+        "আপনার জন্য চাহিদা তোলা হয়েছে",
+        "A requisition was raised for you",
+        ("REQUESTER",),
+    )
     r("br.req.approved", "br_store", "চাহিদা অনুমোদিত", "Requisition approved", ("REQUESTER",))
     r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))
     r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",))

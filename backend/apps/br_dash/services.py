@@ -52,13 +52,18 @@ def _levels(organization: Organization, office: Office) -> dict[tuple[Any, Any],
 def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> DailySnapshot:
     """The snapshot of one store for one day, computed from the ledger up to the end of that day. `with_stock=False`
     fills only the day's receipts and issues (the backfill does this for days that are not month ends)."""
+    from apps.br_store.selectors_stock import grade_factor, grade_factor_table
     from apps.inventory.models import StockGrade
 
     movements = InventoryMovement.objects.filter(warehouse_id=office.warehouse_id)
     end = _end_of(day)
     value, items, below, out = ZERO, 0, 0, 0
     if with_stock:
-        factors = {g.pk: g.value_factor for g in StockGrade.objects.filter(organization=office.organization)}
+        table = grade_factor_table(office.organization)  # the master setting rules (D-BR-048 (16))
+        factors = {
+            g.pk: grade_factor(office.organization, g, table)
+            for g in StockGrade.objects.filter(organization=office.organization)
+        }
         levels = _levels(office.organization, office)
         held = (
             movements.filter(posted_at__lt=end, status__counts_as_stock=True)

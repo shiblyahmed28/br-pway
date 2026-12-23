@@ -4,7 +4,7 @@
 |-------|-------|
 | Requested by | BR 8.4 phase review (S1) |
 | Date | 2026-12-24 |
-| Status | analysis: waiting for the human |
+| Status | approved by the owner (2026-12-24, D-BR-048 (22)); to be made in the Smart Inventory repo, see UPSTREAM-BUNDLE.md |
 | Target version | next Smart Inventory release |
 
 ## Need

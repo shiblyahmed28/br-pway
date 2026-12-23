@@ -46,6 +46,7 @@ class Station(BaseModel, OrgOwnedModel):
     details_bn = models.TextField(blank=True, default="")
     details_en = models.TextField(blank=True, default="")
     osm_id = models.CharField(max_length=40, blank=True, default="")
+    active = models.BooleanField(default=True)  # a wrongly entered station is hidden, not deleted (D-BR-048 (20))
     source = models.CharField(max_length=8, choices=Source.choices, default=Source.MANUAL)
 
     class Meta:
@@ -142,6 +143,7 @@ class Place(BaseModel, OrgOwnedModel):
     km = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     details_bn = models.TextField(blank=True, default="")
     details_en = models.TextField(blank=True, default="")
+    active = models.BooleanField(default=True)  # hidden, not deleted (D-BR-048 (20))
 
     class Meta:
         ordering = ["kind", "name_en"]

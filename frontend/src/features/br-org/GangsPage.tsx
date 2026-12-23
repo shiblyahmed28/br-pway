@@ -1,3 +1,4 @@
+import { formatKm, parseKm } from './kmNotation';
 import {
   App as AntApp,
   Alert,
@@ -50,12 +51,18 @@ export function GangsPage() {
   const open = (next: Editing) => {
     setEditing(next);
     form.resetFields();
-    if (next?.row) form.setFieldsValue({ ...next.row });
+    if (next?.row)
+      form.setFieldsValue({
+        ...next.row,
+        km_from: formatKm(next.row.km_from),
+        km_to: formatKm(next.row.km_to),
+      });
   };
 
   const submit = async () => {
     if (!editing || !office) return;
     const v = await form.validateFields();
+    for (const k of ['km_from', 'km_to']) if (k in v) v[k] = parseKm(v[k]);
     try {
       if (editing.kind === 'section') {
         await saveSection.mutateAsync({
@@ -74,8 +81,8 @@ export function GangsPage() {
 
   const sectionColumns: ColumnsType<Section> = [
     { title: t('gangs.section'), render: (_, s) => name(s) },
-    { title: t('gangs.kmFrom'), dataIndex: 'km_from' },
-    { title: t('gangs.kmTo'), dataIndex: 'km_to' },
+    { title: t('gangs.kmFrom'), dataIndex: 'km_from', render: (v: string) => formatKm(v) },
+    { title: t('gangs.kmTo'), dataIndex: 'km_to', render: (v: string) => formatKm(v) },
     {
       title: '',
       render: (_, s) => (
@@ -90,7 +97,7 @@ export function GangsPage() {
     { title: t('gangs.section'), render: (_, g) => (bn ? g.section_name_bn : g.section_name_en) },
     {
       title: `${t('gangs.kmFrom')} – ${t('gangs.kmTo')}`,
-      render: (_, g) => `${g.km_from ?? ''} – ${g.km_to ?? ''}`,
+      render: (_, g) => `${formatKm(g.km_from)} – ${formatKm(g.km_to)}`,
     },
     {
       title: t('gangs.people'),

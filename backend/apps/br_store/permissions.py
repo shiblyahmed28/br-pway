@@ -16,5 +16,6 @@ register(
     PermissionDef("br.audit.run", "Count stock and send audits for approval", "মজুদ যাচাই ও অনুমোদনে পাঠানো"),
     PermissionDef("br.audit.approve", "Approve audit adjustments", "যাচাই সমন্বয়ের অনুমোদন"),
     PermissionDef("br.settings.manage", "Manage store settings", "স্টোর সেটিংস ব্যবস্থাপনা", sensitive=True),
+    PermissionDef("br.req.raise_for", "Raise a requisition on a requester's behalf", "চাহিদাকারীর পক্ষে চাহিদা তোলা"),
     PermissionDef("br.stock.view", "View current stock", "বর্তমান মজুদ দেখা"),
 )

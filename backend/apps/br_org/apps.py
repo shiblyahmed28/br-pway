@@ -10,3 +10,8 @@ class BrOrgConfig(AppConfig):
         from . import approvals
 
         approvals.register()
+        from apps.inventory.services import posting
+
+        from . import stock_gate
+
+        posting.on_posted(stock_gate.on_posted)

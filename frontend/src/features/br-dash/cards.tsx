@@ -405,6 +405,9 @@ export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
     ['items', a.items],
     ['deliveries', a.deliveries_failed],
     ...(a.failed_logins === null ? [] : ([['logins', a.failed_logins]] as [string, number][])),
+    ...(a.failed_logins_unknown == null
+      ? []
+      : ([['loginsUnknown', a.failed_logins_unknown]] as [string, number][])),
   ];
   return (
     <>

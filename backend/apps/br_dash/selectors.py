@@ -205,6 +205,9 @@ def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str
     return [per[k] for k in sorted(per)]
 
 
+OWES_RETURN = (OfficeStatus.ACTIVE, OfficeStatus.PILOTED)  # D-BR-048 (15)
+
+
 def returns_status(offices: list[Office], organization: Organization, today: date) -> dict[str, Any]:
     """Last month's returns of these stores: how many are in (submitted or locked) of how many stores."""
     last = today.replace(day=1) - timedelta(days=1)
@@ -217,7 +220,7 @@ def returns_status(offices: list[Office], organization: Organization, today: dat
     return {
         "month": f"{last.year}-{last.month:02d}",
         "submitted": done,
-        "of": len(offices),
+        "of": sum(1 for o in offices if o.status in OWES_RETURN),
         "late": sum(1 for r in rows if r.status == ReturnStatus.NOT_SUBMITTED),
         "link": "/br/monthly",
     }
@@ -320,6 +323,14 @@ def failed_logins(organization: Organization) -> int:
     return LoginEvent.objects.filter(event_type="LOGIN_ERROR", at__gte=since, user_id__in=members).count()
 
 
+def failed_logins_unknown() -> int:
+    """Failed sign-ins in the last day with a username nobody has (D-BR-048 (17)): the mark of password guessing."""
+    from core.audit.models import LoginEvent
+
+    since = timezone.now() - timedelta(hours=24)
+    return LoginEvent.objects.filter(event_type="LOGIN_ERROR", at__gte=since, user_id__isnull=True).count()
+
+
 def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     from apps.br_comms.models import Delivery, DeliveryStatus
     from apps.masterdata.models import Item
@@ -339,6 +350,9 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
             status=DeliveryStatus.FAILED, office__organization=organization
         ).count(),
         # the last 24 hours, for people of this organization, and only for who may read the login history
+        "failed_logins_unknown": (
+            failed_logins_unknown() if has_permission(user, organization, "audit.login.view") else None
+        ),
         "failed_logins": (
             failed_logins(organization) if has_permission(user, organization, "audit.login.view") else None
         ),
@@ -380,12 +394,26 @@ WIDGETS: dict[str, tuple[str, ...]] = {
 }
 
 
+def version(organization: Organization) -> int:
+    """Changes whenever a posting, an approval or a return moves numbers, so a cached dashboard is dropped at once
+    (D-BR-048 (17))."""
+    return int(cache.get_or_set(f"br-dash-ver:{organization.pk}", 1, None))
+
+
+def bump(organization_id: Any) -> None:
+    key = f"br-dash-ver:{organization_id}"
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 2, None)
+
+
 def dashboard(user: User, organization: Organization, kind: str, wanted: list[str]) -> dict[str, Any]:
     """The widgets of one dashboard type for the caller, cached for a short time per (person, scope, offices, day)."""
     offices = scope_offices(user, organization, wanted)
     today = timezone.localdate()
     scope = hashlib.sha1(",".join(sorted(o.key for o in offices)).encode()).hexdigest()[:12]  # noqa: S324
-    key = f"br-dash:{organization.pk}:{user.pk}:{kind}:{scope}:{today.isoformat()}"
+    key = f"br-dash:{organization.pk}:{version(organization)}:{user.pk}:{kind}:{scope}:{today.isoformat()}"
     hit = cache.get(key)
     if hit is not None:
         return hit  # type: ignore[no-any-return]

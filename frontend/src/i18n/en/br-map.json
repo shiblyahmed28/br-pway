@@ -11,7 +11,8 @@
     "aen": "AEN / SAEN offices",
     "den": "DEN / HQ",
     "places": "Bridges, level crossings and other places",
-    "juris": "Colour lines by jurisdiction"
+    "juris": "Colour lines by jurisdiction",
+    "hidden": "Show hidden stations and places"
   },
   "search": {
     "label": "Search",
@@ -137,6 +138,7 @@
     "removeRange": "Remove range",
     "addRange": "Add range",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "active": "Show on the map"
   }
 }

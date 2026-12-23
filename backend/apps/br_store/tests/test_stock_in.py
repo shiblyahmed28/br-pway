@@ -38,7 +38,8 @@ def w(org):
     assert services_in_off is None
     from apps.br_store import services
 
-    services.save_override(world.admin, org, world.store.office, "direct_in", incharge=False, inspection=None)
+    for txn in ("direct_in", "in_against_pr", "in_project", "in_contract", "in_section_rehab", "in_recovered"):
+        services.save_override(world.admin, org, world.store.office, txn, incharge=False, inspection=None)
     return world
 
 
@@ -372,3 +373,33 @@ def test_a_draft_saved_before_the_lock_cannot_post_into_the_locked_month(org, w)
     res = go(w, doc["id"], "submit")
     assert res.status_code == 400 and "month_locked" in str(res.json())
     assert on_hand(w) == 0
+
+
+def test_each_receipt_kind_has_its_own_incharge_switch(org, w):
+    from apps.br_store import policy, services
+    from apps.br_store.services_in import txn_of
+
+    services.save_override(w.admin, org, w.store.office, "in_project", incharge=False, inspection=None)
+    services.save_override(w.admin, org, w.store.office, "in_contract", incharge=True, inspection=None)
+    assert policy.incharge_required(w.store.office, txn_of("PROJECT")) is False
+    assert policy.incharge_required(w.store.office, txn_of("CONTRACT")) is True  # its own switch is still on
+    assert txn_of("DIRECT") == "direct_in" and txn_of("RECOVERED") == "in_recovered"
+
+
+def test_a_proposed_store_takes_no_stock_until_it_is_piloted(org, w):
+    from types import SimpleNamespace
+
+    from apps.br_org import stock_gate
+    from apps.br_org.models import OfficeStatus
+    from core.common.exceptions import ValidationFailed
+
+    office = w.store.office
+    txn = SimpleNamespace(warehouse_id=office.warehouse_id)
+    stock_gate.on_posted(txn, None, None)  # an ACTIVE store posts
+    office.status = OfficeStatus.PROPOSED
+    office.save(update_fields=["status"])
+    with pytest.raises(ValidationFailed):
+        stock_gate.on_posted(txn, None, None)
+    office.status = OfficeStatus.PILOTED
+    office.save(update_fields=["status"])
+    stock_gate.on_posted(txn, None, None)  # D-BR-048 (1)

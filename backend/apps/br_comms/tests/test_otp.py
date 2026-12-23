@@ -425,3 +425,11 @@ def test_outside_demo_mode_a_code_is_not_kept_in_the_mock_sms_outbox(org, settin
     set_setting(org, "br.otp.channel", "sms")
     svc().send("LOGIN", user=user)
     assert not re.search(r"\d{6}", SmsOutbox.objects.get().text)
+
+
+def test_signing_out_ends_only_that_sign_in_session(org):
+    user = make_person(org)
+    otp.grant_session(user, "a")
+    otp.grant_session(user, "b")
+    assert otp.end_session(user, "a") == 1
+    assert not otp.session_valid(user, "a") and otp.session_valid(user, "b")

@@ -261,6 +261,15 @@ def test_the_month_counts_what_was_issued_already(org, w):
     assert w.go(second["id"], "submit").json()["stage"] == "WAITING_TIER"
 
 
+def test_a_document_still_open_counts_in_the_month(org, w):
+    w.incharge_off()
+    w.limit(per_issue=1000, per_month_qty=D(800))
+    first = w.create(500)
+    assert w.go(first["id"], "submit").json()["stage"] == "READY"  # not posted yet, but it will leave the store
+    second = w.create(400)
+    assert w.go(second["id"], "submit").json()["stage"] == "WAITING_TIER"  # D-BR-048 (7)
+
+
 def test_the_issuer_hears_when_the_tier_approves(org, w):
     w.incharge_off()
     w.limit()

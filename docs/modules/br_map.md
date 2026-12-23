@@ -8,7 +8,7 @@ An interactive Bangladesh Railway map in the style of IndiaRailInfo. It shows li
 ## Users and permissions
 | Permission / role | Can |
 |---|---|
-| `br.map.view` | per role (flag on the role) |
+| `br.map.view` | per role (flag on the role). Out of scope an office popup shows name, post and the office's phone and e-mail only; personal mobile and e-mail only in scope or with `br.hrm.manage`; user id only with `br.hrm.manage` (D-BR-048 (19)). Stations and places carry an `active` flag: editors hide them (`?hidden=1` shows them); a station in use cannot be hidden (D-BR-048 (20)). |
 | `br.map.edit` | Admin (and roles granted) |
 
 ## Entities

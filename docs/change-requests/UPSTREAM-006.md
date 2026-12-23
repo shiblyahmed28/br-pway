@@ -4,7 +4,7 @@
 |-------|-------|
 | Requested by | BR build (6.1) |
 | Date | 2026-12-23 |
-| Status | open: BR works around it (below); nothing is blocked. Needs the human to approve and take it to Smart Inventory |
+| Status | approved by the owner (2026-12-24, D-BR-048 (22)); to be made in the Smart Inventory repo, see UPSTREAM-BUNDLE.md |
 | Target | Smart Inventory, then `git merge upstream/master` here |
 
 ## Why BR cannot do it alone

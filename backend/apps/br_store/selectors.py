@@ -112,15 +112,23 @@ def overview(organization: Organization, offices: QuerySet[Office]) -> dict[str,
     }
 
 
-def month_used(organization: Organization, office: Office, row: Any, day: Any = None) -> Any:
-    """What this store has already issued this calendar month under the limit `row` (item or pool): the quantity and the
-    value of its posted direct outs. Posted lines only; a draft holds stock but has issued nothing."""
+OPEN_STAGES = ("WAITING_INCHARGE", "WAITING_TIER", "READY")
+
+
+def month_used(
+    organization: Organization, office: Office, row: Any, day: Any = None, exclude_document: Any = None
+) -> Any:
+    """What this store has issued this calendar month under the limit `row` (item or pool) (D-BR-048 (7)): posted
+    direct outs, posted issues against requisitions, and the quantity of documents still open (waiting for approval or
+    ready to post), apart from `exclude_document`. Transfers out are not counted. Open documents add quantity only:
+    a value is known when the lines are posted."""
     from datetime import datetime
 
     from django.db.models import Sum
     from django.utils import timezone
 
     from apps.inventory.models import InventoryMovement, StockDocumentLine
+    from apps.workflow.models import RequisitionIssue
 
     today = day or timezone.localdate()
     start = timezone.make_aware(datetime(today.year, today.month, 1))
@@ -131,12 +139,23 @@ def month_used(organization: Organization, office: Office, row: Any, day: Any = 
     moves = InventoryMovement.objects.filter(
         organization=organization, txn__document__br_issue__office=office, posted_at__gte=start
     )
-    if row.item_id:
-        lines, moves = lines.filter(item_id=row.item_id), moves.filter(item_id=row.item_id)
-    else:
-        lines, moves = lines.filter(pool_id=row.pool_id), moves.filter(pool_id=row.pool_id)
-    qty = lines.aggregate(t=Sum("qty"))["t"] or 0
-    value = -(moves.aggregate(t=Sum("value_delta"))["t"] or 0)
+    open_lines = StockDocumentLine.objects.filter(
+        organization=organization, document__br_issue__office=office,
+        document__br_issue__stage__in=OPEN_STAGES, document__created_at__gte=start,
+    )  # fmt: skip
+    if exclude_document is not None:
+        open_lines = open_lines.exclude(document_id=exclude_document)
+    req_txns = RequisitionIssue.objects.filter(
+        organization=organization, requisition__br_req__office=office, reversed_at__isnull=True
+    ).values("transaction_id")
+    req_moves = InventoryMovement.objects.filter(
+        organization=organization, txn_id__in=req_txns, posted_at__gte=start, qty_delta__lt=0
+    )
+    key = {"item_id": row.item_id} if row.item_id else {"pool_id": row.pool_id}
+    lines, moves, open_lines, req_moves = (q.filter(**key) for q in (lines, moves, open_lines, req_moves))
+    qty = (lines.aggregate(t=Sum("qty"))["t"] or 0) + (open_lines.aggregate(t=Sum("qty"))["t"] or 0)
+    qty += -(req_moves.aggregate(t=Sum("qty_delta"))["t"] or 0)
+    value = -(moves.aggregate(t=Sum("value_delta"))["t"] or 0) - (req_moves.aggregate(t=Sum("value_delta"))["t"] or 0)
     return policy.Used(Decimal(qty), Decimal(value))
 
 

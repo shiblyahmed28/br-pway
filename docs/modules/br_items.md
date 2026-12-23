@@ -27,7 +27,7 @@ stateDiagram-v2
 ```
 
 ## Business rules
-1. Item codes come from the number series `br.item_code` (`PW-{GROUP}-{####}`). Names must be unique after normalisation (spaces, hyphens, ষ্ট/স্ট, ই/ঈ variants and the broken ফসি প্লটে → ফিস প্লেট).
+1. Item codes come from the number series `br.item_code` (`PW-{GROUP}-{#####}`, five digits as core makes them; D-BR-048 (5)). Names must be unique after normalisation (spaces, hyphens, ষ্ট/স্ট, ই/ঈ variants and the broken ফসি প্লটে → ফিস প্লেট).
 2. Pools seeded: IMP Imprest, SAR S A Return, CON Consumable, PET Petty, RLF Relief Train. Grades seeded: NEW, SH, US. An item can only be stocked in its allowed pools.
 3. Sanction scale = authorised maximum holding (Q1). The office value overrides the default. The current stock page warns when stock is above it.
 4. Reorder level resolution: office+pool, then default+pool, then none. Dropping below it emits `br.stock.below_reorder` once per crossing.

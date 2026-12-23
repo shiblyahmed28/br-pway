@@ -79,7 +79,7 @@ _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
-    "workflow.requisition.create", "workflow.requisition.issue",
+    "workflow.requisition.create", "workflow.requisition.issue", "br.req.raise_for",
 )  # fmt: skip
 _REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
 # Core's own transfer permissions are not given to anyone in BR: BR posts those steps as the system actor (D-BR-037).
@@ -112,7 +112,7 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, "br.return.reopen_approve",
-         "br.issue.approve", "br.settings.manage"),
+         "br.issue.approve", "br.settings.manage", "br.reports.schedule_others"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",

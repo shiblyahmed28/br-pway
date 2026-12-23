@@ -1,4 +1,4 @@
-import { Alert, Button, Drawer, Form, Input, InputNumber, Select, Space } from 'antd';
+import { Alert, Button, Drawer, Form, Input, InputNumber, Select, Space, Switch } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '@/api/errors';
@@ -29,7 +29,8 @@ const clean = (values: Record<string, unknown>): MapEditBody => {
   const out: MapEditBody = {};
   for (const [k, v] of Object.entries(values))
     if (v !== undefined)
-      out[k] = (v === null || typeof v === 'number' ? v : String(v)) as string | number | null;
+      out[k] = (v === null || typeof v === 'number' || typeof v === 'boolean' ? v : String(v)) as
+        string | number | boolean | null;
   return out;
 };
 
@@ -147,6 +148,7 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
       address: detail.address,
       details_bn: detail.details_bn,
       details_en: detail.details_en,
+      active: detail.active ?? true,
     });
   if (detail?.kind === 'place')
     Object.assign(initial, {
@@ -157,6 +159,7 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
       details_bn: detail.details_bn,
       details_en: detail.details_en,
       line: typeof detail.line === 'string' ? detail.line : '',
+      active: detail.active ?? true,
     });
   if (detail?.kind === 'segment')
     Object.assign(initial, {
@@ -213,6 +216,11 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
             {text('zone', 'info.zone')}
             {text('address', 'edit.address', true)}
           </>
+        )}
+        {target.mode !== 'create' && (detail?.kind === 'station' || detail?.kind === 'place') && (
+          <Form.Item name="active" label={t('edit.active')} valuePropName="checked">
+            <Switch />
+          </Form.Item>
         )}
         {(target.mode === 'create' || detail?.kind === 'place') && (
           <>

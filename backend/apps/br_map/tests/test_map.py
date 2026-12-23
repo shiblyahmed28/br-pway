@@ -314,9 +314,12 @@ def test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope(org,
     own = send(lab.c["sk_lkm"], "get", f"/map/offices/{lkm.pk}/").json()
     assert own["in_scope"] and own["kpi"]["items"] > 0 and own["level"] == "SSAEWAY"
     assert any(h["post"] == "SK" and h["mobile"] is not None for h in own["holders"])
+    assert all("user_id" not in h for h in own["holders"])  # only br.hrm.manage gets the profile id
     other = send(lab.c["sk_lkm"], "get", f"/map/offices/{cml.pk}/").json()
     assert not other["in_scope"] and "kpi" not in other  # name, level and contacts only
     assert other["name_bn"] and other["level"] and other["holders"]
+    for h in other["holders"]:  # D-BR-048 (19): name and post only; the office's own phone and e-mail are on the office
+        assert h["name_en"] and h["post"] and not {"mobile", "email", "user_id"} & set(h)
     assert send(lab.c["sk_lkm"], "get", "/map/offices/not-a-uuid/").status_code == 404
     import uuid
 

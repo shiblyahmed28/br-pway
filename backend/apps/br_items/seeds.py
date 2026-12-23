@@ -1,12 +1,16 @@
 """BR masters: pools, grades and units are configuration, not demo data. The step is idempotent and records nothing,
 so `seed_br_demo --reset` leaves them in place."""
 
+import logging
+
 from apps.br_org import services as org_services
 from apps.br_org.seeding import SeedContext, br_seed
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 
 from . import services, services_cleanup
+
+logger = logging.getLogger(__name__)
 
 
 @br_seed(order=15, name="item_masters")
@@ -16,6 +20,9 @@ def seed_item_masters(ctx: SeedContext) -> None:
         raise NotFoundError()
     made = services.ensure_masters(actor, org_services.br_organization())
     ctx.result.created += sum(made.values())
+
+
+logger = logging.getLogger(__name__)
 
 
 @br_seed(order=16, name="items_clean")
@@ -34,7 +41,9 @@ def seed_items_clean(ctx: SeedContext) -> None:
         raise NotFoundError()
     organization = org_services.br_organization()
     data = json.loads((Path(__file__).parent / "fixtures" / "items_clean.json").read_text(encoding="utf-8"))
-    for item in services_cleanup.import_fixture(actor, organization, data):
+    if data.get("approved") is False:
+        logger.warning("items_clean: the item list is not approved by BR; seeding it for the demo only")
+    for item in services_cleanup.import_fixture(actor, organization, data, demo=True):
         ctx.record(item)
         ctx.result.created += 1
     ctx.result.existing += len(data["items"]) - ctx.result.created

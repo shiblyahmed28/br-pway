@@ -28,10 +28,11 @@ STATION_FIELDS = (
     "zone",
     "details_bn",
     "details_en",
+    "active",
 )
 LINE_FIELDS = ("name_bn", "name_en", "gauge", "track", "traction", "mps_kmh", "details_bn", "details_en")
 SEGMENT_FIELDS = ("gauge", "track", "mps_kmh")
-PLACE_FIELDS = ("kind", "name_bn", "name_en", "lat", "lon", "line", "km", "details_bn", "details_en")
+PLACE_FIELDS = ("kind", "name_bn", "name_en", "lat", "lon", "line", "km", "details_bn", "details_en", "active")
 TEXT_REQUIRED = ("name_bn", "name_en")
 
 
@@ -104,10 +105,25 @@ def _apply(obj: Any, fields: tuple[str, ...], changes: dict[str, Any], actor: Us
     obj.save()
 
 
+def _station_not_in_use(station: Station) -> None:
+    """A station that a line runs through, or that a store is named after, cannot be hidden (D-BR-048 (20))."""
+    used = RailLine.objects.filter(organization=station.organization, station_codes__contains=[station.code]).exists()
+    used = used or Office.objects.filter(organization=station.organization, station_code=station.code).exists()
+    if used:
+        raise _invalid(
+            "active",
+            "This station is used by a line or an office, so it cannot be hidden.",
+            "স্টেশনটি কোনো লাইন বা অফিসে ব্যবহৃত, তাই লুকানো যাবে না।",
+            "in_use",
+        )
+
+
 @transaction.atomic
 def update_station(actor: User, station: Station, **changes: Any) -> Station:
     _check_fields(changes, STATION_FIELDS)
     _check_values(changes)
+    if changes.get("active") is False:
+        _station_not_in_use(station)
     before = _snap(station, STATION_FIELDS)
     _apply(station, STATION_FIELDS, changes, actor)
     _done(

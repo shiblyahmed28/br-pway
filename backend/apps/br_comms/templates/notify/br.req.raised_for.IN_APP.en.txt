@@ -1,0 +1,3 @@
+Subject: A requisition was raised for you
+
+{{ actor_name }} raised requisition {{ ref }} for you at {{ office_name }}.

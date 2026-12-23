@@ -120,6 +120,7 @@ def test_a_person_who_lost_the_right_gets_nothing_and_the_schedule_says_so(org, 
     assert services_schedule.dispatch_due(date(2026, 12, 21)) == {"sent": 0, "skipped": 1}
     row.refresh_from_db()
     assert row.last_status == "LOST_RIGHT" and not Delivery.objects.filter(event_code="br.report.scheduled").exists()
+    assert row.active is False  # switched off and listed, not left on silently (D-BR-048 (13))
 
 
 def test_the_file_is_made_in_the_chosen_format_with_the_chosen_filters(org, lab):  # noqa: F811
@@ -150,3 +151,13 @@ def test_the_scheduled_report_event_is_in_the_catalogue_and_mails_only_the_subje
     assert {(c.recipient_kind, c.channel) for c in cells} == {("SUBJECT", "EMAIL")}
     with pytest.raises(ValidationFailed):
         services_schedule.create(lab.aen, org, {"report_code": "nope"})
+
+
+def test_a_den_may_set_a_schedule_for_another_person_and_an_aen_may_not(org, lab):  # noqa: F811
+    made = make(lab.c["den"], owner=str(lab.aen.pk))
+    assert made.status_code == 201, made.content
+    row = ReportSchedule.objects.get(pk=made.json()["id"])
+    assert row.owner_id == lab.aen.pk and row.created_by_id == lab.den.pk
+    assert any(x["id"] == str(row.pk) for x in send(lab.c["den"], "get", BASE).json()["results"])  # the DEN sees it
+    assert any(x["id"] == str(row.pk) for x in send(lab.c["aen"], "get", BASE).json()["results"])  # so does its owner
+    assert make(lab.c["aen"], owner=str(lab.den.pk)).status_code == 403  # D-BR-048 (13)
