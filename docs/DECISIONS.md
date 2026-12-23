@@ -192,3 +192,6 @@ The QR points to `/api/v1/br/verify/challan/<code>/`, not `/v/challan/<code>`. A
 1. The PDF and Excel are not stored. `br_comms.notify.services.register_attachments(ref_type, provider)` lets a record build its attachments when its delivery is sent (a retry builds them again). The monthly return registers one for `br_reports.return`.
 2. The re-open approval type is `br_return_reopen` (core registers a setting per type code, and a code with dots is refused).
 3. The month lock is core's `on_posted` hook (raising rolls the posting back) plus a check on stock-in `received_on`. Core has no pre-posting validator and always dates a posting now, so a real "period lock" for core paths would need a core hook: not requested yet, see TODO (6.3).
+
+### D-BR-042: Word export written by hand, no python-docx (6.4) · Status: accepted
+Every report exports to PDF, Excel and Word. Core has no Word exporter and `python-docx` would be a new dependency. A report is one table with a title, so `br_reports/export.py` writes a minimal WordprocessingML package (a table, Nirmala UI, A4 landscape) with `zipfile`. If BR later wants styled Word letters, add `python-docx` then with its own entry.

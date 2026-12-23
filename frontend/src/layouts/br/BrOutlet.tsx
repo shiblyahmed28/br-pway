@@ -5,6 +5,7 @@ import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
 const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturnPage'));
+const ReportsPage = lazy(() => import('@/features/br-reports/ReportsPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
@@ -111,7 +112,10 @@ export const BR_ROUTES: RouteObject[] = [
   },
   {
     element: <RequirePermission anyOf={['br.reports.view']} />,
-    children: [{ path: '/br/monthly', element: <MonthlyReturnPage /> }],
+    children: [
+      { path: '/br/monthly', element: <MonthlyReturnPage /> },
+      { path: '/br/reports', element: <ReportsPage /> },
+    ],
   },
   { path: '/br/approvals', element: <ApprovalsPage /> },
   {

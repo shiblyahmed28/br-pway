@@ -3002,6 +3002,32 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/reports/{code}/:
+    get:
+      operationId: v1_br_reports_retrieve
+      description: |-
+        One catalogued report: `?fmt=json|pdf|xlsx|docx` plus the filters (`office`, `pool`, `grade`, `q`, `from`, `to`).
+        Everything is scoped to the caller's offices; an unknown report or one they may not open is 404.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/reports/bre1730/:
     get:
       operationId: v1_br_reports_bre1730_retrieve
@@ -3021,6 +3047,20 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/br/reports/catalogue/:
+    get:
+      operationId: v1_br_reports_catalogue_retrieve
+      description: The reports the caller may open, grouped as the screen shows them.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/br/requisitions/:
     get:

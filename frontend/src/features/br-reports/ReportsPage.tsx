@@ -1,0 +1,181 @@
+import { App as AntApp, Button, Drawer, Input, Select } from 'antd';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useStores } from '@/api/brDirectOut';
+import {
+  downloadReport,
+  useCatalogue,
+  useReportData,
+  type CatalogueReport,
+  type ReportFilters,
+} from '@/api/brReports';
+import { errorText } from '@/api/errors';
+import { localizeDigits } from '@/i18n/digits';
+import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
+import '../br-store/br-store.css';
+import './br-reports.css';
+
+registerBrReportsStrings();
+
+const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
+const GRADES = ['NEW', 'SH', 'US'];
+
+/** The report catalogue: grouped cards, one filters bar, a preview drawer and the three downloads. */
+export default function ReportsPage() {
+  const { t, i18n } = useTranslation(BR_REPORTS_NS);
+  const { message } = AntApp.useApp();
+  const catalogue = useCatalogue();
+  const stores = useStores();
+  const [filters, setFilters] = useState<ReportFilters>({});
+  const [open, setOpen] = useState<CatalogueReport | null>(null);
+  const data = useReportData(open?.code ?? null, filters);
+  const bn = i18n.language === 'bn';
+  const set = (key: keyof ReportFilters) => (value: string) =>
+    setFilters((f) => ({ ...f, [key]: value }));
+  const reports = catalogue.data?.reports ?? [];
+  const download = async (code: string, fmt: 'pdf' | 'xlsx' | 'docx') => {
+    try {
+      await downloadReport(code, fmt, filters);
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const cell = (value: unknown, kind: string) => {
+    if (value === null || value === undefined || value === '') return '';
+    if (kind === 'text' || typeof value === 'boolean') return String(value);
+    return localizeDigits(Number(value), i18n.language);
+  };
+  return (
+    <div className="br-page br-out">
+      <h1>{t('reports.title')}</h1>
+      <p>{t('reports.subtitle')}</p>
+      <div className="br-actions" role="group" aria-label={t('reports.title')}>
+        <Select
+          aria-label={t('reports.filters.office')}
+          value={filters.office ?? ''}
+          style={{ minWidth: 200 }}
+          onChange={set('office')}
+          options={[
+            { value: '', label: t('reports.filters.allOffices') },
+            ...(stores.data ?? []).map((s) => ({
+              value: s.key,
+              label: bn ? s.name_bn : s.name_en,
+            })),
+          ]}
+        />
+        <Select
+          aria-label={t('reports.filters.pool')}
+          value={filters.pool ?? ''}
+          style={{ minWidth: 120 }}
+          onChange={set('pool')}
+          options={[
+            { value: '', label: t('reports.filters.pool') },
+            ...POOLS.map((p) => ({ value: p, label: p })),
+          ]}
+        />
+        <Select
+          aria-label={t('reports.filters.grade')}
+          value={filters.grade ?? ''}
+          style={{ minWidth: 120 }}
+          onChange={set('grade')}
+          options={[
+            { value: '', label: t('reports.filters.grade') },
+            ...GRADES.map((g) => ({ value: g, label: g })),
+          ]}
+        />
+        <Input
+          aria-label={t('reports.filters.q')}
+          placeholder={t('reports.filters.q')}
+          style={{ width: 200 }}
+          onChange={(e) => set('q')(e.target.value)}
+        />
+        <Input
+          type="date"
+          aria-label={t('reports.filters.from')}
+          style={{ width: 160 }}
+          onChange={(e) => set('from')(e.target.value)}
+        />
+        <Input
+          type="date"
+          aria-label={t('reports.filters.to')}
+          style={{ width: 160 }}
+          onChange={(e) => set('to')(e.target.value)}
+        />
+      </div>
+      {reports.length === 0 && catalogue.isSuccess && <p>{t('reports.none')}</p>}
+      {(catalogue.data?.groups ?? []).map((group) => {
+        const inGroup = reports.filter((r) => r.group === group);
+        if (inGroup.length === 0) return null;
+        return (
+          <section key={group} aria-label={t(`reports.groups.${group}`)}>
+            <h2>{t(`reports.groups.${group}`)}</h2>
+            <div className="br-cards">
+              {inGroup.map((r) => (
+                <article key={r.code} className="br-card" aria-label={bn ? r.name_bn : r.name_en}>
+                  <h3>{bn ? r.name_bn : r.name_en}</h3>
+                  <p>{bn ? r.desc_bn : r.desc_en}</p>
+                  <div className="br-actions">
+                    <Button type="primary" onClick={() => setOpen(r)}>
+                      {t('reports.open')}
+                    </Button>
+                    {(['pdf', 'xlsx', 'docx'] as const)
+                      .filter((f) => r.formats.includes(f))
+                      .map((f) => (
+                        <Button
+                          key={f}
+                          aria-label={`${bn ? r.name_bn : r.name_en} ${f.toUpperCase()}`}
+                          onClick={() => download(r.code, f)}
+                        >
+                          {f === 'xlsx' ? 'Excel' : f === 'docx' ? 'Word' : 'PDF'}
+                        </Button>
+                      ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      <Drawer
+        open={open !== null}
+        size="large"
+        title={open ? (bn ? open.name_bn : open.name_en) : ''}
+        onClose={() => setOpen(null)}
+        closeIcon={<span>{t('reports.close')}</span>}
+      >
+        {data.isLoading && <p>{t('reports.loading')}</p>}
+        {data.data && (
+          <>
+            <p>
+              {data.data.note_bn} ·{' '}
+              {t('reports.rows', { n: localizeDigits(data.data.count, i18n.language) })}
+            </p>
+            {data.data.rows.length === 0 ? (
+              <p>{t('reports.empty')}</p>
+            ) : (
+              <table className="br-table">
+                <thead>
+                  <tr>
+                    {data.data.columns.map((c) => (
+                      <th key={c.key}>{bn ? c.bn : c.en}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.data.rows.map((row, i) => (
+                    <tr key={i}>
+                      {data.data.columns.map((c) => (
+                        <td key={c.key}>{cell(row[c.key], c.kind)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {data.data.count > data.data.rows.length && <p>{t('reports.more')}</p>}
+          </>
+        )}
+      </Drawer>
+    </div>
+  );
+}

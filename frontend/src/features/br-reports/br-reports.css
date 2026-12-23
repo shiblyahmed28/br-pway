@@ -1,0 +1,27 @@
+/* Reports and the monthly return (6.3, 6.4): tokens only, no new colours. */
+.br-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.br-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.br-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+.br-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.br-card p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}

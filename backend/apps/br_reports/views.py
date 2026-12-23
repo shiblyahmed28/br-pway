@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """br_reports: thin DRF views. The papers (6.1) are scoped by office; the verification page is public."""
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import bre1730, bre_render, challan
+from . import bre1730, bre_render, catalogue, challan, export, services_catalogue
 
 VIEW = "br.reports.view"
 
@@ -137,4 +138,57 @@ class Bre1730View(APIView):
             return Response(bre1730.as_dict(ret))
         response = HttpResponse(data, content_type=kind)
         response["Content-Disposition"] = f'attachment; filename="{bre_render.file_name(ret, fmt)}"'
+        return response
+
+
+class ReportCatalogueView(APIView):
+    """The reports the caller may open, grouped as the screen shows them."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        from core.rbac.selectors import has_permission  # the caller's own permission set
+
+        organization = current_organization(request)
+        rows = [
+            {
+                "code": r.code, "group": r.group, "name_bn": r.name_bn, "name_en": r.name_en, "desc_bn": r.desc_bn,
+                "desc_en": r.desc_en, "filters": list(r.filters), "formats": list(r.formats),
+            }
+            for r in catalogue.visible(request.user, organization, lambda p: has_permission(request.user, organization, p))  # type: ignore[arg-type]
+        ]  # fmt: skip
+        return Response({"groups": list(catalogue.GROUPS), "reports": rows})
+
+
+class ReportRunView(APIView):
+    """One catalogued report: `?fmt=json|pdf|xlsx|docx` plus the filters (`office`, `pool`, `grade`, `q`, `from`, `to`).
+    Everything is scoped to the caller's offices; an unknown report or one they may not open is 404."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": VIEW}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT, (200, "application/pdf"): OpenApiTypes.BINARY})
+    def get(self, request: Request, code: str) -> Any:
+        from core.rbac.selectors import has_permission
+
+        organization = current_organization(request)
+        report = services_catalogue.report_for(code, lambda p: has_permission(request.user, organization, p))  # type: ignore[arg-type]
+        params = services_catalogue.params_from(request.query_params)
+        table = services_catalogue.run(request.user, organization, report, params)  # type: ignore[arg-type]
+        fmt = request.query_params.get("fmt", "json")
+        if fmt == "json":
+            return Response(
+                {
+                    "code": report.code, "title_bn": table.title_bn, "title_en": table.title_en, "note_bn": table.note_bn,
+                    "columns": [{"key": c.key, "bn": c.bn, "en": c.en, "kind": c.kind} for c in table.columns],
+                    "rows": table.rows[:500], "count": len(table.rows), "totals": table.totals,
+                }
+            )  # fmt: skip
+        if fmt not in export.MIME or fmt not in report.formats:
+            raise ValidationFailed("Unknown format.", message_bn="অজানা ফরম্যাট।")
+        header = services_catalogue.header_for(request.user, organization, report, params)  # type: ignore[arg-type]
+        response = HttpResponse(export.render(table, header, fmt), content_type=export.MIME[fmt])
+        response["Content-Disposition"] = f'attachment; filename="{report.code}.{fmt}"'
         return response

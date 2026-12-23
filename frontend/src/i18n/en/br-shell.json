@@ -56,7 +56,8 @@
     "approvals": "Approvals",
     "transfer": "Store-to-Store Transfer",
     "purchase": "Purchase requisition",
-    "monthly": "Monthly return"
+    "monthly": "Monthly return",
+    "reports": "Reports"
   },
   "demo": {
     "label": "Demo",

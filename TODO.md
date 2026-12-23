@@ -95,6 +95,16 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [ ] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] (6.1) Verification page is plain HTML without the BR theme.
 
+## Left TBD (6.4)
+- [ ] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
+- [ ] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data.
+- [ ] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
+- [ ] (6.4) Dead stock counts idle time per store, item, pool and grade from the last ledger movement; a transfer or adjustment counts as movement. Ask BR if only issues should count.
+- [ ] (6.4) The Word file is plain (table only). Headers per page, page numbers and the BR logo are not in it.
+- [ ] (6.4) The preview drawer shows the first 500 rows only; paging or search inside the preview is not built. Schedules (email a report) are 6.5+.
+- [ ] (6.4) The stock register treats the OPENING posting inside the period as opening, a POOL_MOVE as in/out other, and a reversal by its sign. Check the column meaning with BR (Q-list).
+- [ ] (6.4) Samples for Cumilla (6 reports × 3 formats) are in `docs/reports/samples/`; the PDF layout is not compared with the pilot PDFs: a human check.
+
 ## Left TBD (6.3)
 - [ ] (6.3) Acceptance screenshot: Mailpit with the PDF + Excel mails to AEN-CML, SAEN-CML, DEN1-CTG, CE-E, ADG-INFRA. The recipients come from the notification matrix (`br.return.submitted`: AEN, SAEN, DEN in scope); CE and ADG get it only if the matrix names them. Check the matrix with the human, then walk TC-RETURN-01 in the browser.
 - [ ] (6.3) Core has no pre-posting period lock (D-BR-041): a posting dated in a locked month is refused only through the posted hook and BR stock-in. If BR needs it for every core path, write an UPSTREAM request.
@@ -228,7 +238,6 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - (none)
 
 ## Next
-- [ ] 6.4 Report catalogue (stock group) and report page (`phase-06-04-reports-stock.md`)
 - [ ] 6.5 Report catalogue (transactions, issue, requisition, ledger, consumption) (`phase-06-05-reports-transactions.md`)
 - [ ] 6.6 Scheduled email reports (`phase-06-06-scheduled-reports.md`)
 - [ ] 7.1 Dashboard KPI services and snapshots (`phase-07-01-dashboard-services.md`)
@@ -367,6 +376,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 | UPSTREAM-001 | Edition hooks: shell slot, default language, Keycloak login theme, authz tables (SI CR-107) | done (SI branch not merged to SI master yet) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 6.4 Report catalogue (stock group) and report page (2026-12-23). `catalogue.py`, six stock reports, PDF/Excel/Word export, `/br/reports` page, 9 pytest + 2 vitest, D-BR-042. Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.4)". Next: 6.5.
 - [x] 6.3 Monthly return workflow and screens (2026-12-23). `MonthlyReturn` + migration, beat job, check/submit/lock/reopen/remind services, papers attached to the mail, month lock hook, `/br/monthly` page, 12 pytest + 3 vitest, D-BR-041. Left TBD: "Left TBD (6.3)". Next: 6.4.
 - [x] 6.2 B.R.E/1730 generator (2026-12-23). `br_reports/bre1730.py` (`build_return`, `as_dict`), `bre_render.py` (A4 landscape PDF, Excel), route `GET /br/reports/bre1730/?office=&month=YYYY-MM&fmt=json|pdf|xlsx`, 6 pytest (balance vs ledger, transfer in transit, order, ft-in, PDF/XLSX, scope). Samples in `docs/reports/samples/`. Left TBD: "Left TBD (6.2)". Next: 6.3.
 - [x] 6.1 Challan and gate pass (2026-12-23). `br_reports`: `bangla_number_words`, challan builder, WeasyPrint PDF with QR, 3 routes (issue challan, transfer challan or gate pass, public verification), D-BR-040, 19 pytest. Left TBD: see "Left TBD (6.1)".

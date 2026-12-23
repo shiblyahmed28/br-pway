@@ -137,6 +137,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'daily',
   },
   {
+    key: 'reports',
+    route: '/br/reports',
+    icon: 'item',
+    label_key: 'menu.reports',
+    permission: 'br.reports.view',
+    group: 'stock',
+  },
+  {
     key: 'approvals',
     route: '/br/approvals',
     icon: 'item',
