@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Removed the yellow "Demo: this is a demo environment" strip from the BR shell (the `demo_mode` flag stays; it still opens the SMS outbox in demo setups).
 - 8.4 Map editing: edit station, track, line and place details, add a place by clicking the map, edit a line's jurisdiction km ranges (overlaps refused), attachments on map records; audited, event `br.map.edited`. Needs `br.map.edit`.
 - 8.3 Rail map screen at `/br/map`: tracks by gauge and jurisdiction, stations with names by zoom, office markers, search, layer panel, info panel with the people responsible; `GET /br/map/config/` and `GET /br/map/offices/{id}/` (stock numbers only for offices in scope).
 - 8.2 Self-hosted base map: `MapView` (MapLibre + PMTiles, plain background and a note when the file is missing), hand-written style, `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`; UPSTREAM-008 asks for the Nginx include hook; D-BR-047.

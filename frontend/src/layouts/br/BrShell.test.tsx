@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -105,12 +105,11 @@ describe('BrShell', () => {
     expect(root().style.getPropertyValue('--fs')).toBe('15px');
   });
 
-  it('shows the demo bar only in demo mode', async () => {
-    const off = shell(false);
-    await waitFor(() => expect(screen.queryByTestId('demo-bar')).toBeNull());
-    off.unmount();
+  it('shows no demo strip, even in demo mode', async () => {
     shell(true);
-    expect(await screen.findByTestId('demo-bar')).toBeInTheDocument();
+    await screen.findByRole('navigation');
+    expect(screen.queryByTestId('demo-bar')).toBeNull();
+    expect(screen.queryByText(/demo environment|ডেমো পরিবেশ/i)).toBeNull();
   });
 });
 

@@ -24,7 +24,6 @@ import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
 import { BrLogo } from './BrLogo';
 import { BrOutlet } from './BrOutlet';
-import { DemoBar } from './DemoBar';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
 import { loadTextSize, saveTextSize } from './textSize';
@@ -130,7 +129,6 @@ export function BrShell() {
         <a className="br-skip" href="#content">
           {t('skipToContent')}
         </a>
-        <DemoBar />
         <div className="br-strip">
           <span>
             {t('govStrip')} · <time>{formatShellDate(new Date(), lang)}</time>
