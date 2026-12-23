@@ -21,7 +21,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import BrIssueInfo
+from apps.br_store.models import BrIssueInfo, BrReqIssue
 from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
@@ -87,7 +87,7 @@ def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[s
         "code": item.code,
         "pool": pool.name_bn or pool.code,
         "grade": grade.name_bn or grade.code,
-        "qty": quantity_text(qty, is_ft) + ("" if is_ft else f" {uom.code}"),
+        "qty": quantity_text(qty, is_ft) + ("" if is_ft else f" {uom.name_bn or uom.code}"),
         "words": quantity_words(qty, is_ft),
     }
 
@@ -121,6 +121,63 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "to_public": "",  # the public page never shows a person's name
         "lines": lines,
         "remarks": info.work_desc_bn or info.work_type.name_bn,
+        "signers": [
+            ("গ্রহণকারী", receiver),
+            ("স্টোর কিপার", _person(_staff(info.office, "OPERATOR"))),
+            ("স্টোর ইনচার্জ", _person(_staff(info.office, "SSAE/WAY"))),
+        ],
+    }
+
+
+def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
+    """The paper of one handing out against a requisition: what left the store in that posting, to whom, for which work."""
+    from django.db.models import Sum
+
+    from apps.inventory.models import InventoryMovement
+
+    requisition = made.requisition
+    info = requisition.br_req
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(made.organization))
+    moves = (
+        InventoryMovement.objects.filter(txn=made.issue.transaction, qty_delta__lt=0)
+        .values("item_id", "pool_id", "grade_id")
+        .annotate(q=Sum("qty_delta"))
+        .order_by("item__code")
+    )
+    from apps.inventory.models import StockGrade, StockPool
+    from apps.masterdata.models import Item
+
+    items = {i.pk: i for i in Item.objects.filter(pk__in={m["item_id"] for m in moves}).select_related("base_uom")}
+    pools = {p.pk: p for p in StockPool.objects.filter(pk__in={m["pool_id"] for m in moves})}
+    grades = {g.pk: g for g in StockGrade.objects.filter(pk__in={m["grade_id"] for m in moves})}
+    lines = [
+        _line(
+            items[m["item_id"]],
+            items[m["item_id"]].base_uom,
+            -m["q"],
+            pools[m["pool_id"]],
+            grades[m["grade_id"]],
+            ft_in,
+        )
+        for m in moves
+    ]
+    who = info.requester_employee
+    if who is not None:
+        to, receiver = f"{who.name_bn}, {who.designation.name_bn}", _person(who)
+    elif info.gang is not None:
+        to = f"গ্যাং নং {bn_digits(info.gang.number)}"
+        receiver = {"name": to, "post": ""}
+    else:
+        to, receiver = "", {"name": "", "post": ""}
+    return {
+        "kind": kind,
+        "number": made.challan_no,
+        "date": _stamp(made.created_at),
+        "office": info.office,
+        "to": to,
+        "to_public": "",
+        "lines": lines,
+        "remarks": info.work_type.name_bn if info.work_type else "",
         "signers": [
             ("গ্রহণকারী", receiver),
             ("স্টোর কিপার", _person(_staff(info.office, "OPERATOR"))),
@@ -204,7 +261,7 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             office.name_bn,
             TITLE[kind],
             bn_digits(data["number"]),
-            bn_digits(data["date"].strftime("%d/%m/%Y")),
+            bn_digits(data["date"].strftime("%d.%m.%Y")),
             data["to"],
             extra,
             rows,
@@ -251,6 +308,14 @@ def lookup(number: str) -> dict[str, Any]:
         passes = list(TransferOrderInfo.objects.filter(gate_pass_no=number).select_related("organization")[:2])
         if len(passes) == 1:
             return challan_for_transfer(passes[0], "gate_pass")
+    if not issues and not transfers:  # a handing out against a requisition
+        made = list(
+            BrReqIssue.objects.filter(challan_no=number).select_related(
+                "organization", "issue__transaction", "requisition__br_req__office", "requisition__br_req__work_type"
+            )[:2]
+        )
+        if len(made) == 1:
+            return challan_for_req_issue(made[0])
     if len(issues) + len(transfers) != 1:
         raise NotFoundError("Challan not found.")
     return challan_for_issue(issues[0]) if issues else challan_for_transfer(transfers[0])

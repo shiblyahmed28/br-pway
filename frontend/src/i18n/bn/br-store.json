@@ -477,7 +477,8 @@
       "challan": "চালান",
       "ready": "প্রস্তুত",
       "collected": "সংগৃহীত",
-      "waiting": "সংগ্রহের অপেক্ষায়"
+      "waiting": "সংগ্রহের অপেক্ষায়",
+      "print": "চালান ছাপুন"
     },
     "timeline": "অগ্রগতি",
     "timelineAction": {
