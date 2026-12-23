@@ -138,10 +138,10 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
 
 ## Left TBD (8.3)
-- [ ] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. Section "Browser walk 8.3" below records what was walked.
+- [ ] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. No browser walk has been done yet.
 - [ ] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
 - [ ] (8.3) Station names and offices are DOM markers (no glyph files). With all 86 stations this is fine; with a full OSM import (thousands of stations) switch to a symbol layer and bundle glyphs (needs a font decision).
-- [ ] (8.3) The Edit button is disabled until 8.4. The profile link goes to `/br/users?q=<name>` (the users page search), not a per-user page.
+- [ ] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
 - [ ] (8.3) The jurisdiction colours cycle through 8 colours, so two neighbouring stores can share a colour on a large network.
 - [ ] (8.3) The office layer shows every office with a position; the demo has only offices with a `station_code`. Offices without a position are not on the map.
 - [ ] (8.3) `br.map.default_view` is returned by `/br/map/config/` but the screen always fits Bangladesh.
@@ -150,7 +150,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL.
 - [ ] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
 - [ ] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run.
-- [ ] (8.2) `MapView` is not mounted on any route yet (8.3); it was tested with maplibre mocked, not in a real WebGL browser.
+- [ ] (8.2) `MapView` is mounted at `/br/map` (8.3) but was tested with maplibre mocked, not in a real WebGL browser; the MapLibre worker is now emitted by the build (audit phase 8) but a browser check is still open.
 
 ## Left TBD (8.1)
 - [ ] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`.
@@ -355,12 +355,21 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- 8.1 Rail map data model and OSM import: built; built
+- (nothing: phase 8 sub-phases are all merged; the audit fixes are on `fix/br-audit-phase-8`)
+
+## Left TBD (audit phase 8)
+- [ ] (8.1) Station popup finds the maintaining office only when an office's `station_code` equals the station (37 of 86 demo stations have none); the mockup uses the store of an adjacent segment.
+- [ ] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
+- [ ] (8.1) `railway=halt` is accepted by the OSM import but stored as a regular station; no test for `--stations`, halts or polygon stations; the two import commands have no test; no upload-and-read test for map attachments.
+- [ ] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
+- [ ] (8.2) Real-browser check that the built worker loads (no change to `vite.config.ts` was needed); glyph/sprite files (D-BR-047 leaves them out, D-BR-009 still says bundled); earth/water fills have no geometry filter; neighbouring-country land is painted like Bangladesh.
+- [ ] (8.3) Office markers at one station stack (DEN1-3 at Dhaka etc.) and a marker can cover the station dot; the legend lacks the office symbols; no "fit" button; the station popup for an AEN/DEN opening their own office shows "outside your scope".
+- [ ] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 
 ## Next
-- [ ] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
-- [ ] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
-- [ ] 8.4 Map details editing and attachments (`phase-08-04-map-editing.md`)
+- [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
+- [x] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
+- [x] 8.4 Map details editing and attachments (`phase-08-04-map-editing.md`)
 - [ ] 9.1 Mobile PWA shell and sign-in (`phase-09-01-mobile-shell-auth.md`)
 - [ ] 9.2 Requester screens (request, track, return, alerts) (`phase-09-02-requester-flows.md`)
 - [ ] 9.3 SSAE and officer mobile screens (`phase-09-03-officer-mobile.md`)

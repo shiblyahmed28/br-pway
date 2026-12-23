@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Phase 8 audit fixes: auto jurisdiction ranges never overlap hand-made ones; a demo re-import no longer undoes OSM or hand edits (edits set `source=MANUAL`); out-of-range platforms/speed give 400; the map labels follow the language, a place on a track can be clicked, the attribution stays visible, the MapLibre worker is in the build, the info panel shows address and details, a segment edit only overrides what was changed, ranges are saved first, the user list reads `?q=`; `fetch.sh` works on macOS.
 - Removed the yellow "Demo: this is a demo environment" strip from the BR shell (the `demo_mode` flag stays; it still opens the SMS outbox in demo setups).
 - 8.4 Map editing: edit station, track, line and place details, add a place by clicking the map, edit a line's jurisdiction km ranges (overlaps refused), attachments on map records; audited, event `br.map.edited`. Needs `br.map.edit`.
 - 8.3 Rail map screen at `/br/map`: tracks by gauge and jurisdiction, stations with names by zoom, office markers, search, layer panel, info panel with the people responsible; `GET /br/map/config/` and `GET /br/map/offices/{id}/` (stock numbers only for offices in scope).

@@ -17,7 +17,7 @@ vi.mock('maplibre-gl', () => {
     }
     remove() {}
   }
-  return { Map, NavigationControl: class {}, addProtocol: vi.fn() };
+  return { Map, NavigationControl: class {}, addProtocol: vi.fn(), setWorkerUrl: vi.fn() };
 });
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 vi.mock('pmtiles', () => ({

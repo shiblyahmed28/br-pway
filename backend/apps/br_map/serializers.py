@@ -13,7 +13,7 @@ class StationUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     name_bn = serializers.CharField(max_length=150, required=False)
     name_en = serializers.CharField(max_length=150, required=False)
     type = serializers.ChoiceField(choices=StationType.choices, required=False)
-    platforms = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    platforms = serializers.IntegerField(min_value=0, max_value=99, required=False, allow_null=True)
     elevation_m = serializers.DecimalField(max_digits=7, decimal_places=2, required=False, allow_null=True)
     address = serializers.CharField(required=False, allow_blank=True)
     zone = serializers.CharField(max_length=60, required=False, allow_blank=True)
@@ -27,7 +27,7 @@ class LineUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     gauge = serializers.ChoiceField(choices=Gauge.choices, required=False)
     track = serializers.ChoiceField(choices=Track.choices, required=False)
     traction = serializers.CharField(max_length=30, required=False, allow_blank=True)
-    mps_kmh = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    mps_kmh = serializers.IntegerField(min_value=0, max_value=400, required=False, allow_null=True)
     details_bn = serializers.CharField(required=False, allow_blank=True)
     details_en = serializers.CharField(required=False, allow_blank=True)
 
@@ -35,7 +35,7 @@ class LineUpdateSerializer(serializers.Serializer[dict[str, Any]]):
 class SegmentUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     gauge = serializers.ChoiceField(choices=[*Gauge.choices, ("", "")], required=False)
     track = serializers.ChoiceField(choices=[*Track.choices, ("", "")], required=False)
-    mps_kmh = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    mps_kmh = serializers.IntegerField(min_value=0, max_value=400, required=False, allow_null=True)
 
 
 class PlaceUpdateSerializer(serializers.Serializer[dict[str, Any]]):

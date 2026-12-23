@@ -160,6 +160,11 @@ export default function InfoPanel({
           [t('info.mps'), data.mps_kmh ? `${num(data.mps_kmh)} ${t('info.kmh')}` : ''],
         ];
     }
+    if (data.kind === 'station' || data.kind === 'place' || data.kind === 'line') {
+      const text =
+        lang === 'bn' ? data.details_bn || data.details_en : data.details_en || data.details_bn;
+      rows = [...rows, [t('info.address'), data.address], [t('info.details'), text]];
+    }
     people = data.holders ?? data.responsible?.chain.flatMap((c) => c.holders) ?? [];
     gangs = data.gangs ?? data.responsible?.gangs ?? [];
   }

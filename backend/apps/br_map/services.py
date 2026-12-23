@@ -48,6 +48,11 @@ def _dec(v: float, places: str = "0.001") -> Decimal:
 
 # ---------------------------------------------------------------- stations
 def _upsert_station(org: Organization, s: StationData, source: str) -> bool:
+    if (
+        source == Source.DEMO
+        and Station.objects.filter(organization=org, code=s.code).exclude(source=Source.DEMO).exists()
+    ):
+        return False  # the demo file never overwrites a station that came from OSM or was edited by hand
     _, created = Station.objects.update_or_create(
         organization=org,
         code=s.code,
@@ -122,6 +127,9 @@ def _build_line(org: Organization, source: MapSource, d: dict[str, Any], report:
         report.straight_segments += int(len(coords) <= 2)
         parts.append(coords)
         rows.append((sa, sb, coords, path_km(coords)))
+    kept = RailLine.objects.filter(organization=org, code=d["code"]).exclude(source=source.name).first()
+    if kept is not None and source.name == Source.DEMO:
+        return kept  # edited by hand or from OSM: the demo file leaves it and its segments alone
     line, _ = RailLine.objects.update_or_create(
         organization=org,
         code=d["code"],
@@ -205,21 +213,37 @@ def seed_jurisdictions(org: Organization) -> tuple[int, int]:
         manual = list(Jurisdiction.objects.filter(line=line, auto=False))
         current: list[Any] = []  # [office, km_from, km_to]
         for seg in line.segments.all():
-            if any(m.km_from <= (seg.km_from + seg.km_to) / 2 <= m.km_to for m in manual):
-                continue
             mid = _midpoint([(c[0], c[1]) for c in seg.geometry["coordinates"]])
             office = min(positions, key=lambda k: haversine_km(mid, positions[k]))
-            if current and current[0] == office and current[2] == seg.km_from:
-                current[2] = seg.km_to
-            else:
-                if current:
-                    _save_range(org, line, current)
-                    made += 1
-                current = [office, seg.km_from, seg.km_to]
+            for lo, hi in _free_pieces(seg.km_from, seg.km_to, manual):
+                if current and current[0] == office and current[2] == lo:
+                    current[2] = hi
+                else:
+                    if current:
+                        _save_range(org, line, current)
+                        made += 1
+                    current = [office, lo, hi]
         if current:
             _save_range(org, line, current)
             made += 1
     return made, _link_sections(org)
+
+
+def _free_pieces(lo: Decimal, hi: Decimal, manual: list[Jurisdiction]) -> list[tuple[Decimal, Decimal]]:
+    """The parts of lo..hi that no hand-made range covers, so an auto range never overlaps one."""
+    pieces = [(lo, hi)]
+    for m in sorted(manual, key=lambda j: j.km_from):
+        nxt: list[tuple[Decimal, Decimal]] = []
+        for a, b in pieces:
+            if m.km_to <= a or m.km_from >= b:
+                nxt.append((a, b))
+                continue
+            if m.km_from > a:
+                nxt.append((a, m.km_from))
+            if m.km_to < b:
+                nxt.append((m.km_to, b))
+        pieces = nxt
+    return pieces
 
 
 def _save_range(org: Organization, line: RailLine, r: list[Any]) -> None:
