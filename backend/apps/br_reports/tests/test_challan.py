@@ -119,3 +119,14 @@ def test_the_qr_of_a_gate_pass_opens_its_verification_page_and_an_odd_paper_is_n
     code = challan.verification_code(info.gate_pass_no)
     assert challan.number_of(code) == info.gate_pass_no
     assert send(lab.c["sk_cml"], "get", f"/docs/transfer/{info.pk}/nonsense.pdf").status_code == 404
+
+
+def test_the_signers_are_the_people_who_acted_and_the_office_post_is_the_fallback(org, w):  # noqa: F811
+    from apps.br_org.models import Employee
+
+    office = w.store.office
+    mine = Employee.objects.filter(office=office, user=w.keeper, is_active=True).first()
+    if mine is not None:
+        assert challan._keeper(office, w.keeper).pk == mine.pk  # D-BR-048 (11): the keeper who issued
+    assert challan._keeper(office, None) == challan._staff(office, "OPERATOR")  # nobody known: the office's own
+    assert challan._incharge(office, "00000000-0000-0000-0000-000000000000") == challan._staff(office, "SSAE/WAY")

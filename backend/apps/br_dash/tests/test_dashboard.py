@@ -256,6 +256,7 @@ def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F81
     )
     LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-4", username_attempted="x", at=now)
     assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1  # last 24 hours, known people only
+    assert selectors.admin_widgets(lab.admin, org)["failed_logins_unknown"] >= 1  # the unknown name is counted apart
     assert selectors.admin_widgets(lab.aen, org)["failed_logins"] is None  # no right to the login history
 
 
@@ -319,3 +320,26 @@ def test_the_reorder_link_is_sent_and_narrowed_with_the_store(org, lab):  # noqa
     one = selectors.dashboard(lab.aen, org, "SUBDIV", ["SSAE/WAY-LKM"])
     assert one["reorder_link"] == "/br/reports?open=reorder_out_of_stock&office=SSAE/WAY-LKM"
     assert selectors.dashboard(lab.aen, org, "SUBDIV", [])["reorder_link"] == "/br/reports?open=reorder_out_of_stock"
+
+
+def test_a_posting_or_a_return_change_drops_the_cached_dashboard(org, lab):  # noqa: F811
+    stocked(lab)
+    services.snapshot_all(timezone.localdate() - timedelta(days=1))
+    first = selectors.dashboard(lab.aen, org, "SUBDIV", [])
+    DailySnapshot.objects.all().delete()
+    assert selectors.dashboard(lab.aen, org, "SUBDIV", []) == first  # cached
+    selectors.bump(org.pk)  # what a posting, an approval or a return change does (D-BR-048 (17))
+    assert selectors.dashboard(lab.aen, org, "SUBDIV", [])["trend"] != first["trend"]
+
+
+def test_the_master_setting_rules_the_grade_factor_and_the_grade_is_the_fallback(org, lab):  # noqa: F811
+    from types import SimpleNamespace as NS
+
+    from apps.br_store.selectors_stock import grade_factor
+    from core.settings_registry import selectors as settings_selectors
+    from core.settings_registry import services as settings_services
+
+    settings_services.set_value(lab.admin, "br.value.grade_factor", '{"SH": 0.5}', organization=org)
+    settings_selectors.bump_version()
+    assert grade_factor(org, NS(code="SH", value_factor=D("0.9"))) == D("0.5")
+    assert grade_factor(org, NS(code="US", value_factor=D("0.2"))) == D("0.2")  # not named: the grade's own

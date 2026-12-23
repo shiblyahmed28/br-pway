@@ -83,4 +83,16 @@ describe('ScheduleSection', () => {
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ report_code: report.code, frequency: 'WEEKLY', fmt: 'pdf' });
   });
+
+  it('offers the person picker only with the right to schedule for others', async () => {
+    serve(['br.reports.view', 'br.reports.schedule']);
+    server.use(http.get('*/api/v1/br/report-schedules/', () => HttpResponse.json({ results: [] })));
+    const first = renderApp(<ReportsPage />);
+    await screen.findByRole('heading', { name: 'Reports by e-mail' });
+    expect(screen.queryByLabelText('For another person')).not.toBeInTheDocument();
+    first.unmount();
+    serve(['br.reports.view', 'br.reports.schedule', 'br.reports.schedule_others']);
+    renderApp(<ReportsPage />);
+    expect(await screen.findByLabelText('For another person')).toBeInTheDocument();
+  });
 });

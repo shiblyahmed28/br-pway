@@ -79,10 +79,12 @@ export interface ReportSchedule {
   active: boolean;
   last_sent_on: string | null;
   last_status: string;
+  owner?: string;
+  owner_name?: string;
 }
 export type ScheduleInput = Partial<
   Pick<ReportSchedule, 'report_code' | 'fmt' | 'frequency' | 'weekday' | 'day_of_month' | 'active'>
-> & { params?: Record<string, string> };
+> & { params?: Record<string, string>; owner?: string };
 
 const SCHEDULES = '/api/v1/br/report-schedules';
 const SKEY = ['br-reports', 'schedules'];

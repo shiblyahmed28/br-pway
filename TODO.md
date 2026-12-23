@@ -7,8 +7,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 Done: the 22 owner decisions for phases 0 to 8 (see DECISIONS.md D-BR-048); finished Left TBD items below are ticked `DONE (2026-12-24)`, duplicates removed, and every open item carries a tag: `[open]`, `[human/browser]`, `[core]` (waits for Smart Inventory), `[BR input]`, `[phase 9]`, `[phase 10]`.
 Done (2026-12-24): the map 500s on the live stack came from a database without the `br_map` tables (migrations 0001/0002 not applied). Ran `migrate` and `import_demo_map` (86 stations, 29 lines, 89 segments) and rebuilt the frontend container (the old build had no map worker file); all five layers answer. After any pull, run `make migrate` and `make up`.
 Left TBD (decisions):
-- [ ] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal.
-- [ ] [open] Tests still owed for decisions 10, 11, 14, 16, 17, 19: a keeper without `br.req.raise_for` is refused; challan signers (keeper and In-Charge who acted); return check `opening_mismatch` and `open_documents`; grade factor from the setting; cache bump on posting; unknown failed sign-ins; out-of-scope map contacts (the map one is partly covered).
+- [x] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal. DONE (2026-12-24): the Reports schedule form has the picker (needs `br.reports.schedule_others`), a column shows the owner; vitest added.
+- [x] [open] Tests still owed for decisions 10, 11, 14, 16, 17, 19: a keeper without `br.req.raise_for` is refused; challan signers (keeper and In-Charge who acted); return check `opening_mismatch` and `open_documents`; grade factor from the setting; cache bump on posting; unknown failed sign-ins; out-of-scope map contacts (the map one is partly covered). DONE (2026-12-24): tests added for 10, 11, 14, 16, 17; 19 was covered by the map tests.
 - [ ] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)).
 - [ ] [core] Make UPSTREAM-002 and 004 to 009 in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`), then merge `upstream/master` and remove BR's workarounds.
 
@@ -193,7 +193,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
 - [ ] [open] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted.
 - [x] (7.2) The 2-minute server cache means a new posting shows up in the tiles after up to 2 minutes; the page does not poll. DONE (2026-12-24): D-BR-048 (17): the cache is dropped on a posting, approval or return change.
-- [ ] [open] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January.
+- [x] [open] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January. DONE (2026-12-24): January shows `01/27` style (month and two-digit year).
 
 ## Left TBD (7.1)
 - [ ] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
@@ -410,7 +410,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (2.2) Use a `set_password` method on core's Keycloak adapter instead of its private `_request` (UPSTREAM-002 point 3)
 - [ ] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted
 - [ ] [open] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
-- [ ] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list
+- [x] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list DONE (2026-12-24): the button already exists in `UsersPage`.
 - [ ] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told
 - [x] (2.2) Sessions: the OTP session row ends with `SESSION_DENY_SECONDS` (10 h), not with the Keycloak logout; a "log out everywhere" in core does not revoke it (a new sign-in has a new `sid`, so it asks again anyway). Decide whether to also clear rows on logout DONE (2026-12-24): D-BR-048 (3): the shell calls `POST /br/otp/end-session/` before it signs out, which ends that sign-in's session.
 - [ ] [open] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`)

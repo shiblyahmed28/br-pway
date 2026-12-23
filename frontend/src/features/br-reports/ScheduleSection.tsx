@@ -7,7 +7,9 @@ import {
   type CatalogueReport,
   type Frequency,
 } from '@/api/brReports';
+import { useEmployees } from '@/api/brOrg';
 import { errorText } from '@/api/errors';
+import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
 import './br-reports.css';
@@ -26,6 +28,11 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
   const list = useSchedules(true);
   const act = useScheduleActions();
   const bn = i18n.language === 'bn';
+  const can = useCan();
+  const others = can('br.reports.schedule_others');
+  const [who, setWho] = useState('');
+  const [search, setSearch] = useState('');
+  const people = useEmployees({ q: search, page_size: '20' });
   const [code, setCode] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('WEEKLY');
   const [weekday, setWeekday] = useState(0);
@@ -98,6 +105,25 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
             label: f === 'xlsx' ? 'Excel' : f === 'docx' ? 'Word' : 'PDF',
           }))}
         />
+        {others && (
+          <Select
+            showSearch
+            allowClear
+            filterOption={false}
+            aria-label={t('schedule.forPerson')}
+            placeholder={t('schedule.forPerson')}
+            value={who || undefined}
+            style={{ minWidth: 220 }}
+            onSearch={setSearch}
+            onChange={(v) => setWho(v ?? '')}
+            options={(people.data?.results ?? [])
+              .filter((e) => e.user_id)
+              .map((e) => ({
+                value: e.user_id as string,
+                label: `${bn ? e.name_bn : e.name_en} (${bn ? e.designation_name_bn : e.designation_name_en})`,
+              }))}
+          />
+        )}
         <Button
           type="primary"
           disabled={!code}
@@ -110,6 +136,7 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
                 weekday,
                 day_of_month: day,
                 fmt,
+                ...(others && who ? { owner: who } : {}),
               }),
               t('schedule.added'),
             )
@@ -126,6 +153,7 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
               <th>{t('schedule.report')}</th>
               <th>{t('schedule.frequency')}</th>
               <th>{t('schedule.format')}</th>
+              {others && <th>{t('schedule.owner')}</th>}
               <th>{t('schedule.last')}</th>
               <th>{t('schedule.on')}</th>
               <th />
@@ -137,6 +165,7 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
                 <td>{bn ? s.report_bn : s.report_en}</td>
                 <td>{when(s.frequency, s.weekday, s.day_of_month)}</td>
                 <td>{s.fmt.toUpperCase()}</td>
+                {others && <td>{s.owner_name}</td>}
                 <td>
                   {s.last_sent_on
                     ? `${localizeDigits(s.last_sent_on, i18n.language)} · ${t(`schedule.status.${s.last_status}`, { defaultValue: s.last_status })}`
