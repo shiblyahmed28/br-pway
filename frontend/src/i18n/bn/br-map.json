@@ -1,0 +1,6 @@
+{
+  "baseMissing": "মানচিত্রের ভিত্তি ফাইল (bangladesh.pmtiles) পাওয়া যায়নি। লাইন ও স্টেশন সাদামাটা পটভূমিতে দেখানো হচ্ছে।",
+  "baseMissingHint": "ফাইলটি বসাতে deploy/br/maps/fetch.sh চালান (ইন্টারনেট লাগবে)।",
+  "attribution": "© OpenStreetMap contributors",
+  "loading": "মানচিত্র লোড হচ্ছে…"
+}

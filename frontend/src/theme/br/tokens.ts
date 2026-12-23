@@ -122,3 +122,14 @@ export function brSiVariables(): Record<string, string> {
   vars['--font-sans'] = BR_FONT_FAMILY;
   return vars;
 }
+
+/** Base map colours (docs/prompts/phase-08-02): land, water and neighbouring countries; roads and boundaries use the
+ *  theme greys. */
+export const BR_MAP_COLORS = {
+  land: '#F6F3EA',
+  water: '#CFE3EC',
+  neighbours: '#E7EBE3',
+  road: BR_TOKENS.line,
+  roadCase: '#D3D9D5',
+  boundary: BR_TOKENS.muted,
+} as const;
