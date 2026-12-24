@@ -287,3 +287,6 @@ The browser autosave of the direct stock out form is also saved to the server as
 
 ## D-BR-060: roles of all offices in one list (2026-12-24)
 The Roles tab of the Users page gets an "All offices" choice. It calls `GET /br/roles/`, which lists the role profiles of every office the caller's `br.roles.manage` scope reaches (never other offices); the table adds an Office column. Editing is unchanged: one role at a time, through its own office. No model change.
+
+## D-BR-061: "My messages" in the user menu (2026-12-24)
+Instead of showing the mock SMS outbox to everyone in demo mode (it holds every number's messages), the user menu gets **My messages** (`/br/messages`): `GET /br/notify/mine/` lists the person's own `Delivery` rows on every channel (in-app, e-mail, SMS, push) with status and body, never anyone else's. The mock SMS outbox page stays for demo mode and `br.notify.log`. No model change.

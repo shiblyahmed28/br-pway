@@ -16,6 +16,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("notify/templates/preview/", notify.TemplatePreviewView.as_view(), name="br-notify-preview"),
     path("notify/deliveries/", notify.DeliveriesView.as_view(), name="br-notify-deliveries"),
     path("notify/deliveries/<uuid:pk>/resend/", notify.DeliveryResendView.as_view(), name="br-notify-resend"),
+    path("notify/mine/", notify.MineView.as_view(), name="br-notify-mine"),
     path("notify/inbox/", notify.InboxView.as_view(), name="br-notify-inbox"),
     path("notify/inbox/unread-count/", notify.InboxCountView.as_view(), name="br-notify-unread"),
     path("notify/inbox/read-all/", notify.InboxReadAllView.as_view(), name="br-notify-read-all"),

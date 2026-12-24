@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 71 |
+| code in this repo | 70 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -47,6 +47,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 2.1 "My messages" in the user menu (D-BR-061)
 - [x] 1.6 Roles tab lists all offices in reach (D-BR-060)
 - [x] S8 The data-copies-equal check also runs on the host in `make lint` (`make data-copies`)
 - [x] review 2 N3 OTP session cache flag never outlives the session
@@ -63,7 +64,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (71)
+### [open] code in this repo (70)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
@@ -124,7 +125,6 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (2.3) Emails are plain text with an HTML copy made by escaping; no branded HTML layout and no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
 - [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] [open] (2.4) The matrix cannot add a post row (e.g. a new `OFFICE_POST:XYZ`); the API allows it, the screen does not yet
-- [ ] [open] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
 - [ ] [open] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
 - [ ] [open] (1.5) Display-name template setting for the office form preview. (AEN and SAEN as one box: the mockup itself says "AEN / SAEN Cumilla" as one office, so it stays one box.)
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt

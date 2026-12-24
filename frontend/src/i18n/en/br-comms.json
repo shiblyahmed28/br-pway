@@ -195,5 +195,20 @@
       "others": "Other notifications",
       "unread": "{{count}} unread"
     }
+  },
+  "mine": {
+    "title": "My messages",
+    "subtitle": "Everything the system sent to you, on every channel, and what became of it.",
+    "when": "Time",
+    "channel": "Channel",
+    "status": "Status",
+    "subject": "Message",
+    "empty": "Nothing has been sent to you yet.",
+    "ch": {
+      "IN_APP": "In app",
+      "EMAIL": "E-mail",
+      "SMS": "SMS",
+      "PUSH": "Push"
+    }
   }
 }

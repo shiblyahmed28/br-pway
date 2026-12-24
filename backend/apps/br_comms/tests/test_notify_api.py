@@ -218,3 +218,15 @@ def test_the_inbox_holds_in_app_messages_only(org, manager):
 def test_a_stranger_has_no_inbox(client):
     for path in ("inbox/", "inbox/unread-count/", "matrix/", "deliveries/"):
         assert client.get(f"{API}/{path}").status_code == 401
+
+
+def test_my_messages_hold_every_channel_of_mine_and_nobody_elses(org, manager):
+    """D-BR-061: the user-menu page lists all channels (not only in-app), own rows only."""
+    emit("br.opening.locked", office=office(org))
+    sk, ssae = User.objects.get(username="sk.cml"), User.objects.get(username="ssae.cml")
+    Delivery.objects.filter(recipient=sk).update(channel="EMAIL")
+    mine = as_user(org, sk).get(f"{API}/mine/").json()
+    assert mine["count"] >= 1 and {r["channel"] for r in mine["results"]} == {"EMAIL"}
+    assert all({"status", "subject", "body", "sent_at"} <= set(r) for r in mine["results"])
+    other = as_user(org, ssae).get(f"{API}/mine/").json()
+    assert {r["id"] for r in other["results"]}.isdisjoint({r["id"] for r in mine["results"]})

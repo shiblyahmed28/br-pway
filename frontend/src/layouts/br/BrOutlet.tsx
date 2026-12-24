@@ -33,6 +33,7 @@ const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePa
 const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
 const TemplatesPage = lazy(() => import('@/features/br-comms/TemplatesPage'));
 const DeliveriesPage = lazy(() => import('@/features/br-comms/DeliveriesPage'));
+const MyMessagesPage = lazy(() => import('@/features/br-comms/MyMessagesPage'));
 const SmsOutboxPage = lazy(() => import('@/features/br-comms/SmsOutboxPage'));
 const DevGate = lazy(() =>
   import('@/features/br-comms/SmsOutboxPage').then((m) => ({ default: m.DevGate })),
@@ -145,6 +146,7 @@ export const BR_ROUTES: RouteObject[] = [
     element: <RequirePermission anyOf={['br.notify.log']} />,
     children: [{ path: '/br/settings/deliveries', element: <DeliveriesPage /> }],
   },
+  { path: '/br/messages', element: <MyMessagesPage /> },
   {
     // The mock SMS outbox: while the demo bar is on, or with `br.notify.log`.
     element: <DevGate />,

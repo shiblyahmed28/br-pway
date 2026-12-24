@@ -44,6 +44,12 @@ class DeliverySerializer(serializers.ModelSerializer[Delivery]):
         return (user.display_name or user.username) if user else ""
 
 
+class MineSerializer(serializers.ModelSerializer[Delivery]):
+    class Meta:
+        model = Delivery
+        fields = ["id", "event_code", "channel", "status", "subject", "body", "sent_at", "created_at"]
+
+
 class InboxSerializer(serializers.ModelSerializer[Delivery]):
     office_key = serializers.CharField(source="office.key", read_only=True, default=None)
 

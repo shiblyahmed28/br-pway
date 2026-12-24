@@ -244,6 +244,27 @@ export interface InboxItem {
   created_at: string;
 }
 
+export interface MineRow {
+  id: string;
+  event_code: string;
+  channel: 'IN_APP' | 'EMAIL' | 'SMS' | 'PUSH';
+  status: string;
+  subject: string;
+  body: string;
+  sent_at: string | null;
+  created_at: string;
+}
+
+/** Everything sent to the signed-in person on every channel (D-BR-061). */
+export const useMyMessages = (page: number) =>
+  useQuery({
+    queryKey: ['br-comms', 'mine', page],
+    queryFn: () =>
+      apiFetch<{ count: number; results: MineRow[] }>(`${NOTIFY}/mine/`, {
+        query: { page, page_size: 20 },
+      }),
+  });
+
 /** The number on the bell; polled every 30 seconds. */
 export const useBellCount = () =>
   useQuery({

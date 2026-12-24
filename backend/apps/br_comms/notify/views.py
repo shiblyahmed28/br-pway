@@ -20,6 +20,7 @@ from .serializers import (
     DeliverySerializer,
     InboxSerializer,
     MatrixUpdateSerializer,
+    MineSerializer,
     TemplateSaveSerializer,
 )
 
@@ -128,6 +129,19 @@ class InboxView(APIView):
         paginator = PagePagination()
         rows = paginator.paginate_queryset(queryset, request)
         return paginator.get_paginated_response(InboxSerializer(rows, many=True).data)
+
+
+class MineView(APIView):
+    """Everything sent to the signed-in person on every channel, with its status (D-BR-061)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses=MineSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        paginator = PagePagination()
+        rows = paginator.paginate_queryset(selectors.mine(cast(Any, request.user)), request)
+        return paginator.get_paginated_response(MineSerializer(rows, many=True).data)
 
 
 class InboxCountView(APIView):

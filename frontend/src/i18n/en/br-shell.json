@@ -60,5 +60,6 @@
     "monthly": "Monthly return",
     "reports": "Reports"
   },
-  "waitingBadge": "{{n}} waiting for you"
+  "waitingBadge": "{{n}} waiting for you",
+  "myMessages": "My messages"
 }

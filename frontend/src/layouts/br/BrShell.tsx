@@ -4,7 +4,7 @@ import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import { endOtpSession } from '@/api/brComms';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
@@ -57,6 +57,7 @@ export function formatShellDate(date: Date, lang: string): string {
 /** BR government shell: government strip, white header with the flag stripe, and the grouped sidebar (docs/mockup/README.md). */
 export function BrShell() {
   const { t, i18n } = useTranslation('br-shell');
+  const navigate = useNavigate();
   const { notification } = AntApp.useApp();
   const { signOut, user } = useAuth();
   const me = useMe();
@@ -190,8 +191,12 @@ export function BrShell() {
           <Dropdown
             trigger={['click']}
             menu={{
-              items: [{ key: 'signout', label: t('signOut'), icon: <Icon name="logout" /> }],
+              items: [
+                { key: 'messages', label: t('myMessages'), icon: <Icon name="bell" /> },
+                { key: 'signout', label: t('signOut'), icon: <Icon name="logout" /> },
+              ],
               onClick: ({ key }) => {
+                if (key === 'messages') navigate('/br/messages');
                 if (key === 'signout') void endOtpSession().then(() => signOut());
               },
             }}

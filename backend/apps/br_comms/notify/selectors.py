@@ -48,6 +48,11 @@ def inbox(user: User) -> QuerySet[Delivery]:
     return Delivery.objects.filter(recipient=user, channel=NotifyChannel.IN_APP).select_related("office")
 
 
+def mine(user: User) -> QuerySet[Delivery]:
+    """Everything sent to this person on any channel (their own rows only), newest first (D-BR-061)."""
+    return Delivery.objects.filter(recipient=user)
+
+
 def unread_count(user: User) -> int:
     return inbox(user).filter(read_at__isnull=True).count()
 
