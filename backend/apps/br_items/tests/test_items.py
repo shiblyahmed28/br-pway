@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from apps.br_items import selectors, services
-from apps.br_items.models import ReorderCrossing
+from apps.br_items.models import ReorderCrossing, ReorderLevel
 from apps.br_org.models import Office
 from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.masterdata.models import UOM
@@ -185,3 +185,45 @@ def test_the_morning_re_check_sends_a_crossing_that_the_after_commit_check_misse
     assert [s["code"] for s in sent] == ["br.stock.below_reorder"]
     assert services.recheck_all() == 0  # the side is remembered: no second event
     assert len(sent) == 1
+
+
+def _sheet(rows):
+    import io
+
+    from openpyxl import Workbook
+
+    from apps.br_items import services_import
+
+    book = Workbook()
+    sheet = book.active
+    sheet.append(list(services_import.HEAD))
+    for r in rows:
+        sheet.append(r)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_items_come_from_excel_with_the_br_columns_all_or_nothing(org, store):
+    """3.3 / D-BR-058: pools, group and the default reorder level from the sheet; a bad row stops the file."""
+    from apps.br_items import services_import
+    from apps.masterdata.models import Item
+
+    good = [
+        ["নতুন বোল্ট", "New bolt", "NOS", "MISC", "IMP;CON", "NA", "", 40],
+        ["নতুন নাট", "", "", "", "", "", "", ""],  # blank pool: Imprest; blank unit and group: NOS, MISC
+    ]
+    before = Item.objects.count()
+    bad = services_import.import_xlsx(store.actor, org, _sheet([*good, ["", "", "NOS", "MISC", "IMP", "", "", ""]]))
+    assert bad["saved"] is False and bad["errors"] == [{"row": 4, "field": "name_bn", "code": "name_bn"}]
+    assert Item.objects.count() == before  # nothing was made
+    wrong_pool = services_import.import_xlsx(store.actor, org, _sheet([["ক", "", "NOS", "MISC", "NOPE", "", "", ""]]))
+    assert wrong_pool["errors"][0]["code"] == "pools"
+    checked = services_import.import_xlsx(store.actor, org, _sheet(good), save=False)
+    assert checked["errors"] == [] and checked["saved"] is False and Item.objects.count() == before
+    done = services_import.import_xlsx(store.actor, org, _sheet(good))
+    assert done["saved"] is True and done["created"] == 2 and Item.objects.count() == before + 2
+    bolt = Item.objects.get(name_bn="নতুন বোল্ট")
+    assert ReorderLevel.objects.filter(item=bolt, office__isnull=True).count() == 2  # IMP and CON
+    again = services_import.import_xlsx(store.actor, org, _sheet([good[0]]))
+    assert again["saved"] is False and again["errors"][0]["code"] == "similar_item"

@@ -299,3 +299,29 @@ export function useRenameItem(id: string) {
     onSuccess: refresh,
   });
 }
+
+export interface ItemImportReport {
+  rows: number;
+  created: number;
+  saved: boolean;
+  errors: { row: number; field: string; code: string }[];
+}
+
+/** POST /br/items/import/: the item master from Excel with the BR columns (D-BR-058). */
+export function useImportItems() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, checkOnly }: { file: File; checkOnly: boolean }) => {
+      const form = new FormData();
+      form.append('file', file);
+      return apiUpload<ItemImportReport>(
+        `${BASE}/items/import/${checkOnly ? '?check=1' : ''}`,
+        form,
+      );
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-items'] }),
+  });
+}
+
+export const downloadItemTemplate = () =>
+  downloadFile(`${BASE}/items/import/template/`, 'items-template.xlsx');

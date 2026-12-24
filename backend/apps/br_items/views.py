@@ -24,7 +24,7 @@ from core.organizations.context import current_organization
 from core.organizations.models import Organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from . import selectors, services, services_master, services_opening
+from . import selectors, services, services_import, services_master, services_opening
 from . import services_cleanup as cleanup
 from .serializers import (
     CleanupBatchSerializer,
@@ -475,4 +475,36 @@ class OpeningImportView(APIView):
             _actor(request), current_organization(request), office, upload.read(),
             save=request.query_params.get("check") != "1",
         )  # fmt: skip
+        return Response(report)
+
+
+class ItemImportTemplateView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": MANAGE}
+
+    @extend_schema(responses={(200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"): bytes})
+    def get(self, request: Request) -> HttpResponse:
+        response = HttpResponse(
+            services_import.template_xlsx(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="items-template.xlsx"'
+        return response
+
+
+class ItemImportView(APIView):
+    """The item master from Excel with the BR columns (D-BR-058). `?check=1` only checks."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": MANAGE}
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(request={"multipart/form-data": OpenApiTypes.OBJECT}, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationFailed("A file is required.", message_bn="ফাইল আবশ্যক।")
+        report = services_import.import_xlsx(
+            _actor(request), current_organization(request), upload.read(), save=request.query_params.get("check") != "1"
+        )
         return Response(report)

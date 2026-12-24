@@ -13,6 +13,7 @@ import { PoolChip } from './PoolChip';
 import { BR_ITEMS_NS, registerBrItemsStrings } from './i18n';
 import { GAUGES, POOLS } from './poolColors';
 import './br-items.css';
+import { ItemExcelPanel } from './ItemExcelPanel';
 
 registerBrItemsStrings();
 
@@ -24,6 +25,7 @@ export default function ItemMasterPage() {
   const can = useCan();
   const [filters, setFilters] = useState<MasterFilters>({ q: '', pool: '', gauge: '', page: 1 });
   const [open, setOpen] = useState<MasterRow | 'new' | null>(null);
+  const [excel, setExcel] = useState(false);
   const list = useItemMaster(filters);
   const mayManage = can('br.items.manage');
   const num = (n: number | string | null) => (n === null ? '–' : localizeDigits(n, i18n.language));
@@ -90,6 +92,7 @@ export default function ItemMasterPage() {
         <span className="br-cleanup-spacer" />
         {mayManage ? (
           <>
+            <Button onClick={() => setExcel(true)}>{t('master.excel')}</Button>
             <Link to="/admin/imports">
               <Button>{t('master.import')}</Button>
             </Link>
@@ -151,6 +154,7 @@ export default function ItemMasterPage() {
           onChange: (page) => setFilters((current) => ({ ...current, page })),
         }}
       />
+      <ItemExcelPanel open={excel} onClose={() => setExcel(false)} />
       {open ? (
         <ItemDrawer item={open === 'new' ? null : open} onClose={() => setOpen(null)} />
       ) : null}

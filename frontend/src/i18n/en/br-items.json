@@ -141,6 +141,18 @@
       "default": "Default",
       "office": "Store",
       "addStore": "Add a store column"
-    }
+    },
+    "excel": "Excel (BR)"
+  },
+  "excel": {
+    "title": "Items from Excel",
+    "hint": "Columns: name_bn, name_en, unit, group, pools (IMP;CON), gauge, rail_section, reorder_level. A blank pool means Imprest. Any wrong row stops the whole file.",
+    "template": "Download the template",
+    "checkOnly": "Check only, save nothing",
+    "upload": "Choose the .xlsx file",
+    "saved": "{{n}} items were made.",
+    "ok": "{{n}} rows are fine. Nothing was saved.",
+    "errors": "{{n}} rows have problems. Nothing was saved.",
+    "row": "Row {{row}}: {{field}} ({{code}})"
   }
 }

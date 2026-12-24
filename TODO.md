@@ -8,7 +8,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 
 | Needs | Open |
 |---|---|
-| core (Smart Inventory repo) | 5 |
+| core (Smart Inventory repo) | 3 |
 | code in this repo | 74 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
@@ -27,12 +27,10 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 ## Open items (one list, no duplicates)
 
-### [core] core (Smart Inventory repo) (5)
+### [core] core (Smart Inventory repo) (3)
 - [ ] [core] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
-- [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
-- [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
 ### [open] code in this repo (74)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
