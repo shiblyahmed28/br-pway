@@ -1,8 +1,11 @@
 import { App as AntApp, Select } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useAskOtp,
+  deleteFormDraft,
+  fetchFormDraft,
+  putFormDraft,
   useCancelOut,
   useConfirmOut,
   useLookup,
@@ -95,6 +98,30 @@ function Wizard({ office }: { office: string }) {
 
   useEffect(() => saveDraft(saved), [saved]);
 
+  // The same draft on the server, so another device can carry on (D-BR-059). The browser copy stays the fast path:
+  // the server one is read once, and only used when this browser has nothing typed yet.
+  const serverKey = `direct-out:${office}`;
+  const untouched = useRef(!loadDraft(office));
+  useEffect(() => {
+    if (!untouched.current) return;
+    void fetchFormDraft(serverKey)
+      .then((r) => {
+        const s = r.data as Partial<Saved> | null;
+        if (s?.form && untouched.current)
+          setSaved({ form: { ...emptyForm(office), ...s.form }, items: s.items ?? {} });
+      })
+      .catch(() => undefined);
+  }, [serverKey, office]);
+  useEffect(() => {
+    if (saved.form.lines.every((l) => !l.item) && !saved.form.person) return;
+    untouched.current = false;
+    const timer = setTimeout(
+      () => void putFormDraft(serverKey, saved).catch(() => undefined),
+      1500,
+    );
+    return () => clearTimeout(timer);
+  }, [saved, serverKey]);
+
   if (lookup.isLoading || !lookup.data) return <LoadingState />;
   const data = lookup.data;
   const change = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
@@ -116,6 +143,7 @@ function Wizard({ office }: { office: string }) {
   const current = ok.findIndex((x) => !x);
   const finish = (d: DirectOutDoc, waiting: Waiting) => {
     clearDraft(office);
+    void deleteFormDraft(serverKey).catch(() => undefined);
     setDone({ id: d.id, challan: d.challan_no, waiting, split: d.children.length > 0 });
   };
   const run = async () => {

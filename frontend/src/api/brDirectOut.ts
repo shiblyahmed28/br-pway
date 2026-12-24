@@ -228,3 +228,11 @@ export const useReturnToIssue = () => {
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-out'] }),
   });
 };
+
+/** The caller's unsent form on the server (D-BR-059): `data` is null when there is none. */
+export const fetchFormDraft = (key: string) =>
+  apiFetch<{ data: unknown; saved_at: string | null }>(`/api/v1/br/form-drafts/${key}/`);
+export const putFormDraft = (key: string, data: unknown) =>
+  apiFetch(`/api/v1/br/form-drafts/${key}/`, { method: 'PUT', body: { data } });
+export const deleteFormDraft = (key: string) =>
+  apiFetch(`/api/v1/br/form-drafts/${key}/`, { method: 'DELETE' });

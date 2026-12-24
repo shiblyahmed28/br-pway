@@ -15,6 +15,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path(
         "store-settings/work-types/<uuid:work_type_id>/", views.WorkTypeDetailView.as_view(), name="br-store-work-type"
     ),
+    path("form-drafts/<path:key>/", views_out.FormDraftView.as_view(), name="br-form-draft"),
     path("direct-out/", views_out.DirectOutListView.as_view(), name="br-direct-out"),
     path("direct-out/<uuid:pk>/return/", views_out.DirectOutReturnView.as_view(), name="br-direct-out-return"),
     path("direct-out/stores/", views_out.DirectOutStoresView.as_view(), name="br-direct-out-stores"),

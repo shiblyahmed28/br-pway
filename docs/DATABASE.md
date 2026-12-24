@@ -167,6 +167,7 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | br_store_brreqinfo | requisition_id (core requisition, unique), office_id, via (`APP`,`OFFICE`), requester_employee_id, gang_id, work_type_id, line_side, km_from, km_to, work_desc_bn, collector_id (who collects), forwarded_at (4.5) |
 | br_store_brreqissue | issue_id (core requisition issue, unique), requisition_id, challan_no (unique per organization), ready_at, collected_at, otp_challenge, otp_for_id (4.5) |
 | br_store_brreturn | document_id (core return document, unique), requisition_id, line_id (core requisition line) or, for a direct stock out, issue_id + item_id (one source, check `br_return_one_source`, D-BR-054), qty (base unit), grade_id, reason: unused items returned against an issue (4.5) |
+| br_store_brformdraft | user_id, key (unique with user), data (jsonb, at most 64 KB): a person's unsent form kept on the server; never a document, holds no stock (D-BR-059) |
 | br_store_brreceiptinfo | document_id (core stock document, unique), office_id, kind (`AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT`), stage (`DRAFT`,`WAITING_INCHARGE`,`POSTED`,`REJECTED`,`CANCELLED`), source_batch_id, pr_ref, issue_id, received_on, from_whom, voucher_no, note · a RECOVERED receipt must have an issue (check) (4.4) |
 | br_store_sourcebatch | office_id, kind (`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`OTHER`), title_bn, reference_no, date: where a lot came from; S A Return stock keeps its source (4.4) |
 

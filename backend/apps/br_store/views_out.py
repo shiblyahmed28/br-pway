@@ -19,8 +19,9 @@ from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
+from core.rbac.api.permissions import ANY_MEMBER
 
-from . import selectors, services_out, services_req
+from . import selectors, services_drafts, services_out, services_req
 from .models import BrIssueInfo, IssueStage
 from .views import _actor, _Base
 
@@ -236,3 +237,25 @@ class DirectOutReturnView(_Base):
             _actor(request), current_organization(request), pk, v["item"], v["qty"], v["grade"], v.get("reason", "")
         )
         return Response({"id": str(made.pk), "qty": str(made.qty), "grade": made.grade.code}, status=201)
+
+
+class FormDraftView(_Base):
+    """The caller's own unsent form (D-BR-059): read, replace, drop."""
+
+    required_permission = {"get": ANY_MEMBER, "put": ANY_MEMBER, "delete": ANY_MEMBER}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, key: str) -> Response:
+        found = services_drafts.get(_actor(request), current_organization(request), key)
+        return Response(found or {"data": None, "saved_at": None})
+
+    @extend_schema(request=OpenApiTypes.OBJECT, responses={200: OpenApiTypes.OBJECT})
+    def put(self, request: Request, key: str) -> Response:
+        return Response(
+            services_drafts.put(_actor(request), current_organization(request), key, request.data.get("data"))
+        )
+
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, key: str) -> Response:
+        services_drafts.delete(_actor(request), current_organization(request), key)
+        return Response(status=204)

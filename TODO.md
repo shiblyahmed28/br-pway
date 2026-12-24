@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 74 |
+| code in this repo | 73 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -47,6 +47,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 4.3 Direct out autosave also kept on the server (D-BR-059)
 - [x] 3.3 Item Excel import with the BR columns; 3.1 default pool/grade need no core change (D-BR-058)
 - [x] Walk 4 in Chrome (15 screenshots, `docs/reports/browser-walk-2026-12-24.md`); core merge CR-108 pushed
 
@@ -59,9 +60,8 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (74)
+### [open] code in this repo (73)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
-- [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (6.1) Verification page is plain HTML without the BR theme.

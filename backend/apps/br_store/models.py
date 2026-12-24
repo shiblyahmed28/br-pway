@@ -423,3 +423,15 @@ class AuditLine(BaseModel, OrgOwnedModel):
                 condition=Q(counted_qty__isnull=True) | Q(counted_qty__gte=0), name="br_audit_counted_not_negative"
             ),
         ]
+
+
+class BrFormDraft(BaseModel, OrgOwnedModel):
+    """A person's unsent form (D-BR-059): what the screen holds, kept on the server so another device can carry on.
+    It is never a document and holds no stock; the server checks everything again when the form is sent."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=80)  # e.g. `direct-out:SSAE/WAY-CML`
+    data = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "key"], name="uniq_br_form_draft_user_key")]

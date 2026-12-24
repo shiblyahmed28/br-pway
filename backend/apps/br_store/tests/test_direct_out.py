@@ -698,3 +698,19 @@ def test_unused_material_comes_back_from_a_direct_stock_out(org, w):
     assert send(w.sk, "post", url, {"item": str(uuid.uuid4()), "qty": "1", "grade": "NEW"}).status_code == 400
     assert send(w.sk, "post", url, {"item": item, "qty": "70", "grade": "NEW"}).status_code == 201
     assert BrReturn.objects.filter(issue__document_id=doc["id"]).count() == 2
+
+
+def test_an_unsent_form_is_kept_on_the_server_for_its_owner_only(org, w):
+    """4.3 / D-BR-059: PUT, GET and DELETE of the caller's own draft; nobody else sees it; it holds no stock."""
+    url = "/form-drafts/direct-out:SSAE/WAY-CML/"
+    assert send(w.sk, "get", url).json() == {"data": None, "saved_at": None}
+    body = {"data": {"form": {"office": CML, "lines": []}, "items": {}}}
+    assert send(w.sk, "put", url, body).status_code == 200
+    assert send(w.sk, "get", url).json()["data"]["form"]["office"] == CML
+    assert send(w.sk, "put", url, {"data": {"again": 1}}).status_code == 200  # replaced, not added
+    assert send(w.sk, "get", url).json()["data"] == {"again": 1}
+    assert send(client_for(w.aen, org), "get", url).json()["data"] is None  # another person's view is empty
+    assert send(w.sk, "put", url, {"data": "x"}).status_code == 400
+    assert send(w.sk, "put", "/form-drafts/bad key!/", body).status_code in (400, 404)
+    assert send(w.sk, "delete", url).status_code == 204
+    assert send(w.sk, "get", url).json()["data"] is None
