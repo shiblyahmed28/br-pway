@@ -5,6 +5,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 
 ## Decisions D-BR-048 applied (2026-12-24)
 Done: the 22 owner decisions for phases 0 to 8 (see DECISIONS.md D-BR-048); finished Left TBD items below are ticked `DONE (2026-12-24)`, duplicates removed, and every open item carries a tag: `[open]`, `[human/browser]`, `[core]` (waits for Smart Inventory), `[BR input]`, `[phase 9]`, `[phase 10]`.
+Browser check 2026-12-24 (Chrome, local stack, `br.admin`): sign-in with e-mailed code works; Reports page lists master-data pools; `/br/map` draws lines, stations and offices with no console errors; dashboard, opening grid and monthly return list load; status tags are coloured. Not seen by eye yet: the ft-in opening field with a rail item, the transfer finder, the schedule period hint, the public return verification page.
 Done (2026-12-24): the map 500s on the live stack came from a database without the `br_map` tables (migrations 0001/0002 not applied). Ran `migrate` and `import_demo_map` (86 stations, 29 lines, 89 segments) and rebuilt the frontend container (the old build had no map worker file); all five layers answer. After any pull, run `make migrate` and `make up`.
 Left TBD (decisions):
 - [x] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal. DONE (2026-12-24): the Reports schedule form has the picker (needs `br.reports.schedule_others`), a column shows the owner; vitest added.
