@@ -238,3 +238,18 @@ def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_co
     assert res.status_code == 400 and "starter_cannot_approve" in str(res.json())
     assert "Store Keeper" in res.json()["error"]["message"]  # it says who must start the count
     assert send(w.sk, "get", f"{AUD}{pk}/").json()["stage"] == "COUNTING"  # nothing half-sent
+
+
+def test_the_database_allows_one_open_count_per_store_and_category(org, w):
+    """review 4 N2 / D-BR-066: the partial unique index backs the service check."""
+    from django.db import IntegrityError, transaction
+
+    first = AuditSheet.objects.get(pk=start(w).json()["id"])
+    with pytest.raises(IntegrityError), transaction.atomic():
+        AuditSheet.objects.create(
+            organization=first.organization,
+            office=first.office,
+            pool=first.pool,
+            ref_no="DUP-1",
+            started_at=first.started_at,
+        )

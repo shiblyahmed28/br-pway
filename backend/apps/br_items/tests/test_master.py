@@ -97,3 +97,13 @@ def test_an_item_with_an_unknown_pool_unit_or_group_is_a_400_not_a_500(org, admi
         assert send(admin, "post", "/items/", {**NEW, "name_bn": "নতুন আইটেম ক", **bad}).status_code == 400, bad
     lower = send(admin, "post", "/items/", {**NEW, "name_bn": "নতুন আইটেম খ", "pool_codes": ["imp"]})
     assert lower.status_code == 201 and lower.json()["pools"] == ["IMP"]
+
+
+def test_the_item_master_needs_an_organization_wide_role_not_only_the_permission(org, store):
+    """3.2 note / D-BR-066: `br.items.manage` over one sub-division is refused with `scope_too_narrow`; an
+    organization-wide holder (the HQ store cell, the admin) makes items. No core item permission is involved."""
+    from apps.br_org.tests.test_api import manager_of
+
+    narrow = manager_of(org, "SUBDIV-CML", "br.items.manage")
+    res = send(narrow, "post", "/items/", NEW)
+    assert res.status_code == 403 and res.json()["error"]["code"] == "scope_too_narrow"

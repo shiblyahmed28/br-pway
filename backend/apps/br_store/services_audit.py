@@ -14,7 +14,7 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -123,10 +123,19 @@ def start(actor: User, organization: Organization, office: Office, data: dict[st
     number = settings_services.next_number(
         organization, SERIES, timezone.localdate(), default_prefix="PV", warehouse_id=_wh(office)
     )
-    sheet = AuditSheet.objects.create(
-        organization=organization, office=office, pool=pool, ref_no=number, team_bn=str(data.get("team", ""))[:300],
-        started_at=timezone.now(), created_by=actor, updated_by=actor,
-    )  # fmt: skip
+    try:
+        with transaction.atomic():  # a second start at the same moment hits the unique index (D-BR-066)
+            sheet = AuditSheet.objects.create(
+                organization=organization, office=office, pool=pool, ref_no=number, team_bn=str(data.get("team", ""))[:300],
+                started_at=timezone.now(), created_by=actor, updated_by=actor,
+            )  # fmt: skip
+    except IntegrityError:
+        raise _invalid(
+            "pool",
+            "An audit of this store and category is already open.",
+            "এই স্টোর ও ক্যাটাগরির যাচাই চলছে।",
+            "open_exists",
+        ) from None
     AuditLine.objects.bulk_create(
         AuditLine(
             organization=organization, sheet=sheet, item_id=item, pool_id=pool_id, grade_id=grade, system_qty=qty.quantize(Q3),

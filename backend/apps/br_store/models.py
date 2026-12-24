@@ -400,7 +400,18 @@ class AuditSheet(BaseModel, OrgOwnedModel):
     )
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["organization", "ref_no"], name="br_audit_ref_unique")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "ref_no"], name="br_audit_ref_unique"),
+            # One open count per store and category, and one for the whole store (review 4 N2, D-BR-066).
+            models.UniqueConstraint(
+                fields=["office", "pool"],
+                condition=Q(stage="COUNTING", pool__isnull=False),
+                name="br_audit_one_open_pool",
+            ),
+            models.UniqueConstraint(
+                fields=["office"], condition=Q(stage="COUNTING", pool__isnull=True), name="br_audit_one_open_all"
+            ),
+        ]
         indexes = [models.Index(fields=["office", "stage"], name="br_audit_office_stage_idx")]
 
 
