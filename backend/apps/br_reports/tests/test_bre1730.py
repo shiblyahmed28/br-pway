@@ -132,3 +132,23 @@ def test_the_district_of_the_header_is_the_division_code_not_the_sub_division(or
     assert code and code == w.store.office.parent.parent.display_code
     year, month = this_month()
     assert f"জেলা: {code}" in bre_render.html(bre1730.build_return(w.store.office, year, month))
+
+
+def test_the_code_printed_on_the_return_opens_a_public_page_with_its_state(org, w):  # noqa: F811
+    from rest_framework.test import APIClient
+
+    from apps.br_reports.models import MonthlyReturn
+
+    year, month = this_month()
+    ret = bre1730.build_return(w.store.office, year, month)
+    code = bre_render.verification(ret)
+    anon = APIClient()
+    assert anon.get(f"/api/v1/br/verify/challan/{code}/").status_code == 404  # no return row yet
+    MonthlyReturn.objects.create(
+        organization=org, office=w.store.office, year=year, month=month, due_on=timezone.now().date(),
+        drafted_at=timezone.now(),
+    )  # fmt: skip
+    page = anon.get(f"/api/v1/br/verify/challan/{code}/")
+    assert page.status_code == 200 and "B.R.E/1730" in page.content.decode()
+    assert w.store.office.name_bn in page.content.decode()
+    assert anon.get(f"/api/v1/br/verify/challan/{code[:-1]}0/").status_code == 401  # a wrong hash stays closed

@@ -95,6 +95,9 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
             }))}
           />
         )}
+        {reports.find((r) => r.code === code)?.filters.includes('from') && (
+          <span className="br-out-hint">{t(`schedule.covers.${frequency}`)}</span>
+        )}
         <Select
           aria-label={t('schedule.format')}
           value={fmt}

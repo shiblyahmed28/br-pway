@@ -32,6 +32,15 @@ const STATUSES: ReturnStatus[] = [
   'REOPEN_REQUESTED',
   'REOPENED',
 ];
+const TAG: Record<ReturnStatus, string> = {
+  DRAFT: 'default',
+  CHECKED: 'blue',
+  SUBMITTED: 'green',
+  LOCKED: 'green',
+  NOT_SUBMITTED: 'red',
+  REOPEN_REQUESTED: 'orange',
+  REOPENED: 'orange',
+};
 const STEP: Record<ReturnStatus, number> = {
   DRAFT: 0,
   NOT_SUBMITTED: 0,
@@ -251,11 +260,11 @@ export default function MonthlyReturnPage() {
               <tr key={r.id} aria-selected={r.id === current?.id}>
                 <td>{bn ? r.office_name_bn : r.office_name_en}</td>
                 <td>{`${num(r.year)}-${num(r.month)}`}</td>
-                <td>{r.due_on}</td>
+                <td>{localizeDigits(r.due_on, i18n.language)}</td>
                 <td>
-                  <Tag>{t(`status.${r.status}`)}</Tag>
+                  <Tag color={TAG[r.status]}>{t(`status.${r.status}`)}</Tag>
                 </td>
-                <td>{r.sent_at ? r.sent_at.slice(0, 10) : '—'}</td>
+                <td>{r.sent_at ? localizeDigits(r.sent_at.slice(0, 10), i18n.language) : '—'}</td>
                 <td>
                   <Button size="small" onClick={() => setChosen(r.id)}>
                     {t('list.open')}

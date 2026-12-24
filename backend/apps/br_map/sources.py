@@ -17,6 +17,7 @@ from typing import Any, Protocol
 Coord = tuple[float, float]  # (lon, lat), GeoJSON order
 EARTH_KM = 6371.0
 SKIP_SERVICE = {"yard", "siding", "spur", "crossover"}
+GRID_DEG = 0.05  # snap index cell
 SNAP_KM = 2.0  # a station further than this from any way is drawn straight
 
 
@@ -144,6 +145,9 @@ class OsmSource:
                 adj[b].append((a, w))
         self._adj = dict(adj)
         self._nodes = list(self._adj)
+        self._grid: dict[tuple[int, int], list[Coord]] = defaultdict(list)  # nodes by 0.05 degree cell
+        for n in self._nodes:
+            self._grid[(int(n[0] // GRID_DEG), int(n[1] // GRID_DEG))].append(n)
 
     def stations(self) -> list[StationData]:
         return self.points
@@ -151,7 +155,14 @@ class OsmSource:
     def _snap(self, p: Coord) -> Coord | None:
         best, best_d = None, 1e18
         k = math.cos(math.radians(p[1]))
-        for n in self._nodes:
+        reach = int(SNAP_KM / (GRID_DEG * 111.0 * max(k, 0.2))) + 1  # cells that can hold a node within SNAP_KM
+        cx, cy = int(p[0] // GRID_DEG), int(p[1] // GRID_DEG)
+        for n in (
+            n
+            for dx in range(-reach, reach + 1)
+            for dy in range(-reach, reach + 1)
+            for n in self._grid.get((cx + dx, cy + dy), ())
+        ):
             d = (n[0] - p[0]) ** 2 * k * k + (n[1] - p[1]) ** 2
             if d < best_d:
                 best, best_d = n, d

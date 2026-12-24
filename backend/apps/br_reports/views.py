@@ -115,6 +115,8 @@ class VerifyChallanView(APIView):
 
     @extend_schema(responses={(200, "text/html"): OpenApiTypes.STR}, auth=[])
     def get(self, request: Request, code: str) -> HttpResponse:
+        if self.number.startswith("BRE1730-"):  # the code printed on a monthly return
+            return HttpResponse(bre_render.verify_page(self.number), content_type="text/html; charset=utf-8")
         data = challan.lookup(self.number)
         return HttpResponse(challan.verify_page(data), content_type="text/html; charset=utf-8")
 

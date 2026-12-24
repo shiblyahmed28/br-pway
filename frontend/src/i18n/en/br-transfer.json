@@ -149,5 +149,10 @@
     "ASSIGNED": "Team assigned",
     "SUBMITTED": "Report sent",
     "APPROVED": "Report approved"
+  },
+  "gradeName": {
+    "NEW": "New",
+    "SH": "Second hand (S/H)",
+    "US": "Unserviceable (U/S)"
   }
 }
