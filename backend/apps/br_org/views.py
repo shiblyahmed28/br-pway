@@ -133,6 +133,23 @@ def _offices_by_key(actor: User, organization: Any, keys: list[str]) -> list[Off
     return [selectors.visible_office_or_404(actor, organization, key, ROLES) for key in keys]
 
 
+class AllRolesView(APIView):
+    """The roles of every office the caller may manage roles in, one list (1.6, D-BR-060)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ROLES}
+
+    @extend_schema(responses=RoleSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        offices = selectors.office_qs(_actor(request), current_organization(request), ROLES)
+        profiles = (
+            BrRoleProfile.objects.filter(office__in=offices)
+            .select_related("role", "office")
+            .order_by("office__key", "role__code")
+        )
+        return Response(RoleSerializer(profiles, many=True).data)
+
+
 class OfficeRolesView(APIView):
     permission_classes = [RequiresPermission]
     required_permission = {"get": ROLES, "post": ROLES}

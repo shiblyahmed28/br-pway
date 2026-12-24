@@ -120,7 +120,8 @@
     "deactivateAsk": "Lock this login? The person can no longer sign in.",
     "deactivated": "Login locked",
     "otpUnlock": "Unlock code entry",
-    "otpUnlocked": "Code entry is open again"
+    "otpUnlocked": "Code entry is open again",
+    "allOffices": "All offices"
   },
   "userForm": {
     "title": "New user",

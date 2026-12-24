@@ -284,3 +284,6 @@ Built in BR, no core change: `POST /br/items/import/` reads a sheet with `name_b
 
 ## D-BR-059: unsent forms are kept on the server (2026-12-24)
 The browser autosave of the direct stock out form is also saved to the server as `BrFormDraft` (one row per person and key, JSON up to 64 KB, `br_store 0008`) and read once when the form opens on a browser that has nothing typed. It is **not** a core draft document: a core draft holds stock back at once, and an abandoned autosave would block real stock. The server re-checks everything when the form is sent; the draft is deleted then. Only the owner reads or writes it. Other forms can use the same endpoint with their own key.
+
+## D-BR-060: roles of all offices in one list (2026-12-24)
+The Roles tab of the Users page gets an "All offices" choice. It calls `GET /br/roles/`, which lists the role profiles of every office the caller's `br.roles.manage` scope reaches (never other offices); the table adds an Office column. Editing is unchanged: one role at a time, through its own office. No model change.

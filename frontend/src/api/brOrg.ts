@@ -139,11 +139,17 @@ export function useOffice(key: string | null) {
   });
 }
 
-/** Roles need `br.roles.manage`; pass `enabled=false` for people who only read the chart. */
+export const ALL_OFFICES = '*';
+
+/** Roles need `br.roles.manage`; pass `enabled=false` for people who only read the chart. `ALL_OFFICES` lists every
+ *  office in the caller's reach (D-BR-060). */
 export function useOfficeRoles(key: string | null, enabled: boolean) {
   return useQuery({
     queryKey: brOrgKeys.roles(key ?? ''),
-    queryFn: () => fetchOfficeRoles(key as string),
+    queryFn: () =>
+      key === ALL_OFFICES
+        ? apiFetch<OfficeRole[]>('/api/v1/br/roles/')
+        : fetchOfficeRoles(key as string),
     enabled: enabled && key !== null,
   });
 }

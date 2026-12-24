@@ -250,6 +250,17 @@ def test_the_roles_of_an_office(org, admin):
     )  # fmt: skip
     assert "br.store.approve" in ssae["permissions"] and ssae["office"] == "SSAE/WAY-CML" and ssae["is_active"]
     assert get(admin, "/offices/SSAE/WAY-CML/roles/SK-CML/").json()["code"] == "SK-CML"
+
+
+def test_the_roles_of_every_office_in_reach_in_one_list(org, admin):
+    """1.6: `/roles/` lists every office's roles for an admin; a sub-division manager sees only their own offices."""
+    everyone = get(admin, "/roles/").json()
+    offices = {r["office"] for r in everyone}
+    assert {"SSAE/WAY-CML", "SSAE/WAY-LKM"} <= offices
+    boss = manager_of(org, "SUBDIV-CML", "br.org.view", "br.org.manage", "br.roles.manage")
+    mine = {r["office"] for r in get(boss, "/roles/").json()}
+    assert mine and "SSAE/WAY-DA" not in mine and "SSAE/WAY-DA" in offices
+    assert get(as_(org, "SK-CML"), "/roles/").status_code == 403
     assert get(admin, "/offices/SSAE/WAY-CML/roles/AEN-CML/").status_code == 404  # a role of another office
 
 

@@ -18,6 +18,7 @@ import type { EmployeeRow, OfficeRole } from '@/api/brOrg';
 import {
   useDeactivateLogin,
   useEmployees,
+  ALL_OFFICES,
   useOfficeRoles,
   useOfficeTree,
   useResetLogin,
@@ -150,6 +151,7 @@ export function UsersPage() {
 
   const roleColumns: ColumnsType<OfficeRole> = [
     { title: t('users.role'), dataIndex: 'code' },
+    ...(roleOffice === ALL_OFFICES ? [{ title: t('users.office'), dataIndex: 'office' }] : []),
     {
       title: t('drawer.type'),
       render: (_, r) => t(`roleType.${r.role_type}`, { defaultValue: r.role_type }),
@@ -264,7 +266,10 @@ export function UsersPage() {
                           value={roleOffice ?? undefined}
                           onChange={setRoleOffice}
                           style={{ minWidth: 320 }}
-                          options={officeOptions}
+                          options={[
+                            { value: ALL_OFFICES, label: t('users.allOffices') },
+                            ...officeOptions,
+                          ]}
                           aria-label={t('users.office')}
                         />
                       </div>
