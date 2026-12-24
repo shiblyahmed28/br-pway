@@ -121,3 +121,17 @@ def test_every_report_answers_in_json_and_excel_for_a_keeper(org, w):  # noqa: F
 def test_my_issued_items_is_empty_for_someone_without_an_employee_record(org, w):  # noqa: F811
     issue_100(w)
     assert table(w.keeper, org, "my_issued_items").rows == []
+
+
+def test_two_receivers_with_one_name_stay_apart_in_the_by_employee_grouping():
+    from decimal import Decimal as D
+
+    from apps.br_reports import reports_tx
+
+    base = {"office_name_bn": "অফিস", "party": "রহিম", "ft_in": False, "value": D(10)}
+    rows = reports_tx._by(
+        [{**base, "party_id": "a"}, {**base, "party_id": "b"}, {**base, "party_id": "a"}],
+        ("office_name_bn", "party_id", "party"),
+        ("value",),
+    )
+    assert sorted((r["party_id"], r["n"], r["value"]) for r in rows) == [("a", 2, D(20)), ("b", 1, D(10))]

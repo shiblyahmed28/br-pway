@@ -220,6 +220,14 @@ def user_profiles(user: User, organization: Organization) -> list[BrRoleProfile]
     )
 
 
+def user_dashboard_types(user: User, organization: Organization) -> list[str]:
+    """Every dashboard the person may open, the highest first (for the switcher)."""
+    types = {p.dashboard_type for p in user_profiles(user, organization)}
+    if rbac_selectors.has_permission(user, organization, "br.org.manage"):
+        types.add(DashboardType.ADMIN)
+    return [str(t) for t in DASHBOARD_PRIORITY if t in types]
+
+
 def user_dashboard_type(user: User, organization: Organization) -> str | None:
     """The dashboard of the person's highest role. Admin when they can manage offices; None when they hold no BR role
     (the shell then shows the plain home)."""

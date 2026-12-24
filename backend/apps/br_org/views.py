@@ -226,6 +226,7 @@ class MyScopeView(APIView):
                 ],
                 "everything": selectors.user_scope(user, organization).everything,
                 "dashboard_type": selectors.user_dashboard_type(user, organization),
+                "dashboard_types": selectors.user_dashboard_types(user, organization),
                 "roles": [
                     {
                         "code": p.role.code,

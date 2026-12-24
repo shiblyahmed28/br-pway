@@ -118,13 +118,15 @@ def stock_view(user: User, organization: Organization, filters: StockFilters) ->
     from core.settings_registry import selectors as settings_selectors
 
     warn_over = bool(settings_selectors.get("br.stock.over_sanction_warn", org=organization))
+    scale_of = item_selectors.scale_lookup(set(items), {o.pk for o in by_warehouse.values()})
+    level_of = item_selectors.level_lookup(set(items))
     out: list[dict[str, Any]] = []
     for r in data:
         office = by_warehouse[r["warehouse_id"]]
         item, pool, grade = items[r["item_id"]], pools[r["pool_id"]], grades[r["grade_id"]]
         free = r["s_unrestricted"] - r["s_reserved"]
-        scale = item_selectors.sanction_scale(item.pk, office.pk)
-        level = item_selectors.reorder_level(item.pk, pool.pk, office.pk)
+        scale = scale_of(item.pk, office.pk)
+        level = level_of(item.pk, pool.pk, office.pk)
         row = {
             "office": office.key, "office_name_bn": office.name_bn, "office_name_en": office.name_en,
             "item": str(item.pk), "item_code": item.code, "item_name_bn": item.name_bn, "item_name_en": item.name_en, "uom": item.base_uom.code,

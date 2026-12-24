@@ -121,5 +121,6 @@
     "audit": "Latest in the audit log",
     "none": "Nothing yet."
   },
-  "error": "The dashboard could not be loaded."
+  "error": "The dashboard could not be loaded.",
+  "switch": "Switch dashboard"
 }

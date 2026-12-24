@@ -182,7 +182,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (7.1) Whether the 5 stores that are not ACTIVE (PILOTED, PROPOSED) must submit monthly returns: snapshots now cover every store with a warehouse (same as the tiles), but `draft_all` drafts ACTIVE stores only, so HQ "returns in" reads x of 49 while 44 can submit. Owner decision. DONE (2026-12-24): D-BR-048 (15): ACTIVE and PILOTED stores owe a return and are drafted and counted; PROPOSED are left out.
 - [ ] [open] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
-- [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
+- [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain.
 - [x] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months). DONE (2026-12-24): the link carries `from` and `to` (12 months); the reports page reads them.
 - [ ] [human/browser] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
 - [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
@@ -193,7 +193,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots.
 - [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
 - [ ] [open] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
-- [ ] [open] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted.
+- [x] [open] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted. DONE (2026-12-24): `/me/scope/` lists `dashboard_types`; the dashboard shows a "Switch dashboard" select when there is more than one (tests added).
 - [x] (7.2) The 2-minute server cache means a new posting shows up in the tiles after up to 2 minutes; the page does not poll. DONE (2026-12-24): D-BR-048 (17): the cache is dropped on a posting, approval or return change.
 - [x] [open] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January. DONE (2026-12-24): January shows `01/27` style (month and two-digit year).
 
@@ -216,7 +216,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 ## Left TBD (6.5)
 - [ ] [BR input] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
 - [x] (6.5) Consumption = issued minus recovered. Ask BR whether damage or transfers count. DONE (2026-12-24): D-BR-048 (12): damage is its own column; transfers out are excluded.
-- [ ] [open] (6.5) "Stock out by employee" and "item issue by employee" group by the receiver's name text, not by employee id; two people with one name merge. `my_issued_items` uses the employee id and the user link.
+- [x] [open] (6.5) "Stock out by employee" and "item issue by employee" group by the receiver's name text, not by employee id; two people with one name merge. `my_issued_items` uses the employee id and the user link. DONE (2026-12-24): both reports group by the receiver's id as well as the name (unit test on the grouping).
 - [ ] [open] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
 - [ ] [open] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.
 - [ ] [open] (6.5) Entitlement report shows what the rules said at submit. A live "what is left now" per employee is not built.

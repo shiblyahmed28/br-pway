@@ -1,4 +1,4 @@
-import { Button, Checkbox, Drawer } from 'antd';
+import { Button, Checkbox, Drawer, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/api/brDash';
@@ -63,7 +63,10 @@ export default function DashboardPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [draft, setDraft] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
-  const type = scope.data?.dashboard_type ?? undefined;
+  const [chosen, setChosen] = useState<string | undefined>();
+  const kinds = scope.data?.dashboard_types ?? [];
+  const type =
+    chosen && kinds.includes(chosen) ? chosen : (scope.data?.dashboard_type ?? undefined);
   const dash = useDashboard(type, picked);
   if (scope.isLoading) return <LoadingState />;
   if (!type || !KNOWN.includes(type)) {
@@ -81,6 +84,18 @@ export default function DashboardPage() {
     <div className="br-page br-dash">
       <h1>{t('greeting', { name: me.data?.display_name ?? '' })}</h1>
       <p>{t(`sub.${type}`)}</p>
+      {kinds.length > 1 && (
+        <Select
+          aria-label={t('switch')}
+          value={type}
+          style={{ minWidth: 220 }}
+          onChange={(v) => {
+            setChosen(v);
+            setPicked([]);
+          }}
+          options={kinds.map((k) => ({ value: k, label: t(`sub.${k}`) }))}
+        />
+      )}
       {MONITORING.includes(type) ? (
         <>
           <Button

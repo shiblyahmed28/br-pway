@@ -123,7 +123,7 @@ def _titled(run: Any, bn: str, en: str) -> Any:
 def stock_out_by_employee(user: User, organization: Organization, params: Params) -> Table:
     rows = _by(
         [_row(x) for x in ledger.lines(user, organization, params, categories=ledger.ISSUES)],
-        ("office_name_bn", "party"),
+        ("office_name_bn", "party_id", "party"),  # by person, so two people with one name stay apart
         ("value",),
     )
     cols = [
@@ -171,7 +171,7 @@ def item_issue_by_item(user: User, organization: Organization, params: Params) -
 def item_issue_by_employee(user: User, organization: Organization, params: Params) -> Table:
     rows = _by(
         [_row(x) for x in ledger.lines(user, organization, params, categories=ledger.ISSUES)],
-        ("office_name_bn", "party", "item_code", "item_name", "pool", "grade"),
+        ("office_name_bn", "party_id", "party", "item_code", "item_name", "pool", "grade"),
         ("qty", "value"),
     )
     cols = [
