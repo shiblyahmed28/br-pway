@@ -15,3 +15,19 @@ Sign-in with real Keycloak plus the e-mailed code (read from local Mailpit) work
 - Gang 76 (Cumilla - Mainamati) has no members in the demo data, so the person list is empty for it; gang 74 works.
 - The first click on "Ask to re-open" only focused the button on one try; the second opened the box (not reproduced, watch for it).
 - The monthly list ignores a `?status=` address parameter (filters work from the page controls).
+
+## Round 2
+| # | Flow | Result | Screenshot |
+|---|---|---|---|
+| 6 | Keeper: Stock In, direct stock in, 10 of PW-FAST-00003 at 25 (value 250, total 250); sent for the In-Charge's approval; In-Charge approves in Approvals; dashboard value becomes BDT 250 with a category donut | PASS | `approvals-stock-in.jpg`, `incharge-dashboard-after-stock-in.jpg` |
+| 7 | Store-to-Store Transfer and Returns pages load with their steps and tabs | PASS | `transfer-page.jpg`, `returns-page.jpg` |
+| 8 | Physical audit: start a count, enter a counted quantity and a reason, save, send for approval | PASS when the keeper starts it; FAIL when the In-Charge starts it (see findings) | `audit-count.jpg`, `audit-send-error.jpg` |
+| 9 | Reports page, filters and the four download formats are offered | PASS | `reports-page.jpg` |
+| 10 | Keeper opening `/br/map` is refused with "not allowed" (role has no map view) | PASS (scope works) | n/a |
+
+## More findings
+- **Audit by the In-Charge:** a count started by the In-Charge cannot be sent: "Step 1 has too few people who may approve this document", because the author is excluded and the chain's first step is the In-Charge. The same count, started by the keeper, is accepted. The message should say who can send it, or the author rule should not leave the chain empty (needs a decision).
+- **Requisitions:** there is no web screen to raise a requisition; they come from the mobile app (Phase 9), so that cycle is not testable in the browser yet.
+- **Approvals row:** a stock-in approval shows "Stock in CML" as both number and details; it should show the document number and a summary.
+- **New event cells:** a database upgraded in place gets the `br.audit.submitted` matrix cells only after `make migrate` (post_migrate seeding), as DEPLOY.md already says; I seeded the live DB by hand.
+- **Second count:** starting a second count while one waits for approval did nothing visible.

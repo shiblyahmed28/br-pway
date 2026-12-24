@@ -60,7 +60,7 @@ Left TBD (decisions):
 - [ ] [core] (4.3) Over-limit approvers still act in core's approval inbox; a BR screen for them is not built yet.
 
 ## Left TBD (4.4)
-- [ ] [human/browser] (4.4) **No browser run and no screenshot** of `/br/in` (the Chrome tool is not connected; no e2e written, the sign-in code gate still blocks Playwright, see 4.3). Covered by 4 vitest tests and 24 backend tests.
+- [x] [human/browser] (4.4) **No browser run and no screenshot** of `/br/in` (the Chrome tool is not connected; no e2e written, the sign-in code gate still blocks Playwright, see 4.3). Covered by 4 vitest tests and 24 backend tests. DONE (2026-12-24): Stock In walked 2026-12-24: priced direct stock in, In-Charge approval, dashboard value 250 (docs/reports/browser-walk-2026-12-24.md).
 - [x] (4.4) `AGAINST_PR` takes the PR number as free text and does not check it: done in 5.3 (open-PR picker, `check_receipt`, lines filled from the PR, D-BR-036).
 - [x] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge. DONE (2026-12-24): D-BR-048 (9): one switch per receipt kind (`br.enforce.incharge_in_<kind>`), defaults unchanged; test added.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
@@ -288,7 +288,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] [open] (5.3) The stock-in picker fills lines with the remaining quantity and the estimated rate; the keeper can still edit them. CLOSED (2026-12-24, accepted, no change): the picker only suggests; the keeper edits and the server checks.
 
 ## Left TBD (5.2)
-- [ ] [human/browser] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them.
+- [ ] [human/browser] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them. PARTLY (2026-12-24): transfer page screenshot taken 2026-12-24 (docs/reports/screens/transfer-page.jpg); finder and drawer not opened.
 - [ ] [human/browser] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run.
 - [ ] [open] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
 - [x] (5.2) Dispatch / receive / inspection forms are one detail page (no print of the challan and gate pass: 6.1). DONE (2026-12-23): challan and gate pass print buttons on the detail page (6.1).
@@ -327,7 +327,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
 
 ## Left TBD (4.8)
-- [ ] [human/browser] (4.8) No browser run and no screenshot of the stock and approvals screens (Chrome tool not connected; e2e blocked, see 4.3).
+- [x] [human/browser] (4.8) No browser run and no screenshot of the stock and approvals screens (Chrome tool not connected; e2e blocked, see 4.3). DONE (2026-12-24): Current stock and Approvals screens walked 2026-12-24.
 - [ ] [open] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
 - [ ] [open] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
 - [ ] [phase 9] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view.
@@ -335,7 +335,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] [open] (4.8) Stock filters on the page: the grade list and category list are fixed codes (as in the other BR screens), not read from the master tables. PARTLY DONE (2026-12-24): the stock response carries `pools` and `grades` from the master data and the page filters use them (test asserts them); the category list is still a fixed set.
 
 ## Left TBD (4.7)
-- [ ] [human/browser] (4.7) No browser run and no screenshot of the audit screen (Chrome tool not connected; e2e blocked, see 4.3).
+- [x] [human/browser] (4.7) No browser run and no screenshot of the audit screen (Chrome tool not connected; e2e blocked, see 4.3). DONE (2026-12-24): Audit count run in Chrome 2026-12-24 (start, count, reason, save, send); an In-Charge-started count cannot be sent, see the walk report.
 - [x] [open] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path. DONE (2026-12-24): event `br.audit.submitted` (approvers; in-app and e-mail by default) with six templates and a test; listed in `docs/modules/br_store.md`.
 - [ ] [open] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
 - [ ] [open] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
@@ -345,7 +345,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (4.6)
 - [x] (4.6) The timing test `test_500_units_are_issued_in_under_three_seconds` failed once on a loaded machine (3.4 s); it passed in the 4.7 `make test` run on an idle machine.
-- [ ] [human/browser] (4.6) No browser run and no screenshot of the Returns tabs (Chrome tool not connected; e2e blocked, see 4.3).
+- [x] [human/browser] (4.6) No browser run and no screenshot of the Returns tabs (Chrome tool not connected; e2e blocked, see 4.3). DONE (2026-12-24): Returns page loads with its four tabs (2026-12-24); no return was posted.
 - [ ] [open] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
 - [ ] [open] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
 - [x] (4.6) A pool move waiting for the In-Charge does not hold the stock: if it is issued meanwhile the posting at approval fails with core's insufficient stock error and the approval stays open. DONE (2026-12-23): same fix as review 4 S3.
