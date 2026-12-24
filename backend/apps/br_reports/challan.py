@@ -321,7 +321,7 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             office.name_bn,
             TITLE[kind],
             bn_digits(data["number"]),
-            bn_digits(data["date"].strftime("%d.%m.%Y")),
+            bn_digits(data["date"].strftime("%d/%m/%Y")),
             "প্রেরক" if kind == "receipt" else "প্রাপক",
             data["to"],
             extra,

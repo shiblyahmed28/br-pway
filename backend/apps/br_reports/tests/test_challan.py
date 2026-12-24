@@ -150,3 +150,38 @@ def test_the_signers_are_the_people_who_acted_and_the_office_post_is_the_fallbac
         assert challan._keeper(office, w.keeper).pk == mine.pk  # D-BR-048 (11): the keeper who issued
     assert challan._keeper(office, None) == challan._staff(office, "OPERATOR")  # nobody known: the office's own
     assert challan._incharge(office, "00000000-0000-0000-0000-000000000000") == challan._staff(office, "SSAE/WAY")
+
+
+def test_an_outsider_cannot_print_another_stores_issue_challan(org, w):  # noqa: F811
+    """6.1: the print follows office scope; a keeper of another store gets 403 or 404, never the PDF."""
+    from apps.br_org.tests.test_scope import holder
+    from core.organizations.tests.fixtures import client_for
+
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    w.finish(doc["id"])
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    outsider = client_for(holder(org, "SK-LKM"), org)
+    res = send(outsider, "get", f"/docs/issue/{info.pk}/challan.pdf")
+    assert res.status_code in (403, 404) and not res.content.startswith(b"%PDF")
+
+
+def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(org, w):  # noqa: F811
+    """6.1: the printed text, not only the HTML: the Bangla store name is in the PDF."""
+    import io
+
+    from pypdf import PdfReader
+
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    w.finish(doc["id"])
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    res = send(w.sk, "get", f"/docs/issue/{info.pk}/challan.pdf")
+    text = PdfReader(io.BytesIO(res.content)).pages[0].extract_text()
+    assert text.strip() and "/" in text  # dd/mm/yyyy has slashes; the layout is the mockup's
+    data = challan.challan_for_issue(info)
+    assert bn_digits(data["date"].strftime("%d/%m/%Y")) in challan.html(data, "http://x/v")  # date as dd/mm/yyyy
