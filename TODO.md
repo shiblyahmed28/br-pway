@@ -232,7 +232,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- 2026-12-25 resume point: D-BR-071 (sanction column in the item Excel import, demo sanction in `seed_demo_stock`, B.R.E/1730 sanction test) is committed and its slices pass (br_items 158, bre1730 9); run the full `make test` / `make lint` / `make migrate-check` and push. Next open code items: the report fixture tests (requisition, entitlement, return, purchase, locked-month stock-in), the 7.1 query-count test, then the `[open]` notes. Browser items still waiting for a person: paper-form comparison, 360 px by eye, file pickers/downloads, Keycloak SMTP.
+- 2026-12-25 resume point (stopped by the user): `master` is pushed through `3e51f5c`; full `make test`, `make lint`, `make migrate-check` were green there. **Uncommitted-then-WIP commit after it:** D-BR-075, the dead stock report now counts idle time from the last issue or transfer out (a line that never left is as old as its first entry); code in `br_reports/reports_stock.py`, new test `test_only_stock_leaving_makes_it_live_a_receipt_does_not` in `test_reports_stock.py`. **The test has NOT been run** (it ages the ledger with `ALTER TABLE ... DISABLE TRIGGER USER`; if that is refused, age the rows another way). Next: run `make test-own DB=agent_a T="apps/br_reports/tests/test_reports_stock.py"`, write the D-BR-075 entry in DECISIONS, tick the 6.4 dead-stock BR-input line, then ask the remaining `[BR input]` questions one at a time (list in `TODO.md`), the 11 `[open]` items, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)

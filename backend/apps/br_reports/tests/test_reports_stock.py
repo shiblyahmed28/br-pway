@@ -78,6 +78,27 @@ def test_reorder_and_dead_stock_pick_the_right_lines(org, w):  # noqa: F811
     assert row["shortage"] == D(3000) and row["state"] == "রিঅর্ডারের নিচে"
 
 
+def test_only_stock_leaving_makes_it_live_a_receipt_does_not(org, w):  # noqa: F811
+    """6.4 / D-BR-075: dead stock counts idle time from the last issue or transfer out, not from any entry."""
+    from datetime import timedelta
+
+    from django.db import connection
+    from django.utils import timezone
+
+    w.set("br.dead_stock.months", 1)
+    old = timezone.now() - timedelta(days=90)
+    with connection.cursor() as cur:  # the ledger refuses updates through the ORM's guard; age it at the table
+        cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
+        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s", [old])
+        cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
+    (row,) = table(w.keeper, org, "dead_stock").rows
+    assert row["months"] >= 2
+    w.store.receive(5)  # a receipt today: the line is still idle
+    assert len(table(w.keeper, org, "dead_stock").rows) == 1
+    w.store.issue(1)  # an issue today: it moved
+    assert table(w.keeper, org, "dead_stock").rows == []
+
+
 def test_opening_stock_and_overview_are_scoped_and_total(org, w):  # noqa: F811
     t = table(w.keeper, org, "stock_overview")
     assert [r["office"] for r in t.rows] == [w.store.office.key] and t.totals["lines"] == 1

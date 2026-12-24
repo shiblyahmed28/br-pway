@@ -10,7 +10,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Max, Q, Sum
+from django.db.models import Max, Min, Q, Sum
 from django.utils import timezone
 
 from apps.br_items.models import OpeningLine, OpeningStatus
@@ -317,12 +317,19 @@ def dead_stock(
     offices = {o.key: o for o in _offices(user, organization, params)}
     source = stock_rows if stock_rows is not None else stock_view(user, organization, _filters(params))
     stock = [r for r in source if r["on_hand"] > 0]
-    last: dict[tuple[Any, ...], Any] = {
+    # D-BR-075: only stock leaving counts as moving (an issue or a transfer out: a negative leg). A line that never left
+    # is as old as its first entry, so fresh stock is not reported as dead.
+    lines = InventoryMovement.objects.filter(warehouse_id__in=[o.warehouse_id for o in offices.values()])
+    keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
+    left = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
-        for r in InventoryMovement.objects.filter(warehouse_id__in=[o.warehouse_id for o in offices.values()])
-        .values("warehouse_id", "item_id", "pool_id", "grade_id")
-        .annotate(m=Max("posted_at"))
+        for r in lines.filter(qty_delta__lt=0).values(*keys).annotate(m=Max("posted_at"))
     }
+    first = {
+        (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
+        for r in lines.values(*keys).annotate(m=Min("posted_at"))
+    }
+    last: dict[tuple[Any, ...], Any] = {k: left.get(k, v) for k, v in first.items()}
     from apps.inventory.models import StockGrade, StockPool
 
     pools = {p.code: p.pk for p in StockPool.objects.filter(organization=organization)}
