@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { QtyField } from '@/components/QtyField';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -139,13 +140,14 @@ export default function OpeningStockPage() {
       title: t(`opening.grade.${g}`),
       align: 'right' as const,
       render: (_: unknown, row: Row) => (
-        <Input
-          style={{ width: 100, textAlign: 'right' }}
+        <QtyField
+          style={{ width: 110, textAlign: 'right' }}
           disabled={!editable}
+          uom={row.item.ft_in ? row.item.unit : undefined}
           value={cell(row, g)}
           placeholder={row.item.ft_in ? t('opening.ftIn') : ''}
           aria-label={`${t(`opening.grade.${g}`)} ${row.item.code} ${row.pool}`}
-          onChange={(e) => set(row, g, e.target.value)}
+          onChange={(v) => set(row, g, v)}
         />
       ),
     })),
@@ -175,6 +177,7 @@ export default function OpeningStockPage() {
   };
 
   if (offices.isLoading) return <LoadingState />;
+  if (offices.isError) return <Alert type="error" showIcon message={errorText(offices.error)} />;
   if (!office) return <p className="br-cleanup-empty">{t('opening.noOffice')}</p>;
   return (
     <div className="br-page">
@@ -271,6 +274,9 @@ export default function OpeningStockPage() {
                     </div>
                   </div>
                 </div>
+                {(grid.isError || session.isError) && (
+                  <Alert type="error" showIcon message={errorText(grid.error ?? session.error)} />
+                )}
                 <Table<Row>
                   size="small"
                   rowKey="key"

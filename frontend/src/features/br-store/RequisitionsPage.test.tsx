@@ -90,6 +90,10 @@ describe('RequisitionsPage', () => {
     ).toBeInTheDocument();
     await user.click(await screen.findByTestId('req-row-REQ/0001'));
     expect(await screen.findByText(/8 short/)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /transfer/i });
+    const query = new URL(link.getAttribute('href') ?? '', 'http://x').searchParams;
+    expect(query.get('qty')).toBe('8'); // the shortage; a requisition line has no grade, the form asks for it
+    expect(query.get('requisition')).toBe('REQ/0001');
     await user.type(screen.getByLabelText('Approve PW-1'), '12');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByTestId('req-detail');

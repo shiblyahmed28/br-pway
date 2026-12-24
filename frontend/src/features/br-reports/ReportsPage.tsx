@@ -12,15 +12,13 @@ import {
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
+import { formatFtIn } from '@/i18n/lengths';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
 import ScheduleSection from './ScheduleSection';
 import '../br-store/br-store.css';
 import './br-reports.css';
 
 registerBrReportsStrings();
-
-const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
-const GRADES = ['NEW', 'SH', 'US'];
 
 /** The report catalogue: grouped cards, one filters bar, a preview drawer and the three downloads. */
 export default function ReportsPage() {
@@ -52,8 +50,10 @@ export default function ReportsPage() {
       void message.error(errorText(error));
     }
   };
-  const cell = (value: unknown, kind: string) => {
+  const cell = (value: unknown, kind: string, row?: Record<string, unknown>) => {
     if (value === null || value === undefined || value === '') return '';
+    if (kind === 'qty' && row?.ft_in === true)
+      return localizeDigits(formatFtIn(String(value)), i18n.language); // rails print as feet-inches
     if (kind === 'text' || typeof value === 'boolean') return String(value);
     if (kind === 'date') return localizeDigits(String(value), i18n.language);
     return localizeDigits(Number(value), i18n.language);
@@ -83,7 +83,10 @@ export default function ReportsPage() {
           onChange={set('pool')}
           options={[
             { value: '', label: t('reports.filters.pool') },
-            ...POOLS.map((p) => ({ value: p, label: p })),
+            ...(catalogue.data?.pools ?? []).map((p) => ({
+              value: p.code,
+              label: bn ? p.name_bn : p.name_en,
+            })),
           ]}
         />
         <Select
@@ -93,7 +96,10 @@ export default function ReportsPage() {
           onChange={set('grade')}
           options={[
             { value: '', label: t('reports.filters.grade') },
-            ...GRADES.map((g) => ({ value: g, label: g })),
+            ...(catalogue.data?.grades ?? []).map((g) => ({
+              value: g.code,
+              label: bn ? g.name_bn : g.name_en,
+            })),
           ]}
         />
         <Input
@@ -184,7 +190,7 @@ export default function ReportsPage() {
                   {data.data.rows.map((row, i) => (
                     <tr key={i}>
                       {data.data.columns.map((c) => (
-                        <td key={c.key}>{cell(row[c.key], c.kind)}</td>
+                        <td key={c.key}>{cell(row[c.key], c.kind, row)}</td>
                       ))}
                     </tr>
                   ))}

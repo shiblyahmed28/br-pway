@@ -62,7 +62,13 @@ export interface Dashboard {
     issues: number | string;
     value: number | string;
   }[];
-  by_pool?: { pool: string; value: number | string; link: string }[];
+  by_pool?: {
+    pool: string;
+    name_bn?: string;
+    name_en?: string;
+    value: number | string;
+    link: string;
+  }[];
   by_zone?: { code: string; name_bn: string; name_en: string; value: number | string }[];
   by_den?: { code: string; name_bn: string; name_en: string; value: number | string }[];
   top_used?: {

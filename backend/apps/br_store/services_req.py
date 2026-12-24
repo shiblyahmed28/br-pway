@@ -140,8 +140,16 @@ def _header(organization: Organization, office: Office, data: dict[str, Any]) ->
             raise _invalid(key, "Choose a person of the register.", "রেজিস্টারের একজনকে বাছুন।", "not_found")
         return found
 
+    collector = person("collector")
+    if collector is not None and not (collector.email or collector.mobile):
+        raise _invalid(
+            "collector",
+            "The collector has no e-mail or mobile number, so the collection code cannot reach them.",
+            "সংগ্রহকারীর ই-মেইল বা মোবাইল নম্বর নেই, তাই সংগ্রহ কোড পাঠানো যাবে না।",
+            "collector_no_contact",
+        )
     return {
-        "via": via, "gang": gang, "requester_employee": person("requester"), "collector": person("collector"),
+        "via": via, "gang": gang, "requester_employee": person("requester"), "collector": collector,
         "work_type": parsed["work_type"] if parsed else None, "line_side": parsed["line_side"] if parsed else [],
         "km_from": parsed["km_from"] if parsed else None, "km_to": parsed["km_to"] if parsed else None,
         "work_desc_bn": parsed["work_desc_bn"] if parsed else "",

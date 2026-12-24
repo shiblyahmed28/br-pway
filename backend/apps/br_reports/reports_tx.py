@@ -20,7 +20,7 @@ from core.organizations.models import Organization
 
 from . import labels, ledger
 from .catalogue import Column, Params, Report, Table, register
-from .reports_stock import stock_register
+from .reports_stock import one_unit_totals, stock_register
 
 ZERO = Decimal("0")
 C = Column
@@ -54,6 +54,7 @@ def _table(
     bn: str, en: str, cols: list[Column], rows: list[dict[str, Any]], totals: tuple[str, ...] = (), note: str = ""
 ) -> Table:
     _feet_and_inches(rows)
+    totals = one_unit_totals(cols, rows, totals)
     return Table(bn, en, cols, rows, _sum(rows, *totals) if totals else {}, note)
 
 
@@ -325,7 +326,7 @@ def ledger_summary(user: User, organization: Organization, params: Params) -> Ta
         "Ledger summary",
         cols,
         out,
-        _sum(out, "opening", *[n for n, *_ in SUMMARY], "closing"),
+        _sum(out, *one_unit_totals(cols, out, ("opening", *[n for n, *_ in SUMMARY], "closing"))),
         f"{first.isoformat()} — {last.isoformat()}",
     )
 

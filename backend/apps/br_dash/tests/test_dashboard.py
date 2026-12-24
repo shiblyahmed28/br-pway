@@ -106,6 +106,7 @@ def test_the_den_dashboard_has_its_widgets_and_the_hq_one_adds_the_division_view
     den = send(lab.c["den"], "get", "/dashboard/DEN/").json()
     assert {"kpis", "trend", "by_pool", "top_used", "dead_stock", "stores", "returns", "pending", "reorder"} <= set(den)
     assert den["by_pool"] and den["stores"]
+    assert all(p["name_bn"] and p["name_en"] for p in den["by_pool"])
     assert "by_den" not in den and "returns_by_den" not in den
 
 

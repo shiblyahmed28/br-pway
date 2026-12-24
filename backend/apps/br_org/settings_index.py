@@ -37,6 +37,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.sms.sender",
     # br_items
     "br.chain.opening",
+    "br.opening.location",
     "br.stock.over_sanction_warn",
     # br_store
     *(f"br.enforce.incharge_{txn}" for txn in TXN_TYPES),

@@ -452,3 +452,23 @@ def test_the_audit_entry_of_a_save_keeps_each_line_before_and_after(org, who, st
     entry = AuditLog.objects.filter(action="br_items.opening.lines_saved").order_by("-id").first()
     changes = entry.changes["after"]["changes"]
     assert changes[0]["before"]["qty"].startswith("5") and changes[0]["after"]["qty"].startswith("8")
+
+
+def test_the_opening_posts_to_the_location_named_in_the_setting(org, who, store):
+    from apps.inventory.models import InventoryBalance
+    from apps.warehouses.models import Location
+    from core.settings_registry import services as settings_services
+
+    first = (
+        Location.objects.filter(warehouse_id=store.office.warehouse_id, is_active=True).order_by("created_at").first()
+    )
+    other = Location.objects.create(
+        organization=org, warehouse=store.office.warehouse, code="X9", full_code="X9", name_en="Second", is_active=True
+    )
+    settings_services.set_value(None, "br.opening.location", "X9", organization=org)
+    put(who["SK-CML"], [line(store.item, 7, "IMP", "NEW", "100")])
+    send(who["SK-CML"], "post", URL + "submit/")
+    send(who["SSAE-CML"], "post", URL + "approve/")
+    send(who["AEN-CML"], "post", URL + "approve/")
+    held = InventoryBalance.objects.filter(warehouse_id=store.office.warehouse_id, item=store.item, on_hand__gt=0)
+    assert {b.location_id for b in held} == {other.pk} and first.pk != other.pk

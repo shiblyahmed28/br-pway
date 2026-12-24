@@ -19,10 +19,10 @@ Left TBD (decisions):
 - [ ] [human/browser] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [core] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
-- [ ] [open] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
+- [x] [open] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state. DONE (2026-12-24): the grid uses the feet-inches field (`712'-6"`, Bangla digits accepted) and shows an error box when the offices, session or grid request fails.
 - [x] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted). DONE (2026-12-23): the audit entry holds each line before and after (`test_the_audit_entry_of_a_save_keeps_each_line_before_and_after`).
-- [ ] [open] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
-- [ ] [open] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
+- [x] [open] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting. DONE (2026-12-24): setting `br.opening.location` (full code of the receiving location; empty or not found = oldest active) with a test.
+- [x] [open] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped. CLOSED (2026-12-24, accepted, no change): a rate belongs to a quantity; a rate typed on an empty row is dropped on purpose and the grid keeps one rate per item and pool.
 - [ ] [core] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status). NOTE (2026-12-23): written up as UPSTREAM-007; waits for the human.
 - [x] [open] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide. DONE (2026-12-24): `parse_tsv` gives a row with no numeric serial number a number above 1,000,000 (test added). The selectors take item ids that come from already-scoped queries, so no org filter was added (CLOSED, accepted).
 - [x] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409. DONE (2026-12-23): a check-only upload on a locked session is 409 (test added).
@@ -63,8 +63,8 @@ Left TBD (decisions):
 - [x] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge. DONE (2026-12-24): D-BR-048 (9): one switch per receipt kind (`br.enforce.incharge_in_<kind>`), defaults unchanged; test added.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [x] [open] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears. DONE (2026-12-24): `GET /br/stock-in/stores/` (permission `br.store.receive`); the screen uses it.
-- [ ] [open] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it.
-- [ ] [open] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only).
+- [ ] [phase 9] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it. (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
+- [ ] [phase 9] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only). (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
 - [ ] [core] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
 - [x] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it. DONE: `br_sync_roles` brings existing roles up to date.
 
@@ -76,7 +76,7 @@ Left TBD (decisions):
 - [ ] [core] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
 - [x] (4.5) The shortage link points to `/br/transfers` which arrives with phase 5. DONE: built in 5.2 (`/br/transfer`).
 - [ ] [core] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
-- [ ] [open] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
+- [x] [open] (4.5) Collected-by-nominee check: DONE (2026-12-24): a requisition whose nominated collector has neither e-mail nor mobile is refused when it is written (`collector_no_contact`, test added).
 - [x] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up. DONE: `br_sync_roles` brings existing roles up to date.
 
 ## Left TBD (browser walk 2026-12-22)
@@ -106,7 +106,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
 - [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
 - [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
-- [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). Quantity totals add feet, numbers and kilograms into one figure in the ledger summary and the register: total per unit or drop them.
+- [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). (Quantity totals are now dropped when rows have mixed units, 2026-12-24; the challan count remains.)
 - [ ] [open] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
 - [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
 - [x] [open] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised. DONE (2026-12-24): the requisition row is locked first, then the replay check; the existing `idempotency_key` tests still pass.
@@ -130,7 +130,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist. DONE: 2026-12-23: the section now says where the keys are and links to the master settings (the generic screen edits `br.return.*`).
 - [ ] [open] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing.
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
-- [ ] [open] (6.4) The preview drawer ignores `ft_in` (rails show as decimals) and the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
+- [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
 - [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
@@ -183,7 +183,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
 - [x] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months). DONE (2026-12-24): the link carries `from` and `to` (12 months); the reports page reads them.
 - [ ] [open] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
-- [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; pool names show codes (IMP) instead of Bangla names; a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
+- [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [core] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
 
 ## Left TBD (7.2)
@@ -223,7 +223,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (6.4)
 - [ ] [open] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
-- [ ] [open] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data.
+- [x] [open] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data. DONE (2026-12-24): the catalogue returns pools and grades from the master data; the page uses them with Bangla names (test added).
 - [ ] [BR input] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
 - [ ] [BR input] (6.4) Dead stock counts idle time per store, item, pool and grade from the last ledger movement; a transfer or adjustment counts as movement. Ask BR if only issues should count.
 - [ ] [open] (6.4) The Word file is plain (table only). Headers per page, page numbers and the BR logo are not in it.
@@ -252,7 +252,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 ## Left TBD (audit 5, second pass, 2026-12-22)
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
 - [x] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps. DONE (2026-12-23): receive, approve-report visibility and cancel tests added.
-- [ ] [open] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test.
+- [x] [open] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test. DONE (2026-12-24): a requisition line has no grade (it is chosen at issue), so the form asks for it; the link now has a vitest for quantity and requisition.
 - [x] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it. DONE (2026-12-23): the order document returns `reported_by`; the button is hidden for the writer.
 - [ ] [human/browser] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
@@ -436,8 +436,8 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [x] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts DONE (2026-12-24): the requisition prompts added `workflow.requisition.create` for REQ and `br.req.raise_for` (D-BR-048 (10)).
 - [x] (1.3) Whether a PROPOSED store may take stock DONE (2026-12-24): D-BR-048 (1): refused until PILOTED or ACTIVE (`br_org/stock_gate.py`).
-- [ ] [open] (1.3) `aen_code_override` is not stored
-- [ ] [open] (1.3) `br.role.name_pattern` setting is not applied
+- [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
+- [ ] [BR input] (1.3) `br.role.name_pattern` setting is not applied (role codes are used by seeds, tests and docs; confirm the naming rule first)
 - [ ] [open] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [x] `git push origin master` needs the user's GitHub credentials (nothing pushed yet) DONE (2026-12-24): master and the tags are pushed to origin (phase 8 close).
 

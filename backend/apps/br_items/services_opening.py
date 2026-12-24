@@ -415,7 +415,9 @@ def approved(actor: User, organization: Organization, pk: uuid.UUID, comment: st
 def post(actor: User, organization: Organization, session: OpeningSession) -> None:
     office = session.office
     assert office.warehouse_id is not None
-    location = Location.objects.filter(warehouse_id=office.warehouse_id, is_active=True).order_by("created_at").first()
+    places = Location.objects.filter(warehouse_id=office.warehouse_id, is_active=True)
+    wanted = str(settings_selectors.get("br.opening.location", org=organization) or "").strip()
+    location = (places.filter(full_code=wanted).first() if wanted else None) or places.order_by("created_at").first()
     if location is None:
         raise _invalid("office", "The store has no location to post to.", "স্টোরে পোস্ট করার স্থান নেই।", "no_location")
     status = next(s for s in inventory_selectors.statuses(organization) if s.code == "AVAILABLE")
