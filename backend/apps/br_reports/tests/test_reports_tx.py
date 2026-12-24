@@ -135,3 +135,18 @@ def test_two_receivers_with_one_name_stay_apart_in_the_by_employee_grouping():
         ("value",),
     )
     assert sorted((r["party_id"], r["n"], r["value"]) for r in rows) == [("a", 2, D(20)), ("b", 1, D(10))]
+
+
+def test_a_three_item_challan_counts_as_one_issue_when_counting_documents():
+    """6.5: `by` with documents=True counts vouchers; a line with no voucher counts alone."""
+    from apps.br_reports import reports_tx
+
+    base = {"office": "A", "ft_in": False, "value": D(1)}
+    rows = [
+        {**base, "voucher": "CH-1", "txn": "T1"},
+        {**base, "voucher": "CH-1", "txn": "T1"},
+        {**base, "voucher": "CH-1", "txn": "T1"},
+        {**base, "voucher": "", "txn": "T2"},
+    ]
+    assert reports_tx._by(rows, ("office",), ("value",), documents=True)[0]["n"] == 2
+    assert reports_tx._by(rows, ("office",), ("value",))[0]["n"] == 4

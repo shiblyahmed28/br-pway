@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- fix(br_comms): a LOGIN code only opens the sign-in that asked for it. fix(br_reports): "Stock out by employee" counts challans, not ledger lines. feat(br_items): daily reorder re-check. fix(br_purchase): a receipt row with no PR line is refused.
+
 - fix(br_comms): the OTP send limit no longer raises when its counter expires between two cache calls (`_bump`).
 
 - Core merge (CR-108 from Smart Inventory, D-BR-050): the public set-password page and routes; one requisition issue is collected on its own; map attachments readable by every holder of the map right and added only with `br.map.edit`; no new papers on a locked opening stock; the challan and gate pass also at core's print route; Nginx serves the base map through core's include folder (`deploy/extra-nginx/maps.conf`). OSM `railway=halt` is now stored as a halt station.

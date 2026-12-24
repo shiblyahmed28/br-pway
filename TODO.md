@@ -43,7 +43,6 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
 - [ ] [open] (6.1) Verification page is plain HTML without the BR theme.
-- [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). (Quantity totals are now dropped when rows have mixed units, 2026-12-24; the challan count remains.)
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.

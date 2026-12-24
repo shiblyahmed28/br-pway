@@ -76,15 +76,21 @@ def _note(params: Params) -> str:
     return f"{a.isoformat()} — {b.isoformat()}"
 
 
-def _by(rows: list[dict[str, Any]], keys: tuple[str, ...], sums: tuple[str, ...]) -> list[dict[str, Any]]:
-    """Group rows by `keys`, adding up `sums` and counting the rows in `n`."""
+def _by(
+    rows: list[dict[str, Any]], keys: tuple[str, ...], sums: tuple[str, ...], *, documents: bool = False
+) -> list[dict[str, Any]]:
+    """Group rows by `keys`, adding up `sums` and counting the rows in `n`. With `documents`, `n` counts challans
+    (a three-item challan is one), a row with no voucher counting as its own document."""
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}
+    seen: dict[tuple[Any, ...], set[Any]] = {}
     for r in rows:
-        g = groups.setdefault(
-            tuple(r[k] for k in keys),
-            {**{k: r[k] for k in keys}, "ft_in": r["ft_in"], "n": 0, **dict.fromkeys(sums, ZERO)},
-        )
-        g["n"] += 1
+        k = tuple(r[k] for k in keys)
+        g = groups.setdefault(k, {**{k: r[k] for k in keys}, "ft_in": r["ft_in"], "n": 0, **dict.fromkeys(sums, ZERO)})
+        if documents:
+            seen.setdefault(k, set()).add(r["voucher"] or r["txn"])
+            g["n"] = len(seen[k])
+        else:
+            g["n"] += 1
         for s in sums:
             g[s] += r[s]
     return sorted(groups.values(), key=lambda g: tuple(str(g[k]) for k in keys))
@@ -125,6 +131,7 @@ def stock_out_by_employee(user: User, organization: Organization, params: Params
         [_row(x) for x in ledger.lines(user, organization, params, categories=ledger.ISSUES)],
         ("office_name_bn", "party_id", "party"),  # by person, so two people with one name stay apart
         ("value",),
+        documents=True,
     )
     cols = [
         OFFICE,
