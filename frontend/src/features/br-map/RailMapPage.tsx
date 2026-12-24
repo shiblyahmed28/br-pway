@@ -11,6 +11,7 @@ import EditDrawer from './EditDrawer';
 import type { EditTarget } from './EditDrawer';
 import InfoPanel from './InfoPanel';
 import MapView from './MapView';
+import { BD_BOUNDS } from './style/baseStyle';
 import { BR_MAP_NS, registerBrMapStrings } from './i18n';
 import {
   GAUGE_COLOR,
@@ -233,9 +234,18 @@ export default function RailMapPage() {
     if (!map || !offices.data || !stations.data) return;
     markers.current.forEach((m) => m.marker.remove());
     markers.current = [];
+    // offices on one point (DEN1 to DEN3 at Dhaka) fan out sideways so none covers another
+    const here = new Map<string, number>();
+    const total = new Map<string, number>();
+    const at = (f: MapCollection['features'][number]) =>
+      f.geometry.type === 'Point' ? f.geometry.coordinates.join(',') : '';
+    for (const f of offices.data.features) total.set(at(f), (total.get(at(f)) ?? 0) + 1);
     for (const f of offices.data.features) {
       if (f.geometry.type !== 'Point') continue;
       const level = text(f.properties.level);
+      const nth = here.get(at(f)) ?? 0;
+      here.set(at(f), nth + 1);
+      const spread = (nth - ((total.get(at(f)) ?? 1) - 1) / 2) * 20;
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `br-map-office ${f.properties.in_scope ? 'in' : 'out'}`;
@@ -249,6 +259,7 @@ export default function RailMapPage() {
       const marker = new maplibregl.Marker({
         element: el,
         anchor: level === 'SSAEWAY' ? 'bottom' : 'center',
+        offset: [spread, 0],
       })
         .setLngLat(f.geometry.coordinates)
         .addTo(map);
@@ -422,6 +433,22 @@ export default function RailMapPage() {
             <i className="dash" />
             {t('legend.double')}
           </span>
+          {Object.keys(OFFICE_SHAPE).map((level) => (
+            <span
+              key={level}
+              className="br-map-legend-office"
+              style={{ color: OFFICE_COLOR[level] }}
+            >
+              <b
+                aria-hidden
+                dangerouslySetInnerHTML={{ __html: SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '' }}
+              />
+              <em>{t(`level.${level}`)}</em>
+            </span>
+          ))}
+          <Button size="small" onClick={() => map?.fitBounds(BD_BOUNDS, { padding: 8 })}>
+            {t('fit')}
+          </Button>
         </div>
         {sel && (
           <InfoPanel

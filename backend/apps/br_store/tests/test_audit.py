@@ -12,7 +12,7 @@ from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store.models import AuditSheet
 from apps.br_store.tests.test_direct_out import CML, World
-from apps.inventory.models import InventoryBalance, InventoryMovement
+from apps.inventory.models import InventoryBalance, InventoryMovement, InventoryTransaction
 from core.organizations.tests.fixtures import client_for
 
 pytestmark = pytest.mark.django_db
@@ -71,6 +71,7 @@ def test_a_count_with_a_difference_posts_only_after_approval_and_equals_it(org, 
     done = send(w.sk, "get", f"{AUD}{pk}/").json()
     assert done["stage"] == "POSTED" and on_hand(w) == D(990)
     sheet = AuditSheet.objects.get(pk=pk)
+    assert InventoryTransaction.objects.get(source_doc_id=sheet.adjustment_id).txn_type == "AUDIT_ADJUSTMENT"
     moves = InventoryMovement.objects.filter(txn__source_doc_id=sheet.adjustment_id)
     assert [m.qty_delta for m in moves] == [D(-10)]  # exactly the difference, nothing else
 

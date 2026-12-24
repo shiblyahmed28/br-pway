@@ -8,7 +8,7 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 
 const fake = vi.hoisted(() => {
-  const markers: { el: HTMLElement; lngLat?: number[] }[] = [];
+  const markers: { el: HTMLElement; lngLat?: number[]; offset?: number[] }[] = [];
   const state = {
     zoom: 5,
     sources: {} as Record<string, unknown>,
@@ -37,6 +37,7 @@ const fake = vi.hoisted(() => {
     queryRenderedFeatures: () => [],
     flyTo: (o: unknown) => (state.flown = o),
     jumpTo: (o: unknown) => (state.jumped = o),
+    fitBounds: vi.fn(),
   };
   return { markers, state, map };
 });
@@ -48,9 +49,9 @@ vi.mock('./MapView', () => ({
 }));
 vi.mock('maplibre-gl', () => ({
   Marker: class {
-    rec: { el: HTMLElement; lngLat?: number[] };
-    constructor(o: { element: HTMLElement }) {
-      this.rec = { el: o.element };
+    rec: { el: HTMLElement; lngLat?: number[]; offset?: number[] };
+    constructor(o: { element: HTMLElement; offset?: number[] }) {
+      this.rec = { el: o.element, offset: o.offset };
       fake.markers.push(this.rec);
     }
     setLngLat(l: number[]) {
@@ -325,6 +326,26 @@ describe('RailMapPage', () => {
     expect(fake.state.flown).toMatchObject({ center: [91.2, 23.9] });
     const panel = await screen.findByRole('complementary', { name: 'Details' });
     expect(await within(panel).findByText('Terminal / border')).toBeInTheDocument();
+  });
+
+  it('fans out offices that share one point and fits the country on the button', async () => {
+    const user = userEvent.setup();
+    const saved = layers.offices ?? [];
+    layers.offices = [
+      pt({ id: 'a', code: 'D1', name_en: 'DEN1', level: 'DIV', in_scope: true }, [90.4, 23.7]),
+      pt({ id: 'b', code: 'D2', name_en: 'DEN2', level: 'DIV', in_scope: true }, [90.4, 23.7]),
+      pt({ id: 'c', code: 'D3', name_en: 'DEN3', level: 'DIV', in_scope: true }, [90.4, 23.7]),
+    ];
+    try {
+      await mount();
+      const x = (n: string) => fake.markers.find((m) => m.el.title === n)!.offset![0];
+      expect([x('DEN1'), x('DEN2'), x('DEN3')]).toEqual([-20, 0, 20]); // side by side, centred on the point
+      expect(screen.getByText('Headquarters')).toBeInTheDocument(); // the legend names every office symbol
+      await user.click(screen.getByRole('button', { name: 'Fit Bangladesh' }));
+      expect(fake.map.fitBounds).toHaveBeenCalled();
+    } finally {
+      layers.offices = saved;
+    }
   });
 
   it('opens an office in scope with its numbers and phone link, an office out of scope without them', async () => {

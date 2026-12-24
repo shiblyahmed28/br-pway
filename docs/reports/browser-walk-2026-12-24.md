@@ -64,3 +64,22 @@ Not done on purpose: downloading report files (a download needs the owner's go-a
   - PDF: 2 pages.
 - Found and fixed: the reports page called the HR employee list for people without the right to schedule for others, giving a red "You do not have permission" toast for HQ roles (ADG). It now asks only when the person has `br.reports.schedule_others` (test added).
 - Confirmed by eye after the rebuild: wide report preview (`screens/report-preview-wide.jpg`) and the map notice at the bottom right (`screens/map-notice-fixed.jpg`).
+
+## Walk 4 (after the core merge, Chrome, local stack)
+
+Signed in with the real Keycloak login and the e-mailed code as `ssae.cml` and `br.admin`.
+
+| Check | Result | Screenshot |
+|---|---|---|
+| Public `/br/set-password` (nobody signed in); a made-up e-mail gets the code step, no hint whether the person exists | PASS | (seen in session) |
+| Transfer detail, "Print challan": `GET /api/v1/br/docs/transfer/<id>/challan.pdf` answered 200, 169 KB (nginx log) | PASS | |
+| Current stock (six states, sanction, reorder, value) | PASS | `screens/walk4-current-stock.jpg` |
+| Physical audit list and start form | PASS | `walk4-physical-audit.jpg` |
+| Opening stock grid (344 items, three grades, unit rate) | PASS | `walk4-opening-stock.jpg` |
+| Requisitions (tabs, empty list), Returns (four tabs), Purchase requisition list | PASS | `walk4-requisitions.jpg`, `walk4-returns.jpg`, `walk4-purchase-requisition.jpg` |
+| Reports page (five groups, four formats) | PASS | `walk4-reports.jpg` |
+| Rail map after batch 14: three DEN offices at Dhaka now sit side by side, the legend names every office symbol, "Fit Bangladesh" button | PASS | `walk4-map-fan-out-legend-fit.jpg` |
+| Organogram, Item master, Users and roles, Store settings (per-office override row), Notification matrix, Message wording preview, Item clean-up (empty state) | PASS (they load and show data) | `walk4-*.jpg` |
+| A store In-Charge opening `/br/map` | refused with "not allowed" (by design) | |
+
+Not done in this walk: the 360 px layout (the window resize tool did not change the viewport), the clean-up upload and the Excel upload of opening stock (they need a file picker), and the long manual runs (ORG-5, ORG-11 to 21, COMMS rows), which compare printed forms with paper and need a person.

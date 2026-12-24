@@ -230,3 +230,19 @@
     max-height: 55%;
   }
 }
+
+.br-map-legend-office {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.br-map-legend-office b {
+  display: inline-flex;
+  transform: scale(0.7);
+  transform-origin: center;
+}
+.br-map-legend-office em {
+  font-style: normal;
+  color: inherit;
+  filter: brightness(0.7);
+}

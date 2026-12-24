@@ -289,6 +289,31 @@ def approve(
     return requisition
 
 
+def on_core_approved(organization_id: uuid.UUID, requisition_id: uuid.UUID, **_: Any) -> None:
+    """An approval made in core's inbox (not through BR's own button) also tells the requester (`br.req.approved`).
+    BR's own approval writes an audit row with the final state and tells at once; this skips those."""
+    from core.audit.models import AuditLog
+
+    info = (
+        BrReqInfo.objects.filter(organization_id=organization_id, requisition_id=requisition_id)
+        .select_related("requisition", "office")
+        .first()
+    )
+    if info is None or info.requisition.state == RequisitionState.PENDING_APPROVAL:
+        return
+    told = AuditLog.objects.filter(
+        action="br_store.req.approved", object_id=requisition_id, changes__after__state=info.requisition.state
+    )
+    if not told.exists():
+        _tell("br.req.approved", info, None)
+
+
+def register() -> None:
+    from core.common import events
+
+    events.subscribe("requisition.approved", on_core_approved)
+
+
 @transaction.atomic
 def send_back(actor: User, organization: Organization, pk: uuid.UUID, comment: str) -> Requisition:
     info = visible(actor, organization, pk)

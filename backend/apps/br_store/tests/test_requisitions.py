@@ -4,6 +4,7 @@ items, the scope. Core owns the requisition, its approval and the issue; these t
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal as D
 from typing import Any
 
@@ -365,3 +366,20 @@ def test_answering_from_the_approvals_inbox_leaves_the_audit_row_and_tells_the_r
     assert res.status_code == 200
     assert AuditLog.objects.filter(action="br_store.req.approved", object_id=pk).exists()
     assert Delivery.objects.filter(event_code="br.req.approved", recipient=w.req).exists()
+
+
+def test_approving_in_core_s_own_inbox_also_tells_the_requester_once(org, w, django_capture_on_commit_callbacks):
+    """4.5: an approval that does not go through BR's endpoint still sends `br.req.approved`, and BR's own does not
+    send it twice."""
+    pk = sent(w)
+    inbox = w.ic.get("/api/v1/approvals/inbox/").json()["results"]
+    row = next(x for x in inbox if x["document_id"] == pk)
+    with django_capture_on_commit_callbacks(execute=True):
+        res = w.ic.post(
+            f"/api/v1/approvals/{row['id']}/act/", {"action": "APPROVE", "comment": "ok"}, format="json",
+            HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()),
+        )  # fmt: skip
+    assert res.status_code == 200, res.content
+    rows = Delivery.objects.filter(event_code="br.req.approved", recipient=w.req)
+    channels = list(rows.values_list("channel", flat=True))
+    assert channels and len(channels) == len(set(channels))  # one delivery per channel: told once, not twice

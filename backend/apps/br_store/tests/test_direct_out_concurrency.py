@@ -76,3 +76,39 @@ def test_two_parallel_confirms_post_once_with_one_challan(org):
     assert InventoryMovement.objects.filter(txn__document__pk=pk).count() == 1
     assert BrIssueInfo.objects.exclude(challan_no="").count() == 1
     assert InventoryBalance.objects.get(warehouse=store.office.warehouse, item=store.item).on_hand == D(90)
+
+
+def test_two_different_documents_confirmed_together_get_two_different_challan_numbers(org):
+    """4.2 (audit 4): the number series hands out one number to each, never the same one twice."""
+    store = build_store(org)
+    world = World(org, store)
+    world.stock(100)
+    world.incharge_off()
+    world.set("br.otp.direct_out_enabled", False)
+    ids = []
+    for _ in range(2):
+        pk = send(world.sk, "post", URL, world.body(5)).json()["id"]
+        send(world.sk, "post", f"{URL}{pk}/submit/")
+        ids.append(pk)
+    outcomes: list[str] = []
+    barrier = threading.Barrier(2)
+
+    def confirm(pk: str) -> None:
+        try:
+            barrier.wait(timeout=20)
+            services_out.confirm(world.keeper, org, uuid.UUID(pk))
+            outcomes.append("posted")
+        except Exception as error:
+            outcomes.append(type(error).__name__)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=confirm, args=(pk,)) for pk in ids]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    assert outcomes == ["posted", "posted"], outcomes
+    numbers = list(BrIssueInfo.objects.exclude(challan_no="").values_list("challan_no", flat=True))
+    assert len(numbers) == 2 and len(set(numbers)) == 2, numbers
+    assert InventoryBalance.objects.get(warehouse=store.office.warehouse, item=store.item).on_hand == D(90)

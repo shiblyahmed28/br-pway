@@ -8,9 +8,9 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 
 | Needs | Open |
 |---|---|
-| core (Smart Inventory repo) | 7 |
-| code in this repo | 89 |
-| a person or a browser check | 41 |
+| core (Smart Inventory repo) | 5 |
+| code in this repo | 84 |
+| a person or a browser check | 36 |
 | input from Bangladesh Railway | 23 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
@@ -27,25 +27,21 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 ## Open items (one list, no duplicates)
 
-### [core] core (Smart Inventory repo) (7)
-- [ ] [core] (6.3) Core has no pre-posting period lock (D-BR-041): a posting dated in a locked month is refused only through the posted hook and BR stock-in. If BR needs it for every core path, write an UPSTREAM request.
-- [ ] [core] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
+### [core] core (Smart Inventory repo) (5)
 - [ ] [core] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
-### [open] code in this repo (90)
+### [open] code in this repo (84)
+- [ ] [open] (4.7) The count sheet is not locked against issues while counting (only a moved-stock warning).
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
-- [ ] [open] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [ ] [open] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
-- [ ] [open] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
 - [ ] [open] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
-- [ ] [open] (6.1) A Print challan button exists on the transfer detail page; the issue (direct out end box, requisitions) has none yet because the box does not know the BR issue id. Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages). NOTE (2026-12-23): the direct-out end box now prints the challan too (the issue route also takes the document id).
 - [ ] [open] (6.1) Verification page is plain HTML without the BR theme.
 - [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). (Quantity totals are now dropped when rows have mixed units, 2026-12-24; the challan count remains.)
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
@@ -68,7 +64,6 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain.
 - [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [open] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
-- [ ] [open] (7.1) `most_used` is tested for shape only; add a test with issues on known days. (`trend` has one, 2026-12-24.)
 - [ ] [open] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
 - [ ] [open] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
 - [ ] [open] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
@@ -90,7 +85,6 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry). NOTE (2026-12-24): open documents and requisition issues are counted now (D-BR-048 (7)); the per-group pool check stays open.
 - [ ] [open] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 - [ ] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open.
-- [ ] [open] (audit 4) 4.2: no test of two different documents racing for the next challan number.
 - [ ] [open] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
 - [ ] [open] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
 - [ ] [open] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
@@ -105,7 +99,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [ ] [open] (8.1) No test for the two import commands, polygon stations on a real file, or an upload-and-read of map attachments (the OSM stations file is tested, halts included).
 - [ ] [open] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
-- [ ] [open] (8.3) Office markers at one station stack (DEN1-3 at Dhaka etc.) and a marker can cover the station dot; the legend lacks the office symbols; no "fit" button; the station popup for an AEN/DEN opening their own office shows "outside your scope".
+- [ ] [open] (8.3) The station popup for an AEN/DEN opening their own office shows "outside your scope" (fan-out, office legend and the fit button were added 2026-12-24).
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 - [ ] [open] (S8) The data-copies-equal test skips in Docker because `docs/` is not mounted; run the comparison on the host (for example in `make lint`).
 - [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; use `timezone.localdate()`; `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
@@ -124,18 +118,14 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
 - [ ] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
 - [ ] [open] (3.2) Approval creates items with core's permission checks: the HQ store cell role needs the core item-create permission with organization scope as well as `br.items.manage` (check the seeded role)
-- [ ] [open] (3.4) Per-office override of `br.enforce.incharge_opening` (and the other `br.enforce.*`): read through settings at system/organization level today; wire the OfficeEnforcement table of 4.1 into `services_opening.chain_for`
 - [ ] [open] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
-### [human/browser] a person or a browser check (41)
+### [human/browser] a person or a browser check (36)
 - [ ] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
-- [ ] [human/browser] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
-- [ ] [human/browser] (4.1) No settings screenshot and no eyes-on run (no browser).
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
 - [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (a shared BR e2e login helper is needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
 - [ ] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
-- [ ] [human/browser] (4.5) No browser run and no screenshot of `/br/requisitions` and `/br/returns` (Chrome tool not connected; e2e blocked by the sign-in code gate, see 4.3). One vitest for requisitions; none for the returns page.
 - [ ] [human/browser] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
 - [ ] [human/browser] Run `deploy/br/maps/fetch.sh` with internet to get `bangladesh.pmtiles` (UPSTREAM-008 is done).
 - [ ] [human/browser] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
@@ -165,10 +155,8 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [human/browser] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off
 - [ ] [human/browser] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 - [ ] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
-- [ ] [human/browser] (3.3) No screenshot or eyes-on run of the item master (no browser); the acceptance "Screenshot in report" is open
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [ ] [human/browser] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet
-- [ ] [human/browser] (3.4) No eyes-on run of the opening screen (no browser)
 
 ### [BR input] input from Bangladesh Railway (23)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
