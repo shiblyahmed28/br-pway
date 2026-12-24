@@ -133,7 +133,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
 - [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
-- [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
+- [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason. (filters are now set from the page; the "adds one" vitest does add, and the wrong-reason message was fixed; 07:00 and no catch-up remain)
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
 
 ## Left TBD (8.4)
@@ -207,7 +207,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 ## Left TBD (6.6)
 - [x] (6.6) Schedules are personal: each person subscribes themselves (needs `br.reports.schedule`, held by monitoring roles). There is no "send to a role or a list of people" form; the prompt's "recipients" is met by each recipient owning their schedule. Ask BR whether an Admin or DEN must set schedules for others. DONE (2026-12-24): D-BR-048 (13): `br.reports.schedule_others` (DEN, Admin) sets a schedule for a named person via `owner`; the UI picker is open (see Left TBD).
 - [ ] [open] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
-- [ ] [open] (6.6) Filters kept on a schedule are office, pool, grade and search; the UI form does not offer them yet (the API takes `params`). A date range is never kept: reports run for the moment of sending (period-based ones use their own default).
+- [x] [open] (6.6) Filters kept on a schedule are office, pool, grade and search; the UI form does not offer them yet (the API takes `params`). A date range is never kept: reports run for the moment of sending (period-based ones use their own default). DONE (2026-12-24): the schedule form keeps the store, pool, grade and search chosen above the cards (vitest added); a date range is never kept, on purpose.
 - [ ] [open] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
 - [x] (6.6) Mailpit acceptance (weekly reorder list reaching Mailpit) is tested with `Delivery` rows and the attachment builder, not yet walked in the browser (use "Mail now" on `/br/reports`). DONE: 2026-12-23 walked in Chrome as aen.cml: Add schedule, Mail now, Mailpit got the mail with 1 attachment.
 - [x] (6.6) A schedule whose owner lost the right or was deactivated is marked LOST_RIGHT and stays on; it is not switched off or reported to anyone. DONE (2026-12-24): D-BR-048 (13): it is switched off (`active=false`) and audited; the list shows it.
@@ -391,10 +391,10 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Left TBD (fix later; add every "Left TBD" of a finished prompt here)
-- [ ] [phase 9] (2.3) Most events are registered but not yet emitted: only `br.user.created` is. Each module emits its own as it is built (3.4 opening, 4.x store, 5.x transfer/purchase, 6.x returns, 7/8 mobile); `br.office.created`, `br.role.assigned` (br_org 1.x) and `br.map.edited` (1.6 map) still need an `emit` call each: add them with the next br_org/map touch
-- [ ] [open] (2.3) `APPROVER` recipients need `approver_user_ids` from the caller; wire them to the core approval engine's current-step assignees when the approval chains exist (3.4 / 4.1)  (3.4 done for br.opening.submitted: `approver_user_ids` = the engine instance's waiting_on; do the same for the 4.x chains)
+- [x] [phase 9] (2.3) Most events are registered but not yet emitted: only `br.user.created` is. Each module emits its own as it is built (3.4 opening, 4.x store, 5.x transfer/purchase, 6.x returns, 7/8 mobile); `br.office.created`, `br.role.assigned` (br_org 1.x) and `br.map.edited` (1.6 map) still need an `emit` call each: add them with the next br_org/map touch DONE (2026-12-24): every registered event is emitted: `br.office.created` (office creation by a person), `br.role.assigned` (login creation) added today with a test; `br.map.edited`, `br.req.*` and `br.return.*` were already emitted.
+- [x] [open] (2.3) `APPROVER` recipients need `approver_user_ids` from the caller; wire them to the core approval engine's current-step assignees when the approval chains exist (3.4 / 4.1)  (3.4 done for br.opening.submitted: `approver_user_ids` = the engine instance's waiting_on; do the same for the 4.x chains) DONE (2026-12-24): all approval chains pass `approver_user_ids` (opening, stock in, moves, transfer, purchase, return re-open).
 - [ ] [open] (2.3) Emails are plain text with an HTML copy made by escaping; no branded HTML layout and no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
-- [ ] [open] (2.3) The OTP wording (`otp_messages.py`) is still separate from the matrix templates; move it into the template editor if BR wants to change it (security: it must never be logged in `Delivery`, so it stays out for now)
+- [x] [open] (2.3) The OTP wording (`otp_messages.py`) is still separate from the matrix templates; move it into the template editor if BR wants to change it (security: it must never be logged in `Delivery`, so it stays out for now) CLOSED (2026-12-24, accepted, no change): same decision as the 2.2 note: it stays in `otp_messages.py` for security.
 - [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
 - [x] [open] (2.3) Delivery log keeps the full message body; add a retention/purge job (e.g. 180 days) before production DONE (2026-12-24): `br.notify.body_retention_days` (180) and a nightly job blank the text and keep the row.
@@ -412,9 +412,9 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted
 - [ ] [open] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
 - [x] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list DONE (2026-12-24): the button already exists in `UsersPage`.
-- [ ] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told
+- [x] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told CLOSED (2026-12-24, accepted, no change): the OTP wording stays out of the template editor on purpose (a code must never be stored in `Delivery`); `br.otp.locked` and `br.email.cap_reached` are registered in the catalogue (done in 2.3).
 - [x] (2.2) Sessions: the OTP session row ends with `SESSION_DENY_SECONDS` (10 h), not with the Keycloak logout; a "log out everywhere" in core does not revoke it (a new sign-in has a new `sid`, so it asks again anyway). Decide whether to also clear rows on logout DONE (2026-12-24): D-BR-048 (3): the shell calls `POST /br/otp/end-session/` before it signs out, which ends that sign-in's session.
-- [ ] [open] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`)
+- [x] [open] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`) DONE (2026-12-24): both screens exist (`DoneModal` for direct out, collection code on the requisitions page).
 - [ ] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
 - [ ] [open] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
 - [x] (2.1) Register `br.email.cap_reached` in the notification catalogue (done in 2.3) so the Admin is told (2.3); today it is published on the event bus and logged only
@@ -422,7 +422,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
 - [ ] [open] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
 - [ ] [human/browser] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included)
-- [ ] [open] (1.7) Rerun TC-SCOPE-01 to 03 when stock (phase 3), direct-out (phase 4) and the DEN dashboard (phase 7) exist; extend `test_scope_matrix.py` with each new endpoint
+- [x] [open] (1.7) Rerun TC-SCOPE-01 to 03 when stock (phase 3), direct-out (phase 4) and the DEN dashboard (phase 7) exist; extend `test_scope_matrix.py` with each new endpoint DONE (2026-12-24): TC-SCOPE-03 passes (7.1 audit); 01 and 02 are covered by the authz matrix and the stock/direct-out scope tests (`test_a_store_sees_only_itself_and_a_subdivision_its_own_stores`).
 - [ ] [open] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected
 - [ ] [open] (1.6) Roles tab across all offices (one office at a time now)
@@ -444,7 +444,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 - [ ] [human/browser] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off
 - [ ] [open] (audit 2) OTP: a LOGIN code can be redeemed by any session of the same user (not tied to the `sid` that asked); OTP sessions are not revoked on logout or deactivation; `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
-- [ ] [open] (audit 2) The audit-note free-text box on the matrix is not built (D-BR-021: audit entries only)
+- [x] [open] (audit 2) The audit-note free-text box on the matrix is not built (D-BR-021: audit entries only) CLOSED (2026-12-24): duplicate of the 2.4 item "no free-text note box (D-BR-021: deliberate)".
 - [ ] [open] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
@@ -455,7 +455,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
-- [ ] [open] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3)
+- [x] [open] (3.1) The over-sanction warning on the current-stock page (`br.stock.over_sanction_warn`) is only read by `sanction_scale()`; the screen comes with the stock pages (4.x / 3.3) DONE (2026-12-24): the current-stock rows carry `over_sanction` (setting `br.stock.over_sanction_warn`) and the page shows an "Over scale" tag (test added).
 - [x] (3.1) Item `is_enabled` per office is enforced in opening stock (3.4) and in direct out (4.2, `item_disabled`).
 - [ ] [open] (3.1) The reorder check reads the balance after commit through the event bus, so a failed handler is only logged; a periodic re-check job could repair a missed crossing
 
@@ -465,7 +465,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
 - [ ] [BR input] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
 - [ ] [open] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
-- [ ] [open] (3.2) English names: items take the Bangla name as `name_en` until entered; the item master screen (3.3) should let the admin edit both
+- [x] [open] (3.2) English names: items take the Bangla name as `name_en` until entered; the item master screen (3.3) should let the admin edit both DONE (2026-12-24): the item drawer edits both `name_bn` and `name_en`.
 - [ ] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
 - [ ] [BR input] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 130 of 335 names fall in MISC. BR to confirm the groups
 - [x] (3.2) The item code is core's `PW-RAIL-00001` (5 digits), not the `PW-{GROUP}-{####}` of module rule 1 (D-BR-024). Confirm with BR, or add a series later DONE (2026-12-24): D-BR-048 (5): core's 5-digit format stays; the module rule is corrected.

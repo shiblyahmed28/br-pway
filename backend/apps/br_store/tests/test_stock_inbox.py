@@ -132,3 +132,17 @@ def test_a_rejection_through_the_inbox_closes_the_document(org, w):
     send(client_for(w.incharge, org), "post", f"/approvals/{row['id']}/act/", {"action": "REJECT", "comment": "no"})
     assert send(w.sk, "get", f"/damage/{pk}/").json()["stage"] == "REJECTED"
     assert send(w.sk, "post", f"/approvals/{row['id']}/act/", {"action": "NOPE"}).status_code == 400
+
+
+def test_a_line_above_its_sanctioned_scale_is_flagged_unless_the_warning_is_off(org, w):
+    from apps.br_items.models import BrItemProfile
+
+    BrItemProfile.objects.update_or_create(
+        item=w.store.item, organization=org, defaults={"sanction_scale_default": D(1)}
+    )
+    assert mine(w, rows(w.sk))[0]["over_sanction"] is True  # any stock is above a scale of 1
+    BrItemProfile.objects.filter(item=w.store.item).update(sanction_scale_default=D(10**9))
+    assert mine(w, rows(w.sk))[0]["over_sanction"] is False
+    BrItemProfile.objects.filter(item=w.store.item).update(sanction_scale_default=D(1))
+    w.set("br.stock.over_sanction_warn", False)
+    assert mine(w, rows(w.sk))[0]["over_sanction"] is False
