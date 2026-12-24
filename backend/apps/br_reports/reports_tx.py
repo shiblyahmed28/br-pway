@@ -503,6 +503,7 @@ def _reqs(user: User, organization: Organization, params: Params) -> Any:
     qs = (
         BrReqInfo.objects.filter(organization=organization, office_id__in=list(offices))
         .select_related("requisition", "office", "gang", "work_type", "requester_employee", "requisition__requester")
+        .prefetch_related("requisition__lines")
         .order_by("office__key", "-requisition__created_at")
     )
     return _within(qs, "requisition__created_at", params)
@@ -575,7 +576,9 @@ def requisition_by_employee(user: User, organization: Organization, params: Para
 def entitlement(user: User, organization: Organization, params: Params) -> Table:
     rows = []
     for i in _reqs(user, organization, params):
-        for rule in i.requisition.entitlement or []:
+        for rule in (
+            r for line in i.requisition.lines.all() for r in line.entitlement or []
+        ):  # it is kept on each line
             rows.append({"office_name_bn": i.office.name_bn, "number": i.requisition.number, "who": _who(i), "rule": str(rule.get("rule", "")), "mode": str(rule.get("mode", "")), "allowed": Decimal(str(rule.get("allowed", 0))), "used": Decimal(str(rule.get("used", 0))), "asked": Decimal(str(rule.get("asked", 0))), "period": str(rule.get("period", "")), "ft_in": False})  # fmt: skip
     cols = [
         OFFICE,

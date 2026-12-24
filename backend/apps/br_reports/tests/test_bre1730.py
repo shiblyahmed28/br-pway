@@ -170,3 +170,29 @@ def test_the_sanction_comes_from_the_item_default_and_a_store_value_wins(org, w)
     )
     (row,) = bre1730.build_return(w.store.office, year, month).sections[0].rows
     assert row.sanction == D("4500")
+
+
+def test_several_items_pools_and_grades_make_their_own_rows_and_each_balance_matches_the_ledger(org, w):  # noqa: F811
+    """6.2: one section per pool, one row per item and grade, in item order; every closing equals the ledger; every
+    receipt and every issue is one entry of its own (no merging of two receipts)."""
+    from apps.br_items.tests.world import build_store
+
+    other = build_store(org, name="Zeta bolt").item
+    store = w.store
+    store.post("RECEIPT", store.line(100, "IMP", "US"))  # same item, another condition
+    store.post("RECEIPT", store.line(30, "CON", "NEW"))  # same item, another pool
+    store.post("RECEIPT", store.line(20, "IMP", "NEW", item=other))
+    store.post("RECEIPT", store.line(5, "IMP", "NEW", item=other))  # a second receipt of the same line
+    store.post("ISSUE", store.line(8, "IMP", "NEW", issue=True, item=other))
+    year, month = this_month()
+    ret = bre1730.build_return(store.office, year, month)
+    assert [s.pool_code for s in ret.sections] == ["CON", "IMP"]  # by pool code
+    flat = [(s.pool_code, r.item_code, r.grade, r.closing) for s in ret.sections for r in s.rows]
+    assert len(flat) == 4  # CON: item NEW; IMP: item NEW (the opening 2000) and US, other NEW
+    assert sorted(c for *_, c in flat) == sorted(ledger_closing(store.office).values())  # each balance is the ledger's
+    pair = next(r for s in ret.sections for r in s.rows if r.item_code == other.code)
+    assert [e.qty for e in pair.receipts] == [D(20), D(5)] and [e.qty for e in pair.issues] == [D(8)]
+    assert pair.closing == D(17)
+    for section in ret.sections:
+        codes = [r.item_code for r in section.rows]
+        assert codes == sorted(codes)

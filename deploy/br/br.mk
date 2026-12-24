@@ -7,7 +7,7 @@ UPSTREAM_DOCS := \
 	docs/DEPLOY.md:SI-DEPLOY.md docs/DECISIONS.md:SI-DECISIONS.md docs/MANUALS.md:SI-MANUALS.md \
 	docs/REQUIREMENTS.md:SI-REQUIREMENTS.md
 
-.PHONY: seed-br seed-br-reset sync-upstream-docs mail-test data-copies
+.PHONY: seed-br seed-br-reset sync-upstream-docs mail-test data-copies test-own
 
 # The app keeps copies of docs/data files inside the backend (Docker does not mount docs/); lint compares them here.
 data-copies: ## The app's data copies equal docs/data (part of make lint)
@@ -17,6 +17,13 @@ data-copies: ## The app's data copies equal docs/data (part of make lint)
 	@cmp -s docs/data/items-526-raw.tsv backend/apps/br_items/data/items-526-raw.tsv 2>/dev/null || true
 
 lint: data-copies
+
+# Two DB-backed pytest runs cannot share one test database. Give each agent its own: `make test-own DB=agent_a T="apps/br_store"`.
+# It makes an empty database `agent_a` once (only the backend container is given another DATABASE_URL, the postgres service is not touched) and tests run in `test_agent_a`.
+test-own: ## Backend pytest in a private database: make test-own DB=agent_a T="apps/br_store -k stock"
+	@test -n "$(DB)" || { echo 'usage: make test-own DB=agent_a T="apps/br_store"'; exit 2; }
+	@$(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d postgres -tc "select 1 from pg_database where datname='"'"'$(DB)'"'"'" | grep -q 1 || psql -U "$$POSTGRES_USER" -d postgres -c "create database $(DB)"'
+	$(COMPOSE) run --rm -T backend sh -c 'DATABASE_URL=$$(echo "$$DATABASE_URL" | sed "s|/[^/]*$$|/$(DB)|") pytest $(T) -p no:cacheprovider -W ignore -q --create-db'
 
 seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAME"` runs one step
 	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)

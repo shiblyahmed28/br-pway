@@ -482,3 +482,24 @@ def test_the_stores_table_carries_the_month_end_values_for_its_sparkline(org, la
     assert sparks["SSAE/WAY-CML"] == [8.0, 12.0]  # the last snapshot of each month, oldest first
     table = selectors.ssae_table([], [store], date(2026, 12, 24))
     assert table[0]["spark"] == [8.0, 12.0]
+
+
+def test_a_dashboard_costs_a_bounded_number_of_queries_not_one_per_row(org, lab):  # noqa: F811
+    """7.1 S7 / D-BR-069: the stock view looks up scale and level in batches; the count must not grow with the rows."""
+    from django.core.cache import cache
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    stocked(lab)
+
+    def cost():
+        cache.clear()
+        with CaptureQueriesContext(connection) as ctx:
+            assert send(lab.c["den"], "get", "/dashboard/DEN/").status_code == 200
+        return len(ctx)
+
+    few = cost()
+    lab.made(300)  # more stock lines in the same stores
+    more = cost()
+    print("DASHBOARD QUERIES", few, more)
+    assert more <= few + 3, (few, more)  # a few more rows add no queries per row

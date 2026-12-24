@@ -329,3 +329,8 @@ Also found in the browser at 360 px: the header row was 524 px wide, so every pa
 
 ## D-BR-071: where the sanctioned stock comes from (2026-12-25)
 The user chose: an item field plus Excel import. The field already existed (item default and per-store value, store wins). The item Excel import now has an optional ninth column `sanction_scale`; files from the old template (eight columns) still work. `seed_demo_stock` gives the demo items a demo sanction of 6000. BR's real figures are loaded through the item screen or the import; they are a BR input, not invented here.
+
+## D-BR-072: report fixture tests, the entitlement fix and a private test database (2026-12-25)
+1. The Entitlement report read `requisition.entitlement`, which does not exist (the data is on each requisition line); it crashed on any real row. It now reads the lines. A data-backed test pins it.
+2. New data-backed tests: requisition reports, receipt reports, B.R.E/1730 with several items/pools/grades, locked-month stock-in, other-office refusals, the re-open answered in the Approvals inbox, and a query-count test for the dashboard.
+3. `make test-own DB=name T=...` runs pytest in its own database. Only the backend container gets another `DATABASE_URL`: setting `POSTGRES_DB` for `docker compose run` made compose recreate the postgres container, so do not do that.
