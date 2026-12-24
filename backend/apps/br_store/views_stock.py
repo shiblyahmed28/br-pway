@@ -49,6 +49,16 @@ class StockView(_Base):
         response.data["offices"] = [
             {"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in selectors_stock.stores_in_reach(_actor(request), organization).order_by("key")
         ]  # fmt: skip
+        from apps.inventory.models import StockGrade, StockPool
+
+        def dims(model: Any) -> list[dict[str, str]]:  # the filter choices come from the master data
+            return [
+                {"code": d.code, "name_bn": d.name_bn or d.name_en, "name_en": d.name_en}
+                for d in model.objects.for_org(organization).filter(is_active=True)
+            ]
+
+        response.data["pools"] = dims(StockPool)
+        response.data["grades"] = dims(StockGrade)
         return response
 
 

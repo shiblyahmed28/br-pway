@@ -8,8 +8,6 @@ import './br-store.css';
 
 registerBrStoreStrings();
 
-const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
-const GRADES = ['NEW', 'SH', 'US'];
 const GAUGES = ['MG', 'BG', 'DG'];
 const ALL = '';
 
@@ -71,7 +69,13 @@ export default function CurrentStockPage() {
               aria-label={t('stock.pool')}
               value={filters.pool}
               onChange={(pool) => set({ pool })}
-              options={options(POOLS, (c) => t(`pool.${c}`))}
+              options={[
+                { value: ALL, label: t('stock.all') },
+                ...(stock.data?.pools ?? []).map((p) => ({
+                  value: p.code,
+                  label: bn ? p.name_bn : p.name_en,
+                })),
+              ]}
             />
           </label>
           <label className="br-out-field">
@@ -80,7 +84,13 @@ export default function CurrentStockPage() {
               aria-label={t('stock.grade')}
               value={filters.grade}
               onChange={(grade) => set({ grade })}
-              options={options(GRADES, (c) => t(`out.grade.${c}`))}
+              options={[
+                { value: ALL, label: t('stock.all') },
+                ...(stock.data?.grades ?? []).map((g) => ({
+                  value: g.code,
+                  label: bn ? g.name_bn : g.name_en,
+                })),
+              ]}
             />
           </label>
           <label className="br-out-field">

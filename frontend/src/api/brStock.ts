@@ -33,6 +33,8 @@ export interface StockRow {
 export interface StockPage extends Page<StockRow> {
   totals: Record<string, string>;
   offices: { key: string; name_bn: string; name_en: string }[];
+  pools?: { code: string; name_bn: string; name_en: string }[];
+  grades?: { code: string; name_bn: string; name_en: string }[];
 }
 export interface StockQuery {
   office: string[];

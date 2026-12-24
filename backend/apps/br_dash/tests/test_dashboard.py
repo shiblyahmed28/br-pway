@@ -165,6 +165,7 @@ def test_an_aen_may_not_open_the_admin_dashboard_but_the_admin_has_its_widgets(o
     data = send(client_for(lab.admin, org), "get", "/dashboard/ADMIN/")
     assert data.status_code == 200
     assert {"offices", "users", "roles", "items", "deliveries_failed", "audit_tail"} <= set(data.json()["admin"])
+    assert "kpis" not in data.json()  # the Admin screen shows no stock tiles, so they are not computed
 
 
 def test_the_backfill_command_runs(org, lab, capsys):  # noqa: F811
@@ -359,3 +360,18 @@ def test_a_most_used_row_opens_the_item_report_for_the_same_twelve_months(org, l
     out = selectors.most_used([office], date(2026, 12, 24))
     assert out[0]["qty"] == D("5")
     assert "q=PW-1" in out[0]["link"] and "from=" in out[0]["link"] and "to=2026-12-24" in out[0]["link"]
+
+
+def test_a_store_with_no_office_above_it_is_counted_as_unassigned_so_the_parts_add_up(org, lab):  # noqa: F811
+    from unittest import mock
+
+    rows = [{"office": "SSAE/WAY-LKM", "value": D(100)}, {"office": "SSAE/WAY-CML", "value": D(50)}]
+    real = selectors._ancestor
+    with mock.patch.object(
+        selectors,
+        "_ancestor",
+        side_effect=lambda o, level, everyone: None if o.key.endswith("CML") else real(o, level, everyone),
+    ):
+        parts = selectors.value_by_level(rows, org, "DIV")
+    assert sum(p["value"] for p in parts) == D(150)
+    assert parts[-1]["code"] == "" and parts[-1]["value"] == D(50)
