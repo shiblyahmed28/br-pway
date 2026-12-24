@@ -127,6 +127,11 @@
       "NO_EMAIL": "no e-mail address"
     },
     "forPerson": "For another person",
-    "owner": "Person"
+    "owner": "Person",
+    "covers": {
+      "DAILY": "This report will cover yesterday.",
+      "WEEKLY": "This report will cover the last 7 days.",
+      "MONTHLY": "This report will cover the previous month."
+    }
   }
 }

@@ -355,3 +355,33 @@ def test_auto_ranges_never_overlap_a_hand_made_one(org, demo):
     rows = sorted(Jurisdiction.objects.filter(line=line), key=lambda j: j.km_from)
     for a, b in itertools.pairwise(rows):
         assert a.km_to <= b.km_from, (a.km_from, a.km_to, b.km_from, b.km_to)
+
+
+def test_the_grid_snap_finds_the_same_node_as_a_full_scan(tmp_path):
+    import json
+    import math
+
+    from apps.br_map import sources
+
+    way = [[90.0 + i * 0.013, 23.0 + (i % 7) * 0.004] for i in range(400)]
+    rails = tmp_path / "rail.geojson"
+    rails.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"railway": "rail"},
+                        "geometry": {"type": "LineString", "coordinates": way},
+                    }
+                ],
+            }
+        )
+    )
+    src = sources.OsmSource.load(rails)
+    for p in [(90.2, 23.01), (92.0, 23.0), (95.0, 25.0), (91.3, 23.02)]:
+        k = math.cos(math.radians(p[1]))
+        brute = min(src._nodes, key=lambda n: (n[0] - p[0]) ** 2 * k * k + (n[1] - p[1]) ** 2)
+        expected = brute if sources.haversine_km(p, brute) <= sources.SNAP_KM else None
+        assert src._snap(p) == expected

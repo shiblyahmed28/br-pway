@@ -2,6 +2,7 @@ import { Button, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFinder, type FinderQuery, type Source } from '@/api/brTransfer';
+import { PoolChip } from '@/features/br-items/PoolChip';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_TRANSFER_NS } from './i18n';
 import { GRADES, ItemSelect } from './ItemSelect';
@@ -61,7 +62,7 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
             aria-label={t('finder.grade')}
             value={form.grade}
             onChange={(grade) => setForm({ ...form, grade })}
-            options={GRADES.map((g) => ({ value: g, label: g }))}
+            options={GRADES.map((g) => ({ value: g, label: t(`gradeName.${g}`) }))}
           />
         </label>
         <label className="br-out-field">
@@ -106,7 +107,9 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
             {found.data.results.map((r) => (
               <tr key={`${r.office}-${r.pool}`}>
                 <td>{bn ? r.office_name_bn : r.office_name_en}</td>
-                <td>{r.pool}</td>
+                <td>
+                  <PoolChip code={r.pool} />
+                </td>
                 <td className="num">{num(r.free)}</td>
                 <td className="num">{num(r.reorder)}</td>
                 <td className="num">{num(r.spare)}</td>

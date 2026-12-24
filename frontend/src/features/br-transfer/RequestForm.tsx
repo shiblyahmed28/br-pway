@@ -105,7 +105,7 @@ export function RequestForm({
               aria-label={t('form.grade')}
               value={row.grade}
               onChange={(grade) => patch(i, { grade })}
-              options={GRADES.map((g) => ({ value: g, label: g }))}
+              options={GRADES.map((g) => ({ value: g, label: t(`gradeName.${g}`) }))}
             />
             <Input
               aria-label={t('form.qty')}

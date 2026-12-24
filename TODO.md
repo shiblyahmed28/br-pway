@@ -107,10 +107,10 @@ Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these 
 - [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
 - [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
 - [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). (Quantity totals are now dropped when rows have mixed units, 2026-12-24; the challan count remains.)
-- [ ] [open] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
+- [x] [open] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code. DONE (2026-12-24): the code opens `/api/v1/br/verify/challan/<code>/` (path route) and shows the store, month and state of the return (test added). Draft and submitted papers print the same code on purpose: the page shows the live state.
 - [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
 - [x] [open] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised. DONE (2026-12-24): the requisition row is locked first, then the replay check; the existing `idempotency_key` tests still pass.
-- [ ] [open] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover.
+- [x] [open] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover. DONE (2026-12-24): the form says which period the chosen report will cover (yesterday, last 7 days or previous month).
 
 ## Browser walk 2026-12-23 (after phase 6)
 Chrome on the live local stack (`make migrate`, worker and beat restarted, frontend rebuilt), signed in as aen.cml with the code from Mailpit:
@@ -128,7 +128,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only).
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [x] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist. DONE: 2026-12-23: the section now says where the keys are and links to the master settings (the generic screen edits `br.return.*`).
-- [ ] [open] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing.
+- [x] [open] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing. DONE (2026-12-24): the list has month and office filters, the submitted date, coloured status tags and localised dates; pool tabs and ZIP remain out (see 6.3 paper preview note).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
 - [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
@@ -149,7 +149,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (8.3) Station names and offices are DOM markers (no glyph files). With all 86 stations this is fine; with a full OSM import (thousands of stations) switch to a symbol layer and bundle glyphs (needs a font decision). DONE (2026-12-24): D-BR-048 (21): DOM labels stay; with a big OSM import only our own stations are labelled.
 - [ ] [open] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
 - [x] [open] (8.3) The jurisdiction colours cycle through 8 colours, so two neighbouring stores can share a colour on a large network. CLOSED (2026-12-24, accepted, no change): a legend and the popup name the store; revisit when the network grows.
-- [ ] [open] (8.3) The office layer shows every office with a position; the demo has only offices with a `station_code`. Offices without a position are not on the map.
+- [x] [open] (8.3) The office layer shows every office with a position; the demo has only offices with a `station_code`. Offices without a position are not on the map. CLOSED (2026-12-24, accepted, no change): offices without a position cannot be drawn; the import and the office form carry the position.
 - [x] [open] (8.3) `br.map.default_view` is returned by `/br/map/config/` but the screen always fits Bangladesh. DONE (2026-12-24): `lon,lat,zoom` opens the map there; `bangladesh` keeps the country view (vitest added).
 
 ## Left TBD (8.2)
@@ -163,7 +163,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [BR input] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds.
 - [ ] [BR input] (8.1) No `Place` data (bridges, level crossings) is seeded or imported from OSM; needs BR's list or OSM `railway=level_crossing` / `bridge` handling.
 - [ ] [BR input] (8.1) Jurisdiction is the nearest store to each segment's midpoint, not BR's real section boundaries; the edit screen and manual ranges arrive with 8.4. The import links existing sections by km overlap only; the demo sections have no km ranges, so none are linked yet.
-- [ ] [open] (8.1) The OSM snap scans every node per station (fine for the demo file, slow on the whole country); add a grid index before a full import. Parallel tracks are joined in one graph, so a double line follows the shorter track.
+- [x] [open] (8.1) The OSM snap scans every node per station (fine for the demo file, slow on the whole country); add a grid index before a full import. Parallel tracks are joined in one graph, so a double line follows the shorter track. DONE (2026-12-24): the snap uses a 0.05 degree grid index and returns the same node as a full scan (test added).
 - [ ] [BR input] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR).
 - [ ] [open] (8.1) Station type from OSM is not read (`railway=station` only); junction / terminal flags come from the demo file.
 
@@ -171,7 +171,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
 - [ ] [core] (7.1) The Admin audit tail is not narrowed by org unit like core's log screen (S2); unknown usernames are not counted in failed sign-ins (decision: count them or not). NOTE (2026-12-24): unknown usernames are now counted (D-BR-048 (17)); the audit tail narrowing is still open.
 - [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test.
-- [ ] [open] (7.1) Tests with a priced receipt and an issue on known days to assert exact value, trend and most-used figures (S8).
+- [x] [open] (7.1) Tests with a priced receipt and an issue on known days to assert exact value, trend and most-used figures (S8). DONE (2026-12-24): a priced receipt (10 at 25) moves the dashboard value, the pool split and the trend by 250 (test in test_stock_in.py).
 - [ ] [open] (7.1) Core REVERSAL transactions are not netted in the trend and most used (N3); the trend adds quantities of different units (N4); zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6).
 - [ ] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)).
 - [ ] [open] (7.2) Narrow screens: the donut and charts are not checked at 360 px in a browser (S10).
@@ -198,7 +198,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 ## Left TBD (7.1)
 - [ ] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
 - [x] (7.1) Tile values use the grade's `value_factor`, not the setting `br.value.grade_factor` (D-BR-044). Owner: decide whether the setting should rule. DONE (2026-12-24): D-BR-048 (16): the setting `br.value.grade_factor` rules, the grade's value factor is the fallback (D-BR-044 point 2 superseded).
-- [ ] [open] (7.1) The lab test stock carries no rate, so the value tiles are 0 in tests; add a test with a priced receipt (stock value tile equals Σ qty × rate).
+- [x] [open] (7.1) The lab test stock carries no rate, so the value tiles are 0 in tests; add a test with a priced receipt (stock value tile equals Σ qty × rate). DONE (2026-12-24): same test: prices every line at 35 and asserts tile, pool split and trend.
 - [ ] [open] (7.1) `most_used` and `trend` are tested for shape only; add a test with issues and receipts on known days (trend sums equal the ledger).
 - [x] (7.1) Dashboard cache is 2 minutes per person and is not cleared on a posting; a number can lag. Decide whether to bust it on posting signals. DONE (2026-12-24): D-BR-048 (17): a posting, an approval or a return change bumps the organization's cache version.
 - [x] (7.1) `failed_logins` on the Admin dashboard counts audit actions that contain `login_failed`; check the real action name in core and fix. DONE: counts `LoginEvent` rows of type `LOGIN_ERROR` (audit 7).
@@ -269,7 +269,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (5.1) Events: the officer who ordered now gets `br.transfer.received` and `.shortage` (SUBJECT, `test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage`). DONE (2026-12-23). The In-Charge release still reuses `br.damage.submitted` (own event code needs wording: TBD).
 - [x] (5.1) Carrier and inspection team can be any employee of the organisation; limit to the two stores. DONE: limited to the two stores (`test_a_carrier_from_another_store_is_refused`).
 - [x] (5.1) No parallel test for two simultaneous orders (row lock untested); inspection approval not through the engine. DONE (2026-12-23): parallel test added; inspection approval stays outside the engine (TBD).
-- [ ] [open] (5.2) DG/ADG/CE/ACE have no read-only transfer view; grade/pool raw codes; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested.
+- [ ] [open] (5.2) DG/ADG/CE/ACE have no read-only transfer view; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
 - [x] (5.3) A later approver can raise an earlier cut; cutting every line to 0 leaves the PR awaiting supply. DONE: ceiling is the current approved quantity (`test_a_later_approver_cannot_undo_an_earlier_cut_and_the_estimate_follows`); all lines cut to 0 gives CANCELLED (`test_a_requisition_with_nothing_approved_is_cancelled_not_left_waiting`).
 - [x] (5.3) Stock-in picker sets `ft_in:false` for filled lines (rail items need ft-in entry); no picker test. DONE: open-lines returns `uom` and `ft_in`, the picker uses them.
 - [x] (5.3) Missing tests: CE step through the engine, REJECT with empty comment, approver outside the office on approve/close, `br.pr.submitted` delivery. DONE (2026-12-23): `test_above_the_threshold_the_zone_step_runs_through_the_engine`, `test_reject_needs_a_comment_and_an_outsider_cannot_approve_or_close`, submitted delivery asserted.
@@ -283,24 +283,24 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
 - [ ] [open] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
 - [x] (5.3) No edit screen for a draft (the API has PATCH); the form only creates. DONE (2026-12-23): Edit button and form on the draft detail page.
-- [ ] [open] (5.3) The stock-in picker fills lines with the remaining quantity and the estimated rate; the keeper can still edit them.
+- [x] [open] (5.3) The stock-in picker fills lines with the remaining quantity and the estimated rate; the keeper can still edit them. CLOSED (2026-12-24, accepted, no change): the picker only suggests; the keeper edits and the server checks.
 
 ## Left TBD (5.2)
 - [ ] [human/browser] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them.
 - [ ] [human/browser] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run.
 - [ ] [open] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
 - [x] (5.2) Dispatch / receive / inspection forms are one detail page (no print of the challan and gate pass: 6.1). DONE (2026-12-23): challan and gate pass print buttons on the detail page (6.1).
-- [ ] [open] (5.2) The dashboard "transfers in transit" tile and the Approvals link text for transfer documents come with phase 7.
+- [x] [open] (5.2) The dashboard "transfers in transit" tile and the Approvals link text for transfer documents come with phase 7. DONE (2026-12-24): the dashboard tile and the Approvals link exist since phase 7.
 
 ## Left TBD (5.1)
 - [x] (5.1) TBD (ask): the BR sample wording of the transfer order text (`br.transfer.order_text_bn` is empty; a built-in Bangla sentence is used). DONE (2026-12-24): D-BR-048 (11): the text is the master setting `br.transfer.order_text_bn`; the built-in sentence stays until BR sends a sample.
 - [x] (5.1) TBD (ask): who approves the inspection report (built: any holder of `br.transfer.inspect` at the destination, the SSAE). DONE: decided (D-BR-038).
 - [x] (5.1) D-BR-035: AEN, SAEN and DEN hold core's `inventory.adjustment.post` so a shortage write-off can post; ask BR, or write an UPSTREAM request for a permission override on core transfers. Existing databases need the role re-seed. DONE: no longer needed: BR posts core transfer steps as the system actor (D-BR-037), so no BR role holds any `inventory.transfer.*` or `inventory.adjustment.post` from the templates.
 - [ ] [open] (5.1) A refused shortage write-off leaves the order in `SHORTAGE` with a note; there is no resubmit or "send back to source" action yet.
-- [ ] [open] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
-- [ ] [open] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order).
+- [ ] [phase 9] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
+- [x] [open] (5.1) One order is one item (one request line); a request of several lines needs several orders. Partial receipt in several trips is not supported (one receive per order). CLOSED (2026-12-24, accepted, no change): one order per request line keeps challan, gate pass and inspection simple; revisit if BR sends multi-line orders.
 - [x] (5.1) The two-orders race is tested in sequence (the second sees the held stock); a threaded test is not written. DONE (2026-12-23): `test_transfer_concurrency.py` runs two orders in threads.
-- [ ] [open] (5.1) The ordered value for the inspection threshold uses the stock's average cost (0 when the stock has no cost).
+- [x] [open] (5.1) The ordered value for the inspection threshold uses the stock's average cost (0 when the stock has no cost). CLOSED (2026-12-24, accepted, no change): a stock with no cost has no value to compare; the threshold is a setting and BR sets real rates at opening.
 - [x] (5.1) 4.1 note: `policy.inspection_required` is now called by transfer ordering (done). DONE (2026-12-23): done.
 - [x] (5.1) MANUALS test cases for transfers come with 5.2 (UI) and the phase 5 review. DONE (2026-12-23): TC-TRANSFER-1 to 12 exist.
 

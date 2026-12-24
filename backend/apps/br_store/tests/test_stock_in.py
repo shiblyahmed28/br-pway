@@ -410,3 +410,25 @@ def test_a_proposed_store_takes_no_stock_until_it_is_piloted(org, w):
     office.status = OfficeStatus.PILOTED
     office.save(update_fields=["status"])
     stock_gate.on_posted(txn, None, None)  # D-BR-048 (1)
+
+
+def test_a_priced_receipt_moves_the_dashboard_value_the_pool_split_and_the_trend_by_quantity_times_rate(org, w):
+    from django.core.cache import cache
+
+    from apps.br_dash import selectors as dash_selectors
+    from apps.br_dash import services as dash_services
+
+    def value() -> D:
+        cache.clear()
+        data = send(w.sk, "get", "/dashboard/KEEPER/").json()
+        assert sum(D(str(p["value"])) for p in data["by_pool"]) == D(
+            str(next(k for k in data["kpis"] if k["key"] == "stock_value")["value"])
+        )
+        return D(str(next(k for k in data["kpis"] if k["key"] == "stock_value")["value"]))
+
+    before = value()
+    go(w, make(w, qty="10", rate="25")["id"], "submit")  # 10 at 25 = 250, grade New (factor 1)
+    after = value()
+    assert after - before == D("250")
+    dash_services.snapshot_office(w.store.office, timezone.localdate())
+    assert dash_selectors.trend([w.store.office], timezone.localdate())[-1]["value"] == after

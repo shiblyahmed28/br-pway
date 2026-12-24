@@ -14,8 +14,10 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
 
+from core.common.exceptions import NotFoundError
 from core.common.fonts import font_faces
 
+from . import labels
 from .bre1730 import Entry, Return, Row, Section
 from .challan import verification_code
 from .export import as_text, safe_row
@@ -201,3 +203,29 @@ def file_name(ret: Return, ext: str) -> str:
 
 
 __all__ = ["file_name", "html", "pdf", "verification", "xlsx"]
+
+
+def verify_page(number: str) -> str:
+    """What anyone with the printed code of a B.R.E/1730 sees: the store, the month and the state of the return.
+    `number` is `BRE1730-<office key>-<YYYYMM>`; an unknown return is 404."""
+    from apps.br_org.models import Office
+
+    from .models import MonthlyReturn
+
+    key, _, stamp = number[len("BRE1730-") :].rpartition("-")
+    offices = list(Office.objects.filter(key=key)[:2])
+    if len(offices) != 1 or not stamp.isdigit() or len(stamp) != 6:
+        raise NotFoundError("Return not found.")
+    ret = MonthlyReturn.objects.filter(office=offices[0], year=int(stamp[:4]), month=int(stamp[4:])).first()
+    if ret is None:
+        raise NotFoundError("Return not found.")
+    return str(
+        format_html(
+            "<!doctype html><html lang=bn><head><meta charset=utf-8><title>যাচাই</title></head><body>"
+            "<h1>বাংলাদেশ রেলওয়ে</h1><h2>B.R.E/1730 যাচাই: সঠিক</h2><p>স্টোর: {}</p><p>মাস: {}</p>"
+            "<p>অবস্থা: {}</p></body></html>",
+            offices[0].name_bn,
+            bn_digits(f"{ret.month:02d}/{ret.year}"),
+            labels.bn(ret.status, ret.get_status_display()),
+        )
+    )

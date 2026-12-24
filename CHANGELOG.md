@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- The code printed on a B.R.E/1730 opens a public verification page; the OSM snap uses a grid index; transfer screens show pool and grade names; the monthly return list has coloured status tags; the schedule form says which period a period report covers.
 - Requisitions: a nominated collector with no e-mail or mobile number is refused when the requisition is written.
 - Opening stock: new setting `br.opening.location` (receiving location); the grid takes feet-inches and shows an error box when a request fails.
 - Reports page: pool and grade filters come from the master data; the preview shows rails in feet-inches; quantity totals are dropped for mixed units. Dashboard pool card shows pool names.
