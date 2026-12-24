@@ -21,9 +21,36 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 ## Due works
 
 1. **Core (Smart Inventory):** the seven approved requests (UPSTREAM-002, 004 to 009) are built (CR-108) and merged here. What is left for core is under `[core]` below (a core adjustment type for counts, a pre-posting period lock, BR columns in the Excel import, default pool/grade, e2e specs on BR data).
-2. **Full workflow test in Chrome** after the core merge, then a full `make test` and `make migrate-check`, then push.
+2. **Now:** full `make test` running on the batch 14 to 16 commits, then `make migrate-check` (new migrations `br_store 0007`, `br_dash 0003`), push, rebuild the live stack, re-apply role templates (new `br.transfer.view`), run the dashboard backfill once; then the full workflow test in Chrome.
 3. **Phase 9** (mobile PWA: 9.1 to 9.3) and **phase 10** (demo data, script, VM, ToR note).
 4. **Human only:** the `[human/browser]` and `[BR input]` items (logo files, BR wording and rules, the map file download, a browser pass over screens not yet walked).
+
+## Done since the rewrite (2026-12-24, batches 14 to 16)
+
+- [x] 4.2 Over-limit approvers act in core's approval inbox; requisition events fire from core-inbox approvals (once per requester)
+- [x] 4.7 Count adjustment posts as core `AUDIT_ADJUSTMENT`; count sheet only warns on moved stock (owner rule)
+- [x] 6.3 Period lock covers every posting path (core `on_posted` runs inside the transaction)
+- [x] 6.1 Print challan button exists; direct-out end box prints
+- [x] 7.1 `most_used` tested; two-document challan race tested; reversals netted and trend in BDT (D-BR-057)
+- [x] 3.4 Per-office override of `br.enforce.incharge_opening` works
+- [x] 8.3 Office markers at one station fan out; office legend; "Fit Bangladesh" button
+- [x] 3.1 Daily reorder re-check job repairs a missed crossing
+- [x] review 5 N2/N3 Receipt row with no PR line refused; map uses the Dhaka date
+- [x] review 2 N2 OTP counter race; audit 2 a LOGIN code only opens the session that asked for it
+- [x] 6.5 "Stock out by employee" counts challans
+- [x] review 4 S4 Pool limit checked for the whole document; open documents and requisition issues counted (D-BR-051)
+- [x] 5.3 Stock in against a PR may arrive in another category with a reason (D-BR-051)
+- [x] 5.1 Refused shortage write-off can be resubmitted (D-BR-052)
+- [x] 8.4 Per-range jurisdiction audit rows and gap report (D-BR-052)
+- [x] 6.6 Job hours are master settings (D-BR-053)
+- [x] 7.2 HQ dashboard stores table
+- [x] 4.5 Returns from a direct stock out (D-BR-054)
+- [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
+- [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 3.3 Item Excel import with the BR columns; 3.1 default pool/grade need no core change (D-BR-058)
+- [x] Walk 4 in Chrome (15 screenshots, `docs/reports/browser-walk-2026-12-24.md`); core merge CR-108 pushed
+
+Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 
 ## Open items (one list, no duplicates)
 
