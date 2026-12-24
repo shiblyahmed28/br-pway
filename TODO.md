@@ -6,6 +6,7 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 ## Decisions D-BR-048 applied (2026-12-24)
 Done: the 22 owner decisions for phases 0 to 8 (see DECISIONS.md D-BR-048); finished Left TBD items below are ticked `DONE (2026-12-24)`, duplicates removed, and every open item carries a tag: `[open]`, `[human/browser]`, `[core]` (waits for Smart Inventory), `[BR input]`, `[phase 9]`, `[phase 10]`.
 Browser check 2026-12-24 (Chrome, local stack, `br.admin`): sign-in with e-mailed code works; Reports page lists master-data pools; `/br/map` draws lines, stations and offices with no console errors; dashboard, opening grid and monthly return list load; status tags are coloured. Second pass: current stock loads, the schedule section shows "keeps these filters" after a pool is picked. Not seen by eye yet: the ft-in opening field (the demo has no rail item in a store grid), the transfer finder, the "Over scale" tag (no demo sanction scales), the public return verification page.
+Triage 2026-12-24: open items that need a person, BR, upstream or a future module are retagged `[human/browser]`, `[BR input]`, `[core]` or `[future]`; `[open]` now means work that can still be done in code.
 Done (2026-12-24): the map 500s on the live stack came from a database without the `br_map` tables (migrations 0001/0002 not applied). Ran `migrate` and `import_demo_map` (86 stations, 29 lines, 89 segments) and rebuilt the frontend container (the old build had no map worker file); all five layers answer. After any pull, run `make migrate` and `make up`.
 Left TBD (decisions):
 - [x] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal. DONE (2026-12-24): the Reports schedule form has the picker (needs `br.reports.schedule_others`), a column shows the owner; vitest added.
@@ -14,9 +15,9 @@ Left TBD (decisions):
 - [ ] [core] Make UPSTREAM-002 and 004 to 009 in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`), then merge `upstream/master` and remove BR's workarounds.
 
 ## Left TBD (audit 3)
-- [ ] [open] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
+- [ ] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
 - [x] (3.2) `seed_items_clean` imports `items_clean.json` although it says `"approved": false` (D-BR-024 (5)). Owner: get BR to approve the mapping, then regenerate the fixture with `export_clean_items --batch <id>` and make `import_fixture` refuse an unapproved file. DONE (2026-12-24): D-BR-048 (6): the unapproved list is refused outside the demo seed (`import_fixture(demo=True)`), the seed logs a note; test added. BR's approval of the mapping stays a human step.
-- [ ] [open] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
+- [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
 - [ ] [human/browser] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [core] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
@@ -34,12 +35,12 @@ Left TBD (decisions):
 - [x] (4.1) Child-document chain from the tiers, fallback to `br.chain.over_limit`; month usage from posted direct outs: done in 4.2.
 - [x] (4.1) The inspection answer is read through `policy.inspection_required`; 5.1 (transfer receipt) must call it. `br.inspection.min_value` is one value for all stores. DONE: `services.py` calls `policy.inspection_required` (test `test_inspection_follows_the_value_threshold_and_the_orderers_flag`). The threshold stays one value for all stores (TBD).
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
-- [ ] [open] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
+- [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
 
 ## Left TBD (4.2)
 - [ ] [human/browser] (4.2) No browser run and no screenshot: the API is tested, the wizard is 4.3.
 - [x] (4.2) `month_used` counts only posted direct outs of this store (item or pool limit); issues against requisitions (4.x later) and transfers out are not counted yet. Decide whether they should be. DONE (2026-12-24): D-BR-048 (7): the month counts posted direct issues, posted requisition issues and open documents; transfers out do not count.
-- [ ] [open] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
+- [ ] [BR input] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
 - [x] [open] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial. CLOSED (2026-12-24, accepted, no change): BR items are bulk; revisit only if BR asks for serial rails.
 - [x] [open] (4.2) A mixed document splits at submit (after the In-Charge). The In-Charge therefore approves the whole document; only the over-limit lines then go to the tier chain. Confirm this is what BR wants. CLOSED (2026-12-24, accepted, no change): owner decision D-BR-048 (8): unchanged.
 - [x] [open] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears. CLOSED (2026-12-24, accepted, no change): the parent may already be posted; the issuer is told.
@@ -51,11 +52,11 @@ Left TBD (decisions):
 ## Left TBD (4.3)
 - [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (a shared BR e2e login helper is needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
 - [ ] [human/browser] (4.3) **No screenshots of the four steps** (the e2e writes them to `test-results/` when it runs; the Chrome tool is not connected).
-- [ ] [open] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
+- [ ] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [x] [open] (4.3) Barcode button: BR items have no barcode (D-BR-026), so the item box searches code and names only. CLOSED (2026-12-24, accepted, no change): D-BR-026.
 - [x] [open] (4.3) The "Print" button on the end box prints the page (`window.print()`); the Bangla challan and gate pass forms (B.R.E/1730 voucher) come with the print prompts. The dashboard tile link waits for the BR dashboard (phase 8). CLOSED (2026-12-24, accepted, no change): the challan PDF button exists since 6.1.
-- [ ] [open] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
+- [ ] [BR input] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
 - [ ] [core] (4.3) Over-limit approvers still act in core's approval inbox; a BR screen for them is not built yet.
 
 ## Left TBD (4.4)
@@ -99,7 +100,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 - [x] (6.1) The emblem prints only if `docs/images/gov-emblem.png` is reachable from the backend container (the dev image holds `backend/` only); otherwise the dashed placeholder prints. Mount or copy it to a BR asset folder. DONE (2026-12-23): the emblem is bundled in `br_reports/assets/`.
 - [ ] [core] (6.1) A Print challan button exists on the transfer detail page; the issue (direct out end box, requisitions) has none yet because the box does not know the BR issue id. Not registered as core print templates (needs a core hook); not yet a "Print challan" button in the UI (issue, transfer pages). NOTE (2026-12-23): the direct-out end box now prints the challan too (the issue route also takes the document id).
 - [x] (6.1) Signature names: the Store Keeper and Store In-Charge are the first employee of the office with that designation; confirm with BR who signs. DONE (2026-12-24): D-BR-048 (11): the challan prints the keeper who issued and the In-Charge who approved, else the office's first.
-- [ ] [open] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
+- [ ] [BR input] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] [open] (6.1) Verification page is plain HTML without the BR theme.
 
 ## Left TBD (review 6, 2026-12-23)
@@ -155,9 +156,9 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (8.2)
 - [ ] [core] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL. NOTE (2026-12-24): UPSTREAM-008 is approved (D-BR-048 (22)); it is made in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`); `fetch.sh` is still a human step.
-- [ ] [open] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
-- [ ] [open] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run.
-- [ ] [open] (8.2) `MapView` is mounted at `/br/map` (8.3) but was tested with maplibre mocked, not in a real WebGL browser; the MapLibre worker is now emitted by the build (audit phase 8) but a browser check is still open.
+- [ ] [human/browser] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
+- [ ] [human/browser] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run.
+- [ ] [human/browser] (8.2) `MapView` is mounted at `/br/map` (8.3) but was tested with maplibre mocked, not in a real WebGL browser; the MapLibre worker is now emitted by the build (audit phase 8) but a browser check is still open.
 
 ## Left TBD (8.1)
 - [ ] [human/browser] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`.
@@ -175,7 +176,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] [open] (7.1) Tests with a priced receipt and an issue on known days to assert exact value, trend and most-used figures (S8). DONE (2026-12-24): a priced receipt (10 at 25) moves the dashboard value, the pool split and the trend by 250 (test in test_stock_in.py).
 - [ ] [open] (7.1) Core REVERSAL transactions are not netted in the trend and most used (N3); the trend adds quantities of different units (N4); zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6).
 - [ ] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)).
-- [ ] [open] (7.2) Narrow screens: the donut and charts are not checked at 360 px in a browser (S10).
+- [ ] [human/browser] (7.2) Narrow screens: the donut and charts are not checked at 360 px in a browser (S10).
 
 ## Left TBD (audit 7, 2026-12-23)
 - [x] (7.1) Whether the 5 stores that are not ACTIVE (PILOTED, PROPOSED) must submit monthly returns: snapshots now cover every store with a warehouse (same as the tiles), but `draft_all` drafts ACTIVE stores only, so HQ "returns in" reads x of 49 while 44 can submit. Owner decision. DONE (2026-12-24): D-BR-048 (15): ACTIVE and PILOTED stores owe a return and are drafted and counted; PROPOSED are left out.
@@ -183,7 +184,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
 - [x] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months). DONE (2026-12-24): the link carries `from` and `to` (12 months); the reports page reads them.
-- [ ] [open] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
+- [ ] [human/browser] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
 - [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [core] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
 
@@ -247,7 +248,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [human/browser] (6.2) Header text (district, branch line, signature titles) follows the module doc; a human must compare the printed page with the paper B.R.E/1730 and `theme.html#monthly` (screenshot).
 - [ ] [phase 10] (6.2) A receipt that came in with no BR paper (seeded opening) shows "প্রাপ্তি" with no source or voucher. Normal for demo data; real receipts carry kind, source and voucher.
 - [ ] [open] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
-- [ ] [open] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
+- [ ] [BR input] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
 - [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
 
 ## Left TBD (audit 5, second pass, 2026-12-22)
@@ -323,7 +324,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (4.9)
 - [ ] [human/browser] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
-- [ ] [open] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
+- [ ] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
 
 ## Left TBD (4.8)
 - [ ] [human/browser] (4.8) No browser run and no screenshot of the stock and approvals screens (Chrome tool not connected; e2e blocked, see 4.3).
@@ -338,7 +339,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] [open] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path. DONE (2026-12-24): event `br.audit.submitted` (approvers; in-app and e-mail by default) with six templates and a test; listed in `docs/modules/br_store.md`.
 - [ ] [open] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
 - [ ] [open] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
-- [ ] [open] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
+- [ ] [core] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
 - [ ] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet).
 - [x] (4.7) Role templates changed again (`br.audit.run`, `br.audit.approve`): existing databases need the role re-seed. DONE (2026-12-23): `br_sync_roles` updates existing databases (DEPLOY.md).
 
@@ -354,9 +355,9 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (4.6) Role templates changed again (`br.damage.approve`): existing databases need the role re-seed. DONE (2026-12-23): `br_sync_roles` updates existing databases (DEPLOY.md).
 
 ## Prerequisites (outside this repo)
-- [ ] [open] Smart Inventory phases 0–9 built and tagged
+- [ ] [BR input] Smart Inventory phases 0–9 built and tagged
 - [ ] [core] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
-- [ ] [open] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
+- [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
 - (nothing: phase 8 sub-phases are all merged; the audit fixes are on `fix/br-audit-phase-8`)
@@ -366,7 +367,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [ ] [open] (8.1) `railway=halt` is accepted by the OSM import but stored as a regular station; no test for `--stations`, halts or polygon stations; the two import commands have no test; no upload-and-read test for map attachments.
 - [ ] [open] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
-- [ ] [open] (8.2) Real-browser check that the built worker loads (no change to `vite.config.ts` was needed); glyph/sprite files (D-BR-047 leaves them out, D-BR-009 still says bundled); earth/water fills have no geometry filter; neighbouring-country land is painted like Bangladesh.
+- [ ] [human/browser] (8.2) Real-browser check that the built worker loads (no change to `vite.config.ts` was needed); glyph/sprite files (D-BR-047 leaves them out, D-BR-009 still says bundled); earth/water fills have no geometry filter; neighbouring-country land is painted like Bangladesh.
 - [ ] [open] (8.3) Office markers at one station stack (DEN1-3 at Dhaka etc.) and a marker can cover the station dot; the legend lacks the office symbols; no "fit" button; the station popup for an AEN/DEN opening their own office shows "outside your scope".
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 
@@ -410,20 +411,20 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (2.2) Remove the `X-BR-Public` header guard from the two set-password endpoints when core's matrix tests accept public edition routes (UPSTREAM-002 point 1)
 - [ ] [core] (2.2) Use a `set_password` method on core's Keycloak adapter instead of its private `_request` (UPSTREAM-002 point 3)
 - [ ] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted
-- [ ] [open] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
+- [ ] [human/browser] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
 - [x] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list DONE (2026-12-24): the button already exists in `UsersPage`.
 - [x] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told CLOSED (2026-12-24, accepted, no change): the OTP wording stays out of the template editor on purpose (a code must never be stored in `Delivery`); `br.otp.locked` and `br.email.cap_reached` are registered in the catalogue (done in 2.3).
 - [x] (2.2) Sessions: the OTP session row ends with `SESSION_DENY_SECONDS` (10 h), not with the Keycloak logout; a "log out everywhere" in core does not revoke it (a new sign-in has a new `sid`, so it asks again anyway). Decide whether to also clear rows on logout DONE (2026-12-24): D-BR-048 (3): the shell calls `POST /br/otp/end-session/` before it signs out, which ends that sign-in's session.
 - [x] [open] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`) DONE (2026-12-24): both screens exist (`DoneModal` for direct out, collection code on the requisitions page).
 - [ ] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
-- [ ] [open] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
+- [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
 - [x] (2.1) Register `br.email.cap_reached` in the notification catalogue (done in 2.3) so the Admin is told (2.3); today it is published on the event bus and logged only
 - [ ] [human/browser] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API
-- [ ] [open] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
+- [ ] [human/browser] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
 - [ ] [open] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
 - [ ] [human/browser] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included)
 - [x] [open] (1.7) Rerun TC-SCOPE-01 to 03 when stock (phase 3), direct-out (phase 4) and the DEN dashboard (phase 7) exist; extend `test_scope_matrix.py` with each new endpoint DONE (2026-12-24): TC-SCOPE-03 passes (7.1 audit); 01 and 02 are covered by the authz matrix and the stock/direct-out scope tests (`test_a_store_sees_only_itself_and_a_subdivision_its_own_stores`).
-- [ ] [open] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
+- [ ] [core] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected
 - [ ] [open] (1.6) Roles tab across all offices (one office at a time now)
 - [ ] [human/browser] (1.5) Screenshots of the chart, East filter and a store drawer (the browser tool was not connected; open /br/org as `br.admin`)
@@ -431,21 +432,21 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
 - [ ] [open] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
 - [x] (1.4) Gang km notation: the mockup writes `298/1`; stored as `298.100`. Ask whether the part after the slash is a kilometre post. DONE (2026-12-24): D-BR-048 (2): `298/1` is km plus post (1/10 km); shown back as `298/1`, both forms accepted (`kmNotation.ts`).
-- [ ] [open] (1.4) Employee photo and signature (core files); with the profile screen
+- [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [x] (1.4) Real sending replaced `LoggingSetPasswordNotifier` in 2.2; the page is built but cannot be mounted until UPSTREAM-002 (see the 2.2 items)
-- [ ] [open] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter)
+- [ ] [human/browser] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter)
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [x] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts DONE (2026-12-24): the requisition prompts added `workflow.requisition.create` for REQ and `br.req.raise_for` (D-BR-048 (10)).
 - [x] (1.3) Whether a PROPOSED store may take stock DONE (2026-12-24): D-BR-048 (1): refused until PILOTED or ACTIVE (`br_org/stock_gate.py`).
 - [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
 - [ ] [BR input] (1.3) `br.role.name_pattern` setting is not applied (role codes are used by seeds, tests and docs; confirm the naming rule first)
-- [ ] [open] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
+- [ ] [BR input] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [x] `git push origin master` needs the user's GitHub credentials (nothing pushed yet) DONE (2026-12-24): master and the tags are pushed to origin (phase 8 close).
 
 - [ ] [human/browser] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off
 - [ ] [open] (audit 2) OTP: a LOGIN code can be redeemed by any session of the same user (not tied to the `sid` that asked); OTP sessions are not revoked on logout or deactivation; `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
 - [x] [open] (audit 2) The audit-note free-text box on the matrix is not built (D-BR-021: audit entries only) CLOSED (2026-12-24): duplicate of the 2.4 item "no free-text note box (D-BR-021: deliberate)".
-- [ ] [open] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
+- [ ] [human/browser] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
@@ -464,7 +465,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [human/browser] (3.3) No screenshot or eyes-on run of the item master (no browser); the acceptance "Screenshot in report" is open
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
 - [ ] [BR input] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
-- [ ] [open] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
+- [ ] [BR input] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
 - [x] [open] (3.2) English names: items take the Bangla name as `name_en` until entered; the item master screen (3.3) should let the admin edit both DONE (2026-12-24): the item drawer edits both `name_bn` and `name_en`.
 - [ ] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
 - [ ] [BR input] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 130 of 335 names fall in MISC. BR to confirm the groups
@@ -474,7 +475,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 - [ ] [BR input] (3.4) Papers (attachments) on the opening session or per line are not built (the mockup has an Attach button per row): register an owner type `br_items.openingsession` in `AppConfig.ready` and add the list to the screen
 - [ ] [open] (3.4) Per-office override of `br.enforce.incharge_opening` (and the other `br.enforce.*`): read through settings at system/organization level today; wire the OfficeEnforcement table of 4.1 into `services_opening.chain_for`
-- [ ] [open] (3.4) A chain that names `division` or `zone` finds nobody: seeded DEN and CE roles do not hold `br.opening.approve`. Add it to those templates if BR wants it (D-BR-025)
+- [ ] [BR input] (3.4) A chain that names `division` or `zone` finds nobody: seeded DEN and CE roles do not hold `br.opening.approve`. Add it to those templates if BR wants it (D-BR-025)
 - [ ] [human/browser] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet
 - [ ] [open] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 - [ ] [human/browser] (3.4) No eyes-on run of the opening screen (no browser)
@@ -482,12 +483,12 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Backlog / later
 - [x] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts) DONE (2026-12-24): D-BR-048 (10): `br.req.raise_for` (SK, SSAE) is needed for `via=OFFICE`; the requester gets `br.req.raised_for`.
-- [ ] [open] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
-- [ ] [open] Drawing new line geometry on the map
-- [ ] [open] Smart HRM integration (employees, SSO)
-- [ ] [open] Native Flutter app with push notifications
+- [ ] [future] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
+- [ ] [future] Drawing new line geometry on the map
+- [ ] [future] Smart HRM integration (employees, SSO)
+- [ ] [future] Native Flutter app with push notifications
 - [ ] [core] AI demand forecasting (upstream Smart Inventory phase 15)
-- [ ] [open] Mechanical / Electrical departments (new office levels)
+- [ ] [future] Mechanical / Electrical departments (new office levels)
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Status |
