@@ -31,3 +31,21 @@ Sign-in with real Keycloak plus the e-mailed code (read from local Mailpit) work
 - **Approvals row:** a stock-in approval shows "Stock in CML" as both number and details; it should show the document number and a summary.
 - **New event cells:** a database upgraded in place gets the `br.audit.submitted` matrix cells only after `make migrate` (post_migrate seeding), as DEPLOY.md already says; I seeded the live DB by hand.
 - **Second count:** starting a second count while one waits for approval did nothing visible.
+
+## Round 3
+| # | Flow | Result | Screenshot |
+|---|---|---|---|
+| 11 | Admin: users and roles list (11 users, lock / send link / unlock actions) | PASS | `screens/users-roles.jpg` |
+| 12 | Admin: item clean-up screen loads (the upload itself is covered by backend tests; no file was uploaded) | PASS (page only) | n/a |
+| 13 | Admin: rail map in a real WebGL browser, no console errors; office popup (stock value, below reorder, monthly return) and track popup (gauge, stations, responsible offices) | PASS | `map-overview.jpg`, `map-office-popup.jpg`, `map-track-popup.jpg` |
+| 14 | Admin: report preview drawer (Current stock, 27 rows) | PASS | `report-preview.jpg` |
+| 15 | Admin: organogram office drawer with roles and vacancies | PASS | `org-office-drawer.jpg` |
+| 16 | AEN (`aen.cml`): dashboard (2 stores, value 250) and Approvals | PASS | `aen-dashboard.jpg` |
+| 17 | HQ (`adg.infra`): dashboard over 49 stores, value by zone and division, return status by DEN | PASS | `hq-dashboard.jpg`, `hq-returns-by-den.jpg` |
+
+Not done on purpose: downloading report files (a download needs the owner's go-ahead) and uploading a clean-up file.
+
+## Findings (round 3)
+- Map: the Layers panel and the search box sit on top of the "no base map installed" notice, hiding its text. Cosmetic, fix in `br-map`.
+- Report preview drawer is narrow: item names wrap one syllable per line. Widen the drawer or fix the column widths.
+- Map base: the plain background notice shows because `bangladesh.pmtiles` is not installed, as expected (`fetch.sh` is still a human step).

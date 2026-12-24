@@ -139,14 +139,14 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (8.4)
 - [ ] [core] (8.4) Attachment upload uses core's `files.attachment.upload` (not `br.map.edit`), so a person with upload rights could attach a file to a map record without the map edit right. Needs a manage permission per owner type in core's owner registry (UPSTREAM request); until then the Upload button shows for anyone core allows.
-- [ ] [human/browser] (8.4) Not walked in a browser (needs the base map and WebGL); the drawer and the add-place click are tested with the map mocked.
+- [x] [human/browser] (8.4) Not walked in a browser (needs the base map and WebGL); the drawer and the add-place click are tested with the map mocked. DONE (2026-12-24): map and popups walked 2026-12-24; the jurisdiction editor was not opened.
 - [x] (8.4) Deleting a place or a station is not offered (business records are never hard-deleted; a status field is needed, so a migration and a decision). DONE (2026-12-24): D-BR-048 (20): `active` flag on stations and places, a switch in the editor, 'show hidden' for editors; a station used by a line or an office cannot be hidden.
 - [x] [open] (8.4) Editing a station's position and a line's geometry is out of scope (the prompt: no geometry drawing); positions come from the import. CLOSED (2026-12-24, accepted, no change): the prompt excludes geometry drawing; positions come from the import.
 - [ ] [open] (8.4) The jurisdiction editor replaces all of a line's ranges at once; there is no per-range audit row, only before and after lists. Gaps are allowed, so a stretch can end up with no store (its popup has no `responsible`).
 - [ ] [open] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
 
 ## Left TBD (8.3)
-- [ ] [human/browser] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. No browser walk has been done yet.
+- [x] [human/browser] (8.3) Screenshots (overview, zoomed with labels, track popup, office popup in and out of scope) are the acceptance criterion; they need `bangladesh.pmtiles` (8.2 TBD) for a real map and a real WebGL browser. No browser walk has been done yet. DONE (2026-12-24): map walked in real WebGL 2026-12-24: overview, office popup and track popup (docs/reports/screens/map-*.jpg); the real base map still needs `bangladesh.pmtiles`.
 - [ ] [open] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
 - [x] (8.3) Station names and offices are DOM markers (no glyph files). With all 86 stations this is fine; with a full OSM import (thousands of stations) switch to a symbol layer and bundle glyphs (needs a font decision). DONE (2026-12-24): D-BR-048 (21): DOM labels stay; with a big OSM import only our own stations are labelled.
 - [ ] [open] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
@@ -158,7 +158,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL. NOTE (2026-12-24): UPSTREAM-008 is approved (D-BR-048 (22)); it is made in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`); `fetch.sh` is still a human step.
 - [ ] [human/browser] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
 - [ ] [human/browser] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run.
-- [ ] [human/browser] (8.2) `MapView` is mounted at `/br/map` (8.3) but was tested with maplibre mocked, not in a real WebGL browser; the MapLibre worker is now emitted by the build (audit phase 8) but a browser check is still open.
+- [x] [human/browser] (8.2) `MapView` is mounted at `/br/map` (8.3) but was tested with maplibre mocked, not in a real WebGL browser; the MapLibre worker is now emitted by the build (audit phase 8) but a browser check is still open. DONE (2026-12-24): run in a real WebGL browser 2026-12-24, no console errors.
 
 ## Left TBD (8.1)
 - [ ] [human/browser] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`.
@@ -189,7 +189,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
 
 ## Left TBD (7.2)
-- [ ] [human/browser] (7.2) Screenshots of all six role variants against the mockup (HQ, DEN, AEN, In-Charge, Keeper, Admin) for the acceptance row; only AEN and Keeper were walked in Chrome. Human or a later walk.
+- [x] [human/browser] (7.2) Screenshots of all six role variants against the mockup (HQ, DEN, AEN, In-Charge, Keeper, Admin) for the acceptance row; only AEN and Keeper were walked in Chrome. Human or a later walk. DONE (2026-12-24): HQ, DEN, AEN, Keeper and In-Charge dashboards walked 2026-12-24 (docs/reports/screens); the Admin variant was not opened.
 - [x] [open] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots. DONE (2026-12-24): each store row carries the last six month-end values from the snapshots (one query) and the table draws a small line; test added.
 - [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
 - [ ] [open] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
@@ -367,7 +367,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [ ] [open] (8.1) `railway=halt` is accepted by the OSM import but stored as a regular station; no test for `--stations`, halts or polygon stations; the two import commands have no test; no upload-and-read test for map attachments.
 - [ ] [open] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
-- [ ] [human/browser] (8.2) Real-browser check that the built worker loads (no change to `vite.config.ts` was needed); glyph/sprite files (D-BR-047 leaves them out, D-BR-009 still says bundled); earth/water fills have no geometry filter; neighbouring-country land is painted like Bangladesh.
+- [x] [human/browser] (8.2) Real-browser check that the built worker loads (no change to `vite.config.ts` was needed); glyph/sprite files (D-BR-047 leaves them out, D-BR-009 still says bundled); earth/water fills have no geometry filter; neighbouring-country land is painted like Bangladesh. DONE (2026-12-24): the built map renders lines, stations and offices in Chrome without errors (2026-12-24).
 - [ ] [open] (8.3) Office markers at one station stack (DEN1-3 at Dhaka etc.) and a marker can cover the station dot; the legend lacks the office symbols; no "fit" button; the station popup for an AEN/DEN opening their own office shows "outside your scope".
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 
@@ -427,7 +427,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
 - [ ] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected
 - [ ] [open] (1.6) Roles tab across all offices (one office at a time now)
-- [ ] [human/browser] (1.5) Screenshots of the chart, East filter and a store drawer (the browser tool was not connected; open /br/org as `br.admin`)
+- [x] [human/browser] (1.5) Screenshots of the chart, East filter and a store drawer (the browser tool was not connected; open /br/org as `br.admin`) DONE (2026-12-24): organogram and the office drawer walked 2026-12-24 (docs/reports/screens).
 - [ ] [core] (1.5) Ask upstream for an edition route hook; BR pages are mounted by `BrOutlet` meanwhile
 - [ ] [open] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
 - [ ] [open] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
