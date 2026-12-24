@@ -31,7 +31,7 @@ class Table:
     title_bn: str
     title_en: str
     columns: list[Column]
-    rows: list[dict[str, Any]]
+    rows: list[dict[str, Any]]  # a row with `subtotal: True` is a sum of rows above it (bold, not counted)
     totals: dict[str, Decimal] = field(default_factory=dict)  # by column key; printed as the last row
     note_bn: str = ""  # one line under the title (the period, a rule)
 

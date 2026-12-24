@@ -355,3 +355,10 @@ The user chose the recommended option.
 2. **Never left:** the idle time runs from the line's first ledger entry, so fresh stock is not reported as dead.
 3. **Reversed issue:** does not count, because the stock came back (our reading of the rule, not asked separately).
 The limit stays `br.dead_stock.months`. The dashboard tile uses the same function. `make test-own` now starts postgres when the stack is down.
+
+## D-BR-076: stock overview subtotals per division and zone (2026-12-25)
+The user chose the recommended option.
+1. The Stock overview keeps one row per store and adds a bold "উপমোট" row after each division (DEN) and each zone, on screen and in PDF, Excel and Word. The grand total counts each store once; the row count leaves subtotals out.
+2. A subtotal is shown only for an office in the user's own scope: a DEN gets the division's subtotal but no zone figure, because it would hold only that division's stores.
+3. With an office filter, a subtotal is the sum of the stores listed.
+4. A report row with `subtotal: True` is the general marker; any other report may use it.

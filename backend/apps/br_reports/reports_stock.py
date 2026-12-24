@@ -14,6 +14,7 @@ from django.db.models import Max, Min, Q, Sum
 from django.utils import timezone
 
 from apps.br_items.models import OpeningLine, OpeningStatus
+from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.br_store.models import BrDamage, BrReceiptInfo, ReceiptKind
 from apps.br_store.selectors_stock import PERMISSION, StockFilters, stock_view, stores_in_reach
@@ -88,10 +89,56 @@ def _path(office: Office, cache: dict[Any, Office]) -> str:
     return " / ".join(reversed(names))
 
 
+SUBTOTAL_LEVELS = ("DIV", "ZONE")  # inner first: a division closes before its zone (D-BR-076)
+OVERVIEW_SUMS = ("lines", "value", "below", "out")
+
+
+def _above(office: Office, level: str, cache: dict[Any, Office]) -> Office | None:
+    node: Office | None = office
+    seen: set[Any] = set()
+    while node is not None and node.pk not in seen:
+        if node.level.code == level:
+            return node
+        seen.add(node.pk)
+        node = cache.get(node.parent_id) if node.parent_id else None
+    return None
+
+
+def with_subtotals(
+    rows: list[dict[str, Any]], offices: dict[str, Office], everyone: dict[Any, Office], visible: set[Any]
+) -> list[dict[str, Any]]:
+    """The store rows with a subtotal row after each division and each zone. An office the user may not see gets no
+    subtotal: its figure would hold only the stores in the user's reach and still read as the whole office."""
+
+    def groups(row: dict[str, Any]) -> list[Office | None]:
+        found = [_above(everyone[offices[row["office"]].pk], level, everyone) for level in SUBTOTAL_LEVELS]
+        return [o if o is not None and o.pk in visible else None for o in found]
+
+    def order(row: dict[str, Any]) -> tuple[Any, ...]:  # zone, then division, then store; offices with none come last
+        division, zone = groups(row)
+        keys = [(o is None, _path(o, everyone) if o else "", o.key if o else "") for o in (zone, division)]
+        return (*keys, row["path"], row["office"])
+
+    rows = sorted(rows, key=order)
+    out: list[dict[str, Any]] = []
+    for i, row in enumerate(rows):
+        out.append(row)
+        here = groups(row)
+        after = groups(rows[i + 1]) if i + 1 < len(rows) else [None, None]
+        for n, office in enumerate(here):
+            # a division also closes when its zone does
+            if office is not None and any(a != b for a, b in zip(here[n:], after[n:], strict=True)):
+                mine = [r for r in rows if groups(r)[n] == office]
+                sums = _sum(mine, *OVERVIEW_SUMS)
+                out.append({"path": f"উপমোট: {office.name_bn}", "office": office.key, "subtotal": True, **sums})
+    return out
+
+
 def stock_overview(user: User, organization: Organization, params: Params) -> Table:
     stock = stock_view(user, organization, _filters(params))
     offices = {o.key: o for o in _offices(user, organization, params)}
-    everyone = {o.pk: o for o in Office.objects.filter(organization=organization)}
+    everyone = {o.pk: o for o in Office.objects.filter(organization=organization).select_related("level")}
+    visible = set(org_selectors.office_qs(user, organization, PERMISSION).values_list("pk", flat=True))
     per: dict[str, dict[str, Any]] = {}
     for r in stock:
         x = per.setdefault(r["office"], {"lines": 0, "value": ZERO, "below": 0, "out": 0})
@@ -112,15 +159,14 @@ def stock_overview(user: User, organization: Organization, params: Params) -> Ta
                 "out": x["out"],
             }
         )
-    rows.sort(key=lambda r: r["path"])
+    totals = _sum(rows, *OVERVIEW_SUMS)  # before the subtotal rows go in
+    rows = with_subtotals(rows, offices, everyone, visible)
     cols = [
         Column("path", "অফিস (উপরের অফিস থেকে)", "Office (from the top)"), Column("lines", "আইটেম লাইন", "Item lines", "int"),
         Column("value", "মূল্য (৳)", "Value", "money"), Column("below", "রিঅর্ডারের নিচে", "Below reorder", "int"),
         Column("out", "মজুদ শেষ", "Out of stock", "int"),
     ]  # fmt: skip
-    return Table(
-        "মজুদ এক নজরে (অফিস অনুযায়ী)", "Stock overview", cols, rows, _sum(rows, "lines", "value", "below", "out")
-    )
+    return Table("মজুদ এক নজরে (অফিস অনুযায়ী)", "Stock overview", cols, rows, totals)
 
 
 def one_unit_totals(cols: list[Column], rows: list[dict[str, Any]], keys: tuple[str, ...]) -> tuple[str, ...]:

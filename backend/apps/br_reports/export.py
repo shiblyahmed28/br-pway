@@ -99,6 +99,9 @@ def xlsx(table: Table, header: str) -> bytes:
                 ]
             )
         )
+        if row.get("subtotal"):
+            for c in range(1, len(table.columns) + 1):
+                sheet.cell(row=sheet.max_row, column=c).font = bold
     if table.totals:
         sheet.append(
             [
@@ -127,7 +130,7 @@ CSS = (
     "body{font-family:RepBangla,RepLatin;font-size:8pt;color:#000}h1{font-size:13pt;text-align:center;margin:0}"
     "h2{font-size:10pt;text-align:center;margin:1mm 0}p.n{text-align:center;margin:0 0 2mm}table{width:100%;border-collapse:collapse}"
     "th,td{border:1px solid #000;padding:1mm}thead{display:table-header-group}tr{break-inside:avoid}td.r{text-align:right;white-space:nowrap}"
-    "tfoot td{font-weight:bold}"
+    "tfoot td,tr.s td{font-weight:bold}"
 )
 
 
@@ -136,9 +139,10 @@ def html(table: Table, header: str) -> str:
     head = format_html_join("", "<th>{}</th>", ((c.bn,) for c in table.columns))
     body = format_html_join(
         "",
-        "<tr>{}</tr>",
+        '<tr class="{}">{}</tr>',
         (
             (
+                "s" if r.get("subtotal") else "",
                 format_html_join(
                     "",
                     '<td class="{}">{}</td>',
@@ -224,7 +228,7 @@ def docx(table: Table, header: str) -> bytes:
         for s in ("top", "left", "bottom", "right", "insideH", "insideV")
     )
     rows = [_row([c.bn for c in table.columns], True, True)] + [
-        _row([cell_text(c, r) for c in table.columns]) for r in table.rows
+        _row([cell_text(c, r) for c in table.columns], bool(r.get("subtotal"))) for r in table.rows
     ]
     if table.totals:
         rows.append(_row(total_cells(table), True))

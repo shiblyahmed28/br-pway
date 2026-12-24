@@ -195,7 +195,7 @@ export default function ReportsPage() {
                   </thead>
                   <tbody>
                     {data.data.rows.map((row, i) => (
-                      <tr key={i}>
+                      <tr key={i} style={row.subtotal ? { fontWeight: 700 } : undefined}>
                         {data.data.columns.map((c) => (
                           <td
                             key={c.key}

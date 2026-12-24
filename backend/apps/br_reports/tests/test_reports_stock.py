@@ -11,12 +11,14 @@ import pytest
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
+from apps.br_org.models import Office
 from apps.br_org.tests.test_api import send
 from apps.br_reports import catalogue, export
 from apps.br_reports.catalogue import Params
 from apps.br_store.selectors_stock import StockFilters, stock_view, totals
 from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
+from core.organizations.tests.fixtures import client_for
 
 pytestmark = pytest.mark.django_db
 CODES = ["current_stock", "stock_overview", "stock_register", "opening_stock", "reorder_out_of_stock", "dead_stock"]
@@ -107,6 +109,38 @@ def test_opening_stock_and_overview_are_scoped_and_total(org, w):  # noqa: F811
     t = table(w.keeper, org, "stock_overview")
     assert [r["office"] for r in t.rows] == [w.store.office.key] and t.totals["lines"] == 1
     assert table(w.keeper, org, "opening_stock").columns[0].key == "office_name_bn"
+
+
+def test_the_overview_adds_a_subtotal_per_division_and_zone(org, w):  # noqa: F811
+    """6.4 / D-BR-076: each division and zone closes with the sum of its stores; the grand total counts a store once."""
+    from apps.br_org.tests.test_scope import holder
+
+    officer = holder(org, "DG-HQ")
+    t = table(officer, org, "stock_overview")
+    stores = [r for r in t.rows if not r.get("subtotal")]
+    sums = {r["office"]: r for r in t.rows if r.get("subtotal")}
+    den, zone = w.store.office.parent.parent, w.store.office.parent.parent.parent
+    assert (den.level.code, zone.level.code) == ("DIV", "ZONE") and {den.key, zone.key} <= set(sums)
+    assert sums[den.key]["lines"] == sums[zone.key]["lines"] == t.totals["lines"] == 1
+    assert sums[den.key]["value"] == t.totals["value"] == sum(r["value"] for r in stores)
+    assert set(Office.objects.filter(key__in=sums).values_list("level__code", flat=True)) == {"DIV", "ZONE"}
+    assert len(stores) > 1
+    order = [r["office"] for r in t.rows]
+    assert order.index(w.store.office.key) < order.index(den.key) < order.index(zone.key)
+    assert send(client_for(officer, org), "get", "/reports/stock_overview/").json()["count"] == len(stores)
+    book = load_workbook(io.BytesIO(export.xlsx(t, "")))
+    bold = {r[0].value: r[0].font.bold for r in book.active.iter_rows(min_row=4)}
+    assert bold[sums[den.key]["path"]] and not bold[stores[0]["path"]]
+    assert '<tr class="s">' in export.html(t, "")
+
+
+def test_a_den_gets_the_subtotal_of_the_division_but_not_of_the_zone(org, w):  # noqa: F811
+    from core.accounts.models import User
+
+    den = w.store.office.parent.parent
+    officer = User.objects.get(username="uden1-ctg")  # made by the fixture
+    sums = [r["office"] for r in table(officer, org, "stock_overview").rows if r.get("subtotal")]
+    assert sums == [den.key]  # a zone figure would hold only this division's stores
 
 
 def test_another_store_sees_none_of_this_stores_figures(org, lab):  # noqa: F811

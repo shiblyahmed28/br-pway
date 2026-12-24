@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
 | a person or a browser check | 25 |
-| input from Bangladesh Railway | 24 |
+| input from Bangladesh Railway | 23 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -180,7 +180,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (24)
+### [BR input] input from Bangladesh Railway (23)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
@@ -192,7 +192,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] (8.1) Jurisdiction is the nearest store to each segment's midpoint, not BR's real section boundaries; the edit screen and manual ranges arrive with 8.4. The import links existing sections by km overlap only; the demo sections have no km ranges, so none are linked yet.
 - [ ] [BR input] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR).
 - [ ] [BR input] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
-- [ ] [BR input] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
+- [x] [BR input] (6.4) Stock overview: subtotals per division and zone (user, 2026-12-25, D-BR-076; `test_the_overview_adds_a_subtotal_per_division_and_zone`)
 - [x] [BR input] (6.4) Dead stock: only issues and transfers out count as moving (user, 2026-12-25, D-BR-075; `test_only_stock_leaving_makes_it_live_a_receipt_does_not`)
 - [ ] [BR input] (6.4) The stock register treats the OPENING posting inside the period as opening, a POOL_MOVE as in/out other, and a reversal by its sign. Check the column meaning with BR (Q-list).
 - [ ] [BR input] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
@@ -232,7 +232,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- 2026-12-25: D-BR-075 (dead stock) is done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
+- 2026-12-25: D-BR-075 (dead stock) and D-BR-076 (overview subtotals) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)

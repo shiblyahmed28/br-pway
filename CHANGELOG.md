@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-076: the Stock overview report has a subtotal row per division and per zone (screen, PDF, Excel, Word), only for offices in the user's scope. `make test-own REUSE=1` keeps the test database between runs.
+
 - D-BR-075: dead stock (report and dashboard) counts idle time from the last issue or transfer out; receipts, count adjustments, pool moves and reversed issues no longer reset it. `make test-own` starts postgres when the stack is down.
 
 - D-BR-051: a pool limit is checked for the whole document; stock in against a PR may arrive in another category with a typed reason (`pool_differs`).
