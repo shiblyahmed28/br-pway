@@ -33,7 +33,8 @@ def owner_record(
     record = kind.resolve(organization, owner_id) if kind else None
     if kind is None or record is None:
         raise NotFoundError()
-    wanted = [permission] if kind.view_permission is None else [permission, kind.view_permission]
+    second = kind.manage_permission if permission == UPLOAD and kind.manage_permission else kind.view_permission
+    wanted = [permission] if second is None else [permission, second]
     for code in wanted:
         scope = rbac_selectors.effective_scope(user, organization, code)
         if not (_reaches(scope, record) or (scope.granted and user.pk in record.own_user_ids)):
@@ -42,6 +43,8 @@ def owner_record(
 
 
 def _reaches(scope: Scope, record: owners.OwnerRecord) -> bool:
+    if record.public_to_viewers:
+        return scope.granted  # every holder of the permission, in any scope
     if record.warehouse_id is None:
         return scope.includes_unit(record.org_unit_id)
     return scope.granted and (scope.everything or record.warehouse_id in scope.warehouse_ids)

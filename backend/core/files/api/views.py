@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from typing import Any, cast
 
 from django.conf import settings
@@ -17,11 +18,12 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
 from core.accounts.models import User
+from core.common.exceptions import NotFoundError
 from core.organizations.api.views import OrgScopedViewSet
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from .. import selectors, services
+from .. import printing, selectors, services
 from ..models import Attachment
 from . import serializers as s
 
@@ -104,6 +106,24 @@ class OrganizationLogoViewSet(ViewSet):
     def destroy(self, request: Request) -> Response:
         services.set_organization_logo(_actor(request), current_organization(request), None)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PrintView(APIView):
+    """A printed document that an edition registered (`core.files.printing`). The render function decides who may see
+    the document; an unknown kind, form or document is the same 404."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ANY_MEMBER}
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    def get(self, request: Request, kind: str, pk: str, code: str) -> FileResponse:
+        made = printing.render(_actor(request), current_organization(request), kind, pk, code)
+        if made is None:
+            raise NotFoundError()
+        response = FileResponse(io.BytesIO(made.content), content_type=made.content_type, filename=made.filename)
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "private, no-store"
+        return response
 
 
 class AttachmentDownloadView(APIView):

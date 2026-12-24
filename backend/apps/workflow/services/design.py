@@ -149,6 +149,60 @@ def _write_steps(organization: Organization, workflow: ApprovalWorkflow, steps: 
         )
 
 
+def set_steps(
+    actor: User,
+    organization: Organization,
+    workflow: ApprovalWorkflow,
+    steps: Sequence[Mapping[str, Any]],
+    *,
+    source: str,
+) -> bool:
+    """CR-108 (UPSTREAM-004): replace the steps of `workflow` on behalf of an edition, which keeps its chain in master
+    settings. Idempotent: the same steps again leave the chain as it was and write no audit entry. Otherwise the
+    change is audited, with `source` (the edition's name for who wrote it). Call it inside a transaction that locks
+    the workflow. Returns whether the steps changed. Approvals already waiting keep the steps they started with."""
+    before = _summary(workflow)
+    workflow.steps.all().delete()
+    _write_steps(organization, workflow, steps)
+    if _summary(workflow)["steps"] == before["steps"]:
+        return False
+    after = _summary(workflow)
+    audit.record(
+        actor,
+        "workflow.approval_workflow.steps_set",
+        workflow,
+        {"steps": [before["steps"], after["steps"]], "source": source},
+    )
+    return True
+
+
+def ensure_workflow(
+    actor: User, organization: Organization, *, document_type: str, name_en: str, name_bn: str,
+    warehouse_id: uuid.UUID, steps: Sequence[Mapping[str, Any]], source: str, priority: int = 10,
+) -> ApprovalWorkflow:  # fmt: skip
+    """CR-108 (UPSTREAM-004): the workflow an edition keeps for one warehouse and one kind of document, made the first
+    time and its steps replaced when `steps` changed (it is also switched on again). Locks the row; use it inside a
+    transaction."""
+    found = (
+        ApprovalWorkflow.objects.select_for_update()
+        .filter(organization=organization, document_type=_type(document_type), name_en=name_en)
+        .first()
+    )
+    if found is None:
+        workflow = ApprovalWorkflow.objects.create(
+            organization=organization, document_type=document_type, name_en=name_en, name_bn=name_bn, priority=priority,
+            conditions={"warehouse_ids": [str(warehouse_id)]}, created_by=actor, updated_by=actor,
+        )  # fmt: skip
+        _write_steps(organization, workflow, steps)
+        _record(actor, "created", workflow, {})
+        return workflow
+    changed = set_steps(actor, organization, found, steps, source=source)
+    if changed or not found.is_active:
+        found.is_active, found.updated_by = True, actor
+        found.save()
+    return found
+
+
 def _summary(workflow: ApprovalWorkflow) -> dict[str, Any]:
     return {
         "name": workflow.name_en,

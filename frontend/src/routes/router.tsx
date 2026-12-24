@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { APPROVE_PERMISSIONS } from '@/api/approvals';
 import { RequireAuth } from '@/auth/RequireAuth';
-import { Shell } from '@/editions';
+import { publicRoutes, Shell } from '@/editions';
 import { ErrorPage } from './ErrorPage';
 import { RequirePermission } from './RequirePermission';
 
@@ -21,6 +21,7 @@ const PLACEHOLDER_PATHS: string[] = [];
 
 export const routes = [
   { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
+  ...publicRoutes,
   {
     path: '/',
     element: (

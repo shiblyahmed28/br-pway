@@ -149,3 +149,18 @@ def test_calls_carry_the_public_address_so_e_mail_links_do_not_point_to_the_inte
         "X-Forwarded-Host": "inventory.example.test",
         "X-Forwarded-Port": "443",
     }
+
+
+def test_set_password_sends_a_permanent_password_and_the_mock_never_keeps_it(adapter):
+    """CR-108 (UPSTREAM-002)."""
+    adapter.set_password("a1b2", "Chosen-pass-1A!")
+    assert paths() == [("PUT", "/users/a1b2/reset-password")]
+    assert Admin.requests[0][2] == {"type": "password", "value": "Chosen-pass-1A!", "temporary": False}
+    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
+
+    MockKeycloakAdmin.clear()
+    mock = MockKeycloakAdmin()
+    uid = mock.create_user(KeycloakNewUser("sara", "s@x.test", "Sara", "K", temporary_password="Tmp-pass-1A!"))
+    mock.set_password(uid, "Chosen-pass-1A!")
+    assert MockKeycloakAdmin.accounts[uid]["temporary"] is False
+    assert all("Chosen-pass-1A!" not in str(call) for call in MockKeycloakAdmin.calls)

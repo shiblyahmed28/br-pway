@@ -8,6 +8,7 @@ urlpatterns = [
         views.OrganizationLogoViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"}),
         name="organization-logo",
     ),
+    path("documents/<str:kind>/<str:pk>/print/<str:code>/", views.PrintView.as_view(), name="document-print"),
     path("attachments/", views.AttachmentViewSet.as_view({"get": "list", "post": "create"}), name="attachment-list"),
     path("attachments/<uuid:pk>/", views.AttachmentViewSet.as_view({"get": "retrieve"}), name="attachment-detail"),
     path(

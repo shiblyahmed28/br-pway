@@ -16,13 +16,13 @@ from django.utils import timezone
 
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import NotFoundError, PermissionDeniedError, ValidationFailed
+from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations import services as organization_services
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
 from core.settings_registry import selectors as settings_registry
 
-from . import selectors, sniff
+from . import owners, selectors, sniff
 from .models import Attachment
 
 SALT = "core.files.download"
@@ -44,6 +44,13 @@ def upload(
     """Store `upload_file` (a Django `UploadedFile`) on the owner record, after checking scope, size and content."""
     owner = selectors.owner_record(actor, organization, owner_type, owner_id)
     selectors.owner_record(actor, organization, owner_type, owner_id, selectors.UPLOAD)
+    kind = owners.get(owner_type)
+    if kind is not None and kind.is_open is not None and not kind.is_open(organization, owner_id):
+        raise ConflictError(
+            "This record is locked: files can no longer be added.",
+            message_bn="রেকর্ডটি বন্ধ: আর ফাইল যোগ করা যাবে না।",
+            code="record_locked",
+        )
 
     megabytes = settings_registry.get("files.max_upload_mb", org=organization)
     limit = megabytes * 1024 * 1024
