@@ -122,4 +122,20 @@ describe('ScheduleSection', () => {
     expect(posted[0]).toMatchObject({ params: { pool: 'IMP', q: 'rail' } }); // a date range is never kept
     expect((posted[0] as { params: object }).params).not.toHaveProperty('from');
   });
+
+  it('asks for the employee list only when the person may schedule for others', async () => {
+    const asked: string[] = [];
+    const watch = http.get('*/api/v1/br/employees/', ({ request }) => {
+      asked.push(request.url);
+      return HttpResponse.json({ count: 0, results: [] });
+    });
+    serve(['br.reports.view', 'br.reports.schedule']);
+    server.use(
+      watch,
+      http.get('*/api/v1/br/reports/schedules/', () => HttpResponse.json([])),
+    );
+    renderApp(<ReportsPage />);
+    await screen.findByRole('heading', { name: 'Reports by e-mail' });
+    expect(asked).toEqual([]); // a person without the "others" right never calls the HR list (it would be a 403)
+  });
 });
