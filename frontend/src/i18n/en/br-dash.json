@@ -81,7 +81,8 @@
     "value": "Value",
     "lines": "Lines",
     "below": "Below reorder",
-    "out": "Out"
+    "out": "Out",
+    "trend": "Last 6 months"
   },
   "returns": {
     "title": "Monthly return, {{month}}",

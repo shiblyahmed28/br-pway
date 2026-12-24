@@ -190,7 +190,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (7.2)
 - [ ] [human/browser] (7.2) Screenshots of all six role variants against the mockup (HQ, DEN, AEN, In-Charge, Keeper, Admin) for the acceptance row; only AEN and Keeper were walked in Chrome. Human or a later walk.
-- [ ] [open] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots.
+- [x] [open] (7.2) The stores table has no per-store sparkline (the prompt asks for one); needs a per-store trend series from the snapshots. DONE (2026-12-24): each store row carries the last six month-end values from the snapshots (one query) and the table draws a small line; test added.
 - [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
 - [ ] [open] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
 - [x] [open] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted. DONE (2026-12-24): `/me/scope/` lists `dashboard_types`; the dashboard shows a "Switch dashboard" select when there is more than one (tests added).

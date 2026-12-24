@@ -229,6 +229,20 @@ export function TopUsedCard({ data, lang }: { data: Dashboard; lang: string }) {
   );
 }
 
+function Spark({ values }: { values: number[] }) {
+  if (values.length < 2) return <span aria-hidden="true">–</span>;
+  const lo = Math.min(...values);
+  const span = Math.max(...values) - lo || 1;
+  const pts = values
+    .map((v, i) => `${(i / (values.length - 1)) * 60},${16 - ((v - lo) / span) * 14 - 1}`)
+    .join(' ');
+  return (
+    <svg width="60" height="16" role="img" aria-label={values.join(', ')}>
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
   const { t } = useTranslation(BR_DASH_NS);
   const bn = lang === 'bn';
@@ -244,6 +258,7 @@ export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
               <th className="num">{t('stores.lines')}</th>
               <th className="num">{t('stores.below')}</th>
               <th className="num">{t('stores.out')}</th>
+              <th>{t('stores.trend')}</th>
             </tr>
           </thead>
           <tbody>
@@ -254,6 +269,9 @@ export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
                 <td className="num">{formatNumber(s.lines, lang)}</td>
                 <td className="num">{formatNumber(s.below, lang)}</td>
                 <td className="num">{formatNumber(s.out, lang)}</td>
+                <td>
+                  <Spark values={s.spark ?? []} />
+                </td>
               </tr>
             ))}
           </tbody>
