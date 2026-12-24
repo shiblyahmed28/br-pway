@@ -92,7 +92,10 @@ const localMonth = (ym: string, lang: string) => localizeDigits(ym, lang);
 export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
   const { t } = useTranslation(BR_DASH_NS);
   const rows = (data.trend ?? []).map((m) => ({
-    label: localizeDigits(m.month.slice(5), lang),
+    label: localizeDigits(
+      m.month.slice(5) === '01' ? `${m.month.slice(5)}/${m.month.slice(2, 4)}` : m.month.slice(5),
+      lang,
+    ),
     a: num(m.receipts),
     b: num(m.issues),
   }));

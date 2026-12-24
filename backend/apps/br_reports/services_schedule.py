@@ -226,7 +226,12 @@ def send_now(actor: User, organization: Organization, pk: uuid.UUID) -> ReportSc
         row.last_sent_on = before
         row.save(update_fields=["last_sent_on", "updated_at"])
     if status == "NO_EMAIL":
-        raise _invalid("owner", "There is no e-mail address to send to.", "ইমেইল পাঠানোর ঠিকানা নেই।", "no_email")
+        raise _invalid(
+            "owner",
+            "No e-mail was sent: there is no e-mail address, or the e-mail for this report is switched off.",
+            "ইমেইল পাঠানো হয়নি: ঠিকানা নেই, অথবা এই রিপোর্টের ইমেইল বন্ধ আছে।",
+            "no_email",
+        )
     if status != "SENT":
         raise _invalid(
             "report_code", "You may no longer open this report.", "আপনি আর এই রিপোর্ট খুলতে পারেন না।", "lost_right"

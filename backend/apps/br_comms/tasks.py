@@ -36,3 +36,11 @@ def requeue_notifications(actor_id: str | None = None) -> int:
     from .notify import services
 
     return services.requeue_overdue()
+
+
+@shared_task(base=BaseTask, name="br_comms.purge_notification_bodies")
+def purge_notification_bodies(actor_id: str | None = None) -> int:
+    """Drop the text of old notifications (beat: nightly; the age is the setting `br.notify.body_retention_days`)."""
+    from .notify import services
+
+    return services.purge_old_bodies()

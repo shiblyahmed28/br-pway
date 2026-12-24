@@ -207,7 +207,7 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
                 row.address, row.subject or row.event_code, row.body, html=_html(row.body), attachments=papers
             )
             failed = sent.status == "FAILED"
-            error = "email_failed" if failed else ""
+            error = "email_failed" if failed else ("held_by_cap" if sent.status == "QUEUED" else "")
         elif row.channel == NotifyChannel.SMS:
             result = comms.send_sms(row.address, row.body)
             failed = result.status == "FAILED"
@@ -222,7 +222,8 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
         logger.exception("delivery failed", extra={"delivery": str(row.pk)})
         failed, error = True, "error"
     if not failed:
-        row.status, row.sent_at, row.error, row.next_attempt_at = DeliveryStatus.SENT, timezone.now(), "", None
+        # a mail held back by the daily cap leaves the outbox queued: say so in the log instead of a plain SENT
+        row.status, row.sent_at, row.error, row.next_attempt_at = DeliveryStatus.SENT, timezone.now(), error, None
         row.save(update_fields=["status", "sent_at", "error", "next_attempt_at", "attempts", "updated_at"])
         return False
     if row.attempts >= MAX_ATTEMPTS:
@@ -231,6 +232,19 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
     row.next_attempt_at = timezone.now() + timedelta(seconds=30 * 2 ** (row.attempts - 1))
     row.save(update_fields=["error", "next_attempt_at", "attempts", "updated_at"])
     return True
+
+
+def purge_old_bodies(now: Any = None) -> int:
+    """Blank the message body of deliveries older than `br.notify.body_retention_days` (0 keeps everything). The row,
+    its recipient, event, channel and status stay for the audit trail; only the text is dropped."""
+    from core.settings_registry import selectors as settings_selectors
+
+    organization = org_services.br_organization()
+    days = int(settings_selectors.get("br.notify.body_retention_days", org=organization))
+    if days <= 0:
+        return 0
+    cutoff = (now or timezone.now()) - timedelta(days=days)
+    return Delivery.objects.filter(created_at__lt=cutoff).exclude(body="").update(body="", subject="")
 
 
 def requeue_overdue(grace_minutes: int = 10) -> int:

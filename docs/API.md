@@ -61,6 +61,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage` (changes organization-wide) | 4.1 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
 | GET | /br/direct-out/stores/ | Stores the caller may issue from | `br.store.issue` | 4.3 | |
+| GET | /br/stock-in/stores/ | Stores the caller may receive into | `br.store.receive` | open TBD | the stock-in screen uses it, so a role that only receives sees its store |
 | GET | /br/direct-out/lookup/?office= | Wizard data for one store: gangs with members, people, active work types, `needs_incharge`, `otp_required` | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade, and each category's limit with the month used | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/ (`?stage=`, `?office=`) | Direct outs of the stores in reach, newest first, paged | `br.store.issue` | 4.2 | |

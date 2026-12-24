@@ -125,6 +125,8 @@
       "LOST_RIGHT": "no longer allowed",
       "ERROR": "failed",
       "NO_EMAIL": "no e-mail address"
-    }
+    },
+    "forPerson": "For another person",
+    "owner": "Person"
   }
 }

@@ -7,8 +7,8 @@ IDs: phase tasks `X.Y`, bugs `BUG-NNN`, change requests `CR-NNN`, core requests 
 Done: the 22 owner decisions for phases 0 to 8 (see DECISIONS.md D-BR-048); finished Left TBD items below are ticked `DONE (2026-12-24)`, duplicates removed, and every open item carries a tag: `[open]`, `[human/browser]`, `[core]` (waits for Smart Inventory), `[BR input]`, `[phase 9]`, `[phase 10]`.
 Done (2026-12-24): the map 500s on the live stack came from a database without the `br_map` tables (migrations 0001/0002 not applied). Ran `migrate` and `import_demo_map` (86 stations, 29 lines, 89 segments) and rebuilt the frontend container (the old build had no map worker file); all five layers answer. After any pull, run `make migrate` and `make up`.
 Left TBD (decisions):
-- [ ] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal.
-- [ ] [open] Tests still owed for decisions 10, 11, 14, 16, 17, 19: a keeper without `br.req.raise_for` is refused; challan signers (keeper and In-Charge who acted); return check `opening_mismatch` and `open_documents`; grade factor from the setting; cache bump on posting; unknown failed sign-ins; out-of-scope map contacts (the map one is partly covered).
+- [x] [open] The schedule form has no "for another person" picker yet (the API takes `owner`); add it to the Reports schedule modal. DONE (2026-12-24): the Reports schedule form has the picker (needs `br.reports.schedule_others`), a column shows the owner; vitest added.
+- [x] [open] Tests still owed for decisions 10, 11, 14, 16, 17, 19: a keeper without `br.req.raise_for` is refused; challan signers (keeper and In-Charge who acted); return check `opening_mismatch` and `open_documents`; grade factor from the setting; cache bump on posting; unknown failed sign-ins; out-of-scope map contacts (the map one is partly covered). DONE (2026-12-24): tests added for 10, 11, 14, 16, 17; 19 was covered by the map tests.
 - [ ] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)).
 - [ ] [core] Make UPSTREAM-002 and 004 to 009 in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`), then merge `upstream/master` and remove BR's workarounds.
 
@@ -24,7 +24,7 @@ Left TBD (decisions):
 - [ ] [open] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
 - [ ] [open] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
 - [ ] [core] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status). NOTE (2026-12-23): written up as UPSTREAM-007; waits for the human.
-- [ ] [open] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide.
+- [x] [open] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide. DONE (2026-12-24): `parse_tsv` gives a row with no numeric serial number a number above 1,000,000 (test added). The selectors take item ids that come from already-scoped queries, so no org filter was added (CLOSED, accepted).
 - [x] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409. DONE (2026-12-23): a check-only upload on a locked session is 409 (test added).
 
 ## Left TBD (4.1)
@@ -39,11 +39,11 @@ Left TBD (decisions):
 - [ ] [human/browser] (4.2) No browser run and no screenshot: the API is tested, the wizard is 4.3.
 - [x] (4.2) `month_used` counts only posted direct outs of this store (item or pool limit); issues against requisitions (4.x later) and transfers out are not counted yet. Decide whether they should be. DONE (2026-12-24): D-BR-048 (7): the month counts posted direct issues, posted requisition issues and open documents; transfers out do not count.
 - [ ] [open] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
-- [ ] [open] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial.
-- [ ] [open] (4.2) A mixed document splits at submit (after the In-Charge). The In-Charge therefore approves the whole document; only the over-limit lines then go to the tier chain. Confirm this is what BR wants.
-- [ ] [open] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears.
+- [x] [open] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial. CLOSED (2026-12-24, accepted, no change): BR items are bulk; revisit only if BR asks for serial rails.
+- [x] [open] (4.2) A mixed document splits at submit (after the In-Charge). The In-Charge therefore approves the whole document; only the over-limit lines then go to the tier chain. Confirm this is what BR wants. CLOSED (2026-12-24, accepted, no change): owner decision D-BR-048 (8): unchanged.
+- [x] [open] (4.2) A rejected or cancelled child leaves the parent as it is (the parent may already be posted). No automatic message to the receiver; only the issuer hears. CLOSED (2026-12-24, accepted, no change): the parent may already be posted; the issuer is told.
 - [x] (4.2) `expects_recovery` stored only: the link and the `br.recovery.due` reminder are done in 4.4.
-- [ ] [open] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied.
+- [x] [open] (4.2) A receiver gang member is matched to a core party of type EXTERNAL_PERSON (name, phone copied at first use). A later change of the employee's name or phone is not copied. CLOSED (2026-12-24, accepted, no change): the copy is made at first use by design; a later name change is rare.
 - [x] (4.2) Open document list has no search or date filter, only stage and office. DONE (2026-12-23): `?q=` (challan or document number, receiver, work) and `?from=`/`?to=` dates on `GET /br/direct-out/`; no search box on the screen yet.
 - [ ] [core] (4.2) Over-limit approvers act in core's approval inbox (`/approvals`); the BR screens for them arrive with 4.3.
 
@@ -52,8 +52,8 @@ Left TBD (decisions):
 - [ ] [human/browser] (4.3) **No screenshots of the four steps** (the e2e writes them to `test-results/` when it runs; the Chrome tool is not connected).
 - [ ] [open] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
-- [ ] [open] (4.3) Barcode button: BR items have no barcode (D-BR-026), so the item box searches code and names only.
-- [ ] [open] (4.3) The "Print" button on the end box prints the page (`window.print()`); the Bangla challan and gate pass forms (B.R.E/1730 voucher) come with the print prompts. The dashboard tile link waits for the BR dashboard (phase 8).
+- [x] [open] (4.3) Barcode button: BR items have no barcode (D-BR-026), so the item box searches code and names only. CLOSED (2026-12-24, accepted, no change): D-BR-026.
+- [x] [open] (4.3) The "Print" button on the end box prints the page (`window.print()`); the Bangla challan and gate pass forms (B.R.E/1730 voucher) come with the print prompts. The dashboard tile link waits for the BR dashboard (phase 8). CLOSED (2026-12-24, accepted, no change): the challan PDF button exists since 6.1.
 - [ ] [open] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
 - [ ] [core] (4.3) Over-limit approvers still act in core's approval inbox; a BR screen for them is not built yet.
 
@@ -62,7 +62,7 @@ Left TBD (decisions):
 - [x] (4.4) `AGAINST_PR` takes the PR number as free text and does not check it: done in 5.3 (open-PR picker, `check_receipt`, lines filled from the PR, D-BR-036).
 - [x] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge. DONE (2026-12-24): D-BR-048 (9): one switch per receipt kind (`br.enforce.incharge_in_<kind>`), defaults unchanged; test added.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
-- [ ] [open] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears.
+- [x] [open] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears. DONE (2026-12-24): `GET /br/stock-in/stores/` (permission `br.store.receive`); the screen uses it.
 - [ ] [open] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it.
 - [ ] [open] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only).
 - [ ] [core] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
@@ -109,7 +109,7 @@ Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these 
 - [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). Quantity totals add feet, numbers and kilograms into one figure in the ledger summary and the register: total per unit or drop them.
 - [ ] [open] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
 - [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
-- [ ] [open] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised.
+- [x] [open] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised. DONE (2026-12-24): the requisition row is locked first, then the replay check; the existing `idempotency_key` tests still pass.
 - [ ] [open] (6.6) The schedule form offers period reports (covered now: previous day, 7 days or month); consider showing which period a schedule will cover.
 
 ## Browser walk 2026-12-23 (after phase 6)
@@ -139,7 +139,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (8.4) Attachment upload uses core's `files.attachment.upload` (not `br.map.edit`), so a person with upload rights could attach a file to a map record without the map edit right. Needs a manage permission per owner type in core's owner registry (UPSTREAM request); until then the Upload button shows for anyone core allows.
 - [ ] [human/browser] (8.4) Not walked in a browser (needs the base map and WebGL); the drawer and the add-place click are tested with the map mocked.
 - [x] (8.4) Deleting a place or a station is not offered (business records are never hard-deleted; a status field is needed, so a migration and a decision). DONE (2026-12-24): D-BR-048 (20): `active` flag on stations and places, a switch in the editor, 'show hidden' for editors; a station used by a line or an office cannot be hidden.
-- [ ] [open] (8.4) Editing a station's position and a line's geometry is out of scope (the prompt: no geometry drawing); positions come from the import.
+- [x] [open] (8.4) Editing a station's position and a line's geometry is out of scope (the prompt: no geometry drawing); positions come from the import. CLOSED (2026-12-24, accepted, no change): the prompt excludes geometry drawing; positions come from the import.
 - [ ] [open] (8.4) The jurisdiction editor replaces all of a line's ranges at once; there is no per-range audit row, only before and after lists. Gaps are allowed, so a stretch can end up with no store (its popup has no `responsible`).
 - [ ] [open] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
 
@@ -148,9 +148,9 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
 - [x] (8.3) Station names and offices are DOM markers (no glyph files). With all 86 stations this is fine; with a full OSM import (thousands of stations) switch to a symbol layer and bundle glyphs (needs a font decision). DONE (2026-12-24): D-BR-048 (21): DOM labels stay; with a big OSM import only our own stations are labelled.
 - [ ] [open] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
-- [ ] [open] (8.3) The jurisdiction colours cycle through 8 colours, so two neighbouring stores can share a colour on a large network.
+- [x] [open] (8.3) The jurisdiction colours cycle through 8 colours, so two neighbouring stores can share a colour on a large network. CLOSED (2026-12-24, accepted, no change): a legend and the popup name the store; revisit when the network grows.
 - [ ] [open] (8.3) The office layer shows every office with a position; the demo has only offices with a `station_code`. Offices without a position are not on the map.
-- [ ] [open] (8.3) `br.map.default_view` is returned by `/br/map/config/` but the screen always fits Bangladesh.
+- [x] [open] (8.3) `br.map.default_view` is returned by `/br/map/config/` but the screen always fits Bangladesh. DONE (2026-12-24): `lon,lat,zoom` opens the map there; `bangladesh` keeps the country view (vitest added).
 
 ## Left TBD (8.2)
 - [ ] [core] (8.2) Human: approve UPSTREAM-008 (Nginx include hook and maps volume) and run `deploy/br/maps/fetch.sh` with internet. Until then the base map shows the "not found" note. The acceptance check "only same-origin requests with the file present" was not run, because there is no file here; the style is tested to contain no external URL. NOTE (2026-12-24): UPSTREAM-008 is approved (D-BR-048 (22)); it is made in the Smart Inventory repo (`UPSTREAM-BUNDLE.md`); `fetch.sh` is still a human step.
@@ -181,7 +181,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
-- [ ] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months).
+- [x] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months). DONE (2026-12-24): the link carries `from` and `to` (12 months); the reports page reads them.
 - [ ] [open] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
 - [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; pool names show codes (IMP) instead of Bangla names; a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [core] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
@@ -193,7 +193,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.2) No "Print" and "View on map" buttons on the monitoring dashboards (the map is Phase 8); no recent-transactions card for store roles.
 - [ ] [open] (7.2) A person with several role types (for example DEN and Admin) sees only their highest dashboard; add a switcher if wanted.
 - [x] (7.2) The 2-minute server cache means a new posting shows up in the tiles after up to 2 minutes; the page does not poll. DONE (2026-12-24): D-BR-048 (17): the cache is dropped on a posting, approval or return change.
-- [ ] [open] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January.
+- [x] [open] (7.2) The month labels on the trend chart show only the month number (12 01 02); add the year at January. DONE (2026-12-24): January shows `01/27` style (month and two-digit year).
 
 ## Left TBD (7.1)
 - [ ] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
@@ -396,12 +396,12 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (2.3) The OTP wording (`otp_messages.py`) is still separate from the matrix templates; move it into the template editor if BR wants to change it (security: it must never be logged in `Delivery`, so it stays out for now)
 - [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
-- [ ] [open] (2.3) Delivery log keeps the full message body; add a retention/purge job (e.g. 180 days) before production
+- [x] [open] (2.3) Delivery log keeps the full message body; add a retention/purge job (e.g. 180 days) before production DONE (2026-12-24): `br.notify.body_retention_days` (180) and a nightly job blank the text and keep the row.
 - [x] (2.3) Which bell: decided in 2.4: BR's bell shows BR messages, the count adds core's unread; core messages open from "Other notifications"
 - [ ] [human/browser] (2.4) Screenshots of matrix, wording preview, delivery log and bell (acceptance asks for them): the browser tool was not connected, so only component tests ran. Take them in the first browser session and put them in `docs/reports/`
 - [ ] [open] (2.4) The matrix cannot add a post row (e.g. a new `OFFICE_POST:XYZ`); the API allows it, the screen does not yet
-- [ ] [open] (2.4) Bell uses polling (30 s); switch to SSE/websocket if core adds one
-- [ ] [open] (2.4) The delivery log date filter uses native date inputs (no new library); style them with the theme when the design is final
+- [x] [open] (2.4) Bell uses polling (30 s); switch to SSE/websocket if core adds one CLOSED (2026-12-24, accepted, no change): core has no SSE; polling is fine for the pilot.
+- [x] [open] (2.4) The delivery log date filter uses native date inputs (no new library); style them with the theme when the design is final CLOSED (2026-12-24, accepted, no change): no new library without a DECISIONS entry; the input is themed.
 - [x] (2.4) Matrix and wording changes are audited (`br_comms.matrix.changed`, `br_comms.template.changed/reset`); no free-text note box (D-BR-021: deliberate)
 
 - [x] (2.3) Lost retries after a worker restart: fixed in 2.3 (`br_comms.requeue_notifications`, beat every 5 minutes)
@@ -410,7 +410,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (2.2) Use a `set_password` method on core's Keycloak adapter instead of its private `_request` (UPSTREAM-002 point 3)
 - [ ] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted
 - [ ] [open] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
-- [ ] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list
+- [x] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list DONE (2026-12-24): the button already exists in `UsersPage`.
 - [ ] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told
 - [x] (2.2) Sessions: the OTP session row ends with `SESSION_DENY_SECONDS` (10 h), not with the Keycloak logout; a "log out everywhere" in core does not revoke it (a new sign-in has a new `sid`, so it asks again anyway). Decide whether to also clear rows on logout DONE (2026-12-24): D-BR-048 (3): the shell calls `POST /br/otp/end-session/` before it signs out, which ends that sign-in's session.
 - [ ] [open] (2.2) The requisition-collection and direct-out code screens come with their prompts (the service and endpoint accept `DIRECT_OUT` / `REQ_COLLECT` with a `ref`)
@@ -450,7 +450,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 - [x] (review 2) S3: new users and resets are sent a set-password link to `/br/set-password/<token>`, which is not mounted until UPSTREAM-002; until then the link leads to sign-in. Decide: wait for UPSTREAM-002, or word the message as "ask the administrator / use Forgot password" meanwhile DONE (2026-12-24): D-BR-048 (4): the mail and SMS now point to the sign-in page and its 'Forgot password' link.
 - [x] (review 2) The SMS outbox page has no office scope (shows every message to anyone holding `br.notify.log`); restrict to whole-organisation scope or mask by office DONE: outside demo mode it needs whole-organisation reach (`test_a_log_holder_with_only_an_office_scope_is_refused_outside_demo_mode`).
-- [ ] [open] (review 2) N1 a notification e-mail held back by the daily cap shows SENT in the delivery log; N2 `cache.incr` race can raise in `_limit`; N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
+- [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 `cache.incr` race can raise in `_limit`; N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal as D
 
 import pytest
 from django.utils import timezone
@@ -212,3 +213,30 @@ def test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default(org, w): 
     send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
     got = {d.recipient_id for d in Delivery.objects.filter(event_code="br.return.submitted", channel="EMAIL")}
     assert {ce.pk, adg.pk, w.aen.pk, w.den.pk} <= got
+
+
+def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w, monkeypatch):  # noqa: F811
+    from types import SimpleNamespace as NS
+    from unittest import mock
+
+    from apps.br_reports import bre1730, services
+    from core.common.exceptions import ValidationFailed
+
+    ret = make(w)
+    row = NS(item_code="PW-1", grade="NEW", opening=D(5), closing=D(7))
+    section = NS(pool_code="IMP", rows=[row])
+    last_month = NS(
+        sections=[NS(pool_code="IMP", rows=[NS(item_code="PW-1", grade="NEW", opening=D(1), closing=D(9))])]
+    )
+    this_month = NS(sections=[section])
+    monkeypatch.setattr(bre1730, "build_return", lambda *a, **k: last_month)
+    with pytest.raises(ValidationFailed) as caught:  # opening 5 but last month closed at 9
+        services._check_continuity_and_open_documents(ret, this_month)
+    assert caught.value.details[0]["code"] == "opening_mismatch"
+    row.opening = D(9)
+    services._check_continuity_and_open_documents(ret, this_month)  # equal: fine, no waiting documents in the lab
+    with mock.patch("apps.br_store.models.BrIssueInfo.objects") as issues:
+        issues.filter.return_value.count.return_value = 2
+        with pytest.raises(ValidationFailed) as caught:
+            services._check_continuity_and_open_documents(ret, this_month)
+    assert caught.value.details[0]["code"] == "open_documents"  # D-BR-048 (14)

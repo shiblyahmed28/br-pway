@@ -129,6 +129,12 @@ export const useStores = () =>
     queryFn: () => apiFetch<StoreRef[]>(`${BASE}/stores/`),
   });
 
+export const useReceiveStores = () =>
+  useQuery({
+    queryKey: ['br-in', 'stores'],
+    queryFn: () => apiFetch<StoreRef[]>('/api/v1/br/stock-in/stores/'),
+  });
+
 export const useLookup = (office: string | undefined) =>
   useQuery({
     queryKey: ['br-out', 'lookup', office],

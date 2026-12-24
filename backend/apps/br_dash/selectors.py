@@ -174,7 +174,9 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
             "name_bn": r["item__name_bn"] or r["item__name_en"],
             "name_en": r["item__name_en"] or r["item__name_bn"],
             "qty": -r["q"],
-            "link": _link("item_issue_by_item", q=r["item__code"]),
+            "link": _link(
+                "item_issue_by_item", q=r["item__code"], **{"from": since.date().isoformat(), "to": today.isoformat()}
+            ),
         }
         for r in rows
     ]

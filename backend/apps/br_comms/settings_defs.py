@@ -42,6 +42,15 @@ register(
         "মোবাইল অ্যাপে ওটিপি দিয়ে প্রবেশ",
     ),
     SettingDef(
+        "br.notify.body_retention_days",
+        SettingType.INT,
+        180,
+        "Days to keep the text of notifications (0 keeps it)",
+        "বিজ্ঞপ্তির লেখা কত দিন রাখা হবে (শূন্য হলে রেখে দেওয়া হবে)",
+        minimum=0,
+        maximum=3650,
+    ),
+    SettingDef(
         "br.email.daily_cap",
         SettingType.INT,
         450,

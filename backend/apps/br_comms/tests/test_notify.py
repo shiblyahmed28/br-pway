@@ -379,6 +379,38 @@ def test_resend_refuses_what_cannot_or_need_not_be_sent_again(org, boss):
         services.resend(inapp)
 
 
+def test_old_message_text_is_dropped_but_the_log_row_stays(org, boss):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    old = Delivery.objects.create(
+        event_code="br.x", event_id=pending_email(org, boss).event_id, recipient_kind="ACTOR", address="u",
+        channel="IN_APP", subject="s", body="text", status=DeliveryStatus.SENT,
+    )  # fmt: skip
+    Delivery.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=200))
+    fresh = Delivery.objects.create(
+        event_code="br.x", event_id=old.event_id, recipient_kind="ACTOR", address="u2", channel="IN_APP", body="keep",
+        status=DeliveryStatus.SENT,
+    )  # fmt: skip
+    assert services.purge_old_bodies() >= 1
+    old.refresh_from_db()
+    fresh.refresh_from_db()
+    assert old.body == "" and old.status == DeliveryStatus.SENT and fresh.body == "keep"
+
+
+def test_a_mail_held_back_by_the_daily_cap_says_so_in_the_log(org, boss, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from apps.br_comms import services as comms
+
+    row = pending_email(org, boss)
+    monkeypatch.setattr(comms, "send_email", lambda *a, **k: NS(status="QUEUED"))
+    services.attempt(row.pk)
+    row.refresh_from_db()
+    assert row.status == DeliveryStatus.SENT and row.error == "held_by_cap"
+
+
 # ---------------------------------------------------------------- matrix and wording
 def test_set_cells_checks_everything_before_changing_anything(org, boss):
     good = {"event_code": "br.req.ready", "recipient_kind": "REQUESTER", "channel": "PUSH", "enabled": True}

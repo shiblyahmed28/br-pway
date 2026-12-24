@@ -20,7 +20,7 @@ function setup(rateRequired = true) {
   const seen: { created: unknown[]; submitted: number } = { created: [], submitted: 0 };
   const doc = { id: 'd1', stage: 'POSTED', kind: 'DIRECT', number: 'SI/2026/0001' };
   server.use(
-    http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([STORE])),
+    http.get('*/api/v1/br/stock-in/stores/', () => HttpResponse.json([STORE])),
     http.get('*/api/v1/br/stock-in/lookup/', () =>
       HttpResponse.json({
         batches: [],

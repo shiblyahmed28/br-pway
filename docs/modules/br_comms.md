@@ -63,6 +63,7 @@ sequenceDiagram
 | `br.otp.req_collect_enabled` | true | OTP when a requester collects items |
 | `br.otp.mobile_signin_enabled` | true | OTP sign-in to the mobile app |
 | `br.email.daily_cap` | 450 | Gmail guard |
+| `br.notify.body_retention_days` | 180 | days the text of a notification is kept; a nightly job (03:30) blanks older text and keeps the log row; 0 keeps it |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
 
 ## Events (notification catalogue)

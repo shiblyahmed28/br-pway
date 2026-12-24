@@ -132,6 +132,21 @@ def test_the_office_can_write_it_for_a_person_and_the_draft_can_change(org, w):
     assert step(w.sk, doc["id"], "cancel").json()["state"] == "CANCELLED"
 
 
+def test_only_a_keeper_with_the_permission_may_raise_one_for_another_person(org, w):
+    refused = send(
+        w.rc, "post", R, body(w, via="OFFICE", requester=str(w.man.pk))
+    )  # a requester has no `br.req.raise_for`
+    assert refused.status_code == 403  # D-BR-048 (10)
+
+
+def test_the_requester_is_told_when_the_office_raises_one_for_them(org, w):
+    from apps.br_org.models import Employee
+
+    Employee.objects.filter(pk=w.man.pk).update(user=w.req)  # the person the keeper writes it for has a login
+    doc = make(w, w.sk, via="OFFICE", requester=str(w.man.pk))
+    assert Delivery.objects.filter(event_code="br.req.raised_for", recipient=w.req).exists(), doc["id"]
+
+
 def test_wrong_input_is_named(org, w):
     assert send(w.rc, "post", R, {**body(w), "lines": []}).status_code == 400
     bad = send(w.rc, "post", R, body(w, qty="0"))

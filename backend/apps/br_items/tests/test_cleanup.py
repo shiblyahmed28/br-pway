@@ -212,3 +212,8 @@ def test_an_unapproved_item_list_is_refused_outside_the_demo_seed(org):
     with pytest.raises(ConflictError):
         cleanup.import_fixture(actor, org, spec)
     assert cleanup.import_fixture(actor, org, spec, demo=True) == []  # D-BR-048 (6)
+
+
+def test_a_row_without_a_serial_number_never_takes_the_number_of_another_row():
+    rows = cleanup.parse_tsv("slno\tItem\tc\ts\n5\tA\tx\ty\t\n-\tB\tx\ty\n6\tC\tx\ty\n")
+    assert [r.line_no for r in rows] == [5, 1_000_002, 6]
