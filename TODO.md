@@ -106,7 +106,7 @@ What is still unticked falls into five groups, so none is lost: (1) **a human**:
 Phase 6 review (`docs/reports/br-review-phase-6.md`); S1 to S7 are fixed, these remain:
 - [x] (6.4/6.3) No error state on the report preview or the monthly return pages: a failed request shows a blank drawer, and the returns list shows "empty" while loading or on error. DONE: Fixed 2026-12-23: an error line on the preview drawer and the returns list, with a loading line.
 - [x] (6.5) `ledger.period()` with only `to` in an earlier month gives start after end: an empty report with no error. Validate it. DONE: Fixed 2026-12-23: `from` after `to` is a 400.
-- [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). Quantity totals add feet, numbers and kilograms into one figure in the ledger summary and the register: total per unit or drop them.
+- [ ] [open] (6.5) "Issues" counts ledger lines, not challans (a three-item challan counts 3). (Quantity totals are now dropped when rows have mixed units, 2026-12-24; the challan count remains.)
 - [ ] [open] (6.2) The verification code printed on the B.R.E/1730 cannot be checked (the verify route knows challans only; the office key has a `/`). Draft and submitted papers print the same code.
 - [x] (6.1) Codes are keyed on `SECRET_KEY`: rotating it invalidates every printed QR. Record in D-BR-040 or use a separate key. DONE: Recorded 2026-12-23 in D-BR-043 (3).
 - [x] [open] (6.1 req issue) The replay check runs before the row lock (`br_store/services_req.py`); a true double click gets 409 and nothing doubles, but the first result is not returned as promised. DONE (2026-12-24): the requisition row is locked first, then the replay check; the existing `idempotency_key` tests still pass.
@@ -130,7 +130,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist. DONE: 2026-12-23: the section now says where the keys are and links to the master settings (the generic screen edits `br.return.*`).
 - [ ] [open] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing.
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
-- [ ] [open] (6.4) The preview drawer ignores `ft_in` (rails show as decimals) and the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
+- [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
 - [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason.
 - [x] (6.6) The dev stack needs `make migrate` and a worker and beat restart before TC-SCHED-01 can be walked. DONE: 2026-12-23: `make migrate`, worker and beat restarted, frontend rebuilt.
@@ -183,7 +183,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data.
 - [x] [open] (7.1) "Most used" links to the item report without dates (it shows the current month, the tile shows 12 months). DONE (2026-12-24): the link carries `from` and `to` (12 months); the reports page reads them.
 - [ ] [open] (7.1) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
-- [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; pool names show codes (IMP) instead of Bangla names; a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
+- [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [core] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
 
 ## Left TBD (7.2)
@@ -223,7 +223,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (6.4)
 - [ ] [open] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
-- [ ] [open] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data.
+- [x] [open] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data. DONE (2026-12-24): the catalogue returns pools and grades from the master data; the page uses them with Bangla names (test added).
 - [ ] [BR input] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
 - [ ] [BR input] (6.4) Dead stock counts idle time per store, item, pool and grade from the last ledger movement; a transfer or adjustment counts as movement. Ask BR if only issues should count.
 - [ ] [open] (6.4) The Word file is plain (table only). Headers per page, page numbers and the BR logo are not in it.
@@ -252,7 +252,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 ## Left TBD (audit 5, second pass, 2026-12-22)
 - [x] (5.3) Draft edit in the UI, `br.pr.submitted` delivery test, CE step through the engine: done.
 - [x] (5.2) Transfer detail UI tests cover only dispatch; add inspection, receive and cancel steps. DONE (2026-12-23): receive, approve-report visibility and cancel tests added.
-- [ ] [open] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test.
+- [x] [open] (5.2) Requisition shortage link does not pass the line's grade (form defaults to New) and has no test. DONE (2026-12-24): a requisition line has no grade (it is chosen at issue), so the form asks for it; the link now has a vitest for quantity and requisition.
 - [x] (5.2) The approve-report button shows to the report's writer (backend refuses): return `reported_by` in the order document and hide it. DONE (2026-12-23): the order document returns `reported_by`; the button is hidden for the writer.
 - [ ] [human/browser] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.

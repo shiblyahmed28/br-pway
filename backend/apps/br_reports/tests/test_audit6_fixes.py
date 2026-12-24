@@ -158,3 +158,10 @@ def test_the_catalogue_lists_the_stores_a_monitoring_officer_may_filter_by(org, 
     stores = send(lab.c["aen"], "get", "/reports/catalogue/").json()["stores"]  # an AEN may not issue, but reaches both
     assert {s["key"] for s in stores} == {"SSAE/WAY-CML", "SSAE/WAY-LKM"}
     assert {s["key"] for s in send(lab.c["sk_lkm"], "get", "/reports/catalogue/").json()["stores"]} == {"SSAE/WAY-LKM"}
+
+
+def test_the_catalogue_lists_the_pools_and_grades_from_the_master_data(org, lab):  # noqa: F811
+    body = send(lab.c["aen"], "get", "/reports/catalogue/").json()
+    assert {"IMP", "SAR"} <= {p["code"] for p in body["pools"]}
+    assert {"NEW", "SH", "US"} <= {g["code"] for g in body["grades"]}
+    assert all(p["name_bn"] for p in body["pools"])

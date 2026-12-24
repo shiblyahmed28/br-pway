@@ -101,11 +101,24 @@ def kpis(rows: list[dict[str, Any]], pending: int, transit: int, returns: tuple[
     ]
 
 
-def value_by_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def value_by_pool(rows: list[dict[str, Any]], organization: Organization | None = None) -> list[dict[str, Any]]:
+    """Stock value per pool, with the pool's names from the master data (the code is the fallback)."""
+    from apps.inventory.models import StockPool
+
     per: dict[str, Decimal] = defaultdict(lambda: ZERO)
     for r in rows:
         per[r["pool"]] += r["value"]
-    return [{"pool": k, "value": v, "link": _link("current_stock", pool=k)} for k, v in sorted(per.items())]
+    names = {}
+    if organization is not None:
+        names = {p.code: p for p in StockPool.objects.for_org(organization).filter(code__in=list(per))}
+    return [
+        {
+            "pool": k, "value": v, "link": _link("current_stock", pool=k),
+            "name_bn": (names[k].name_bn or names[k].name_en) if k in names else k,
+            "name_en": names[k].name_en if k in names else k,
+        }
+        for k, v in sorted(per.items())
+    ]  # fmt: skip
 
 
 def reorder_list(rows: list[dict[str, Any]], limit: int = 15) -> list[dict[str, Any]]:
@@ -433,7 +446,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
     if "trend" in want:
         out["trend"] = trend(offices, today)
     if "by_pool" in want:
-        out["by_pool"] = value_by_pool(rows)
+        out["by_pool"] = value_by_pool(rows, organization)
     if "by_zone" in want:
         out["by_zone"] = value_by_level(rows, organization, "ZONE")
     if "by_den" in want:

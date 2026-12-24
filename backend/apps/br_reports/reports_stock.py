@@ -19,6 +19,7 @@ from apps.br_store.models import BrDamage, BrReceiptInfo, ReceiptKind
 from apps.br_store.selectors_stock import PERMISSION, StockFilters, stock_view, stores_in_reach
 from apps.inventory.models import InventoryMovement
 from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata.models import Item
 from core.accounts.models import User
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
@@ -122,6 +123,17 @@ def stock_overview(user: User, organization: Organization, params: Params) -> Ta
     )
 
 
+def one_unit_totals(cols: list[Column], rows: list[dict[str, Any]], keys: tuple[str, ...]) -> tuple[str, ...]:
+    """The total columns that may be printed: quantity totals are dropped when the rows count in more than one unit
+    (feet, numbers and kilograms must not be added into one figure)."""
+    kinds = {c.key: c.kind for c in cols}
+    if any(kinds.get(k) == "qty" for k in keys):
+        codes = {r["item_code"] for r in rows if r.get("item_code")}
+        if codes and Item.objects.filter(code__in=codes).values("base_uom_id").distinct().count() > 1:
+            return tuple(k for k in keys if kinds.get(k) != "qty")
+    return keys
+
+
 # ---------------------------------------------------------------- 3. stock register
 REGISTER_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
@@ -218,7 +230,12 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
     rows.sort(key=lambda r: (r["office"], r["item_code"], r["pool"], r["grade"]))
     note = f"{start.isoformat()} — {end.isoformat()}"
     return Table(
-        "স্টক রেজিস্টার", "Stock register", REGISTER_COLUMNS, rows, _sum(rows, "opening", *MOVES, "current"), note
+        "স্টক রেজিস্টার",
+        "Stock register",
+        REGISTER_COLUMNS,
+        rows,
+        _sum(rows, *one_unit_totals(REGISTER_COLUMNS, rows, ("opening", *MOVES, "current"))),
+        note,
     )
 
 

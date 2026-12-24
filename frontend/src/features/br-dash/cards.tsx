@@ -173,7 +173,8 @@ export function PoolCard({ data, lang }: { data: Dashboard; lang: string }) {
                     marginRight: 6,
                   }}
                 />
-                <Link to={p.link}>{p.pool}</Link> · {formatTaka(num(p.value), lang)}
+                <Link to={p.link}>{(lang === 'bn' ? p.name_bn : p.name_en) || p.pool}</Link> ·{' '}
+                {formatTaka(num(p.value), lang)}
               </li>
             ))}
           </ul>

@@ -45,6 +45,8 @@ export const useCatalogue = () =>
         groups: string[];
         reports: CatalogueReport[];
         stores: { key: string; name_bn: string; name_en: string }[];
+        pools: { code: string; name_bn: string; name_en: string }[];
+        grades: { code: string; name_bn: string; name_en: string }[];
       }>(`${BASE}/catalogue/`),
   });
 

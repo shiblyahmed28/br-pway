@@ -175,11 +175,21 @@ class ReportCatalogueView(APIView):
             .filter(warehouse__isnull=False)
             .order_by("key")
         )  # the store filter: every store in the caller's reach, not only those they may issue from
+        from apps.inventory.models import StockGrade, StockPool
+
+        def dims(model: Any) -> list[dict[str, str]]:  # pool and grade choices come from the master data
+            return [
+                {"code": d.code, "name_bn": d.name_bn or d.name_en, "name_en": d.name_en}
+                for d in model.objects.for_org(organization).filter(is_active=True)
+            ]
+
         return Response(
             {
                 "groups": list(catalogue.GROUPS),
                 "reports": rows,
                 "stores": [{"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in stores],
+                "pools": dims(StockPool),
+                "grades": dims(StockGrade),
             }
         )
 

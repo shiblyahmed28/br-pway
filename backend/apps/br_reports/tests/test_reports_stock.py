@@ -118,3 +118,19 @@ def test_the_exporters_print_bangla_digits_and_feet_inches(org, w):  # noqa: F81
     assert "বাংলাদেশ রেলওয়ে" in page and "১২ ফুট ৬ ইঞ্চি" in page and "কুমিল্লা" in page
     book = load_workbook(io.BytesIO(export.xlsx(t, "")))
     assert isinstance(book.worksheets[0].cell(row=4, column=12).value, float)  # Excel keeps raw numbers
+
+
+def test_quantity_totals_are_dropped_when_the_rows_count_in_more_than_one_unit(org, w):  # noqa: F811
+    from unittest import mock
+
+    from apps.br_reports import reports_stock
+
+    cols = [catalogue.Column("opening", "শুরু", "Opening", "qty"), catalogue.Column("value", "মূল্য", "Value", "money")]
+    rows = [{"item_code": "A"}, {"item_code": "B"}]
+    keys = ("opening", "value")
+    with mock.patch.object(reports_stock, "Item") as item:
+        item.objects.filter.return_value.values.return_value.distinct.return_value.count.return_value = 2
+        assert reports_stock.one_unit_totals(cols, rows, keys) == ("value",)
+        item.objects.filter.return_value.values.return_value.distinct.return_value.count.return_value = 1
+        assert reports_stock.one_unit_totals(cols, rows, keys) == keys
+    assert reports_stock.one_unit_totals(cols, [], keys) == keys  # no rows: nothing to mix
