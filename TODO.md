@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 5 |
-| code in this repo | 82 |
+| code in this repo | 79 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 23 |
 | phase 9 (mobile) | 7 |
@@ -34,8 +34,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
-### [open] code in this repo (82)
-- [ ] [open] (4.7) The count sheet is not locked against issues while counting (only a moved-stock warning).
+### [open] code in this repo (79)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
@@ -77,11 +76,9 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
 - [ ] [open] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skip (done 2026-12-24: raises `not_on_pr`); the order's source-office lock is not taken by issue reservations.
 - [ ] [open] (5.2) DG/ADG/CE/ACE have no read-only transfer view; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
-- [ ] [open] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
 - [ ] [open] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
 - [ ] [open] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
 - [ ] [open] (5.1) A refused shortage write-off leaves the order in `SHORTAGE` with a note; there is no resubmit or "send back to source" action yet.
-- [ ] [open] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry). NOTE (2026-12-24): open documents and requisition issues are counted now (D-BR-048 (7)); the per-group pool check stays open.
 - [ ] [open] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 - [ ] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open.
 - [ ] [open] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.

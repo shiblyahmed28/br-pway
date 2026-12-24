@@ -661,3 +661,17 @@ def test_the_open_list_can_be_searched_and_cut_by_date(org, w):
     assert send(w.sk, "get", base + "?to=2999-01-01").json()["count"] == 2
     assert send(w.sk, "get", base + "?from=not-a-date").json()["count"] == 2  # ignored
     assert number and second
+
+
+def test_a_pool_limit_is_checked_for_the_whole_document(org, w):
+    """review 4 S4: two items of one pool, each under the pool's per-issue limit, are over it together."""
+    w.incharge_off()
+    services.save_limit(  # a pool row: no item
+        w.admin, org, w.store.office, {"pool": w.store.pool("IMP").pk, "per_issue_qty": D(100), "tiers": DEMO_TIERS}
+    )
+    other = build_store(org, name="Other item")
+    other.receive(300)
+    doc = w.create(60, extra_lines=[{"item": str(other.item.pk), "pool": "IMP", "grade": "NEW", "qty": "60"}])
+    sent = w.go(doc["id"], "submit").json()
+    assert sent["stage"] == "WAITING_TIER"  # 60 + 60 = 120 against 100
+    assert {c["status"] for c in sent["checks"]} == {"over"}

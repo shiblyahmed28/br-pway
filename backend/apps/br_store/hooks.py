@@ -22,7 +22,7 @@ def on_receipt(info: Any, lines: list[dict[str, Any]]) -> None:
         hook(info, lines)
 
 
-ReceiptCheck = Callable[[Any, str, list[Any]], None]  # (office, PR number, prepared lines): raise to refuse
+ReceiptCheck = Callable[..., None]  # (office, PR number, prepared lines, reason): raise to refuse
 
 _receipt_checks: list[ReceiptCheck] = []
 
@@ -32,8 +32,8 @@ def register_receipt_check(check: ReceiptCheck) -> None:
         _receipt_checks.append(check)
 
 
-def check_receipt(office: Any, pr_ref: str, lines: list[Any]) -> None:
+def check_receipt(office: Any, pr_ref: str, lines: list[Any], reason: str = "") -> None:
     """Called when an AGAINST_PR receipt is written: the purchase requisition module says whether it is open and the
     lines are on it, within what was approved."""
     for check in list(_receipt_checks):
-        check(office, pr_ref, lines)
+        check(office, pr_ref, lines, reason)

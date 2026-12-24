@@ -184,12 +184,13 @@ def _prepare(actor: User, organization: Organization, office: Office, data: dict
             "header.pr_ref", "Enter the purchase requisition number.", "ক্রয় চাহিদার নম্বর লিখুন।", "required"
         )
     if kind == ReceiptKind.AGAINST_PR:
-        hooks.check_receipt(office, pr, lines)
+        hooks.check_receipt(office, pr, lines, str(header.get("pool_reason", "")))
     from apps.br_reports import lock
 
     received_on = _date(header.get("received_on"), "header.received_on")
     lock.assert_open(office, received_on)  # a month that was submitted and locked takes no back-dated receipt
     out.update(pr_ref=pr[:60], received_on=received_on,
+               pool_reason=str(header.get("pool_reason", "")).strip()[:500],
                from_whom=str(header.get("from_whom", ""))[:200], voucher_no=str(header.get("voucher_no", ""))[:80])  # fmt: skip
     return out
 
@@ -212,7 +213,7 @@ def create_stock_in(actor: User, organization: Organization, office: Office, dat
     BrReceiptInfo.objects.create(
         organization=organization, document=document, office=office, kind=prepared["kind"], source_batch=prepared["source"],
         pr_ref=prepared["pr_ref"], issue=prepared["issue"], received_on=prepared["received_on"], from_whom=prepared["from_whom"],
-        voucher_no=prepared["voucher_no"], created_by=actor, updated_by=actor,
+        voucher_no=prepared["voucher_no"], note=prepared["pool_reason"], created_by=actor, updated_by=actor,
     )  # fmt: skip
     _record(actor, "created", document, organization, kind=prepared["kind"])
     return document
@@ -249,6 +250,7 @@ def update_stock_in(actor: User, organization: Organization, pk: uuid.UUID, data
         prepared["voucher_no"],
         actor,
     )
+    info.note = prepared["pool_reason"]
     info.save()
     _record(actor, "updated", document, organization)
     return document
@@ -257,6 +259,7 @@ def update_stock_in(actor: User, organization: Organization, pk: uuid.UUID, data
 def _header_of(info: BrReceiptInfo) -> dict[str, Any]:
     return {
         "pr_ref": info.pr_ref, "received_on": info.received_on.isoformat(), "from_whom": info.from_whom, "voucher_no": info.voucher_no,
+        "pool_reason": info.note if info.kind == ReceiptKind.AGAINST_PR else "",
         "source": {"id": str(info.source_batch_id)} if info.source_batch_id else {}, "issue": str(info.issue.document_id) if info.issue else "",
     }  # fmt: skip
 

@@ -392,11 +392,19 @@ def line_checks(organization: Organization, office: Office, document: StockDocum
         ).first()  # fmt: skip
         if balance is not None and balance.on_hand > 0:
             entry["value"] += line.qty * (balance.value / balance.on_hand)
+    rows = {key: policy.limit_row(office, e["item"].pk, e["pool"].pk) for key, e in grouped.items()}
+    pool_total: dict[uuid.UUID, tuple[Decimal, Decimal]] = {}
+    for key, entry in grouped.items():  # a pool limit is for the whole document: add up every line it governs
+        row = rows[key]
+        if row is not None and row.item_id is None:
+            qty, value = pool_total.get(row.pk, (ZERO, ZERO))
+            pool_total[row.pk] = (qty + entry["qty"], value + entry["value"])
     out = []
-    for entry in grouped.values():
-        row = policy.limit_row(office, entry["item"].pk, entry["pool"].pk)
+    for key, entry in grouped.items():
+        row = rows[key]
         used = selectors.month_used(organization, office, row, exclude_document=document.pk) if row else policy.Used()
-        result = policy.check_line(office, entry["item"], entry["pool"], entry["qty"], entry["value"], used)
+        qty, value = pool_total[row.pk] if row is not None and row.item_id is None else (entry["qty"], entry["value"])
+        result = policy.check_line(office, entry["item"], entry["pool"], qty, value, used)
         out.append({**entry, **result})
     return out
 

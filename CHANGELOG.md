@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-051: a pool limit is checked for the whole document; stock in against a PR may arrive in another category with a typed reason (`pool_differs`).
+
 - fix(br_comms): a LOGIN code only opens the sign-in that asked for it. fix(br_reports): "Stock out by employee" counts challans, not ledger lines. feat(br_items): daily reorder re-check. fix(br_purchase): a receipt row with no PR line is refused.
 
 - fix(br_comms): the OTP send limit no longer raises when its counter expires between two cache calls (`_bump`).

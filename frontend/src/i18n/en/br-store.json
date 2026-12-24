@@ -342,6 +342,7 @@
       "DIRECT": "Other"
     },
     "header": {
+      "poolReason": "Reason, only if the category differs from the purchase requisition",
       "prRef": "Purchase requisition no.",
       "source": "Source / project",
       "sourceNew": "New source",

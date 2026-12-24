@@ -95,6 +95,7 @@ function Form({ office }: { office: string }) {
   const [fromWhom, setFromWhom] = useState('');
   const [voucher, setVoucher] = useState('');
   const [prRef, setPrRef] = useState('');
+  const [poolReason, setPoolReason] = useState('');
   const [batch, setBatch] = useState('');
   const [title, setTitle] = useState('');
   const [reference, setReference] = useState('');
@@ -169,7 +170,7 @@ function Form({ office }: { office: string }) {
             received_on: receivedOn,
             from_whom: fromWhom,
             voucher_no: voucher,
-            ...(kind === 'AGAINST_PR' ? { pr_ref: prRef } : {}),
+            ...(kind === 'AGAINST_PR' ? { pr_ref: prRef, pool_reason: poolReason } : {}),
             ...(kind === 'RECOVERED' ? { issue } : {}),
             ...(SOURCED.includes(kind)
               ? { source: batch ? { id: batch } : { title_bn: title, reference_no: reference } }
@@ -235,6 +236,16 @@ function Form({ office }: { office: string }) {
                   value: p.no,
                   label: `${p.no} · ${p.justification}`,
                 }))}
+              />
+            </label>
+          )}
+          {kind === 'AGAINST_PR' && (
+            <label className="br-out-field">
+              <span>{t('in.header.poolReason')}</span>
+              <Input
+                aria-label={t('in.header.poolReason')}
+                value={poolReason}
+                onChange={(e) => setPoolReason(e.target.value)}
               />
             </label>
           )}

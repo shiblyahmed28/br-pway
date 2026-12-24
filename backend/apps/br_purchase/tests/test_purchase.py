@@ -102,7 +102,16 @@ def test_a_stock_in_needs_an_open_pr_and_a_line_on_it(org, w):
     assert not_open.json()["error"]["details"][0]["code"] == "pr_not_open"  # still a draft
     open_pr = approved(w)
     other = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", pool="SAR", header={"pr_ref": open_pr["no"]}))
-    assert other.json()["error"]["details"][0]["code"] == "not_on_pr"  # the PR asked for Imprest stock
+    assert other.json()["error"]["details"][0]["code"] == "pool_differs"  # the PR asked for Imprest stock (D-BR-051)
+    with_reason = send(
+        w.sk, "post", IN,
+        body(w, kind="AGAINST_PR", qty="1", pool="SAR", header={"pr_ref": open_pr["no"], "pool_reason": "SAR came"}),
+    )  # fmt: skip
+    assert with_reason.status_code == 201, with_reason.json()
+    foreign = body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": open_pr["no"]})
+    foreign["lines"][0]["item"] = str(build_store(org, name="Never asked for").item.pk)
+    stranger = send(w.sk, "post", IN, foreign)
+    assert stranger.json()["error"]["details"][0]["code"] == "not_on_pr"  # an item the PR never asked for
     assert send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": "PR/none"})).status_code == 400
 
 
@@ -286,6 +295,6 @@ def test_a_receipt_row_that_no_pr_line_covers_is_refused_not_skipped(org, w):
 
     pr = approved(w)
     row = PurchaseRequisition.objects.get(pk=pr["id"])
-    info = SimpleNamespace(organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None)
+    info = SimpleNamespace(organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None, note="")
     with pytest.raises(ValidationFailed):
         purchase_services.on_receipt(info, [{"item": uuid.uuid4(), "pool": "IMP", "qty": "1"}])

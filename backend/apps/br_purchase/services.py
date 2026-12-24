@@ -331,8 +331,15 @@ def _on_returned(actor: Any, organization: Organization, pk: uuid.UUID, comment:
 
 
 # ---------------------------------------------------------------- supply
-def check_receipt(office: Office, pr_no: str, lines: list[Any]) -> None:
-    """Refuse a stock-in against a PR that is not open for supply, or lines that are not on it or over the ceiling."""
+def _different_pool(rows: dict[tuple[Any, Any], Any], item_id: Any, pool_id: Any) -> Any:
+    """D-BR-051: the PR line of this item in another pool, when the keeper received it as another category."""
+    same_item = [line for (i, p), line in rows.items() if i == item_id and p != pool_id]
+    return same_item[0] if len(same_item) == 1 else None
+
+
+def check_receipt(office: Office, pr_no: str, lines: list[Any], reason: str = "") -> None:
+    """Refuse a stock-in against a PR that is not open for supply, or lines that are not on it or over the ceiling.
+    A line received in another category than the PR line is accepted when the keeper gives a reason (D-BR-051)."""
     pr = PurchaseRequisition.objects.filter(
         organization=office.organization, office=office, no=pr_no, status__in=OPEN_FOR_SUPPLY
     ).first()
@@ -348,6 +355,15 @@ def check_receipt(office: Office, pr_no: str, lines: list[Any]) -> None:
     for n, line in enumerate(lines, start=1):
         key = (line.item.pk, line.pool.pk)
         found = open_lines.get(key)
+        if found is None and (other := _different_pool(open_lines, line.item.pk, line.pool.pk)) is not None:
+            if not reason.strip():
+                raise _invalid(
+                    f"lines[{n}].pool",
+                    "This category differs from the purchase requisition. Give a reason.",
+                    "ক্যাটাগরি ক্রয় চাহিদার থেকে আলাদা। কারণ লিখুন।",
+                    "pool_differs",
+                )
+            found, key = other, (other.item_id, other.pool_id)
         if found is None:
             raise _invalid(
                 f"lines[{n}].item",
@@ -380,6 +396,8 @@ def on_receipt(info: BrReceiptInfo, rows: list[dict[str, Any]]) -> None:
         )
     for row in rows:
         line = PrLine.objects.select_for_update().filter(pr=pr, item_id=row["item"], pool__code=row["pool"]).first()
+        if line is None and (info.note or "").strip():  # received in another category, with the reason (D-BR-051)
+            line = PrLine.objects.select_for_update().filter(pr=pr, item_id=row["item"]).first()
         if line is None:  # the draft check should have refused it; never post stock that no PR line covers
             raise _invalid(
                 "lines.item",
