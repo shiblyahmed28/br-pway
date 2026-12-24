@@ -32,7 +32,7 @@ from apps.inventory.services import transfers as core
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item, Tracking
 from apps.workflow import registry as workflow_registry
-from apps.workflow.models import InstanceStatus
+from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
@@ -696,6 +696,28 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
     )
     if shortage > 0:
         _propose_shortage(actor, organization, info)
+    return info
+
+
+@transaction.atomic
+def resubmit_shortage(actor: User, organization: Organization, pk: uuid.UUID, reason: str) -> TransferOrderInfo:
+    """D-BR-052: after the source store refused the write-off, the receiving store may send it up again with a new
+    reason. 409 unless the order is still in SHORTAGE and no request is waiting."""
+    info = _info(organization, pk, lock=True)
+    _in_reach(actor, organization, info.destination, RECEIVE_PERM)
+    if info.stage != TransferStage.SHORTAGE:
+        raise InvalidState()
+    if ApprovalInstance.objects.filter(
+        organization=organization, document_id=info.pk, document_type=SHORTAGE_TYPE, status=InstanceStatus.PENDING
+    ).exists():
+        raise InvalidState()
+    reason = reason.strip()
+    if not reason:
+        raise _invalid("shortage_reason", "Give the reason again.", "কারণ আবার লিখুন।", "required")
+    info.shortage_reason, info.note, info.updated_by = reason[:300], "", actor
+    info.save()
+    _record(actor, "shortage_resubmitted", info, organization, reason=reason[:300])
+    _propose_shortage(actor, organization, info)
     return info
 
 

@@ -245,6 +245,18 @@ class OrderReceiveView(_Step):
         return services.receive(_actor(request), organization, pk, data)
 
 
+class ShortageWrite(serializers.Serializer):
+    shortage_reason = serializers.CharField(max_length=300)
+
+
+class OrderShortageResubmitView(_Step):
+    required_permission = {"post": services.RECEIVE_PERM}
+    body = ShortageWrite
+
+    def step(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
+        return services.resubmit_shortage(_actor(request), organization, pk, data["shortage_reason"])
+
+
 class OrderCancelView(_Step):
     required_permission = {"post": services.ORDER_PERM}
 

@@ -12,6 +12,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("transfer-orders/", views.OrderListView.as_view(), name="br-transfer-orders"),
     path("transfer-orders/<uuid:pk>/", views.OrderDetailView.as_view(), name="br-transfer-order"),
     path("transfer-orders/<uuid:pk>/dispatch/", views.OrderDispatchView.as_view(), name="br-transfer-dispatch"),
+    path(
+        "transfer-orders/<uuid:pk>/shortage-resubmit/",
+        views.OrderShortageResubmitView.as_view(),
+        name="br-transfer-shortage-resubmit",
+    ),
     path("transfer-orders/<uuid:pk>/receive/", views.OrderReceiveView.as_view(), name="br-transfer-receive"),
     path("transfer-orders/<uuid:pk>/cancel/", views.OrderCancelView.as_view(), name="br-transfer-cancel"),
     path("transfer-orders/<uuid:pk>/inspection/team/", views.InspectionTeamView.as_view(), name="br-transfer-team"),

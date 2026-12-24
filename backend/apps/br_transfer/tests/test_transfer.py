@@ -500,3 +500,24 @@ def test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage(org, lab
             Delivery.objects.filter(event_code=code).values_list("recipient_kind", "recipient__username", "status")
         )
         assert Delivery.objects.filter(event_code=code, recipient=lab.aen).exists(), (code, got)
+
+
+def test_a_refused_shortage_can_be_sent_up_again_with_a_new_reason(org, lab):
+    """D-BR-052: the order stays in SHORTAGE after a refusal; the receiver resubmits once nothing is waiting."""
+    lab.incharge_off()
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "receive", "sk_cml", {"qty_received": "170", "shortage_reason": "lost"})
+    assert (
+        lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "again"}).status_code == 409
+    )  # waiting
+    instance = ApprovalInstance.objects.filter(document_id=order["id"], status="PENDING").get()
+    engine.act(lab.ssae_lkm, org, instance.pk, "REJECT", "need the police report")
+    assert lab.get(order["id"]).json()["stage"] == "SHORTAGE"
+    assert lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": " "}).status_code == 400
+    again = lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "police report no. 12"})
+    assert again.status_code == 200, again.json()
+    lab.approve(order["id"], lab.ssae_lkm)
+    lab.approve(order["id"], lab.aen)
+    assert lab.get(order["id"]).json()["stage"] == "CLOSED"
+    assert lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "x"}).status_code == 409
