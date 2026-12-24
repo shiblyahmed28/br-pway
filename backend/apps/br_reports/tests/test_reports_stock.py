@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import zipfile
 from decimal import Decimal as D
+from xml.etree import ElementTree
 
 import pytest
 from openpyxl import load_workbook
@@ -104,7 +105,11 @@ def test_every_report_downloads_in_the_three_formats(org, w):  # noqa: F811
         assert book.worksheets[0].cell(row=3, column=1).value
         word = send(w.sk, "get", f"/reports/{code}/?fmt=docx").content
         with zipfile.ZipFile(io.BytesIO(word)) as z:
-            assert "বাংলাদেশ রেলওয়ে" in z.read("word/document.xml").decode()
+            document = z.read("word/document.xml").decode()
+            assert "বাংলাদেশ রেলওয়ে" in document and "<w:tblHeader/>" in document  # the head row repeats per page
+            assert "NUMPAGES" in z.read("word/footer1.xml").decode()  # page n / m in the footer
+            assert "footer1.xml" in z.read("word/_rels/document.xml.rels").decode()
+            ElementTree.fromstring(z.read("word/footer1.xml"))  # well-formed
     assert send(w.sk, "get", "/reports/current_stock/?fmt=odt").status_code == 400
     assert send(w.sk, "get", "/reports/nope/").status_code == 404
     assert send(w.sk, "get", "/reports/stock_register/?from=bad").status_code == 400

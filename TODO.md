@@ -228,7 +228,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] [open] (6.4) Pool and grade choices on the Reports page are fixed lists (IMP, SAR, CON, PET, RLF; NEW, SH, US), like the purchase page. They should come from the master data. DONE (2026-12-24): the catalogue returns pools and grades from the master data; the page uses them with Bangla names (test added).
 - [ ] [BR input] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
 - [ ] [BR input] (6.4) Dead stock counts idle time per store, item, pool and grade from the last ledger movement; a transfer or adjustment counts as movement. Ask BR if only issues should count.
-- [ ] [open] (6.4) The Word file is plain (table only). Headers per page, page numbers and the BR logo are not in it.
+- [x] [open] (6.4) The Word file is plain (table only). Headers per page, page numbers and the BR logo are not in it. DONE (2026-12-24): the head row repeats on each page and the footer shows "পৃষ্ঠা n / m"; the BR logo is still not in it.
 - [ ] [open] (6.4) The preview drawer shows the first 500 rows only; paging or search inside the preview is not built. Schedules (email a report) are 6.5+.
 - [ ] [BR input] (6.4) The stock register treats the OPENING posting inside the period as opening, a POOL_MOVE as in/out other, and a reversal by its sign. Check the column meaning with BR (Q-list).
 - [ ] [human/browser] (6.4) Samples for Cumilla (6 reports × 3 formats) are in `docs/reports/samples/`; the PDF layout is not compared with the pilot PDFs: a human check.
