@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- Core merge (CR-108 from Smart Inventory, D-BR-050): the public set-password page and routes; one requisition issue is collected on its own; map attachments readable by every holder of the map right and added only with `br.map.edit`; no new papers on a locked opening stock; the challan and gate pass also at core's print route; Nginx serves the base map through core's include folder (`deploy/extra-nginx/maps.conf`). OSM `railway=halt` is now stored as a halt station.
+
 - Fixed: sending a count started by the Store In-Charge now says who must start it (D-BR-049). The dashboard has "View on map" and "Print" buttons.
 - Reports page no longer shows a permission error to roles that cannot schedule reports for others (the HR list is asked only when needed).
 - Approvals inbox shows what a stock-in is about (paper, source, lines, total); rail map notice no longer hidden by the panels; report preview drawer wider and scrolls sideways.

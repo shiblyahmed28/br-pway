@@ -14,7 +14,7 @@ from apps.br_org import notifiers
 from apps.br_org.models import Employee
 from apps.br_org.phone import normalise_mobile
 from core.accounts import services as accounts_services
-from core.accounts.adapters.keycloak_admin import HttpKeycloakAdmin, KeycloakAdminError, MockKeycloakAdmin
+from core.accounts.adapters.keycloak_admin import KeycloakAdminError
 from core.accounts.models import User
 from core.common.exceptions import ServiceUnavailable, ValidationFailed
 
@@ -82,19 +82,9 @@ def request_code(*, identity: str = "", token: str = "", ip: str | None = None) 
 
 
 def set_keycloak_password(user: User, password: str) -> None:
-    """Set the person's password in Keycloak (not temporary). Core's adapter has no such call yet (TODO.md, upstream
-    request), so this uses the adapter's own authenticated Admin API client."""
-    adapter = accounts_services.keycloak()
+    """Set the person's password in Keycloak (not temporary) through core's adapter (UPSTREAM-002)."""
     try:
-        if isinstance(adapter, HttpKeycloakAdmin):
-            adapter._request(
-                "PUT", f"/users/{user.keycloak_sub}/reset-password",
-                {"type": "password", "value": password, "temporary": False},
-            )  # fmt: skip
-        elif isinstance(adapter, MockKeycloakAdmin):
-            adapter._record("set_password", user.keycloak_sub)  # the mock never keeps a password
-        else:  # pragma: no cover  (another adapter would need its own call)
-            raise ServiceUnavailable()
+        accounts_services.keycloak().set_password(user.keycloak_sub, password)
     except KeycloakAdminError as error:
         if error.status in (400, 422):
             raise ValidationFailed(

@@ -1,7 +1,7 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { BR_MAP_COLORS } from '@/theme/br';
 
-/** Where Nginx serves the base map (deploy/br/nginx/maps.conf), same origin. */
+/** Where Nginx serves the base map (deploy/extra-nginx/maps.conf), same origin. */
 export const BASEMAP_PATH = '/maps/bangladesh.pmtiles';
 
 export const MAP_COLORS = BR_MAP_COLORS;

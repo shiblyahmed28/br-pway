@@ -6,7 +6,6 @@ import uuid
 from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema
-from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -157,21 +156,12 @@ class OtpPreferenceView(APIView):
 
 
 class PublicFlowView(APIView):
-    """A page people reach before they can sign in. A request with neither a token nor the header `X-BR-Public: 1` is
-    refused with 401: a plain scan sees a protected route (core's authorization matrix asserts that of every
-    `/api/v1/` route, D-BR-019), while the app's own page sends the header. Interim: UPSTREAM-002 asks core for
-    public edition routes, and this guard goes away with it."""
+    """A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
+    `tests/authz/edition_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
+    rate limits are the guard."""
 
     authentication_classes: list[Any] = []
     permission_classes = [AllowAny]
-
-    def get_authenticate_header(self, request: Request) -> str:
-        return 'Bearer realm="BR"'
-
-    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
-        if not request.headers.get("Authorization") and request.headers.get("X-BR-Public") != "1":
-            raise NotAuthenticated()
-        super().initial(request, *args, **kwargs)
 
 
 class SetPasswordRequestView(PublicFlowView):

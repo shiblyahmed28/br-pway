@@ -93,6 +93,7 @@ sequenceDiagram
 - A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
 - Decisions: D-BR-019.
 
+Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` are public on purpose (listed in `PUBLIC` of `tests/authz/edition_matrix.py`); the one-time code and the rate limits are the guard. The page is `/br/set-password[/<token>]`, mounted through `publicRoutes` in `frontend/src/editions/index.ts`. The password is set through core's `KeycloakAdminAdapter.set_password`.
 ## Built in 2.3 (notification catalogue, matrix, wording, log; backend)
 - **Catalogue:** `notify/catalogue.py::register_event(code, module, name_bn, name_en, recipient_kinds, variables=, admin_copy=)`; the events of all module docs are in `notify/events.py`, a module with a new event adds it there or in its `apps.py`.
 - **Entry point:** `notify.services.emit(code, *, office, actor, ref=(type, id), context)`. Call it inside the transaction of the change: deliveries are saved with it and e-mail/SMS leave after commit. It never raises into the caller (a failure is logged) and an unregistered code raises `UnknownEvent`.

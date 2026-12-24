@@ -80,15 +80,13 @@ export const endOtpSession = () =>
 export const unlockOtp = (employeeId: string) =>
   apiFetch<{ unlocked: boolean }>(`${BASE}/users/${employeeId}/unlock-otp/`, { method: 'POST' });
 
-/** The set-password pages are public (nobody is signed in). Plain fetch: the shared client adds a token. The marker header is
- *  what the server asks of a request without credentials (D-BR-019). */
+/** The set-password pages are public (nobody is signed in). Plain fetch: the shared client adds a token. */
 async function publicPost<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(`${BASE}/auth/set-password/${path}/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      'X-BR-Public': '1',
       'Accept-Language': i18n.language,
     },
     body: JSON.stringify(body),

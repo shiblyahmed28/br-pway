@@ -179,3 +179,26 @@ def test_the_api_takes_and_returns_the_new_step_fields(site, named_by_another_ap
     assert Decimal(last["min_amount"]) == 500 and last["min_qty_factor"] is None
     bad = {**body, "steps": [{"permission_holders": True, "min_qty_factor": "-1"}]}
     assert call(admin, site, "post", CHAINS, bad).status_code == 400
+
+
+def test_an_edition_keeps_its_chain_with_ensure_workflow(site, named_by_another_app):
+    """CR-108 (UPSTREAM-004): made once, rewritten only when the chain changes, every change audited."""
+    from apps.workflow.models import ApprovalWorkflow
+    from apps.workflow.services import design
+    from core.audit.models import AuditLog
+
+    w, actor, org = site.world, site.world.actor, site.world.org
+    made = {
+        "document_type": "transfer", "name_en": "Edition chain", "name_bn": "চেইন",
+        "warehouse_id": w.warehouse.pk, "source": "test-edition",
+    }  # fmt: skip
+    first = design.ensure_workflow(actor, org, steps=[{"resolver": "test.zone_head"}], **made)
+    assert [s.resolver for s in first.steps.all()] == ["test.zone_head"]
+    audits = lambda: AuditLog.objects.filter(action="workflow.approval_workflow.steps_set").count()  # noqa: E731
+    again = design.ensure_workflow(actor, org, steps=[{"resolver": "test.zone_head"}], **made)
+    assert again.pk == first.pk and audits() == 0  # nothing changed: nothing written
+    design.ensure_workflow(actor, org, steps=[{"resolver": "test.zone_head"}, {"permission_holders": True}], **made)
+    assert audits() == 1 and first.steps.count() == 2
+    assert ApprovalWorkflow.objects.filter(name_en="Edition chain").count() == 1
+    entry = AuditLog.objects.filter(action="workflow.approval_workflow.steps_set").get()
+    assert entry.changes["source"] == "test-edition"

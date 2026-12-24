@@ -216,6 +216,35 @@ def test_a_store_that_ran_down_to_nothing_shows_zero_not_its_old_value(org, lab)
     assert next(m for m in series if m["month"] == "2026-11")["value"] == 0
 
 
+def test_the_trend_adds_the_days_of_a_month_and_takes_the_value_of_its_last_real_day(org, lab):  # noqa: F811
+    """7.1: figures on known days: receipts and issues add up per month, the value is the last day with a state."""
+    from datetime import date
+
+    cml, lkm = office(org, "CML"), office(org, "LKM")
+
+    def mk(store, d, value, rec, iss, state=True):
+        DailySnapshot.objects.create(
+            organization=org,
+            office=store,
+            day=d,
+            value=D(value),
+            receipts_qty=D(rec),
+            issues_qty=D(iss),
+            has_state=state,
+        )
+
+    mk(cml, date(2026, 10, 5), "100", "10", "0")
+    mk(cml, date(2026, 10, 28), "130", "5", "2")  # the last real day of October for CML
+    mk(cml, date(2026, 10, 30), "999", "0", "1", state=False)  # no state: adds its issue but not its value
+    mk(lkm, date(2026, 10, 31), "40", "0", "4")
+    mk(cml, date(2026, 11, 2), "150", "20", "3")
+    series = {m["month"]: m for m in selectors.trend([cml, lkm], date(2026, 12, 23))}
+    assert (series["2026-10"]["receipts"], series["2026-10"]["issues"]) == (D(15), D(7))
+    assert series["2026-10"]["value"] == D(170)  # 130 (CML, 28 Oct) + 40 (LKM, 31 Oct)
+    assert (series["2026-11"]["receipts"], series["2026-11"]["issues"], series["2026-11"]["value"]) == (20, 3, 150)
+    assert list(series) == sorted(series)  # oldest month first
+
+
 def test_a_backfilled_day_without_state_is_marked_so(org, lab):  # noqa: F811
     stocked(lab)
     services.backfill(1)

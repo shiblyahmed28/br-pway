@@ -440,3 +440,23 @@ def test_a_note_attached_before_the_issue_does_not_confirm_it(store):
     assert store.post(made, "issue").status_code == 200
     body = {"attachment": old.json()["id"]}
     assert store.post(made, "handover", body, user=signer).status_code == 404
+
+
+def test_confirm_issue_marks_only_the_chosen_issue_as_collected(store):
+    """CR-108 (UPSTREAM-005): an edition that hands out in several issues confirms them one at a time."""
+    from core.common.exceptions import InvalidState
+
+    made = store.approved("10")
+    store.post(made, "issue", {"picks": [store.pick(made, "4")]})
+    store.post(made, "issue", {"picks": [store.pick(made, "3")]})
+    requisition = Requisition.objects.get(pk=made["id"])
+    first, second = list(requisition.issues.order_by("id"))
+    done = fulfilment.confirm_issue(store.keeper, requisition, first.pk, "CODE")
+    assert done.confirmed_at is not None and done.method == "CODE" and done.confirmed_by_id == store.keeper.pk
+    second.refresh_from_db()
+    assert second.confirmed_at is None  # the other issue is still waiting
+    assert AuditLog.objects.filter(action="workflow.requisition.handover_confirmed", object_id=requisition.pk).exists()
+    with pytest.raises(InvalidState):  # the same issue twice
+        fulfilment.confirm_issue(store.keeper, requisition, first.pk, "CODE")
+    fulfilment.confirm_issue(store.keeper, requisition, second.pk, "CODE")
+    assert not requisition.issues.filter(confirmed_at__isnull=True).exists()

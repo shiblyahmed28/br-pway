@@ -299,6 +299,21 @@ def test_map_records_take_core_attachments(org):
         assert owners.get(f"br_map.{kind}") is not None
 
 
+def test_a_store_role_reads_map_attachments_but_cannot_add_one(org, lab, demo):  # noqa: F811
+    """UPSTREAM-009: the list is open to every holder of the view permissions; adding follows `br.map.edit`."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    station = Station.objects.get(code="CML")
+    keeper = lab.c["sk_lkm"]
+    listing = keeper.get(f"/api/v1/attachments/?owner_type=br_map.station&owner_id={station.pk}")
+    assert listing.status_code == 200
+    body = {
+        "owner_type": "br_map.station", "owner_id": str(station.pk),
+        "file": SimpleUploadedFile("photo.pdf", b"%PDF-1.7\nx\n%%EOF"),
+    }  # fmt: skip
+    assert keeper.post("/api/v1/attachments/", body, format="multipart").status_code == 404  # may read, may not add
+
+
 def test_the_demo_seed_step_loads_the_network(org):
     from django.core.management import call_command
 
@@ -385,3 +400,35 @@ def test_the_grid_snap_finds_the_same_node_as_a_full_scan(tmp_path):
         brute = min(src._nodes, key=lambda n: (n[0] - p[0]) ** 2 * k * k + (n[1] - p[1]) ** 2)
         expected = brute if sources.haversine_km(p, brute) <= sources.SNAP_KM else None
         assert src._snap(p) == expected
+
+
+def test_the_osm_stations_file_gives_stations_and_halts_from_points_and_polygons(tmp_path):
+    """8.1: `railway=halt` is a HALT station, a polygon station is placed at its centre, a nameless one is skipped."""
+    rails = tmp_path / "rails.geojson"
+    rails.write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+    stations = tmp_path / "stations.geojson"
+    point = {"type": "Point", "coordinates": [90.4, 23.8]}
+    square = {
+        "type": "Polygon",
+        "coordinates": [[[90.0, 23.0], [90.2, 23.0], [90.2, 23.2], [90.0, 23.2], [90.0, 23.0]]],
+    }
+    items = [
+        ({"railway": "station", "name": "Alpha", "ref": "ALP"}, point),
+        ({"railway": "halt", "name:en": "Beta halt", "name:bn": "বেটা"}, point),
+        ({"railway": "station", "name": "Gamma"}, square),
+        ({"railway": "station"}, point),  # no name: left out
+    ]
+    stations.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "properties": p, "geometry": g} for p, g in items],
+            }
+        )
+    )
+    from apps.br_map import sources
+
+    found = sources.OsmSource.load(rails, stations).stations()
+    assert [(s.name_en, s.type) for s in found] == [("Alpha", "REGULAR"), ("Beta halt", "HALT"), ("Gamma", "REGULAR")]
+    gamma = found[2]
+    assert (round(gamma.lon, 1), round(gamma.lat, 1)) == (90.1, 23.1)  # the centre of the polygon
