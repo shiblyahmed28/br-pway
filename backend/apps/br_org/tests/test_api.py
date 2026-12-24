@@ -374,3 +374,12 @@ def test_a_role_lists_the_people_who_hold_it(org, admin):
     assert roles["SSAE-DA"]["holders"] if "SSAE-DA" in roles else True
     vacant = get(admin, "/offices/SSAE/WAY-DA/roles/").json()
     assert all(r["holders"] == [] for r in vacant)
+
+
+def test_the_role_template_posts_list_is_one_row_per_post(org, admin):
+    """1.5 / D-BR-062: the posts the role templates define, for pickers."""
+    rows = get(admin, "/role-templates/").json()
+    posts = [r["post"] for r in rows]
+    assert len(posts) == len(set(posts)) and {"SSAE", "SK", "AEN"} <= set(posts)
+    assert all(r["name_en"] and r["name_bn"] for r in rows)
+    assert get(as_(org, "SK-CML"), "/role-templates/").status_code == 403

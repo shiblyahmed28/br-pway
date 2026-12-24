@@ -19,7 +19,7 @@ from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
 from core.rbac.scope import EVERYTHING, Scope
 
-from .models import BrRoleProfile, DashboardType, Employee, Gang, Office, Section
+from .models import BrRoleProfile, DashboardType, Employee, Gang, Office, OfficeRoleTemplate, Section
 
 
 class BrConfig(TypedDict):
@@ -238,6 +238,14 @@ def user_dashboard_type(user: User, organization: Organization) -> str | None:
         if candidate in types:
             return str(candidate)
     return None
+
+
+def template_posts() -> list[dict[str, str]]:
+    """The posts the active role templates define, one row per post (any level): for pickers (D-BR-062)."""
+    seen: dict[str, dict[str, str]] = {}
+    for t in OfficeRoleTemplate.objects.filter(is_active=True).order_by("level__rank", "sort", "post"):
+        seen.setdefault(t.post, {"post": t.post, "name_en": t.name_en, "name_bn": t.name_bn})
+    return list(seen.values())
 
 
 def role_reach_count(profile: BrRoleProfile) -> int:

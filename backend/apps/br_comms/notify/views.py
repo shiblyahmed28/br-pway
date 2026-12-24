@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, cast
 
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -142,6 +143,19 @@ class MineView(APIView):
         paginator = PagePagination()
         rows = paginator.paginate_queryset(selectors.mine(cast(Any, request.user)), request)
         return paginator.get_paginated_response(MineSerializer(rows, many=True).data)
+
+
+class PostsView(APIView):
+    """The posts a matrix row may be added for (from the role templates) (D-BR-062)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": MANAGE}
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request: Request) -> Response:
+        from apps.br_org import selectors as org_selectors
+
+        return Response(org_selectors.template_posts())
 
 
 class InboxCountView(APIView):

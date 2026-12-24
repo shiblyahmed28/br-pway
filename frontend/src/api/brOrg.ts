@@ -141,6 +141,15 @@ export function useOffice(key: string | null) {
 
 export const ALL_OFFICES = '*';
 
+/** The posts the role templates define, for the New role dialog (D-BR-062). */
+export const useRoleTemplatePosts = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['br-org', 'role-templates'],
+    queryFn: () =>
+      apiFetch<{ post: string; name_en: string; name_bn: string }[]>('/api/v1/br/role-templates/'),
+    enabled,
+  });
+
 /** Roles need `br.roles.manage`; pass `enabled=false` for people who only read the chart. `ALL_OFFICES` lists every
  *  office in the caller's reach (D-BR-060). */
 export function useOfficeRoles(key: string | null, enabled: boolean) {

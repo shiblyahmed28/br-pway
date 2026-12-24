@@ -290,3 +290,6 @@ The Roles tab of the Users page gets an "All offices" choice. It calls `GET /br/
 
 ## D-BR-061: "My messages" in the user menu (2026-12-24)
 Instead of showing the mock SMS outbox to everyone in demo mode (it holds every number's messages), the user menu gets **My messages** (`/br/messages`): `GET /br/notify/mine/` lists the person's own `Delivery` rows on every channel (in-app, e-mail, SMS, push) with status and body, never anyone else's. The mock SMS outbox page stays for demo mode and `br.notify.log`. No model change.
+
+## D-BR-062: pick a post instead of typing it (2026-12-24)
+`GET /br/role-templates/` (and `GET /br/notify/posts/` for the matrix admin) list the posts the active role templates define, one row per post. The New role dialog now picks from it, and the notification matrix has an "Add post row" bar (event, post, then the row's three channel cells are saved off, so it appears). Only events that already list an `OFFICE_POST` row accept a new post row, as before. No model change.

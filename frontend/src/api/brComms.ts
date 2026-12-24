@@ -149,6 +149,19 @@ export const useNotifyMatrix = () =>
 export const saveNotifyMatrix = (cells: MatrixCellChange[]) =>
   apiFetch<MatrixData>(`${NOTIFY}/matrix/`, { method: 'PUT', body: { cells } });
 
+export interface TemplatePost {
+  post: string;
+  name_en: string;
+  name_bn: string;
+}
+
+/** The posts a matrix row may be added for (D-BR-062). */
+export const useNotifyPosts = () =>
+  useQuery({
+    queryKey: ['br-comms', 'posts'],
+    queryFn: () => apiFetch<TemplatePost[]>(`${NOTIFY}/posts/`),
+  });
+
 export interface WordingRow {
   event_code: string;
   channel: 'IN_APP' | 'EMAIL' | 'SMS';

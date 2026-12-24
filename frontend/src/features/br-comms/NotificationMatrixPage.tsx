@@ -1,9 +1,9 @@
-import { Alert, App as AntApp, Button, Switch, Table, Tag } from 'antd';
+import { Alert, App as AntApp, Button, Select, Switch, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { saveNotifyMatrix, useNotifyMatrix } from '@/api/brComms';
+import { saveNotifyMatrix, useNotifyMatrix, useNotifyPosts } from '@/api/brComms';
 import type { MatrixCellChange, MatrixEvent, NotifyChannel } from '@/api/brComms';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
@@ -30,6 +30,9 @@ export default function NotificationMatrixPage() {
   const client = useQueryClient();
   const matrix = useNotifyMatrix();
   const [edits, setEdits] = useState<Record<string, boolean>>({});
+  const posts = useNotifyPosts();
+  const [addEvent, setAddEvent] = useState<string>();
+  const [addPost, setAddPost] = useState<string>();
   const save = useMutation({
     mutationFn: saveNotifyMatrix,
     onSuccess: (next) => {
@@ -137,6 +140,51 @@ export default function NotificationMatrixPage() {
             {t('notify.matrix.pending', { n: localizeDigits(changes.length, i18n.language) })}
           </span>
         ) : null}
+      </div>
+      <div className="br-matrix-bar">
+        <Select
+          showSearch
+          optionFilterProp="label"
+          style={{ minWidth: 260 }}
+          placeholder={t('notify.matrix.addEvent')}
+          aria-label={t('notify.matrix.addEvent')}
+          value={addEvent}
+          onChange={setAddEvent}
+          options={data.events
+            .filter((e) => e.rows.some((r) => r.recipient_kind.startsWith('OFFICE_POST:')))
+            .map((e) => ({ value: e.code, label: eventName(e, i18n.language) }))}
+        />
+        <Select
+          showSearch
+          optionFilterProp="label"
+          style={{ minWidth: 220 }}
+          placeholder={t('notify.matrix.addPost')}
+          aria-label={t('notify.matrix.addPost')}
+          value={addPost}
+          onChange={setAddPost}
+          options={(posts.data ?? []).map((p) => ({
+            value: p.post,
+            label: `${p.post} · ${i18n.language === 'bn' ? p.name_bn : p.name_en}`,
+          }))}
+        />
+        <Button
+          disabled={!addEvent || !addPost}
+          loading={save.isPending}
+          onClick={() => {
+            if (!addEvent || !addPost) return;
+            save.mutate(
+              channels.map((channel) => ({
+                event_code: addEvent,
+                recipient_kind: `OFFICE_POST:${addPost}`,
+                channel,
+                enabled: false,
+              })),
+            );
+            setAddPost(undefined);
+          }}
+        >
+          {t('notify.matrix.addRow')}
+        </Button>
       </div>
       {groups.map(([module, events]) => (
         <section key={module} className="br-matrix-module">

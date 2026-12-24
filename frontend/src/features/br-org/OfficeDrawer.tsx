@@ -1,8 +1,14 @@
-import { App as AntApp, Button, Drawer, Input, Modal, Popconfirm, Tag } from 'antd';
+import { App as AntApp, Button, Drawer, Modal, Popconfirm, Select, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OfficeNode, OfficeRole } from '@/api/brOrg';
-import { useCreateRole, useDeactivateOffice, useOffice, useOfficeRoles } from '@/api/brOrg';
+import {
+  useCreateRole,
+  useDeactivateOffice,
+  useOffice,
+  useOfficeRoles,
+  useRoleTemplatePosts,
+} from '@/api/brOrg';
 import { errorText } from '@/api/errors';
 import { formatNumber } from '@/features/br-common/format';
 import { AssignUserModal } from './AssignUserModal';
@@ -109,6 +115,7 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
   const [assigning, setAssigning] = useState<OfficeRole | null>(null);
   const [roleModal, setRoleModal] = useState(false);
   const [post, setPost] = useState('');
+  const templatePosts = useRoleTemplatePosts(true);
 
   const o = office.data;
   const name = (x: { name_bn: string; name_en: string }) => (bn ? x.name_bn : x.name_en);
@@ -254,11 +261,17 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
         okText={t('form.save')}
         cancelText={t('form.cancel')}
       >
-        <Input
-          value={post}
-          onChange={(e) => setPost(e.target.value)}
+        <Select
+          showSearch
+          optionFilterProp="label"
+          style={{ width: '100%' }}
+          value={post || undefined}
+          onChange={setPost}
           placeholder={t('role.choose')}
-          maxLength={20}
+          options={(templatePosts.data ?? []).map((p) => ({
+            value: p.post,
+            label: `${p.post} · ${i18n.language === 'bn' ? p.name_bn : p.name_en}`,
+          }))}
         />
       </Modal>
     </>

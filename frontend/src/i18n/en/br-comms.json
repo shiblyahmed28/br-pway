@@ -87,7 +87,10 @@
       "adminCopy": "Also e-mailed to the administrator copy address",
       "recipient": "Who",
       "empty": "No events.",
-      "loadFailed": "The matrix could not be loaded."
+      "loadFailed": "The matrix could not be loaded.",
+      "addEvent": "Event",
+      "addPost": "Post",
+      "addRow": "Add post row"
     },
     "module": {
       "br_org": "Organisation and users",

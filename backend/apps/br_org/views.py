@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -131,6 +132,17 @@ class OfficeDetailView(APIView):
 def _offices_by_key(actor: User, organization: Any, keys: list[str]) -> list[Office]:
     """Offices the caller may name in a scope rule: each must be in their `br.roles.manage` reach."""
     return [selectors.visible_office_or_404(actor, organization, key, ROLES) for key in keys]
+
+
+class RoleTemplatePostsView(APIView):
+    """The posts the role templates define (for the New role dialog and the notification matrix) (D-BR-062)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": ROLES}
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request: Request) -> Response:
+        return Response(selectors.template_posts())
 
 
 class AllRolesView(APIView):

@@ -230,3 +230,18 @@ def test_my_messages_hold_every_channel_of_mine_and_nobody_elses(org, manager):
     assert all({"status", "subject", "body", "sent_at"} <= set(r) for r in mine["results"])
     other = as_user(org, ssae).get(f"{API}/mine/").json()
     assert {r["id"] for r in other["results"]}.isdisjoint({r["id"] for r in mine["results"]})
+
+
+def test_a_matrix_row_can_be_added_for_a_post_the_templates_know(org, manager):
+    """2.4 / D-BR-062: the post list for the picker, then the row appears once its cells are saved."""
+    c = as_user(org, manager)
+    posts = {p["post"] for p in c.get(f"{API}/posts/").json()}
+    assert {"SSAE", "SK", "AEN"} <= posts
+    code = "br.opening.locked"
+    cells = [
+        {"event_code": code, "recipient_kind": "OFFICE_POST:AEN", "channel": ch, "enabled": False}
+        for ch in ("IN_APP", "EMAIL", "SMS")
+    ]
+    assert c.put(f"{API}/matrix/", {"cells": cells}, format="json").status_code == 200
+    event = next(e for e in c.get(f"{API}/matrix/").json()["events"] if e["code"] == code)
+    assert "OFFICE_POST:AEN" in [r["recipient_kind"] for r in event["rows"]]

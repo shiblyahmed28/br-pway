@@ -6,6 +6,7 @@ from . import views, views_hrm
 urlpatterns: list[URLPattern | URLResolver] = [
     path("config/", views.BrConfigView.as_view(), name="br-config"),
     path("me/scope/", views.MyScopeView.as_view(), name="br-me-scope"),
+    path("role-templates/", views.RoleTemplatePostsView.as_view(), name="br-role-templates"),
     path("roles/", views.AllRolesView.as_view(), name="br-roles-all"),
     path("offices/tree/", views.OfficeTreeView.as_view(), name="br-office-tree"),
     path("offices/", views.OfficeListView.as_view(), name="br-office-list"),
