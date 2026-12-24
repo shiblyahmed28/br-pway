@@ -112,6 +112,7 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, "br.return.reopen_approve",
+         "br.opening.approve",  # used when `br.chain.opening` names the division (D-BR-080)
          "br.issue.approve", "br.settings.manage", "br.reports.schedule_others"),
     ),
     RoleTemplateSeed(

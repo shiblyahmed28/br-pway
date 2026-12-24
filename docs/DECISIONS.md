@@ -378,3 +378,9 @@ The user chose the recommended option.
 
 ## D-BR-079: pool and grade moves have their own columns in the stock register (2026-12-25)
 The user chose the recommended option. The Stock register shows "পুল পরিবর্তন (জমা)" and "পুল পরিবর্তন (বাদ)" for a pool or grade move inside the store. "Other" in and out keep transfers, count adjustments and reversals. Opening stock posted inside the period still counts as opening.
+
+## D-BR-080: the DEN may approve opening stock (2026-12-25)
+The user chose the recommended option. The DEN role template holds `br.opening.approve`, so a chain `br.chain.opening` that names `division` finds the DEN, for the stores of the own division. The default chain is unchanged. The CE and ACE do not get the right: a chain that names `zone` still finds nobody. Holding the right also lets the DEN see the opening figures of those stores. Existing roles get it with `br_sync_roles`. This changes point (2) of D-BR-025.
+
+## D-BR-081: autovacuum is off for the tables of a test database (2026-12-25)
+Tests roll their rows back, so autovacuum recorded "0 rows" for tables with many pages. Postgres then chose nested loops and a single DELETE on role permissions ran for minutes, holding one worker while the others were idle. The shared BR fixture (`br_org/tests/conftest.py`) switches autovacuum off per table in databases named `test_*` and runs one VACUUM. It changes speed only. The demo and production databases are not touched.

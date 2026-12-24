@@ -12,18 +12,40 @@ from unittest import mock
 import pytest
 from django.conf import settings
 from django.core.management import call_command
-from django.db import transaction
+from django.db import connection, transaction
 from django.test.utils import override_settings
 
 from apps.br_org import notifiers, services
 from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 from core.accounts.models import User
 
+_steady: set[str] = set()  # the test databases this worker has prepared
+
+
+def _steady_statistics() -> None:
+    """Tests roll their rows back, so autovacuum finds big tables with nothing in them and notes "0 rows". Postgres
+    then plans nested loops over the seeded roles, and one DELETE took minutes. Keep autovacuum off the tables of the
+    test database and clear a "0 rows" left by an earlier run. Speed only: no result depends on it (D-BR-081)."""
+    name = str(connection.settings_dict["NAME"])
+    if name in _steady or not name.startswith("test_") or connection.in_atomic_block:
+        return
+    with connection.cursor() as cur:
+        cur.execute(
+            "SELECT format('ALTER TABLE %I.%I SET (autovacuum_enabled = false)', n.nspname, c.relname)"
+            " FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE c.relkind = 'r' AND n.nspname = 'public' AND c.reloptions IS NULL"
+        )
+        for (statement,) in cur.fetchall():
+            cur.execute(statement)
+        cur.execute("VACUUM")
+    _steady.add(name)
+
 
 @pytest.fixture(scope="module")
 def seeded_output(django_db_setup, django_db_blocker) -> Iterator[str]:
     """The text `seed_br_demo` printed when it built the demo organogram (HQ down to the 49 stores, with roles)."""
     with django_db_blocker.unblock():
+        _steady_statistics()
         MockKeycloakAdmin.clear()
         outer = transaction.atomic()
         outer.__enter__()

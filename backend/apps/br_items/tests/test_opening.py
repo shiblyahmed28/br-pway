@@ -227,6 +227,18 @@ def test_the_chain_follows_the_setting(org, store):
     assert services_opening.chain_for(org, store.office) == ["sub_division", "division"]
 
 
+def test_a_chain_that_names_the_division_ends_with_the_den(org, who, store):
+    """3.4 / D-BR-080: the DEN holds the right, for the stores of the own division only."""
+    who |= {code: client_for(holder(org, code), org) for code in ("DEN1-CTG", "DEN2-CTG")}
+    settings_services.set_value(None, "br.chain.opening", "sub_division,division", organization=org)
+    put(who["SK-CML"], [line(store.item, 5, rate="10")])
+    assert send(who["SK-CML"], "post", URL + "submit/").status_code == 200
+    got = run_chain(who, ("SSAE-CML", "AEN-CML"))
+    assert got["status"] != "LOCKED"  # the division is still to answer
+    assert send(who["DEN2-CTG"], "post", URL + "approve/").status_code in (403, 404)
+    assert run_chain(who, ("DEN1-CTG",))["status"] == "LOCKED"
+
+
 def test_an_approver_sends_it_back_with_a_reason_and_it_can_be_sent_again(org, who, store):
     sk = who["SK-CML"]
     put(sk, [line(store.item, 4)])
@@ -407,6 +419,9 @@ def test_the_papers_of_an_opening_stock_follow_the_stores_warehouse(org, who, st
     assert record is not None and record.warehouse_id == store.office.warehouse_id
     assert record.org_unit_id == store.office.org_unit_id
     assert kind.resolve(org, uuid.uuid4()) is None
+    assert kind.is_open is not None and kind.is_open(org, session.pk)
+    OpeningSession.objects.filter(pk=session.pk).update(status="LOCKED")
+    assert not kind.is_open(org, session.pk)  # no more papers after the lock
 
 
 def test_a_blank_quantity_on_an_unknown_pool_or_grade_is_not_a_crash(org, who, store):
@@ -436,10 +451,13 @@ def test_the_template_holds_exact_numbers_and_no_formula_from_a_name(org, who, s
 
 
 def test_opening_figures_are_for_those_who_enter_or_approve_them(org, who, store):
-    den = client_for(holder(org, "DEN1-CTG"), org)
-    assert send(den, "get", URL).status_code == 404
-    assert send(den, "get", URL + "grid/").status_code == 404
-    assert CML not in [r["office"] for r in send(den, "get", "/opening/").json()]
+    # the CE has neither right; the DEN may approve (D-BR-080), so sees the stores of the own division and no other
+    for code in ("CE-E", "DEN2-CTG"):
+        other = client_for(holder(org, code), org)
+        assert send(other, "get", URL).status_code == 404
+        assert send(other, "get", URL + "grid/").status_code == 404
+        assert CML not in [r["office"] for r in send(other, "get", "/opening/").json()]
+    assert send(client_for(holder(org, "DEN1-CTG"), org), "get", URL).status_code == 200
     assert send(who["SK-CML"], "get", URL).status_code == 200
 
 

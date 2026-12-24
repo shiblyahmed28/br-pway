@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
 | a person or a browser check | 25 |
-| input from Bangladesh Railway | 20 |
+| input from Bangladesh Railway | 18 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -180,7 +180,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (20)
+### [BR input] input from Bangladesh Railway (18)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
@@ -197,15 +197,15 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [BR input] (6.4) Stock register: own columns for pool and grade moves (user, 2026-12-25, D-BR-079; `test_a_pool_move_has_its_own_register_columns`)
 - [x] [BR input] (6.2) Reversed documents: both left off the B.R.E/1730 when in the same month (user, 2026-12-25, D-BR-077; `test_a_document_reversed_in_its_own_month_is_not_printed`)
 - [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
-- [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
+- [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and cloudxino.com (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
 - [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
 - [ ] [BR input] (1.3) `br.role.name_pattern` setting is not applied (role codes are used by seeds, tests and docs; confirm the naming rule first)
 - [ ] [BR input] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [ ] [BR input] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
 - [ ] [BR input] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
 - [ ] [BR input] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 130 of 335 names fall in MISC. BR to confirm the groups
-- [ ] [BR input] (3.4) Papers (attachments) on the opening session or per line are not built (the mockup has an Attach button per row): register an owner type `br_items.openingsession` in `AppConfig.ready` and add the list to the screen
-- [ ] [BR input] (3.4) A chain that names `division` or `zone` finds nobody: seeded DEN and CE roles do not hold `br.opening.approve`. Add it to those templates if BR wants it (D-BR-025)
+- [x] [BR input] (3.4) Papers for the whole opening stock, none after the lock: confirmed by the user 2026-12-25; it was already built (`AttachmentList` on `/br/opening`, `is_open` in `services_opening.register`), this line was out of date
+- [x] [BR input] (3.4) The DEN may approve opening stock when the chain names the division; CE/ACE may not (user, 2026-12-25, D-BR-080; `test_a_chain_that_names_the_division_ends_with_the_den`)
 
 ### [phase 9] phase 9 (mobile) (7)
 - [ ] [phase 9] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it. (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)

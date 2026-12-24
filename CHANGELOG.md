@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-080: the DEN role may approve opening stock when `br.chain.opening` names the division, and so sees the opening figures of the own division. Run `br_sync_roles` on an installed system.
+
 - D-BR-079: the Stock register shows pool and grade moves in their own two columns.
 
 - D-BR-077: a document reversed in its own month is left off the B.R.E/1730 with its reversal. D-BR-078: stock with no cost under a value limit needs approval, with the reason on the issue screen, in the document's checks and in the approver's inbox.

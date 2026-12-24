@@ -10,7 +10,7 @@ Adds BR attributes to core items: gauge, rail section, allowed pools, sanction s
 |---|---|
 | `br.items.manage` | item master, clean-up, reorder, sanction (Admin / HQ store cell) |
 | `br.opening.enter` | enter opening stock (SK, SSAE) |
-| `br.opening.approve` | approve / lock opening stock (SSAE when enforced, AEN/SAEN) |
+| `br.opening.approve` | approve / lock opening stock (SSAE when enforced, AEN/SAEN; DEN when the chain names the division) |
 
 ## Entities
 BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line. Pools and grades are core tables (SI-CR-01). Full columns: `docs/DATABASE.md`.
