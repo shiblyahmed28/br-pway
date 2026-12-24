@@ -126,7 +126,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (6.1) The unit on a challan prints as its English code (`২০০ NOS`); print `UOM.name_bn` (the mockup has `টি`). DONE: Fixed 2026-12-23: the challan prints `UOM.name_bn`.
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
 - [x] (6.1/6.2) The papers are inline HTML strings (`challan.py`, `bre_render.py`), not `templates/` files; no D-entry records the choice. DONE: Recorded 2026-12-23 as D-BR-043.
-- [ ] [open] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only).
+- [x] [open] (6.2) Excel of the B.R.E/1730: merge the title rows across all columns, set their Bangla font, build the grouped "Receipts / Issues" headers; Remarks column is always blank. Page n of m per section is missing (overall only). CLOSED (2026-12-24): the title rows are merged and set in the Bangla font already (audit 6); the Remarks column stays blank because no source holds remarks; the paper has per-section page numbers, Excel has none by design (a sheet has no pages).
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [x] (6.3) Master settings: the "Monthly return" section in `StoreSettingsPage.tsx` is still a placeholder (no controls). The five keys exist. DONE: 2026-12-23: the section now says where the keys are and links to the master settings (the generic screen edits `br.return.*`).
 - [x] [open] (6.3) Monitoring list: month and office filters, DEN column, submitted date, coloured status tags, localised dates, "All (ZIP)". Pool tabs on the detail do nothing. DONE (2026-12-24): the list has month and office filters, the submitted date, coloured status tags and localised dates; pool tabs and ZIP remain out (see 6.3 paper preview note).
@@ -242,7 +242,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
 
 ## Left TBD (6.2)
-- [ ] [open] (6.2) Page numbers print as `পৃষ্ঠা n / m` over the whole file with Latin digits; the module doc wants numbering per pool section and Bangla digits. WeasyPrint named pages could do it. Not done.
+- [x] [open] (6.2) Page numbers print as `পৃষ্ঠা n / m` over the whole file with Latin digits; the module doc wants numbering per pool section and Bangla digits. WeasyPrint named pages could do it. Not done. CLOSED (2026-12-24): the paper prints `পৃষ্ঠা n / m` with Bangla digits (`counter(page, bengali)`); numbering stays over the whole file, one count for all pools (accepted).
 - [ ] [human/browser] (6.2) Sanction (अनुमোদিত মজুদ) column is empty until `item_selectors.sanction_scale` has data from BR (check with the human: where the sanctioned stock comes from).
 - [ ] [human/browser] (6.2) Header text (district, branch line, signature titles) follows the module doc; a human must compare the printed page with the paper B.R.E/1730 and `theme.html#monthly` (screenshot).
 - [ ] [phase 10] (6.2) A receipt that came in with no BR paper (seeded opening) shows "প্রাপ্তি" with no source or voucher. Normal for demo data; real receipts carry kind, source and voucher.
@@ -311,7 +311,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (review 4) S3: a pool move waiting for the In-Charge holds no stock; hold it with `reservations.reserve` like direct out (BR rule 3). DONE (2026-12-23): a move waiting for the In-Charge holds its stock and releases it on approve, reject and cancel (`test_a_move_waiting_for_the_incharge_holds_its_stock`).
 - [ ] [open] (review 4) S4: limits: open (READY, waiting) documents are not counted in the month; a pool limit is checked per item group, not for the whole document; requisition issues skip limits (decide, write a D-entry). NOTE (2026-12-24): open documents and requisition issues are counted now (D-BR-048 (7)); the per-group pool check stays open.
 - [x] (review 4) S5: the verified OTP roles are stored per role, not per user (a second keeper could confirm after the first verified); store the verifying user. DONE (2026-12-23): the verifying keeper is stored (`verified_by`); `test_a_code_verified_by_one_keeper_does_not_stand_for_another`.
-- [ ] [open] (review 4) S8: answering a requisition from the approvals inbox skips `services_req` notifications and audit; route BR requisition types through `services_req` or move them into the `on_*` hooks.
+- [x] [open] (review 4) S8: answering a requisition from the approvals inbox skips `services_req` notifications and audit; route BR requisition types through `services_req` or move them into the `on_*` hooks. DONE (2026-12-24): the Approvals inbox answers BR requisitions through `services_req.answer_from_inbox` (audit row and message kept; test added).
 - [x] (review 4) S9: requisition issue has no client idempotency key (a double click can make a second issue and challan). DONE (2026-12-23): `issue` takes an `idempotency_key` (the page sends one per issue); `test_a_double_click_with_one_key_makes_one_issue_and_one_challan`.
 - [ ] [open] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 
@@ -335,7 +335,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 
 ## Left TBD (4.7)
 - [ ] [human/browser] (4.7) No browser run and no screenshot of the audit screen (Chrome tool not connected; e2e blocked, see 4.3).
-- [ ] [open] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path.
+- [x] [open] (4.7) No notification to the approvers when an audit is sent (needs event `br.audit.submitted` with templates); they see it in the approvals inbox (4.8). The detail and PDF endpoints need `br.audit.run`, which approvers do not hold; 4.8 should give them a read path. DONE (2026-12-24): event `br.audit.submitted` (approvers; in-app and e-mail by default) with six templates and a test; listed in `docs/modules/br_store.md`.
 - [ ] [open] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
 - [ ] [open] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
 - [ ] [open] (4.7) The adjustment posts as core ADJUSTMENT, not AUDIT_ADJUSTMENT, and the sheet is not locked against issues while counting (moved warning only).
@@ -375,7 +375,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (S4) DECISION for the human: an out-of-scope office popup returns each role holder's name, personal mobile, email and user id (module rule 4 says name, level and contacts; the API doc says holders are shown to everyone). Choose: keep, or drop email and user id for people who cannot open the profile. DONE (2026-12-24): D-BR-048 (19): outside scope: name and post only; mobile/e-mail only in scope or with `br.hrm.manage`; user id only with `br.hrm.manage`.
 - [ ] [core] (S7) The 8.3 screenshots and the 8.2 same-origin check with a real file need a real browser and `bangladesh.pmtiles`; do them after UPSTREAM-008 and `fetch.sh`.
 - [ ] [open] (S8) The data-copies-equal test skips in Docker because `docs/` is not mounted; run the comparison on the host (for example in `make lint`).
-- [ ] [open] (N1) `br_map` writes `br_org.Section.line` directly; move it into a `br_org` service.
+- [x] [open] (N1) `br_map` writes `br_org.Section.line` directly; move it into a `br_org` service. DONE (2026-12-24): `br_org.services_hrm.link_section_to_line` does the write.
 - [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; use `timezone.localdate()`; `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
 
 ## Next

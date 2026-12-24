@@ -18,6 +18,7 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool
 from apps.inventory.services.documents import adjustment, drafts
@@ -256,8 +257,12 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
     chains.ensure_workflow(
         actor, organization, AUDIT_TYPE, sheet.office, policy.chain_for("audit_adj", sheet.office), "মজুদ যাচাই সমন্বয়"
     )
-    engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
+    instance = engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
     _record(actor, "audit.submitted", sheet, organization, differences=len(diff))
+    emit(
+        "br.audit.submitted", office=sheet.office, actor=actor, ref=("br_store.audit", str(sheet.pk)),
+        context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": sheet.office.display_code},
+    )  # fmt: skip
     return sheet
 
 

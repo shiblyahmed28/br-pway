@@ -1,4 +1,10 @@
 {
+ "br.audit.submitted": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.damage.submitted": {
   "APPROVER": [
    "IN_APP",

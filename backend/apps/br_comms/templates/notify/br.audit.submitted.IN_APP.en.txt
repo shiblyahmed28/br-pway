@@ -1,0 +1,3 @@
+Subject: Stock count needs your decision
+
+A stock count {{ ref }} from {{ office_name }} has differences and needs your decision.

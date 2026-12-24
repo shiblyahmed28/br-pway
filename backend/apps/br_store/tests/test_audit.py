@@ -209,3 +209,14 @@ def test_a_count_on_a_line_whose_stock_moved_cannot_be_sent(org, w):
     res = send(w.sk, "post", f"{AUD}{pk}/submit/")
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "stock_moved"
     assert on_hand(w) == D(1050)
+
+
+def test_the_approvers_are_told_when_a_count_with_differences_is_sent(org, w):
+    from unittest import mock
+
+    pk = start(w).json()["id"]
+    count(w, pk, "990")
+    with mock.patch("apps.br_store.services_audit.emit") as emit:
+        send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert emit.call_args.args[0] == "br.audit.submitted"
+    assert emit.call_args.kwargs["context"]["approver_user_ids"]  # the engine's waiting approvers

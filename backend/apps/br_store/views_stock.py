@@ -13,12 +13,11 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.workflow.services import engine
 from core.common.api.pagination import PagePagination
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER
 
-from . import selectors_inbox, selectors_stock, stock_export
+from . import selectors_inbox, selectors_stock, services_req, stock_export
 from .views import _actor, _Base
 
 VIEW = selectors_stock.PERMISSION
@@ -102,7 +101,7 @@ class InboxActView(_Base):
         body = ActSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         organization = current_organization(request)
-        done = engine.act(
+        done = services_req.answer_from_inbox(
             _actor(request), organization, pk, body.validated_data["action"], body.validated_data.get("comment", "")
         )
         return Response({"id": str(done.pk), "status": done.status})

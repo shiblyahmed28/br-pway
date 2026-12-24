@@ -139,6 +139,7 @@ flowchart LR
 | `br.req.ready` | requester |
 | `br.req.raised_for` | requester (a keeper raised a requisition for them) |
 | `br.recovery.due` | SK (after N days) |
+| `br.audit.submitted` | approver (a stock count with differences waits for a decision) |
 | `br.damage.submitted` | approver |
 
 ## Integrations / adapters

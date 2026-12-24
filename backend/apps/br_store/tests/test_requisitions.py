@@ -353,3 +353,15 @@ def test_a_collector_with_no_email_or_mobile_is_refused_when_the_requisition_is_
     Employee.objects.filter(pk=w.man.pk).update(email=None, mobile=None)
     res = send(w.rc, "post", R, body(w))
     assert res.status_code == 400 and "collector_no_contact" in str(res.json())
+
+
+def test_answering_from_the_approvals_inbox_leaves_the_audit_row_and_tells_the_requester(org, w):
+    from core.audit.models import AuditLog
+
+    pk = sent(w)
+    inbox = send(w.ic, "get", "/approvals/inbox/").json()["results"]
+    row = next(x for x in inbox if x["document_id"] == pk)
+    res = send(w.ic, "post", f"/approvals/{row['id']}/act/", {"action": "APPROVE", "comment": "ok"})
+    assert res.status_code == 200
+    assert AuditLog.objects.filter(action="br_store.req.approved", object_id=pk).exists()
+    assert Delivery.objects.filter(event_code="br.req.approved", recipient=w.req).exists()
