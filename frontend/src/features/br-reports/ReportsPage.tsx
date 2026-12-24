@@ -161,7 +161,7 @@ export default function ReportsPage() {
       )}
       <Drawer
         open={open !== null}
-        size="large"
+        size={1100}
         title={open ? (bn ? open.name_bn : open.name_en) : ''}
         onClose={() => {
           setOpen(null);
@@ -180,39 +180,48 @@ export default function ReportsPage() {
             {data.data.rows.length === 0 ? (
               <p>{t('reports.empty')}</p>
             ) : (
-              <table className="br-table">
-                <thead>
-                  <tr>
-                    {data.data.columns.map((c) => (
-                      <th key={c.key}>{bn ? c.bn : c.en}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.data.rows.map((row, i) => (
-                    <tr key={i}>
-                      {data.data.columns.map((c) => (
-                        <td key={c.key}>{cell(row[c.key], c.kind, row)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-                {Object.keys(data.data.totals).length > 0 && (
-                  <tfoot>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="br-table">
+                  <thead>
                     <tr>
-                      {data.data.columns.map((c, i) => (
-                        <th key={c.key}>
-                          {i === 0 && !(c.key in data.data.totals)
-                            ? t('reports.total')
-                            : c.key in data.data.totals
-                              ? cell(data.data.totals[c.key], c.kind)
-                              : ''}
+                      {data.data.columns.map((c) => (
+                        <th key={c.key} style={{ whiteSpace: 'nowrap' }}>
+                          {bn ? c.bn : c.en}
                         </th>
                       ))}
                     </tr>
-                  </tfoot>
-                )}
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.data.rows.map((row, i) => (
+                      <tr key={i}>
+                        {data.data.columns.map((c) => (
+                          <td
+                            key={c.key}
+                            style={c.key.includes('name') ? undefined : { whiteSpace: 'nowrap' }}
+                          >
+                            {cell(row[c.key], c.kind, row)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  {Object.keys(data.data.totals).length > 0 && (
+                    <tfoot>
+                      <tr>
+                        {data.data.columns.map((c, i) => (
+                          <th key={c.key}>
+                            {i === 0 && !(c.key in data.data.totals)
+                              ? t('reports.total')
+                              : c.key in data.data.totals
+                                ? cell(data.data.totals[c.key], c.kind)
+                                : ''}
+                          </th>
+                        ))}
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
             )}
             {data.data.count > data.data.rows.length && <p>{t('reports.more')}</p>}
           </>

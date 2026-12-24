@@ -22,6 +22,15 @@
   height: 100% !important;
   border-radius: 0 !important;
 }
+/* The "no base map installed" notice floats at the bottom right, clear of the layers panel and the search box. */
+.br-map-wrap .ant-alert {
+  position: absolute;
+  right: 14px;
+  bottom: 28px;
+  width: min(380px, calc(100% - 28px));
+  margin: 0 !important;
+  z-index: 4;
+}
 .br-map-panel {
   position: absolute;
   background: var(--card);

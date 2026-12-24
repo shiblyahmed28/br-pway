@@ -49,3 +49,10 @@ Not done on purpose: downloading report files (a download needs the owner's go-a
 - Map: the Layers panel and the search box sit on top of the "no base map installed" notice, hiding its text. Cosmetic, fix in `br-map`.
 - Report preview drawer is narrow: item names wrap one syllable per line. Widen the drawer or fix the column widths.
 - Map base: the plain background notice shows because `bangladesh.pmtiles` is not installed, as expected (`fetch.sh` is still a human step).
+
+## Fixes after the walk (batch 11)
+- Finding "Approvals row": a stock-in approval now shows the paper number, source, line count and total, and the title carries the date (test in `test_stock_in.py`).
+- Finding "map layout": the "no base map installed" notice floats at the bottom right, clear of the layers panel and the search box.
+- Finding "preview drawer": the drawer is 1100 px wide, the table scrolls sideways, and code and number cells do not wrap.
+- Finding "second count": not a bug. The app answers with an error toast ("an audit of this store and category is already open"); the screenshot was taken after the toast faded.
+- Finding "audit sent by the In-Charge": open, needs the owner's decision (options in the chat reply and TODO.md).

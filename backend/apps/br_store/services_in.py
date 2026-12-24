@@ -378,7 +378,7 @@ def _load(organization: Organization, document_id: uuid.UUID) -> workflow_regist
         return None
     document = info.document
     return workflow_registry.DocumentInfo(
-        number="", title=f"Stock in {info.office.display_code}", version=document.version,
+        number="", title=f"Stock in {info.office.display_code} {info.received_on:%d.%m.%Y}", version=document.version,
         open_for_approval=document.state == DocumentState.DRAFT, warehouse_id=document.warehouse_id,
         requester_id=document.created_by_id, authors=frozenset({document.created_by_id} if document.created_by_id else ()),
     )  # fmt: skip
