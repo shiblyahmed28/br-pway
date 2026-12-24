@@ -146,3 +146,27 @@ def test_a_line_above_its_sanctioned_scale_is_flagged_unless_the_warning_is_off(
     BrItemProfile.objects.filter(item=w.store.item).update(sanction_scale_default=D(1))
     w.set("br.stock.over_sanction_warn", False)
     assert mine(w, rows(w.sk))[0]["over_sanction"] is False
+
+
+def test_the_batched_scale_and_level_lookups_equal_the_one_by_one_selectors(org, w, django_assert_max_num_queries):
+    from apps.br_items import selectors as item_selectors
+    from apps.br_items.models import BrItemProfile
+
+    pool = StockPool.objects.get(organization=org, code="IMP")
+    BrItemProfile.objects.update_or_create(
+        item=w.store.item, organization=org, defaults={"sanction_scale_default": D(700)}
+    )
+    ReorderLevel.objects.create(organization=org, item=w.store.item, pool=pool, office=None, level=D(300))
+    ReorderLevel.objects.create(organization=org, item=w.store.item, pool=pool, office=w.store.office, level=D(120))
+    scale_of = item_selectors.scale_lookup({w.store.item.pk}, {w.store.office.pk})
+    level_of = item_selectors.level_lookup({w.store.item.pk})
+    assert scale_of(w.store.item.pk, w.store.office.pk) == item_selectors.sanction_scale(
+        w.store.item.pk, w.store.office.pk
+    )
+    assert level_of(w.store.item.pk, pool.pk, w.store.office.pk) == D(120)  # the store's own row wins
+    assert level_of(w.store.item.pk, pool.pk, None) == D(300)  # the default for all stores
+    assert level_of(w.store.item.pk, pool.pk, w.store.office.pk) == item_selectors.reorder_level(
+        w.store.item.pk, pool.pk, w.store.office.pk
+    )
+    with django_assert_max_num_queries(40):  # the stock view no longer asks per row
+        rows(w.sk)

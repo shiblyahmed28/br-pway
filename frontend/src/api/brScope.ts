@@ -5,6 +5,7 @@ import { apiFetch } from './client';
 export interface MyScope {
   /** The dashboard of the person's highest role (null when they hold no BR role). */
   dashboard_type?: string | null;
+  dashboard_types?: string[];
   roles: {
     code: string;
     name_bn: string;

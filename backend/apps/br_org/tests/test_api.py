@@ -142,6 +142,7 @@ def test_me_scope_returns_the_dashboard_type_of_every_role(org):
         "SSAE-CML": "INCHARGE", "AEN-CML": "SUBDIV", "DEN1-CTG": "DEN",
     }  # fmt: skip
     assert body["dashboard_type"] == "DEN"
+    assert body["dashboard_types"] == ["DEN", "SUBDIV", "INCHARGE"]  # the switcher lists every dashboard, highest first
     assert {o["key"] for o in body["offices"]} == {
         f"SSAE/WAY-{c}" for c in ("SLHR", "CTG", "CNKA", "FNI", "LKM", "CML")
     }

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 from decimal import Decimal
 
 from django.db.models import Q, QuerySet
@@ -72,6 +73,45 @@ def sanction_scale(item_id: uuid.UUID, office_id: uuid.UUID | None) -> Decimal |
         if own is not None:
             return own
     return BrItemProfile.objects.filter(item_id=item_id).values_list("sanction_scale_default", flat=True).first()
+
+
+def scale_lookup(
+    item_ids: set[uuid.UUID], office_ids: set[uuid.UUID]
+) -> Callable[[uuid.UUID, uuid.UUID | None], Decimal | None]:
+    """`sanction_scale` for many rows at the cost of two queries: the office's own value, else the item's default."""
+    own = {
+        (i, o): v
+        for i, o, v in ItemOfficeSetting.objects.filter(item_id__in=item_ids, office_id__in=office_ids).values_list(
+            "item_id", "office_id", "sanction_scale"
+        )
+    }
+    defaults = dict(BrItemProfile.objects.filter(item_id__in=item_ids).values_list("item_id", "sanction_scale_default"))
+
+    def find(item_id: uuid.UUID, office_id: uuid.UUID | None) -> Decimal | None:
+        value = own.get((item_id, office_id))
+        return value if value is not None else defaults.get(item_id)
+
+    return find
+
+
+def level_lookup(item_ids: set[uuid.UUID]) -> Callable[[uuid.UUID, uuid.UUID, uuid.UUID | None], Decimal | None]:
+    """`reorder_level` for many rows at the cost of one query."""
+    rows: dict[tuple[uuid.UUID, uuid.UUID], list[tuple[uuid.UUID | None, Decimal]]] = {}
+    for item, pool, office, level in ReorderLevel.objects.filter(item_id__in=item_ids).values_list(
+        "item_id", "pool_id", "office_id", "level"
+    ):
+        rows.setdefault((item, pool), []).append((office, level))
+
+    def find(item_id: uuid.UUID, pool_id: uuid.UUID, office_id: uuid.UUID | None) -> Decimal | None:
+        default: Decimal | None = None
+        for row_office, level in rows.get((item_id, pool_id), []):
+            if row_office is None:
+                default = level
+            elif row_office == office_id:
+                return level
+        return default
+
+    return find
 
 
 # ---------------------------------------------------------------- the clean-up (3.2)

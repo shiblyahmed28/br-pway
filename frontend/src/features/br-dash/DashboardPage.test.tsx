@@ -69,10 +69,15 @@ const alerts = [
   },
 ];
 
-function serve(type: string, dash: Record<string, unknown>, seen: string[] = []) {
+function serve(
+  type: string,
+  dash: Record<string, unknown>,
+  seen: string[] = [],
+  types: string[] = [],
+) {
   server.use(
     http.get('*/api/v1/br/me/scope/', () =>
-      HttpResponse.json({ dashboard_type: type, roles: [], offices }),
+      HttpResponse.json({ dashboard_type: type, dashboard_types: types, roles: [], offices }),
     ),
     http.get('*/api/v1/br/dashboard/:type/', ({ request, params }) => {
       seen.push(`${String(params.type)}${new URL(request.url).search}`);
@@ -201,5 +206,15 @@ describe('DashboardPage', () => {
     renderApp(<DashboardPage />);
     expect(await screen.findByText('Active users')).toBeInTheDocument();
     expect(screen.queryByText('Failed sign-ins (24 h)')).not.toBeInTheDocument();
+  });
+
+  it('lets a person with two role types switch between their dashboards', async () => {
+    const seen: string[] = [];
+    serve('DEN', {}, seen, ['DEN', 'INCHARGE']);
+    const user = userEvent.setup();
+    renderApp(<DashboardPage />);
+    await user.click(await screen.findByRole('combobox', { name: 'Switch dashboard' }));
+    await user.click(await screen.findByTitle(/store in-charge/i));
+    await waitFor(() => expect(seen.some((x) => x.startsWith('INCHARGE'))).toBe(true));
   });
 });

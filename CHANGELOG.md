@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Dashboard: a switcher for people with several role types; stock view batches sanction scale and reorder level lookups; the by-employee reports separate two people with one name.
 - Approvals inbox answers BR requisitions through the requisition service (audit and messages kept); new event `br.audit.submitted` tells approvers a stock count waits; the map import links sections through a `br_org` service.
 - Notifications: `br.office.created` (office added by a person) and `br.role.assigned` (login creation) are now emitted. Current stock: lines above their sanctioned scale carry an "Over scale" tag. Report schedules keep the store, pool, grade and search chosen on the page.
 - The code printed on a B.R.E/1730 opens a public verification page; the OSM snap uses a grid index; transfer screens show pool and grade names; the monthly return list has coloured status tags; the schedule form says which period a period report covers.
