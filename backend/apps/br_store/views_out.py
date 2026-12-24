@@ -20,7 +20,7 @@ from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 
-from . import selectors, services_out
+from . import selectors, services_out, services_req
 from .models import BrIssueInfo, IssueStage
 from .views import _actor, _Base
 
@@ -213,3 +213,26 @@ class DirectOutConfirmView(_Base):
         body.is_valid(raise_exception=True)
         services_out.confirm(_actor(request), current_organization(request), pk, body.validated_data.get("codes"))
         return _answer(request, pk)
+
+
+class IssueReturnSerializer(serializers.Serializer[Any]):
+    item = serializers.UUIDField()
+    qty = serializers.CharField()
+    grade = serializers.CharField()
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+
+class DirectOutReturnView(_Base):
+    """Unused material back from a direct stock out (D-BR-054)."""
+
+    required_permission = {"post": services_req.RECEIVE}
+
+    @extend_schema(request=IssueReturnSerializer, responses={201: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        body = IssueReturnSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        v = body.validated_data
+        made = services_req.create_issue_return(
+            _actor(request), current_organization(request), pk, v["item"], v["qty"], v["grade"], v.get("reason", "")
+        )
+        return Response({"id": str(made.pk), "qty": str(made.qty), "grade": made.grade.code}, status=201)

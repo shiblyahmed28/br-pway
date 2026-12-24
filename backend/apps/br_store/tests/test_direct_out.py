@@ -6,6 +6,7 @@ confirms, the scope, and the posting in the core ledger."""
 from __future__ import annotations
 
 import re
+import uuid
 from decimal import Decimal as D
 
 import pytest
@@ -17,7 +18,7 @@ from apps.br_org.models import Designation, Employee, Gang
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import services
-from apps.br_store.models import BrIssueInfo, WorkType
+from apps.br_store.models import BrIssueInfo, BrReturn, WorkType
 from apps.br_store.seeds import DEMO_TIERS
 from apps.inventory.models import InventoryBalance, InventoryMovement, ReservationState, StockReservation
 from apps.workflow.models import ApprovalInstance, InstanceStatus
@@ -675,3 +676,25 @@ def test_a_pool_limit_is_checked_for_the_whole_document(org, w):
     sent = w.go(doc["id"], "submit").json()
     assert sent["stage"] == "WAITING_TIER"  # 60 + 60 = 120 against 100
     assert {c["status"] for c in sent["checks"]} == {"over"}
+
+
+def test_unused_material_comes_back_from_a_direct_stock_out(org, w):
+    """4.5 / D-BR-054: a return against the challan: capped by what was issued, to RETURNED stock, scope-checked."""
+    w.incharge_off()
+    w.limit()
+    doc = w.create(100)
+    w.go(doc["id"], "submit")
+    assert w.finish(doc["id"]).status_code == 200
+    url = f"{URL}{doc['id']}/return/"
+    item = str(w.store.item.pk)
+    ok = send(w.sk, "post", url, {"item": item, "qty": "30", "grade": "NEW", "reason": "not needed"})
+    assert ok.status_code == 201, ok.json()
+    returned = InventoryBalance.objects.filter(
+        warehouse=w.store.office.warehouse, item=w.store.item, status__code="RETURNED"
+    )
+    assert sum(r.on_hand for r in returned) == D(30)
+    over = send(w.sk, "post", url, {"item": item, "qty": "71", "grade": "NEW"})
+    assert over.status_code == 400 and "over_returned" in str(over.json())  # 100 issued, 30 back
+    assert send(w.sk, "post", url, {"item": str(uuid.uuid4()), "qty": "1", "grade": "NEW"}).status_code == 400
+    assert send(w.sk, "post", url, {"item": item, "qty": "70", "grade": "NEW"}).status_code == 201
+    assert BrReturn.objects.filter(issue__document_id=doc["id"]).count() == 2

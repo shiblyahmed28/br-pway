@@ -519,7 +519,8 @@
       "unused": "Return unused",
       "recovered": "Recovered",
       "damage": "Damage",
-      "move": "Pool move"
+      "move": "Pool move",
+      "issue": "Direct stock out"
     },
     "rec": {
       "title": "Recovered material",
@@ -570,6 +571,10 @@
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
       }
+    },
+    "issue": {
+      "title": "Return from a direct stock out",
+      "challan": "Challan"
     }
   },
   "audit": {

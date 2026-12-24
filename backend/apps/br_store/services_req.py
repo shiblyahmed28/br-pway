@@ -23,6 +23,7 @@ from django.utils import timezone
 from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
 from apps.br_org import approvals as org_approvals
+from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.inventory import selectors as inventory_selectors
 from apps.inventory.models import StockGrade, TransactionLine
@@ -41,7 +42,7 @@ from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
 from . import chains
-from .models import BrReqInfo, BrReqIssue, BrReturn, ReqVia, WorkType
+from .models import BrIssueInfo, BrReqInfo, BrReqIssue, BrReturn, IssueStage, ReqVia, WorkType
 from .services_out import _invalid, _quantity, _uuid, _work, engine_challan
 
 RECEIVE = "br.store.receive"
@@ -631,6 +632,64 @@ def create_return(
         updated_by=actor,
     )
     _record(actor, "returned", requisition, organization, line=line.line_no, qty=str(quantity), grade=grade.code)
+    return made
+
+
+def issue_returned_qty(issue: Any, item_id: uuid.UUID) -> Decimal:
+    return BrReturn.objects.filter(issue=issue, item_id=item_id).aggregate(t=Sum("qty"))["t"] or ZERO
+
+
+@transaction.atomic
+def create_issue_return(
+    actor: User, organization: Organization, issue_document_id: uuid.UUID, item_id: Any, qty: Any, grade_back: str,
+    reason: str = "",
+) -> BrReturn:  # fmt: skip
+    """D-BR-054: unused material comes back from a direct stock out (named by its document). Not more than was issued
+    less what already came back; the stock goes to RETURNED in the category it left. Store people of that office only.
+    """
+    info = (
+        BrIssueInfo.objects.select_for_update(of=("self",))
+        .select_related("office", "employee", "document")
+        .filter(organization=organization, document_id=issue_document_id, stage=IssueStage.POSTED)
+        .first()
+    )
+    if info is None or not org_selectors.office_qs(actor, organization, RECEIVE).filter(pk=info.office_id).exists():
+        raise NotFoundError()
+    lines = list(info.document.lines.filter(item_id=_uuid(item_id)).select_related("item"))
+    if not lines:
+        raise _invalid(
+            "item", "This item was not issued on that challan.", "এই চালানে আইটেমটি ইস্যু হয়নি।", "not_issued"
+        )
+    item = lines[0].item
+    grade = StockGrade.objects.for_org(organization).filter(code=str(grade_back).upper(), is_active=True).first()
+    if grade is None:
+        raise _invalid("grade", "Choose the condition.", "অবস্থা বেছে নিন।", "grade")
+    try:
+        quantity = _quantity(item, qty, _ft_in(organization))
+    except ValueError as error:
+        raise _invalid("qty", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", str(error)) from None
+    room = sum((x.qty for x in lines), ZERO) - issue_returned_qty(info, item.pk)
+    if quantity > room:
+        raise ValidationFailed(
+            f"At most {room} can still be returned.", message_bn="এর বেশি ফেরত দেওয়া যাবে না।",
+            details=[{"field": "qty", "code": "over_returned", "message": f"At most {room}."}],
+        )  # fmt: skip
+    document = drafts.create(
+        RETURN_KIND, actor, organization, info.document.warehouse_id,
+        {"counterparty_id": info.document.counterparty_id, "reference_no": info.challan_no, "remarks": reason[:500]},
+        [drafts.DocumentLine(item_id=item.pk, qty=quantity, pool_id=lines[0].pool_id, grade_id=grade.pk, remarks=reason[:500])],
+    )  # fmt: skip
+    document, _ = drafts.post(
+        RETURN_KIND, actor, organization, document.pk, str(document.version), f"br-return-{document.pk.hex}"
+    )
+    made = BrReturn.objects.create(
+        organization=organization, document=document, issue=info, item=item, qty=quantity, grade=grade,
+        reason=reason[:300], created_by=actor, updated_by=actor,
+    )  # fmt: skip
+    audit.record(
+        actor, "br_store.direct_out.returned", info.document,
+        {"after": {"item": str(item.pk), "qty": str(quantity), "grade": grade.code}}, organization=organization,
+    )  # fmt: skip
     return made
 
 

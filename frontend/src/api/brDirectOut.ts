@@ -196,3 +196,35 @@ export const useCancelOut = () =>
 /** The Bangla challan of a posted issue, as a PDF download (`id` is the issue document). */
 export const printIssueChallan = (id: string, no: string) =>
   downloadFile(`/api/v1/br/docs/issue/${id}/challan.pdf`, `${no.replace(/\//g, '-')}.pdf`);
+
+export interface PostedIssue {
+  id: string;
+  challan_no: string;
+  receiver_name_bn: string;
+  receiver_name_en: string;
+}
+
+/** Posted issues of the stores the person works in (the list the Returns screen picks a challan from). */
+export const usePostedIssues = () =>
+  useQuery({
+    queryKey: ['br-out', 'posted'],
+    queryFn: () => apiFetch<{ results: PostedIssue[] }>(`${BASE}/?stage=POSTED`),
+  });
+
+/** POST /br/direct-out/{id}/return/: unused material back from a direct stock out (D-BR-054). */
+export const useReturnToIssue = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      item: string;
+      qty: string;
+      grade: string;
+      reason: string;
+    }) => apiFetch(`${BASE}/${id}/return/`, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-out'] }),
+  });
+};

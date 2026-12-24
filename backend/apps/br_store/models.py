@@ -298,14 +298,30 @@ class BrReturn(BaseModel, OrgOwnedModel):
     stock in RETURNED until the keeper checks it."""
 
     document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_return")
-    requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
-    line = models.ForeignKey("workflow.RequisitionLine", on_delete=models.PROTECT, related_name="+")
+    # either a requisition line, or (D-BR-054) an item of a direct stock out (`issue` and `item`)
+    requisition = models.ForeignKey(
+        "workflow.Requisition", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    line = models.ForeignKey(
+        "workflow.RequisitionLine", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    issue = models.ForeignKey(
+        "BrIssueInfo", null=True, blank=True, on_delete=models.PROTECT, related_name="returns_back"
+    )
+    item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     qty = models.DecimalField(max_digits=14, decimal_places=3)
     grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
     reason = models.CharField(max_length=300, blank=True)
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_qty_gt_0")]
+        constraints = [
+            models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_qty_gt_0"),
+            models.CheckConstraint(
+                condition=(Q(line__isnull=False, requisition__isnull=False, issue__isnull=True))
+                | (Q(line__isnull=True, requisition__isnull=True, issue__isnull=False, item__isnull=False)),
+                name="br_return_one_source",
+            ),
+        ]
 
 
 class DamageStage(models.TextChoices):

@@ -7,6 +7,7 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { DamageTab } from './returns/DamageTab';
+import { IssueTab } from './returns/IssueTab';
 import { MoveTab } from './returns/MoveTab';
 import { RecoveredTab } from './returns/RecoveredTab';
 import './br-store.css';
@@ -27,6 +28,7 @@ export default function ReturnsPage() {
       <Tabs
         items={[
           { key: 'unused', label: t('ret.tabs.unused'), children: <UnusedTab /> },
+          { key: 'issue', label: t('ret.tabs.issue'), children: <IssueTab /> },
           ...(office
             ? [
                 {

@@ -266,3 +266,6 @@ UPSTREAM-002, 004 to 009 were made in the Smart Inventory repo as CR-108 (branch
 
 ## D-BR-053: job hours are master settings (2026-12-24)
 Beat wakes `br_reports.monthly_return_daily` and `br_reports.dispatch_scheduled` every hour; each job works only in the Dhaka hour given by `br.jobs.return_hour` (default 6) or `br.jobs.report_hour` (default 7) and otherwise returns `{"skipped": 1}`. A per-schedule time of day was not built.
+
+## D-BR-054: returns from a direct stock out (2026-12-24)
+Unused material can come back against the **challan** of a direct stock out (`BrReturn.issue` + `item`, `requisition` and `line` null; a check constraint demands one source or the other, migration `br_store 0007`). Cap: issued less already returned, per item; the stock goes to RETURNED in the category it left, like a requisition return. **The Bangla return voucher is not built:** no BR paper form for it is in `docs/`; TBD (ask BR for the form and its number series).

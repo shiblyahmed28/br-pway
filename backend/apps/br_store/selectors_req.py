@@ -105,6 +105,6 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         "issues": issues,
         "can_approve": bool(pending and workflow_selectors.waits_for(actor, organization, r.pk)),
         "waiting_on": [str(u) for u in pending.waiting_on] if pending else [],
-        "returns": [{"line_no": x.line.line_no, "qty": x.qty, "grade": x.grade.code, "reason": x.reason, "at": x.created_at} for x in BrReturn.objects.filter(requisition=r).select_related("line", "grade").order_by("created_at")],
+        "returns": [{"line_no": x.line.line_no, "qty": x.qty, "grade": x.grade.code, "reason": x.reason, "at": x.created_at} for x in BrReturn.objects.filter(requisition=r, line__isnull=False).select_related("line", "grade").order_by("created_at")],
         "timeline": [{"at": x.at, "action": x.action.rsplit(".", 1)[-1], "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip

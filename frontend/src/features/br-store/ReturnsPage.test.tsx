@@ -141,4 +141,56 @@ describe('ReturnsPage other tabs', () => {
     expect(await screen.findByText('Recovered material')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Receive' })).toBeDisabled();
   });
+
+  it('returns unused material against a direct stock out challan', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([])),
+      http.get('*/api/v1/br/requisitions/', () =>
+        HttpResponse.json(
+          page([], { counts: { pending: 0, to_issue: 0, done: 0, closed: 0, draft: 0 } }),
+        ),
+      ),
+      http.get('*/api/v1/br/direct-out/', () =>
+        HttpResponse.json(
+          page([
+            {
+              id: 'd1',
+              challan_no: 'CH/CML/1',
+              receiver_name_bn: 'রহিম',
+              receiver_name_en: 'Rahim',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/v1/br/direct-out/d1/', () =>
+        HttpResponse.json({
+          id: 'd1',
+          lines: [
+            { line_no: 1, item: 'i1', item_code: 'PW-1', qty: '100', pool: 'IMP', grade: 'NEW' },
+          ],
+        }),
+      ),
+      http.post('*/api/v1/br/direct-out/d1/return/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json({ id: 'r1' }, { status: 201 });
+      }),
+    );
+    renderApp(<ReturnsPage />);
+    await user.click(await screen.findByRole('tab', { name: 'Direct stock out' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Challan' }));
+    await user.click(
+      await screen.findByText('CH/CML/1 · Rahim', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.click(await screen.findByRole('combobox', { name: 'Item' }));
+    await user.click(
+      await screen.findByText('PW-1', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.type(screen.getAllByLabelText('Quantity').at(-1) as HTMLElement, '30');
+    await user.click(screen.getAllByRole('button', { name: 'Return' }).at(-1) as HTMLElement);
+    await vi.waitFor(() =>
+      expect(seen).toEqual([{ item: 'i1', qty: '30', grade: 'NEW', reason: '' }]),
+    );
+  });
 });
