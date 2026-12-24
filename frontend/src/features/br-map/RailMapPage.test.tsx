@@ -28,6 +28,7 @@ const fake = vi.hoisted(() => {
       if (typeof a === 'function') state.handlers[e] = a as (e?: unknown) => void;
       else if (b) state.handlers[`${e}:${String(a)}`] = b;
     },
+    once: (e: string, a: (e?: unknown) => void) => void (state.handlers[`${e}:once`] = a),
     off: vi.fn(),
     getZoom: () => state.zoom,
     getCanvas: () => ({ style: {} }),
@@ -396,5 +397,19 @@ describe('RailMapPage', () => {
       } as never),
     );
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeEnabled();
+  });
+
+  it('"Add place" waits for a click on the map, then opens the form at that point', async () => {
+    serveMe(meFixture({ permissions: [perm('br.map.view'), perm('br.map.edit')] }));
+    await mount();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add place' }));
+    expect(
+      await screen.findByRole('button', { name: 'Click a point on the map…' }),
+    ).toBeInTheDocument();
+    await act(async () =>
+      fake.state.handlers['click:once']?.({ lngLat: { lat: 23.5, lng: 91.2 } }),
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument(); // the edit drawer, in create mode
+    expect(screen.queryByRole('button', { name: 'Click a point on the map…' })).toBeNull();
   });
 });
