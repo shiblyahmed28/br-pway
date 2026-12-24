@@ -39,6 +39,7 @@ def mine(w, data):
 def test_the_six_states_are_shown_apart_and_add_up(org, w):
     damage(w, "50")  # blocked at once
     data = rows(w.sk)
+    assert {"IMP", "SAR"} <= {p["code"] for p in data["pools"]} and {"NEW", "US"} <= {g["code"] for g in data["grades"]}
     row = mine(w, data)[0]
     assert D(row["unrestricted"]) == D(950) and D(row["blocked"]) == D(50) and D(row["on_hand"]) == D(1000)
     assert D(row["reserved"]) == 0 and D(row["quality"]) == 0 and D(row["returns"]) == 0 and D(row["in_transfer"]) == 0

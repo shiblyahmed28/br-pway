@@ -292,17 +292,23 @@ def value_by_level(rows: list[dict[str, Any]], organization: Organization, level
     everyone = {o.pk: o for o in Office.objects.filter(organization=organization).select_related("level")}
     keyed = {o.key: o for o in everyone.values()}
     per: dict[Any, Decimal] = defaultdict(lambda: ZERO)
+    loose = ZERO  # a store with no office above it at this level
     for r in rows:
         top = _ancestor(keyed[r["office"]], level, everyone)
         if top is not None:
             per[top.pk] += r["value"]
-    return sorted(
+        else:
+            loose += r["value"]
+    out = sorted(
         (
             {"code": everyone[k].key, "name_bn": everyone[k].name_bn, "name_en": everyone[k].name_en, "value": v}
             for k, v in per.items()
         ),
         key=lambda x: x["code"],
     )
+    if loose:  # the parts must add up to the whole
+        out.append({"code": "", "name_bn": "অনির্ধারিত", "name_en": "Unassigned", "value": loose})
+    return out
 
 
 def transfers_in_transit(offices: list[Office]) -> int:
@@ -405,7 +411,7 @@ WIDGETS: dict[str, tuple[str, ...]] = {
     "SUBDIV": ("kpis", "trend", "by_pool", "stores", "top_used", "dead_stock", "returns", "pending", "reorder"),
     "INCHARGE": ("kpis", "alerts", "trend", "by_pool", "top_used", "pending", "reorder"),
     "KEEPER": ("kpis", "alerts", "trend", "by_pool", "top_used", "pending", "reorder"),
-    "ADMIN": ("kpis", "admin", "pending", "reorder"),
+    "ADMIN": ("admin", "pending", "reorder"),
 }
 
 
