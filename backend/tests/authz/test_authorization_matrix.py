@@ -101,6 +101,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/me/sessions/<uuid:pk>/end/": 405,  # GET on a POST-only action
     "api/v1/me/login-events/": 200,  # the caller's own history
     "api/v1/attachments/": 403,
+    "api/v1/documents/<str:kind>/<str:pk>/print/<str:code>/": 403,
     "api/v1/organization-logo/": 403,
     "api/v1/display-settings/": 403,
     "api/v1/attachments/<uuid:pk>/": 403,
@@ -290,6 +291,13 @@ try:
 except ImportError:
     _EDITION_EXPECTED = {}
 EXPECTED.update(_EDITION_EXPECTED)
+# CR-108 (UPSTREAM-002): routes an edition makes public on purpose (a person uses them before signing in), each with
+# its own guard. They are exempt from the anonymous-401 rule below and must still be listed in EXPECTED.
+try:
+    from tests.authz.edition_matrix import PUBLIC as _EDITION_PUBLIC
+except ImportError:  # plain Smart Inventory
+    _EDITION_PUBLIC = frozenset()
+PUBLIC_ROUTES = frozenset(_EDITION_PUBLIC)
 
 
 def _routes(patterns, prefix=""):
@@ -325,6 +333,8 @@ def test_route_declares_its_own_permission(route, callback):
 
 @pytest.mark.parametrize(("route", "callback"), api_routes(), ids=lambda v: v if isinstance(v, str) else "")
 def test_anonymous_is_401_on_every_method(route, callback, api_client):
+    if route in PUBLIC_ROUTES:
+        pytest.skip("an edition made this route public on purpose (CR-108)")
     for method in METHODS:
         res = getattr(api_client, method)(concrete(route))
         assert res.status_code in (401,), f"{method.upper()} /{route} -> {res.status_code}"

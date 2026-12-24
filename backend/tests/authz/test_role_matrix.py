@@ -132,6 +132,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/users/<uuid:pk>/force-logout/", "post"): FL,
     ("api/v1/attachments/", "get"): FV,
     ("api/v1/organization-logo/", "get"): MEMBER,
+    ("api/v1/documents/<str:kind>/<str:pk>/print/<str:code>/", "get"): MEMBER,
     ("api/v1/organization-logo/", "put"): ORG,
     ("api/v1/organization-logo/", "delete"): ORG,
     ("api/v1/display-settings/", "get"): MEMBER,
