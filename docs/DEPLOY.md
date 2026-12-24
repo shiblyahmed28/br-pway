@@ -224,3 +224,6 @@ copied off-host. Restore drill documented and timed.
 | Bangla shows as boxes in PDFs | fonts missing from the backend image (`fonts-noto-core` / bundled Noto Sans Bengali) |
 | Emails not arriving in dev | open Mailpit at :8025; check worker logs (`make logs s=worker`) |
 | "No space left on device" | prune old images: `docker image prune -a` (never delete volumes) |
+
+## Edition hooks in the web server (CR-108)
+The `nginx` service mounts two folders an edition may fill: `deploy/extra-nginx/` (read as `/etc/nginx/extra/*.conf`, included in the `server` block before `location /`; an empty folder is fine) and `${MAPS_DIR:-./deploy/maps}` (read-only at `/srv/maps`, for large static files such as a base map). Core ships both folders empty.

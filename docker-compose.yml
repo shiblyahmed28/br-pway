@@ -156,6 +156,8 @@ services:
     restart: unless-stopped
     volumes:
       - ./deploy/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/extra-nginx:/etc/nginx/extra:ro
+      - ${MAPS_DIR:-./deploy/maps}:/srv/maps:ro
     depends_on:
       backend: {condition: service_healthy}
       frontend: {condition: service_healthy}
