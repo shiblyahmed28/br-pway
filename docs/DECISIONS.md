@@ -375,3 +375,6 @@ The user chose the recommended option.
 2. Only the line without cost is held back; priced lines on the same document go on (BR rule 5).
 3. The issue screen says the cost is not known before sending, the document's checks carry `reason`, and the approver's inbox line names the item.
 4. "No cost" means the store's balance has a value of zero or less, so material booked at zero (for example recovered) counts as unknown too.
+
+## D-BR-079: pool and grade moves have their own columns in the stock register (2026-12-25)
+The user chose the recommended option. The Stock register shows "পুল পরিবর্তন (জমা)" and "পুল পরিবর্তন (বাদ)" for a pool or grade move inside the store. "Other" in and out keep transfers, count adjustments and reversals. Opening stock posted inside the period still counts as opening.

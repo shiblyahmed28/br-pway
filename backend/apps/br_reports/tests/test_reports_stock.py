@@ -198,3 +198,16 @@ def test_quantity_totals_are_dropped_when_the_rows_count_in_more_than_one_unit(o
         item.objects.filter.return_value.values.return_value.distinct.return_value.count.return_value = 1
         assert reports_stock.one_unit_totals(cols, rows, keys) == keys
     assert reports_stock.one_unit_totals(cols, [], keys) == keys  # no rows: nothing to mix
+
+
+def test_a_pool_move_has_its_own_register_columns(org, w):  # noqa: F811
+    """6.4 / D-BR-079: a move inside the store is not mixed with transfers and count adjustments."""
+    from apps.br_store import services
+    from apps.br_store.tests.test_move import move
+
+    services.save_override(w.admin, org, w.store.office, "pool_move", incharge=False, inspection=None)
+    assert move(w, "100").status_code == 201
+    rows = {r["pool"]: r for r in table(w.keeper, org, "stock_register").rows}
+    assert rows["IMP"]["pool_out"] == rows["SAR"]["pool_in"] == D(100)
+    assert rows["IMP"]["out_other"] == rows["SAR"]["in_other"] == 0
+    assert (rows["IMP"]["current"], rows["SAR"]["current"]) == (D(1900), D(100))

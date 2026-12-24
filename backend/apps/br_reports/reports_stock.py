@@ -185,13 +185,17 @@ REGISTER_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
     Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("opening", "প্রারম্ভিক", "Opening", "qty"),
     Column("purchase", "ক্রয়/প্রাপ্তি", "Purchase", "qty"), Column("returned", "স্টোরে ফেরত", "Return to store", "qty"),
-    Column("in_other", "অন্য প্রাপ্তি", "In (other)", "qty"), Column("issued", "ইস্যু", "Issued", "qty"),
-    Column("damage", "ক্ষতি/বাতিল", "Damage", "qty"), Column("out_other", "অন্য বহির্গমন", "Out (other)", "qty"),
+    Column("pool_in", "পুল পরিবর্তন (জমা)", "Pool change in", "qty"), Column("in_other", "অন্য প্রাপ্তি", "In (other)", "qty"),
+    Column("issued", "ইস্যু", "Issued", "qty"),
+    Column("damage", "ক্ষতি/বাতিল", "Damage", "qty"), Column("pool_out", "পুল পরিবর্তন (বাদ)", "Pool change out", "qty"),
+    Column("out_other", "অন্য বহির্গমন", "Out (other)", "qty"),
     Column("current", "বর্তমান", "Current", "qty"),
 ]  # fmt: skip
-MOVES = ("purchase", "returned", "in_other", "issued", "damage", "out_other")
-_BUCKET_IN = {"RECEIPT": "purchase", "RETURN": "returned", "TRANSFER_RECEIVE": "in_other"}
-_BUCKET_OUT = {"ISSUE": "issued", "DISPOSAL": "damage", "TRANSFER_DISPATCH": "out_other"}
+INS = ("purchase", "returned", "pool_in", "in_other")
+OUTS = ("issued", "damage", "pool_out", "out_other")
+MOVES = (*INS, *OUTS)
+_BUCKET_IN = {"RECEIPT": "purchase", "RETURN": "returned", "TRANSFER_RECEIVE": "in_other", "POOL_MOVE": "pool_in"}
+_BUCKET_OUT = {"ISSUE": "issued", "DISPOSAL": "damage", "TRANSFER_DISPATCH": "out_other", "POOL_MOVE": "pool_out"}
 
 
 def _bucket(txn_type: str, qty: Decimal, recovered: bool) -> str:
@@ -244,7 +248,7 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
         bucket = _bucket(r["txn__txn_type"], r["q"], r["txn__source_doc_id"] in recovered)
         if r["txn__source_doc_id"] in written_off and r["q"] < 0:  # a damage write-off posts as an adjustment out
             bucket = "damage"
-        table[key][bucket] += abs(r["q"]) if bucket in ("issued", "damage", "out_other") else r["q"]
+        table[key][bucket] += abs(r["q"]) if bucket in OUTS else r["q"]
     from apps.inventory.models import StockGrade, StockPool
     from apps.masterdata.models import Item
 
@@ -253,11 +257,7 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
     grades = {g.pk: g for g in StockGrade.objects.filter(pk__in={k[3] for k in table})}
     rows = []
     for (wh, item_id, pool_id, grade_id), v in table.items():
-        v["current"] = (
-            v["opening"]
-            + sum((v[m] for m in ("purchase", "returned", "in_other")), ZERO)
-            - sum((v[m] for m in ("issued", "damage", "out_other")), ZERO)
-        )
+        v["current"] = v["opening"] + sum((v[m] for m in INS), ZERO) - sum((v[m] for m in OUTS), ZERO)
         if all(x == 0 for x in v.values()):
             continue
         item = items[item_id]
