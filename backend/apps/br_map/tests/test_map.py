@@ -443,3 +443,21 @@ def test_the_osm_stations_file_gives_stations_and_halts_from_points_and_polygons
     assert [(s.name_en, s.type) for s in found] == [("Alpha", "REGULAR"), ("Beta halt", "HALT"), ("Gamma", "REGULAR")]
     gamma = found[2]
     assert (round(gamma.lon, 1), round(gamma.lat, 1)) == (90.1, 23.1)  # the centre of the polygon
+
+
+def test_the_two_import_commands_run_and_the_osm_one_refuses_a_missing_file(org, demo, tmp_path):
+    """8.1: `import_demo_map` and `import_osm --file ...` through their command entry points."""
+    import io
+
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    out = io.StringIO()
+    call_command("import_demo_map", stdout=out)
+    assert "demo map imported" in out.getvalue()
+    f, defs, *_ = osm_files(tmp_path)
+    out = io.StringIO()
+    call_command("import_osm", file=str(f), lines=str(defs), stdout=out)
+    assert "OSM imported" in out.getvalue() and "Nowhere Road" in out.getvalue()
+    with pytest.raises(CommandError):
+        call_command("import_osm", file=str(tmp_path / "missing.geojson"))

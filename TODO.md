@@ -48,6 +48,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 8.1 the two map import commands tested
 - [x] 6.1 challan date as dd/mm/yyyy (found by a new test); outsider print test
 - [x] review 4 N2 one open count per store and category; 3.2 item master scope pinned by a test; 3.3 per-store reorder cells already built (D-BR-066)
 - [x] 4.6 Pool move can change the grade; 2.3 branded HTML e-mail layout (D-BR-064)
@@ -94,7 +95,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (review 4) N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data. (N2 done 2026-12-24, D-BR-066)
 - [ ] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open.
 - [ ] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet).
-- [ ] [open] (8.1) No test for the two import commands, polygon stations on a real file, or an upload-and-read of map attachments (the OSM stations file is tested, halts included).
+- [ ] [open] (8.1) No test for polygon stations on a real file or an upload-and-read of map attachments. (The two import commands are tested since 2026-12-24.)
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 - [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
 - [ ] [open] (2.3) Emails are plain text with an HTML copy made by escaping; branded HTML layout done 2026-12-24 (D-BR-064); no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
