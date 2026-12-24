@@ -108,6 +108,7 @@ flowchart LR
 - **Permissions**: BR roles now hold core's `workflow.requisition.create` (requester, keeper, In-Charge), `.issue` (keeper, In-Charge) and `.approve` (In-Charge, AEN, SAEN, DEN). Setting `workflow.allow_delegation` is on in the seed (forwarding).
 - **Stock place**: core holds only from pickable places; the first requisition sent from a store makes its receiving place pickable (D-BR-030).
 - **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
+- **Return from a direct stock out** (`create_issue_return`, `POST /br/direct-out/{id}/return/`): same rules, capped per item by the challan; D-BR-054.
 - **Screens**: `/br/requisitions` (tabs with counts, list, detail with quantity inputs, approve / send back / reject / forward, issue, ready, code, collect, shortage hint) and `/br/returns` (return unused items). Events used: `br.req.created|approved|rejected|sent_back|ready`.
 
 ## Built in 4.8 (current stock and approvals inbox)
