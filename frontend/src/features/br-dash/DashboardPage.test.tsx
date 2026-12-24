@@ -217,4 +217,15 @@ describe('DashboardPage', () => {
     await user.click(await screen.findByTitle(/store in-charge/i));
     await waitFor(() => expect(seen.some((x) => x.startsWith('INCHARGE'))).toBe(true));
   });
+
+  it('offers "View on map" to a monitoring role that may open the map, and Print to all of them', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view'), perm('br.map.view')] }));
+    serve('DEN', {});
+    renderApp(<DashboardPage />);
+    expect(await screen.findByRole('link', { name: 'View on map' })).toHaveAttribute(
+      'href',
+      '/br/map',
+    );
+    expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument();
+  });
 });

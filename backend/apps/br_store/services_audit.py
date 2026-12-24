@@ -28,7 +28,7 @@ from apps.workflow import registry as workflow_registry
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError
+from core.common.exceptions import InvalidState, NotFoundError, UnprocessableError
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
@@ -257,7 +257,21 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
     chains.ensure_workflow(
         actor, organization, AUDIT_TYPE, sheet.office, policy.chain_for("audit_adj", sheet.office), "মজুদ যাচাই সমন্বয়"
     )
-    instance = engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
+    try:
+        instance = engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
+    except UnprocessableError as refused:
+        if refused.code != "no_approver":
+            raise
+        # D-BR-049: the person who started a count may not approve it, so a count started by the In-Charge has nobody
+        # left at step 1. Say so, and say who must start it, instead of the engine's bare "too few people".
+        raise _invalid(
+            "lines",
+            "Nobody else can approve this count: the person who starts a count cannot approve it. "
+            "Ask the Store Keeper to start and send the count; the In-Charge and the AEN approve it.",
+            "এই গণনা অনুমোদনের মতো অন্য কেউ নেই: যিনি গণনা শুরু করেন তিনি অনুমোদন করতে পারেন না। "
+            "স্টোর কিপার গণনা শুরু ও জমা দিন; ইনচার্জ ও এইচএন অনুমোদন করবেন।",
+            "starter_cannot_approve",
+        ) from refused
     _record(actor, "audit.submitted", sheet, organization, differences=len(diff))
     emit(
         "br.audit.submitted", office=sheet.office, actor=actor, ref=("br_store.audit", str(sheet.pk)),

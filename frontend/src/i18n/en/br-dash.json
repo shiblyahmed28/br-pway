@@ -123,5 +123,7 @@
     "none": "Nothing yet."
   },
   "error": "The dashboard could not be loaded.",
-  "switch": "Switch dashboard"
+  "switch": "Switch dashboard",
+  "viewOnMap": "View on map",
+  "print": "Print"
 }

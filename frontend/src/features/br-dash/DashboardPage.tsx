@@ -1,5 +1,6 @@
 import { Button, Checkbox, Drawer, Select } from 'antd';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/api/brDash';
 import { useMyScope } from '@/api/brScope';
@@ -106,6 +107,12 @@ export default function DashboardPage() {
           >
             {t('scope.button', { n: formatNumber(data?.offices.length ?? stores.length, lang) })}
           </Button>
+          {can('br.map.view') && (
+            <Link to="/br/map" className="ant-btn ant-btn-default">
+              {t('viewOnMap')}
+            </Link>
+          )}
+          <Button onClick={() => window.print()}>{t('print')}</Button>
           <Drawer
             open={open}
             title={t('scope.title')}

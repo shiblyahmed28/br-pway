@@ -245,3 +245,6 @@ The owner answered 22 open questions. Each is applied as the sub-list says; item
 20. **Remove on map:** places and stations get an `active` flag (soft hide, audited, restorable); a station used by a line or an office cannot be hidden.
 21. **Map labels** stay DOM labels. With a big OSM import only our own stations are labelled. No font or glyph decision is needed.
 22. **UPSTREAM-002, 004 to 009** are approved by the owner. `docs/change-requests/UPSTREAM-BUNDLE.md` holds the patches for the Smart Inventory repo; BR keeps its workarounds until `git merge upstream/master` brings them.
+
+## D-BR-049: a stock count is started by the Store Keeper (2026-12-24)
+The approval engine never lets the author of a document approve it. A count started by the Store In-Charge therefore has no one left at step 1 and cannot be sent. **Decision (owner, option A):** keep the rule; do not make an exception for counts. Sending such a count now answers 400 `starter_cannot_approve` with a message that says the Store Keeper must start and send the count, and the In-Charge and AEN approve it. The count stays open (nothing half-sent). Test: `test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_count_open`.
