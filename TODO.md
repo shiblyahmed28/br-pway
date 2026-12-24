@@ -10,7 +10,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 |---|---|
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 30 |
-| a person or a browser check | 36 |
+| a person or a browser check | 33 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
@@ -48,6 +48,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] Walk 5 in Chrome (docs/reports/browser-walk-2026-12-24-b.md): matrix, wording, delivery log, outbox, Mailpit, roles all-offices, item Excel panel, My messages, maps, reports, stock; 3 browser items closed
 - [x] 6.6 job catch-up; 7.2 Returns and Damaged tiles (D-BR-067)
 - [x] 8.1 the two map import commands tested
 - [x] 6.1 challan date as dd/mm/yyyy (found by a new test); outsider print test
@@ -140,7 +141,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (1.4) Section `line_id` (rail line) with the map prompt
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
-### [human/browser] a person or a browser check (36)
+### [human/browser] a person or a browser check (33)
 - [ ] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
@@ -166,9 +167,9 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
 - [ ] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
 - [ ] [human/browser] (S7) The 8.3 screenshots and the 8.2 same-origin check with a real file need a real browser and `bangladesh.pmtiles`; do them after UPSTREAM-008 and `fetch.sh`.
-- [ ] [human/browser] (2.4) Screenshots of matrix, wording preview, delivery log and bell (acceptance asks for them): the browser tool was not connected, so only component tests ran. Take them in the first browser session and put them in `docs/reports/`
+- [x] [done] (2.4) Screenshots of matrix, wording preview, delivery log and bell (acceptance asks for them): the browser tool was not connected, so only component tests ran. Take them in the first browser session and put them in `docs/reports/` DONE: screens walk5-matrix, walk5-wording, walk5-deliveries (2026-12-24)
 - [ ] [human/browser] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
-- [ ] [human/browser] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API
+- [x] [done] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API DONE: screens walk5-sms-outbox, walk5-mailpit (2026-12-24)
 - [ ] [human/browser] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo
 - [ ] [human/browser] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included)
 - [ ] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected
@@ -176,7 +177,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present
 - [ ] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
-- [ ] [human/browser] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet
+- [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
 ### [BR input] input from Bangladesh Railway (25)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
