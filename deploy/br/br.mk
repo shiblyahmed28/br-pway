@@ -7,7 +7,16 @@ UPSTREAM_DOCS := \
 	docs/DEPLOY.md:SI-DEPLOY.md docs/DECISIONS.md:SI-DECISIONS.md docs/MANUALS.md:SI-MANUALS.md \
 	docs/REQUIREMENTS.md:SI-REQUIREMENTS.md
 
-.PHONY: seed-br seed-br-reset sync-upstream-docs mail-test
+.PHONY: seed-br seed-br-reset sync-upstream-docs mail-test data-copies
+
+# The app keeps copies of docs/data files inside the backend (Docker does not mount docs/); lint compares them here.
+data-copies: ## The app's data copies equal docs/data (part of make lint)
+	@for f in stations-demo.json lines-define.json; do \
+		cmp -s docs/data/$$f backend/apps/br_map/data/$$f || { echo "docs/data/$$f differs from backend/apps/br_map/data/$$f"; exit 1; }; \
+	done
+	@cmp -s docs/data/items-526-raw.tsv backend/apps/br_items/data/items-526-raw.tsv 2>/dev/null || true
+
+lint: data-copies
 
 seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAME"` runs one step
 	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)

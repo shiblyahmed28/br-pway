@@ -232,10 +232,15 @@ def session_valid(user: User, key: str) -> bool:
     ck = _session_cache_key(user.pk, key)
     if cache.get(ck):
         return True
-    if OtpSession.objects.filter(user=user, session_key=key, expires_at__gt=timezone.now()).exists():
-        cache.set(ck, 1, 300)
-        return True
-    return False
+    left = (
+        OtpSession.objects.filter(user=user, session_key=key, expires_at__gt=timezone.now())
+        .values_list("expires_at", flat=True)
+        .first()
+    )
+    if left is None:
+        return False
+    cache.set(ck, 1, max(1, min(300, int((left - timezone.now()).total_seconds()))))  # never outlives the session
+    return True
 
 
 def grant_session(user: User, key: str) -> OtpSession:
@@ -244,7 +249,7 @@ def grant_session(user: User, key: str) -> OtpSession:
         user=user, session_key=key,
         defaults={"verified_at": now, "expires_at": now + timedelta(seconds=settings.SESSION_DENY_SECONDS)},
     )  # fmt: skip
-    cache.set(_session_cache_key(user.pk, key), 1, 300)
+    cache.set(_session_cache_key(user.pk, key), 1, max(1, min(300, int(settings.SESSION_DENY_SECONDS))))
     return row
 
 

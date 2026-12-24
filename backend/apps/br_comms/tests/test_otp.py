@@ -456,3 +456,24 @@ def test_a_counter_that_expires_between_the_two_cache_calls_starts_again():
     with mock.patch.object(cache, "incr", side_effect=flaky):
         assert otp._bump("br-otp:test-bump") == 1
     assert otp._bump("br-otp:test-bump") == 2
+
+
+def test_the_session_flag_in_the_cache_never_outlives_the_session(org):
+    """review 2 N3: a session with 20 s left is cached for at most 20 s, not 300."""
+    from datetime import timedelta
+    from unittest import mock
+
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    from apps.br_comms import otp
+    from apps.br_comms.models import OtpSession
+
+    user = make_person(org)
+    cache.clear()
+    OtpSession.objects.create(
+        user=user, session_key="s-short", verified_at=timezone.now(), expires_at=timezone.now() + timedelta(seconds=20)
+    )
+    with mock.patch.object(cache, "set") as put:
+        assert otp.session_valid(user, "s-short") is True
+    assert put.call_args.args[2] <= 20
