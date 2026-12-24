@@ -3,6 +3,8 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+
+- Fixed: sending a count started by the Store In-Charge now says who must start it (D-BR-049). The dashboard has "View on map" and "Print" buttons.
 - Reports page no longer shows a permission error to roles that cannot schedule reports for others (the HR list is asked only when needed).
 - Approvals inbox shows what a stock-in is about (paper, source, lines, total); rail map notice no longer hidden by the panels; report preview drawer wider and scrolls sideways.
 - Monthly return page: the approver can approve or refuse a re-open request in place.

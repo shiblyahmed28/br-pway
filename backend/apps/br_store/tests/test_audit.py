@@ -220,3 +220,20 @@ def test_the_approvers_are_told_when_a_count_with_differences_is_sent(org, w):
         send(w.sk, "post", f"{AUD}{pk}/submit/")
     assert emit.call_args.args[0] == "br.audit.submitted"
     assert emit.call_args.kwargs["context"]["approver_user_ids"]  # the engine's waiting approvers
+
+
+def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_count_open(org, w):
+    """In the demo the starter (In-Charge) is the only step-1 approver and the engine refuses; here that refusal is made
+    by hand, because the test world has more than one In-Charge holder."""
+    from unittest import mock
+
+    from core.common.exceptions import UnprocessableError
+
+    pk = start(w).json()["id"]
+    count(w, pk, "990")
+    refusal = UnprocessableError("too few", message_bn="কম", code="no_approver")
+    with mock.patch("apps.br_store.services_audit.engine.submit", side_effect=refusal):
+        res = send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert res.status_code == 400 and "starter_cannot_approve" in str(res.json())
+    assert "Store Keeper" in res.json()["error"]["message"]  # it says who must start the count
+    assert send(w.sk, "get", f"{AUD}{pk}/").json()["stage"] == "COUNTING"  # nothing half-sent
