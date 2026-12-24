@@ -109,7 +109,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST | /br/damage/ | List (`stage`, `office`; paged) / report damage `{office, item, pool, grade, qty, reason}`: the quantity is blocked (core status change to DAMAGED) and the report goes up the chain `br.chain.damage` | `br.store.damage` | 4.6 | |
 | GET | /br/damage/{id}/ | One report: stage `WAITING`, `WRITTEN_OFF`, `REJECTED`, `CANCELLED`, item, qty, reason, approver note | `br.store.damage` | 4.6 | |
 | POST | /br/damage/{id}/cancel/ | Withdraw a waiting report; the stock is released | `br.store.damage` | 4.6 | |
-| GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, qty, reason}`: posts at once or waits for the Store In-Charge (`POOL_MOVE` switch); one challan number | `br.store.pool_move` | 4.6 | |
+| GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, to_grade (optional), qty, reason}`: posts at once or waits for the Store In-Charge (`POOL_MOVE` switch); one challan number | `br.store.pool_move` | 4.6 | |
 | GET | /br/pool-moves/{id}/ | One move with `challan_no`, stage | `br.store.pool_move` | 4.6 | |
 | POST | /br/pool-moves/{id}/cancel/ | Withdraw a move waiting for the In-Charge | `br.store.pool_move` | 4.6 | |
 | GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
