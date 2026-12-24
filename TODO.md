@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 30 |
+| code in this repo | 29 |
 | a person or a browser check | 32 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -49,6 +49,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
 - [x] Walk 5 in Chrome (docs/reports/browser-walk-2026-12-24-b.md): matrix, wording, delivery log, outbox, Mailpit, roles all-offices, item Excel panel, My messages, maps, reports, stock; 3 browser items closed
+- [x] 7.1 S2 audit tail narrowed by org unit; 6.4 scope test on every report; 6.5 damage and count reports on real rows (D-BR-068)
 - [x] 6.6 job catch-up; 7.2 Returns and Damaged tiles (D-BR-067)
 - [x] 8.1 the two map import commands tested
 - [x] 6.1 challan date as dd/mm/yyyy (found by a new test); outsider print test
@@ -73,15 +74,14 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (30)
+### [open] code in this repo (29)
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.)
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
-- [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
+- [ ] [open] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered; damage and count are done) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
 - [ ] [open] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
-- [ ] [open] (7.1) The Admin audit tail is not narrowed by org unit like core's log screen (S2); unknown usernames are not counted in failed sign-ins (decision: count them or not). NOTE (2026-12-24): unknown usernames are now counted (D-BR-048 (17)); the audit tail narrowing is still open.
 - [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test. PARTLY DONE (2026-12-24): `sanction_scale` and `reorder_level` are batched, `kpis` is skipped for ADMIN; trend SQL aggregation and dead-stock reuse remain.
 - [ ] [open] (7.1) (Reversals netted and the trend in BDT, D-BR-057, 2026-12-24; run the backfill once to fill old days.) zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6). PARTLY DONE (2026-12-24): a store with no office at the zone or division level is now an "Unassigned" row, so the parts add up (test); reversals and mixed units remain.
 - [ ] [open] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).

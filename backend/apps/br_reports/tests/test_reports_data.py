@@ -12,6 +12,7 @@ from apps.br_reports import catalogue
 from apps.br_reports.catalogue import Params
 from apps.br_store.tests.test_audit import start as start_audit
 from apps.br_store.tests.test_move import damage, w  # noqa: F401  (fixture)
+from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.django_db
 
@@ -46,3 +47,21 @@ def test_the_damage_report_follows_office_scope(org, w):  # noqa: F811
     other = client_for(holder(org, "SK-LKM"), org)
     assert send(other, "get", "/reports/damage_writeoff/").json()["rows"] == []
     assert send(w.sk, "get", "/reports/damage_writeoff/").json()["count"] == 1
+
+
+def test_no_report_shows_another_stores_rows_even_with_real_data_in_both(org, lab):  # noqa: F811
+    """6.4: every report in the catalogue, with stock and a transfer between two stores, for the Lakshmipur keeper:
+    any row that names an office names only theirs, and an `office=` filter for the other store adds nothing."""
+    order = lab.made(200)
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lkm = lab.c["sk_lkm"]
+    for code in catalogue.REPORTS:
+        res = send(lkm, "get", f"/reports/{code}/")
+        if res.status_code == 403:  # a report the role may not open at all
+            continue
+        assert res.status_code == 200, code
+        offices = {r["office"] for r in res.json()["rows"] if r.get("office")}
+        assert offices <= {"SSAE/WAY-LKM"}, (code, offices)
+        other = send(lkm, "get", f"/reports/{code}/?office=SSAE/WAY-CML")
+        if other.status_code == 200:
+            assert not any(r.get("office") == "SSAE/WAY-CML" for r in other.json()["rows"]), code

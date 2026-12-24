@@ -322,6 +322,26 @@ def test_the_audit_tail_needs_the_audit_permission(org, lab):  # noqa: F811
     assert selectors.admin_widgets(lab.aen, org)["audit_tail"] == []  # an AEN does not hold audit.log.view
 
 
+def test_the_audit_tail_is_narrowed_by_org_unit_like_the_log_screen(org, lab):  # noqa: F811
+    """7.1 S2 / D-BR-068: a holder of `audit.log.view` over one sub-division sees only their people's actions."""
+    from apps.br_org.tests.test_api import office as unit_office
+    from apps.br_org.tests.test_scope import give, person
+    from core.rbac import services as rbac_services
+
+    stocked(lab)
+    user = person("audit-da")
+    role = rbac_services.create_role(
+        None, org,
+        {"code": "AUD-DA", "name_en": "a", "permissions": ["audit.log.view"],
+         "default_scope_type": "ORG_UNIT", "default_org_unit": unit_office(org, "SUBDIV-DA").org_unit_id},
+    )  # fmt: skip
+    give(user, org, role)
+    assert selectors.admin_widgets(lab.admin, org)["audit_tail"]  # the admin sees the latest rows
+    assert (
+        selectors.admin_widgets(user, org)["audit_tail"] == []
+    )  # nobody of Dhaka acted: nothing from Cumilla or Lakshmipur
+
+
 def test_narrowing_to_one_store_puts_that_store_in_the_report_links(org, lab):  # noqa: F811
     stocked(lab)
     one = selectors.dashboard(lab.aen, org, "SUBDIV", ["SSAE/WAY-LKM"])

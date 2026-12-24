@@ -376,13 +376,20 @@ def failed_logins_unknown() -> int:
 def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     from apps.br_comms.models import Delivery, DeliveryStatus
     from apps.masterdata.models import Item
+    from core.audit import selectors as audit_selectors
     from core.audit.models import AuditLog
     from core.organizations.models import OrganizationMembership
     from core.rbac.models import Role
     from core.rbac.selectors import has_permission
 
     can_see_log = has_permission(user, organization, "audit.log.view")  # the tail shows what the log screen shows
-    tail = AuditLog.objects.filter(organization=organization).order_by("-at")[:8] if can_see_log else []
+    tail = []
+    if can_see_log:
+        log = AuditLog.objects.filter(organization=organization)
+        scope = org_selectors.user_scope(user, organization, "audit.log.view")
+        if not scope.everything:  # narrowed by org unit, like the log screen (S2, D-BR-068)
+            log = log.filter(actor_id__in=audit_selectors.visible_person_ids(user, organization, scope))
+        tail = log.order_by("-at")[:8]
     return {
         "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
         "users": OrganizationMembership.objects.filter(organization=organization, user__is_active=True).count(),

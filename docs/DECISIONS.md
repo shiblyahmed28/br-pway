@@ -313,3 +313,7 @@ Thirty-two items in `TODO.md` were notes about limits that have a workable answe
 ## D-BR-067: daily jobs catch up; Returns and Damaged tiles (2026-12-24)
 1. The monthly-return job and the scheduled-report job run once a day: in their master-setting hour, or at any later hour that day if that wake was missed (a cache flag per job and day stops a second run; a lost cache can run a job twice, which is safe: schedules check `last_sent_on`, and drafts/reminders are idempotent).
 2. The dashboard tile row has **Returns** (`br.store.receive`) and **Damaged** (`br.store.damage`).
+
+## D-BR-068: audit tail narrowed by org unit; filters bar kept global (2026-12-24)
+1. The dashboard's "latest audit" list shows what the core log screen shows to that person: with `audit.log.view` over only some org units, only actions by people of those units (core's `visible_person_ids`); an organization-wide holder sees all.
+2. The Reports page keeps one global filters bar. A filter a report does not use is ignored by the server (each report lists the filters it reads in the catalogue), so showing it is harmless. Moved to the accepted limits.
