@@ -259,3 +259,7 @@ UPSTREAM-002, 004 to 009 were made in the Smart Inventory repo as CR-108 (branch
 3. **Stock in against a PR may arrive in another category than the PR line** when the keeper types a reason (`header.pool_reason`, kept in `BrReceiptInfo.note`). Without a reason the draft answers `pool_differs`. The quantity counts on the PR line of that item (one such line only). An item that is not on the PR is still `not_on_pr`. Grade is not part of a PR line and is never checked.
 4. **A count sheet only warns** when stock moved while counting; items are not blocked (D-BR-049 keeps the author rule).
 5. **Unknown usernames in failed sign-ins** are shown as their own tile (already built, D-BR-047 (17)).
+
+## D-BR-052: shortage resubmit and jurisdiction audit (2026-12-24)
+1. **A refused shortage write-off can be resubmitted** by the receiving store with a new reason (`POST /br/transfer-orders/{id}/shortage-resubmit/`, 409 while a request is waiting or once the order left SHORTAGE). A separate "send back to the source" action was not built: nothing is left to return when goods are missing.
+2. **The jurisdiction editor writes one audit row per range** added (`br_map.jurisdiction.range_added`) or removed (`range_removed`), next to the whole-line row. **Gaps are allowed** and reported: `GET /br/map/lines/{code}/` has `gaps` (km stretches with no store) and the editor shows a note.

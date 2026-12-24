@@ -256,6 +256,12 @@ def set_jurisdiction(actor: User, line: RailLine, ranges: list[dict[str, Any]]) 
     ]
     after = [{"km_from": str(lo), "km_to": str(hi), "office": o.key} for lo, hi, o in rows]
     audit.record(actor, "br_map.jurisdiction.updated", line, {"before": before, "after": after}, organization=org)
+    for action, rows_ in (  # one row per range that went or came (D-BR-052)
+        ("br_map.jurisdiction.range_removed", [r for r in before if r not in after]),
+        ("br_map.jurisdiction.range_added", [r for r in after if r not in before]),
+    ):
+        for r in rows_:
+            audit.record(actor, action, line, {"range": r}, organization=org)
     notify.emit(
         "br.map.edited", actor=actor, ref=("railline", str(line.pk)),
         context={"action": "br_map.jurisdiction.updated", "name": line.code},

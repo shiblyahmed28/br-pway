@@ -263,6 +263,13 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
         <section aria-label={t('edit.jurisdiction')}>
           <h5>{t('edit.jurisdiction')}</h5>
           <p className="br-map-note">{t('edit.noOverlap')}</p>
+          {(line.data?.gaps?.length ?? 0) > 0 && (
+            <p className="br-map-note" role="status">
+              {t('edit.gaps', {
+                list: line.data?.gaps?.map((g) => `${g.km_from}–${g.km_to}`).join(', '),
+              })}
+            </p>
+          )}
           {shownRanges.map((r, i) => (
             <Space key={i} style={{ marginBottom: 6 }} align="center">
               <InputNumber

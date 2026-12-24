@@ -131,6 +131,7 @@
     "blankIsLine": "Leave blank to use the line's value.",
     "line": "Line",
     "jurisdiction": "Jurisdiction (by km)",
+    "gaps": "No store looks after km {{list}}. You can still save.",
     "noOverlap": "Two ranges cannot overlap. Gaps are allowed.",
     "kmFrom": "km from",
     "kmTo": "km to",

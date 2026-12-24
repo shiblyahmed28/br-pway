@@ -94,6 +94,8 @@ export interface MapDetail {
   details_bn?: string;
   details_en?: string;
   jurisdiction?: { km_from: number; km_to: number; office: string; auto: boolean }[];
+  /** Stretches of the line (km) that no store looks after. */
+  gaps?: { km_from: number; km_to: number }[];
 }
 
 /** Fields of a PATCH or a place POST (docs/API.md, 8.4); geometry is never sent. */

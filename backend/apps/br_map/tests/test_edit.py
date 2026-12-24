@@ -130,6 +130,17 @@ def test_the_jurisdiction_editor_replaces_the_ranges_and_keeps_them_on_reimport(
     assert Jurisdiction.objects.filter(line=line, auto=True).count() == 0  # nothing left uncovered to auto-fill
     audit = AuditLog.objects.get(action="br_map.jurisdiction.updated")
     assert len(audit.changes["after"]) == 2 and audit.changes["before"]
+    added = AuditLog.objects.filter(action="br_map.jurisdiction.range_added")
+    assert added.count() == 2 and AuditLog.objects.filter(action="br_map.jurisdiction.range_removed").count() >= 1
+    assert res.json()["gaps"] == []  # the two ranges cover the line
+
+
+def test_a_stretch_with_no_store_is_saved_and_reported_as_a_gap(org, admin, demo):
+    line = RailLine.objects.get(code="L01")
+    end = float(line.segments.order_by("-seq").first().km_to)
+    res = send(admin, "put", "/map/lines/L01/jurisdiction/", ranges((5, 20, "SSAE/WAY-LKM")))
+    assert res.status_code == 200
+    assert res.json()["gaps"] == [{"km_from": 0, "km_to": 5}, {"km_from": 20, "km_to": end}]  # D-BR-052
 
 
 @pytest.mark.parametrize(

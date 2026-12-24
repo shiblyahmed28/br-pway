@@ -263,6 +263,20 @@ def segment_detail(org: Organization, pk: Any, profile_ids: bool = False) -> dic
     }  # fmt: skip
 
 
+def jurisdiction_gaps(line: RailLine) -> list[dict[str, float]]:
+    """Stretches of the line (km) that no store looks after: the editor warns, saving is allowed (D-BR-052)."""
+    length = line.segments.order_by("-seq").values_list("km_to", flat=True).first() or Decimal(0)
+    gaps: list[dict[str, float]] = []
+    at = Decimal(0)
+    for j in line.jurisdictions.order_by("km_from"):
+        if j.km_from > at:
+            gaps.append({"km_from": float(at), "km_to": float(j.km_from)})
+        at = max(at, j.km_to)
+    if at < length:
+        gaps.append({"km_from": float(at), "km_to": float(length)})
+    return gaps
+
+
 def line_detail(org: Organization, code: str) -> dict[str, Any] | None:
     line = RailLine.objects.filter(organization=org, code=code).first()
     if line is None:
@@ -275,6 +289,7 @@ def line_detail(org: Organization, code: str) -> dict[str, Any] | None:
             {"km_from": float(j.km_from), "km_to": float(j.km_to), "office": j.office.key, "auto": j.auto}
             for j in line.jurisdictions.select_related("office")
         ],
+        "gaps": jurisdiction_gaps(line),
         "attachments": attachments(org, "line", line.pk),
     }  # fmt: skip
 
