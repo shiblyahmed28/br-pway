@@ -54,7 +54,9 @@
     "org": ["Organogram", "Offices and roles"],
     "users": ["Users", "People and roles"],
     "items": ["Item master", "Codes and levels"],
-    "settings": ["Master settings", "Limits and approvals"]
+    "settings": ["Master settings", "Limits and approvals"],
+    "returns": ["Returns", "Back to stock"],
+    "damage": ["Damaged", "Report and write down"]
   },
   "trend": {
     "title": "Receipts and issues in BDT, last 12 months",

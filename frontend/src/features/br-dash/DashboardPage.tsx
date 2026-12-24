@@ -39,6 +39,8 @@ const STORE_TILES: Tile[] = [
     icon: 'requisition',
     permission: 'workflow.requisition.create',
   },
+  { key: 'returns', to: '/br/returns', icon: 'issue', permission: 'br.store.receive' },
+  { key: 'damage', to: '/br/returns?tab=damage', icon: 'item', permission: 'br.store.damage' },
   { key: 'transfer', to: '/br/transfer', icon: 'warehouse', permission: 'br.transfer.request' },
   { key: 'stock', to: '/br/stock', icon: 'item', permission: 'br.stock.view' },
   { key: 'reports', to: '/br/reports', icon: 'reports', permission: 'br.reports.view' },

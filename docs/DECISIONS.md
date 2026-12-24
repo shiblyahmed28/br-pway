@@ -309,3 +309,7 @@ Thirty-two items in `TODO.md` were notes about limits that have a workable answe
 ## D-BR-066: one open count per store and category; item master needs an organization-wide role (2026-12-24)
 1. **Open audit:** two partial unique indexes (`br_audit_one_open_pool`, `br_audit_one_open_all`, migration `br_store 0009`) allow one COUNTING sheet per store and category and one for the whole store; the service still checks COUNTING and WAITING first, and a race that reaches the index answers the same `open_exists` error. No demo store had a duplicate.
 2. **Item master roles:** creating or importing items needs `br.items.manage` **and** an organization-wide scope (`scope_too_narrow` otherwise). That is by design: the item master is shared by all stores. The HQ store cell and the admin hold it; a sub-division role does not. A test pins it. The core item permission is not involved because BR makes items through its own service.
+
+## D-BR-067: daily jobs catch up; Returns and Damaged tiles (2026-12-24)
+1. The monthly-return job and the scheduled-report job run once a day: in their master-setting hour, or at any later hour that day if that wake was missed (a cache flag per job and day stops a second run; a lost cache can run a job twice, which is safe: schedules check `last_sent_on`, and drafts/reminders are idempotent).
+2. The dashboard tile row has **Returns** (`br.store.receive`) and **Damaged** (`br.store.damage`).

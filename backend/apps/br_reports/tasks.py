@@ -12,14 +12,19 @@ logger = logging.getLogger(__name__)
 
 
 def _is_the_hour(key: str) -> bool:
-    """Beat wakes these jobs every hour; the master setting `key` says which Dhaka hour does the work (D-BR-053)."""
+    """Beat wakes these jobs every hour. True once a day: in the Dhaka hour the master setting `key` names, or at any
+    later hour of that day when the job has not run yet (a missed hour is caught up, D-BR-067)."""
+    from django.core.cache import cache
     from django.utils import timezone
 
     from apps.br_org import services as org_services
     from core.settings_registry import selectors as settings_selectors
 
     hour = int(settings_selectors.get(key, org=org_services.br_organization()))
-    return bool(timezone.localtime().hour == hour)
+    now = timezone.localtime()
+    if now.hour < hour:
+        return False
+    return bool(cache.add(f"br-job-ran:{key}:{now.date().isoformat()}", 1, 26 * 3600))
 
 
 @shared_task(base=BaseTask, name="br_reports.monthly_return_daily")

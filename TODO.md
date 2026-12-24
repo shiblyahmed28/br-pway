@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 31 |
+| code in this repo | 30 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -48,6 +48,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 6.6 job catch-up; 7.2 Returns and Damaged tiles (D-BR-067)
 - [x] 8.1 the two map import commands tested
 - [x] 6.1 challan date as dd/mm/yyyy (found by a new test); outsider print test
 - [x] review 4 N2 one open count per store and category; 3.2 item master scope pinned by a test; 3.3 per-store reorder cells already built (D-BR-066)
@@ -71,14 +72,13 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (31)
+### [open] code in this repo (30)
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.)
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
 - [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
-- [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason. (filters are now set from the page; the "adds one" vitest does add, and the wrong-reason message was fixed; 07:00 and no catch-up remain)
 - [ ] [open] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
 - [ ] [open] (7.1) The Admin audit tail is not narrowed by org unit like core's log screen (S2); unknown usernames are not counted in failed sign-ins (decision: count them or not). NOTE (2026-12-24): unknown usernames are now counted (D-BR-048 (17)); the audit tail narrowing is still open.
 - [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test. PARTLY DONE (2026-12-24): `sanction_scale` and `reorder_level` are batched, `kpis` is skipped for ADMIN; trend SQL aggregation and dead-stock reuse remain.
@@ -86,7 +86,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain.
-- [ ] [open] (7.2) The HQ dashboard has a stores table (2026-12-24); service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
+- [ ] [open] (7.2) The HQ dashboard has a stores table (2026-12-24); Returns and Damaged tiles added 2026-12-24; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [open] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
 - [ ] [open] (6.5) The 21 new reports have smoke tests for all and figure checks for the issue and ledger ones; requisition, damage, count, recovery and entitlement reports are only smoke-tested with no data (seed a month of demo documents to check them in the browser).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.

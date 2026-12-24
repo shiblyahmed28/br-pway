@@ -181,3 +181,10 @@ def test_the_daily_jobs_wake_every_hour_but_work_only_in_the_hour_of_the_setting
     assert tasks.dispatch_scheduled() == {"skipped": 1} and calls == []  # default hour is 07
     at(7)
     assert tasks.dispatch_scheduled() == {"sent": 0} and calls == [1]
+    at(8)
+    assert tasks.dispatch_scheduled() == {"skipped": 1} and calls == [1]  # once a day: the 08:00 wake does nothing
+    from django.core.cache import cache
+
+    cache.clear()  # a day on which the 07:00 wake was missed (the worker was down): the next wake catches up
+    at(9)
+    assert tasks.dispatch_scheduled() == {"sent": 0} and calls == [1, 1]
