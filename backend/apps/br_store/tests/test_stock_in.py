@@ -274,6 +274,11 @@ def test_with_the_incharge_step_on_the_receipt_waits_and_posts_on_approval(org, 
     doc = make(w)
     assert go(w, doc["id"], "submit").json()["stage"] == "WAITING_INCHARGE" and on_hand(w) == 0
     instance = ApprovalInstance.objects.get(document_id=doc["id"], status=InstanceStatus.PENDING)
+    inbox = send(client_for(w.incharge, org), "get", "/approvals/inbox/").json()["results"]
+    row = next(x for x in inbox if x["document_id"] == doc["id"])
+    assert (
+        "1 lines" in row["detail"] and "৳" in row["detail"]
+    )  # the approver sees what is being received, not a bare title
     engine.act(w.incharge, org, instance.pk, "APPROVE")
     done = send(w.sk, "get", f"{IN}{doc['id']}/").json()
     assert done["stage"] == "POSTED" and on_hand(w) == D(10)

@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Approvals inbox shows what a stock-in is about (paper, source, lines, total); rail map notice no longer hidden by the panels; report preview drawer wider and scrolls sideways.
 - Monthly return page: the approver can approve or refuse a re-open request in place.
 - Dashboard stores table: a six-month stock value sparkline per store.
 - Word reports: repeating head row and a page n / m footer.

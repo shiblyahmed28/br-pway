@@ -17,7 +17,7 @@ from apps.workflow.models import ApprovalInstance
 from core.accounts.models import User
 from core.organizations.models import Organization
 
-from .models import AuditSheet, BrDamage, PoolTransfer
+from .models import AuditSheet, BrDamage, BrReceiptInfo, PoolTransfer
 
 
 def _detail(organization: Organization, instance: ApprovalInstance) -> str:
@@ -37,6 +37,14 @@ def _detail(organization: Organization, instance: ApprovalInstance) -> str:
         m = PoolTransfer.objects.filter(organization=organization, document_id=pk).first()
         if m and (first := m.document.lines.select_related("item").first()):
             return f"{first.item.code} · {sum((x.qty for x in m.document.lines.all()), Decimal(0)).normalize():f} · {m.reason_bn}"
+    elif instance.document_type in ("br_stock_in_incharge", "br_stock_in"):
+        info = BrReceiptInfo.objects.filter(organization=organization, document_id=pk).first()
+        if info:
+            lines = list(info.document.lines.all())
+            total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0))
+            who = info.from_whom or info.get_kind_display()
+            paper = f"{info.voucher_no} · " if info.voucher_no else ""
+            return f"{paper}{who} · {len(lines)} lines · ৳{total.quantize(Decimal('0.01')):,}"
     elif instance.document_type == "br_return_reopen":
         from apps.br_reports.models import MonthlyReturn
         from apps.br_reports.services import month_label
