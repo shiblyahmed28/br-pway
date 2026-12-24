@@ -8,6 +8,7 @@ RUN sha256sum -c SHA256SUMS
 FROM quay.io/keycloak/keycloak:26.8.2
 COPY --from=verify /providers/email-otp-authenticator-v1.8.1-kc-26.8.1.jar /opt/keycloak/providers/
 COPY themes/spectrum /opt/keycloak/themes/spectrum
+COPY extra-themes/ /opt/keycloak/themes/
 ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_HTTP_RELATIVE_PATH=/auth
 RUN /opt/keycloak/bin/kc.sh build --features=recovery-codes
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

@@ -103,6 +103,10 @@ class KeycloakAdminAdapter(Adapter):
         """The user must configure an authenticator at the next sign-in."""
         raise NotImplementedError
 
+    def set_password(self, user_id: str, password: str) -> None:
+        """CR-108 (UPSTREAM-002): set a permanent password (not temporary). Never logged; the Mock keeps no password."""
+        raise NotImplementedError
+
     def list_sessions(self, user_id: str) -> list[KeycloakSession]:
         raise NotImplementedError
 
@@ -195,6 +199,10 @@ class MockKeycloakAdmin(KeycloakAdminAdapter):
     def require_totp(self, user_id: str) -> None:
         self._record("require_totp", user_id)
         self._account(user_id)
+
+    def set_password(self, user_id: str, password: str) -> None:
+        self._record("set_password", user_id)  # the password itself is never recorded
+        self._account(user_id)["temporary"] = False
 
     def list_sessions(self, user_id: str) -> list[KeycloakSession]:
         self._record("list_sessions", user_id)
@@ -352,6 +360,11 @@ class HttpKeycloakAdmin(KeycloakAdminAdapter):
 
     def require_totp(self, user_id: str) -> None:
         self.send_actions_email(user_id, ["CONFIGURE_TOTP"])
+
+    def set_password(self, user_id: str, password: str) -> None:
+        self._request(
+            "PUT", f"/users/{user_id}/reset-password", {"type": "password", "value": password, "temporary": False}
+        )
 
     def list_sessions(self, user_id: str) -> list[KeycloakSession]:
         _, sessions, _ = self._request("GET", f"/users/{user_id}/sessions")

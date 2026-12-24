@@ -20,22 +20,37 @@ class OwnerRecord:
     org_unit_id: uuid.UUID | None  # None: an organization-level record, reachable only with an organization-wide scope
     warehouse_id: uuid.UUID | None = None  # set for warehouse-owned records: the warehouse scope decides instead
     own_user_ids: frozenset[uuid.UUID] = frozenset()  # people whose own record it is: no scope needed
+    public_to_viewers: bool = False  # any holder of the permission may read it, whatever the scope (CR-108)
 
 
 Resolver = Callable[[Organization, uuid.UUID], OwnerRecord | None]
+
+
+IsOpen = Callable[[Organization, uuid.UUID], bool]
 
 
 @dataclass(frozen=True)
 class OwnerType:
     resolve: Resolver
     view_permission: str | None  # None: every member may read the record itself
+    manage_permission: str | None = None  # CR-108: what adding a file needs, instead of `view_permission`
+    is_open: IsOpen | None = None  # CR-108: false once the record is locked; a file can then no longer be added
 
 
 _types: dict[str, OwnerType] = {}
 
 
-def register(owner_type: str, resolve: Resolver, *, view_permission: str | None) -> None:
-    _types[owner_type] = OwnerType(resolve=resolve, view_permission=view_permission)
+def register(
+    owner_type: str,
+    resolve: Resolver,
+    *,
+    view_permission: str | None,
+    manage_permission: str | None = None,
+    is_open: IsOpen | None = None,
+) -> None:
+    _types[owner_type] = OwnerType(
+        resolve=resolve, view_permission=view_permission, manage_permission=manage_permission, is_open=is_open
+    )
 
 
 def get(owner_type: str) -> OwnerType | None:

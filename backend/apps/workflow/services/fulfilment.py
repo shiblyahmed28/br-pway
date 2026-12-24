@@ -407,6 +407,26 @@ def _confirm(actor: User, requisition: Requisition, method: str, attachment: uui
     _audit(actor, "handover_confirmed", requisition, {"method": method, "issues": count})
 
 
+def confirm_issue(
+    actor: User, requisition: Requisition, issue_id: uuid.UUID, method: str, attachment: uuid.UUID | None = None
+) -> RequisitionIssue:
+    """Mark ONE issue of the requisition as collected, for an edition that hands a requisition out in several issues
+    and checks the proof (a code, a signature) itself. The caller has already checked who may do it and the proof;
+    the requisition is collected once every issue is (see `_unconfirmed`)."""
+    now = timezone.now()
+    count = requisition.issues.filter(pk=issue_id, confirmed_at__isnull=True, reversed_at__isnull=True).update(
+        confirmed_at=now, confirmed_by=actor, method=method, attachment_id_ref=attachment, updated_by=actor,
+        updated_at=now,
+    )  # fmt: skip
+    if not count:
+        raise InvalidState()  # unknown, reversed or already collected
+    if not _unconfirmed(requisition).exists():
+        requisition.code_digest, requisition.code_expires_at = "", None
+        requisition.save(update_fields=["code_digest", "code_expires_at", "updated_at"])
+    _audit(actor, "handover_confirmed", requisition, {"method": method, "issues": 1, "issue": str(issue_id)})
+    return requisition.issues.get(pk=issue_id)
+
+
 def confirm_handover(
     actor: User, organization: Organization, pk: uuid.UUID, code: str = "", attachment: uuid.UUID | None = None
 ) -> Requisition:

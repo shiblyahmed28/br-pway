@@ -271,8 +271,8 @@ def test_the_link_serves_the_file_without_a_token_header(two_orgs, attached, api
 
 
 def test_the_link_expires_after_five_minutes(two_orgs, attached, api_client):
+    issued = time.time()  # taken BEFORE signing, so a slow machine cannot push the age past the limit
     url = link_for(two_orgs.a.client, attached)
-    issued = time.time()
     with mock.patch("django.core.signing.time.time", return_value=issued + 299):
         assert api_client.get(url).status_code == 200
     with mock.patch("django.core.signing.time.time", return_value=issued + 302):
@@ -412,3 +412,85 @@ class TestOrganizationLogo:
     def test_a_unit_scoped_manager_is_403(self, two_orgs, units, user_factory):
         client = scoped_client(two_orgs.a.organization, user_factory, ["orgs.organization.manage"], units[0])
         assert client.delete(self.URL).status_code == 403
+
+
+# ---------------------------------------------------------------- CR-108: owner types for editions
+@pytest.fixture
+def edition_owner(two_orgs):
+    """A registered owner type with no office (like a map station), readable by every holder of the view permission,
+    uploads following its own permission, and open only while `state['open']`."""
+    from core.files import owners
+
+    state = {"open": True}
+    org = two_orgs.a.organization
+    record = owners.OwnerRecord(object(), None, public_to_viewers=True)
+    owners.register(
+        "edition.place",
+        lambda o, pk: record if o.pk == org.pk else None,
+        view_permission="users.employee.view",
+        manage_permission="users.employee.manage",
+        is_open=lambda o, pk: state["open"],
+    )
+    yield state
+    owners._types.pop("edition.place", None)
+
+
+def test_a_record_public_to_viewers_is_listed_for_a_holder_in_any_scope(two_orgs, units, edition_owner, user_factory):
+    reader = scoped_client(two_orgs.a.organization, user_factory, [VIEW, EV], units[1])
+    response = reader.get(f"/api/v1/attachments/?owner_type=edition.place&owner_id={uuid.uuid4()}")
+    assert response.status_code == 200  # no organization-wide scope needed, only the permissions
+
+
+def test_a_public_record_still_needs_the_permissions(two_orgs, units, edition_owner, user_factory):
+    nobody = scoped_client(two_orgs.a.organization, user_factory, [VIEW], units[1])  # lacks the view code
+    response = nobody.get(f"/api/v1/attachments/?owner_type=edition.place&owner_id={uuid.uuid4()}")
+    assert response.status_code == 404
+
+
+def test_upload_follows_the_owner_types_own_permission(two_orgs, units, edition_owner, user_factory):
+    org = two_orgs.a.organization
+    plain = scoped_client(org, user_factory, [VIEW, UPLOAD, EV], units[0])
+    editor = scoped_client(org, user_factory, [VIEW, UPLOAD, EV, "users.employee.manage"], units[0])
+    owner = type("Owner", (), {"pk": uuid.uuid4()})()
+    assert post(plain, owner, owner_type="edition.place").status_code == 404  # may read, may not add
+    assert post(editor, owner, owner_type="edition.place").status_code == 201
+
+
+def test_a_locked_record_refuses_new_files_with_409(two_orgs, units, edition_owner, user_factory):
+    org = two_orgs.a.organization
+    editor = scoped_client(org, user_factory, [VIEW, UPLOAD, EV, "users.employee.manage"], units[0])
+    owner = type("Owner", (), {"pk": uuid.uuid4()})()
+    edition_owner["open"] = False
+    response = post(editor, owner, owner_type="edition.place")
+    assert response.status_code == 409 and response.json()["error"]["code"] == "record_locked"
+    assert Attachment.objects.filter(owner_type="edition.place").count() == 0  # nothing stored
+    edition_owner["open"] = True
+    assert post(editor, owner, owner_type="edition.place").status_code == 201
+
+
+# ---------------------------------------------------------------- CR-108: print templates of an edition
+def test_a_registered_print_template_is_served_and_unknown_ones_are_404(two_orgs):
+    from core.common.exceptions import NotFoundError
+    from core.files import printing
+
+    seen = []
+
+    def render(user, organization, pk):
+        seen.append((user.pk, organization.pk, pk))
+        if pk == "secret":
+            raise NotFoundError()  # the edition's own access check
+        return printing.PrintedDocument(b"%PDF-1.7 challan", filename="challan.pdf")
+
+    printing.register_print_template("issue", "challan", render)
+    try:
+        client = two_orgs.a.client
+        ok = client.get("/api/v1/documents/issue/42/print/challan/")
+        assert ok.status_code == 200 and ok["Content-Type"] == "application/pdf"
+        assert b"".join(ok.streaming_content) == b"%PDF-1.7 challan"
+        assert "challan.pdf" in ok["Content-Disposition"] and ok["Cache-Control"] == "private, no-store"
+        assert seen == [(two_orgs.a.user.pk, two_orgs.a.organization.pk, "42")]
+        assert client.get("/api/v1/documents/issue/secret/print/challan/").status_code == 404  # no access
+        assert client.get("/api/v1/documents/issue/42/print/gatepass/").status_code == 404  # no such form
+        assert client.get("/api/v1/documents/nope/42/print/challan/").status_code == 404
+    finally:
+        printing.unregister("issue", "challan")

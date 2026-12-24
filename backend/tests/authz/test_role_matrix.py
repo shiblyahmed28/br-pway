@@ -132,6 +132,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/users/<uuid:pk>/force-logout/", "post"): FL,
     ("api/v1/attachments/", "get"): FV,
     ("api/v1/organization-logo/", "get"): MEMBER,
+    ("api/v1/documents/<str:kind>/<str:pk>/print/<str:code>/", "get"): MEMBER,
     ("api/v1/organization-logo/", "put"): ORG,
     ("api/v1/organization-logo/", "delete"): ORG,
     ("api/v1/display-settings/", "get"): MEMBER,
@@ -475,6 +476,13 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/saved-reports/", "post"): RPV,
     ("api/v1/saved-reports/<uuid:pk>/", "delete"): RPV,
 }  # fmt: skip
+
+# CR-107: an edition (e.g. BR) adds its routes in tests/authz/edition_matrix.py (REQUIRES). Absent in plain SI.
+try:
+    from tests.authz.edition_matrix import REQUIRES as _EDITION_REQUIRES
+except ImportError:
+    _EDITION_REQUIRES = {}
+REQUIRES.update(_EDITION_REQUIRES)
 
 EVERY = "every permission"
 # username -> (organization, permissions held there). The warehouse lists of the scopes are in test_warehouse_scope.
