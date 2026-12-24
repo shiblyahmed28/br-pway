@@ -421,6 +421,7 @@ WIDGETS: dict[str, tuple[str, ...]] = {
         "by_pool",
         "by_zone",
         "by_den",
+        "stores",
         "top_used",
         "dead_stock",
         "returns_by_den",

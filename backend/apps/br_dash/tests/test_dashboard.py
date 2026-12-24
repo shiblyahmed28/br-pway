@@ -155,9 +155,9 @@ def test_the_den_dashboard_lists_the_stores_of_its_own_division_only(org, lab): 
 def test_the_hq_dashboard_adds_the_value_by_zone_and_division_and_the_returns_by_den(org, lab):  # noqa: F811
     stocked(lab)
     hq = send(client_for(holder(org, "ADG-INFRA-HQ"), org), "get", "/dashboard/HQ/").json()
-    assert {"by_zone", "by_den", "returns_by_den", "trend", "top_used"} <= set(hq)
+    assert {"by_zone", "by_den", "returns_by_den", "trend", "top_used", "stores"} <= set(hq)
     assert "DEN1-CTG" in {d["den"] for d in hq["returns_by_den"]}
-    assert len(hq["offices"]) >= 44
+    assert len(hq["offices"]) >= 44 and len(hq["stores"]) == len(hq["offices"])  # the stores table (7.2)
 
 
 def test_an_aen_may_not_open_the_admin_dashboard_but_the_admin_has_its_widgets(org, lab):  # noqa: F811
