@@ -50,6 +50,8 @@ stateDiagram-v2
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
+| `br.jobs.return_hour` | 6 | Dhaka hour the monthly return job runs (beat wakes it hourly) |
+| `br.jobs.report_hour` | 7 | Dhaka hour scheduled reports are sent |
 | `br.return.draft_day` | 1 |  |
 | `br.return.due_day` | 20 | day of next month |
 | `br.return.reminder_days_before` | 5 |  |

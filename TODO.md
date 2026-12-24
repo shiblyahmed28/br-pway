@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 5 |
-| code in this repo | 77 |
+| code in this repo | 76 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 23 |
 | phase 9 (mobile) | 7 |
@@ -34,7 +34,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
-### [open] code in this repo (77)
+### [open] code in this repo (76)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
@@ -61,7 +61,6 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain.
 - [ ] [open] (7.2) The HQ dashboard has no stores table; service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
 - [ ] [open] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
-- [ ] [open] (6.6) Send time is fixed at 07:00 Dhaka (beat entry `br-scheduled-reports`); weekly uses a weekday and monthly a day 1 to 28. No time-of-day choice and no "last working day".
 - [ ] [open] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
 - [ ] [open] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
 - [ ] [open] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.

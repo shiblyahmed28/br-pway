@@ -5,6 +5,24 @@ from core.settings_registry.registry import SettingDef, SettingType, register
 
 register(
     SettingDef(
+        "br.jobs.return_hour",
+        SettingType.INT,
+        6,
+        "Hour (Dhaka) the monthly return job runs",
+        "মাসিক রিটার্নের কাজ চলার ঘণ্টা (ঢাকা)",
+        minimum=0,
+        maximum=23,
+    ),
+    SettingDef(
+        "br.jobs.report_hour",
+        SettingType.INT,
+        7,
+        "Hour (Dhaka) scheduled reports are sent",
+        "নির্ধারিত রিপোর্ট পাঠানোর ঘণ্টা (ঢাকা)",
+        minimum=0,
+        maximum=23,
+    ),
+    SettingDef(
         "br.return.draft_day",
         SettingType.INT,
         1,

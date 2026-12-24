@@ -263,3 +263,6 @@ UPSTREAM-002, 004 to 009 were made in the Smart Inventory repo as CR-108 (branch
 ## D-BR-052: shortage resubmit and jurisdiction audit (2026-12-24)
 1. **A refused shortage write-off can be resubmitted** by the receiving store with a new reason (`POST /br/transfer-orders/{id}/shortage-resubmit/`, 409 while a request is waiting or once the order left SHORTAGE). A separate "send back to the source" action was not built: nothing is left to return when goods are missing.
 2. **The jurisdiction editor writes one audit row per range** added (`br_map.jurisdiction.range_added`) or removed (`range_removed`), next to the whole-line row. **Gaps are allowed** and reported: `GET /br/map/lines/{code}/` has `gaps` (km stretches with no store) and the editor shows a note.
+
+## D-BR-053: job hours are master settings (2026-12-24)
+Beat wakes `br_reports.monthly_return_daily` and `br_reports.dispatch_scheduled` every hour; each job works only in the Dhaka hour given by `br.jobs.return_hour` (default 6) or `br.jobs.report_hour` (default 7) and otherwise returns `{"skipped": 1}`. A per-schedule time of day was not built.

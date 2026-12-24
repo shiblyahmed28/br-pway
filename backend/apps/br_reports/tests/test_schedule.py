@@ -161,3 +161,23 @@ def test_a_den_may_set_a_schedule_for_another_person_and_an_aen_may_not(org, lab
     assert any(x["id"] == str(row.pk) for x in send(lab.c["den"], "get", BASE).json()["results"])  # the DEN sees it
     assert any(x["id"] == str(row.pk) for x in send(lab.c["aen"], "get", BASE).json()["results"])  # so does its owner
     assert make(lab.c["aen"], owner=str(lab.den.pk)).status_code == 403  # D-BR-048 (13)
+
+
+def test_the_daily_jobs_wake_every_hour_but_work_only_in_the_hour_of_the_setting(org, monkeypatch):
+    """6.6: `br.jobs.report_hour` and `br.jobs.return_hour` decide the hour (D-BR-053)."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    from django.utils import timezone
+
+    from apps.br_reports import services_schedule, tasks
+
+    calls = []
+    monkeypatch.setattr(services_schedule, "dispatch_due", lambda: calls.append(1) or {"sent": 0})
+    at = lambda h: monkeypatch.setattr(  # noqa: E731
+        timezone, "localtime", lambda *a, **k: dt.datetime(2026, 12, 24, h, 5, tzinfo=ZoneInfo("Asia/Dhaka"))
+    )
+    at(6)
+    assert tasks.dispatch_scheduled() == {"skipped": 1} and calls == []  # default hour is 07
+    at(7)
+    assert tasks.dispatch_scheduled() == {"sent": 0} and calls == [1]

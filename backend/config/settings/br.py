@@ -54,12 +54,12 @@ CELERY_BEAT_SCHEDULE["br-remind-recovery"] = {  # type: ignore[has-type]
 
 CELERY_BEAT_SCHEDULE["br-monthly-return-daily"] = {  # type: ignore[has-type]
     "task": "br_reports.monthly_return_daily",
-    "schedule": crontab(hour=6, minute=0),  # drafts on `br.return.draft_day`, reminders, the due-date sweep
+    "schedule": crontab(minute=0),  # hourly; runs at `br.jobs.return_hour` (06:00)
 }
 
 CELERY_BEAT_SCHEDULE["br-scheduled-reports"] = {  # type: ignore[has-type]
     "task": "br_reports.dispatch_scheduled",
-    "schedule": crontab(hour=7, minute=0),  # the reports people subscribed to, built per recipient
+    "schedule": crontab(minute=0),  # hourly; runs at `br.jobs.report_hour` (07:00)
 }
 
 CELERY_BEAT_SCHEDULE["br-dash-snapshot"] = {  # type: ignore[has-type]
