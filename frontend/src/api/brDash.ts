@@ -32,6 +32,7 @@ export interface DashStore extends DashOffice {
   lines: number;
   below: number;
   out: number;
+  spark?: number[];
 }
 export interface DashReturnStatus {
   month: string;

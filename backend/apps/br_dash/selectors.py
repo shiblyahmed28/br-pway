@@ -145,7 +145,23 @@ def reorder_list(rows: list[dict[str, Any]], limit: int = 15) -> list[dict[str, 
     ]
 
 
-def ssae_table(rows: list[dict[str, Any]], offices: list[Office]) -> list[dict[str, Any]]:
+def store_sparks(offices: list[Office], today: date, months: int = 6) -> dict[str, list[float]]:
+    """Per store, the stock value at the last snapshot of each of the last months (one query), oldest first."""
+    first = window_start(today, months)
+    last: dict[tuple[str, int, int], tuple[date, Decimal]] = {}
+    for key, day, value in DailySnapshot.objects.filter(
+        office__in=offices, day__gte=first, day__lte=today, has_state=True
+    ).values_list("office__key", "day", "value"):
+        slot = (key, day.year, day.month)
+        if slot not in last or day > last[slot][0]:
+            last[slot] = (day, value)
+    out: dict[str, list[float]] = {}
+    for (key, _year, _month), (_day, value) in sorted(last.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
+        out.setdefault(key, []).append(float(value))
+    return out
+
+
+def ssae_table(rows: list[dict[str, Any]], offices: list[Office], today: date | None = None) -> list[dict[str, Any]]:
     per: dict[str, dict[str, Any]] = {
         o.key: {
             "office": o.key,
@@ -155,9 +171,13 @@ def ssae_table(rows: list[dict[str, Any]], offices: list[Office]) -> list[dict[s
             "lines": 0,
             "below": 0,
             "out": 0,
+            "spark": [],
         }
         for o in offices
     }
+    if today is not None:
+        for key, series in store_sparks(offices, today).items():
+            per[key]["spark"] = series
     for r in rows:
         x = per[r["office"]]
         x["value"] += r["value"]
@@ -484,7 +504,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
             "link": _link("dead_stock"),
         }
     if "stores" in want:
-        out["stores"] = ssae_table(rows, offices)
+        out["stores"] = ssae_table(rows, offices, today)
     if "alerts" in want:
         out["alerts"] = return_alerts(offices, organization, today)
     if "returns" in want:

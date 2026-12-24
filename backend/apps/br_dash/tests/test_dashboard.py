@@ -375,3 +375,18 @@ def test_a_store_with_no_office_above_it_is_counted_as_unassigned_so_the_parts_a
         parts = selectors.value_by_level(rows, org, "DIV")
     assert sum(p["value"] for p in parts) == D(150)
     assert parts[-1]["code"] == "" and parts[-1]["value"] == D(50)
+
+
+def test_the_stores_table_carries_the_month_end_values_for_its_sparkline(org, lab):  # noqa: F811
+    from datetime import date
+
+    from apps.br_dash.models import DailySnapshot
+    from apps.br_org.models import Office
+
+    store = Office.objects.get(organization=org, key="SSAE/WAY-CML")
+    for day, value in ((date(2026, 10, 3), 5), (date(2026, 10, 28), 8), (date(2026, 11, 30), 12)):
+        DailySnapshot.objects.create(organization=org, office=store, day=day, value=D(value))
+    sparks = selectors.store_sparks([store], date(2026, 12, 24))
+    assert sparks["SSAE/WAY-CML"] == [8.0, 12.0]  # the last snapshot of each month, oldest first
+    table = selectors.ssae_table([], [store], date(2026, 12, 24))
+    assert table[0]["spark"] == [8.0, 12.0]
