@@ -56,3 +56,11 @@ Not done on purpose: downloading report files (a download needs the owner's go-a
 - Finding "preview drawer": the drawer is 1100 px wide, the table scrolls sideways, and code and number cells do not wrap.
 - Finding "second count": not a bug. The app answers with an error toast ("an audit of this store and category is already open"); the screenshot was taken after the toast faded.
 - Finding "audit sent by the In-Charge": open, needs the owner's decision (options in the chat reply and TODO.md).
+
+## Download test and last fixes (batch 12)
+- Downloads: the browser saved `current_stock.pdf` (2 pages, 32 KB). The server also answered 200 for `xlsx` (7 KB) and `docx` (3 KB) in the same browser session, but Chrome did not write those two files to disk (it stops repeated automatic downloads). To check them anyway I built all three files in the backend and opened them:
+  - Excel: one sheet "Current stock", Bangla title and headers, 27 data rows, 13 columns.
+  - Word: valid package with footer part and rels, repeating head row, "page n / m" footer field, 29 table rows (27 data, head, total).
+  - PDF: 2 pages.
+- Found and fixed: the reports page called the HR employee list for people without the right to schedule for others, giving a red "You do not have permission" toast for HQ roles (ADG). It now asks only when the person has `br.reports.schedule_others` (test added).
+- Confirmed by eye after the rebuild: wide report preview (`screens/report-preview-wide.jpg`) and the map notice at the bottom right (`screens/map-notice-fixed.jpg`).

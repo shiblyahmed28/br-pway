@@ -255,10 +255,11 @@ export const useDesignations = () =>
     staleTime: 5 * 60_000,
   });
 
-export function useEmployees(query: Record<string, string>) {
+export function useEmployees(query: Record<string, string>, enabled = true) {
   return useQuery({
     queryKey: ['br-org', 'employees', query],
     queryFn: () => fetchEmployees(query),
+    enabled,
   });
 }
 

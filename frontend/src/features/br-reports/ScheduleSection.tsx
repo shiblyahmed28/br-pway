@@ -39,7 +39,7 @@ export default function ScheduleSection({
   const others = can('br.reports.schedule_others');
   const [who, setWho] = useState('');
   const [search, setSearch] = useState('');
-  const people = useEmployees({ q: search, page_size: '20' });
+  const people = useEmployees({ q: search, page_size: '20' }, others); // only the picker for "someone else" needs them
   const [code, setCode] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('WEEKLY');
   const [weekday, setWeekday] = useState(0);
