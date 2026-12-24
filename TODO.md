@@ -9,11 +9,12 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 65 |
+| code in this repo | 33 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
+| known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
 
 Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch and are in the archive; 1 duplicate was merged.
@@ -67,9 +68,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (65)
-- [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
-- [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
+### [open] code in this repo (33)
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
@@ -77,10 +76,6 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (6.4) FIXED 2026-12-24: the preview shows `ft_in` rows as feet-inches. Still open: the filters bar shows filters a report does not use. Tests for scope on every stock report with real rows; dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered, damage, count) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
 - [ ] [open] (6.6) Filters of a schedule cannot be set in the UI. The 07:00 send time is fixed. No catch-up for a missed day. The vitest "adds one" does not add. When the matrix switches the e-mail off, "Mail now" reports the wrong reason. (filters are now set from the page; the "adds one" vitest does add, and the wrong-reason message was fixed; 07:00 and no catch-up remain)
-- [ ] [open] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
-- [ ] [open] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
-- [ ] [open] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
-- [ ] [open] (8.1) Junction and terminal flags come from the demo file only (OSM `railway=halt` is now stored as a halt, 2026-12-24).
 - [ ] [open] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
 - [ ] [open] (7.1) The Admin audit tail is not narrowed by org unit like core's log screen (S2); unknown usernames are not counted in failed sign-ins (decision: count them or not). NOTE (2026-12-24): unknown usernames are now counted (D-BR-048 (17)); the audit tail narrowing is still open.
 - [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test. PARTLY DONE (2026-12-24): `sanction_scale` and `reorder_level` are batched, `kpis` is skipped for ADMIN; trend SQL aggregation and dead-stock reuse remain.
@@ -89,50 +84,60 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.
 - [ ] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain.
 - [ ] [open] (7.2) The HQ dashboard has a stores table (2026-12-24); service tiles lack Returns and Damaged; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
-- [ ] [open] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
 - [ ] [open] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry.
-- [ ] [open] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
-- [ ] [open] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.
-- [ ] [open] (6.5) Entitlement report shows what the rules said at submit. A live "what is left now" per employee is not built.
 - [ ] [open] (6.5) The 21 new reports have smoke tests for all and figure checks for the issue and ledger ones; requisition, damage, count, recovery and entitlement reports are only smoke-tested with no data (seed a month of demo documents to check them in the browser).
-- [ ] [open] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
-- [ ] [open] (6.4) The preview drawer shows the first 500 rows only; paging or search inside the preview is not built. Schedules (email a report) are 6.5+.
-- [ ] [open] (6.3) Reminders and the due-date sweep run once a day at 06:00; a return drafted late in the day is reminded the next morning. Draft job catches up on any day after the draft day, but only for last month.
-- [ ] [open] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
-- [ ] [open] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
 - [ ] [open] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skip (done 2026-12-24: raises `not_on_pr`); the order's source-office lock is not taken by issue reservations.
 - [ ] [open] (5.2) (DG/ADG/CE/ACE now have `br.transfer.view`, 2026-12-24) ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
-- [ ] [open] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
-- [ ] [open] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
 - [ ] [open] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
 - [ ] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open.
-- [ ] [open] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
-- [ ] [open] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
-- [ ] [open] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
-- [ ] [open] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
 - [ ] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet).
-- [ ] [open] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
-- [ ] [open] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
-- [ ] [open] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
-- [ ] [open] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
-- [ ] [open] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [ ] [open] (8.1) No test for the two import commands, polygon stations on a real file, or an upload-and-read of map attachments (the OSM stations file is tested, halts included).
-- [ ] [open] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
-- [ ] [open] (8.3) The station popup for an AEN/DEN opening their own office shows "outside your scope" (fan-out, office legend and the fit button were added 2026-12-24).
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 - [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
 - [ ] [open] (2.3) Emails are plain text with an HTML copy made by escaping; branded HTML layout done 2026-12-24 (D-BR-064); no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
-- [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
-- [ ] [open] (1.5) Display-name template setting for the office form preview. (AEN and SAEN as one box: the mockup itself says "AEN / SAEN Cumilla" as one office, so it stays one box.)
-- [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [ ] [open] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; done 2026-12-24: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
 - [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] [open] (3.3) The drawer sets reorder levels per pool by default only; per-store reorder levels exist in the API but have no entry cell
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
 - [ ] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
 - [ ] [open] (3.2) Approval creates items with core's permission checks: the HQ store cell role needs the core item-create permission with organization scope as well as `br.items.manage` (check the seeded role)
-- [ ] [open] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
+
+### [limit] known limits accepted for v1.0 (32)
+Each is a limit with a workable answer today (see D-BR-065). Reopen one only if BR asks. Not counted as open work.
+
+- [~] [limit] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
+- [~] [limit] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
+- [~] [limit] (8.4) A line's jurisdiction is edited from a track popup only; there is no line list screen.
+- [~] [limit] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
+- [~] [limit] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
+- [~] [limit] (8.1) Junction and terminal flags come from the demo file only (OSM `railway=halt` is now stored as a halt, 2026-12-24).
+- [~] [limit] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
+- [~] [limit] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
+- [~] [limit] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.
+- [~] [limit] (6.5) Entitlement report shows what the rules said at submit. A live "what is left now" per employee is not built.
+- [~] [limit] (6.4) Common filters are office, pool, grade, search and a date range. The mockup's other filters (gauge, status, employee) arrive with the reports that need them (6.5).
+- [~] [limit] (6.4) The preview drawer shows the first 500 rows only; paging or search inside the preview is not built. Schedules (email a report) are 6.5+.
+- [~] [limit] (6.3) Reminders and the due-date sweep run once a day at 06:00; a return drafted late in the day is reminded the next morning. Draft job catches up on any day after the draft day, but only for last month.
+- [~] [limit] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
+- [~] [limit] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
+- [~] [limit] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
+- [~] [limit] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
+- [~] [limit] (4.8) The stock view is built in memory and paged in Python: fine for a few thousand rows per scope, to be moved into SQL if a HQ user's scope grows large. Rows with no balance (an item never received) are not listed, so "out of stock" means a balance row at zero.
+- [~] [limit] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
+- [~] [limit] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
+- [~] [limit] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
+- [~] [limit] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
+- [~] [limit] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
+- [~] [limit] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
+- [~] [limit] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
+- [~] [limit] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
+- [~] [limit] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
+- [~] [limit] (8.3) The station popup for an AEN/DEN opening their own office shows "outside your scope" (fan-out, office legend and the fit button were added 2026-12-24).
+- [~] [limit] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
+- [~] [limit] (1.5) Display-name template setting for the office form preview. (AEN and SAEN as one box: the mockup itself says "AEN / SAEN Cumilla" as one office, so it stays one box.)
+- [~] [limit] (1.4) Section `line_id` (rail line) with the map prompt
+- [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
 ### [human/browser] a person or a browser check (36)
 - [ ] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed.
