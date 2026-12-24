@@ -30,7 +30,7 @@ export interface ReportData {
   totals: Record<string, string | number>;
 }
 export type ReportFilters = Partial<
-  Record<'office' | 'pool' | 'grade' | 'q' | 'from' | 'to', string>
+  Record<'office' | 'pool' | 'grade' | 'q' | 'from' | 'to' | 'state' | 'stage', string>
 >;
 
 const BASE = '/api/v1/br/reports';

@@ -474,6 +474,8 @@ def transfer_report(user: User, organization: Organization, params: Params) -> T
     if params.offices:
         orders = orders.filter(Q(source__key__in=params.offices) | Q(destination__key__in=params.offices))
     orders = _within(orders, "created_at", params)
+    if params.stage:
+        orders = orders.filter(stage=params.stage)
     if params.pool:
         orders = orders.filter(pool__code=params.pool.upper())
     if params.grade:

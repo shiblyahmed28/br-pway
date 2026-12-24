@@ -284,6 +284,8 @@ def reorder_and_out(user: User, organization: Organization, params: Params) -> T
     for r in stock_view(user, organization, _filters(params)):
         if not (r["below_reorder"] or r["out_of_stock"]):
             continue
+        if (params.state == "out" and not r["out_of_stock"]) or (params.state == "below" and not r["below_reorder"]):
+            continue  # a dashboard tile asked for one of the two lists (same counts as the tile)
         level = r["reorder_level"] or ZERO
         rows.append(
             {
@@ -305,12 +307,16 @@ DEAD_COLUMNS = [
 ]  # fmt: skip
 
 
-def dead_stock(user: User, organization: Organization, params: Params) -> Table:
+def dead_stock(
+    user: User, organization: Organization, params: Params, stock_rows: list[dict[str, Any]] | None = None
+) -> Table:
+    """`stock_rows`: the stock view the caller already read for the same offices (the dashboard), to skip a second one."""
     months = int(settings_selectors.get("br.dead_stock.months", org=organization))
     now = timezone.now()
     cutoff = now - timedelta(days=30 * months)
     offices = {o.key: o for o in _offices(user, organization, params)}
-    stock = [r for r in stock_view(user, organization, _filters(params)) if r["on_hand"] > 0]
+    source = stock_rows if stock_rows is not None else stock_view(user, organization, _filters(params))
+    stock = [r for r in source if r["on_hand"] > 0]
     last: dict[tuple[Any, ...], Any] = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
         for r in InventoryMovement.objects.filter(warehouse_id__in=[o.warehouse_id for o in offices.values()])

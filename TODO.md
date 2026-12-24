@@ -49,6 +49,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
 - [x] Walk 5 in Chrome (docs/reports/browser-walk-2026-12-24-b.md): matrix, wording, delivery log, outbox, Mailpit, roles all-offices, item Excel panel, My messages, maps, reports, stock; 3 browser items closed
+- [x] 7.1 tile links with state and stage; trend in SQL; dead stock reuses stock rows (D-BR-069)
 - [x] 7.1 S2 audit tail narrowed by org unit; 6.4 scope test on every report; 6.5 damage and count reports on real rows (D-BR-068)
 - [x] 6.6 job catch-up; 7.2 Returns and Damaged tiles (D-BR-067)
 - [x] 8.1 the two map import commands tested
@@ -81,8 +82,8 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
 - [ ] [open] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows.
 - [ ] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered; damage and count are done) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items".
-- [ ] [open] (7.1) Tiles versus reports (S4): below-reorder and out-of-stock both open the reorder report (it lists both); the transfer tile opens all stages; a multi-store pick does not narrow links; "most used" has no period. Add state, stage and from/to parameters to the links and to the Reports page.
-- [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test. PARTLY DONE (2026-12-24): `sanction_scale` and `reorder_level` are batched, `kpis` is skipped for ADMIN; trend SQL aggregation and dead-stock reuse remain.
+- [ ] [open] (7.1) Tiles versus reports (S4): (below-reorder, out-of-stock and in-transit tiles open their own filtered list since 2026-12-25, D-BR-069.) Still: "most used" has no period.
+- [ ] [open] (7.1) Query cost (S7): (done 2026-12-25, D-BR-069: batched scale and level, trend in SQL, dead stock reuses the stock rows, `kpis` skipped for ADMIN.) Still: no query-count test, the per-DEN loop.
 - [ ] [open] (7.1) (Reversals netted and the trend in BDT, D-BR-057, 2026-12-24; run the backfill once to fill old days.) zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6). PARTLY DONE (2026-12-24): a store with no office at the zone or division level is now an "Unassigned" row, so the parts add up (test); reversals and mixed units remain.
 - [ ] [open] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture).
 - [ ] [open] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet.

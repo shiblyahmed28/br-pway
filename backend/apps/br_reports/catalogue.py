@@ -44,6 +44,8 @@ class Params:
     q: str = ""
     day_from: date | None = None
     day_to: date | None = None
+    state: str = ""  # reorder report: `below` or `out` (a dashboard tile; D-BR-069)
+    stage: str = ""  # transfer report: one stage code, e.g. `IN_TRANSIT`
 
 
 Run = Callable[[User, Organization, Params], Table]

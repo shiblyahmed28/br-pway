@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 from django.core.cache import cache
 from django.db.models import Sum
+from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
@@ -88,15 +89,15 @@ def kpis(rows: list[dict[str, Any]], pending: int, transit: int, returns: tuple[
         {
             "key": "below_reorder",
             "value": sum(1 for r in rows if r["below_reorder"]),
-            "link": _link("reorder_out_of_stock"),
+            "link": _link("reorder_out_of_stock", state="below"),
         },
         {
             "key": "out_of_stock",
             "value": sum(1 for r in rows if r["out_of_stock"]),
-            "link": _link("reorder_out_of_stock"),
+            "link": _link("reorder_out_of_stock", state="out"),
         },
         {"key": "pending", "value": pending, "link": "/br/approvals"},
-        {"key": "in_transit", "value": transit, "link": _link("transfer_report")},
+        {"key": "in_transit", "value": transit, "link": _link("transfer_report", stage="IN_TRANSIT")},
         {"key": "returns", "value": returns[0], "of": returns[1], "link": "/br/monthly"},
     ]
 
@@ -217,27 +218,28 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
 
 
 def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str, Any]]:
-    """Receipts and issues per month in BDT, and the stock value at the last snapshot of each month."""
+    """Receipts and issues per month in BDT, and the stock value at the last snapshot of each month.
+    Summed in SQL; only the last state row of each store and month is read back (D-BR-069)."""
     first = window_start(today, months)
-    snaps = list(
-        DailySnapshot.objects.filter(office__in=offices, day__gte=first, day__lte=today).values(
-            "office_id", "day", "value", "receipts_value", "issues_value", "has_state"
-        )
+    rows = DailySnapshot.objects.filter(office__in=offices, day__gte=first, day__lte=today)
+    per: dict[str, dict[str, Any]] = {}
+    for m in (
+        rows.annotate(m=TruncMonth("day"))
+        .values("m")
+        .annotate(r=Sum("receipts_value"), i=Sum("issues_value"))
+        .order_by("m")
+    ):  # BDT: quantities of different units cannot be added (D-BR-057)
+        key = f"{m['m'].year}-{m['m'].month:02d}"
+        per[key] = {"month": key, "receipts": m["r"] or ZERO, "issues": m["i"] or ZERO, "value": ZERO}
+    last_state = (
+        rows.filter(has_state=True)
+        .annotate(m=TruncMonth("day"))
+        .order_by("office_id", "m", "-day")
+        .distinct("office_id", "m")
+        .values("m", "value")
     )
-    per: dict[tuple[int, int], dict[str, Any]] = {}
-    last_day: dict[tuple[Any, int, int], date] = {}
-    for s in snaps:
-        key = (s["day"].year, s["day"].month)
-        x = per.setdefault(key, {"month": f"{key[0]}-{key[1]:02d}", "receipts": ZERO, "issues": ZERO, "value": ZERO})
-        x["receipts"] += s["receipts_value"]  # BDT: quantities of different units cannot be added (D-BR-057)
-        x["issues"] += s["issues_value"]
-        office_month = (s["office_id"], *key)
-        if s["has_state"] and (office_month not in last_day or s["day"] > last_day[office_month]):
-            last_day[office_month] = s["day"]
-    for s in snaps:
-        key = (s["day"].year, s["day"].month)
-        if s["has_state"] and last_day.get((s["office_id"], *key)) == s["day"]:
-            per[key]["value"] += s["value"]
+    for s in last_state:
+        per[f"{s['m'].year}-{s['m'].month:02d}"]["value"] += s["value"]
     return [per[k] for k in sorted(per)]
 
 
@@ -491,7 +493,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
     if "dead_stock" in want and not offices:
         out["dead_stock"] = {"count": 0, "value": ZERO, "items": [], "link": _link("dead_stock")}
     if "dead_stock" in want and offices:
-        table = dead_stock(user, organization, Params(offices=[o.key for o in offices]))
+        table = dead_stock(user, organization, Params(offices=[o.key for o in offices]), stock_rows=rows)
         out["dead_stock"] = {
             "count": len(table.rows),
             "value": table.totals.get("value", ZERO),

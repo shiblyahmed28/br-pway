@@ -41,7 +41,7 @@ def params_from(query: Any) -> Params:
         )
     return Params(
         offices=offices, pool=str(query.get("pool", "")), grade=str(query.get("grade", "")), q=str(query.get("q", "")),
-        day_from=start, day_to=end,
+        day_from=start, day_to=end, state=str(query.get("state", "")), stage=str(query.get("stage", "")).upper(),
     )  # fmt: skip
 
 

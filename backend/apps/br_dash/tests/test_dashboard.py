@@ -70,6 +70,22 @@ def test_below_reorder_counts_the_lines_the_reorder_report_lists(org, lab):  # n
     assert {r["item_code"] for r in data["reorder"]} <= {r["item_code"] for r in report.rows}
 
 
+def test_each_stock_tile_opens_exactly_the_lines_it_counts(org, lab):  # noqa: F811
+    """7.1 S4 / D-BR-069: each tile opens its own list; in-transit opens only the orders on the road."""
+    stocked(lab)
+    lab.reorder(10**6, "LKM")
+    data = send(lab.c["aen"], "get", "/dashboard/SUBDIV/").json()
+    below, out = tile(data, "below_reorder"), tile(data, "out_of_stock")
+    assert "state=below" in below["link"] and "state=out" in out["link"]
+    assert "stage=IN_TRANSIT" in tile(data, "in_transit")["link"]
+    for state, kpi in (("below", below), ("out", out)):
+        rows = catalogue.get("reorder_out_of_stock").run(lab.aen, org, Params(state=state)).rows
+        assert len(rows) == kpi["value"], state
+    assert (
+        catalogue.get("transfer_report").run(lab.aen, org, Params(stage="IN_TRANSIT")).rows == []
+    )  # none dispatched yet
+
+
 def test_a_dashboard_lists_only_the_stores_in_the_callers_scope(org, lab):  # noqa: F811
     stocked(lab)
     mine = send(lab.c["sk_lkm"], "get", "/dashboard/KEEPER/").json()

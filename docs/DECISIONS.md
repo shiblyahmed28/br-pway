@@ -317,3 +317,8 @@ Thirty-two items in `TODO.md` were notes about limits that have a workable answe
 ## D-BR-068: audit tail narrowed by org unit; filters bar kept global (2026-12-24)
 1. The dashboard's "latest audit" list shows what the core log screen shows to that person: with `audit.log.view` over only some org units, only actions by people of those units (core's `visible_person_ids`); an organization-wide holder sees all.
 2. The Reports page keeps one global filters bar. A filter a report does not use is ignored by the server (each report lists the filters it reads in the catalogue), so showing it is harmless. Moved to the accepted limits.
+
+## D-BR-069: dashboard query cost and tile links (2026-12-25)
+1. `trend` sums receipts and issues per month in SQL (`TruncMonth` + `Sum`) and reads back only the last state row of each store and month (`DISTINCT ON`), instead of loading every daily snapshot into Python. Same figures (the existing trend tests pass).
+2. `dead_stock` can take the stock rows the dashboard already read (`stock_rows=`), so the HQ dashboard reads the stock view once.
+3. Tile links: below-reorder opens `state=below`, out-of-stock `state=out`, in-transit `stage=IN_TRANSIT`. The reports API takes `state` and `stage`; the Reports page reads them from the link. A test pins that each tile opens exactly the number of rows it counts.
