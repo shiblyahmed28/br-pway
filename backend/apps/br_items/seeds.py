@@ -53,6 +53,7 @@ def seed_items_clean(ctx: SeedContext) -> None:
 # story: Laksam and Feni hold spare stock above their reorder level.
 DEMO_STOCK = (("SSAE/WAY-CML", 40, 300), ("SSAE/WAY-LKM", 5000, 1000), ("SSAE/WAY-FNI", 2500, 800))
 DEMO_STOCK_ITEMS = 6
+DEMO_SANCTION = 6000
 
 
 @br_seed(order=80, name="demo_stock")
@@ -68,7 +69,7 @@ def seed_demo_stock(ctx: SeedContext) -> None:
     from apps.masterdata.models import Item
     from apps.warehouses.models import Location
 
-    from .models import ReorderLevel
+    from .models import BrItemProfile, ReorderLevel
 
     organization = org_services.br_organization()
     actor = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
@@ -93,6 +94,11 @@ def seed_demo_stock(ctx: SeedContext) -> None:
     available = {s.code: s for s in statuses(organization)}.get("AVAILABLE")
     if available is None:
         return
+    # A demo sanction (the B.R.E/1730 "approved stock" column) above the largest demo level; BR's real figures come in
+    # through the item screen or the Excel import (D-BR-071).
+    BrItemProfile.objects.filter(item__in=items, sanction_scale_default__isnull=True).update(
+        sanction_scale_default=Decimal(DEMO_SANCTION)
+    )
     for key, qty, level in DEMO_STOCK:
         office = Office.objects.filter(organization=organization, key=key, warehouse__isnull=False).first()
         place = Location.objects.filter(warehouse_id=office.warehouse_id).first() if office else None

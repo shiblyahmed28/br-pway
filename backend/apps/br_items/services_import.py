@@ -22,7 +22,8 @@ from . import services, services_master
 from .cleanup import normalize
 from .services import _invalid
 
-HEAD = ("name_bn", "name_en", "unit", "group", "pools", "gauge", "rail_section", "reorder_level")
+HEAD = ("name_bn", "name_en", "unit", "group", "pools", "gauge", "rail_section", "reorder_level", "sanction_scale")
+OLD_HEAD = HEAD[:-1]  # files made from the first template have no sanction column: still accepted (D-BR-071)
 MAX_ROWS = 2000
 DEFAULT_POOL = "IMP"  # D-BR-058: a row that names no pool is Imprest stock
 
@@ -37,7 +38,7 @@ def template_xlsx() -> bytes:
     assert sheet is not None
     sheet.title = "items"
     sheet.append(list(HEAD))
-    sheet.append(["ফিস প্লেট", "Fish plate", "NOS", "MISC", "IMP;CON", "NA", "", 50])
+    sheet.append(["ফিস প্লেট", "Fish plate", "NOS", "MISC", "IMP;CON", "NA", "", 50, 500])
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
@@ -53,7 +54,10 @@ def import_xlsx(actor: User, organization: Organization, content: bytes, *, save
         raise _invalid(
             "file", "This is not an Excel (.xlsx) file.", "এটি Excel (.xlsx) ফাইল নয়।", "bad_file"
         ) from None
-    if not table or [_text(c).lower() for c in table[0][: len(HEAD)]] != list(HEAD):
+    head = [_text(c).lower() for c in (table[0] if table else ())]
+    while head and not head[-1]:
+        head.pop()
+    if not table or head not in (list(HEAD), list(OLD_HEAD)):
         raise _invalid(
             "file", "The columns are not those of the template.", "কলামগুলো টেমপ্লেটের মতো নয়।", "bad_columns"
         )
@@ -72,7 +76,7 @@ def import_xlsx(actor: User, organization: Organization, content: bytes, *, save
         pool_codes = [p.strip().upper() for p in _text(cells[4]).replace(",", ";").split(";") if p.strip()] or [
             DEFAULT_POOL
         ]
-        level_raw = _text(cells[7])
+        level_raw, sanction_raw = _text(cells[7]), _text(cells[8])
         problem = ""
         if not name:
             problem = "name_bn"
@@ -92,13 +96,22 @@ def import_xlsx(actor: User, organization: Organization, content: bytes, *, save
                     problem = "reorder_level"
             except InvalidOperation:
                 problem = "reorder_level"
+        sanction: Decimal | None = None
+        if not problem and sanction_raw:
+            try:
+                sanction = Decimal(sanction_raw)
+                if sanction < 0:
+                    problem = "sanction_scale"
+            except InvalidOperation:
+                problem = "sanction_scale"
         if problem:
             errors.append({"row": number, "field": problem, "code": problem})
             continue
         names.add(name)
         rows.append({"data": {"name_bn": name, "name_en": _text(cells[1]), "unit_code": unit, "group_code": group,
                               "pool_codes": pool_codes, "gauge": _text(cells[5]).upper() or "NA",
-                              "rail_section": _text(cells[6])}, "level": level, "row": number})  # fmt: skip
+                              "rail_section": _text(cells[6])},
+                     "sanction": sanction, "level": level, "row": number})  # fmt: skip
     report: dict[str, Any] = {"rows": len(body), "errors": errors, "saved": False, "created": 0}
     if errors or not save or not rows:
         return report
@@ -108,6 +121,8 @@ def import_xlsx(actor: User, organization: Organization, content: bytes, *, save
             for x in rows:
                 at = x["row"]
                 item = services_master.create_item(actor, organization, x["data"])
+                if x["sanction"] is not None:
+                    services.save_profile(actor, organization, item.pk, {"sanction_scale_default": x["sanction"]})
                 if x["level"] is not None:
                     for code in x["data"]["pool_codes"]:
                         pool = StockPool.objects.for_org(organization).get(code=code)

@@ -227,3 +227,39 @@ def test_items_come_from_excel_with_the_br_columns_all_or_nothing(org, store):
     assert ReorderLevel.objects.filter(item=bolt, office__isnull=True).count() == 2  # IMP and CON
     again = services_import.import_xlsx(store.actor, org, _sheet([good[0]]))
     assert again["saved"] is False and again["errors"][0]["code"] == "similar_item"
+
+
+def test_the_excel_import_reads_the_sanction_column_and_still_takes_the_old_template(org, store):
+    """6.2 / D-BR-071: the sanctioned stock for the B.R.E/1730 comes in with the items; a bad figure stops the file."""
+    import io
+
+    from openpyxl import Workbook
+
+    from apps.br_items import services_import
+    from apps.br_items.models import BrItemProfile
+    from apps.masterdata.models import Item
+
+    def sheet(head, rows):
+        book = Workbook()
+        ws = book.active
+        ws.append(list(head))
+        for r in rows:
+            ws.append(r)
+        out = io.BytesIO()
+        book.save(out)
+        return out.getvalue()
+
+    new = services_import.import_xlsx(
+        store.actor, org, sheet(services_import.HEAD, [["স্যাঙ্কশন বোল্ট", "", "NOS", "MISC", "IMP", "", "", 10, 250]])
+    )
+    assert new["saved"] and new["created"] == 1
+    item = Item.objects.get(name_bn="স্যাঙ্কশন বোল্ট")
+    assert BrItemProfile.objects.get(item=item).sanction_scale_default == D("250")
+    bad = services_import.import_xlsx(
+        store.actor, org, sheet(services_import.HEAD, [["ভুল", "", "NOS", "MISC", "IMP", "", "", "", "-5"]])
+    )
+    assert not bad["saved"] and bad["errors"][0]["field"] == "sanction_scale"
+    old = services_import.import_xlsx(
+        store.actor, org, sheet(services_import.OLD_HEAD, [["পুরনো টেমপ্লেট", "", "NOS", "MISC", "IMP", "", "", 5]])
+    )
+    assert old["saved"] and BrItemProfile.objects.get(item__name_bn="পুরনো টেমপ্লেট").sanction_scale_default is None

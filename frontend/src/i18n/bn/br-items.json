@@ -146,7 +146,7 @@
   },
   "excel": {
     "title": "Excel থেকে আইটেম",
-    "hint": "কলাম: name_bn, name_en, unit, group, pools (IMP;CON), gauge, rail_section, reorder_level। পুল ফাঁকা থাকলে ইমপ্রেস্ট। একটি সারি ভুল হলে পুরো ফাইল বাদ।",
+    "hint": "কলাম: name_bn, name_en, unit, group, pools (IMP;CON), gauge, rail_section, reorder_level, sanction_scale (ঐচ্ছিক: B.R.E/1730-এ ছাপা অনুমোদিত মজুদ)। পুল ফাঁকা থাকলে ইমপ্রেস্ট। একটি সারি ভুল হলে পুরো ফাইল বাদ।",
     "template": "টেমপ্লেট নামান",
     "checkOnly": "শুধু যাচাই, কিছু সংরক্ষণ নয়",
     "upload": ".xlsx ফাইল বেছে নিন",

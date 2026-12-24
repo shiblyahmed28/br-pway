@@ -146,7 +146,7 @@
   },
   "excel": {
     "title": "Items from Excel",
-    "hint": "Columns: name_bn, name_en, unit, group, pools (IMP;CON), gauge, rail_section, reorder_level. A blank pool means Imprest. Any wrong row stops the whole file.",
+    "hint": "Columns: name_bn, name_en, unit, group, pools (IMP;CON), gauge, rail_section, reorder_level, sanction_scale (optional: the approved stock printed on the B.R.E/1730). A blank pool means Imprest. Any wrong row stops the whole file.",
     "template": "Download the template",
     "checkOnly": "Check only, save nothing",
     "upload": "Choose the .xlsx file",

@@ -152,3 +152,21 @@ def test_the_code_printed_on_the_return_opens_a_public_page_with_its_state(org, 
     assert page.status_code == 200 and "B.R.E/1730" in page.content.decode()
     assert w.store.office.name_bn in page.content.decode()
     assert anon.get(f"/api/v1/br/verify/challan/{code[:-1]}0/").status_code == 401  # a wrong hash stays closed
+
+
+def test_the_sanction_comes_from_the_item_default_and_a_store_value_wins(org, w):  # noqa: F811
+    """6.2 / D-BR-071: the approved-stock column is empty without a figure, then follows the item and the store."""
+    from apps.br_items import services as item_services
+    from apps.br_items.models import ItemOfficeSetting
+
+    year, month = this_month()
+    (row,) = bre1730.build_return(w.store.office, year, month).sections[0].rows
+    assert row.sanction is None and "অনুমোদিত" in bre_render.html(bre1730.build_return(w.store.office, year, month))
+    item_services.save_profile(w.store.actor, org, w.store.item.pk, {"sanction_scale_default": D("6000")})
+    (row,) = bre1730.build_return(w.store.office, year, month).sections[0].rows
+    assert row.sanction == D("6000") and "৬০০০" in bre_render.html(bre1730.build_return(w.store.office, year, month))
+    ItemOfficeSetting.objects.update_or_create(
+        item=w.store.item, office=w.store.office, defaults={"sanction_scale": D("4500"), "organization": org}
+    )
+    (row,) = bre1730.build_return(w.store.office, year, month).sections[0].rows
+    assert row.sanction == D("4500")

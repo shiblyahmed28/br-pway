@@ -10,7 +10,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 |---|---|
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 29 |
-| a person or a browser check | 32 |
+| a person or a browser check | 25 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
@@ -232,7 +232,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- (nothing: phase 8 sub-phases are all merged; the audit fixes are on `fix/br-audit-phase-8`)
+- 2026-12-25 resume point: D-BR-071 (sanction column in the item Excel import, demo sanction in `seed_demo_stock`, B.R.E/1730 sanction test) is committed and its slices pass (br_items 158, bre1730 9); run the full `make test` / `make lint` / `make migrate-check` and push. Next open code items: the report fixture tests (requisition, entitlement, return, purchase, locked-month stock-in), the 7.1 query-count test, then the `[open]` notes. Browser items still waiting for a person: paper-form comparison, 360 px by eye, file pickers/downloads, Keycloak SMTP.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
