@@ -395,3 +395,17 @@ def test_the_preference_endpoint_is_behind_the_gate_until_the_code_is_entered(or
     c = client(member(org), org)  # signed in with the password only
     assert code_of(c.get(f"{API}/otp/preference/")) == "otp_required"
     assert code_of(c.patch(f"{API}/otp/preference/", {"channel": "sms"}, format="json")) == "otp_required"
+
+
+def test_a_login_code_only_opens_the_sign_in_that_asked_for_it(org):
+    """audit 2: a code asked for in one browser must not open another session of the same person."""
+    user = member(org)
+    first, second = client(user, org, sid="sid-A"), client(user, org, sid="sid-B")
+    sent = first.post(f"{API}/otp/send/", {"purpose": "LOGIN"}, format="json").json()
+    stolen = second.post(
+        f"{API}/otp/verify/", {"challenge_id": sent["challenge_id"], "code": last_code()}, format="json"
+    )
+    assert stolen.status_code == 400
+    assert second.get(f"{API}/me/scope/").status_code == 403  # still closed
+    own = first.post(f"{API}/otp/verify/", {"challenge_id": sent["challenge_id"], "code": last_code()}, format="json")
+    assert own.status_code == 200

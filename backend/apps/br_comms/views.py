@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
 from core.audit.context import client_info
+from core.audit.services import sessions
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.context import current_organization
@@ -81,6 +82,10 @@ class OtpSendView(APIView):
         data.is_valid(raise_exception=True)
         body = data.validated_data
         ref = (body["ref_type"], body.get("ref_id", "")) if body.get("ref_type") else None
+        if body["purpose"] == "LOGIN":  # a sign-in code belongs to the sign-in that asked for it
+            sid = sessions.session_id_of(request.auth) if isinstance(request.auth, dict) else ""
+            if sid:
+                ref = (otp.SESSION_REF, sid[:64])
         sent = otp.OtpService().send(body["purpose"], user=cast(Any, request.user), ref=ref, ip=_client_ip(request))
         return Response(
             {

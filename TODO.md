@@ -111,7 +111,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
 - [ ] [open] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
-- [ ] [open] (audit 2) OTP: a LOGIN code can be redeemed by any session of the same user (not tied to the `sid` that asked); OTP sessions are not revoked on logout or deactivation; `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
+- [ ] [open] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; still open: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
 - [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] [open] (3.3) The drawer sets reorder levels per pool by default only; per-store reorder levels exist in the API but have no entry cell
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning

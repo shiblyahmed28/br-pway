@@ -108,6 +108,9 @@ def language_of(user: User | None) -> str:
     return language if language in ("bn", "en") else str(getattr(settings, "BR_DEFAULT_LANG", "bn"))
 
 
+SESSION_REF = "session"  # `ref_type` of a LOGIN challenge: `ref_id` is the Keycloak sid that asked
+
+
 def _bump(key: str) -> int:
     """Add one to a counter that lives for the window. A counter that expires between the two cache calls is
     started again instead of raising (review 2, N2)."""
@@ -437,6 +440,13 @@ class OtpService:
             if challenge.user is not None and is_locked(challenge.user):
                 return VerifyResult(False, "locked")
             if challenge.consumed_at or challenge.failed_at:
+                return VerifyResult(False, "invalid")
+            if (  # a LOGIN code made for one sign-in cannot open another one of the same person
+                challenge.purpose == OtpPurpose.LOGIN
+                and challenge.ref_type == SESSION_REF
+                and session_key
+                and challenge.ref_id != session_key[:64]
+            ):
                 return VerifyResult(False, "invalid")
             if challenge.expires_at <= timezone.now():
                 return VerifyResult(False, "expired")
