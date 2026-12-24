@@ -38,7 +38,7 @@ Left TBD (decisions):
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
 
 ## Left TBD (4.2)
-- [ ] [human/browser] (4.2) No browser run and no screenshot: the API is tested, the wizard is 4.3.
+- [x] [human/browser] (4.2) No browser run and no screenshot: the API is tested, the wizard is 4.3. DONE (2026-12-24): covered by the same wizard run (4.3).
 - [x] (4.2) `month_used` counts only posted direct outs of this store (item or pool limit); issues against requisitions (4.x later) and transfers out are not counted yet. Decide whether they should be. DONE (2026-12-24): D-BR-048 (7): the month counts posted direct issues, posted requisition issues and open documents; transfers out do not count.
 - [ ] [BR input] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
 - [x] [open] (4.2) Tracked (lot or serial) items are refused (`tracked_item`); BR items are bulk. Revisit if BR tracks rails by serial. CLOSED (2026-12-24, accepted, no change): BR items are bulk; revisit only if BR asks for serial rails.
@@ -51,7 +51,7 @@ Left TBD (decisions):
 
 ## Left TBD (4.3)
 - [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (a shared BR e2e login helper is needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
-- [ ] [human/browser] (4.3) **No screenshots of the four steps** (the e2e writes them to `test-results/` when it runs; the Chrome tool is not connected).
+- [x] [human/browser] (4.3) **No screenshots of the four steps** (the e2e writes them to `test-results/` when it runs; the Chrome tool is not connected). DONE (2026-12-24): the wizard was run end to end in Chrome: challan CH-2026-000002, stock 40 to 35 (docs/reports/screens/direct-out-challan.jpg).
 - [ ] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [x] [open] (4.3) Barcode button: BR items have no barcode (D-BR-026), so the item box searches code and names only. CLOSED (2026-12-24, accepted, no change): D-BR-026.
@@ -175,7 +175,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (7.1) Query cost (S7): batch `sanction_scale`/`reorder_level`, reuse the stock rows for dead stock, skip `kpis` for ADMIN, aggregate `trend` in SQL, add a query-count test. PARTLY DONE (2026-12-24): `sanction_scale` and `reorder_level` are batched, `kpis` is skipped for ADMIN; trend SQL aggregation and dead-stock reuse remain.
 - [x] [open] (7.1) Tests with a priced receipt and an issue on known days to assert exact value, trend and most-used figures (S8). DONE (2026-12-24): a priced receipt (10 at 25) moves the dashboard value, the pool split and the trend by 250 (test in test_stock_in.py).
 - [ ] [open] (7.1) Core REVERSAL transactions are not netted in the trend and most used (N3); the trend adds quantities of different units (N4); zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6). PARTLY DONE (2026-12-24): a store with no office at the zone or division level is now an "Unassigned" row, so the parts add up (test); reversals and mixed units remain.
-- [ ] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)).
+- [ ] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)). PARTLY (2026-12-24): DEN and Keeper variants and the stores table with its sparkline were walked (docs/reports/screens); HQ, AEN, In-Charge and Admin screenshots remain.
 - [ ] [human/browser] (7.2) Narrow screens: the donut and charts are not checked at 360 px in a browser (S10).
 
 ## Left TBD (audit 7, 2026-12-23)
@@ -410,7 +410,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (2.2) Mount `SetPasswordPage` at `/br/set-password/<token>` once core's router has public edition routes (UPSTREAM-002 point 2); until then a new person has no way to open the e-mailed link
 - [ ] [core] (2.2) Remove the `X-BR-Public` header guard from the two set-password endpoints when core's matrix tests accept public edition routes (UPSTREAM-002 point 1)
 - [ ] [core] (2.2) Use a `set_password` method on core's Keycloak adapter instead of its private `_request` (UPSTREAM-002 point 3)
-- [ ] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted
+- [x] [human/browser] (2.2) Try the real sign-in in a browser: Keycloak password, code step in the shell, Mailpit code, app opens (acceptance screenshot); the Keycloak client has no direct grants, so it could not be scripted DONE (2026-12-24): walked 2026-12-24: Keycloak password then the Mailpit code worked for four demo users (docs/reports/browser-walk-2026-12-24.md).
 - [ ] [human/browser] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
 - [x] [open] (2.2) Admin "Unlock" button on the Users screen (`unlockOtp` client exists; the screen has no button yet) and show locked accounts in the user list DONE (2026-12-24): the button already exists in `UsersPage`.
 - [x] [open] (2.2) Move the code message wording into the 2.3 template editor (`otp_messages.py` is the stand-in) and register `br.otp.locked` / `br.email.cap_reached` in the notification catalogue so the Admin is told CLOSED (2026-12-24, accepted, no change): the OTP wording stays out of the template editor on purpose (a code must never be stored in `Delivery`); `br.otp.locked` and `br.email.cap_reached` are registered in the catalogue (done in 2.3).
@@ -434,7 +434,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [x] (1.4) Gang km notation: the mockup writes `298/1`; stored as `298.100`. Ask whether the part after the slash is a kilometre post. DONE (2026-12-24): D-BR-048 (2): `298/1` is km plus post (1/10 km); shown back as `298/1`, both forms accepted (`kmNotation.ts`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [x] (1.4) Real sending replaced `LoggingSetPasswordNotifier` in 2.2; the page is built but cannot be mounted until UPSTREAM-002 (see the 2.2 items)
-- [ ] [human/browser] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter)
+- [x] [human/browser] (1.4) Sign in to the real Keycloak with a seeded demo user (only tested against the mock adapter) DONE (2026-12-24): walked 2026-12-24 (same walk).
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [x] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts DONE (2026-12-24): the requisition prompts added `workflow.requisition.create` for REQ and `br.req.raise_for` (D-BR-048 (10)).
 - [x] (1.3) Whether a PROPOSED store may take stock DONE (2026-12-24): D-BR-048 (1): refused until PILOTED or ACTIVE (`br_org/stock_gate.py`).
