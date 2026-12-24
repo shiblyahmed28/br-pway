@@ -217,7 +217,7 @@ def test_a_store_that_ran_down_to_nothing_shows_zero_not_its_old_value(org, lab)
 
 
 def test_the_trend_adds_the_days_of_a_month_and_takes_the_value_of_its_last_real_day(org, lab):  # noqa: F811
-    """7.1: figures on known days: receipts and issues add up per month, the value is the last day with a state."""
+    """7.1: figures on known days: receipts and issues (BDT, D-BR-057) add up per month; value: last real day."""
     from datetime import date
 
     cml, lkm = office(org, "CML"), office(org, "LKM")
@@ -228,8 +228,8 @@ def test_the_trend_adds_the_days_of_a_month_and_takes_the_value_of_its_last_real
             office=store,
             day=d,
             value=D(value),
-            receipts_qty=D(rec),
-            issues_qty=D(iss),
+            receipts_value=D(rec),
+            issues_value=D(iss),
             has_state=state,
         )
 
@@ -255,6 +255,21 @@ def test_most_used_adds_the_issues_of_an_item_and_ranks_by_quantity(org, lab):  
     assert [(r["item_code"], r["qty"]) for r in rows] == [(lkm.item.code, D(42))]
     assert selectors.most_used([office(org, "CML")], timezone.localdate()) == []  # another store's issues are not here
     assert rows[0]["link"]
+
+
+def test_a_reversed_issue_is_netted_out_of_the_snapshot_and_of_most_used(org, lab):  # noqa: F811
+    """7.1 N3 / D-BR-057: the original issue and its reversal both vanish from the issues of the day and the ranking."""
+    from apps.inventory.services.posting import reverse_transaction
+
+    lkm = lab.lkm
+    lkm.receive(100)
+    lkm.issue(10)
+    gone = lkm.issue(30)
+    reverse_transaction(gone.transaction, lab.admin, "wrong store")
+    today = timezone.localdate()
+    row = services.snapshot_office(office(org, "LKM"), today)
+    assert row.issues_qty == D(10) and row.receipts_qty == D(600)  # the lab holds 500 before the 100
+    assert [(r["qty"]) for r in selectors.most_used([office(org, "LKM")], today)] == [D(10)]
 
 
 def test_a_backfilled_day_without_state_is_marked_so(org, lab):  # noqa: F811

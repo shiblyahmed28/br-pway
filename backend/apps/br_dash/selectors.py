@@ -195,6 +195,7 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
             warehouse_id__in=[o.warehouse_id for o in offices],
             posted_at__gte=since,
             txn__txn_type="ISSUE",
+            txn__reversed_by__isnull=True,  # an issue that was reversed is not "used"
             qty_delta__lt=0,
         )
         .values("item__code", "item__name_bn", "item__name_en")
@@ -216,11 +217,11 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
 
 
 def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str, Any]]:
-    """Receipts and issues per month, and the stock value at the last snapshot of each month, from the snapshots."""
+    """Receipts and issues per month in BDT, and the stock value at the last snapshot of each month."""
     first = window_start(today, months)
     snaps = list(
         DailySnapshot.objects.filter(office__in=offices, day__gte=first, day__lte=today).values(
-            "office_id", "day", "value", "receipts_qty", "issues_qty", "has_state"
+            "office_id", "day", "value", "receipts_value", "issues_value", "has_state"
         )
     )
     per: dict[tuple[int, int], dict[str, Any]] = {}
@@ -228,8 +229,8 @@ def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str
     for s in snaps:
         key = (s["day"].year, s["day"].month)
         x = per.setdefault(key, {"month": f"{key[0]}-{key[1]:02d}", "receipts": ZERO, "issues": ZERO, "value": ZERO})
-        x["receipts"] += s["receipts_qty"]
-        x["issues"] += s["issues_qty"]
+        x["receipts"] += s["receipts_value"]  # BDT: quantities of different units cannot be added (D-BR-057)
+        x["issues"] += s["issues_value"]
         office_month = (s["office_id"], *key)
         if s["has_state"] and (office_month not in last_day or s["day"] > last_day[office_month]):
             last_day[office_month] = s["day"]

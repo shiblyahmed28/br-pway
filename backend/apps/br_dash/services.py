@@ -87,13 +87,18 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
             if free <= 0:
                 out += 1
     inside = ledger([office], Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
-    receipts = inside.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(t=Sum("qty_delta"))["t"] or ZERO
-    issues = inside.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(t=Sum("qty_delta"))["t"] or ZERO
+    live = inside.filter(txn__reversed_by__isnull=True)  # a reversed transaction is netted out with its reversal
+    got = live.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
+    gave = live.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
+    receipts, issues = got["q"] or ZERO, gave["q"] or ZERO
+    receipts_value = (got["v"] or ZERO).quantize(Decimal("0.01"))
+    issues_value = (-(gave["v"] or ZERO)).quantize(Decimal("0.01"))
     if not with_stock:
         kept = DailySnapshot.objects.filter(office=office, day=day, has_state=True).first()
         if kept is not None:  # a real state stays: only the day's movements are refreshed
             kept.receipts_qty, kept.issues_qty = receipts, -issues
-            kept.save(update_fields=["receipts_qty", "issues_qty", "updated_at"])
+            kept.receipts_value, kept.issues_value = receipts_value, issues_value
+            kept.save(update_fields=["receipts_qty", "issues_qty", "receipts_value", "issues_value", "updated_at"])
             return kept
     row, _ = DailySnapshot.objects.update_or_create(
         office=office,
@@ -106,6 +111,8 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
             "out_of_stock": out,
             "receipts_qty": receipts,
             "issues_qty": -issues,
+            "receipts_value": receipts_value,
+            "issues_value": issues_value,
             "has_state": with_stock,
         },
     )

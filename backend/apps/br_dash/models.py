@@ -16,6 +16,8 @@ class DailySnapshot(BaseModel, OrgOwnedModel):
     out_of_stock = models.PositiveIntegerField(default=0)
     receipts_qty = models.DecimalField(max_digits=16, decimal_places=3, default=0)  # that day's receipts
     issues_qty = models.DecimalField(max_digits=16, decimal_places=3, default=0)  # that day's issues
+    receipts_value = models.DecimalField(max_digits=18, decimal_places=2, default=0)  # BDT, reversed ones left out
+    issues_value = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     # False for a backfilled day that only carries receipts and issues: its value and counts are not a real state
     has_state = models.BooleanField(default=True)
 

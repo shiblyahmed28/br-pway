@@ -57,7 +57,7 @@
     "settings": ["Master settings", "Limits and approvals"]
   },
   "trend": {
-    "title": "Receipts and issues, last 12 months",
+    "title": "Receipts and issues in BDT, last 12 months",
     "receipts": "Receipts",
     "issues": "Issues",
     "empty": "The snapshots fill this chart night by night.",
