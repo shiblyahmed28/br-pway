@@ -9,9 +9,9 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 5 |
-| code in this repo | 75 |
+| code in this repo | 74 |
 | a person or a browser check | 36 |
-| input from Bangladesh Railway | 24 |
+| input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | later / not planned | 1 |
@@ -34,11 +34,10 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
-### [open] code in this repo (75)
+### [open] code in this repo (74)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
-- [ ] [open] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
 - [ ] [open] (6.1) Verification page is plain HTML without the BR theme.
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
@@ -149,7 +148,8 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [ ] [human/browser] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet
 
-### [BR input] input from Bangladesh Railway (24)
+### [BR input] input from Bangladesh Railway (25)
+- [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
 - [ ] [BR input] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.

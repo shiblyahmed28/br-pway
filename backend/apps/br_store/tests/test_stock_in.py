@@ -437,3 +437,16 @@ def test_a_priced_receipt_moves_the_dashboard_value_the_pool_split_and_the_trend
     assert after - before == D("250")
     dash_services.snapshot_office(w.store.office, timezone.localdate())
     assert dash_selectors.trend([w.store.office], timezone.localdate())[-1]["value"] == after
+
+
+def test_a_posted_receipt_prints_as_a_bangla_pdf_and_a_draft_or_outsider_gets_nothing(org, w):
+    """4.4 / D-BR-056: core's print route serves `stock_in/<id>/print/receipt/` for the store's people only."""
+    doc = make(w)
+    url = f"/api/v1/documents/stock_in/{doc['id']}/print/receipt/"
+    assert w.sk.get(url).status_code == 404  # still a draft: nothing is printed
+    assert go(w, doc["id"], "submit").json()["stage"] == "POSTED"
+    res = w.sk.get(url)
+    assert res.status_code == 200 and res["Content-Type"] == "application/pdf"
+    assert b"".join(res.streaming_content).startswith(b"%PDF")
+    outsider = client_for(holder(org, "SK-FNI"), org)
+    assert outsider.get(url).status_code == 404

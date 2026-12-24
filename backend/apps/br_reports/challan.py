@@ -21,7 +21,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import BrIssueInfo, BrReqIssue
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
 from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
@@ -29,7 +29,7 @@ from core.common.fonts import font_faces
 
 from .numwords import bn_digits, quantity_text, quantity_words
 
-Kind = Literal["challan", "gate_pass"]
+Kind = Literal["challan", "gate_pass", "receipt"]
 DHAKA = ZoneInfo("Asia/Dhaka")
 CSS = (
     "@page{size:A4;margin:14mm}body{font-family:ChallanBangla,ChallanLatin;font-size:11pt;color:#000}"
@@ -42,7 +42,7 @@ CSS = (
     ".signs div{border-top:1px solid #000;padding-top:1mm;min-width:48mm;text-align:center}"
     ".qr{margin-top:6mm}.qr img{height:24mm;width:24mm}.qr small{display:block;font-size:8pt}"
 )
-TITLE = {"challan": "চালান", "gate_pass": "গেট পাস"}
+TITLE = {"challan": "চালান", "gate_pass": "গেট পাস", "receipt": "মাল প্রাপ্তির রসিদ"}
 
 
 # ---------------------------------------------------------------- the verification code
@@ -238,6 +238,38 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
     }
 
 
+def challan_for_receipt(info: BrReceiptInfo) -> dict[str, Any]:
+    """The receipt of one posted stock in. Layout proposed by us (no BR form on file); BR may correct it (D-BR-056)."""
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(info.organization))
+    document = info.document
+    lines = [
+        _line(x.item, x.uom, x.qty, x.pool, x.grade, ft_in)
+        for x in document.lines.select_related("item", "uom", "pool", "grade").order_by("line_no")
+    ]
+    papers = " · ".join(
+        x
+        for x in (
+            f"ভাউচার/চালান: {info.voucher_no}" if info.voucher_no else "",
+            f"ক্রয় চাহিদা: {info.pr_ref}" if info.pr_ref else "",
+        )
+        if x
+    )
+    return {
+        "kind": "receipt",
+        "number": document.number,
+        "date": info.received_on,
+        "office": info.office,
+        "to": info.from_whom,
+        "to_public": "",
+        "lines": lines,
+        "remarks": papers,
+        "signers": [
+            ("স্টোর কিপার", _person(_keeper(info.office, info.created_by))),
+            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.document_id))),
+        ],
+    }
+
+
 # ---------------------------------------------------------------- the paper
 def qr_data_uri(url: str) -> str:
     svg = segno.make(url, error="m").svg_inline(scale=4, border=1)
@@ -278,11 +310,11 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             "<div class=top>{}<h1>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</h1><h2>বাংলাদেশ রেলওয়ে</h2>"
             "<h2>উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়, বাংলাদেশ রেলওয়ে, {}</h2></div>"
             "<h3>{}</h3>"
-            "<table class=facts><tr><td>নং: {}</td><td>তারিখ: {}</td></tr><tr><td colspan=2>প্রাপক: {}</td></tr>"
+            "<table class=facts><tr><td>নং: {}</td><td>তারিখ: {}</td></tr><tr><td colspan=2>{}: {}</td></tr>"
             "<tr><td colspan=2>{}</td></tr></table>"
             "<table class=lines><thead><tr><th>ক্রম</th><th>বিবরণ</th><th>অবস্থা</th><th>পরিমাণ</th><th>কথায়</th></tr></thead>"
             "<tbody>{}</tbody></table><p class=remarks>মন্তব্য: {}</p><div class=signs>{}</div>"
-            '<div class=qr><img src="{}"><small>যাচাই করুন: {}</small></div></body></html>',
+            "{}</body></html>",
             f"{TITLE[kind]} {data['number']}",
             mark_safe(font_faces("ChallanLatin", "ChallanBangla") + CSS),  # noqa: S308  (our own style sheet)
             mark_safe(_emblem()),  # noqa: S308  (our own markup)
@@ -290,13 +322,21 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             TITLE[kind],
             bn_digits(data["number"]),
             bn_digits(data["date"].strftime("%d.%m.%Y")),
+            "প্রেরক" if kind == "receipt" else "প্রাপক",
             data["to"],
             extra,
             rows,
             data["remarks"],
             signs,
-            qr_data_uri(verify_url),
-            verify_url,
+            (
+                ""
+                if kind == "receipt"  # a receipt has no public verification page
+                else format_html(
+                    '<div class=qr><img src="{}"><small>যাচাই করুন: {}</small></div>',
+                    qr_data_uri(verify_url),
+                    verify_url,
+                )
+            ),
         )
     )
 

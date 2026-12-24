@@ -401,6 +401,30 @@
       "number": "Receipt no.",
       "waiting": "Waiting for the Store In-Charge. You will be told when it is approved.",
       "done": "Done"
+    },
+    "list": {
+      "title": "Receipts of the store",
+      "new": "New stock in",
+      "number": "Receipt no.",
+      "kind": "Kind",
+      "date": "Date",
+      "from": "From",
+      "open": "Open",
+      "print": "Print receipt",
+      "voucher": "Voucher",
+      "item": "Item",
+      "qty": "Quantity",
+      "pool": "Category / condition",
+      "papers": "Papers",
+      "link": "See the receipts of this store",
+      "status": "Status"
+    },
+    "stage": {
+      "DRAFT": "Draft",
+      "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+      "POSTED": "Posted",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
     }
   },
   "req": {

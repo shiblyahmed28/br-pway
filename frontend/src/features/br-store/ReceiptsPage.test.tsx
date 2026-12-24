@@ -1,0 +1,77 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import i18n from '@/i18n';
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+import ReceiptsPage from './ReceiptsPage';
+
+beforeEach(async () => {
+  await act(() => i18n.changeLanguage('en'));
+});
+
+describe('ReceiptsPage', () => {
+  it('lists the receipts, opens one with its lines and offers print only when posted', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('*/api/v1/br/stock-in/', () =>
+        HttpResponse.json({
+          count: 2,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 'r1',
+              stage: 'POSTED',
+              kind: 'DIRECT',
+              office: 'SSAE/WAY-CML',
+              number: 'SI/1',
+              received_on: '2026-12-17',
+              from_whom: 'Supplier',
+              voucher_no: 'V-1',
+            },
+            {
+              id: 'r2',
+              stage: 'DRAFT',
+              kind: 'DIRECT',
+              office: 'SSAE/WAY-CML',
+              number: '',
+              received_on: '2026-12-18',
+              from_whom: 'Other',
+              voucher_no: '',
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/v1/br/stock-in/r1/', () =>
+        HttpResponse.json({
+          id: 'r1',
+          number: 'SI/1',
+          from_whom: 'Supplier',
+          voucher_no: 'V-1',
+          pr_ref: '',
+          lines: [
+            {
+              line_no: 1,
+              item_code: 'PW-1',
+              item_name_bn: 'ফিস প্লেট',
+              item_name_en: 'Fish plate',
+              pool: 'IMP',
+              grade: 'NEW',
+              qty: '10',
+              uom: 'NOS',
+              rate: '25',
+            },
+          ],
+          attachments: [{ id: 'a1', name: 'challan.pdf', size: 10 }],
+        }),
+      ),
+    );
+    renderApp(<ReceiptsPage />);
+    expect(await screen.findByText('SI/1')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Print receipt' })).toHaveLength(1);
+    await user.click(screen.getAllByRole('button', { name: 'Open' })[0] as HTMLElement);
+    expect(await screen.findByText('PW-1 · Fish plate')).toBeInTheDocument();
+    expect(screen.getByText('challan.pdf')).toBeInTheDocument();
+  });
+});

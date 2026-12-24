@@ -16,6 +16,7 @@ const CleanupPage = lazy(() => import('@/features/br-items/CleanupPage'));
 const OpeningStockPage = lazy(() => import('@/features/br-store/OpeningStockPage'));
 const DirectOutPage = lazy(() => import('@/features/br-store/DirectOutPage'));
 const StockInPage = lazy(() => import('@/features/br-store/StockInPage'));
+const ReceiptsPage = lazy(() => import('@/features/br-store/ReceiptsPage'));
 const RequisitionsPage = lazy(() => import('@/features/br-store/RequisitionsPage'));
 const CurrentStockPage = lazy(() => import('@/features/br-store/CurrentStockPage'));
 const ApprovalsPage = lazy(() => import('@/features/br-store/ApprovalsPage'));
@@ -83,6 +84,7 @@ export const BR_ROUTES: RouteObject[] = [
     element: <RequirePermission anyOf={['br.store.receive']} />,
     children: [
       { path: '/br/in', element: <StockInPage /> },
+      { path: '/br/in/list', element: <ReceiptsPage /> },
       { path: '/br/returns', element: <ReturnsPage /> },
     ],
   },

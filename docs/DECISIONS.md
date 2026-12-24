@@ -272,3 +272,6 @@ Unused material can come back against the **challan** of a direct stock out (`Br
 
 ## D-BR-055: read-only transfer view for the monitoring posts (2026-12-24)
 New permission `br.transfer.view`, given to the `_MONITOR` templates (DG, ADG, CE, ACE, DEN, AEN, SAEN). It opens the transfer list and detail inside the person's office reach, adds a "Store-to-Store Transfer" menu entry (hidden for those who can order), and gives no action. Existing roles get it when their template is re-applied. The organogram keeps one AEN/SAEN box: the mockup names the office "AEN / SAEN" too.
+
+## D-BR-056: stock in has a list, a detail drawer and a Bangla receipt (2026-12-24)
+`/br/in/list` lists the receipts of the stores the person receives into (filter by status), opens one with its lines and papers, and prints the **receipt** of a posted one through core's print route `GET /api/v1/documents/stock_in/{id}/print/receipt/` (BR template `stock_in/receipt`; any other office or an unposted receipt is 404). **The layout of the receipt is our proposal** (same engine as the challan: title "মাল প্রাপ্তির রসিদ", receipt number, date, sender, lines with category and condition, papers, keeper and In-Charge signature lines, no QR code because there is no public verification page for it). No BR form for it is on file; TBD (ask BR to confirm or replace it).

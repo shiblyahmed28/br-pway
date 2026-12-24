@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiUpload } from './client';
+import { downloadFile } from './imports';
 
 /** Typed client for the BR stock in endpoints (docs/API.md, prompt 4.4). */
 const BASE = '/api/v1/br/stock-in';
@@ -105,3 +106,55 @@ export function useSendReceipt() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-in'] }),
   });
 }
+
+export interface ReceiptRow {
+  id: string;
+  stage: ReceiptStage;
+  kind: ReceiptKind;
+  office: string;
+  number: string;
+  received_on: string;
+  from_whom: string;
+  voucher_no: string;
+}
+
+export interface ReceiptFull extends ReceiptRow {
+  pr_ref: string;
+  total: string;
+  lines: {
+    line_no: number;
+    item_code: string;
+    item_name_bn: string;
+    item_name_en: string;
+    pool: string;
+    grade: string;
+    qty: string;
+    uom: string;
+    rate: string | null;
+  }[];
+  attachments: { id: string; name: string; size: number }[];
+}
+
+/** The receipts of the stores the person may receive into (newest first). */
+export const useReceipts = (stage: string | undefined) =>
+  useQuery({
+    queryKey: ['br-in', 'list', stage],
+    queryFn: () =>
+      apiFetch<{ results: ReceiptRow[] }>(`${BASE}/`, {
+        query: { page_size: 100, ...(stage ? { stage } : {}) },
+      }),
+  });
+
+export const useReceipt = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['br-in', 'one', id],
+    enabled: Boolean(id),
+    queryFn: () => apiFetch<ReceiptFull>(`${BASE}/${id}/`),
+  });
+
+/** The Bangla receipt of a posted stock in, as a PDF (core's print route, D-BR-056). */
+export const printReceipt = (id: string, no: string) =>
+  downloadFile(
+    `/api/v1/documents/stock_in/${id}/print/receipt/`,
+    `receipt-${no.replace(/\//g, '-')}.pdf`,
+  );

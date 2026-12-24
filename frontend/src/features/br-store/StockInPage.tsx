@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { useReceiveStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { useOpenPrLines } from '@/api/brPurchase';
@@ -67,6 +68,9 @@ export default function StockInPage() {
     <div className="br-page br-out">
       <h1>{t('in.title')}</h1>
       <p>{t('in.subtitle')}</p>
+      <p>
+        <Link to="/br/in/list">{t('in.list.link')}</Link>
+      </p>
       {(stores.data?.length ?? 0) > 1 && (
         <label className="br-out-field" style={{ maxWidth: 360 }}>
           <span>{t('in.store')}</span>
