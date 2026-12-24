@@ -20,7 +20,7 @@ from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
-from apps.inventory.models import InventoryBalance, StockGrade, StockPool
+from apps.inventory.models import InventoryBalance, StockGrade, StockPool, TransactionType
 from apps.inventory.services.documents import adjustment, drafts
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
@@ -46,7 +46,12 @@ Q3 = Decimal("0.001")
 MAX_QTY = Decimal("100000000")
 
 POST_KIND = replace(
-    adjustment.KIND, permission=RUN_PERM, source_doc_type="br.audit_adjustment", check_post=None, approval_type=""
+    adjustment.KIND,
+    permission=RUN_PERM,
+    txn_type=TransactionType.AUDIT_ADJUSTMENT,  # core's own type for a count difference (ledger and reports name it)
+    source_doc_type="br.audit_adjustment",
+    check_post=None,
+    approval_type="",
 )
 
 

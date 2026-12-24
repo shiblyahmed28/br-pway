@@ -245,6 +245,18 @@ def test_the_trend_adds_the_days_of_a_month_and_takes_the_value_of_its_last_real
     assert list(series) == sorted(series)  # oldest month first
 
 
+def test_most_used_adds_the_issues_of_an_item_and_ranks_by_quantity(org, lab):  # noqa: F811
+    """7.1: figures from real ledger lines: two issues of one item add up, a receipt and a transfer are not issues."""
+    lkm = lab.lkm
+    lkm.receive(100)
+    lkm.issue(30)
+    lkm.issue(12)
+    rows = selectors.most_used([office(org, "LKM")], timezone.localdate())
+    assert [(r["item_code"], r["qty"]) for r in rows] == [(lkm.item.code, D(42))]
+    assert selectors.most_used([office(org, "CML")], timezone.localdate()) == []  # another store's issues are not here
+    assert rows[0]["link"]
+
+
 def test_a_backfilled_day_without_state_is_marked_so(org, lab):  # noqa: F811
     stocked(lab)
     services.backfill(1)
