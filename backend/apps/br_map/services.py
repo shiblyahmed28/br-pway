@@ -13,6 +13,7 @@ from typing import Any
 from django.db import transaction
 
 from apps.br_org import services as org_services
+from apps.br_org import services_hrm as org_services_hrm
 from apps.br_org.models import Office, Section
 from core.organizations.models import Organization
 
@@ -275,7 +276,6 @@ def _link_sections(org: Organization) -> int:
             .first()
         )
         if hit is not None:
-            section.line = hit.line
-            section.save(update_fields=["line", "updated_at"])
+            org_services_hrm.link_section_to_line(section, hit.line)
             linked += 1
     return linked

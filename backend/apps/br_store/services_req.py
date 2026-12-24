@@ -307,6 +307,28 @@ def reject(actor: User, organization: Organization, pk: uuid.UUID, comment: str)
     return Requisition.objects.get(pk=pk)
 
 
+def answer_from_inbox(
+    actor: User, organization: Organization, instance_id: uuid.UUID, action: str, comment: str
+) -> ApprovalInstance:
+    """The Approvals inbox answers a BR requisition through the same functions as the requisition page, so the audit
+    row and the messages are not skipped; any other document goes straight to the engine."""
+    instance = ApprovalInstance.objects.for_org(organization).filter(pk=instance_id).first()
+    if (
+        instance is not None
+        and instance.document_type == requisitions.APPROVAL_TYPE
+        and BrReqInfo.objects.filter(organization=organization, requisition_id=instance.document_id).exists()
+    ):
+        pk = instance.document_id
+        if action == "APPROVE":
+            approve(actor, organization, pk, None, comment)
+        elif action == "RETURN":
+            send_back(actor, organization, pk, comment)
+        else:
+            reject(actor, organization, pk, comment)
+        return ApprovalInstance.objects.get(pk=instance_id)
+    return engine.act(actor, organization, instance_id, action, comment)
+
+
 def forward_targets(actor: User, organization: Organization, pk: uuid.UUID) -> list[User]:
     """The sub-division approvers the In-Charge may hand this requisition to (empty while delegation is off)."""
     info = visible(actor, organization, pk)

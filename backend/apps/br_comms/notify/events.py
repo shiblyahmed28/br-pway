@@ -109,6 +109,7 @@ def register_all() -> None:
     r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",))
     r("br.req.ready", "br_store", "মালামাল প্রস্তুত", "Items ready to collect", ("REQUESTER",))
     r("br.recovery.due", "br_store", "মালামাল ফেরতের সময়", "Recovery due", ("OFFICE_POST:SK",))
+    r("br.audit.submitted", "br_store", "মজুদ যাচাই জমা", "Stock count submitted", ("APPROVER",))
     r("br.damage.submitted", "br_store", "ক্ষতির প্রতিবেদন জমা", "Damage report submitted", ("APPROVER",))
     # br_transfer (the destination or the other store is named with `extra_office_ids`)
     r("br.transfer.requested", "br_transfer", "স্থানান্তরের অনুরোধ", "Transfer requested", ("APPROVER",))

@@ -156,6 +156,12 @@ def create_section(
     return section
 
 
+def link_section_to_line(section: Section, line: Any) -> None:
+    """The map import says which rail line a section lies on (a system step, so no audit row)."""
+    section.line = line
+    section.save(update_fields=["line", "updated_at"])
+
+
 @transaction.atomic
 def update_section(section: Section, *, actor: User | None = None, **changes: Any) -> Section:
     unknown = set(changes) - {"name_bn", "name_en", "km_from", "km_to", "is_active"}
