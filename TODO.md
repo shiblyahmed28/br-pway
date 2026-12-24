@@ -76,7 +76,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
 - [ ] [open] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
-- [ ] [open] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skips a posted row with no PR line (raise instead); the order's source-office lock is not taken by issue reservations.
+- [ ] [open] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skip (done 2026-12-24: raises `not_on_pr`); the order's source-office lock is not taken by issue reservations.
 - [ ] [open] (5.2) DG/ADG/CE/ACE have no read-only transfer view; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
 - [ ] [open] (5.3) A PR line is matched by item and category; stock in against a PR cannot receive a different category or condition than the PR line (condition is not on the PR).
 - [ ] [open] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
@@ -102,7 +102,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (8.3) The station popup for an AEN/DEN opening their own office shows "outside your scope" (fan-out, office legend and the fit button were added 2026-12-24).
 - [ ] [open] (8.4) No test covers the "Add place" click; segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
 - [ ] [open] (S8) The data-copies-equal test skips in Docker because `docs/` is not mounted; run the comparison on the host (for example in `make lint`).
-- [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; use `timezone.localdate()`; `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
+- [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization.
 - [ ] [open] (2.3) Emails are plain text with an HTML copy made by escaping; no branded HTML layout and no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3)
 - [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] [open] (2.4) The matrix cannot add a post row (e.g. a new `OFFICE_POST:XYZ`); the API allows it, the screen does not yet

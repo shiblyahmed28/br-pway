@@ -380,8 +380,13 @@ def on_receipt(info: BrReceiptInfo, rows: list[dict[str, Any]]) -> None:
         )
     for row in rows:
         line = PrLine.objects.select_for_update().filter(pr=pr, item_id=row["item"], pool__code=row["pool"]).first()
-        if line is None:
-            continue
+        if line is None:  # the draft check should have refused it; never post stock that no PR line covers
+            raise _invalid(
+                "lines.item",
+                "This item is not on the purchase requisition.",
+                "এই পণ্য ক্রয় চাহিদায় নেই।",
+                "not_on_pr",
+            )
         if line.qty_received + Decimal(row["qty"]) > (line.approved_qty or ZERO):  # another receipt got there first
             raise _invalid(
                 "lines.qty", "More than is still approved.", "অনুমোদিত অবশিষ্টের চেয়ে বেশি।", "over_approved"

@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
+
+from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import BrRoleProfile, Gang, Office
@@ -135,7 +137,7 @@ def office_kpis(user: User, org: Organization) -> dict[str, dict[str, Any]]:
         k["items"] += 1
         k["below_reorder"] += int(r["below_reorder"])
         k["out_of_stock"] += int(r["out_of_stock"])
-    last = date.today().replace(day=1) - timedelta(days=1)
+    last = timezone.localdate().replace(day=1) - timedelta(days=1)
     status = {
         m.office.key: m.status
         for m in MonthlyReturn.objects.filter(

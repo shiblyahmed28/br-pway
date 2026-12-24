@@ -3,6 +3,7 @@ the PR (partly, then closed), the DEN's close or cancel, the open-lines picker a
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal as D
 
 import pytest
@@ -273,3 +274,18 @@ def test_above_the_threshold_the_zone_step_runs_through_the_engine(org, w):
     assert act(w.aen_c, made["id"], "approve").json()["status"] == "IN_APPROVAL"
     assert act(w.den_c, made["id"], "approve").json()["status"] == "IN_APPROVAL"  # the zone has not signed yet
     assert act(ce, made["id"], "approve").json()["status"] == "APPROVED_AWAITING_SUPPLY"
+
+
+def test_a_receipt_row_that_no_pr_line_covers_is_refused_not_skipped(org, w):
+    """review 5, N2: `on_receipt` used to skip such a row, so stock could post that the PR never asked for."""
+    from types import SimpleNamespace
+
+    from apps.br_purchase import services as purchase_services
+    from apps.br_purchase.models import PurchaseRequisition
+    from core.common.exceptions import ValidationFailed
+
+    pr = approved(w)
+    row = PurchaseRequisition.objects.get(pk=pr["id"])
+    info = SimpleNamespace(organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None)
+    with pytest.raises(ValidationFailed):
+        purchase_services.on_receipt(info, [{"item": uuid.uuid4(), "pool": "IMP", "qty": "1"}])
