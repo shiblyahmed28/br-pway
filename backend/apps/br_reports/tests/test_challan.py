@@ -185,3 +185,7 @@ def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(o
     assert text.strip() and "/" in text  # dd/mm/yyyy has slashes; the layout is the mockup's
     data = challan.challan_for_issue(info)
     assert bn_digits(data["date"].strftime("%d/%m/%Y")) in challan.html(data, "http://x/v")  # date as dd/mm/yyyy
+    # the layout of theme.html#challan (6.1): the recipient on the left, the remarks a column of the table
+    page = challan.html(data, "http://x/v")
+    assert "<td class=r>তারিখ" in page and "<td colspan=2>প্রাপক" in page
+    assert "<th>মন্তব্য</th>" in page and "<td class=remark rowspan=1>" in page and "<p class=remarks>" not in page

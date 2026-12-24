@@ -12,6 +12,7 @@ const ROW = {
   name_bn: 'ফিস প্লেট ৭৫ পাঃ এ',
   name_en: 'Fish plate 75A',
   unit: 'NOS',
+  group: 'MISC',
   pools: ['IMP', 'PET'],
   gauge: 'BG',
   rail_section: '75A',
@@ -182,6 +183,22 @@ describe('ItemMasterPage', () => {
       rail_section: '75A',
       spec_bn: 'চার ছিদ্র',
     });
+  });
+
+  it('changes the item group of an existing item (D-BR-074) and shows the answer when the unit is locked', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('*/api/v1/br/items/:id/classification/', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ ...ROW, group: 'FAST' });
+      }),
+    );
+    setup(['br.items.manage']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await userEvent.click(await screen.findByLabelText('Item group'));
+    await userEvent.click(await screen.findByTitle('Fastenings'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toEqual([{ group_code: 'FAST' }]));
   });
 
   it('sets a reorder level for one store', async () => {

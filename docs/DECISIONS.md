@@ -342,3 +342,9 @@ The user chose: an item field plus Excel import. The field already existed (item
 4. **A transfer put back from transit in the snapshots** (7.1) needs a core return-from-transit flow that BR does not have; the dashboard code counts the positive leg as a receipt on purpose. No test until that flow exists.
 5. **Snapshot `below_reorder` / `out_of_stock` history** (7.1): past reservations cannot be rebuilt, so old days may differ from what the screen showed. No widget reads these columns.
 Also done: the inbox reads detail lines per type (query test), the requisition list has a search box and a "came by" filter, a counted sheet prints its counts.
+
+## D-BR-074: forward twice, merge into any item, change group and unit (2026-12-25)
+The user chose the recommended option for each.
+1. **Forward up one level at a time.** The Store In-Charge forwards to the sub-division (AEN/SAEN); an AEN/SAEN may forward once more to the division (DEN). Same approval engine, same switch (`workflow.allow_delegation`), recorded in the audit log. `forward_targets` returns the level above the caller.
+2. **Merge into any item.** The item clean-up review has a search box to pick any item as the merge target (not only the identical-name suggestion). A target counted in another unit is refused (`unit_mismatch`); merging adds pools and old spellings and moves no stock.
+3. **Item group and unit can be edited.** `PATCH /br/items/{id}/classification/`: the group any time, the unit only while the item has no stock movements (core's rule `locked_after_movements`). Needs `br.items.manage` with an organization-wide scope.

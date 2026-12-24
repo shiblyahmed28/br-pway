@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 15 |
+| code in this repo | 11 |
 | a person or a browser check | 25 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -76,8 +76,8 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
 ### [open] code in this repo (29)
-- [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
-- [ ] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.)
+- [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
+- [x] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.) Done 2026-12-25: the recipient is on the left and the remarks are a column of the table, as in the mockup (test).
 - [x] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move). Done 2026-12-25: several items, pools and grades with each balance against the ledger and one entry per receipt/issue (`test_several_items_pools_and_grades...`); the feet-inches test already existed.
 - [x] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint. Done 2026-12-25 (`test_return_locks.py`): back-dated stock-in refused in a locked month through the API, a stranger refused on submit/remind/reopen/answer, the re-open answered in the Approvals inbox.
 - [ ] [open] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows.
@@ -99,12 +99,12 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet). Print part done 2026-12-25: a counted sheet prints the counts, the difference and the reason (test). A found-stock row is still added only through the API.
 - [ ] [open] (8.1) No test for polygon stations on a real file or an upload-and-read of map attachments. (The two import commands are tested since 2026-12-24.) Polygon stations are tested 2026-12-25 (`test_station_buildings_drawn_as_polygons...`); an upload-and-read of map attachments is still not.
 - [ ] [open] (8.4) ("Add place" click is tested since 2026-12-24.) segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
-- [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization. DONE 2026-12-25: station lat/lon are shown in Bangla digits.
+- [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization. DONE 2026-12-25: station lat/lon are shown in Bangla digits. `fetch.sh` now checks the CLI binary against a pinned sha256 (Linux x86_64, 1.28.0; `PMTILES_SHA256=skip` to bypass); the script passes `bash -n` but the check itself was NOT run (the automated check blocked a download-and-run test): run `deploy/br/maps/fetch.sh` once on a clean `bin/` to confirm.
 - [x] [open] (2.3) Emails are plain text with an HTML copy made by escaping; branded HTML layout done 2026-12-24 (D-BR-064); no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3) PDF and Excel are attached on `br.return.submitted` (6.3, test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who).
 - [~] [limit] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; done 2026-12-24: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code Accepted 2026-12-25, D-BR-073.
 - [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
-- [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning
-- [ ] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen
+- [x] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning Done 2026-12-25 (D-BR-074): group any time, unit only before stock (`PATCH /br/items/{id}/classification/`, drawer).
+- [x] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen Done 2026-12-25 (D-BR-074): a search box in the review screen; another unit is refused.
 
 ### [limit] known limits accepted for v1.0 (32)
 Each is a limit with a workable answer today (see D-BR-065). Reopen one only if BR asks. Not counted as open work.

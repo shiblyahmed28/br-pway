@@ -7,6 +7,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("items/import/template/", views.ItemImportTemplateView.as_view(), name="br-item-import-template"),
     path("items/import/", views.ItemImportView.as_view(), name="br-item-import"),
     path("items/similar/", views.ItemSimilarView.as_view(), name="br-item-similar"),
+    path("items/<uuid:item_id>/classification/", views.ItemClassificationView.as_view(), name="br-item-class"),
     path("items/<uuid:item_id>/profile/", views.ItemProfileView.as_view(), name="br-item-profile"),
     path(
         "items/<uuid:item_id>/office-settings/", views.ItemOfficeSettingsView.as_view(), name="br-item-office-settings"

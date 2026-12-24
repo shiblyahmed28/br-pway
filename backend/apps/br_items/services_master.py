@@ -55,3 +55,27 @@ def create_item(
         "gauge": data.get("gauge") or "NA", "rail_section": data.get("rail_section", ""), "legacy_names": [],
     }  # fmt: skip
     return _make_item(actor, organization, spec)
+
+
+def reclassify(actor: User, organization: Organization, item: Any, data: dict[str, Any]) -> Any:
+    """Change an item's group, and its unit while it has no stock movements (D-BR-074). The lock is core's: its
+    `update_item` refuses a new base unit once the item has moved, so the ledger's quantities never change meaning."""
+    from apps.inventory.models import StockPool  # noqa: F401
+    from apps.masterdata import services as md
+    from apps.masterdata.models import UOM
+
+    from .cleanup import normalize
+    from .services_cleanup import _category
+
+    patch: dict[str, Any] = {}
+    if "group_code" in data:
+        group = str(data["group_code"]).upper()
+        if group not in {g[0] for g in normalize.GROUPS_BY_CODE}:
+            raise _invalid("group_code", "The item group is unknown.", "আইটেম গ্রুপ অজানা।", "unknown_group")
+        patch["category"] = _category(actor, organization, group).pk
+    if "unit_code" in data:
+        uom = UOM.objects.for_org(organization).filter(code=str(data["unit_code"]).upper(), is_active=True).first()
+        if uom is None:
+            raise _invalid("unit_code", "The unit is unknown.", "একক অজানা।", "unknown_unit")
+        patch.update(base_uom=uom.pk, purchase_uom=uom.pk, issue_uom=uom.pk)
+    return md.update_item(actor, item, patch) if patch else item

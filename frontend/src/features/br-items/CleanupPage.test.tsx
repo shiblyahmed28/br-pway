@@ -134,6 +134,38 @@ describe('CleanupPage', () => {
     await waitFor(() => expect(calls.patch).toContainEqual({ group_code: 'FAST' }));
   });
 
+  it('merges a group into any item picked from the item master (D-BR-074)', async () => {
+    server.use(
+      http.get('*/api/v1/br/items/', () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 'it9',
+              code: 'PW-RAIL-00009',
+              name_bn: 'বল্টু',
+              name_en: 'Bolt',
+              unit: 'NOS',
+              pools: [],
+              gauge: 'NA',
+              rail_section: '',
+            },
+          ],
+        }),
+      ),
+    );
+    const calls = setup();
+    await userEvent.click(
+      await screen.findByLabelText(/Merge into another item… ফিস প্লেট ৭৫ পাঃ এ/),
+    );
+    await userEvent.click(await screen.findByTitle('PW-RAIL-00009 · Bolt'));
+    await waitFor(() =>
+      expect(calls.patch).toContainEqual({ merge_item: 'it9', decision: 'MERGE' }),
+    );
+  });
+
   it('sends the flagged filter and the search to the server', async () => {
     const calls = setup();
     await screen.findByDisplayValue('ফিস প্লেট ৭৫ পাঃ এ');

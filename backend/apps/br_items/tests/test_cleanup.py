@@ -155,6 +155,22 @@ def test_group_edits_are_checked(org, actor):
         cleanup.update_group(actor, org, batch.pk, group.pk, {"merge_item": uuid.uuid4(), "decision": "MERGE"})
 
 
+def test_any_item_can_be_the_merge_target_if_it_is_counted_in_the_same_unit(org, actor):
+    """3.2 / D-BR-074: a picked target other than the suggestion is accepted; one in another unit is refused."""
+    first = cleanup.build_batch(actor, org, rows_of("1\tরেল ৯০ পাঃ এ\tইমপ্রেস স্টক\t(New)\n"), "a.tsv")
+    cleanup.approve_batch(actor, org, first.pk)
+    rail = Item.objects.get(organization=org, name_bn="রেল ৯০ পাঃ এ")  # counted in feet
+    batch = cleanup.build_batch(actor, org, rows_of("1\tরেল ৯২ পাঃ এ\tপেটি ষ্টক\t(New)\n"), "b.tsv")
+    group = batch.groups.get(key="রেল ৯২ পাঃ এ")
+    assert group.decision == Decision.NEW and group.unit_code == rail.base_uom.code
+    cleanup.update_group(actor, org, batch.pk, group.pk, {"merge_item": rail.pk, "decision": "MERGE"})
+    assert batch.groups.get(pk=group.pk).merge_item_id == rail.pk
+    cleanup.update_group(actor, org, batch.pk, group.pk, {"decision": "NEW", "unit_code": "NOS"})
+    with pytest.raises(ValidationFailed) as refused:
+        cleanup.update_group(actor, org, batch.pk, group.pk, {"merge_item": rail.pk, "decision": "MERGE"})
+    assert "unit_mismatch" in str(refused.value.details)
+
+
 def test_the_mapping_sheet_has_every_source_line(org, actor):
     batch = cleanup.build_batch(actor, org, rows_of(SMALL), "small.tsv")
     sheet = load_workbook(BytesIO(cleanup.export_mapping(batch))).active

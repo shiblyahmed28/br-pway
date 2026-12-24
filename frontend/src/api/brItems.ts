@@ -73,6 +73,7 @@ export type CleanupGroupPatch = Partial<
     | 'gauge'
     | 'rail_section'
     | 'decision'
+    | 'merge_item'
   >
 >;
 
@@ -142,6 +143,7 @@ export interface MasterRow {
   name_bn: string;
   name_en: string;
   unit: string;
+  group: string;
   pools: string[];
   gauge: string;
   rail_section: string;
@@ -268,6 +270,15 @@ export function useSaveProfile(id: string) {
   return useMutation({
     mutationFn: (body: Partial<ItemProfile>) =>
       apiFetch<ItemProfile>(`${BASE}/items/${id}/profile/`, { method: 'PUT', body }),
+    onSuccess: refresh,
+  });
+}
+
+export function useReclassifyItem(id: string) {
+  const refresh = useRefreshMaster();
+  return useMutation({
+    mutationFn: (body: { unit_code?: string; group_code?: string }) =>
+      apiFetch<MasterRow>(`${BASE}/items/${id}/classification/`, { method: 'PATCH', body }),
     onSuccess: refresh,
   });
 }

@@ -105,6 +105,7 @@ class MasterRowSerializer(serializers.Serializer[dict[str, object]]):
     name_bn = serializers.CharField()
     name_en = serializers.CharField()
     unit = serializers.CharField()
+    group = serializers.CharField()
     pools = serializers.ListField(child=serializers.CharField())
     gauge = serializers.CharField()
     rail_section = serializers.CharField()
@@ -128,6 +129,11 @@ class MasterCreateSerializer(serializers.Serializer[dict[str, object]]):
     rail_section = serializers.CharField(max_length=20, allow_blank=True, required=False)
     pool_codes = serializers.ListField(child=serializers.CharField(max_length=10), required=False)
     confirm_similar = serializers.BooleanField(required=False)
+
+
+class ClassificationWriteSerializer(serializers.Serializer[dict[str, object]]):
+    unit_code = serializers.CharField(required=False)
+    group_code = serializers.CharField(required=False)
 
 
 class SimilarSerializer(serializers.Serializer[dict[str, object]]):

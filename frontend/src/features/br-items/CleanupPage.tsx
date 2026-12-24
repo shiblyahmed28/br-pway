@@ -9,6 +9,7 @@ import {
   useCleanupBatches,
   useUpdateCleanupGroup,
   useUploadCleanup,
+  useItemMaster,
 } from '@/api/brItems';
 import type { CleanupDecision, CleanupGroup, CleanupGroupPatch } from '@/api/brItems';
 import { errorText } from '@/api/errors';
@@ -145,6 +146,12 @@ export default function CleanupPage() {
           {group.merge_item_code ? (
             <small>{t('cleanup.mergeInto', { code: group.merge_item_code })}</small>
           ) : null}
+          {draft && (
+            <MergeTarget
+              group={group}
+              onPick={(id) => save(group, { merge_item: id, decision: 'MERGE' })}
+            />
+          )}
         </div>
       ),
     },
@@ -286,5 +293,30 @@ export default function CleanupPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Pick any item to merge this group into (D-BR-074): a search box over the item master, not only the suggestion. */
+function MergeTarget({ group, onPick }: { group: CleanupGroup; onPick: (id: string) => void }) {
+  const { t, i18n } = useTranslation(BR_ITEMS_NS);
+  const [q, setQ] = useState('');
+  const found = useItemMaster({ q, pool: '', gauge: '', page: 1 });
+  const bn = i18n.language === 'bn';
+  return (
+    <Select
+      size="small"
+      showSearch
+      filterOption={false}
+      style={{ width: '100%' }}
+      value={undefined}
+      placeholder={t('cleanup.mergePick')}
+      aria-label={`${t('cleanup.mergePick')} ${group.key}`}
+      onSearch={setQ}
+      onChange={onPick}
+      options={found.data?.results.map((i) => ({
+        value: i.id,
+        label: `${i.code} · ${bn ? i.name_bn : i.name_en}`,
+      }))}
+    />
   );
 }

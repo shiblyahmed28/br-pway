@@ -65,7 +65,8 @@
       "CUFT": "Cubic foot",
       "FT": "Foot (ft-in)"
     },
-    "empty": "No groups match."
+    "empty": "No groups match.",
+    "mergePick": "Merge into another item…"
   },
   "master": {
     "title": "Item master",

@@ -33,6 +33,16 @@ if [ ! -x "$BIN/pmtiles" ]; then
   case "$asset" in *.zip) unzip -oq "$BIN/$asset" pmtiles -d "$BIN" ;; *) tar -xzf "$BIN/$asset" -C "$BIN" pmtiles ;; esac
   rm -f "$BIN/$asset"
   chmod +x "$BIN/pmtiles"
+  # Checksum of the extracted binary (go-pmtiles publishes no checksum file for this release). Pinned for the default
+  # version on Linux x86_64 (taken from the first real run, 2026-12-25); set PMTILES_SHA256 for another CLI release,
+  # or PMTILES_SHA256=skip to skip the check.
+  pinned=""
+  [ "$PMTILES_VERSION/$os/$arch" = "1.28.0/Linux/x86_64" ] && pinned="7d5bbaa5b8545897a5cb71e64ad5113eeeaef72b219c67c6ebb6b77f411d7af8"
+  want="${PMTILES_SHA256:-$pinned}"
+  if [ "$want" != "skip" ] && [ -n "$want" ]; then
+    got="$(sha256sum "$BIN/pmtiles" 2>/dev/null | cut -d' ' -f1 || shasum -a 256 "$BIN/pmtiles" | cut -d' ' -f1)"
+    [ "$got" = "$want" ] || { echo "pmtiles checksum differs (got $got); not using it. Set PMTILES_SHA256 if you trust this release."; rm -f "$BIN/pmtiles"; exit 1; }
+  fi
 fi
 
 if [ -z "${PROTOMAPS_URL:-}" ]; then

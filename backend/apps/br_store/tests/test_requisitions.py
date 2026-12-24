@@ -187,6 +187,18 @@ def test_forward_up_hands_the_approval_to_the_sub_division(org, w):
     assert step(client_for(w.aen, org), pk, "approve", quantities={"1": "20"}).json()["state"] == "APPROVED"
 
 
+def test_the_sub_division_can_forward_a_second_time_to_the_division(org, w):
+    """4.5 / D-BR-074: In-Charge to AEN, then AEN to DEN; the DEN cannot send it further down or sideways."""
+    pk = sent(w)
+    step(w.ic, pk, "forward", to=str(w.aen.pk))
+    aen = client_for(w.aen, org)
+    targets = send(aen, "get", f"{R}{pk}/forward-targets/").json()
+    assert str(w.den.pk) in [t["id"] for t in targets] and str(w.aen.pk) not in [t["id"] for t in targets]
+    assert step(aen, pk, "forward", to=str(w.den.pk), comment="over my limit").status_code == 200
+    assert step(aen, pk, "approve").status_code in (403, 404)  # no longer the AEN's
+    assert step(client_for(w.den, org), pk, "approve", quantities={"1": "20"}).json()["state"] == "APPROVED"
+
+
 def test_forward_is_refused_while_handing_over_is_off(org, w):
     settings_services.set_value(w.admin, "workflow.allow_delegation", False, organization=org)
     settings_selectors.bump_version()

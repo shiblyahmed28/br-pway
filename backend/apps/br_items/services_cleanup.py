@@ -196,6 +196,10 @@ def update_group(
         raise _invalid("merge_item", "Choose the item to merge into.", "যে আইটেমে মেলাবেন তা বেছে নিন।", "required")
     if group.decision != Decision.MERGE:
         group.merge_item = None
+    elif group.merge_item is not None and group.merge_item.base_uom.code != group.unit_code:
+        raise _invalid(  # D-BR-074: any item may be picked, but not one counted in another unit
+            "merge_item", "That item is counted in another unit.", "ঐ আইটেম অন্য এককে গণনা হয়।", "unit_mismatch"
+        )
     group.decided_by, group.updated_by = actor, actor
     group.save()
     after = {name: str(getattr(group, name, "")) for name in EDITABLE}

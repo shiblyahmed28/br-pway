@@ -17,6 +17,7 @@ import {
   useItemProfile,
   useOfficeSettings,
   useReorderLevels,
+  useReclassifyItem,
   useRenameItem,
   useSaveOfficeSetting,
   useSaveProfile,
@@ -55,8 +56,8 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
 
   const [nameBn, setNameBn] = useState(item?.name_bn ?? '');
   const [nameEn, setNameEn] = useState(item?.name_en ?? '');
-  const [unit, setUnit] = useState<string>('NOS');
-  const [group, setGroup] = useState<string>('MISC');
+  const [unit, setUnit] = useState<string>(item?.unit ?? 'NOS');
+  const [group, setGroup] = useState<string>(item?.group ?? 'MISC');
   const [gauge, setGauge] = useState(item?.gauge ?? 'NA');
   const [section, setSection] = useState(item?.rail_section ?? '');
   const [pools, setPools] = useState<string[]>(item?.pools ?? []);
@@ -76,6 +77,7 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
 
   const create = useCreateItem();
   const rename = useRenameItem(id ?? '');
+  const reclassify = useReclassifyItem(id ?? '');
   const saveProfile = useSaveProfile(id ?? '');
   const saveOffice = useSaveOfficeSetting(id ?? '');
   const saveReorder = useSaveReorder(id ?? '');
@@ -101,6 +103,11 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
       } else {
         if (nameBn !== item.name_bn || nameEn !== item.name_en)
           await rename.mutateAsync({ name_bn: nameBn, name_en: nameEn });
+        if (unit !== item.unit || group !== item.group)
+          await reclassify.mutateAsync({
+            ...(unit !== item.unit ? { unit_code: unit } : {}),
+            ...(group !== item.group ? { group_code: group } : {}),
+          });
         await saveProfile.mutateAsync({
           gauge,
           rail_section: section,
@@ -207,14 +214,14 @@ export function ItemDrawer({ item, onClose }: { item: MasterRow | null; onClose:
           {t('master.field.unit')}
           <Select
             style={{ width: '100%' }}
-            disabled={!creating}
-            value={creating ? unit : item.unit}
+            disabled={!creating && !mayEdit}
+            value={unit}
             aria-label={t('master.field.unit')}
             onChange={setUnit}
             options={UNITS.map((u) => ({ value: u, label: t(`cleanup.units.${u}`) }))}
           />
         </label>
-        {creating ? (
+        {creating || mayEdit ? (
           <label>
             {t('master.field.group')}
             <Select

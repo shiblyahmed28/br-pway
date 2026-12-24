@@ -356,7 +356,7 @@ def answer_from_inbox(
 
 
 def forward_targets(actor: User, organization: Organization, pk: uuid.UUID) -> list[User]:
-    """The sub-division approvers the In-Charge may hand this requisition to (empty while delegation is off)."""
+    """The approvers one level above the caller who may be handed this requisition (empty while delegation is off)."""
     info = visible(actor, organization, pk)
     instance = _instance(organization, pk)
     ctx = workflow_registry.ResolveContext(
@@ -367,7 +367,9 @@ def forward_targets(actor: User, organization: Organization, pk: uuid.UUID) -> l
         info.requisition.requester_id,
         info.requisition.org_unit_id,
     )
-    named = set(org_approvals.sub_division(ctx))
+    sub = set(org_approvals.sub_division(ctx))
+    # One level up each time (D-BR-074): the In-Charge to the sub-division, then an AEN/SAEN to the division (DEN).
+    named = set(org_approvals.division(ctx)) if actor.pk in sub else sub
     return [u for u in engine.delegates(actor, organization, instance.pk) if u.pk in named]
 
 
@@ -375,7 +377,7 @@ def forward_targets(actor: User, organization: Organization, pk: uuid.UUID) -> l
 def forward(
     actor: User, organization: Organization, pk: uuid.UUID, to: uuid.UUID | None = None, comment: str = ""
 ) -> Requisition:
-    """Hand the approval up to the sub-division (AEN/SAEN). The one handed to must be one of `forward_targets`."""
+    """Hand the approval one level up: In-Charge to AEN/SAEN, AEN/SAEN to DEN. The one handed to must be one of `forward_targets`."""
     info = visible(actor, organization, pk)
     targets = forward_targets(actor, organization, pk)
     if not targets:
@@ -384,7 +386,7 @@ def forward(
         )
     chosen = next((u for u in targets if u.pk == to), targets[0] if to is None else None)
     if chosen is None:
-        raise _invalid("to", "Choose one of the sub-division approvers.", "উপ-বিভাগের একজনকে বাছুন।", "not_found")
+        raise _invalid("to", "Choose one of the approvers above you.", "ওপরের একজন অনুমোদনকারীকে বাছুন।", "not_found")
     engine.act(actor, organization, _instance(organization, pk).pk, "DELEGATE", comment, delegate_to=chosen.pk)
     info.forwarded_at = timezone.now()
     info.save(update_fields=["forwarded_at", "updated_at"])

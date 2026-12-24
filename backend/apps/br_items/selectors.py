@@ -180,7 +180,9 @@ def item_master(
     from apps.inventory.models import ItemPool
     from core.files.models import Attachment
 
-    base = Item.objects.filter(organization=organization, is_active=True).select_related("br_profile", "base_uom")
+    base = Item.objects.filter(organization=organization, is_active=True).select_related(
+        "br_profile", "base_uom", "category"
+    )
     kpis = {
         "items": base.count(),
         "with_pools": base.filter(pk__in=ItemPool.objects.filter(organization=organization).values("item_id")).count(),
@@ -232,7 +234,7 @@ def master_rows(organization: Organization, items: list[Item]) -> list[dict[str,
         profile = getattr(item, "br_profile", None)
         rows.append(
             {"id": item.pk, "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
-             "unit": item.base_uom.code, "pools": pools.get(item.pk, []),
+             "unit": item.base_uom.code, "group": item.category.code.removeprefix("PW-"), "pools": pools.get(item.pk, []),
              "gauge": profile.gauge if profile else "NA", "rail_section": profile.rail_section if profile else "",
              "sanction_scale_default": profile.sanction_scale_default if profile else None,
              "reorder_default": reorder.get(item.pk), "docs": docs.get(item.pk, 0)}

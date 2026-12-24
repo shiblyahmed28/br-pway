@@ -263,3 +263,25 @@ def test_the_excel_import_reads_the_sanction_column_and_still_takes_the_old_temp
         store.actor, org, sheet(services_import.OLD_HEAD, [["পুরনো টেমপ্লেট", "", "NOS", "MISC", "IMP", "", "", 5]])
     )
     assert old["saved"] and BrItemProfile.objects.get(item__name_bn="পুরনো টেমপ্লেট").sanction_scale_default is None
+
+
+def test_the_group_can_change_any_time_but_the_unit_only_before_the_item_has_stock(org, store):
+    """3.3 / D-BR-074: reclassify. The lock on the unit is core's (`locked_after_movements`)."""
+    from apps.br_items import selectors as item_selectors
+    from apps.br_items import services_master
+    from core.common.exceptions import ValidationFailed
+
+    item = store.item
+    changed = services_master.reclassify(store.actor, org, item, {"group_code": "FISH", "unit_code": "SET"})
+    assert changed.category.code == "PW-FISH" and changed.base_uom.code == "SET"
+    assert item_selectors.master_rows(org, [changed])[0]["group"] == "FISH"
+    changed = services_master.reclassify(store.actor, org, changed, {"unit_code": "NOS"})  # back: the stock is in NOS
+    store.receive(10)  # now the item has stock
+    again = services_master.reclassify(store.actor, org, changed, {"group_code": "RAIL"})
+    assert again.category.code == "PW-RAIL"  # the group is a label: it may change
+    with pytest.raises(Exception) as locked:  # the unit is not
+        services_master.reclassify(store.actor, org, again, {"unit_code": "SET"})
+    assert "locked_after_movements" in str(getattr(locked.value, "code", locked.value))
+    for bad in ({"group_code": "NOPE"}, {"unit_code": "NOPE"}):
+        with pytest.raises(ValidationFailed):
+            services_master.reclassify(store.actor, org, again, bad)

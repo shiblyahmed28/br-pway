@@ -36,9 +36,9 @@ CSS = (
     ".top{text-align:center}.top img,.top .emblem{height:18mm;width:18mm;display:inline-block}"
     ".emblem{border:1px dashed #000;border-radius:50%}h1{font-size:15pt;margin:1mm 0}h2{font-size:12pt;margin:0}"
     "h3{font-size:14pt;text-align:center;margin:4mm 0;text-decoration:underline}"
-    ".facts{width:100%}.facts td{padding:1mm 0}.facts td:last-child{text-align:right}"
+    ".facts{width:100%}.facts td{padding:1mm 0}.facts td.r{text-align:right}"
     "table.lines{width:100%;border-collapse:collapse}.lines th,.lines td{border:1px solid #000;padding:2mm;vertical-align:top}"
-    ".lines td.n{text-align:right}.remarks{margin:4mm 0}.signs{display:flex;justify-content:space-between;margin-top:22mm}"
+    ".lines td.n{text-align:right}.lines td.remark{width:28%;font-size:10pt}.signs{display:flex;justify-content:space-between;margin-top:22mm}"
     ".signs div{border-top:1px solid #000;padding-top:1mm;min-width:48mm;text-align:center}"
     ".qr{margin-top:6mm}.qr img{height:24mm;width:24mm}.qr small{display:block;font-size:8pt}"
 )
@@ -290,14 +290,19 @@ def _emblem() -> str:
 def html(data: dict[str, Any], verify_url: str) -> str:
     kind: Kind = data["kind"]
     office: Office = data["office"]
+    count = len(data["lines"])
+    # The remarks are the last column, one cell spanning every row, as on theme.html#challan (6.1).
     rows = format_html_join(
         "",
-        "<tr><td class=n>{}</td><td>{} ({})<br>{}</td><td>{}</td><td class=n>{}</td><td>{}</td></tr>",
+        "<tr><td class=n>{}</td><td>{} ({})<br>{}</td><td>{}</td><td class=n>{}</td><td>{}</td>{}</tr>",
         (
-            (bn_digits(n), x["name"], x["code"], x["pool"], x["grade"], x["qty"], x["words"])
+            (
+                bn_digits(n), x["name"], x["code"], x["pool"], x["grade"], x["qty"], x["words"],
+                format_html("<td class=remark rowspan={}>{}</td>", count, data["remarks"]) if n == 1 else "",
+            )
             for n, x in enumerate(data["lines"], start=1)
         ),
-    )
+    )  # fmt: skip
     signs = format_html_join(
         "",
         "<div>{}<br>{}<br>{}</div>",
@@ -310,10 +315,10 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             "<div class=top>{}<h1>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</h1><h2>বাংলাদেশ রেলওয়ে</h2>"
             "<h2>উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়, বাংলাদেশ রেলওয়ে, {}</h2></div>"
             "<h3>{}</h3>"
-            "<table class=facts><tr><td>নং: {}</td><td>তারিখ: {}</td></tr><tr><td colspan=2>{}: {}</td></tr>"
+            "<table class=facts><tr><td>নং: {}</td><td class=r>তারিখ: {}</td></tr><tr><td colspan=2>{}: {}</td></tr>"
             "<tr><td colspan=2>{}</td></tr></table>"
-            "<table class=lines><thead><tr><th>ক্রম</th><th>বিবরণ</th><th>অবস্থা</th><th>পরিমাণ</th><th>কথায়</th></tr></thead>"
-            "<tbody>{}</tbody></table><p class=remarks>মন্তব্য: {}</p><div class=signs>{}</div>"
+            "<table class=lines><thead><tr><th>ক্রম</th><th>বিবরণ</th><th>অবস্থা</th><th>পরিমাণ</th><th>কথায়</th><th>মন্তব্য</th></tr></thead>"
+            "<tbody>{}</tbody></table><div class=signs>{}</div>"
             "{}</body></html>",
             f"{TITLE[kind]} {data['number']}",
             mark_safe(font_faces("ChallanLatin", "ChallanBangla") + CSS),  # noqa: S308  (our own style sheet)
@@ -326,7 +331,6 @@ def html(data: dict[str, Any], verify_url: str) -> str:
             data["to"],
             extra,
             rows,
-            data["remarks"],
             signs,
             (
                 ""

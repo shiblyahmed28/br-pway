@@ -27,6 +27,7 @@ from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 from . import selectors, services, services_import, services_master, services_opening
 from . import services_cleanup as cleanup
 from .serializers import (
+    ClassificationWriteSerializer,
     CleanupBatchSerializer,
     CleanupGroupSerializer,
     CleanupGroupWriteSerializer,
@@ -167,6 +168,23 @@ class ItemProfileView(APIView):
         pools = data.pop("allowed_pool_ids", None)
         services.save_profile(_actor(request), organization, item.pk, data, pools)
         return Response(_profile_data(item))
+
+
+class ItemClassificationView(APIView):
+    permission_classes = [RequiresPermission]
+    required_permission = {"patch": MANAGE}
+
+    @extend_schema(request=ClassificationWriteSerializer, responses=MasterRowSerializer)
+    def patch(self, request: Request, item_id: uuid.UUID) -> Response:
+        organization = current_organization(request)
+        item = _item(request, item_id)
+        _whole_organization(request, organization)
+        serializer = ClassificationWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = services_master.reclassify(_actor(request), organization, item, dict(serializer.validated_data))
+        fresh = selectors.item_of(organization, item.pk)
+        assert fresh is not None
+        return Response(MasterRowSerializer(selectors.master_rows(organization, [fresh])[0]).data)
 
 
 class ItemOfficeSettingsView(APIView):
