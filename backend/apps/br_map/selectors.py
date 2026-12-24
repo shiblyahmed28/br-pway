@@ -9,6 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
@@ -231,11 +232,35 @@ def attachments(org: Organization, kind: str, pk: Any) -> list[dict[str, Any]]:
     return [{"id": str(a.pk), "name": a.original_name, "content_type": a.content_type, "size": a.size} for a in rows]
 
 
+def _office_by_jurisdiction(org: Organization, station: Station) -> Office | None:
+    """A station that is no office's own station: the store whose jurisdiction range covers its km on a line (the
+    mockup's "store of the adjacent segment", D-BR-063). The first line (by code) that gives an answer wins."""
+    seg = (
+        TrackSegment.objects.filter(organization=org)
+        .filter(Q(from_station=station) | Q(to_station=station))
+        .select_related("line")
+        .order_by("line__code", "seq")
+    )
+    for s in seg:
+        km = s.km_from if s.from_station_id == station.pk else s.km_to
+        hit = (
+            Jurisdiction.objects.filter(organization=org, line=s.line, km_from__lte=km, km_to__gte=km)
+            .select_related("office")
+            .order_by("km_from")
+            .first()
+        )
+        if hit is not None and hit.office.warehouse_id is not None:
+            return hit.office
+    return None
+
+
 def station_detail(org: Organization, code: str, profile_ids: bool = False) -> dict[str, Any] | None:
     s = Station.objects.filter(organization=org, code=code).first()
     if s is None:
         return None
     maintaining = Office.objects.filter(organization=org, station_code=s.code, warehouse__isnull=False).first()
+    if maintaining is None:
+        maintaining = _office_by_jurisdiction(org, s)
     lines = RailLine.objects.filter(organization=org, station_codes__contains=[s.code]).values_list("code", flat=True)
     return {
         "kind": "station", "active": s.active, "id": str(s.pk), "code": s.code, "name_bn": s.name_bn, "name_en": s.name_en, "type": s.type,

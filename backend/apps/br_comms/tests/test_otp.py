@@ -477,3 +477,23 @@ def test_the_session_flag_in_the_cache_never_outlives_the_session(org):
     with mock.patch.object(cache, "set") as put:
         assert otp.session_valid(user, "s-short") is True
     assert put.call_args.args[2] <= 20
+
+
+def test_switching_a_person_off_ends_their_verified_sessions(org):
+    """audit 2: deactivation revokes the sessions (and the cached flag) at once."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.br_comms import otp
+    from apps.br_comms.models import OtpSession
+
+    user = make_person(org)
+    OtpSession.objects.create(
+        user=user, session_key="s-live", verified_at=timezone.now(), expires_at=timezone.now() + timedelta(hours=1)
+    )
+    assert otp.session_valid(user, "s-live") is True
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    assert not OtpSession.objects.filter(user=user).exists()
+    assert otp.session_valid(user, "s-live") is False

@@ -347,16 +347,28 @@ def pdf(data: dict[str, Any], verify_url: str) -> bytes:
     return bytes(HTML(string=html(data, verify_url)).write_pdf())
 
 
+VERIFY_CSS = (
+    "body{font-family:ChallanBangla,ChallanLatin;margin:0;background:#F4F7F5;color:#1C2430}"
+    ".bar{background:#006A4E;color:#fff;padding:14px 20px;font-size:20px}"
+    ".card{max-width:560px;margin:20px auto;background:#fff;border-radius:12px;padding:20px 24px;"
+    "box-shadow:0 1px 4px rgba(0,0,0,.12)}"
+    ".ok{color:#006A4E;font-size:22px;margin:0 0 12px}"
+    "dl{display:grid;grid-template-columns:8em 1fr;gap:8px 12px;margin:0}dt{color:#5B6675}dd{margin:0}"
+)
+
+
 def verify_page(data: dict[str, Any]) -> str:
-    """What anyone with the QR code sees: number, date, the two offices and the count of items. Nothing else."""
+    """What anyone with the QR code sees: number, date, the two offices and the count of items. Nothing else.
+    Themed like the app (the BR green bar and a card); still one plain HTML page that needs no script."""
     return str(
         format_html(
-            "<!doctype html><html lang=bn><head><meta charset=utf-8><title>যাচাই</title><style>{}</style></head><body>"
-            "<h1>বাংলাদেশ রেলওয়ে</h1><h2>{} যাচাই: সঠিক</h2><p>নং: {}</p><p>তারিখ: {}</p><p>প্রেরক: {}</p>"
-            "<p>প্রাপক: {}</p><p>আইটেম সংখ্যা: {}</p></body></html>",
-            mark_safe(  # noqa: S308
-                font_faces("ChallanLatin", "ChallanBangla") + "body{font-family:ChallanBangla,ChallanLatin;margin:12mm}"
-            ),
+            "<!doctype html><html lang=bn><head><meta charset=utf-8>"
+            "<meta name=viewport content='width=device-width,initial-scale=1'><title>যাচাই</title>"
+            "<style>{}</style></head><body><div class=bar>বাংলাদেশ রেলওয়ে</div><div class=card>"
+            "<h2 class=ok>{} যাচাই: সঠিক</h2><dl><dt>নং</dt><dd>{}</dd><dt>তারিখ</dt><dd>{}</dd>"
+            "<dt>প্রেরক</dt><dd>{}</dd><dt>প্রাপক</dt><dd>{}</dd><dt>আইটেম সংখ্যা</dt><dd>{}</dd></dl>"
+            "</div></body></html>",
+            mark_safe(font_faces("ChallanLatin", "ChallanBangla") + VERIFY_CSS),  # noqa: S308
             TITLE[data["kind"]],
             bn_digits(data["number"]),
             bn_digits(data["date"].strftime("%d/%m/%Y")),

@@ -76,7 +76,7 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
     assert number in data["number"] and "চালান" in page and "একশত" in page and bn_digits(number) in page
     public = client.get(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")  # no sign-in
     text = public.content.decode()
-    assert public.status_code == 200 and bn_digits(number) in text and "আইটেম সংখ্যা: ১" in text
+    assert public.status_code == 200 and bn_digits(number) in text and "<dt>আইটেম সংখ্যা</dt><dd>১</dd>" in text
     assert data["to"] and data["to"] not in text  # the public page never shows the receiver's name and post
     assert (
         client.get(f"/api/v1/br/verify/challan/{number}.abcdefabcdef/").status_code == 401

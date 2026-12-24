@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 68 |
+| code in this repo | 66 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 25 |
 | phase 9 (mobile) | 7 |
@@ -47,6 +47,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [x] 4.5 Returns from a direct stock out (D-BR-054)
 - [x] 5.2 Read-only transfer view for DG/ADG/CE/ACE, `br.transfer.view` (D-BR-055)
 - [x] 4.4 Stock in list, detail drawer and Bangla receipt PDF (D-BR-056)
+- [x] 6.1 Themed verification page; 8.1 station popup by jurisdiction; audit 2 OTP revoked on deactivation (D-BR-063)
 - [x] 2.4 Matrix "Add post row"; 1.5 role-template list for the New role dialog (D-BR-062)
 - [x] 2.1 "My messages" in the user menu (D-BR-061)
 - [x] 1.6 Roles tab lists all offices in reach (D-BR-060)
@@ -65,11 +66,10 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (68)
+### [open] code in this repo (66)
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [ ] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered.
-- [ ] [open] (6.1) Verification page is plain HTML without the BR theme.
 - [ ] [open] (6.1) Challan layout differs from the mockup (recipient aligned right, remarks below the table, date as `dd/mm/yyyy`); an outsider test for the issue challan, and the PDF text (not the HTML) checked for the number.
 - [ ] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move).
 - [ ] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint.
@@ -116,7 +116,6 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (4.6) Pool move keeps the grade; changing grade (S/H to U/S) is a different move not offered (core supports it).
 - [ ] [open] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
 - [ ] [open] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
-- [ ] [open] (8.1) Station popup finds the maintaining office only when an office's `station_code` equals the station (37 of 86 demo stations have none); the mockup uses the store of an adjacent segment.
 - [ ] [open] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [ ] [open] (8.1) No test for the two import commands, polygon stations on a real file, or an upload-and-read of map attachments (the OSM stations file is tested, halts included).
 - [ ] [open] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
@@ -127,7 +126,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [open] (2.3) Per-office matrix overrides are not built (the matrix is organisation-wide); add `office` to `MatrixCell` if BR asks
 - [ ] [open] (1.5) Display-name template setting for the office form preview. (AEN and SAEN as one box: the mockup itself says "AEN / SAEN Cumilla" as one office, so it stays one box.)
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
-- [ ] [open] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; still open: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
+- [ ] [open] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; done 2026-12-24: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
 - [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
 - [ ] [open] (3.3) The drawer sets reorder levels per pool by default only; per-store reorder levels exist in the API but have no entry cell
 - [ ] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning

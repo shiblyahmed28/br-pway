@@ -25,4 +25,15 @@ class BrCommsConfig(AppConfig):
 
         register_all()
         bridge.connect(events)
+        from django.db.models.signals import post_save
+
+        post_save.connect(_revoke_on_deactivation, sender="accounts.User", dispatch_uid="br_comms_revoke_on_off")
         post_migrate.connect(_seed_defaults, sender=self, dispatch_uid="br_comms_default_matrix")
+
+
+def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:  # type: ignore[no-untyped-def]
+    """A person who is switched off loses every verified sign-in session at once (audit 2)."""
+    if not created and not instance.is_active:
+        from . import otp
+
+        otp.revoke_sessions(instance)

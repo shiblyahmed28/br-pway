@@ -292,6 +292,17 @@ def test_the_popups_name_the_line_the_stations_and_the_people_responsible(org, l
     assert send(c, "get", "/map/rivers/x/").status_code == 404
 
 
+def test_a_station_that_is_no_stores_own_gets_the_store_of_its_jurisdiction(org, lab, demo):  # noqa: F811
+    """8.1 / D-BR-063: the popup falls back to the store whose km range covers the station."""
+    from apps.br_org.models import Office
+
+    owned = set(Office.objects.exclude(station_code="").values_list("station_code", flat=True))
+    seg = TrackSegment.objects.filter(line__code="L01").exclude(from_station__code__in=owned).first()
+    assert seg is not None
+    d = send(lab.c["sk_cml"], "get", f"/map/stations/{seg.from_station.code}/").json()
+    assert d["responsible"]["office"].startswith("SSAE/WAY-")
+
+
 def test_map_records_take_core_attachments(org):
     from core.files import owners
 

@@ -293,3 +293,8 @@ Instead of showing the mock SMS outbox to everyone in demo mode (it holds every 
 
 ## D-BR-062: pick a post instead of typing it (2026-12-24)
 `GET /br/role-templates/` (and `GET /br/notify/posts/` for the matrix admin) list the posts the active role templates define, one row per post. The New role dialog now picks from it, and the notification matrix has an "Add post row" bar (event, post, then the row's three channel cells are saved off, so it appears). Only events that already list an `OFFICE_POST` row accept a new post row, as before. No model change.
+
+## D-BR-063: three small closes (2026-12-24)
+1. **OTP on deactivation:** switching a user off (`is_active=False`) revokes every verified sign-in session and its cached flag at once (a `post_save` signal in `br_comms`).
+2. **Station popup:** a station that is no store's own `station_code` shows the store whose jurisdiction range covers the station's km on a line (the mockup's "store of the adjacent segment").
+3. **Verification page:** the public challan check page is themed (BR green bar, card) with the same facts; it stays one plain page with no script.
