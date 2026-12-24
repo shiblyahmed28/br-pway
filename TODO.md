@@ -63,8 +63,8 @@ Left TBD (decisions):
 - [x] (4.4) One In-Charge switch (`DIRECT_IN`) covers all six kinds; the prompt only names direct. Ask whether project / contract receipts should always need the In-Charge. DONE (2026-12-24): D-BR-048 (9): one switch per receipt kind (`br.enforce.incharge_in_<kind>`), defaults unchanged; test added.
 - [ ] [open] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
 - [x] [open] (4.4) The stock in screen takes its store list from `/br/direct-out/stores/` (permission `br.store.issue`); a role with receive but not issue sees no store. Give `stock-in` its own stores endpoint if such a role appears. DONE (2026-12-24): `GET /br/stock-in/stores/` (permission `br.store.receive`); the screen uses it.
-- [ ] [open] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it.
-- [ ] [open] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only).
+- [ ] [phase 9] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it. (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
+- [ ] [phase 9] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only). (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
 - [ ] [core] (4.4) The stock in list and detail screens (history, print of the receipt) are not built; the end box shows the receipt number only. The receipt number comes from core's stock-in series (not a BR voucher number).
 - [x] (4.4) Grant `files.attachment.view|upload` to store roles was added to the role seed; existing databases need `seed_br_demo` again to get it. DONE: `br_sync_roles` brings existing roles up to date.
 
@@ -76,7 +76,7 @@ Left TBD (decisions):
 - [ ] [core] (4.5) Requisition events fire from BR's own actions only; an approval made in core's inbox does not send `br.req.approved`.
 - [x] (4.5) The shortage link points to `/br/transfers` which arrives with phase 5. DONE: built in 5.2 (`/br/transfer`).
 - [ ] [core] (4.5) The return goes to RETURNED stock (checked by the keeper in 4.6's recovered/damage tabs or core's inspection); no Bangla return voucher is printed yet. Returns of direct-out issues (no requisition) are not covered.
-- [ ] [open] (4.5) Collected-by-nominee check: the code goes to the nominated collector's own e-mail/phone; a collector with neither cannot receive it (the send fails with the OTP service's error).
+- [x] [open] (4.5) Collected-by-nominee check: DONE (2026-12-24): a requisition whose nominated collector has neither e-mail nor mobile is refused when it is written (`collector_no_contact`, test added).
 - [x] (4.5) Role templates changed (requisition permissions): existing databases need `seed_br_demo` / the role retro-fit to pick them up. DONE: `br_sync_roles` brings existing roles up to date.
 
 ## Left TBD (browser walk 2026-12-22)

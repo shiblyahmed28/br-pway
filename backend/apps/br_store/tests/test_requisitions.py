@@ -345,3 +345,11 @@ def test_an_issue_against_a_requisition_prints_a_challan_and_the_code_verifies_i
     assert data["to_public"] == ""  # no person on the public page
     outsider = client_for(holder(org, "SK-LKM"), org)
     assert send(outsider, "get", f"/docs/issue/{made.pk}/challan.pdf").status_code == 404
+
+
+def test_a_collector_with_no_email_or_mobile_is_refused_when_the_requisition_is_written(org, w):
+    from apps.br_org.models import Employee
+
+    Employee.objects.filter(pk=w.man.pk).update(email=None, mobile=None)
+    res = send(w.rc, "post", R, body(w))
+    assert res.status_code == 400 and "collector_no_contact" in str(res.json())

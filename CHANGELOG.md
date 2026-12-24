@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Requisitions: a nominated collector with no e-mail or mobile number is refused when the requisition is written.
 - Opening stock: new setting `br.opening.location` (receiving location); the grid takes feet-inches and shows an error box when a request fails.
 - Reports page: pool and grade filters come from the master data; the preview shows rails in feet-inches; quantity totals are dropped for mixed units. Dashboard pool card shows pool names.
 - Open Left TBD pass (2026-12-24): schedule form can pick another person; stock-in has its own store list (`GET /br/stock-in/stores/`); notification text is dropped after `br.notify.body_retention_days` (180) by a nightly job; a mail held back by the daily cap is marked `held_by_cap` in the log; "Most used" links carry a 12-month range; map opens at `br.map.default_view` (`lon,lat,zoom`); January shows the year on the trend chart; a requisition issue locks the row before its replay check; tests added for the D-BR-048 decisions.
