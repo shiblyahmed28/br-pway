@@ -594,7 +594,9 @@
         "POSTED": "Done",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
-      }
+      },
+      "toGrade": "New condition (optional)",
+      "sameGrade": "Same condition"
     },
     "issue": {
       "title": "Return from a direct stock out",

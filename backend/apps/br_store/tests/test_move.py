@@ -204,3 +204,13 @@ def test_only_the_writer_withdraws_a_damage_report_or_a_move(org, w):
     pk = damage(w).json()["id"]
     assert send(client_for(w.incharge, org), "post", f"{DMG}{pk}/cancel/").status_code == 403
     assert send(w.sk, "post", f"{DMG}{pk}/cancel/").json()["stage"] == "CANCELLED"
+
+
+def test_a_move_may_change_the_grade_too(org, w):
+    """4.6 / D-BR-064: `to_grade` moves New stock into S/H (same pool is fine when the grade differs)."""
+    services.save_override(w.admin, org, w.store.office, "pool_move", incharge=False, inspection=None)
+    assert move(w, to_pool="IMP", to_grade="NEW").status_code == 400  # nothing changes
+    assert move(w, to_pool="IMP", to_grade="ZZ").status_code == 400
+    res = move(w, n="100", to_pool="IMP", to_grade="SH")
+    assert res.status_code in (200, 201), res.content
+    assert qty(w) == D(900)

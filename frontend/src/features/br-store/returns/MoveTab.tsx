@@ -18,6 +18,7 @@ export function MoveTab({ office }: { office: string }) {
   const send = usePoolMove();
   const [item, setItem] = useState<string>();
   const [grade, setGrade] = useState('NEW');
+  const [toGrade, setToGrade] = useState('');
   const [from, setFrom] = useState('IMP');
   const [to, setTo] = useState('SAR');
   const [qty, setQty] = useState('');
@@ -32,6 +33,7 @@ export function MoveTab({ office }: { office: string }) {
         grade,
         from_pool: from,
         to_pool: to,
+        to_grade: toGrade || undefined,
         qty,
         reason,
       });
@@ -69,6 +71,17 @@ export function MoveTab({ office }: { office: string }) {
           <label className="br-out-field">
             <span>{t('ret.mv.to')}</span>
             <Select aria-label={t('ret.mv.to')} value={to} onChange={setTo} options={pools} />
+          </label>
+          <label className="br-out-field">
+            <span>{t('ret.mv.toGrade')}</span>
+            <Select
+              allowClear
+              aria-label={t('ret.mv.toGrade')}
+              value={toGrade || undefined}
+              placeholder={t('ret.mv.sameGrade')}
+              onChange={(v) => setToGrade(v ?? '')}
+              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
+            />
           </label>
           <label className="br-out-field">
             <span>{t('ret.mv.qty')}</span>

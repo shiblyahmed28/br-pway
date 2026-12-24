@@ -40,6 +40,7 @@ class MoveSerializer(serializers.Serializer[Any]):
     item = serializers.CharField()
     grade = serializers.CharField()
     from_pool = serializers.CharField()
+    to_grade = serializers.CharField(required=False, allow_blank=True)
     to_pool = serializers.CharField()
     qty = serializers.CharField()
     reason = serializers.CharField(max_length=300)

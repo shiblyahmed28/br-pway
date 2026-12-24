@@ -498,7 +498,9 @@ def test_html_in_values_is_not_run(org, boss, probe):
     switch(boss, probe, "ACTOR", "IN_APP")
     emit(probe, office=office(org), actor=user("sk.cml"), context={"note": "<b>x</b> & y"})
     assert Delivery.objects.get(event_code=probe).body == "<b>x</b> & y"  # plain text kept as typed
-    assert services._html("<b>x</b>") == "<p>&lt;b&gt;x&lt;/b&gt;</p>"  # and escaped when it goes into a mail
+    page = services._html("<b>x</b>")
+    assert "<p>&lt;b&gt;x&lt;/b&gt;</p>" in page and "<b>x</b>" not in page  # escaped when it goes into a mail
+    assert "Bangladesh Railway" in page and "#006A4E" in page  # D-BR-064: the BR layout round it
 
 
 def test_inbox_marks_read_for_the_owner_only(org):

@@ -298,3 +298,7 @@ Instead of showing the mock SMS outbox to everyone in demo mode (it holds every 
 1. **OTP on deactivation:** switching a user off (`is_active=False`) revokes every verified sign-in session and its cached flag at once (a `post_save` signal in `br_comms`).
 2. **Station popup:** a station that is no store's own `station_code` shows the store whose jurisdiction range covers the station's km on a line (the mockup's "store of the adjacent segment").
 3. **Verification page:** the public challan check page is themed (BR green bar, card) with the same facts; it stays one plain page with no script.
+
+## D-BR-064: branded e-mail layout and grade change in a pool move (2026-12-24)
+1. **E-mail:** the HTML copy of a notification mail now has the BR layout (green header with the bilingual name, the escaped message, a footer). Inline styles only, with colours already in the theme. Attachments for `br.return.submitted` stay as built in 6.3.
+2. **Pool move:** `to_grade` (optional) lets one move also change the condition (New to S/H to U/S). It must differ from the source when the pool is the same. Core already supports it on the line. The Returns screen has a "New condition (optional)" box.

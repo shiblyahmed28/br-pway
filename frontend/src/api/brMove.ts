@@ -34,6 +34,7 @@ export interface MoveInput {
   item: string;
   grade: string;
   from_pool: string;
+  to_grade?: string;
   to_pool: string;
   qty: string;
   reason: string;
