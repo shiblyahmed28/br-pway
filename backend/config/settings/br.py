@@ -67,6 +67,11 @@ CELERY_BEAT_SCHEDULE["br-dash-snapshot"] = {  # type: ignore[has-type]
     "schedule": crontab(hour=1, minute=0),  # yesterday's state of every store, for the trend charts
 }
 
+CELERY_BEAT_SCHEDULE["br-recheck-reorder"] = {  # type: ignore[has-type]
+    "task": "br_items.recheck_reorder",
+    "schedule": crontab(hour=5, minute=30),  # a missed below-reorder crossing is repaired before the working day
+}
+
 CELERY_BEAT_SCHEDULE["br-purge-notification-bodies"] = {  # type: ignore[has-type]
     "task": "br_comms.purge_notification_bodies",
     "schedule": crontab(hour=3, minute=30),  # the text of old notifications; the log rows stay

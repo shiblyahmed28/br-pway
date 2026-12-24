@@ -262,3 +262,26 @@ def check_after_posting(transaction_id: uuid.UUID) -> int:
         if office is not None:
             sent += check_reorder(item_id, pool_id, office)
     return sent
+
+
+def recheck_all() -> int:
+    """Repair a missed crossing (the check runs after commit, so a failed handler is only logged): run `check_reorder`
+    for every stock line that has a level or a remembered side. Returns the events sent. Beat: every morning."""
+    lines: set[tuple[uuid.UUID, uuid.UUID, uuid.UUID]] = set(
+        ReorderCrossing.objects.values_list("item_id", "pool_id", "office_id")
+    )
+    for item_id, pool_id, office_id in ReorderLevel.objects.values_list("item_id", "pool_id", "office_id"):
+        if office_id is not None:
+            lines.add((item_id, pool_id, office_id))
+        else:  # the default level applies to every store that holds the item in that pool
+            held = InventoryBalance.objects.filter(item_id=item_id, pool_id=pool_id).values_list(
+                "warehouse_id", flat=True
+            )
+            lines.update(
+                (item_id, pool_id, o) for o in Office.objects.filter(warehouse_id__in=held).values_list("pk", flat=True)
+            )
+    offices = {o.pk: o for o in Office.objects.filter(pk__in={o for _, _, o in lines})}
+    sent = 0
+    for item_id, pool_id, office_id in sorted(lines, key=str):
+        sent += check_reorder(item_id, pool_id, offices[office_id])
+    return sent

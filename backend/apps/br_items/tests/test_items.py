@@ -172,3 +172,16 @@ def test_the_below_reorder_notification_reaches_the_store_people(org, store, dja
 def test_the_selectors_pick_the_right_row(org, store):
     services.save_reorder_level(store.actor, org, store.item.pk, store.pool("IMP").pk, None, D("7"))
     assert selectors.reorder_level(store.item.pk, store.pool("IMP").pk, None) == D("7")
+
+
+def test_the_morning_re_check_sends_a_crossing_that_the_after_commit_check_missed(org, store, monkeypatch):
+    """3.1: the after-commit check only logs when it fails; the daily job finds the line below its level, once."""
+    sent = crossings(monkeypatch)
+    imp = store.pool("IMP")
+    services.save_reorder_level(store.actor, org, store.item.pk, imp.pk, None, D("10"))
+    store.receive(5)  # no on-commit callbacks run here: the handler "missed" it
+    assert sent == []
+    assert services.recheck_all() == 1
+    assert [s["code"] for s in sent] == ["br.stock.below_reorder"]
+    assert services.recheck_all() == 0  # the side is remembered: no second event
+    assert len(sent) == 1
