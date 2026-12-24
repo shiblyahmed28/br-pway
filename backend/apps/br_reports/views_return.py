@@ -120,3 +120,17 @@ class ReturnReopenView(_Step):
         data: Any = request.data
         reason = str(data.get("reason", ""))
         return services.request_reopen(request.user, current_organization(request), pk, reason)  # type: ignore[arg-type]
+
+
+class ReturnAnswerView(_Step):
+    """The approver's APPROVE or REJECT of a re-open request, from the monthly return page (the engine checks that the
+    caller is one of the approvers, so the permission is only the door)."""
+
+    required_permission = {"post": "br.return.reopen_approve"}
+
+    def run(self, request: Request, pk: uuid.UUID) -> Any:
+        data: Any = request.data
+        action = str(data.get("action", "")).upper()
+        if action not in ("APPROVE", "REJECT"):
+            raise ValidationFailed("`action` must be APPROVE or REJECT.", message_bn="`action` হবে APPROVE বা REJECT।")
+        return services.answer(request.user, current_organization(request), pk, action, str(data.get("comment", "")))  # type: ignore[arg-type]

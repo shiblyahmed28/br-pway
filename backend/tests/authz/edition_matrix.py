@@ -162,6 +162,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/monthly-returns/<uuid:pk>/submit/": 403,
     "api/v1/br/monthly-returns/<uuid:pk>/remind/": 403,
     "api/v1/br/monthly-returns/<uuid:pk>/reopen/": 403,
+    "api/v1/br/monthly-returns/<uuid:pk>/answer/": 403,
     "api/v1/br/verify/challan/<path:code>/": 404,
 }
 
@@ -350,6 +351,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/monthly-returns/<uuid:pk>/submit/", "post"): "br.return.submit",
     ("api/v1/br/monthly-returns/<uuid:pk>/remind/", "post"): "br.reports.view",
     ("api/v1/br/monthly-returns/<uuid:pk>/reopen/", "post"): "br.return.submit",
+    ("api/v1/br/monthly-returns/<uuid:pk>/answer/", "post"): "br.return.reopen_approve",
     ("api/v1/br/verify/challan/<path:code>/", "get"): "auth",
     ("api/v1/br/notify/matrix/", "get"): "br.notify.manage",
     ("api/v1/br/notify/matrix/", "put"): "br.notify.manage",

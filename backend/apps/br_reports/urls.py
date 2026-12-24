@@ -17,6 +17,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("monthly-returns/<uuid:pk>/check/", views_return.ReturnCheckView.as_view(), name="br-return-check"),
     path("monthly-returns/<uuid:pk>/submit/", views_return.ReturnSubmitView.as_view(), name="br-return-submit"),
     path("monthly-returns/<uuid:pk>/remind/", views_return.ReturnRemindView.as_view(), name="br-return-remind"),
+    path("monthly-returns/<uuid:pk>/answer/", views_return.ReturnAnswerView.as_view(), name="br-return-answer"),
     path("monthly-returns/<uuid:pk>/reopen/", views_return.ReturnReopenView.as_view(), name="br-return-reopen"),
     path("verify/challan/<path:code>/", views.VerifyChallanView.as_view(), name="br-verify-challan"),
 ]

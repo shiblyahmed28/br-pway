@@ -108,4 +108,32 @@ describe('MonthlyReturnPage', () => {
     await screen.findByText('Done.');
     expect(seen[0]).toEqual({ reason: 'A challan was missed' });
   });
+
+  it('lets the approver approve or refuse a re-open request on the page', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    serveMe(
+      meFixture({ permissions: [perm('br.reports.view'), perm('br.return.reopen_approve')] }),
+    );
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/', () =>
+        HttpResponse.json(page([{ ...row, status: 'REOPEN_REQUESTED' }])),
+      ),
+      http.get('*/api/v1/br/monthly-returns/r1/', () =>
+        HttpResponse.json({ ...detail, status: 'REOPEN_REQUESTED' }),
+      ),
+      http.post('*/api/v1/br/monthly-returns/r1/answer/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json({ ...detail, status: 'LOCKED' });
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    await user.click(await screen.findByRole('button', { name: 'Refuse' }));
+    await user.type(await screen.findByLabelText('Why is it refused?'), 'Not now');
+    await user.click(screen.getAllByRole('button', { name: 'Refuse' }).at(-1)!);
+    await screen.findByText('Done.');
+    expect(seen[0]).toEqual({ action: 'REJECT', comment: 'Not now' });
+    await user.click(screen.getByRole('button', { name: 'Approve re-opening' }));
+    await waitFor(() => expect(seen[1]).toEqual({ action: 'APPROVE' }));
+  });
 });

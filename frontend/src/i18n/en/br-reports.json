@@ -52,13 +52,17 @@
     "remind": "Remind",
     "pdf": "PDF",
     "xlsx": "Excel",
-    "answer": "Answer in Approvals"
+    "answer": "Answer in Approvals",
+    "approveReopen": "Approve re-opening",
+    "refuseReopen": "Refuse"
   },
   "reopen": {
     "title": "Ask to re-open this month",
     "reason": "Why must it be opened?",
     "send": "Send request",
-    "pending": "Waiting for the DEN: {{reason}}"
+    "pending": "Waiting for the DEN: {{reason}}",
+    "refuseTitle": "Refuse the re-opening",
+    "why": "Why is it refused?"
   },
   "done": "Done.",
   "reports": {
