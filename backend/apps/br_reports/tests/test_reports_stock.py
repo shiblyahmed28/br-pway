@@ -88,12 +88,16 @@ def test_only_stock_leaving_makes_it_live_a_receipt_does_not(org, w):  # noqa: F
     w.set("br.dead_stock.months", 1)
     old = timezone.now() - timedelta(days=90)
     with connection.cursor() as cur:  # the ledger refuses updates through the ORM's guard; age it at the table
+        cur.execute("SET CONSTRAINTS ALL IMMEDIATE")  # run the pending checks first, or ALTER TABLE is refused
         cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
         cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s", [old])
         cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
+        cur.execute("SET CONSTRAINTS ALL DEFERRED")
     (row,) = table(w.keeper, org, "dead_stock").rows
     assert row["months"] >= 2
     w.store.receive(5)  # a receipt today: the line is still idle
+    assert len(table(w.keeper, org, "dead_stock").rows) == 1
+    w.store.post("AUDIT_ADJUSTMENT", w.store.line(2, issue=True))  # a count shortage today is not use either
     assert len(table(w.keeper, org, "dead_stock").rows) == 1
     w.store.issue(1)  # an issue today: it moved
     assert table(w.keeper, org, "dead_stock").rows == []

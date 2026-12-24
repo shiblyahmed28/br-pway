@@ -307,6 +307,9 @@ DEAD_COLUMNS = [
 ]  # fmt: skip
 
 
+LEFT_THE_STORE = Q(qty_delta__lt=0, txn__txn_type__in=("ISSUE", "TRANSFER_DISPATCH"), txn__state="POSTED")
+
+
 def dead_stock(
     user: User, organization: Organization, params: Params, stock_rows: list[dict[str, Any]] | None = None
 ) -> Table:
@@ -317,13 +320,13 @@ def dead_stock(
     offices = {o.key: o for o in _offices(user, organization, params)}
     source = stock_rows if stock_rows is not None else stock_view(user, organization, _filters(params))
     stock = [r for r in source if r["on_hand"] > 0]
-    # D-BR-075: only stock leaving counts as moving (an issue or a transfer out: a negative leg). A line that never left
-    # is as old as its first entry, so fresh stock is not reported as dead.
+    # D-BR-075: only an issue or a transfer out counts as moving; a receipt, count adjustment, pool move or write-off
+    # does not, nor an issue that was reversed. A line that never left is as old as its first entry (fresh is not dead).
     lines = InventoryMovement.objects.filter(warehouse_id__in=[o.warehouse_id for o in offices.values()])
     keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
     left = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
-        for r in lines.filter(qty_delta__lt=0).values(*keys).annotate(m=Max("posted_at"))
+        for r in lines.filter(LEFT_THE_STORE).values(*keys).annotate(m=Max("posted_at"))
     }
     first = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]

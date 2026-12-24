@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
 | a person or a browser check | 25 |
-| input from Bangladesh Railway | 25 |
+| input from Bangladesh Railway | 24 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -22,7 +22,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 ## Due works
 
 1. **Core (Smart Inventory):** the seven approved requests (UPSTREAM-002, 004 to 009) are built (CR-108) and merged here. What is left for core is under `[core]` below (a core adjustment type for counts, a pre-posting period lock, BR columns in the Excel import, default pool/grade, e2e specs on BR data).
-2. **Now:** full `make test` running on the batch 14 to 16 commits, then `make migrate-check` (new migrations `br_store 0007`, `br_dash 0003`), push, rebuild the live stack, re-apply role templates (new `br.transfer.view`), run the dashboard backfill once; then the full workflow test in Chrome.
+2. **Now:** the remaining `[BR input]` questions one at a time, the 11 `[open]` code items, then the full workflow test in Chrome.
 3. **Phase 9** (mobile PWA: 9.1 to 9.3) and **phase 10** (demo data, script, VM, ToR note).
 4. **Human only:** the `[human/browser]` and `[BR input]` items (logo files, BR wording and rules, the map file download, a browser pass over screens not yet walked).
 
@@ -75,7 +75,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (29)
+### [open] code in this repo (11)
 - [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
 - [x] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.) Done 2026-12-25: the recipient is on the left and the remarks are a column of the table, as in the mockup (test).
 - [x] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move). Done 2026-12-25: several items, pools and grades with each balance against the ledger and one entry per receipt/issue (`test_several_items_pools_and_grades...`); the feet-inches test already existed.
@@ -180,7 +180,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (25)
+### [BR input] input from Bangladesh Railway (24)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
@@ -193,7 +193,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR).
 - [ ] [BR input] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
 - [ ] [BR input] (6.4) The stock overview is one row per store with its path from the top office; it has no subtotal rows per division. Ask BR how the hierarchy should roll up.
-- [ ] [BR input] (6.4) Dead stock counts idle time per store, item, pool and grade from the last ledger movement; a transfer or adjustment counts as movement. Ask BR if only issues should count.
+- [x] [BR input] (6.4) Dead stock: only issues and transfers out count as moving (user, 2026-12-25, D-BR-075; `test_only_stock_leaving_makes_it_live_a_receipt_does_not`)
 - [ ] [BR input] (6.4) The stock register treats the OPENING posting inside the period as opening, a POOL_MOVE as in/out other, and a reversal by its sign. Check the column meaning with BR (Q-list).
 - [ ] [BR input] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
 - [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
@@ -232,7 +232,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- 2026-12-25 resume point (stopped by the user): `master` is pushed through `3e51f5c`; full `make test`, `make lint`, `make migrate-check` were green there. **Uncommitted-then-WIP commit after it:** D-BR-075, the dead stock report now counts idle time from the last issue or transfer out (a line that never left is as old as its first entry); code in `br_reports/reports_stock.py`, new test `test_only_stock_leaving_makes_it_live_a_receipt_does_not` in `test_reports_stock.py`. **The test has NOT been run** (it ages the ledger with `ALTER TABLE ... DISABLE TRIGGER USER`; if that is refused, age the rows another way). Next: run `make test-own DB=agent_a T="apps/br_reports/tests/test_reports_stock.py"`, write the D-BR-075 entry in DECISIONS, tick the 6.4 dead-stock BR-input line, then ask the remaining `[BR input]` questions one at a time (list in `TODO.md`), the 11 `[open]` items, then phase 9.
+- 2026-12-25: D-BR-075 (dead stock) is done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)

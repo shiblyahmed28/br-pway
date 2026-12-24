@@ -24,7 +24,7 @@ flowchart LR
 
 ## Business rules
 1. `?offices=` is intersected with the caller's scope and is never widened.
-2. KPIs: stock value (Σ qty × weighted average rate; S/H and U/S at the rate factors `br.value.grade_factor`), item lines, below reorder, out of stock, pending approvals (for me), transfers in transit, returns submitted x/y, receipts vs issues (12 months), value by pool, most used (12 months by issue qty), dead stock (no movement in `br.dead_stock.months`).
+2. KPIs: stock value (Σ qty × weighted average rate; S/H and U/S at the rate factors `br.value.grade_factor`), item lines, below reorder, out of stock, pending approvals (for me), transfers in transit, returns submitted x/y, receipts vs issues (12 months), value by pool, most used (12 months by issue qty), dead stock (no issue or transfer out in `br.dead_stock.months`, D-BR-075).
 2a. Stock values use the grade's own `value_factor` (as `stock_view` and the stock reports do), so a tile equals its report's total. Since D-BR-048 (16) the master setting `br.value.grade_factor` rules (the grade's `value_factor` is the fallback), in the tiles, the stock view and the stock reports alike; this supersedes D-BR-044 point 2.
 3. The HQ dashboard adds value by zone and DEN and return status by DEN. The Admin dashboard shows offices, users, roles, items, failed logins, deliveries and the audit log tail.
 4. Every number links to the report that explains it.

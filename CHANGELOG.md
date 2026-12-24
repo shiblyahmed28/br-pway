@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-075: dead stock (report and dashboard) counts idle time from the last issue or transfer out; receipts, count adjustments, pool moves and reversed issues no longer reset it. `make test-own` starts postgres when the stack is down.
+
 - D-BR-051: a pool limit is checked for the whole document; stock in against a PR may arrive in another category with a typed reason (`pool_differs`).
 
 - fix(br_comms): a LOGIN code only opens the sign-in that asked for it. fix(br_reports): "Stock out by employee" counts challans, not ledger lines. feat(br_items): daily reorder re-check. fix(br_purchase): a receipt row with no PR line is refused.

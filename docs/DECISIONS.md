@@ -348,3 +348,10 @@ The user chose the recommended option for each.
 1. **Forward up one level at a time.** The Store In-Charge forwards to the sub-division (AEN/SAEN); an AEN/SAEN may forward once more to the division (DEN). Same approval engine, same switch (`workflow.allow_delegation`), recorded in the audit log. `forward_targets` returns the level above the caller.
 2. **Merge into any item.** The item clean-up review has a search box to pick any item as the merge target (not only the identical-name suggestion). A target counted in another unit is refused (`unit_mismatch`); merging adds pools and old spellings and moves no stock.
 3. **Item group and unit can be edited.** `PATCH /br/items/{id}/classification/`: the group any time, the unit only while the item has no stock movements (core's rule `locked_after_movements`). Needs `br.items.manage` with an organization-wide scope.
+
+## D-BR-075: dead stock counts only issues and transfers out (2026-12-25)
+The user chose the recommended option.
+1. **What counts as moving:** a posted issue or a transfer dispatch out of the store, per store, item, pool and grade. A receipt, a count adjustment, a pool or grade move and a write-off do not. Before this, any ledger entry reset the clock.
+2. **Never left:** the idle time runs from the line's first ledger entry, so fresh stock is not reported as dead.
+3. **Reversed issue:** does not count, because the stock came back (our reading of the rule, not asked separately).
+The limit stays `br.dead_stock.months`. The dashboard tile uses the same function. `make test-own` now starts postgres when the stack is down.
