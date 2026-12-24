@@ -92,6 +92,12 @@ export const num = (v: string | number | null | undefined): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** Does a value limit apply to stock that has no cost? Then the line needs approval whatever its quantity. */
+export const costUnknown = (line: LineState, item: StockItem | undefined): boolean =>
+  Boolean(
+    item?.limits.find((l) => l.pool === line.pool)?.cost_unknown_grades?.includes(line.grade),
+  );
+
 /** Is a line over its item's limit? Mirrors the server (`policy.evaluate`) for the warning only; the server decides. */
 export function lineStatus(line: LineState, item: StockItem | undefined): 'within' | 'over' {
   if (!item) return 'within';
@@ -101,7 +107,7 @@ export function lineStatus(line: LineState, item: StockItem | undefined): 'withi
   const issue = limit.per_issue_qty !== null && qty > num(limit.per_issue_qty);
   const month =
     limit.per_month_qty !== null && num(limit.used_qty) + qty > num(limit.per_month_qty);
-  return issue || month ? 'over' : 'within';
+  return issue || month || costUnknown(line, item) ? 'over' : 'within';
 }
 
 export function toInput(form: FormState): DirectOutInput {

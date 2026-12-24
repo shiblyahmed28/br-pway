@@ -714,3 +714,29 @@ def test_an_unsent_form_is_kept_on_the_server_for_its_owner_only(org, w):
     assert send(w.sk, "put", "/form-drafts/bad key!/", body).status_code in (400, 404)
     assert send(w.sk, "delete", url).status_code == 204
     assert send(w.sk, "get", url).json()["data"] is None
+
+
+# ---------------------------------------------------------------- a value limit and stock with no cost (D-BR-078)
+def test_stock_with_no_cost_under_a_value_limit_needs_approval_and_says_why(org, w):
+    w.incharge_off()
+    w.limit(per_issue=500, per_issue_value=D(5000))
+    assert not InventoryBalance.objects.filter(item=w.store.item, value__gt=0).exists()  # the fixture has no cost
+    stock = send(w.sk, "get", f"{URL}stock/?office={CML}").json()
+    assert stock[0]["limits"][0]["cost_unknown_grades"] == ["NEW"]
+    doc = w.create(5)
+    w.go(doc["id"], "submit")
+    got = w.get(doc["id"])
+    assert got["stage"] == "WAITING_TIER" and got["checks"][0]["reason"] == "cost_unknown"
+    inbox = send(client_for(w.aen, org), "get", "/approvals/inbox/").json()["results"]
+    (row,) = [r for r in inbox if r["document_id"] == doc["id"]]
+    assert w.store.item.code in row["detail"] and "মূল্য জানা নেই" in row["detail"]
+    w.approve(doc["id"], w.aen)
+    assert w.get(doc["id"])["stage"] == "READY"
+
+
+def test_stock_with_no_cost_and_only_a_quantity_limit_passes(org, w):
+    w.incharge_off()
+    w.limit(per_issue=500)
+    doc = w.create(5)
+    w.go(doc["id"], "submit")
+    assert w.get(doc["id"])["stage"] == "READY"

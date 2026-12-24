@@ -63,6 +63,45 @@ def row_grade(world, row):
     return first.grade_id
 
 
+def _undo(txn):
+    from apps.inventory.services.posting import reverse_transaction
+
+    return reverse_transaction(txn, None, "wrong entry").transaction
+
+
+def test_a_document_reversed_in_its_own_month_is_not_printed(org, w):  # noqa: F811
+    """6.2 / D-BR-077: the issue and its reversal both disappear; the balance is what the ledger says."""
+    now = timezone.now().astimezone(DHAKA)
+    office = w.store.office
+    before = bre1730.as_dict(bre1730.build_return(office, now.year, now.month))
+    issued = w.store.issue(30).transaction
+    assert bre1730.as_dict(bre1730.build_return(office, now.year, now.month)) != before
+    _undo(issued)
+    assert bre1730.as_dict(bre1730.build_return(office, now.year, now.month)) == before
+
+
+def test_a_reversal_of_an_earlier_months_document_is_still_printed(org, w):  # noqa: F811
+    from datetime import timedelta
+
+    from django.db import connection
+
+    now = timezone.now().astimezone(DHAKA)
+    issued = w.store.issue(30).transaction
+    last_month = now.replace(day=1) - timedelta(days=3)
+    with connection.cursor() as cur:  # the ledger refuses updates; move the posted issue to last month at the table
+        cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
+        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s WHERE txn_id = %s", [last_month, issued.pk])
+        cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
+        cur.execute("SET CONSTRAINTS ALL DEFERRED")
+    _undo(issued)
+    row = bre1730.build_return(w.store.office, now.year, now.month).sections[0].rows[0]
+    assert row.opening == D(-30) and row.closing == D(2000)  # the store received 2000 this month
+    assert D(30) in [e.qty for e in row.receipts]  # the undo comes back in as an entry
+    old = bre1730.build_return(w.store.office, last_month.year, last_month.month).sections[0].rows[0]
+    assert [e.qty for e in old.issues] == [D(30)]  # and the month already sent does not change
+
+
 def test_a_later_month_opens_with_the_closing_of_the_one_before(org, w):  # noqa: F811
     year, month = this_month()
     nxt = (year + (month == 12), month % 12 + 1)

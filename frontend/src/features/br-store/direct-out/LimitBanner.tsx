@@ -6,6 +6,7 @@ export interface OverItem {
   name: string;
   limit: string;
   qty: string;
+  costUnknown?: boolean;
 }
 
 /** The warning under the lines when an item goes over its limit: it will need approval (the server decides). */
@@ -15,10 +16,12 @@ export function LimitBanner({ over }: { over: OverItem[] }) {
   return (
     <div className="br-out-alert warn" role="alert">
       <div>
-        <b>{t('out.limit.title')}</b>{' '}
+        <b>
+          {t(over.every((o) => o.costUnknown) ? 'out.review.needsApproval' : 'out.limit.title')}
+        </b>{' '}
         {over.map((o) => (
           <span key={o.name} className="br-out-over">
-            {t('out.limit.line', {
+            {t(o.costUnknown ? 'out.limit.noCost' : 'out.limit.line', {
               item: o.name,
               limit: localizeDigits(o.limit, i18n.language),
               qty: localizeDigits(o.qty, i18n.language),

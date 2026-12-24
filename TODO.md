@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
 | a person or a browser check | 25 |
-| input from Bangladesh Railway | 23 |
+| input from Bangladesh Railway | 21 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -180,11 +180,11 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (23)
+### [BR input] input from Bangladesh Railway (21)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
-- [ ] [BR input] (4.2) The value of a line (for value limits) is the quantity times the balance's average value; with no value on the balance it is 0, so a value-only limit does not catch an item without cost.
+- [x] [BR input] (4.2) Stock with no cost under a value limit goes for approval (user, 2026-12-25, D-BR-078; `test_stock_with_no_cost_under_a_value_limit_needs_approval_and_says_why`)
 - [ ] [BR input] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
 - [ ] [BR input] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
 - [ ] [BR input] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds.
@@ -195,7 +195,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [BR input] (6.4) Stock overview: subtotals per division and zone (user, 2026-12-25, D-BR-076; `test_the_overview_adds_a_subtotal_per_division_and_zone`)
 - [x] [BR input] (6.4) Dead stock: only issues and transfers out count as moving (user, 2026-12-25, D-BR-075; `test_only_stock_leaving_makes_it_live_a_receipt_does_not`)
 - [ ] [BR input] (6.4) The stock register treats the OPENING posting inside the period as opening, a POOL_MOVE as in/out other, and a reversal by its sign. Check the column meaning with BR (Q-list).
-- [ ] [BR input] (6.2) Reversed documents appear as their own entries (the reversal is a movement); BR has no rule yet for hiding both lines.
+- [x] [BR input] (6.2) Reversed documents: both left off the B.R.E/1730 when in the same month (user, 2026-12-25, D-BR-077; `test_a_document_reversed_in_its_own_month_is_not_printed`)
 - [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
 - [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and SendMySMS (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
 - [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
@@ -232,7 +232,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
 
 ## In progress
-- 2026-12-25: D-BR-075 (dead stock) and D-BR-076 (overview subtotals) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
+- 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)

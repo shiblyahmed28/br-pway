@@ -31,6 +31,7 @@ CHAINS: dict[str, tuple[str, str | None]] = {
 }
 INCHARGE = "office_in_charge"
 ZERO = Decimal(0)
+COST_UNKNOWN = "cost_unknown"
 
 
 # ---------------------------------------------------------------- pure decisions
@@ -82,12 +83,17 @@ def _ratio(amount: Decimal, limit: Decimal | None) -> Decimal | None:
     return amount / limit
 
 
-def evaluate(limit: Limit | None, qty: Decimal, value: Decimal | None, used: Used = Used()) -> dict[str, Any]:
-    """`{status: within|over, factor, tier_resolvers}`. The factor is the worst measure's ratio to its limit (the issue
+def evaluate(
+    limit: Limit | None, qty: Decimal, value: Decimal | None, used: Used = Used(), cost_known: bool = True
+) -> dict[str, Any]:
+    """`{status: within|over, factor, tier_resolvers, reason}`. The factor is the worst measure's ratio to its limit (the issue
     and the month, quantity and value). A tier applies when the factor is above its `over_factor`, so the chain grows
-    as the excess grows: x1.5 gives the first tier, x4 gives both. No limit, or a blank one: within."""
+    as the excess grows: x1.5 gives the first tier, x4 gives both. No limit, or a blank one: within.
+    `cost_known=False` under a value limit: over with the reason `cost_unknown`, to the first tier at least (D-BR-078).
+    """
     if limit is None:
-        return {"status": "within", "factor": ZERO, "tier_resolvers": []}
+        return {"status": "within", "factor": ZERO, "tier_resolvers": [], "reason": ""}
+    unpriced = not cost_known and (limit.per_issue_value is not None or limit.per_month_value is not None)
     amount_value = value if value is not None else ZERO
     ratios = [
         _ratio(qty, limit.per_issue_qty),
@@ -96,13 +102,21 @@ def evaluate(limit: Limit | None, qty: Decimal, value: Decimal | None, used: Use
         _ratio(used.value + amount_value, limit.per_month_value) if value is not None else None,
     ]
     factor = max((r for r in ratios if r is not None), default=ZERO)
+    if factor <= 1 and unpriced:  # the value limit cannot be checked, so a person decides
+        first = [resolver for _, resolver in limit.tiers[:1]]
+        return {"status": "over", "factor": factor, "tier_resolvers": first, "reason": COST_UNKNOWN}
     if factor <= 1:
-        return {"status": "within", "factor": factor, "tier_resolvers": []}
+        return {"status": "within", "factor": factor, "tier_resolvers": [], "reason": ""}
     resolvers: list[str] = []
     for over_factor, resolver in limit.tiers:
         if factor > over_factor and resolver not in resolvers:
             resolvers.append(resolver)
-    return {"status": "over", "factor": factor, "tier_resolvers": resolvers}
+    return {
+        "status": "over",
+        "factor": factor,
+        "tier_resolvers": resolvers,
+        "reason": COST_UNKNOWN if unpriced else "limit",
+    }
 
 
 # ---------------------------------------------------------------- fetching
@@ -146,11 +160,19 @@ def limit_for(office: Office, item: Any, pool: Any) -> Limit | None:
 
 
 def check_line(
-    office: Office, item: Any, pool: Any, qty: Decimal, value: Decimal | None = None, month_used: Used = Used()
+    office: Office,
+    item: Any,
+    pool: Any,
+    qty: Decimal,
+    value: Decimal | None = None,
+    month_used: Used = Used(),
+    cost_known: bool = True,
 ) -> dict[str, Any]:
-    """`{status, factor, tier_resolvers}` for one document line. A line within its limit is never held back by another
+    """`{status, factor, tier_resolvers, reason}` for one document line. A line within its limit is never held back by another
     line (BR rule 5): the caller splits the over lines into a child document."""
-    return evaluate(limit_for(office, item, pool), Decimal(qty), None if value is None else Decimal(value), month_used)
+    return evaluate(
+        limit_for(office, item, pool), Decimal(qty), None if value is None else Decimal(value), month_used, cost_known
+    )
 
 
 def chain_for(doc_type: str, office: Office) -> list[str]:

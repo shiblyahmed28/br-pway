@@ -382,7 +382,7 @@ def line_checks(organization: Organization, office: Office, document: StockDocum
     for line in document.lines.select_related("item", "pool"):
         entry = grouped.setdefault(
             (line.item_id, line.pool_id),
-            {"item": line.item, "pool": line.pool, "qty": ZERO, "value": ZERO, "line_nos": []},
+            {"item": line.item, "pool": line.pool, "qty": ZERO, "value": ZERO, "line_nos": [], "cost_known": True},
         )
         entry["qty"] += line.qty
         entry["line_nos"].append(line.line_no)
@@ -390,8 +390,10 @@ def line_checks(organization: Organization, office: Office, document: StockDocum
             organization=organization, warehouse_id=_wh(office), location_id=cast(uuid.UUID, line.location_id), item_id=line.item_id,
             pool_id=line.pool_id, grade_id=line.grade_id, status__code="AVAILABLE",
         ).first()  # fmt: skip
-        if balance is not None and balance.on_hand > 0:
+        if balance is not None and balance.on_hand > 0 and balance.value > 0:
             entry["value"] += line.qty * (balance.value / balance.on_hand)
+        else:
+            entry["cost_known"] = False
     rows = {key: policy.limit_row(office, e["item"].pk, e["pool"].pk) for key, e in grouped.items()}
     pool_total: dict[uuid.UUID, tuple[Decimal, Decimal]] = {}
     for key, entry in grouped.items():  # a pool limit is for the whole document: add up every line it governs
@@ -404,7 +406,7 @@ def line_checks(organization: Organization, office: Office, document: StockDocum
         row = rows[key]
         used = selectors.month_used(organization, office, row, exclude_document=document.pk) if row else policy.Used()
         qty, value = pool_total[row.pk] if row is not None and row.item_id is None else (entry["qty"], entry["value"])
-        result = policy.check_line(office, entry["item"], entry["pool"], qty, value, used)
+        result = policy.check_line(office, entry["item"], entry["pool"], qty, value, used, entry["cost_known"])
         out.append({**entry, **result})
     return out
 
@@ -605,7 +607,10 @@ def _start_tier(actor: User, organization: Organization, info: BrIssueInfo, chec
     chains.ensure_workflow(actor, organization, TIER_TYPE, info.office, chain, "সরাসরি ইস্যু: সীমা অতিক্রম")
     instance = engine.start(actor, organization, TIER_TYPE, info.document_id)
     _stage(info, actor, IssueStage.WAITING_TIER)
-    _record(actor, "over_limit", info.document, organization, chain=chain)
+    unpriced = sorted({c["item"].code for c in checks if c["reason"] == policy.COST_UNKNOWN})
+    _record(
+        actor, "over_limit", info.document, organization, chain=chain, **({"cost_unknown": unpriced} if unpriced else {})
+    )  # fmt: skip
     if instance.status == InstanceStatus.PENDING:
         emit(
             "br.direct_out.approval_needed", office=info.office, actor=actor, ref=("br_store.directout", str(info.document_id)),

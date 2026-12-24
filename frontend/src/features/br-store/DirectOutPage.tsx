@@ -27,6 +27,7 @@ import {
   clearDraft,
   emptyForm,
   itemsReady,
+  costUnknown,
   lineStatus,
   loadDraft,
   receiverReady,
@@ -136,6 +137,7 @@ function Wizard({ office }: { office: string }) {
         name: item?.name_en ?? '',
         limit: limit?.per_issue_qty ?? limit?.per_month_qty ?? '',
         qty: l.qty,
+        costUnknown: costUnknown(l, item),
       };
     });
   const ok = [receiverReady(form), itemsReady(form), workReady(form)];

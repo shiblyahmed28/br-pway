@@ -188,6 +188,12 @@ def build_return(office: Office, year: int, month: int) -> Return:
         .select_related("txn", "item__base_uom", "pool", "grade")
         .order_by("posted_at", "txn__number")
     )
+    # D-BR-077: a document reversed in its own month is left out with its reversal (they cancel to nothing). A reversal
+    # of an earlier month's document stays: that return is already sent, and this month's balance needs the entry.
+    in_month = {m.txn_id for m in moves}
+    undone = {m.txn_id for m in moves if m.txn.reverses_id in in_month}
+    undone |= {m.txn.reverses_id for m in moves if m.txn_id in undone}
+    moves = [m for m in moves if m.txn_id not in undone]
     papers = _Papers([m.txn for m in moves])
     rows: dict[tuple[Any, Any, Any], Row] = {}
     names: dict[Any, tuple[str, str]] = {}

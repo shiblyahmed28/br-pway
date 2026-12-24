@@ -56,6 +56,8 @@ export interface StockLimit {
   per_issue_qty: string | null;
   per_month_qty: string | null;
   used_qty: string;
+  /** Grades whose stock has no cost while a value limit is set: they always need approval. */
+  cost_unknown_grades?: string[];
 }
 
 export interface StockItem {
@@ -95,6 +97,7 @@ export interface LineCheck {
   status: 'within' | 'over';
   factor: string;
   tier_resolvers: string[];
+  reason: '' | 'limit' | 'cost_unknown';
 }
 
 export interface DirectOutDoc {

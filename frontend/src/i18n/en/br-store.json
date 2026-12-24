@@ -258,6 +258,7 @@
     "limit": {
       "title": "Issue limit exceeded.",
       "line": "{{item}}: limit {{limit}}, asked {{qty}}.",
+      "noCost": "{{item}}: the cost is not known, so the value limit could not be checked.",
       "rule": "The line needs approval above the limit; the other lines are issued now."
     },
     "work": {

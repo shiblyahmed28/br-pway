@@ -15,6 +15,7 @@ from apps.workflow import registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance
 from core.accounts.models import User
+from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
 from .models import AuditSheet, BrDamage, BrReceiptInfo, PoolTransfer
@@ -89,6 +90,13 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         out[info.document_id] = (
             f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} lines · ৳{total.quantize(Decimal('0.01')):,}"
         )
+    tier = ids.get("br_direct_out_tier", [])
+    if tier:  # why a line without a quantity excess is here: its value limit could not be checked (D-BR-078)
+        for log in AuditLog.objects.for_org(organization).filter(
+            object_id__in=tier, action="br_store.direct_out.over_limit"
+        ):
+            if codes := (log.changes or {}).get("after", {}).get("cost_unknown"):
+                out[log.object_id] = f"{', '.join(codes)} · মূল্য জানা নেই (মূল্যসীমা যাচাই হয়নি)"
     return out
 
 

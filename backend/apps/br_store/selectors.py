@@ -199,7 +199,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
     checks = []
     if info.stage in (IssueStage.DRAFT, IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY):
         checks = [
-            {"item": str(c["item"].pk), "pool": c["pool"].code, "qty": c["qty"], "status": c["status"], "factor": c["factor"], "tier_resolvers": c["tier_resolvers"]}
+            {"item": str(c["item"].pk), "pool": c["pool"].code, "qty": c["qty"], "status": c["status"], "factor": c["factor"], "tier_resolvers": c["tier_resolvers"], "reason": c["reason"]}
             for c in services_out.line_checks(organization, info.office, document)
         ]  # fmt: skip
     trail = (
@@ -283,10 +283,13 @@ def stock_lookup(organization: Organization, office: Office, q: str = "", limit:
     for item in items.order_by("name_en")[:limit]:
         places: dict[tuple[str, str], Any] = {}
         pool_ids: dict[str, Any] = {}
+        unpriced: set[tuple[str, str]] = set()  # stock with no cost: a value limit cannot be checked (D-BR-078)
         for b in free.filter(item=item):
             key = (b.pool.code, b.grade.code)
             places[key] = places.get(key, 0) + (b.on_hand - b.reserved)
             pool_ids[b.pool.code] = b.pool_id
+            if b.value <= 0:
+                unpriced.add(key)
         limits = []
         for pool_code, pool_id in pool_ids.items():
             row = policy.limit_row(office, item.pk, pool_id)
@@ -298,6 +301,11 @@ def stock_lookup(organization: Organization, office: Office, q: str = "", limit:
                         "per_issue_qty": row.per_issue_qty,
                         "per_month_qty": row.per_month_qty,
                         "used_qty": used.qty,
+                        "cost_unknown_grades": (
+                            sorted(g for p, g in unpriced if p == pool_code)
+                            if row.per_issue_value is not None or row.per_month_value is not None
+                            else []
+                        ),
                     }
                 )
         out.append({

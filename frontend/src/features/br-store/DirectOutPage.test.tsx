@@ -50,7 +50,7 @@ interface Seen {
   confirmed: unknown[];
 }
 
-function setup(over: Partial<typeof LOOKUP> = {}, stage = 'READY') {
+function setup(over: Partial<typeof LOOKUP> = {}, stage = 'READY', item: object = ITEM) {
   const seen: Seen = { created: [], submitted: 0, confirmed: [] };
   const doc = {
     id: 'd1',
@@ -65,7 +65,7 @@ function setup(over: Partial<typeof LOOKUP> = {}, stage = 'READY') {
   server.use(
     http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([STORE])),
     http.get('*/api/v1/br/direct-out/lookup/', () => HttpResponse.json({ ...LOOKUP, ...over })),
-    http.get('*/api/v1/br/direct-out/stock/', () => HttpResponse.json([ITEM])),
+    http.get('*/api/v1/br/direct-out/stock/', () => HttpResponse.json([item])),
     http.post('*/api/v1/br/direct-out/', async ({ request }) => {
       seen.created.push(await request.json());
       return HttpResponse.json(doc, { status: 201 });
@@ -131,6 +131,16 @@ describe('DirectOutPage', () => {
     await user.type(screen.getByLabelText('Quantity'), '800');
     expect(await screen.findByText('Issue limit exceeded.')).toBeInTheDocument();
     expect(screen.getByText('Needs approval')).toBeInTheDocument();
+  });
+
+  it('says the cost is not known when a value limit cannot be checked', async () => {
+    const user = userEvent.setup();
+    const limits = [{ ...ITEM.limits[0], cost_unknown_grades: ['NEW'] }];
+    setup({}, 'READY', { ...ITEM, limits });
+    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
+    await user.type(screen.getByLabelText('Quantity'), '5');
+    expect(await screen.findByText(/the cost is not known/)).toBeInTheDocument();
+    expect(screen.queryByText('Issue limit exceeded.')).not.toBeInTheDocument();
   });
 
   it('keeps the send button off until the steps are filled', async () => {

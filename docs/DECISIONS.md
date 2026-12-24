@@ -362,3 +362,16 @@ The user chose the recommended option.
 2. A subtotal is shown only for an office in the user's own scope: a DEN gets the division's subtotal but no zone figure, because it would hold only that division's stores.
 3. With an office filter, a subtotal is the sum of the stores listed.
 4. A report row with `subtotal: True` is the general marker; any other report may use it.
+
+## D-BR-077: a document reversed in its own month is left off the B.R.E/1730 (2026-12-25)
+The user chose the recommended option.
+1. When a document and its reversal fall in the same month, the monthly return prints neither: they cancel to nothing and the balance is unchanged.
+2. A reversal of an earlier month's document still prints in the month it was made. The earlier return is already sent and does not change, and the later month's balance needs the entry.
+3. Only the return is affected. The ledger and the transaction reports still list both.
+
+## D-BR-078: stock with no cost under a value limit needs approval (2026-12-25)
+The user chose the recommended option.
+1. A direct stock out line whose stock has no cost, under a limit that has a value (per issue or per month), goes up the approval chain with the reason `cost_unknown`. It goes to the first tier; a quantity excess can still add more tiers. A limit with quantities only is not affected.
+2. Only the line without cost is held back; priced lines on the same document go on (BR rule 5).
+3. The issue screen says the cost is not known before sending, the document's checks carry `reason`, and the approver's inbox line names the item.
+4. "No cost" means the store's balance has a value of zero or less, so material booked at zero (for example recovered) counts as unknown too.

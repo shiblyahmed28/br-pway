@@ -84,6 +84,16 @@ def test_value_limits_need_a_value():
     assert check(by_value, 1, 100, Used(value=D(39950)))["status"] == "over"
 
 
+def test_an_unknown_cost_under_a_value_limit_goes_to_the_first_tier():
+    """4.2 / D-BR-078: the value limit cannot be checked, so a person decides; quantity-only limits are not touched."""
+    by_value = Limit(per_issue_qty=D(10), per_month_value=D(40000), tiers=TIERS)
+    out = policy.evaluate(by_value, D(1), D(0), Used(), cost_known=False)
+    assert (out["status"], out["reason"], out["tier_resolvers"]) == ("over", "cost_unknown", ["sub_division"])
+    far = policy.evaluate(by_value, D(40), D(0), Used(), cost_known=False)
+    assert far["tier_resolvers"] == ["sub_division", "division"]  # x4 by quantity still decides the chain
+    assert policy.evaluate(ERC, D(1), D(0), Used(), cost_known=False)["status"] == "within"
+
+
 def test_the_worst_measure_decides_the_factor():
     both = Limit(per_issue_qty=D(10), per_issue_value=D(100), tiers=TIERS)
     out = check(both, 20, 450)  # x2 by quantity, x4.5 by value
