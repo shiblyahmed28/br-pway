@@ -587,6 +587,10 @@ def _announce_login(employee: Employee, user: User, actor: User) -> None:
         "br.user.created", office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
         context={"subject_user_id": str(user.pk), "username": user.username},
     )  # fmt: skip
+    notify.emit(
+        "br.role.assigned", office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
+        context={"subject_user_id": str(user.pk), "username": user.username},
+    )  # fmt: skip
 
 
 def _employee_of(user: User) -> Employee:

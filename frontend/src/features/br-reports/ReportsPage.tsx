@@ -156,7 +156,9 @@ export default function ReportsPage() {
           </section>
         );
       })}
-      {can('br.reports.schedule') && reports.length > 0 && <ScheduleSection reports={reports} />}
+      {can('br.reports.schedule') && reports.length > 0 && (
+        <ScheduleSection reports={reports} filters={filters} />
+      )}
       <Drawer
         open={open !== null}
         size="large"

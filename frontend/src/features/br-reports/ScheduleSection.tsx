@@ -6,6 +6,7 @@ import {
   useSchedules,
   type CatalogueReport,
   type Frequency,
+  type ReportFilters,
 } from '@/api/brReports';
 import { useEmployees } from '@/api/brOrg';
 import { errorText } from '@/api/errors';
@@ -22,7 +23,13 @@ const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** "Mail me this report": a person's own scheduled reports, with a form to add one. The mail holds only the offices
  *  the person may see; the server builds it as them on the day. */
-export default function ScheduleSection({ reports }: { reports: CatalogueReport[] }) {
+export default function ScheduleSection({
+  reports,
+  filters = {},
+}: {
+  reports: CatalogueReport[];
+  filters?: ReportFilters;
+}) {
   const { t, i18n } = useTranslation(BR_REPORTS_NS);
   const { message } = AntApp.useApp();
   const list = useSchedules(true);
@@ -46,6 +53,12 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
       void message.error(errorText(error));
     }
   };
+  // the store, pool, grade and search chosen above the cards stay with the schedule; a date range never does
+  const kept: Record<string, string> = {};
+  for (const k of ['office', 'pool', 'grade', 'q'] as const) {
+    const v = filters[k];
+    if (v) kept[k] = v;
+  }
   const when = (f: Frequency, wd: number, dom: number) =>
     f === 'DAILY'
       ? t('schedule.when.DAILY')
@@ -56,6 +69,11 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
     <section aria-label={t('schedule.title')} className="br-schedule">
       <h2>{t('schedule.title')}</h2>
       <p>{t('schedule.subtitle')}</p>
+      {Object.keys(kept).length > 0 && (
+        <p className="br-out-hint">
+          {t('schedule.keeps', { filters: Object.values(kept).join(', ') })}
+        </p>
+      )}
       <div className="br-actions" role="group" aria-label={t('schedule.add')}>
         <Select
           aria-label={t('schedule.report')}
@@ -139,6 +157,7 @@ export default function ScheduleSection({ reports }: { reports: CatalogueReport[
                 weekday,
                 day_of_month: day,
                 fmt,
+                ...(Object.keys(kept).length ? { params: kept } : {}),
                 ...(others && who ? { owner: who } : {}),
               }),
               t('schedule.added'),

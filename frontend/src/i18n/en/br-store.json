@@ -646,7 +646,9 @@
       "value": "Value (৳)"
     },
     "total": "Total",
-    "empty": "No stock found."
+    "empty": "No stock found.",
+    "overSanction": "On hand is above the sanctioned scale",
+    "overSanctionShort": "Over scale"
   },
   "approvals": {
     "title": "Approvals",

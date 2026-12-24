@@ -392,6 +392,13 @@ def create_office(
     return office
 
 
+def announce_office_created(office: Office, actor: User) -> None:
+    """Tell the people the matrix names that a person added one office (not called by imports and seeds)."""
+    from apps.br_comms.notify import services as notify  # a late import: br_comms reads br_org
+
+    notify.emit("br.office.created", office=office, actor=actor, ref=("office", str(office.pk)))
+
+
 UPDATABLE = ("name_bn", "name_en", "address", "phone", "email", "station_code", "lat", "lon", "sort", "status")
 
 

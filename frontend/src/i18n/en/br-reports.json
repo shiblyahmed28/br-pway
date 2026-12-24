@@ -132,6 +132,7 @@
       "DAILY": "This report will cover yesterday.",
       "WEEKLY": "This report will cover the last 7 days.",
       "MONTHLY": "This report will cover the previous month."
-    }
+    },
+    "keeps": "The schedule will keep these filters: {{filters}}."
   }
 }

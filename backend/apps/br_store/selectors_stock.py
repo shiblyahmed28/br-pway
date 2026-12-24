@@ -115,6 +115,9 @@ def stock_view(user: User, organization: Organization, filters: StockFilters) ->
     grades = {g.pk: g for g in StockGrade.objects.filter(pk__in={r["grade_id"] for r in data})}
     gauges = dict(BrItemProfile.objects.filter(item_id__in=list(items)).values_list("item_id", "gauge"))
     factors = grade_factor_table(organization)
+    from core.settings_registry import selectors as settings_selectors
+
+    warn_over = bool(settings_selectors.get("br.stock.over_sanction_warn", org=organization))
     out: list[dict[str, Any]] = []
     for r in data:
         office = by_warehouse[r["warehouse_id"]]
@@ -131,6 +134,7 @@ def stock_view(user: User, organization: Organization, filters: StockFilters) ->
             "sanction_scale": scale, "reorder_level": level,
             "value": (r["s_value"] * grade_factor(organization, grade, factors)).quantize(Decimal("0.01")),
             "below_reorder": level is not None and free < level, "out_of_stock": free <= 0,
+            "over_sanction": warn_over and scale is not None and r["s_on_hand"] > scale,
         }  # fmt: skip
         out.append(row)
     if filters.below_reorder:

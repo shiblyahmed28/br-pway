@@ -6,6 +6,7 @@ import { meFixture, perm, serveMe } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import ReportsPage from './ReportsPage';
+import ScheduleSection from './ScheduleSection';
 
 const report = {
   code: 'reorder_out_of_stock',
@@ -94,5 +95,31 @@ describe('ScheduleSection', () => {
     serve(['br.reports.view', 'br.reports.schedule', 'br.reports.schedule_others']);
     renderApp(<ReportsPage />);
     expect(await screen.findByLabelText('For another person')).toBeInTheDocument();
+  });
+
+  it('keeps the store, pool, grade and search chosen above the cards', async () => {
+    serve(['br.reports.view', 'br.reports.schedule']);
+    server.use(http.get('*/api/v1/br/report-schedules/', () => HttpResponse.json({ results: [] })));
+    const posted: unknown[] = [];
+    server.use(
+      http.post('*/api/v1/br/report-schedules/', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(row, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(
+      <ScheduleSection
+        reports={[report]}
+        filters={{ pool: 'IMP', q: 'rail', from: '2026-01-01' }}
+      />,
+    );
+    expect(await screen.findByText(/keep these filters: IMP, rail/)).toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Report' }));
+    await user.click(await screen.findByTitle(report.name_en));
+    await user.click(screen.getByRole('button', { name: 'Add schedule' }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ params: { pool: 'IMP', q: 'rail' } }); // a date range is never kept
+    expect((posted[0] as { params: object }).params).not.toHaveProperty('from');
   });
 });

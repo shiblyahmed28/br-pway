@@ -103,6 +103,7 @@ class OfficeListView(APIView):
         else:
             raise NotFoundError()  # only a person who reaches everything can add a top-level office
         office = services.create_office(level=level, parent=parent, actor=actor, **data)
+        services.announce_office_created(office, actor)
         return Response(OfficeSerializer(office).data, status=status.HTTP_201_CREATED)
 
 

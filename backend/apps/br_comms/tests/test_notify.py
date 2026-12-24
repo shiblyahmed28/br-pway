@@ -567,3 +567,31 @@ def test_the_dispatcher_opens_its_own_transaction(org, boss, monkeypatch):
     monkeypatch.setattr(services.transaction, "atomic", spy)
     services.attempt(row.pk)
     assert opened, "attempt() must wrap its row lock in transaction.atomic()"
+
+
+def test_a_new_login_and_a_new_office_tell_the_people_the_matrix_names(org, boss, django_capture_on_commit_callbacks):
+    employee = services_hrm.create_employee(
+        name_bn="নতুন", name_en="New Three", designation=Designation.objects.get(organization=org, code="OPERATOR"),
+        office=office(org, "SSAE/WAY-LKM"), mobile="01911000791", actor=boss,
+    )  # fmt: skip
+    profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
+    with django_capture_on_commit_callbacks(execute=True):
+        services_hrm.create_login(employee, [profile], actor=boss)
+    assert Delivery.objects.filter(event_code="br.role.assigned").exists()
+    from unittest import mock
+
+    from apps.br_org import services as org_services
+
+    lkm = office(org, "SSAE/WAY-LKM")
+    with mock.patch("apps.br_comms.notify.services.emit") as emit:
+        made = org_services.create_office(
+            level=lkm.level,
+            parent=lkm.parent,
+            display_code="ZZ9",
+            name_bn="নতুন স্টোর",
+            name_en="New Store",
+            actor=boss,
+        )
+        emit.assert_not_called()  # an import or a seed tells nobody
+        org_services.announce_office_created(made, boss)
+    assert emit.call_args.args[0] == "br.office.created" and emit.call_args.kwargs["office"] == made
