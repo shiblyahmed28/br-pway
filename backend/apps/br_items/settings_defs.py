@@ -23,6 +23,15 @@ register(
         "প্রারম্ভিক মজুদের লাইনে একক মূল্য আবশ্যক",
     ),
     SettingDef(
+        "br.opening.location",
+        SettingType.TEXT,
+        "",
+        "Location code that receives the opening stock",
+        "প্রারম্ভিক মজুদ গ্রহণের স্থানের কোড",
+        help_en="Full code of a location in the store. Empty or not found: the store's oldest active location.",
+        help_bn="স্টোরের একটি স্থানের পূর্ণ কোড। ফাঁকা (বা স্টোরে না পেলে): সবচেয়ে পুরনো সক্রিয় স্থান।",
+    ),
+    SettingDef(
         "br.stock.over_sanction_warn",
         SettingType.BOOL,
         True,

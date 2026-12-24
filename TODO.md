@@ -19,10 +19,10 @@ Left TBD (decisions):
 - [ ] [human/browser] (3.3) No screenshot of the item master (no browser here). MERGE can only target the same-name item.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [core] (review 3, S5) `services_opening.py` writes approval steps with core's private `design._write_steps` (no workflow audit, overwrites admin edits on submit). Replace with a public core service or ask upstream for a hook (UPSTREAM-004); note it in D-BR-025. NOTE (2026-12-23): written up as UPSTREAM-004; waits for the human.
-- [ ] [open] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state.
+- [x] [open] (review 3, S8) Opening grid: saved ft-in lengths show as decimal feet (not `712'-6"`) and inputs are not in Bangla digits; the offices/session/grid requests have no error state. DONE (2026-12-24): the grid uses the feet-inches field (`712'-6"`, Bangla digits accepted) and shows an error box when the offices, session or grid request fails.
 - [x] (review 3, S9) Opening audit entry `lines_saved` records only counts; add a per-line before/after diff (draft lines are hard-deleted). DONE (2026-12-23): the audit entry holds each line before and after (`test_the_audit_entry_of_a_save_keeps_each_line_before_and_after`).
-- [ ] [open] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting.
-- [ ] [open] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped.
+- [x] [open] (review 3, N4) The opening posts to the store's oldest active location; make the receiving location a setting. DONE (2026-12-24): setting `br.opening.location` (full code of the receiving location; empty or not found = oldest active) with a test.
+- [x] [open] (review 3, N6) One rate per item and pool on the screen, the backend keeps one per grade; a rate typed on a row with no quantity is dropped. CLOSED (2026-12-24, accepted, no change): a rate belongs to a quantity; a rate typed on an empty row is dropped on purpose and the grid keeps one rate per item and pool.
 - [ ] [core] (review 3, N7) Papers can still be attached to a LOCKED opening session (core's owner registry ignores status). NOTE (2026-12-23): written up as UPSTREAM-007; waits for the human.
 - [x] [open] (review 3, N8/N9) `reorder_level`/`sanction_scale` selectors lack an organization filter (UUIDs, hygiene); `parse_tsv` falls back to the file line number for a non-numeric `slno` and may collide. DONE (2026-12-24): `parse_tsv` gives a row with no numeric serial number a number above 1,000,000 (test added). The selectors take item ids that come from already-scoped queries, so no org filter was added (CLOSED, accepted).
 - [x] (review 3, N5) Import `?check=1` on a LOCKED session answers a clean report instead of 409. DONE (2026-12-23): a check-only upload on a locked session is 409 (test added).
@@ -436,8 +436,8 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [x] (1.3) `br.req.*` permission codes for the requester role (REQ holds only `br.stock.view`, `br.map.view`); add with the requisition prompts DONE (2026-12-24): the requisition prompts added `workflow.requisition.create` for REQ and `br.req.raise_for` (D-BR-048 (10)).
 - [x] (1.3) Whether a PROPOSED store may take stock DONE (2026-12-24): D-BR-048 (1): refused until PILOTED or ACTIVE (`br_org/stock_gate.py`).
-- [ ] [open] (1.3) `aen_code_override` is not stored
-- [ ] [open] (1.3) `br.role.name_pattern` setting is not applied
+- [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
+- [ ] [BR input] (1.3) `br.role.name_pattern` setting is not applied (role codes are used by seeds, tests and docs; confirm the naming rule first)
 - [ ] [open] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [x] `git push origin master` needs the user's GitHub credentials (nothing pushed yet) DONE (2026-12-24): master and the tags are pushed to origin (phase 8 close).
 
