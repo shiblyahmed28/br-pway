@@ -1,12 +1,12 @@
 import { App as AntApp, Button, Input, Modal, Select, Steps, Tabs, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   downloadReturn,
   returnPdf,
   useCheckReturn,
   useRemindReturn,
+  useAnswerReturn,
   useReopenReturn,
   useReturn,
   useReturns,
@@ -90,6 +90,9 @@ function Detail({ row }: { row: ReturnRow }) {
   const submit = useSubmitReturn();
   const remind = useRemindReturn();
   const reopen = useReopenReturn();
+  const answer = useAnswerReturn();
+  const [refusing, setRefusing] = useState(false);
+  const [why, setWhy] = useState('');
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const num = (v: number) => localizeDigits(v, i18n.language);
@@ -151,7 +154,17 @@ function Detail({ row }: { row: ReturnRow }) {
           </Button>
         )}
         {can('br.return.reopen_approve') && d.status === 'REOPEN_REQUESTED' && (
-          <Link to="/br/approvals">{t('actions.answer')}</Link>
+          <>
+            <Button
+              type="primary"
+              onClick={() => run(answer.mutateAsync({ id: d.id, action: 'APPROVE' }))}
+            >
+              {t('actions.approveReopen')}
+            </Button>
+            <Button danger onClick={() => setRefusing(true)}>
+              {t('actions.refuseReopen')}
+            </Button>
+          </>
         )}
         <Button onClick={() => run(downloadReturn(d.id, 'pdf', name))}>{t('actions.pdf')}</Button>
         <Button onClick={() => run(downloadReturn(d.id, 'xlsx', name))}>{t('actions.xlsx')}</Button>
@@ -167,6 +180,24 @@ function Detail({ row }: { row: ReturnRow }) {
         />
       )}
       <Paper key={d.id} id={d.id} />
+      <Modal
+        open={refusing}
+        title={t('reopen.refuseTitle')}
+        okText={t('actions.refuseReopen')}
+        onCancel={() => setRefusing(false)}
+        onOk={async () => {
+          await run(answer.mutateAsync({ id: d.id, action: 'REJECT', comment: why }));
+          setRefusing(false);
+          setWhy('');
+        }}
+      >
+        <Input.TextArea
+          aria-label={t('reopen.why')}
+          placeholder={t('reopen.why')}
+          value={why}
+          onChange={(e) => setWhy(e.target.value)}
+        />
+      </Modal>
       <Modal
         open={asking}
         title={t('reopen.title')}

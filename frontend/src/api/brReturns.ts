@@ -61,13 +61,23 @@ export const useReturn = (id: string | undefined) =>
     queryFn: () => apiFetch<ReturnDetail>(`${BASE}/${id}/`),
   });
 
-function useStep(step: 'check' | 'submit' | 'remind' | 'reopen') {
+function useStep(step: 'check' | 'submit' | 'remind' | 'reopen' | 'answer') {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+    mutationFn: ({
+      id,
+      reason,
+      action,
+      comment,
+    }: {
+      id: string;
+      reason?: string;
+      action?: 'APPROVE' | 'REJECT';
+      comment?: string;
+    }) =>
       apiFetch<ReturnDetail>(`${BASE}/${id}/${step}/`, {
         method: 'POST',
-        body: step === 'reopen' ? { reason } : {},
+        body: step === 'reopen' ? { reason } : step === 'answer' ? { action, comment } : {},
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });
@@ -76,6 +86,7 @@ export const useCheckReturn = () => useStep('check');
 export const useSubmitReturn = () => useStep('submit');
 export const useRemindReturn = () => useStep('remind');
 export const useReopenReturn = () => useStep('reopen');
+export const useAnswerReturn = () => useStep('answer');
 
 /** The paper, as a blob for the preview frame. */
 export const returnPdf = (id: string) => apiBlob(`${BASE}/${id}/file/?fmt=pdf`);

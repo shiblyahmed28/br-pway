@@ -238,7 +238,7 @@ Found by the six auditors; the bugs among them are fixed (see `docs/reports/br-a
 - [ ] [core] (6.3) Core has no pre-posting period lock (D-BR-041): a posting dated in a locked month is refused only through the posted hook and BR stock-in. If BR needs it for every core path, write an UPSTREAM request.
 - [x] (6.3) The SK check only refuses negative closing balances. What else a keeper must confirm is not specified (ask BR). DONE (2026-12-24): D-BR-048 (14): the check also refuses an opening that differs from last month's closing and documents still waiting.
 - [x] (6.3) The monitoring list has no office, month or search filter on screen (the API has `?office=&month=&status=`), and no "Remind all" for several stores. DONE: 2026-12-23: office and month filters on the list (vitest); "Remind all" still open.
-- [ ] [open] (6.3) The re-open answer is given in Approvals; the monthly page only links there. A direct approve/refuse on the page is not built.
+- [x] [open] (6.3) The re-open answer is given in Approvals; the monthly page only links there. A direct approve/refuse on the page is not built. DONE (2026-12-24): `POST /monthly-returns/{id}/answer/` and Approve / Refuse buttons on the page (refusal asks for a reason); Approvals still works.
 - [ ] [open] (6.3) Reminders and the due-date sweep run once a day at 06:00; a return drafted late in the day is reminded the next morning. Draft job catches up on any day after the draft day, but only for last month.
 - [ ] [open] (6.3) The paper preview is the whole PDF in a frame; the pool tabs only show row counts and do not scroll the frame.
 

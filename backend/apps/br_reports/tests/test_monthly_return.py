@@ -159,6 +159,19 @@ def test_reopen_goes_to_the_den_and_unlocks_the_month_when_approved(org, w):  # 
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"  # the cycle can run again
 
 
+def test_the_approver_answers_a_reopen_from_the_monthly_return_endpoint(org, w):  # noqa: F811
+    ret = run(w)
+    ssae = client_for(w.incharge, org)
+    send(ssae, "post", f"{BASE}{ret.pk}/submit/")
+    send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "Mistake"})
+    den = client_for(w.den, org)
+    assert send(ssae, "post", f"{BASE}{ret.pk}/answer/", {"action": "APPROVE"}).status_code == 403
+    assert send(den, "post", f"{BASE}{ret.pk}/answer/", {"action": "MAYBE"}).status_code == 400
+    assert send(den, "post", f"{BASE}{ret.pk}/answer/", {"action": "REJECT"}).status_code == 400  # a reason is needed
+    done = send(den, "post", f"{BASE}{ret.pk}/answer/", {"action": "APPROVE"}).json()
+    assert done["status"] == "REOPENED"
+
+
 def test_a_refused_reopen_keeps_the_month_locked(org, w):  # noqa: F811
     ret = run(w)
     ssae = client_for(w.incharge, org)
