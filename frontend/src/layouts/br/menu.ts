@@ -129,6 +129,15 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'monitoring',
   },
   {
+    key: 'transfer-view',
+    route: '/br/transfer',
+    icon: 'item',
+    label_key: 'menu.transfer',
+    permission: 'br.transfer.view',
+    hideWith: 'br.transfer.order',
+    group: 'monitoring',
+  },
+  {
     key: 'purchase',
     route: '/br/pr',
     icon: 'item',

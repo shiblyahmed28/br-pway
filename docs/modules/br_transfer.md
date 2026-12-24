@@ -8,6 +8,7 @@ When an SSAE/WAY lacks an item, the SSAE sends a request to its AEN/SAEN. The of
 ## Users and permissions
 | Permission / role | Can |
 |---|---|
+| `br.transfer.view` | DG, ADG, CE, ACE, DEN, AEN, SAEN (read-only list and detail; added 2026-12-24) |
 | `br.transfer.request` | SSAE, SK |
 | `br.transfer.order` | AEN, SAEN, DEN (in scope) |
 | `br.transfer.dispatch` / `br.transfer.receive` | SK, SSAE of the respective office |

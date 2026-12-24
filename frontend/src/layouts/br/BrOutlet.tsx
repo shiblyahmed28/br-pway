@@ -98,6 +98,7 @@ export const BR_ROUTES: RouteObject[] = [
     element: (
       <RequirePermission
         anyOf={[
+          'br.transfer.view',
           'br.transfer.request',
           'br.transfer.order',
           'br.transfer.dispatch',

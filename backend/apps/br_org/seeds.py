@@ -74,7 +74,7 @@ def _record_roles(ctx: SeedContext, profiles: Iterable[BrRoleProfile]) -> None:
 # Map flags: every role sees the map (`br.map.view`); only the admin edits it. Requisition codes (`br.req.*`) arrive
 # with the requisition prompts and are added to REQ then (TBD (ask): what a requester holds in the office app).
 _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
-_MONITOR = (*_VIEW, "br.reports.schedule")
+_MONITOR = (*_VIEW, "br.reports.schedule", "br.transfer.view")  # read-only transfer list for the monitoring posts
 _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",

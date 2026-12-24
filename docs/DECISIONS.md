@@ -269,3 +269,6 @@ Beat wakes `br_reports.monthly_return_daily` and `br_reports.dispatch_scheduled`
 
 ## D-BR-054: returns from a direct stock out (2026-12-24)
 Unused material can come back against the **challan** of a direct stock out (`BrReturn.issue` + `item`, `requisition` and `line` null; a check constraint demands one source or the other, migration `br_store 0007`). Cap: issued less already returned, per item; the stock goes to RETURNED in the category it left, like a requisition return. **The Bangla return voucher is not built:** no BR paper form for it is in `docs/`; TBD (ask BR for the form and its number series).
+
+## D-BR-055: read-only transfer view for the monitoring posts (2026-12-24)
+New permission `br.transfer.view`, given to the `_MONITOR` templates (DG, ADG, CE, ACE, DEN, AEN, SAEN). It opens the transfer list and detail inside the person's office reach, adds a "Store-to-Store Transfer" menu entry (hidden for those who can order), and gives no action. Existing roles get it when their template is re-applied. The organogram keeps one AEN/SAEN box: the mockup names the office "AEN / SAEN" too.

@@ -72,7 +72,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (6.2) Excel keeps one sheet per pool; the paper has a "Page n of m" per pool, so Excel has no page numbers. Font name is Nirmala UI (set by name, not embedded).
 - [ ] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own.
 - [ ] [open] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skip (done 2026-12-24: raises `not_on_pr`); the order's source-office lock is not taken by issue reservations.
-- [ ] [open] (5.2) DG/ADG/CE/ACE have no read-only transfer view; ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
+- [ ] [open] (5.2) (DG/ADG/CE/ACE now have `br.transfer.view`, 2026-12-24) ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24)
 - [ ] [open] (5.3) The PR approve/send-back/reject have no comment box for approvers outside the PR detail; the Approvals inbox answers through the engine only (no reduced quantities there).
 - [ ] [open] (5.2) The finder's "Needed at" lists only stores that have an open request; an order from the finder needs an open request line for the item.
 - [ ] [open] (review 4) N2 open-audit uniqueness is not locked (partial unique index, NULL pool); N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data.
@@ -101,7 +101,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [open] (2.1) Demo-mode menu: the outbox menu entry shows only with `br.notify.log`; in demo mode other users reach the page by URL only
 - [ ] [open] (1.6) Roles tab across all offices (one office at a time now)
 - [ ] [open] (1.5) Role-template list endpoint for the New role dialog (it takes the post code as text now)
-- [ ] [open] (1.5) AEN and SAEN drawn as one box (the mockup draws two); display-name template setting for the office form preview
+- [ ] [open] (1.5) Display-name template setting for the office form preview. (AEN and SAEN as one box: the mockup itself says "AEN / SAEN Cumilla" as one office, so it stays one box.)
 - [ ] [open] (1.4) Section `line_id` (rail line) with the map prompt
 - [ ] [open] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; still open: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code
 - [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 OTP session cache flag can outlive `OtpSession.expires_at` by up to 300 s and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens

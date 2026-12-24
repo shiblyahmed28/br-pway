@@ -65,7 +65,15 @@ DAMAGE_APPROVE, INCHARGE_APPROVE = "br.damage.approve", "br.store.approve"
 DISPATCH_TYPE, SHORTAGE_TYPE = "br_transfer_dispatch", "br_transfer_shortage"
 REQUEST_SERIES, GATEPASS_SERIES = "br.transfer_request", "br.gatepass"
 ZERO = Decimal(0)
-VIEW_PERMS = (REQUEST_PERM, ORDER_PERM, DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM, INSPECT_APPROVE_PERM)
+VIEW_PERMS = (
+    "br.transfer.view",
+    REQUEST_PERM,
+    ORDER_PERM,
+    DISPATCH_PERM,
+    RECEIVE_PERM,
+    INSPECT_PERM,
+    INSPECT_APPROVE_PERM,
+)
 
 
 def _record(actor: User | None, action: str, subject: Any, organization: Organization, **after: Any) -> None:

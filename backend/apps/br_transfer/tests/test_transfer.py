@@ -521,3 +521,15 @@ def test_a_refused_shortage_can_be_sent_up_again_with_a_new_reason(org, lab):
     lab.approve(order["id"], lab.aen)
     assert lab.get(order["id"]).json()["stage"] == "CLOSED"
     assert lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "x"}).status_code == 409
+
+
+def test_the_monitoring_posts_read_transfers_but_cannot_act_on_them(org, lab):
+    """5.2: DG/ADG/CE/ACE hold `br.transfer.view`: list and detail, no step."""
+    lab.incharge_off()
+    order = lab.made(50)
+    adg = client_for(holder(org, "ADG-INFRA-HQ"), org)
+    listed = send(adg, "get", ORD)
+    assert listed.status_code == 200 and [r["id"] for r in listed.json()["results"]] == [order["id"]]
+    assert send(adg, "get", f"{ORD}{order['id']}/").status_code == 200
+    assert send(adg, "post", f"{ORD}{order['id']}/dispatch/", {"carrier": str(lab.man.pk)}).status_code == 403
+    assert send(adg, "post", f"{ORD}{order['id']}/cancel/").status_code == 403
