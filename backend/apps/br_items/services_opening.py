@@ -301,29 +301,18 @@ def chain_for(organization: Organization, office: Office) -> list[str]:
 
 
 def _ensure_workflow(actor: User, organization: Organization, office: Office, chain: list[str]) -> ApprovalWorkflow:
-    """The engine's workflow of this office: made the first time, its steps replaced when the chain changed."""
-    name = f"BR opening stock: {office.key}"
-    workflow = (
-        ApprovalWorkflow.objects.select_for_update()
-        .filter(organization=organization, document_type=APPROVAL_TYPE, name_en=name)
-        .first()
+    """The engine's workflow of this office: made the first time, its steps replaced when the chain changed (core's
+    `design.ensure_workflow`: audited, and idempotent)."""
+    return design.ensure_workflow(
+        actor,
+        organization,
+        document_type=APPROVAL_TYPE,
+        name_en=f"BR opening stock: {office.key}",
+        name_bn=f"প্রারম্ভিক মজুদ: {office.key}",
+        warehouse_id=office.warehouse_id,
+        steps=[{"resolver": code} for code in chain],
+        source="br_items.opening",
     )
-    steps = [{"resolver": code} for code in chain]
-    if workflow is None:
-        workflow = ApprovalWorkflow.objects.create(
-            organization=organization, document_type=APPROVAL_TYPE, name_en=name, name_bn=f"প্রারম্ভিক মজুদ: {office.key}",
-            priority=10, conditions={"warehouse_ids": [str(office.warehouse_id)]}, created_by=actor, updated_by=actor,
-        )  # fmt: skip
-        design._write_steps(organization, workflow, steps)
-    else:
-        current = [s.resolver for s in workflow.steps.all()]
-        if current != chain or not workflow.is_active:
-            workflow.steps.all().delete()
-            design._write_steps(organization, workflow, steps)
-            workflow.is_active = True
-            workflow.updated_by = actor
-            workflow.save()
-    return workflow
 
 
 @transaction.atomic
@@ -468,10 +457,15 @@ def owner(organization: Organization, pk: uuid.UUID) -> Any:
     return OwnerRecord(session, session.office.org_unit_id, session.office.warehouse_id)
 
 
+def _is_open(organization: Organization, pk: uuid.UUID) -> bool:
+    """For attachments (UPSTREAM-007): papers can no longer be added once the opening stock is locked."""
+    return not OpeningSession.objects.filter(organization=organization, pk=pk, status=OpeningStatus.LOCKED).exists()
+
+
 def register() -> None:
     from core.files import owners
 
-    owners.register("br_items.openingsession", owner, view_permission=None)
+    owners.register("br_items.openingsession", owner, view_permission=None, is_open=_is_open)
     workflow_registry.register(
         workflow_registry.DocumentType(
             code=APPROVAL_TYPE,

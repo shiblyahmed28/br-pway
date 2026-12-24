@@ -22,14 +22,14 @@ make up && make migrate && make seed-br
 deploy/br/maps/fetch.sh          # downloads the pmtiles CLI and extracts Bangladesh (bbox 88.0,20.5,92.8,26.7, maxzoom 14)
                                  # → deploy/br/maps/bangladesh.pmtiles (~150–300 MB, git-ignored)
 ```
-If the machine has no internet, copy the file from another machine. Nginx serves it at `/maps/bangladesh.pmtiles`, with range requests enabled, through `deploy/br/nginx/maps.conf` (a `location /maps/` that aliases `/srv/maps/`).
+If the machine has no internet, copy the file from another machine. Nginx serves it at `/maps/bangladesh.pmtiles`, with range requests enabled, through `deploy/extra-nginx/maps.conf` (a `location /maps/` that aliases `/srv/maps/`), which core's Nginx config reads with `include /etc/nginx/extra/*.conf;` (CR-108). `MAPS_DIR` (in `.env`, `./deploy/br/maps` here) is mounted at `/srv/maps`.
 `fetch.sh` picks the newest daily build from the Protomaps builds list (https://maps.protomaps.com/builds/, files at `build.protomaps.com/YYYYMMDD.pmtiles`); set `PROTOMAPS_URL` to pin one, or `PMTILES_VERSION` for another CLI release. The data is OpenStreetMap (ODbL); the map shows "© OpenStreetMap contributors".
-**Pending UPSTREAM-008:** core's Nginx configs have no include hook and no maps volume. Until the human approves it, add by hand in `deploy/nginx/dev.conf` / `prod.conf` (inside `server`) `include /etc/nginx/br/maps.conf;` and mount `deploy/br/nginx/maps.conf` at that path and `${MAPS_DIR}` at `/srv/maps:ro` in the nginx service. Without the file the map still opens, with a note and a plain background.
+Without the file the map still opens, with a note and a plain background.
 
 ## B. VM
 Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, backups). Then:
 1. Copy `deploy/br/maps/bangladesh.pmtiles` to the VM path in `MAPS_DIR`.
-2. Include `deploy/br/nginx/maps.conf` in the server block.
+2. `deploy/extra-nginx/maps.conf` is mounted by the compose files; nothing to include by hand.
 3. Set `EMAIL_MODE=gmail` and the Gmail values. Set Keycloak realm SMTP to the same account.
 4. `make migrate && docker compose exec backend python manage.py seed_br_demo` (demo VM only).
 5. Always run `pg_dump` before migrating an existing deployment.

@@ -6,7 +6,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from django.db.models import Q
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -17,13 +16,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
-from apps.br_store.models import BrIssueInfo, BrReqIssue
-from apps.br_transfer.models import TransferOrderInfo
 from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import bre1730, bre_render, catalogue, challan, export, services_catalogue
+from . import bre1730, bre_render, catalogue, challan, export, papers, services_catalogue
 
 VIEW = "br.reports.view"
 
@@ -48,24 +45,8 @@ class IssueChallanView(APIView):
 
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     def get(self, request: Request, pk: uuid.UUID) -> HttpResponse:
-        organization = current_organization(request)
-        offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
-        info = (
-            BrIssueInfo.objects.filter(organization=organization, office__in=offices)
-            .filter(Q(pk=pk) | Q(document_id=pk))
-            .select_related("office", "employee__designation", "gang", "work_type", "document")
-            .first()
-        )
-        if info is None:  # an issue against a requisition: the id of its `BrReqIssue`
-            made = (
-                BrReqIssue.objects.filter(organization=organization, pk=pk, requisition__br_req__office__in=offices)
-                .select_related("organization", "issue__transaction", "requisition__br_req__office")
-                .first()
-            )
-            if made is not None:
-                return _paper(request, challan.challan_for_req_issue(made))
-            raise NotFoundError("Issue not found.")
-        return _paper(request, challan.challan_for_issue(info))
+        data = papers.issue_data(request.user, current_organization(request), pk)  # type: ignore[arg-type]
+        return _paper(request, data)
 
 
 class TransferPaperView(APIView):
@@ -77,23 +58,8 @@ class TransferPaperView(APIView):
 
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     def get(self, request: Request, pk: uuid.UUID, kind: str) -> HttpResponse:
-        if kind not in ("challan", "gate-pass"):
-            raise NotFoundError("Unknown paper.")
-        organization = current_organization(request)
-        offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
-        info = (
-            TransferOrderInfo.objects.filter(organization=organization, pk=pk)
-            .filter(source__in=offices)
-            .select_related("source", "destination", "item__base_uom", "pool", "grade", "carrier__designation")
-            .first()
-        ) or (
-            TransferOrderInfo.objects.filter(organization=organization, pk=pk, destination__in=offices)
-            .select_related("source", "destination", "item__base_uom", "pool", "grade", "carrier__designation")
-            .first()
-        )
-        if info is None:
-            raise NotFoundError("Transfer not found.")
-        return _paper(request, challan.challan_for_transfer(info, "gate_pass" if kind == "gate-pass" else "challan"))
+        data = papers.transfer_data(request.user, current_organization(request), pk, kind)  # type: ignore[arg-type]
+        return _paper(request, data)
 
 
 class VerifyChallanView(APIView):

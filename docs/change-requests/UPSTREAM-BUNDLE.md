@@ -13,3 +13,5 @@ The owner approved UPSTREAM-002 and 004 to 009 on 2026-12-24 (D-BR-048 (22)). BR
 | UPSTREAM-009 | Owner types readable by any holder of the view permission, and an owner-type manage permission for upload | map attachments fail for store roles; upload is not tied to `br.map.edit` |
 
 Order: 008 first (nothing else needs it and the map needs it), then 009, 005, 004, 007, 006, 002. Each CR file has the exact change.
+
+**Done (2026-12-24):** all seven were built in the Smart Inventory repo as CR-108 (`docs/change-requests/CR-108-edition-hooks-2.md` there), merged with `git merge upstream/master`, and BR's workarounds were removed. The only part not built is the "skip steps an administrator customised" flag of UPSTREAM-004 (it needs a model field).

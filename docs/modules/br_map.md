@@ -51,6 +51,8 @@ Both are idempotent (rows are updated by code; segments by line and order, so at
 ## Editing (8.4)
 With `br.map.edit` the info panel has **Edit** (station, track, place) and the page has **Add place** (click a point on the map). The drawer (`EditDrawer.tsx`) edits station details, a track's overrides and its line's names and traction, a place, and a line's **jurisdiction ranges** (table of km from / km to / SSAE/WAY, add and remove rows; saving replaces the line's ranges; overlaps and ranges beyond the line are refused by the server). Photos and papers use the shared attachment list on the panel (owner types `br_map.*`). Every save is audited and raises `br.map.edited` (admin copy). Line geometry is not edited here (a later step).
 
+Attachments (CR-108): the map owner types are `public_to_viewers` (every holder of `br.map.view` and `files.attachment.view` reads the list, whatever the office scope) and adding a file needs `br.map.edit` as well as `files.attachment.upload`.
+
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|

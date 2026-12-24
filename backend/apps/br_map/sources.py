@@ -132,7 +132,9 @@ class OsmSource:
                 return
             osm_id = str(props.get("osm_id") or props.get("@id") or feature.get("id") or "")
             ref = str(props.get("ref") or props.get("railway:ref") or props.get("station:ref") or "")
-            self.points.append(StationData(ref or "", en, bn, lon, lat, "REGULAR", osm_id, ref))
+            self.points.append(
+                StationData(ref or "", en, bn, lon, lat, "HALT" if railway == "halt" else "REGULAR", osm_id, ref)
+            )
 
     def _build(self) -> None:
         adj: dict[Coord, list[tuple[Coord, float]]] = defaultdict(list)

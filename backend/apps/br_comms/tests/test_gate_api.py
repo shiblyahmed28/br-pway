@@ -232,7 +232,7 @@ def test_an_employee_without_a_login_cannot_be_unlocked(org):
 def request_code(identity="", token="", ip="1.2.3.4"):
     c = APIClient(raise_request_exception=False)
     body = {"identity": identity} if identity else {"token": token}
-    return c.post(f"{API}/auth/set-password/request/", body, format="json", REMOTE_ADDR=ip, HTTP_X_BR_PUBLIC="1")
+    return c.post(f"{API}/auth/set-password/request/", body, format="json", REMOTE_ADDR=ip)
 
 
 def confirm(challenge_id, code, password="Strong@Pass123"):
@@ -241,7 +241,6 @@ def confirm(challenge_id, code, password="Strong@Pass123"):
         f"{API}/auth/set-password/confirm/",
         {"challenge_id": challenge_id, "code": code, "new_password": password},
         format="json",
-        HTTP_X_BR_PUBLIC="1",
     )
 
 
@@ -336,7 +335,7 @@ def test_a_locked_or_closed_account_looks_like_a_stranger(org):
 
 def test_missing_fields_and_an_empty_password_are_400(org):
     c = APIClient(raise_request_exception=False)
-    assert c.post(f"{API}/auth/set-password/request/", {}, format="json", HTTP_X_BR_PUBLIC="1").status_code == 400
+    assert c.post(f"{API}/auth/set-password/request/", {}, format="json").status_code == 400
     assert confirm("x", "123456", "").status_code == 400
 
 
@@ -379,11 +378,17 @@ def test_the_notifier_uses_sms_when_that_is_the_channel_and_refuses_when_nowhere
         OtpSetPasswordNotifier().send(user=make_person(org, email="", mobile=""), employee=None, link="/x")
 
 
-def test_the_public_endpoints_need_the_marker_header_or_a_token(org):
+def test_the_public_endpoints_need_no_token_and_the_one_time_code_is_the_guard(org):
+    """UPSTREAM-002: public on purpose (listed in PUBLIC of the edition matrix); an empty body is a plain 400."""
     c = APIClient(raise_request_exception=False)
     for path in ("request", "confirm"):
-        res = c.post(f"{API}/auth/set-password/{path}/", {}, format="json")
-        assert (res.status_code, code_of(res)) == (401, "not_authenticated")
+        assert c.post(f"{API}/auth/set-password/{path}/", {}, format="json").status_code == 400
+    wrong = c.post(
+        f"{API}/auth/set-password/confirm/",
+        {"challenge_id": "x", "code": "000000", "new_password": "Aa1!aaaaaa"},
+        format="json",
+    )
+    assert wrong.status_code in (400, 422) and code_of(wrong) != "not_authenticated"
 
 
 def test_the_preference_endpoint_is_behind_the_gate_until_the_code_is_entered(org):

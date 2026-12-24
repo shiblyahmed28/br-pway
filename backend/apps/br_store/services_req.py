@@ -541,11 +541,9 @@ def _collected(actor: User, organization: Organization, info: BrReqInfo, row_id:
     row = BrReqIssue.objects.select_for_update(of=("self",)).get(pk=row_id)
     if row.collected_at is not None:
         raise InvalidState()
-    fulfilment._confirm(actor, requisition, "CODE")  # core's handover record; no public call fits a code BR checked
-    now = timezone.now()
-    BrReqIssue.objects.filter(
-        requisition=requisition, issue__confirmed_at__isnull=False, collected_at__isnull=True
-    ).update(collected_at=now)
+    fulfilment.confirm_issue(actor, requisition, row.issue_id, "CODE")  # core marks this one issue collected
+    row.collected_at = timezone.now()
+    row.save(update_fields=["collected_at", "updated_at"])
     row.refresh_from_db()
     _record(actor, "collected", requisition, organization, challan_no=row.challan_no)
     return row

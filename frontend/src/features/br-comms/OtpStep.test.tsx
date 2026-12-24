@@ -136,13 +136,12 @@ describe('BrShell with the gate closed', () => {
 });
 
 describe('SetPasswordPage', () => {
-  it('asks for the code, then sets the password with the marker header and no token', async () => {
-    const seen: { path: string; header: string | null; auth: string | null; body: unknown }[] = [];
+  it('asks for the code, then sets the password with no token', async () => {
+    const seen: { path: string; auth: string | null; body: unknown }[] = [];
     server.use(
       http.post('*/api/v1/br/auth/set-password/:step/', async ({ request, params }) => {
         seen.push({
           path: String(params.step),
-          header: request.headers.get('X-BR-Public'),
           auth: request.headers.get('Authorization'),
           body: await request.json(),
         });
@@ -164,7 +163,7 @@ describe('SetPasswordPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save the password' }));
     expect(await screen.findByText(/Your password is set/)).toBeInTheDocument();
     expect(seen.map((s) => s.path)).toEqual(['request', 'confirm']);
-    expect(seen.every((s) => s.header === '1' && s.auth === null)).toBe(true);
+    expect(seen.every((s) => s.auth === null)).toBe(true);
     expect(seen.at(0)?.body).toEqual({ identity: 'rafiq@x.com' });
     expect(seen.at(1)?.body).toEqual({
       challenge_id: 'c9',

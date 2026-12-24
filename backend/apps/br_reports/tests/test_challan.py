@@ -98,6 +98,26 @@ def test_a_transfer_prints_a_challan_and_a_gate_pass_for_its_two_stores_only(org
     assert send(lab.c["sk_cml"], "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 200
 
 
+def test_core_prints_the_same_papers_through_its_registry(org, lab):  # noqa: F811
+    """UPSTREAM-006: core's `/documents/<kind>/<id>/print/<code>/` serves the same papers, with the same access rule."""
+    order = lab.made(100)
+    info = TransferOrderInfo.objects.get()
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    info.refresh_from_db()
+    base = "/api/v1/documents/transfer"
+    for code in ("challan", "gate-pass"):
+        res = lab.c["sk_lkm"].get(f"{base}/{info.pk}/print/{code}/")
+        assert res.status_code == 200 and res["Content-Type"] == "application/pdf", code
+        assert b"".join(res.streaming_content).startswith(b"%PDF")
+    from apps.br_org.tests.test_scope import holder
+    from core.organizations.tests.fixtures import client_for
+
+    outsider = client_for(holder(org, "SK-FNI"), org)
+    assert outsider.get(f"{base}/{info.pk}/print/challan/").status_code == 404  # another office
+    assert lab.c["sk_lkm"].get(f"{base}/not-a-uuid/print/challan/").status_code == 404
+    assert lab.c["sk_lkm"].get(f"{base}/{info.pk}/print/other/").status_code == 404
+
+
 def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(org, lab):  # noqa: F811
     order = lab.made(100)
     info = TransferOrderInfo.objects.get()

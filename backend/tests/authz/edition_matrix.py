@@ -143,7 +143,7 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/item-cleanup/<uuid:batch_id>/groups/<uuid:group_id>/": 403,
     "api/v1/br/item-cleanup/<uuid:batch_id>/approve/": 403,
     "api/v1/br/item-cleanup/<uuid:batch_id>/export/": 403,
-    # public flow, POST only; with a token the guard lets GET through to 405 (D-BR-019)
+    # public flow, POST only (listed in PUBLIC below); a GET answers 405
     "api/v1/br/auth/set-password/request/": 405,
     "api/v1/br/auth/set-password/confirm/": 405,
     # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
@@ -366,3 +366,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/notify/inbox/read-all/", "post"): "member",
     ("api/v1/br/notify/inbox/<uuid:pk>/read/", "post"): "member",
 }
+
+
+# CR-108 (UPSTREAM-002): routes that are public on purpose; core's anonymous-401 test skips them.
+PUBLIC = frozenset({"api/v1/br/auth/set-password/request/", "api/v1/br/auth/set-password/confirm/"})
