@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 5 |
-| code in this repo | 84 |
+| code in this repo | 82 |
 | a person or a browser check | 36 |
 | input from Bangladesh Railway | 23 |
 | phase 9 (mobile) | 7 |
@@ -34,7 +34,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 - [ ] [core] (3.1) Core default pool/grade (GENERAL, STANDARD) remain the defaults; BR may want IMP/NEW as defaults for lines that name no pool (needs a core service to change the default: UPSTREAM request if wanted)
 - [ ] [core] (3.3) Excel import is core's (no BR columns: pools, gauge, section). A BR import with row errors would need those columns
 
-### [open] code in this repo (84)
+### [open] code in this repo (82)
 - [ ] [open] (4.7) The count sheet is not locked against issues while counting (only a moved-stock warning).
 - [ ] [open] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [ ] [open] (4.3) Autosave is per browser (localStorage), not a server draft. Lines are restored with the item rows seen at the time; the server checks everything again on send.
