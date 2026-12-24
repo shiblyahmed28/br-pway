@@ -180,7 +180,24 @@ def pdf(table: Table, header: str) -> bytes:
 
 
 # ---------------------------------------------------------------- Word
-_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+_NS = (
+    'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+)
+
+
+def _field(code: str) -> str:
+    return (
+        f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r>'
+        '<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>'
+    )
+
+
+FOOTER = (
+    f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr {_NS}><w:p><w:pPr><w:jc w:val="center"/></w:pPr>'
+    f'<w:r><w:t xml:space="preserve">পৃষ্ঠা </w:t></w:r>{_field("PAGE")}<w:r><w:t xml:space="preserve"> / </w:t></w:r>{_field("NUMPAGES")}'
+    "</w:p></w:ftr>"
+)
 
 
 def _p(text: str, bold: bool = False, size: int = 18, center: bool = False) -> str:
@@ -192,9 +209,10 @@ def _p(text: str, bold: bool = False, size: int = 18, center: bool = False) -> s
     return f'<w:p>{jc}<w:r><w:rPr>{props}</w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>'
 
 
-def _row(cells: list[str], bold: bool = False) -> str:
+def _row(cells: list[str], bold: bool = False, header: bool = False) -> str:
     return (
         "<w:tr>"
+        + ("<w:trPr><w:tblHeader/></w:trPr>" if header else "")
         + "".join(f'<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr>{_p(c, bold, 16)}</w:tc>' for c in cells)
         + "</w:tr>"
     )
@@ -205,7 +223,7 @@ def docx(table: Table, header: str) -> bytes:
         f'<w:{s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
         for s in ("top", "left", "bottom", "right", "insideH", "insideV")
     )
-    rows = [_row([c.bn for c in table.columns], True)] + [
+    rows = [_row([c.bn for c in table.columns], True, True)] + [
         _row([cell_text(c, r) for c in table.columns]) for r in table.rows
     ]
     if table.totals:
@@ -213,7 +231,7 @@ def docx(table: Table, header: str) -> bytes:
     body = (
         _p("বাংলাদেশ রেলওয়ে", True, 28, True) + _p(table.title_bn, True, 22, True) + _p(f"{header} {table.note_bn}".strip(), False, 18, True)
         + f'<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>{borders}</w:tblBorders></w:tblPr>' + "".join(rows) + "</w:tbl>"
-        + '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="567" w:right="454" w:bottom="567" w:left="454" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>'
+        + '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="567" w:right="454" w:bottom="567" w:left="454" w:header="0" w:footer="284" w:gutter="0"/></w:sectPr>'
     )  # fmt: skip
     document = (
         f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {_NS}><w:body>{body}</w:body></w:document>'
@@ -222,13 +240,18 @@ def docx(table: Table, header: str) -> bytes:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(
             "[Content_Types].xml",
-            '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+            '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
         )
         z.writestr(
             "_rels/.rels",
             '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
         )
         z.writestr("word/document.xml", document)
+        z.writestr("word/footer1.xml", FOOTER)
+        z.writestr(
+            "word/_rels/document.xml.rels",
+            '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>',
+        )
     return out.getvalue()
 
 

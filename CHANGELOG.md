@@ -3,6 +3,7 @@
 Newest first. Each milestone is a git tag. Agents add entries under **Unreleased**.
 
 ## Unreleased
+- Word reports: repeating head row and a page n / m footer.
 - Current stock: pool and grade filters come from the master data. Dashboard: value by zone or division keeps an "Unassigned" row; the Admin dashboard skips stock tiles it never shows.
 - Dashboard: a switcher for people with several role types; stock view batches sanction scale and reorder level lookups; the by-employee reports separate two people with one name.
 - Approvals inbox answers BR requisitions through the requisition service (audit and messages kept); new event `br.audit.submitted` tells approvers a stock count waits; the map import links sections through a `br_org` service.
