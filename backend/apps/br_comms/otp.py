@@ -108,6 +108,17 @@ def language_of(user: User | None) -> str:
     return language if language in ("bn", "en") else str(getattr(settings, "BR_DEFAULT_LANG", "bn"))
 
 
+def _bump(key: str) -> int:
+    """Add one to a counter that lives for the window. A counter that expires between the two cache calls is
+    started again instead of raising (review 2, N2)."""
+    cache.add(key, 0, WINDOW_SECONDS)
+    try:
+        return int(cache.incr(key))
+    except ValueError:  # the key expired just now
+        cache.add(key, 0, WINDOW_SECONDS)
+        return int(cache.incr(key))
+
+
 @dataclass(frozen=True)
 class Contacts:
     email: str = ""
@@ -370,8 +381,7 @@ class OtpService:
         now = time.time()
         if ip:
             ip_key = f"br-otp:ip:{ip}"
-            cache.add(ip_key, 0, WINDOW_SECONDS)
-            if cache.incr(ip_key) > IP_MAX_SENDS:
+            if _bump(ip_key) > IP_MAX_SENDS:
                 raise OtpRateLimited()
         cool = f"br-otp:cool:{key}"
         if not cache.add(cool, now + COOLDOWN_SECONDS, COOLDOWN_SECONDS):
@@ -380,8 +390,7 @@ class OtpService:
             error.details = [{"field": "resend_after", "code": "cooldown", "message": str(left)}]
             raise error
         count = f"br-otp:cnt:{key}"
-        cache.add(count, 0, WINDOW_SECONDS)
-        if cache.incr(count) > MAX_SENDS:
+        if _bump(count) > MAX_SENDS:
             raise OtpRateLimited()
 
     @staticmethod
