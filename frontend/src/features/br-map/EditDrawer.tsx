@@ -1,6 +1,7 @@
 import { Alert, Button, Drawer, Form, Input, InputNumber, Select, Space, Switch } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { localizeDigits } from '@/i18n/digits';
 import { errorText } from '@/api/errors';
 import { useCreatePlace, useMapDetail, usePatchMap, useSetJurisdiction } from '@/api/brMap';
 import type { DetailKind, JurisdictionRange, MapDetail, MapEditBody } from '@/api/brMap';
@@ -37,7 +38,7 @@ const clean = (values: Record<string, unknown>): MapEditBody => {
 /** The edit drawer of the map (docs/mockup/theme.html#map, "Edit details"): a station, a track (with its line and the
  *  jurisdiction ranges), a place, or a new place at a clicked point. Geometry is never edited here. */
 export default function EditDrawer({ target, stores, onClose, onSaved }: Props) {
-  const { t } = useTranslation(BR_MAP_NS);
+  const { t, i18n } = useTranslation(BR_MAP_NS);
   const patch = usePatchMap();
   const create = useCreatePlace();
   const jurisdiction = useSetJurisdiction();
@@ -200,7 +201,10 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
       {target.mode === 'create' && (
         <p className="br-map-note">
-          {t('edit.position', { lat: target.lat.toFixed(5), lon: target.lon.toFixed(5) })}
+          {localizeDigits(
+            t('edit.position', { lat: target.lat.toFixed(5), lon: target.lon.toFixed(5) }),
+            i18n.language,
+          )}
         </p>
       )}
       <Form form={form} layout="vertical" initialValues={initial}>

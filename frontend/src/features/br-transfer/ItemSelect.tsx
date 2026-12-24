@@ -14,7 +14,7 @@ interface Props {
 export function ItemSelect({ label, value, onChange }: Props) {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
   const [q, setQ] = useState('');
-  const found = useTransferItems(q);
+  const found = useTransferItems(q, value);
   const bn = i18n.language === 'bn';
   return (
     <Select

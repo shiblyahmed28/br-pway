@@ -93,8 +93,9 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
 _ = org_selectors
 
 
-def items_for(organization: Organization, q: str) -> list[dict[str, Any]]:
-    """Bulk items to pick in the finder and the request form (code or name contains `q`; at most 30)."""
+def items_for(organization: Organization, q: str, ids: list[str] | None = None) -> list[dict[str, Any]]:
+    """Bulk items to pick in the finder and the request form (code or name contains `q`; at most 30). `ids` adds those
+    items, so a prefilled choice outside the first 30 shows its name and not its id."""
     from apps.masterdata.models import Item, Tracking
 
     rows = Item.objects.filter(organization=organization, is_active=True, tracking_mode=Tracking.BULK).select_related(
@@ -107,6 +108,11 @@ def items_for(organization: Organization, q: str) -> list[dict[str, Any]]:
     return [
         {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code}
         for i in rows.order_by("code")[:30]
+    ] + [
+        {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code}
+        for i in Item.objects.filter(organization=organization, pk__in=[x for x in (ids or []) if _is_uuid(x)])
+        .exclude(pk__in=[i.pk for i in rows.order_by("code")[:30]])
+        .select_related("base_uom")
     ]
 
 
@@ -117,3 +123,13 @@ def people_of(actor: User, organization: Organization, key: str) -> list[dict[st
     reach = _reach(actor, organization, *VIEW_PERMS)
     rows = Employee.objects.filter(organization=organization, is_active=True, office__key=key, office_id__in=reach)
     return [{"id": str(e.pk), "name_bn": e.name_bn, "name_en": e.name_en} for e in rows.order_by("name_en")[:200]]
+
+
+def _is_uuid(value: str) -> bool:
+    import uuid
+
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True

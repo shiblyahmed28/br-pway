@@ -171,3 +171,24 @@ def test_the_batched_scale_and_level_lookups_equal_the_one_by_one_selectors(org,
     )
     with django_assert_max_num_queries(40):  # the stock view no longer asks per row
         rows(w.sk)
+
+
+def test_the_inbox_costs_the_same_queries_for_one_row_or_many(org, w):
+    """review 4 N3: the detail lines are read per type, not per row."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    damage(w, n="5")
+    ssae = client_for(w.incharge, org)
+
+    def cost():
+        with CaptureQueriesContext(connection) as ctx:
+            rows = send(ssae, "get", INBOX).json()["results"]
+        return len(ctx), len(rows)
+
+    one_cost, one = cost()
+    for n in ("6", "7", "8"):
+        damage(w, n=n)
+    many_cost, many = cost()
+    assert many == one + 3 and many_cost <= one_cost + 2, (one_cost, many_cost)
+    assert all("ভেঙে" in r["detail"] for r in send(ssae, "get", INBOX).json()["results"])

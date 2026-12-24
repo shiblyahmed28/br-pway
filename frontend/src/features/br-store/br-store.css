@@ -362,3 +362,12 @@
 .br-table .num {
   text-align: right;
 }
+.br-req-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.br-req-filters > * {
+  flex: 1 1 160px;
+}

@@ -524,7 +524,9 @@
     },
     "msg": {
       "ok": "Done."
-    }
+    },
+    "search": "Search number or requester",
+    "allVia": "Any way"
   },
   "ret": {
     "title": "Returns",

@@ -429,6 +429,13 @@ def test_the_pickers_list_items_and_the_staff_of_a_store_in_reach(org, lab):
     found = send(lab.c["aen"], "get", f"/transfer-items/?q={lab.cml.item.code}").json()["results"]
     assert [x["id"] for x in found] == [str(lab.cml.item.pk)] and found[0]["uom"]
     assert send(lab.c["aen"], "get", "/transfer-items/?q=zzzz-none").json()["results"] == []
+    # a prefilled item that the search does not list is still named (5.2: it used to show its id), and once only
+    named = send(lab.c["aen"], "get", f"/transfer-items/?q=zzzz-none&id={lab.cml.item.pk}&id=not-an-id").json()[
+        "results"
+    ]
+    assert [x["id"] for x in named] == [str(lab.cml.item.pk)] and named[0]["name_bn"]
+    again = send(lab.c["aen"], "get", f"/transfer-items/?q={lab.cml.item.code}&id={lab.cml.item.pk}").json()["results"]
+    assert len(again) == 1
     people = send(lab.c["sk_lkm"], "get", "/transfer-people/?office=SSAE/WAY-LKM").json()["results"]
     assert str(lab.man.pk) in [p["id"] for p in people]
     fni = build_store(org, key="SSAE/WAY-FNI", name="Feni plate")

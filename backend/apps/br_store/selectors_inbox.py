@@ -55,6 +55,43 @@ def _detail(organization: Organization, instance: ApprovalInstance) -> str:
     return instance.document_number
 
 
+def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, str]:
+    """`_detail` for many rows: one query per document type instead of several per row (review 4 N3). The audit type
+    still counts differences per sheet, as that needs the lines of each."""
+    ids: dict[str, list[uuid.UUID]] = {}
+    for i in instances:
+        ids.setdefault(i.document_type, []).append(i.document_id)
+    out: dict[uuid.UUID, str] = {}
+
+    def lines_text(document: Any, reason: str) -> str | None:
+        lines = list(document.lines.all())  # prefetched
+        if not lines:
+            return None
+        return f"{lines[0].item.code} · {sum((x.qty for x in lines), Decimal(0)).normalize():f} · {reason}"
+
+    for kind, model in (("br_damage", BrDamage), ("br_pool_move", PoolTransfer)):
+        for row in (
+            model.objects.filter(organization=organization, document_id__in=ids.get(kind, []))
+            .select_related("document")
+            .prefetch_related("document__lines__item")
+        ):
+            if (text := lines_text(row.document, row.reason_bn)) is not None:
+                out[row.document_id] = text
+    wanted = ids.get("br_stock_in_incharge", []) + ids.get("br_stock_in", [])
+    for info in (
+        BrReceiptInfo.objects.filter(organization=organization, document_id__in=wanted)
+        .select_related("document")
+        .prefetch_related("document__lines")
+    ):
+        lines = list(info.document.lines.all())
+        total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0))
+        paper = f"{info.voucher_no} · " if info.voucher_no else ""
+        out[info.document_id] = (
+            f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} lines · ৳{total.quantize(Decimal('0.01')):,}"
+        )
+    return out
+
+
 def _why(instance: ApprovalInstance) -> dict[str, Any]:
     steps = instance.steps or []
     step = steps[instance.current_step] if instance.current_step < len(steps) else {}
@@ -78,6 +115,7 @@ def inbox(user: User, organization: Organization, *, document_type: str = "") ->
         )
     }
     now = timezone.now()
+    details = _details(organization, instances)
     out = []
     for i in instances:
         kind = registry.get(i.document_type)
@@ -88,7 +126,7 @@ def inbox(user: User, organization: Organization, *, document_type: str = "") ->
                 "id": str(i.pk), "type": i.document_type, "type_name_en": kind.name_en if kind else i.document_type,
                 "type_name_bn": kind.name_bn if kind else i.document_type, "number": i.document_number,
                 "document_id": str(i.document_id), "office": office.key if office else "", "office_name_bn": office.name_bn if office else "",
-                "office_name_en": office.name_en if office else "", "detail": _detail(organization, i),
+                "office_name_en": office.name_en if office else "", "detail": details.get(i.document_id) or _detail(organization, i),
                 "requester": i.requester.display_name if i.requester else "", "why": _why(i),
                 "waiting_minutes": int((now - since).total_seconds() // 60), "created_at": i.created_at,
                 "link": kind.link(i.document_id) if kind else "",

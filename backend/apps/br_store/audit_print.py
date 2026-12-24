@@ -8,7 +8,7 @@ from django.utils.safestring import mark_safe
 
 from core.common.fonts import font_faces
 
-from .models import AuditSheet
+from .models import AuditLine, AuditSheet
 
 _DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 CSS = (
@@ -24,11 +24,23 @@ def bn(value: object) -> str:
     return str(value).translate(_DIGITS)
 
 
+def _counted(line: AuditLine) -> tuple[str, str, str]:
+    """The three cells to fill by hand on a fresh sheet; filled in once the count is entered (4.7)."""
+    if line.counted_qty is None:
+        return "", "", ""
+    gap = line.counted_qty - line.system_qty
+    return (
+        bn(f"{line.counted_qty.normalize():f}"),
+        bn(f"{gap.normalize():f}") if gap else bn("0"),
+        line.reason_bn,
+    )
+
+
 def html(sheet: AuditSheet) -> str:
     lines = list(sheet.lines.select_related("item__base_uom", "pool", "grade").order_by("pool__code", "item__code"))
     rows = format_html_join(
         "",
-        "<tr><td class=n>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=n>{}</td><td></td><td></td><td></td></tr>",
+        "<tr><td class=n>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=n>{}</td><td class=n>{}</td><td class=n>{}</td><td>{}</td></tr>",
         (
             (
                 bn(n),
@@ -38,6 +50,7 @@ def html(sheet: AuditSheet) -> str:
                 x.pool.name_bn,
                 x.grade.name_bn,
                 bn(f"{x.system_qty.normalize():f}"),
+                *_counted(x),
             )
             for n, x in enumerate(lines, start=1)
         ),

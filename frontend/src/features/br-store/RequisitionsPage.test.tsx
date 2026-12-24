@@ -99,4 +99,16 @@ describe('RequisitionsPage', () => {
     await screen.findByTestId('req-detail');
     expect(seen[0]).toMatchObject({ quantities: { '1': '12' } });
   });
+
+  it('narrows the list by a typed word, and says so when nothing is left', async () => {
+    const user = userEvent.setup();
+    setup();
+    expect(await screen.findByTestId('req-row-REQ/0001')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search number or requester'), 'karim');
+    expect(screen.getByTestId('req-row-REQ/0001')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search number or requester'));
+    await user.type(screen.getByLabelText('Search number or requester'), 'nobody');
+    expect(screen.queryByTestId('req-row-REQ/0001')).not.toBeInTheDocument();
+    expect(screen.getByText('No requisitions here.')).toBeInTheDocument();
+  });
 });

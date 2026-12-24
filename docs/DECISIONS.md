@@ -334,3 +334,11 @@ The user chose: an item field plus Excel import. The field already existed (item
 1. The Entitlement report read `requisition.entitlement`, which does not exist (the data is on each requisition line); it crashed on any real row. It now reads the lines. A data-backed test pins it.
 2. New data-backed tests: requisition reports, receipt reports, B.R.E/1730 with several items/pools/grades, locked-month stock-in, other-office refusals, the re-open answered in the Approvals inbox, and a query-count test for the dashboard.
 3. `make test-own DB=name T=...` runs pytest in its own database. Only the backend container gets another `DATABASE_URL`: setting `POSTGRES_DB` for `docker compose run` made compose recreate the postgres container, so do not do that.
+
+## D-BR-073: five open notes closed as known limits (2026-12-25, recommended option)
+1. **Editing a PR draft replaces its lines** (review 5 N1): a draft is not a business record until it is submitted; the audit log keeps the saves. Submitted PRs never lose lines.
+2. **A report mail is built when it leaves the queue** (6.6): a retry builds it again from current data. Preferred over sending an old copy.
+3. **OTP verify has no extra limit** (audit 2): each code allows 5 tries and a person gets 3 codes per 10 minutes, so at most 15 tries per 10 minutes.
+4. **A transfer put back from transit in the snapshots** (7.1) needs a core return-from-transit flow that BR does not have; the dashboard code counts the positive leg as a receipt on purpose. No test until that flow exists.
+5. **Snapshot `below_reorder` / `out_of_stock` history** (7.1): past reservations cannot be rebuilt, so old days may differ from what the screen showed. No widget reads these columns.
+Also done: the inbox reads detail lines per type (query test), the requisition list has a search box and a "came by" filter, a counted sheet prints its counts.

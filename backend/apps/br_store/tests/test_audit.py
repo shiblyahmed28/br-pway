@@ -173,6 +173,19 @@ def test_the_count_sheet_prints_as_a_pdf(org, w):
     assert res.status_code == 200 and res["Content-Type"] == "application/pdf" and res.content.startswith(b"%PDF")
 
 
+def test_a_counted_sheet_prints_with_the_counts_the_difference_and_the_reason(org, w):
+    """4.7: the sheet is not only a blank form: once counted it carries what was found."""
+    from apps.br_store import audit_print
+    from apps.br_store.models import AuditSheet
+
+    pk = start(w).json()["id"]
+    blank = audit_print.html(AuditSheet.objects.get(pk=pk))
+    assert "গণনায় পাওয়া" not in blank
+    assert count(w, pk, "995", reason="ক্ষয়").status_code == 200
+    page = audit_print.html(AuditSheet.objects.get(pk=pk))
+    assert "৯৯৫" in page and "-৫" in page and "ক্ষয়" in page  # counted, the difference (995 - 1000), the reason
+
+
 def test_audits_are_office_bound(org, w):
     pk = start(w).json()["id"]
     other = client_for(holder(org, "SK-LKM"), org)

@@ -151,10 +151,13 @@ export const useFinder = (q: FinderQuery | null) =>
         query: { ...q } as Record<string, string>,
       }),
   });
-export const useTransferItems = (q: string) =>
+export const useTransferItems = (q: string, id?: string) =>
   useQuery({
-    queryKey: [...KEY, 'items', q],
-    queryFn: () => apiFetch<{ results: ItemRef[] }>('/api/v1/br/transfer-items/', { query: { q } }),
+    queryKey: [...KEY, 'items', q, id ?? ''],
+    queryFn: () =>
+      apiFetch<{ results: ItemRef[] }>('/api/v1/br/transfer-items/', {
+        query: id ? { q, id } : { q },
+      }),
   });
 export const usePeople = (office: string | undefined) =>
   useQuery({

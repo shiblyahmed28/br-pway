@@ -4,6 +4,7 @@ import type { Dashboard, DashKpi } from '@/api/brDash';
 import { Icon } from '@/layouts/icons';
 import type { IconName } from '@/layouts/icons';
 import { localizeDigits } from '@/i18n/digits';
+import { formatDateTime } from '@/components/datetime';
 import { formatNumber, formatTaka } from '../br-common/format';
 import { HBars, TrendBars, Donut, poolColor } from './charts';
 import { BR_DASH_NS } from './i18n';
@@ -449,7 +450,10 @@ export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
           <ul>
             {a.audit_tail.map((e, i) => (
               <li key={`${e.at}-${i}`}>
-                {e.action} <small className="br-dash-muted">· {e.object_type}</small>
+                {e.action.replace(/[._]/g, ' ')}{' '}
+                <small className="br-dash-muted">
+                  · {e.object_type} · {formatDateTime(e.at, lang)}
+                </small>
               </li>
             ))}
           </ul>

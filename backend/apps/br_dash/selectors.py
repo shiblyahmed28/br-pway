@@ -462,10 +462,16 @@ def bump(organization_id: Any) -> None:
 
 def dashboard(user: User, organization: Organization, kind: str, wanted: list[str]) -> dict[str, Any]:
     """The widgets of one dashboard type for the caller, cached for a short time per (person, scope, offices, day)."""
+    from core.rbac.selectors import has_permission
+
     offices = scope_offices(user, organization, wanted)
     today = timezone.localdate()
     scope = hashlib.sha1(",".join(sorted(o.key for o in offices)).encode()).hexdigest()[:12]  # noqa: S324
-    key = f"br-dash:{organization.pk}:{version(organization)}:{user.pk}:{kind}:{scope}:{today.isoformat()}"
+    gates = "".join(  # a revoked permission changes the key at once (N8): the 2-minute cache cannot show its widgets
+        "1" if has_permission(user, organization, code) else "0"
+        for code in ("audit.log.view", "audit.login.view", "br.org.manage")
+    )
+    key = f"br-dash:{organization.pk}:{version(organization)}:{user.pk}:{kind}:{scope}:{gates}:{today.isoformat()}"
     hit = cache.get(key)
     if hit is not None:
         return hit  # type: ignore[no-any-return]

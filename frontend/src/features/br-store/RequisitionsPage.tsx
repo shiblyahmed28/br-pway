@@ -27,9 +27,17 @@ export default function RequisitionsPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const [tab, setTab] = useState<ReqTab>('pending');
   const [picked, setPicked] = useState<string | undefined>();
+  const [find, setFind] = useState('');
+  const [via, setVia] = useState<'APP' | 'OFFICE' | undefined>();
   const list = useReqList(tab);
   const counts = list.data?.counts;
   const bn = i18n.language === 'bn';
+  const needle = find.trim().toLowerCase();
+  const rows = (list.data?.results ?? []).filter(
+    (r) =>
+      (!via || r.via === via) &&
+      (!needle || `${r.number} ${r.requester_bn} ${r.requester_en}`.toLowerCase().includes(needle)),
+  );
   return (
     <div className="br-page br-out">
       <h1>{t('req.title')}</h1>
@@ -47,11 +55,31 @@ export default function RequisitionsPage() {
       />
       <div className="br-req-grid">
         <div className="br-out-card">
+          <div className="br-req-filters">
+            <Input
+              allowClear
+              aria-label={t('req.search')}
+              placeholder={t('req.search')}
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+            <Select
+              allowClear
+              aria-label={t('req.col.via')}
+              placeholder={t('req.allVia')}
+              value={via}
+              onChange={setVia}
+              options={(['APP', 'OFFICE'] as const).map((v) => ({
+                value: v,
+                label: t(`req.via.${v}`),
+              }))}
+            />
+          </div>
           {list.isLoading && <LoadingState />}
-          {list.data?.results.length === 0 && <p>{t('req.empty')}</p>}
+          {rows.length === 0 && !list.isLoading && <p>{t('req.empty')}</p>}
           <table className="br-out-table">
             <tbody>
-              {list.data?.results.map((r: ReqRow) => (
+              {rows.map((r: ReqRow) => (
                 <tr
                   key={r.id}
                   className={r.id === picked ? 'br-req-on' : ''}

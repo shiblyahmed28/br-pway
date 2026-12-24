@@ -503,3 +503,18 @@ def test_a_dashboard_costs_a_bounded_number_of_queries_not_one_per_row(org, lab)
     more = cost()
     print("DASHBOARD QUERIES", few, more)
     assert more <= few + 3, (few, more)  # a few more rows add no queries per row
+
+
+def test_a_revoked_permission_does_not_stay_visible_in_the_cached_dashboard(org, lab):  # noqa: F811
+    """7.1 N8: the cache key carries the gating permissions, so a change shows at once, not after 2 minutes."""
+    from unittest import mock
+
+    cache.clear()
+    run = lambda: selectors.dashboard(lab.aen, org, "SUBDIV", [])  # noqa: E731
+    run()
+    with mock.patch.object(selectors, "stock_view", wraps=selectors.stock_view) as spy:
+        run()
+        assert spy.call_count == 0  # the same permissions: served from the cache
+        with mock.patch("core.rbac.selectors.has_permission", return_value=True):
+            run()
+        assert spy.call_count == 1  # other permissions: built again, not the old person's cached page

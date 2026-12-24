@@ -472,3 +472,38 @@ def test_station_names_match_without_the_words_station_and_junction():
     assert _norm("Santahar Junction") == "santahar" and _norm("Feni Junction") == _norm("Feni")
     assert _norm("Ghorashal Flag") == "ghorashal flag"  # a different place keeps its own name
     assert _norm("Junction") == "junction"  # nothing left to compare: keep the word
+
+
+def test_station_buildings_drawn_as_polygons_become_one_point_each_at_their_centre(tmp_path):
+    """8.1: OSM draws many stations as areas; a Polygon and a MultiPolygon give one station at the centre of the ring."""
+    from apps.br_map.sources import OsmSource
+
+    square = [[90.0, 23.0], [90.2, 23.0], [90.2, 23.2], [90.0, 23.2], [90.0, 23.0]]
+    f = tmp_path / "areas.geojson"
+    f.write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"railway": "station", "name": "Area A", "@id": "way/1"},
+                        "geometry": {"type": "Polygon", "coordinates": [square]},
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {"railway": "halt", "name:en": "Area B", "name:bn": "এলাকা", "@id": "way/2"},
+                        "geometry": {"type": "MultiPolygon", "coordinates": [[square]]},
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {"railway": "station"},  # no name: skipped, not a crash
+                        "geometry": {"type": "Polygon", "coordinates": [square]},
+                    },
+                ],
+            }
+        )
+    )
+    points = OsmSource.load(f).stations()
+    assert [p.name_en for p in points] == ["Area A", "Area B"] and points[1].name_bn == "এলাকা"
+    assert all(abs(p.lon - 90.08) < 0.05 and abs(p.lat - 23.08) < 0.05 for p in points)  # the mean of the ring points

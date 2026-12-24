@@ -120,7 +120,7 @@ export default function InfoPanel({
             data.elevation_m != null ? `${num(data.elevation_m, 1)} ${t('info.m')}` : '',
           ],
           [t('info.zone'), data.zone],
-          [t('info.position'), `${data.lat}, ${data.lon}`],
+          [t('info.position'), `${num(Number(data.lat), 5)}, ${num(Number(data.lon), 5)}`],
           [t('info.lines'), data.lines?.join(', ')],
         ];
       if (data.kind === 'place')

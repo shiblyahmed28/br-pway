@@ -293,7 +293,13 @@ class ItemsView(_Base):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
         return Response(
-            {"results": selectors.items_for(current_organization(request), request.query_params.get("q", ""))}
+            {
+                "results": selectors.items_for(
+                    current_organization(request),
+                    request.query_params.get("q", ""),
+                    request.query_params.getlist("id"),
+                )
+            }
         )
 
 
