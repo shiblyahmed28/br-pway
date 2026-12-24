@@ -182,6 +182,7 @@
   flex: 1;
   min-width: 0;
   padding: 20px 24px;
+  overflow-x: auto; /* a wide table scrolls inside the content, not the whole page (360 px check) */
 }
 .br-menu-btn,
 .br-backdrop {
@@ -217,6 +218,20 @@
   .br-title,
   .br-user span:last-child {
     display: none;
+  }
+}
+/* A phone (360 px): the header row must fit, so the wide search box goes (the Phase 9 mobile app has its own) and
+   the gaps shrink. Found by an in-browser overflow check: the row was 524 px wide and made every page scroll sideways. */
+@media (width <= 600px) {
+  .br-header {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .br-search {
+    display: none;
+  }
+  .br-content {
+    padding: 14px 12px;
   }
 }
 /* The core search box has its own phone toggle; BR shows the input at every width. */

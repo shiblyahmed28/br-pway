@@ -86,8 +86,14 @@ class DemoSource:
         ]  # fmt: skip
 
 
+_STATION_WORDS = re.compile(
+    r"\s+(?:railway|rail|train)?\s*(?:station|junction|junc|jn|halt|bypass)(?:\s+.*)?$"
+)  # "Bogura Railway Station", "Abdulpur Junction": the place name is what is compared (D-BR-070)
+
+
 def _norm(text: str) -> str:
-    return re.sub(r"[^\w]+", " ", text.casefold()).strip()
+    plain = re.sub(r"[^\w]+", " ", text.casefold()).strip()
+    return _STATION_WORDS.sub("", plain).strip() or plain
 
 
 @dataclass

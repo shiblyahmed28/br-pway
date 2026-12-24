@@ -461,3 +461,14 @@ def test_the_two_import_commands_run_and_the_osm_one_refuses_a_missing_file(org,
     assert "OSM imported" in out.getvalue() and "Nowhere Road" in out.getvalue()
     with pytest.raises(CommandError):
         call_command("import_osm", file=str(tmp_path / "missing.geojson"))
+
+
+def test_station_names_match_without_the_words_station_and_junction():
+    """8.1 / D-BR-070: found with the real OSM export: "Bogura Railway Station" is our "Bogura"."""
+    from apps.br_map.sources import _norm
+
+    assert _norm("Bogura Railway Station") == _norm("Bogura") == "bogura"
+    assert _norm("Abdulpur Junction") == _norm("Abdulpur")
+    assert _norm("Santahar Junction") == "santahar" and _norm("Feni Junction") == _norm("Feni")
+    assert _norm("Ghorashal Flag") == "ghorashal flag"  # a different place keeps its own name
+    assert _norm("Junction") == "junction"  # nothing left to compare: keep the word
