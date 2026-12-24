@@ -30,6 +30,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="br-direct-out-close-recovery",
     ),
     path("stock-in/", views_in.StockInListView.as_view(), name="br-stock-in"),
+    path("stock-in/stores/", views_in.StockInStoresView.as_view(), name="br-stock-in-stores"),
     path("stock-in/lookup/", views_in.StockInLookupView.as_view(), name="br-stock-in-lookup"),
     path("stock-in/items/", views_in.StockInItemsView.as_view(), name="br-stock-in-items"),
     path("stock-in/<uuid:pk>/", views_in.StockInDetailView.as_view(), name="br-stock-in-detail"),

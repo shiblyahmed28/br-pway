@@ -79,6 +79,13 @@ def on_hand(w, pool="IMP", grade="NEW"):
 
 
 # ---------------------------------------------------------------- direct
+def test_the_stock_in_screen_lists_the_stores_the_caller_may_receive_into(org, w):
+    res = send(w.sk, "get", "/stock-in/stores/")
+    assert res.status_code == 200 and [x["key"] for x in res.json()] == [CML]
+    outsider = client_for(holder(org, "REQ-CML"), org)
+    assert send(outsider, "get", "/stock-in/stores/").status_code == 403
+
+
 def test_a_direct_receipt_posts_with_its_value(org, w):
     doc = make(w)
     assert doc["stage"] == "DRAFT" and float(doc["total"]) == 250 and on_hand(w) == 0

@@ -87,6 +87,22 @@ class StockInListView(_Base):
         return _answer(request, document.pk, 201)
 
 
+class StockInStoresView(_Base):
+    """The stores (with a warehouse) the caller may receive into: a role that receives but never issues sees them."""
+
+    required_permission = {"get": RECEIVE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        offices = (
+            org_selectors.office_qs(_actor(request), organization, RECEIVE)
+            .filter(warehouse__isnull=False)
+            .order_by("key")
+        )
+        return Response([{"key": o.key, "name_bn": o.name_bn, "name_en": o.name_en} for o in offices])
+
+
 class StockInLookupView(_Base):
     required_permission = {"get": RECEIVE}
 

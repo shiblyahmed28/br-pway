@@ -33,6 +33,8 @@ export default function ReportsPage() {
     ...(params.get('pool') ? { pool: params.get('pool') as string } : {}),
     ...(params.get('q') ? { q: params.get('q') as string } : {}),
     ...(params.get('office') ? { office: params.get('office') as string } : {}),
+    ...(params.get('from') ? { from: params.get('from') as string } : {}),
+    ...(params.get('to') ? { to: params.get('to') as string } : {}),
   }));
   const [picked, setOpen] = useState<CatalogueReport | null>(null);
   const [dismissed, setDismissed] = useState(false);

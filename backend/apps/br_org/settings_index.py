@@ -33,6 +33,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.otp.direct_out_enabled",
     "br.otp.direct_out_recipient",
     "br.email.daily_cap",
+    "br.notify.body_retention_days",
     "br.sms.sender",
     # br_items
     "br.chain.opening",

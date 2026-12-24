@@ -350,13 +350,13 @@ def issue(
     the button) a second call with the same key returns the first issue and makes no second one."""
     info = visible(actor, organization, pk)
     posting_key = f"br-req-{pk.hex}-k-{client_key}" if client_key else None
+    requisition = Requisition.objects.select_for_update().get(pk=pk)  # the lock first: a double click waits here
     if posting_key:
         again = BrReqIssue.objects.filter(
             organization=organization, requisition_id=pk, issue__transaction__idempotency_key=posting_key
         ).first()
         if again is not None:
             return again
-    requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.state not in fulfilment.OPEN:
         raise InvalidState()
     picks = None

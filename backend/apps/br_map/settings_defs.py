@@ -9,8 +9,8 @@ register(
         "bangladesh",
         "Default map view",
         "মানচিত্রের ডিফল্ট দৃশ্য",
-        help_en="`bangladesh` fits the whole country; the bounds are set in 8.2.",
-        help_bn="`bangladesh` সারা দেশ দেখায়।",
+        help_en="`bangladesh` fits the whole country; or `lon,lat,zoom`, for example `91.2,23.5,8`.",
+        help_bn="`bangladesh` সারা দেশ দেখায়; অথবা `lon,lat,zoom`।",
     ),
     SettingDef(
         "br.map.label_min_zoom",

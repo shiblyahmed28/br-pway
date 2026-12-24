@@ -1,7 +1,7 @@
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStores } from '@/api/brDirectOut';
+import { useReceiveStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { useOpenPrLines } from '@/api/brPurchase';
 import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
@@ -57,7 +57,7 @@ const value = (l: Line) => {
 /** Stock in (docs/mockup/theme.html#in): where the items came from, the lines with rate and value, the papers. */
 export default function StockInPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
-  const stores = useStores();
+  const stores = useReceiveStores();
   const [picked, setPicked] = useState<string | undefined>();
   const office = picked ?? stores.data?.[0]?.key;
   if (stores.isLoading) return <LoadingState />;

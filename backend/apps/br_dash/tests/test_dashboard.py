@@ -343,3 +343,18 @@ def test_the_master_setting_rules_the_grade_factor_and_the_grade_is_the_fallback
     settings_selectors.bump_version()
     assert grade_factor(org, NS(code="SH", value_factor=D("0.9"))) == D("0.5")
     assert grade_factor(org, NS(code="US", value_factor=D("0.2"))) == D("0.2")  # not named: the grade's own
+
+
+def test_a_most_used_row_opens_the_item_report_for_the_same_twelve_months(org, lab, monkeypatch):  # noqa: F811
+    from datetime import date
+    from unittest import mock
+
+    rows = [{"item__code": "PW-1", "item__name_bn": "ক", "item__name_en": "A", "q": D("-5")}]
+    chain = mock.MagicMock()
+    query = chain.filter.return_value.values.return_value.annotate.return_value.order_by.return_value
+    query.__getitem__.return_value = rows
+    monkeypatch.setattr(selectors, "InventoryMovement", mock.MagicMock(objects=chain))
+    office = Office.objects.filter(warehouse__isnull=False).first()
+    out = selectors.most_used([office], date(2026, 12, 24))
+    assert out[0]["qty"] == D("5")
+    assert "q=PW-1" in out[0]["link"] and "from=" in out[0]["link"] and "to=2026-12-24" in out[0]["link"]

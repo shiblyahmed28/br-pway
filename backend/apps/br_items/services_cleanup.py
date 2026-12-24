@@ -59,7 +59,9 @@ def parse_tsv(text: str) -> list[RawRow]:
             raise _invalid(
                 "file", f"Line {number + 1} has fewer than 4 columns.", f"{number + 1} নং লাইনে ৪টির কম কলাম।"
             )
-        rows.append(RawRow(int(cells[0]) if cells[0].strip().isdigit() else number, cells[1], cells[2], cells[3]))
+        # a row with no numeric serial number gets one far above any real one, so it never collides with a real row
+        slno = int(cells[0]) if cells[0].strip().isdigit() else 1_000_000 + number
+        rows.append(RawRow(slno, cells[1], cells[2], cells[3]))
     return rows
 
 

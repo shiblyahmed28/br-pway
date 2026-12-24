@@ -270,6 +270,16 @@ export default function RailMapPage() {
     };
   }, [map, offices.data, stations.data, lang, setSel]);
 
+  // `br.map.default_view`: "bangladesh" fits the country (the map's own start); "lon,lat,zoom" opens there instead
+  const startView = config.data?.default_view;
+  useEffect(() => {
+    if (!map || !startView) return;
+    const parts = startView.split(',').map((x) => Number(x.trim()));
+    if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+      map.jumpTo({ center: [parts[0] as number, parts[1] as number], zoom: parts[2] as number });
+    }
+  }, [map, startView]);
+
   const zoomLevels = useMemo(
     () => config.data?.label_min_zoom ?? { major: 6, junction: 8, all: 10 },
     [config.data],

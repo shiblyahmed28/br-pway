@@ -14,6 +14,7 @@ const fake = vi.hoisted(() => {
     sources: {} as Record<string, unknown>,
     layers: [] as string[],
     flown: null as unknown,
+    jumped: null as unknown,
     ready: null as null | ((m: unknown) => void),
     handlers: {} as Record<string, (e?: unknown) => void>,
   };
@@ -35,6 +36,7 @@ const fake = vi.hoisted(() => {
     setFilter: vi.fn(),
     queryRenderedFeatures: () => [],
     flyTo: (o: unknown) => (state.flown = o),
+    jumpTo: (o: unknown) => (state.jumped = o),
   };
   return { markers, state, map };
 });
@@ -236,6 +238,7 @@ beforeEach(async () => {
   fake.state.sources = {};
   fake.state.layers = [];
   fake.state.zoom = 5;
+  fake.state.jumped = null;
   await act(() => i18n.changeLanguage('en'));
   serveMe(meFixture({ permissions: [perm('br.map.view')] }));
   serve();
@@ -250,6 +253,24 @@ async function mount() {
 }
 
 describe('RailMapPage', () => {
+  it('keeps the country view when default_view is `bangladesh`', async () => {
+    await mount();
+    expect(fake.state.jumped).toBeNull();
+  });
+
+  it('opens at the place the setting default_view names', async () => {
+    server.use(
+      http.get('*/api/v1/br/map/config/', () =>
+        HttpResponse.json({
+          label_min_zoom: { major: 6, junction: 8, all: 10 },
+          default_view: '91.2,23.5,8',
+        }),
+      ),
+    );
+    await mount();
+    await waitFor(() => expect(fake.state.jumped).toEqual({ center: [91.2, 23.5], zoom: 8 }));
+  });
+
   it('adds the track, station and place sources and the gauge, double-line and selection layers', async () => {
     await mount();
     expect(Object.keys(fake.state.sources).sort()).toEqual(['places', 'segments', 'stations']);
