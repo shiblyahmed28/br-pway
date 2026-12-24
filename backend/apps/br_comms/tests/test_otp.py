@@ -433,3 +433,26 @@ def test_signing_out_ends_only_that_sign_in_session(org):
     otp.grant_session(user, "b")
     assert otp.end_session(user, "a") == 1
     assert not otp.session_valid(user, "a") and otp.session_valid(user, "b")
+
+
+def test_a_counter_that_expires_between_the_two_cache_calls_starts_again():
+    """review 2, N2: `cache.incr` raises ValueError for a key that just expired; the limit must not turn into a 500."""
+    from unittest import mock
+
+    from django.core.cache import cache
+
+    from apps.br_comms import otp
+
+    cache.delete("br-otp:test-bump")
+    real = cache.incr
+    calls = {"n": 0}
+
+    def flaky(key, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ValueError("Key 'x' not found")
+        return real(key, *args, **kwargs)
+
+    with mock.patch.object(cache, "incr", side_effect=flaky):
+        assert otp._bump("br-otp:test-bump") == 1
+    assert otp._bump("br-otp:test-bump") == 2
