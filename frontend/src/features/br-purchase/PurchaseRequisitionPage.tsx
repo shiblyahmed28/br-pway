@@ -8,6 +8,7 @@ import { useTransferItems } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
+import { formatNumber } from '@/features/br-common/format';
 import { BR_PURCHASE_NS, registerBrPurchaseStrings } from './i18n';
 import '../br-store/br-store.css';
 
@@ -60,7 +61,7 @@ export default function PurchaseRequisitionPage() {
                   <td>{r.no}</td>
                   <td>{bn ? r.office.name_bn : r.office.name_en}</td>
                   <td>{r.justification}</td>
-                  <td className="num">{num(r.est_total)}</td>
+                  <td className="num">{formatNumber(Number(r.est_total), i18n.language, 2)}</td>
                   <td>
                     <Tag>{t(`status.${r.status}`)}</Tag>
                   </td>

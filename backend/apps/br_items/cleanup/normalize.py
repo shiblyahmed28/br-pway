@@ -5,9 +5,12 @@ or writes the database, so the rules are easy to test and to change."""
 
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 
 # ---------------------------------------------------------------- the variant table (docs/modules/br_items.md)
 # Replaced in this order. Each pair is (wrong or variant spelling, the spelling BR keeps).
@@ -205,3 +208,28 @@ def guess_group(name: str) -> tuple[str, str, str]:
         if any(any(w.startswith(k) for k in keys) for w in words[:3]):
             return code, bn, en
     return DEFAULT_GROUP
+
+
+# words that make two otherwise equal names different items: rail section, gauge, new, oversize
+_TELLING = frozenset(("এ", "আর", "বি", "সি", "ডি", "বিজি", "এমজি", "ডিজি", "নতুন", "অবসাইজ"))
+_NUMBERS = re.compile(r"[0-9০-৯A-Za-z]+")
+_SIGNS = re.compile(r"[^\w\u0980-\u09FF]+")
+SIMILAR = 0.88
+
+
+def similar_names(names: Iterable[str]) -> dict[str, list[str]]:
+    """Names that differ only by a letter or a sign, so perhaps one item spelled twice: the same numbers, section and
+    gauge, and nearly the same letters. Only a hint for the reviewer, nothing is merged by it (D-BR-104)."""
+    alike: dict[tuple[str, ...], list[tuple[str, str, list[str]]]] = {}
+    for name in dict.fromkeys(names):
+        words = [w for w in _SIGNS.split(name) if w]
+        numbers = tuple(sorted(_NUMBERS.findall(name)))
+        alike.setdefault(numbers, []).append((name, "".join(words), sorted(w for w in words if w in _TELLING)))
+    found: dict[str, list[str]] = {}
+    for group in alike.values():
+        for (a, text_a, telling_a), (b, text_b, telling_b) in itertools.combinations(group, 2):
+            same = text_a == text_b
+            if same or (telling_a == telling_b and SequenceMatcher(None, text_a, text_b).ratio() >= SIMILAR):
+                found.setdefault(a, []).append(b)
+                found.setdefault(b, []).append(a)
+    return found

@@ -149,3 +149,17 @@ def test_item_group_guess():
     assert n.guess_group("ফিস প্লেট ৭৫ পাঃ এ")[0] == "FISH"
     assert n.guess_group("পিসি স্লিপার এমজি")[0] == "SLPR"
     assert n.guess_group("ফগ সিগন্যাল")[0] == "MISC"
+
+
+def test_similar_names_finds_spellings_and_keeps_different_items_apart():
+    """BR's list has pairs no rule can see (a letter more or less); the reviewer gets a hint (D-BR-104)."""
+    found = n.similar_names(
+        ["স্লাইড চেয়ার ৭৫ পাঃ এ", "স্লইড চেয়ার ৭৫ পাঃ এ", "স্লাইড চেয়ার ৯০ পাঃ এ", "স্লাইড চেয়ার ৭৫ পাঃ আর",
+         "সি / আই চেক ব্লক ৯০ পাঃ এ", "সিআই চেক ব্লক ৯০ পাঃ এ", "ডগ স্পাইকস বিজি", "ডগ স্পাইকস ডিজি"]
+    )  # fmt: skip
+    assert found == {
+        "স্লাইড চেয়ার ৭৫ পাঃ এ": ["স্লইড চেয়ার ৭৫ পাঃ এ"],
+        "স্লইড চেয়ার ৭৫ পাঃ এ": ["স্লাইড চেয়ার ৭৫ পাঃ এ"],
+        "সি / আই চেক ব্লক ৯০ পাঃ এ": ["সিআই চেক ব্লক ৯০ পাঃ এ"],
+        "সিআই চেক ব্লক ৯০ পাঃ এ": ["সি / আই চেক ব্লক ৯০ পাঃ এ"],
+    }

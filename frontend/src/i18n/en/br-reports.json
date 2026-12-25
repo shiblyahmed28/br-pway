@@ -80,9 +80,9 @@
     "groups": {
       "stock": "Stock",
       "transactions": "Transactions",
-      "issues": "Issues and consumption",
-      "requisitions": "Requisitions",
-      "ledger": "Ledger"
+      "issues": "Issues and requisitions",
+      "ledger": "Ledger and consumption",
+      "forms": "BR prescribed forms"
     },
     "open": "Preview",
     "close": "Close",
@@ -92,7 +92,12 @@
     "empty": "No data for these filters.",
     "loading": "Loading…",
     "total": "Total",
-    "none": "No reports are open to you."
+    "none": "No reports are open to you.",
+    "monthly": {
+      "name": "Monthly return B.R.E/1730",
+      "desc": "The month of each store: draft, submit, print and Excel.",
+      "open": "Open"
+    }
   },
   "schedule": {
     "title": "Reports by e-mail",

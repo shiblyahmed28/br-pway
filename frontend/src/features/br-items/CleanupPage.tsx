@@ -59,20 +59,26 @@ export default function CleanupPage() {
       title: t('cleanup.col.name'),
       dataIndex: 'name_bn',
       width: 320,
-      render: (value: string, group) =>
-        draft ? (
-          <Input
-            key={`${group.id}-${value}`}
-            defaultValue={value}
-            aria-label={`${t('cleanup.col.name')} ${group.key}`}
-            onBlur={(e) => {
-              const next = e.target.value.trim();
-              if (next && next !== value) save(group, { name_bn: next });
-            }}
-          />
-        ) : (
-          <span>{value}</span>
-        ),
+      render: (value: string, group) => (
+        <>
+          {draft ? (
+            <Input
+              key={`${group.id}-${value}`}
+              defaultValue={value}
+              aria-label={`${t('cleanup.col.name')} ${group.key}`}
+              onBlur={(e) => {
+                const next = e.target.value.trim();
+                if (next && next !== value) save(group, { name_bn: next });
+              }}
+            />
+          ) : (
+            <span>{value}</span>
+          )}
+          {group.similar?.length ? (
+            <small>{t('cleanup.similar', { names: group.similar.join('; ') })}</small>
+          ) : null}
+        </>
+      ),
     },
     {
       title: t('cleanup.col.group'),
@@ -158,12 +164,15 @@ export default function CleanupPage() {
     {
       title: t('cleanup.col.flag'),
       dataIndex: 'flag_reasons',
-      render: (reasons: string[]) =>
-        reasons.map((r) => (
-          <Tag key={r} color="gold">
-            {t(`cleanup.flag.${r}`)}
-          </Tag>
-        )),
+      render: (reasons: string[]) => (
+        <>
+          {reasons.map((r) => (
+            <Tag key={r} color="gold">
+              {t(`cleanup.flag.${r}`)}
+            </Tag>
+          ))}
+        </>
+      ),
     },
   ];
 

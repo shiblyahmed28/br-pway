@@ -1,6 +1,6 @@
 import { App as AntApp, Button, Drawer, Input, Select } from 'antd';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   downloadReport,
@@ -134,11 +134,21 @@ export default function ReportsPage() {
       {reports.length === 0 && catalogue.isSuccess && <p>{t('reports.none')}</p>}
       {(catalogue.data?.groups ?? []).map((group) => {
         const inGroup = reports.filter((r) => r.group === group);
-        if (inGroup.length === 0) return null;
+        const forms = group === 'forms'; // the monthly return is a page of its own
+        if (inGroup.length === 0 && !(forms && can('br.reports.view'))) return null;
         return (
           <section key={group} aria-label={t(`reports.groups.${group}`)}>
             <h2>{t(`reports.groups.${group}`)}</h2>
             <div className="br-cards">
+              {forms && can('br.reports.view') && (
+                <article className="br-card" aria-label={t('reports.monthly.name')}>
+                  <h3>{t('reports.monthly.name')}</h3>
+                  <p>{t('reports.monthly.desc')}</p>
+                  <div className="br-actions">
+                    <Link to="/br/monthly">{t('reports.monthly.open')}</Link>
+                  </div>
+                </article>
+              )}
               {inGroup.map((r) => (
                 <article key={r.code} className="br-card" aria-label={bn ? r.name_bn : r.name_en}>
                   <h3>{bn ? r.name_bn : r.name_en}</h3>

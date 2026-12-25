@@ -202,10 +202,11 @@ def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
         .prefetch_related("requisition__lines__item__base_uom")
         .order_by("-requisition__created_at")[:50]
     )
-    had = services_return_request.collected_qty([x.requisition_id for x in found])
+    ids = [x.requisition_id for x in found]
+    had, back = services_return_request.collected_qty(ids), services_return_request.gone_back(ids)
     for info in found:
         for line in info.requisition.lines.all():
-            room = services_return_request.room(line, had)
+            room = had.get(str(line.pk), ZERO) - back.get(line.pk, ZERO)
             if room > 0:
                 out.append(
                     {

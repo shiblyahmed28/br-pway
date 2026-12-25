@@ -13,6 +13,9 @@ from django.conf import settings
 from django.core.management.base import CommandError
 
 from apps.warehouses.models import Location
+from core.accounts import services as accounts
+from core.accounts.management.commands.create_super_admin import temporary_password
+from core.accounts.models import User
 from core.rbac import registry as rbac_registry
 from core.rbac import services as rbac_services
 from core.rbac.models import Role, RoleAssignment
@@ -30,6 +33,20 @@ LEVELS = (
     ("SUBDIV", "AEN/SAEN", "AEN/SAEN", 4, "#F2F8FD", "#CDEFD8", False),
     ("SSAEWAY", "SSAE/WAY (পি-ওয়ে)", "SSAE/WAY (P-Way)", 5, "#EAF6EC", "#BFE3FA", True),
 )
+
+
+SYSTEM_ADMIN = "br.system"
+
+
+@br_seed(order=5, name="system_admin")
+def seed_system_admin(ctx: SeedContext) -> None:
+    """The super admin the later steps act as, when the installation has none yet (D-BR-103). Nobody signs in as this
+    person: the password is random and is not kept. `create_super_admin` makes a real one."""
+    if User.objects.filter(is_super_admin=True, is_active=True).exists():
+        ctx.result.existing += 1
+        return
+    accounts.create_super_admin(SYSTEM_ADMIN, f"{SYSTEM_ADMIN}@pway.example", "BR P-Way MMS", temporary_password())
+    ctx.result.created += 1
 
 
 @br_seed(order=10, name="levels")

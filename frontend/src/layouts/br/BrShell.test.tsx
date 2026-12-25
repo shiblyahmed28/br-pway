@@ -39,13 +39,14 @@ const me = {
   permissions_organization: null,
 };
 
-function shell(demo = false) {
+function shell(demo = false, ...first: Parameters<typeof server.use>) {
   server.use(
     http.get('*/api/v1/me/', () => HttpResponse.json(me)),
     http.get('*/api/v1/br/config/', () =>
       HttpResponse.json({ demo_mode: demo, default_lang: 'bn', logo_url: '/br/br-logo.png' }),
     ),
   );
+  server.use(...first); // asked before the ones above
   return renderApp(
     <Routes>
       <Route element={<BrShell />}>
@@ -154,5 +155,40 @@ describe('formatShellDate', () => {
     shell();
     const badge = await screen.findByText('3', { selector: '.br-nav-badge' });
     expect(badge.closest('a')).toHaveAttribute('data-nav', 'approvals');
+  });
+
+  it('asks for one code per sign-in: a correct code does not ask for another', async () => {
+    let sends = 0;
+    let inside = false;
+    shell(
+      false,
+      http.get('*/api/v1/me/', () =>
+        inside
+          ? HttpResponse.json(me)
+          : HttpResponse.json(
+              { error: { code: 'otp_required', message: 'code', details: [] } },
+              { status: 403 },
+            ),
+      ),
+      http.post('*/api/v1/br/otp/send/', () => {
+        sends += 1;
+        return HttpResponse.json({
+          challenge_id: 'c1',
+          channel: 'email',
+          masked_target: 's***@pway.example',
+          resend_after: 60,
+        });
+      }),
+      http.post('*/api/v1/br/otp/verify/', () => {
+        inside = true;
+        return HttpResponse.json({ verified: true });
+      }),
+    );
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('textbox'))[0]!);
+    await user.keyboard('123456');
+    expect(await screen.findByText('Rahim Uddin')).toBeInTheDocument();
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(sends).toBe(1);
   });
 });

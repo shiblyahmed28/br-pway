@@ -16,6 +16,7 @@ import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { formatDay } from '@/features/br-common/date';
+import { formatNumber } from '@/features/br-common/format';
 import { BR_PURCHASE_NS, registerBrPurchaseStrings } from './i18n';
 import '../br-store/br-store.css';
 
@@ -42,6 +43,8 @@ export default function PrDetailPage() {
   if (!d) return null;
   const bn = i18n.language === 'bn';
   const num = (v: number | null) => (v === null ? '—' : localizeDigits(v, i18n.language));
+  const money = (v: number | null) =>
+    v === null ? '—' : formatNumber(Number(v), i18n.language, 2);
   const run = async (work: Promise<unknown>) => {
     try {
       await work;
@@ -64,7 +67,7 @@ export default function PrDetailPage() {
         {t('detail.title')} {d.no} <Tag>{t(`status.${d.status}`)}</Tag>
       </h1>
       <p>
-        {d.justification} · {t('detail.total')}: {num(d.est_total)}
+        {d.justification} · {t('detail.total')}: {money(d.est_total)}
       </p>
       {d.note && (
         <p className="br-out-hint">

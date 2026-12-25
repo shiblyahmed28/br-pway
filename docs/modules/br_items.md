@@ -86,6 +86,8 @@ Variant table (`cleanup/normalize.py`, applied in this order after NFC, one spac
 
 Pool from category: ইমপ্রেস স্টক IMP, এস এ রিটার্ন (রির্টান) স্টক SAR, কনজিউমেবল CON, পেটি PET, রিলিফ ট্রেন RLF; any other category is flagged `unknown_pool`. Grade from condition: (New) NEW, (S/H) SH, (U/S) US, `[NULL]` NEW and flagged. Gauge from এমজি / বিজি / ডিজি (ডিজি-এমজি is DG); rail section `50`, `60R`, `75R`, `75A`, `90A`, `BS`, `ISR` (a name with two sections is left empty); unit: `রেল <section>` FT, তেল LITRE, সেট SET, else NOS.
 
+Look-alikes (D-BR-104): each group of the detail answer has `similar`, the names of the batch with the same numbers, section and gauge and nearly the same letters. The screen shows them as a hint; nothing is merged by it.
+
 Rules of the review: a name that already exists as an item is suggested as MERGE (pools are added, the spellings go to the legacy names); a NEW group with no pool blocks the approval; an approved batch is read-only. API: `/br/item-cleanup/` (GET list, POST upload), `/{id}/`, `/{id}/groups/{gid}/` (PATCH), `/{id}/approve/`, `/{id}/export/` (xlsx), all `br.items.manage` with an organization-wide scope (docs/API.md). Left out here: choosing a merge target other than the suggested one, English names, the item master screen (3.3).
 
 ## Built in 3.3: the item master screen

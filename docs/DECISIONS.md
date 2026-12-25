@@ -517,3 +517,15 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 ## D-BR-102: no VM in 10.3; a fresh deployment on localhost instead (user, 2026-12-25)
 - Prompt 10.3 asks for a deployment to the demo VM. The owner deploys to the VM by hand. 10.3 is therefore proven by a fresh deployment on localhost: this project's containers, volumes and images deleted, then `DEPLOY.md` section A followed from the first step, the smoke script, a backup and its restore test.
 - `DEPLOY.md` section B is written so that it can be followed alone on the VM. The criterion "smoke script green on the VM" is the owner's to check after that; it does not hold up phase 10 or the tag `v1.0-demo`.
+
+## D-BR-103: the BR seed makes the administrator it acts as (2026-12-25)
+- Found by the fresh deployment of 10.3: on an empty database `make seed-br` stopped with "Not found". The steps act as the first super admin, and only core's `make seed` made one, together with Smart Inventory's own demo company, which does not belong on a BR server.
+- New first step `system_admin`: when there is no active super admin it makes `br.system` through core's service, with a random password that is not kept. A real install uses `create_super_admin`, as before.
+
+## D-BR-104: the clean-up screen names look-alikes (2026-12-25)
+- BR's list holds pairs that no spelling rule can join safely (`স্লইড`/`স্লাইড চেয়ার ৭৫ পাঃ এ`, `কেরোসিন তেল`/`তৈল`). The screen now shows "Looks like: ..." beside such a group. On the pilot list this finds some thirty pairs.
+- Two names look alike when they hold the same numbers, rail section and gauge and nearly the same letters (0.88 of Python's `difflib` ratio). It is a hint: the reviewer merges or leaves out by hand, nothing is merged by it.
+
+## D-BR-105: report groups as in the mockup (2026-12-25)
+- The page `/br/reports` now groups like `theme.html#reports`: Stock, Transactions, Issues and requisitions, Ledger and consumption, BR prescribed forms. Before, requisitions stood alone and consumption, adjustment and counts stood in other groups (6.5).
+- The monthly return B.R.E/1730 is a card that opens its own page. Challan and gate pass get no card: they are printed from their issue or transfer. Report codes, addresses and permissions are unchanged.

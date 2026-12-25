@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
+import type { Browser, Locator, Page } from '@playwright/test';
 
 // Shared by the BR specs: sign-in with the one-time code of the BR gate, on the seeded local stack only.
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:38025';
@@ -25,12 +26,11 @@ from datetime import datetime, timezone
 from apps.br_comms.models import SmsOutbox
 row = SmsOutbox.objects.filter(to__endswith="${username.slice(-10)}", created_at__gte=datetime.fromtimestamp(${after / 1000}, timezone.utc)).order_by("-created_at").first()
 print("E2E " + (row.text.replace("\\n", " ") if row else ""))`;
-    const out = execFileSync(
-      'docker',
-      ['compose', 'exec', '-T', 'backend', 'python', 'manage.py', 'shell', '-c', script],
-      { cwd: resolve(process.cwd(), '..'), encoding: 'utf8' },
+    return (
+      inBackend(script)
+        .split('\n')
+        .find((l) => l.startsWith('E2E ')) ?? ''
     );
-    return out.split('\n').find((l) => l.startsWith('E2E ')) ?? '';
   }
   const list = await page.request.get(`${MAILPIT}/api/v1/messages?limit=10`);
   const { messages } = (await list.json()) as {
@@ -105,12 +105,23 @@ export async function choose(
   const page = 'page' in scope ? scope.page() : scope;
   await box.click();
   if (search) await box.fill(search);
-  await page
+  const wanted = page
     .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: option })
-    .first()
-    .click();
+    .first();
+  await wanted.click();
+  // a list that is drawn again while it filters can lose the click
+  await page.waitForTimeout(600);
+  if (await wanted.isVisible()) await wanted.click();
   await closed(page);
 }
+
+/** Run Python in the backend of the local stack; returns what the script prints. */
+export const inBackend = (script: string) =>
+  execFileSync(
+    'docker',
+    ['compose', 'exec', '-T', 'backend', 'python', 'manage.py', 'shell', '-c', script],
+    { cwd: resolve(process.cwd(), '..'), encoding: 'utf8' },
+  );
 
 /** An item by its Bangla name; the list shows the English one where there is one. */
 export async function pickItem(scope: Page | Locator, name: string) {
@@ -127,3 +138,59 @@ export async function pickItem(scope: Page | Locator, name: string) {
 /** The list of the select before fades out; its options must not be taken for those of the next one. */
 export const closed = (page: Page) =>
   expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
+
+/** One signed-in page per person. A person gets only three codes in ten minutes, so the session is kept for a while. */
+const pages = new Map<string, Page>();
+const kept = (user: string) => join(tmpdir(), `br-e2e-${user}.json`);
+export async function as(
+  browser: Browser,
+  user: string,
+  path: string,
+  viewport = { width: 1366, height: 900 },
+): Promise<Page> {
+  let page = pages.get(user);
+  if (page) {
+    await page.setViewportSize(viewport);
+    await page.goto(path);
+    await page.getByRole('navigation').first().waitFor(); // else the silent sign-in brings the next page back here
+    return page;
+  }
+  const file = kept(user);
+  const fresh = existsSync(file) && Date.now() - statSync(file).mtimeMs < 20 * 60_000;
+  page = await (
+    await browser.newContext({ viewport, storageState: fresh ? file : undefined })
+  ).newPage();
+  let inside = false;
+  if (fresh) {
+    await page.goto(path);
+    const gate = page.locator('#username').or(page.locator('.ant-otp')).first();
+    await gate.or(page.getByRole('navigation').first()).first().waitFor();
+    inside = !(await gate.isVisible());
+  }
+  if (!inside) await signInAs(page, user, path);
+  await page.context().storageState({ path: file });
+  pages.set(user, page);
+  return page;
+}
+
+/** Close the pages of `as` at the end of a spec; the sessions stay for the next one. */
+export async function leave() {
+  for (const page of pages.values()) await page.context().close();
+  pages.clear();
+}
+
+/** The specs sign in more people from one address than the limit on codes allows (20 in ten minutes); start afresh. */
+export const freshCodeLimit = () => {
+  inBackend(`
+from django.core.cache import cache
+from apps.br_comms.models import OtpChallenge
+for ip in set(OtpChallenge.objects.exclude(ip=None).values_list("ip", flat=True)):
+    cache.delete(f"br-otp:ip:{ip}")`);
+};
+
+/** A picture for the documents. A page behind another one is sometimes not drawn, so it comes to the front first. */
+export async function shot(page: Page, name: string) {
+  const file = { path: `test-results/demo-${name}.jpg`, type: 'jpeg', quality: 75 } as const;
+  await page.bringToFront();
+  await page.screenshot({ ...file, timeout: 5000 }).catch(() => page.screenshot(file));
+}

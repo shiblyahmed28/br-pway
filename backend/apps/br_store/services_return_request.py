@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Sum
 
 from apps.br_org import selectors as org_selectors
 from apps.workflow.models import Requisition, RequisitionLine
@@ -16,7 +17,7 @@ from core.common.exceptions import InvalidState, NotFoundError, PermissionDenied
 from core.organizations.models import Organization
 
 from . import services_req
-from .models import BrReqInfo, BrReqIssue, BrReturnRequest, ReturnRequestState
+from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest, ReturnRequestState
 from .services_out import _invalid, _quantity
 
 ZERO = Decimal(0)
@@ -30,6 +31,16 @@ def collected_qty(requisition_ids: Any) -> dict[str, Decimal]:
     ).select_related("issue"):
         for pick in made.issue.picks:
             out[pick["line"]] = out.get(pick["line"], ZERO) + Decimal(pick["qty"])
+    return out
+
+
+def gone_back(requisition_ids: Any) -> dict[Any, Decimal]:
+    """Per requisition line: what came back already and what waits for the store's answer (two queries for all)."""
+    out: dict[Any, Decimal] = {}
+    waiting = BrReturnRequest.objects.filter(state=ReturnRequestState.WAITING)
+    for rows in (BrReturn.objects.all(), waiting):
+        for row in rows.filter(line__requisition__in=requisition_ids).values("line").annotate(t=Sum("qty")).order_by():
+            out[row["line"]] = out.get(row["line"], ZERO) + row["t"]
     return out
 
 

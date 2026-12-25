@@ -8,6 +8,7 @@ from django.core.management.base import CommandError
 
 from apps.br_org import seeding, services
 from apps.br_org.models import SeedRecord
+from core.accounts.models import User
 from core.organizations.models import Organization
 from core.settings_registry.models import TerminologyOverride
 
@@ -139,3 +140,16 @@ def test_two_steps_with_the_same_name_are_refused(steps):
 
 def test_describe_and_apply_defaults_still_work_without_steps():
     assert services.apply_br_defaults().conflicts == []
+
+
+def test_an_empty_installation_gets_the_administrator_the_seed_acts_as(settings):
+    """`make seed-br` on a new database stopped with "Not found": only core's own demo seed made a super admin."""
+    settings.ADAPTERS = {**settings.ADAPTERS, "keycloak_admin": "mock"}
+    User.objects.filter(is_super_admin=True).update(is_active=False)
+    seed_command("--only", "system_admin")
+    made = User.objects.get(is_super_admin=True, is_active=True)
+    assert made.username == "br.system"
+    seed_command("--only", "system_admin")  # and not a second one
+    assert User.objects.filter(is_super_admin=True, is_active=True).count() == 1
+    first = min(seeding.steps(), key=lambda s: s.order)
+    assert first.name == "system_admin"

@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** 10.1 and 10.2 done; 10.3 scripts and steps ready (the owner deploys); 10.4 written
+**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** 10.1 and 10.2 done; 10.3 fresh deployment on localhost done (the owner deploys to the VM); 10.4 written
 
 | Phase | State |
 |---|---|
@@ -14,7 +14,7 @@
 | 7 Dashboards | CLOSED (`br-phase-7`, `v0.2-monitoring`) |
 | 8 Rail map | CLOSED (`br-phase-8`) |
 | 9 Phone app | CLOSED (`br-phase-9`, `v0.3-mobile`) |
-| 10 Demo hardening | 10.1, 10.2 done; 10.3 scripts tested locally, the owner deploys to the VM by hand (D-BR-102); 10.4 note written |
+| 10 Demo hardening | 10.1, 10.2 done; 10.3 done by a fresh deployment on localhost, the owner deploys to the VM by hand (D-BR-102); 10.4 note written |
 
 ## Done since phase 8 closed (2026-12-24 to 25)
 D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server drafts, roles for all offices, My messages, OTP revoke on deactivation, branded e-mail, accepted limits, dashboard SQL trend and tile links, 360 px header fix, station-name matching. Real files fetched on the demo stack: `bangladesh.pmtiles` (188 MB) and the OSM railway export (60 of 86 stations matched). Chrome walk 5 found no bugs (`docs/reports/browser-walk-2026-12-24-b.md`).

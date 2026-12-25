@@ -24,7 +24,7 @@ beforeEach(async () => {
   server.use(
     http.get('*/api/v1/br/reports/catalogue/', () =>
       HttpResponse.json({
-        groups: ['stock', 'transactions'],
+        groups: ['stock', 'transactions', 'forms'],
         reports: [report],
         stores: [{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }],
       }),
@@ -39,6 +39,8 @@ describe('ReportsPage', () => {
     expect(within(card).getByRole('button', { name: 'Current stock XLSX' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Stock' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Transactions' })).not.toBeInTheDocument();
+    const form = screen.getByRole('article', { name: 'Monthly return B.R.E/1730' });
+    expect(within(form).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/br/monthly');
   });
 
   it('previews a report with the chosen store in the drawer', async () => {

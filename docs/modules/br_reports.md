@@ -93,6 +93,8 @@ Dead stock: idle time runs from the last posted issue or transfer out; a line th
 ## Built in 6.5 (the other report groups)
 `ledger.py` turns the core ledger into lines (one per document, item, pool and grade, with the BR paper behind it and a category: opening, purchase, direct in, recovered, direct out, requisition issue, transfer in/out, damage, audit, adjustment, pool move, other). `reports_tx.py` registers 21 more reports on those lines or on the BR records (requisitions, transfers, damage, count sheets, recovery). Together with 6.4 the catalogue holds the 27 reports of REQUIREMENTS §8; a test checks the list. The ledger summary's closing equals the stock view; the stock ledger ends on the on-hand balance.
 
+Groups on the page (D-BR-105): stock, transactions, issues and requisitions, ledger and consumption, BR prescribed forms (the monthly return opens its own page).
+
 ## Open points
 - Gate pass format: no sample yet (Q4).
 

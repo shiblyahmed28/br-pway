@@ -125,7 +125,10 @@ export function BrShell() {
       <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
         <div className="br-shell" style={rootStyle} data-theme="br-gov">
           <OtpStep
-            onVerified={() => void queryClient.resetQueries()}
+            // everything but the code itself: asking that again would send (and count) another code
+            onVerified={() =>
+              void queryClient.resetQueries({ predicate: (q) => q.queryKey[1] !== 'otp-login' })
+            }
             onSignOut={() => void signOut()}
           />
         </div>

@@ -54,7 +54,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/notify/inbox/ · POST …/read/ | In-app bell | any | 2.3 | |
 | GET | /br/dev/sms-outbox/ | Mock SMS outbox (dev/demo only) | `br.notify.log` | 2.1 | |
 | GET, PUT | /br/items/{id}/profile/ · /br/items/{id}/office-settings/ · /br/items/{id}/reorder-levels/ | BR item attributes | `br.items.manage` | 3.1 | |
-| POST/GET | /br/item-cleanup/ … | Clean-up batches and decisions | `br.items.manage` | 3.2 | |
+| POST/GET | /br/item-cleanup/ … | Clean-up batches and decisions; the detail names look-alikes (`similar`) | `br.items.manage` | 3.2 | |
 | GET/PUT/POST | /br/opening/{office}/ (+ /grid/, /lines/, /submit/, /approve/, /send-back/, /template/, /import/) | Opening stock | `br.opening.*` | 3.4 | |
 | GET | /br/store-settings/ | Store settings overview (defaults, overrides, chains, approver, work types, pools, stores in reach) | `br.settings.manage` | 4.1 | |
 | PUT | /br/store-settings/defaults/ | System-wide In-Charge and inspection switches | `br.settings.manage`, organization-wide | 4.1 | |

@@ -32,6 +32,7 @@ const GROUPS = [
     item_code: null,
     flagged: true,
     flag_reasons: ['null_condition'],
+    similar: ['ফিস প্লেট ৭৫ পাঃ এ (জগল)'],
     variants: [
       {
         line: '5',
@@ -113,6 +114,7 @@ describe('CleanupPage', () => {
     expect(await screen.findByDisplayValue('ফিস প্লেট ৭৫ পাঃ এ')).toBeInTheDocument();
     expect(screen.getByText('Condition missing: taken as New')).toBeInTheDocument();
     expect(screen.getByText('Merge into PW-RAIL-00001')).toBeInTheDocument();
+    expect(screen.getByText('Looks like: ফিস প্লেট ৭৫ পাঃ এ (জগল)')).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /expand row/i })[0]!);
     expect(await screen.findByText('ফিস প্লেট ৭৫ পাঃ -এ')).toBeInTheDocument();
     expect(screen.getByText('ফিসপ্লেট ৭৫ পাঃ এ')).toBeInTheDocument();

@@ -299,7 +299,15 @@ class CleanupDetailView(APIView):
             )
         )
         variants = selectors.variants_of([g.pk for g in groups])
-        rows = [{**CleanupGroupSerializer(g).data, "variants": variants.get(g.pk, [])} for g in groups]
+        similar = selectors.similar_groups(batch)
+        rows = [
+            {
+                **CleanupGroupSerializer(g).data,
+                "variants": variants.get(g.pk, []),
+                "similar": similar.get(g.name_bn, []),
+            }
+            for g in groups
+        ]
         return Response({**_batch_data(batch), "report": cleanup.report(batch), "groups": rows})
 
 

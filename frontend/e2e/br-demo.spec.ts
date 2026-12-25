@@ -1,9 +1,5 @@
-import { existsSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import type { Browser, Page } from '@playwright/test';
-import { choose, codeFor, pickItem, signInAs } from './br-helpers';
+import { as, choose, codeFor, pickItem, leave, freshCodeLimit, shot } from './br-helpers';
 
 // Prompt 10.2: steps 1 to 12 of the demo script (docs/MANUALS.md), clicked as the people of the story.
 // Run `make seed-br-reset` first: the quantities are those of the story, and the test leaves its papers behind.
@@ -17,39 +13,8 @@ const ERC = 'ইলাস্টিক রেল ক্লিপ ৯০ পাঃ
 const LINER = 'জি এফ এন লাইনার ৯০ পাঃ এ';
 const PLATE = 'ফিস প্লেট ৭৫ পাঃ এ';
 
-/** One signed-in page per person. A person gets only three codes in ten minutes, so the session is kept for a while. */
-const pages = new Map<string, Page>();
-const kept = (user: string) => join(tmpdir(), `br-e2e-${user}.json`);
-async function as(browser: Browser, user: string, path: string, viewport = WIDE): Promise<Page> {
-  let page = pages.get(user);
-  if (page) {
-    await page.setViewportSize(viewport);
-    await page.goto(path);
-    return page;
-  }
-  const file = kept(user);
-  const fresh = existsSync(file) && Date.now() - statSync(file).mtimeMs < 20 * 60_000;
-  page = await (
-    await browser.newContext({ viewport, storageState: fresh ? file : undefined })
-  ).newPage();
-  let inside = false;
-  if (fresh) {
-    await page.goto(path);
-    const gate = page.locator('#username').or(page.locator('.ant-otp')).first();
-    await gate.or(page.getByRole('navigation').first()).first().waitFor();
-    inside = !(await gate.isVisible());
-  }
-  if (!inside) await signInAs(page, user, path);
-  await page.context().storageState({ path: file });
-  pages.set(user, page);
-  return page;
-}
-const shot = (page: Page, name: string) =>
-  page.screenshot({ path: `test-results/demo-${name}.jpg`, type: 'jpeg', quality: 75 });
-
-test.afterAll(async () => {
-  for (const page of pages.values()) await page.context().close();
-});
+test.beforeAll(freshCodeLimit);
+test.afterAll(leave);
 
 test('1. the admin adds an office; its roles come with it', async ({ browser }) => {
   const admin = await as(browser, 'br.admin', '/br/org');
@@ -269,9 +234,13 @@ test('10. every level has its dashboard, and a store of another sub-division is 
   }
   // the DEN opens Feni's return; the AEN of Cumilla asks for the same one
   const den = await as(browser, 'den1.ctg', '/br/monthly');
-  const opened = den.waitForRequest(/monthly-returns\/[0-9a-f-]{36}\//);
-  await den.getByRole('row', { name: /Feni/ }).first().getByText('Open').click();
-  const feni = (await opened).url();
+  await den.waitForLoadState('networkidle'); // the page opens the first return, Cumilla's, by itself
+  const [opened] = await Promise.all([
+    den.waitForResponse(/monthly-returns\/[0-9a-f-]{36}\/$/),
+    den.getByRole('row', { name: /Feni/ }).first().getByText('Open').click(),
+  ]);
+  expect(await opened.text()).toContain('SSAE/WAY-FNI');
+  const feni = opened.url();
   const aen = await as(browser, 'aen.cml', '/br/dashboard');
   const [own] = await Promise.all([
     aen.waitForRequest(/monthly-returns\//),

@@ -13,6 +13,7 @@ from apps.br_org.models import Office
 from apps.masterdata.models import Item
 from core.organizations.models import Organization
 
+from .cleanup import normalize
 from .models import (
     BrItemProfile,
     CleanupBatch,
@@ -130,6 +131,12 @@ def groups_of(batch: CleanupBatch, *, flagged: bool = False, q: str = "") -> Que
     if q.strip():
         queryset = queryset.filter(Q(name_bn__icontains=q.strip()) | Q(rows__raw_name__icontains=q.strip())).distinct()
     return queryset.order_by("key")
+
+
+def similar_groups(batch: CleanupBatch) -> dict[str, list[str]]:
+    """Per name of the batch: the other names that look like the same item spelled otherwise. A group left out counts no
+    more; the whole batch is compared, whatever the screen filters."""
+    return normalize.similar_names(batch.groups.exclude(decision="SKIP").values_list("name_bn", flat=True))
 
 
 def variants_of(group_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[dict[str, str]]]:

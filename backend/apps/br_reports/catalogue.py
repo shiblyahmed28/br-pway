@@ -14,7 +14,7 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 
 FORMATS = ("json", "pdf", "xlsx", "docx")
-GROUPS = ("stock", "transactions", "issues", "requisitions", "ledger")
+GROUPS = ("stock", "transactions", "issues", "ledger", "forms")  # the cards of theme.html, reports
 FILTERS = ("office", "pool", "grade", "q", "from", "to")
 
 

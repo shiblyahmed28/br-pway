@@ -56,6 +56,8 @@ export interface CleanupGroup {
   flagged: boolean;
   flag_reasons: string[];
   variants: CleanupVariant[];
+  /** Other names of the batch that may be the same item. */
+  similar?: string[];
 }
 
 export interface CleanupDetail extends CleanupBatch {

@@ -7,8 +7,17 @@ The base deployment (services, ports, Keycloak, backups) is the same as Smart In
 git clone <br-repo-url> br-pway-mms && cd br-pway-mms
 git remote add upstream <smart-inventory-repo-url>     # once
 cp .env.example .env                                      # fill local values; never commit .env
-make up && make migrate && make seed-br
+make up && make migrate && make seed-br                    # about 6 minutes from nothing
+deploy/br/smoke.sh                                        # must end with "smoke test passed"; give the address when it is not port 38080
 ```
+`make seed-br` works on the empty database; Smart Inventory's own `make seed` is not needed and would add its demo company.
+
+**Start again from nothing** (deletes the database, the sign-in users and the images of this project only; take `COMPOSE="docker compose" deploy/scripts/backup.sh` first if anything in it matters):
+```bash
+docker compose --profile dev down -v --rmi local
+```
+Then `make up` as above. Never `docker system prune` or `docker volume prune` on a machine with other projects.
+
 | Service | URL |
 |---|---|
 | App (through nginx) | http://localhost:8080 |
@@ -27,7 +36,7 @@ If the machine has no internet, copy the file from another machine. Nginx serves
 Without the file the map still opens, with a note and a plain background.
 
 ## B. VM, step by step
-The owner deploys by hand (D-BR-102). These steps are complete on their own; `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Docker with Compose, Git, a host Nginx and a domain name.
+The owner deploys by hand (D-BR-102). These steps are written to stand alone. They were checked against the compose files, settings and scripts, but not run as a whole with the production file (section A was); `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Docker with Compose, Git, a host Nginx and a domain name.
 
 **1. Code**
 ```bash
@@ -82,11 +91,12 @@ Then sign in as one user and walk the demo script in `docs/MANUALS.md`.
 **Updating later:** `deploy/scripts/backup.sh`, `git fetch --tags && git checkout <tag>`, `$COMPOSE up -d --build --wait`, `$COMPOSE exec backend python manage.py migrate`, then step 7.
 
 ### Deployment log
-The owner fills this in.
+The owner fills in the VM.
 
-| Date | Tag | Steps 1 to 6 | Smoke scripts | Restore test |
-|---|---|---|---|---|
-| | | | | |
+| Date | Where | Version | Steps | Smoke script | Restore test |
+|---|---|---|---|---|---|
+| 2026-12-25 | localhost, section A | `master`, 10.3 | [x] all containers, volumes and images of this project deleted (a tested backup first) · [x] `make up` 1 min · [x] `make migrate` 1 min · [x] `make seed-br` 4 min: 83 offices, 45 stores, 14,774 movements | [x] passed, 8 checks | [x] passed, ledger verified |
+| | VM, section B | | | | |
 
 ## Environment variables added by BR
 | Variable | Purpose | Example |

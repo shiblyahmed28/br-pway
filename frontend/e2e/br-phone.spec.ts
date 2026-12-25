@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Browser, Page } from '@playwright/test';
-import { signInAs } from './br-helpers';
+import type { Page } from '@playwright/test';
+import { as, leave, freshCodeLimit } from './br-helpers';
 
 // Phase 9 on the seeded local stack at 360x740: ask, sent back, corrected, forwarded, answered by the AEN.
 // The requisition stays in the demo data (business records are never deleted).
@@ -11,11 +11,8 @@ const PHONE = { width: 360, height: 740 };
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `test-results/phone-${name}.png` });
 
-async function as(browser: Browser, user: string, path: string, viewport = PHONE): Promise<Page> {
-  const page = await (await browser.newContext({ viewport })).newPage();
-  await signInAs(page, user, path);
-  return page;
-}
+test.beforeAll(freshCodeLimit);
+test.afterAll(leave);
 
 /** No sideways scrolling on a 360 px phone. */
 async function fits(page: Page) {
@@ -25,7 +22,7 @@ async function fits(page: Page) {
 test('a request is asked, sent back, corrected, forwarded and approved for less', async ({
   browser,
 }) => {
-  const asker = await as(browser, '01730000228', '/m');
+  const asker = await as(browser, '01730000228', '/m', PHONE);
   await expect(asker.getByRole('navigation', { name: 'Bottom menu' })).toBeVisible();
   await expect(asker.getByRole('navigation', { name: 'Choose what to do' })).toBeVisible();
   await fits(asker);
@@ -44,7 +41,7 @@ test('a request is asked, sent back, corrected, forwarded and approved for less'
   const link = new URL(asker.url()).pathname;
   const id = link.split('/').at(-1) ?? '';
 
-  const store = await as(browser, 'ssae.cml', `/m/approve/${id}`);
+  const store = await as(browser, 'ssae.cml', `/m/approve/${id}`, PHONE);
   await store.getByLabel('Comment').fill('Give the other kilometre');
   await shot(store, '5-approve');
   await store.getByRole('button', { name: 'Send back' }).click();
@@ -81,7 +78,7 @@ test('a request is asked, sent back, corrected, forwarded and approved for less'
   await store.getByRole('button', { name: 'Forward up' }).click();
   await expect(store.getByRole('button', { name: 'Forward up' })).toBeHidden();
 
-  const officer = await as(browser, 'aen.cml', '/m');
+  const officer = await as(browser, 'aen.cml', '/m', PHONE);
   await expect(officer.locator('.br-m-stats')).toBeVisible();
   await fits(officer);
   await shot(officer, '8-officer');
