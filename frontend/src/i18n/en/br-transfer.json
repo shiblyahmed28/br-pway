@@ -140,7 +140,9 @@
     "returned": "Sent back",
     "printChallan": "Print challan",
     "printGatePass": "Print gate pass",
-    "qtyOrdered": "Ordered"
+    "qtyOrdered": "Ordered",
+    "papers": "Photo or paper (optional)",
+    "paperAdded": "File added."
   },
   "result": {
     "OK": "Accepted",

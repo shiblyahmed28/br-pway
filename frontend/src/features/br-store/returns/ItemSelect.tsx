@@ -9,12 +9,14 @@ interface Props {
   label: string;
   value: string | undefined;
   onChange: (id: string) => void;
+  /** Code of an item chosen beforehand, so that its name shows instead of its id. */
+  code?: string;
 }
 
 /** An item box that searches the store's items by code or name. */
-export function ItemSelect({ office, label, value, onChange }: Props) {
+export function ItemSelect({ office, label, value, onChange, code = '' }: Props) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(code);
   const found = useReceivableItems(office, q);
   const bn = i18n.language === 'bn';
   return (

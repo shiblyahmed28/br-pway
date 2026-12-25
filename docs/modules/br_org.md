@@ -114,3 +114,6 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
 **Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
 **Photo and signature** (`PicturesDrawer.tsx`, `services_pictures.py`, D-BR-093): chosen in the new-user form or added later with the row's button; `br.hrm.manage` only.
+
+## Role changes in phase 9
+REQ no longer holds `br.stock.view` (D-BR-095). AEN, SAEN and DEN hold `files.attachment.view` (D-BR-097). Run `br_sync_roles --prune` on an installed system.

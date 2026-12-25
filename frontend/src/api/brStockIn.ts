@@ -16,6 +16,11 @@ export interface SourceBatchRef {
   date: string | null;
 }
 
+export interface SourceBatch extends SourceBatchRef {
+  is_active: boolean;
+  receipts: number;
+}
+
 export interface RecoveryIssue {
   id: string;
   challan_no: string;
@@ -81,6 +86,46 @@ export const useReceivableItems = (office: string | undefined, q: string) =>
     enabled: Boolean(office),
     queryFn: () => apiFetch<ReceivableItem[]>(`${BASE}/items/`, { query: { office, q } }),
   });
+
+/** Every source (project, contract, section) of a store, the finished ones too. */
+export const useSourceBatches = (office: string | undefined) =>
+  useQuery({
+    queryKey: ['br-in', 'batches', office],
+    enabled: Boolean(office),
+    queryFn: () => apiFetch<{ results: SourceBatch[] }>(`${BASE}/batches/`, { query: { office } }),
+  });
+
+export function useSaveSourceBatch() {
+  const client = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      title_bn?: string;
+      reference_no?: string;
+      date?: string | null;
+      is_active?: boolean;
+    }) => apiFetch(`${BASE}/batches/${id}/`, { method: 'PATCH', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-in'] }),
+  });
+}
+
+/** The Store In-Charge stops waiting for the material of an issue. */
+export function useCloseRecovery() {
+  const client = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: (v: { id: string; reason: string }) =>
+      apiFetch(`/api/v1/br/direct-out/${v.id}/close-recovery/`, {
+        method: 'POST',
+        body: { reason: v.reason },
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-in'] }),
+  });
+}
 
 /** Make the draft, attach the papers (the server checks they are there), then send it on. A failed send leaves
  *  the draft so the keeper can fix it and send again. */

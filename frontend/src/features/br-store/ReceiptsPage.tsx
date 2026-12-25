@@ -6,6 +6,7 @@ import { printReceipt, useReceipt, useReceipts, type ReceiptRow } from '@/api/br
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { PaperList } from '@/features/br-common/PaperList';
+import { SourceBatches } from './SourceBatches';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
@@ -80,6 +81,7 @@ export default function ReceiptsPage() {
           },
         ]}
       />
+      <SourceBatches />
       <Drawer
         open={Boolean(open)}
         onClose={() => setOpen(undefined)}

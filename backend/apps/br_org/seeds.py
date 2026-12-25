@@ -84,6 +84,8 @@ _STORE_WORK = (
 _REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
 # Core's own transfer permissions are not given to anyone in BR: BR posts those steps as the system actor (D-BR-037).
 _TRANSFER_ORDER = ("br.transfer.order", "br.transfer.inspect_approve")
+# who approves opens the papers of what they approve, within their own offices
+_READ_PAPERS = ("files.attachment.view",)
 
 
 @dataclass(frozen=True)
@@ -111,18 +113,19 @@ ROLE_TEMPLATES = (
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, "br.return.reopen_approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, *_READ_PAPERS,
+         "br.return.reopen_approve",
          "br.opening.approve",  # used when `br.chain.opening` names the division (D-BR-080)
          "br.issue.approve", "br.settings.manage", "br.reports.schedule_others"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.opening.approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, *_READ_PAPERS, "br.opening.approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(
         "SAEN", "SUBDIV", "Senior Assistant Engineer", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "SUBDIV",
-        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, "br.opening.approve",
+        (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, *_READ_PAPERS, "br.opening.approve",
          "br.issue.approve"),
     ),
     RoleTemplateSeed(

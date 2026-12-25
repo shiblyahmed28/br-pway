@@ -1,7 +1,10 @@
 import { Button, Checkbox, Input, Select, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { useStores } from '@/api/brDirectOut';
 import { exportStock, useStock, type StockQuery, type StockRow } from '@/api/brStock';
+import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
@@ -10,6 +13,16 @@ registerBrStoreStrings();
 
 const GAUGES = ['MG', 'BG', 'DG'];
 const ALL = '';
+
+const moveOf = (r: StockRow) =>
+  new URLSearchParams({
+    tab: 'move',
+    office: r.office,
+    item: r.item,
+    code: r.item_code,
+    pool: r.pool,
+    grade: r.grade,
+  }).toString();
 
 /** Current stock: six states by store, item, category and condition; the office picker lists the caller's reach. */
 export default function CurrentStockPage() {
@@ -25,6 +38,8 @@ export default function CurrentStockPage() {
     page: 1,
   });
   const stock = useStock(filters);
+  const canMove = useCan()('br.store.pool_move');
+  const stores = useStores(canMove);
   const bn = i18n.language === 'bn';
   const set = (part: Partial<StockQuery>) => setFilters((f) => ({ ...f, ...part, page: 1 }));
   const num = (v: string | null) => (v === null ? '' : localizeDigits(Number(v), i18n.language));
@@ -143,6 +158,7 @@ export default function CurrentStockPage() {
                   {t(`stock.col.${k}`)}
                 </th>
               ))}
+              {canMove && <th />}
             </tr>
           </thead>
           <tbody>
@@ -165,11 +181,18 @@ export default function CurrentStockPage() {
                     {f(r)}
                   </td>
                 ))}
+                {canMove && (
+                  <td>
+                    {Number(r.unrestricted) > 0 && stores.data?.some((s) => s.key === r.office) && (
+                      <Link to={`/br/returns?${moveOf(r)}`}>{t('stock.move')}</Link>
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
             {stock.data && stock.data.results.length === 0 && (
               <tr>
-                <td colSpan={cols.length + 4}>{t('stock.empty')}</td>
+                <td colSpan={cols.length + (canMove ? 5 : 4)}>{t('stock.empty')}</td>
               </tr>
             )}
           </tbody>

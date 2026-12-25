@@ -40,6 +40,7 @@ export interface Inspection {
   accepted_qty: number | null;
   reported_by: string;
   team: string[];
+  papers?: { id: string; name: string }[];
 }
 export interface TransferOrder {
   id: string;

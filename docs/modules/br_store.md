@@ -161,3 +161,8 @@ flowchart LR
 
 ## Approval drawer (Chrome walk 6)
 `/br/approvals` opens one document with `?id=` (the approval or the document id; messages and the dashboard use it). `selectors_waiting.waiting` has one reader per document type for the facts and lines; a new approval type needs a reader there, else the drawer shows the inbox row only. A document written by the Store In-Charge skips the In-Charge step (D-BR-088).
+
+## Built with phase 9 (D-BR-097)
+- Stock-in list: the "Sources" table corrects a source or marks it finished (`SourceBatches.tsx`).
+- Returns, Recovered tab: the In-Charge sees the issues still waiting for old material and closes one with a reason (`OpenRecoveries.tsx`).
+- Current stock: "Move" on a row opens the category move filled in (`/br/returns?tab=move&office=&item=&code=&pool=&grade=`), for holders of `br.store.pool_move` at that store.

@@ -1,7 +1,8 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
+import { meFixture, perm, serveMe } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import ReturnsPage from './ReturnsPage';
@@ -19,6 +20,78 @@ beforeEach(async () => {
 });
 
 describe('ReturnsPage', () => {
+  it('opens the move tab filled in from a row of current stock', async () => {
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([
+          { key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' },
+          { key: 'SSAE/WAY-LKM', name_bn: 'লাকসাম', name_en: 'Laksam' },
+        ]),
+      ),
+      http.get('*/api/v1/br/requisitions/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/pool-moves/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/stock-in/items/', ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('office')).toBe('SSAE/WAY-LKM');
+        return HttpResponse.json([
+          {
+            id: 'i1',
+            code: 'PW-1',
+            name_bn: 'ফিস প্লেট',
+            name_en: 'Fish plate',
+            uom: 'NOS',
+            ft_in: false,
+          },
+        ]);
+      }),
+    );
+    renderApp(
+      <ReturnsPage />,
+      '/?tab=move&office=SSAE%2FWAY-LKM&item=i1&code=PW-1&pool=SAR&grade=SH',
+    );
+    expect(await screen.findByText('PW-1 · Fish plate')).toBeInTheDocument();
+    expect(screen.getByText('S/H')).toBeInTheDocument();
+  });
+
+  it('lets the In-Charge stop waiting for recovered material, with a reason', async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    serveMe(meFixture({ permissions: [perm('br.store.approve')] }));
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/requisitions/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/stock-in/items/', () => HttpResponse.json([])),
+      http.get('*/api/v1/br/stock-in/lookup/', () =>
+        HttpResponse.json({
+          batches: [],
+          issues: [
+            {
+              id: 'd1',
+              challan_no: 'CH-1',
+              receiver_name_bn: 'করিম',
+              receiver_name_en: 'Karim',
+              expected: '5.000',
+              received: '2.000',
+            },
+          ],
+          rate_required: false,
+          needs_incharge: false,
+        }),
+      ),
+      http.post('*/api/v1/br/direct-out/d1/close-recovery/', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 'd1' });
+      }),
+    );
+    renderApp(<ReturnsPage />, '/?tab=recovered');
+    await user.click(await screen.findByRole('button', { name: 'Stop waiting' }));
+    await user.type(within(await screen.findByRole('dialog')).getByLabelText('Reason'), 'lost');
+    await user.click(screen.getAllByRole('button', { name: 'Stop waiting' }).at(-1) as HTMLElement);
+    await waitFor(() => expect(body).toEqual({ reason: 'lost' }));
+  });
+
   it('reports damage from the Damage tab and sends the quantity and reason', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

@@ -477,3 +477,10 @@ Smart Inventory got `requisitions.submit(..., pre_approved=True)` (CR-109), for 
 
 ## D-BR-096: the sign-in page carries BR's name (2026-12-25)
 Asked by the project owner: "P-Way Material Management System for Bangladesh Railway" in place of "Smart Inventory". The `br-gov` Keycloak theme overrides `loginTitle` and `loginTitleHtml`, because the realm's display name belongs to Smart Inventory's realm file.
+
+## D-BR-097: sources, recoveries, inspection files and the move link (phase 9 leftovers, 2026-12-25)
+- A source of material (`SourceBatch`) can be corrected or marked finished (`is_active` false) on the stock-in list by the store that owns it. A finished source stays on its receipts and is refused for a new one; it is never deleted.
+- The Store In-Charge closes a recovery from the Recovered tab of Returns, with a reason (the API of 4.4 had no screen).
+- An inspection report takes photos and PDFs (core files, owner type `br_transfer.inspection`, id of the transfer order). They are added with `br.transfer.inspect` at the receiving store and only while the report is being written.
+- AEN, SAEN and DEN get `files.attachment.view`: they were shown the names of papers they approve but could not open them. Core still limits it to their offices. Run `br_sync_roles` on an installed system.
+- The item search of the stock-in form also takes a scanned label, like the phone.

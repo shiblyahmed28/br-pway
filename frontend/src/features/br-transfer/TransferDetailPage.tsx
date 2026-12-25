@@ -15,6 +15,8 @@ import {
   type TransferOrder,
 } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
+import { useUploadAttachment } from '@/api/files';
+import { PaperList } from '@/features/br-common/PaperList';
 import { useMe } from '@/api/me';
 import { localizeDigits } from '@/i18n/digits';
 import { formatDay } from '@/features/br-common/date';
@@ -43,6 +45,7 @@ export default function TransferDetailPage() {
   const cancel = useCancelOrder();
   const assign = useAssignTeam();
   const report = useSubmitReport();
+  const upload = useUploadAttachment('br_transfer.inspection', id ?? '');
   const approve = useApproveReport();
   const [carrier, setCarrier] = useState<string | undefined>();
   const [got, setGot] = useState('');
@@ -202,7 +205,25 @@ export default function TransferDetailPage() {
                   onChange={(e) => setAccepted(e.target.value)}
                 />
               )}
+              <label className="br-out-field">
+                <span>{t('detail.papers')}</span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  aria-label={t('detail.papers')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file)
+                      void run(
+                        upload.mutateAsync(file).then(() => order.refetch()),
+                        t('detail.paperAdded'),
+                      );
+                  }}
+                />
+              </label>
               <Button
+                loading={upload.isPending || report.isPending}
                 onClick={() =>
                   void run(
                     report.mutateAsync({
@@ -219,6 +240,7 @@ export default function TransferDetailPage() {
               </Button>
             </>
           )}
+          {(inspection.papers?.length ?? 0) > 0 && <PaperList papers={inspection.papers ?? []} />}
           {inspection.status === 'SUBMITTED' && (
             <>
               <div>

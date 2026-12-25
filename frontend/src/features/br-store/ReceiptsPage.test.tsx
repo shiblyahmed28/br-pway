@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -11,6 +11,40 @@ beforeEach(async () => {
 });
 
 describe('ReceiptsPage', () => {
+  it('lists the sources of the store and marks one finished', async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.get('*/api/v1/br/stock-in/', () => HttpResponse.json({ count: 0, results: [] })),
+      http.get('*/api/v1/br/stock-in/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/stock-in/batches/', () =>
+        HttpResponse.json({
+          results: [
+            {
+              id: 'b1',
+              kind: 'PROJECT',
+              title_bn: 'ডুয়েল গেজ',
+              reference_no: 'C-32',
+              date: null,
+              is_active: true,
+              receipts: 2,
+            },
+          ],
+        }),
+      ),
+      http.patch('*/api/v1/br/stock-in/batches/b1/', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp(<ReceiptsPage />);
+    expect(await screen.findByText('ডুয়েল গেজ')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => expect(body).toEqual({ is_active: false }));
+  });
+
   it('lists the receipts, opens one with its lines and offers print only when posted', async () => {
     const user = userEvent.setup();
     server.use(

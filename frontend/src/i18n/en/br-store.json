@@ -437,6 +437,22 @@
       "POSTED": "Posted",
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled"
+    },
+    "batch": {
+      "title": "Sources (projects, contracts, sections)",
+      "hint": "Correct a name or number. Mark a source finished and new receipts no longer offer it.",
+      "store": "Store",
+      "name": "Name",
+      "ref": "Number",
+      "receipts": "Receipts",
+      "edit": "Edit",
+      "finish": "Finish",
+      "reopen": "Reopen",
+      "finished": "Finished",
+      "save": "Save",
+      "cancel": "Back",
+      "saved": "Saved.",
+      "none": "No sources yet."
     }
   },
   "req": {
@@ -580,7 +596,15 @@
       "qty": "Quantity",
       "grade": "Condition",
       "submit": "Receive",
-      "done": "Received."
+      "done": "Received.",
+      "openTitle": "Issues still waiting for old material",
+      "openHint": "If no more will come back, stop waiting and give the reason.",
+      "receiver": "Receiver",
+      "expected": "Expected",
+      "back": "Came back",
+      "close": "Stop waiting",
+      "closeReason": "Reason",
+      "closed": "No longer waiting."
     },
     "dmg": {
       "title": "Report damage",
@@ -715,7 +739,8 @@
     "total": "Total",
     "empty": "No stock found.",
     "overSanction": "On hand is above the sanctioned scale",
-    "overSanctionShort": "Over scale"
+    "overSanctionShort": "Over scale",
+    "move": "Move"
   },
   "approvals": {
     "title": "Approvals",

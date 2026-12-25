@@ -12,7 +12,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | code in this repo | 0 |
 | a person or a browser check | 27 |
 | input from Bangladesh Railway | 6 |
-| phase 9 (mobile) | 7 |
+| phase 9 (mobile) | 1 |
 | phase 10 (demo) | 7 |
 | known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
@@ -25,7 +25,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 
 1. [ ] Finish and push the current batch (D-BR-083 to D-BR-092): backend tests, `make migrate-check`, lint, core diff.
 2. [x] Full workflow test in Chrome on the rebuilt demo stack (done 2026-12-25, 31 findings fixed: `docs/reports/browser-walk-2026-12-25.md`). The mobile flows follow in phase 9.
-   Small findings not fixed yet: sign-in page and browser tab say "Smart Inventory" (branding of Keycloak and `index.html`, core); native date inputs follow the browser language; the user's name in the header is English in the Bangla screens; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
+   Small findings not fixed yet: the first tab title before sign-in says "Smart Inventory" (`index.html`, core; the sign-in page itself is done, D-BR-096); native date inputs follow the browser language; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
 4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
 5. [ ] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`.
@@ -219,14 +219,14 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [BR input] (3.4) Papers for the whole opening stock, none after the lock: confirmed by the user 2026-12-25; it was already built (`AttachmentList` on `/br/opening`, `is_open` in `services_opening.register`), this line was out of date
 - [x] [BR input] (3.4) The DEN may approve opening stock when the chain names the division; CE/ACE may not (user, 2026-12-25, D-BR-080; `test_a_chain_that_names_the_division_ends_with_the_den`)
 
-### [phase 9] phase 9 (mobile) (7)
-- [ ] [phase 9] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it. (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
-- [ ] [phase 9] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only). (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on)
-- [ ] [phase 9] (4.5) The mobile app side (requester asks from the phone, picks collector) is phase 9; the office writes requisitions through the API only: there is no office "new requisition" form yet (the page lists, approves, issues, collects).
-- [ ] [phase 9] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI.
-- [ ] [phase 9] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view.
+### [phase 9] phase 9 (mobile) (1)
+- [x] [phase 9] (4.4) The source batch is made inline on first use; no screen to edit or retire batches; kind `OTHER` exists in the model but no form uses it. (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on) **Closed by D-BR-097: list with edit and finish. Kind `OTHER` stays unused.**
+- [x] [phase 9] (4.4) A recovered receipt may exceed the expected quantity (no cap); the badge simply closes. The In-Charge close button has no screen yet (API only). (needs a new screen: batch list / In-Charge close list; no screen exists to hang the button on) **Closed by D-BR-097: the In-Charge closes it on Returns, tab Recovered. No cap is an accepted limit.**
+- [x] [phase 9] (4.5) The mobile app side (requester asks from the phone, picks collector) is phase 9; the office writes requisitions through the API only: there is no office "new requisition" form yet (the page lists, approves, issues, collects). **Closed by 9.2 (D-BR-095); the office form came with D-BR-087.**
+- [x] [phase 9] (5.1) Inspection report has no file attachment (DATABASE listed `report_file`); add with the 5.2 UI. **Closed by D-BR-097 (core files, not a `report_file` column).**
+- [x] [phase 9] (4.8) Pool move from a stock row (4.6 TBD) and the monitoring dashboard badge for waiting approvals are not added; no BR stock mobile view. **Closed: "Move" on a stock row (D-BR-097); phones show stock in words (D-BR-095) and the officer home counts what waits.**
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
-- [ ] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
+- [x] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8) **Closed by D-BR-095: the phone uses the usual `LOGIN` code; `MOBILE_SIGNIN` stays unused.**
 
 ### [phase 10] phase 10 (demo) (7)
 - [ ] [phase 10] (10.1) Demo seed: give Cumilla its km range on Akhaura – Laksam – Chattogram (45.277 to 71.3; the automatic ranges give it none, though its gangs work Laksam – Cumilla; set by hand on the demo stack on 2026-12-25), and switch off the nine "E2E clip" items left by the e2e runs (PW-00001 to PW-00009). Remove the walk's test entries with a demo reset (needs the user's yes).
@@ -247,12 +247,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 9 (phone app), resume point 2026-12-25.** Code of 9.1, 9.2 and 9.3 is written (`features/br-mobile/`, `layouts/br/MobileShell.tsx`, `br_store/*_mobile.py`, `services_return_request.py`, `br_comms/devices.py`); 6 phone tests pass. Still to do, in order:
-  1. Rerun `br_store/tests/test_mobile.py`, `test_direct_out.py`, `br_comms/tests`, `tests/authz` (the notification matrix rows and the barcode search were added after the last run, where `test_unused_items_are_asked_back…` failed for the missing rows).
-  2. Serve `/br/manifest.json` with a manifest content type (nginx sends `application/octet-stream`); check that the app installs.
-  3. Chrome check at 360x740 of every `/m` screen (the extension was not connected on 2026-12-25).
-  4. Docs: D-BR-095, `API.md`, `DATABASE.md`, `modules/br_mobile.md`, `br_store.md`, `br_comms.md`, `br_org.md`, MANUALS TC-MOBILE, CHANGELOG, STATUS.
-  5. Full backend suite, timing tests, vitest, `make lint`, `make migrate-check`, core diff; then push (nothing since `e08e81e` is pushed) and `/audit-phase 9`.
+- **Phase 9 (phone app), resume point 2026-12-25.** 9.1, 9.2 and 9.3 and the phase 9 leftovers (D-BR-095 to D-BR-097) are written, documented and checked in Chrome (requester, In-Charge, AEN; approval, quick stock out). Still to do, in order: full backend suite and vitest green on this code, timing tests, `make lint`, `make migrate-check`, core diff; push (nothing since `e08e81e` is pushed); `/audit-phase 9`; `/phase-done 9`.
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next

@@ -172,7 +172,7 @@ Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whe
 | br_store_brreturnrequest (9.2) | requisition_id, line_id, qty `(14,3)`, reason, state (`WAITING`,`ACCEPTED`,`REFUSED`), comment, made_id (BrReturn, null): unused items a requester wants to bring back; no stock moves until the store accepts |
 | br_store_brformdraft | user_id, key (unique with user), data (jsonb, at most 64 KB): a person's unsent form kept on the server; never a document, holds no stock (D-BR-059) |
 | br_store_brreceiptinfo | document_id (core stock document, unique), office_id, kind (`AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT`), stage (`DRAFT`,`WAITING_INCHARGE`,`POSTED`,`REJECTED`,`CANCELLED`), source_batch_id, pr_ref, issue_id, received_on, from_whom, voucher_no, note · a RECOVERED receipt must have an issue (check) (4.4) |
-| br_store_sourcebatch | office_id, kind (`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`OTHER`), title_bn, reference_no, date: where a lot came from; S A Return stock keeps its source (4.4) |
+| br_store_sourcebatch | office_id, kind (`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`OTHER`), title_bn, reference_no, date, is_active (off: finished, not offered for a new receipt): where a lot came from; S A Return stock keeps its source (4.4) |
 
 ## br_transfer · br_purchase
 | Table | Columns |

@@ -50,6 +50,7 @@ RECEIVE = "br.store.receive"
 INCHARGE_APPROVE = "br.store.approve"
 INCHARGE_TYPE = "br_stock_in_incharge"
 OWNER_TYPE = "br_store.stockin"
+BATCH_FIELDS = ("title_bn", "reference_no", "date", "is_active")
 SOURCE_KINDS = (ReceiptKind.PROJECT, ReceiptKind.CONTRACT, ReceiptKind.SECTION_REHAB)
 PAPER_KINDS = (ReceiptKind.AGAINST_PR, *SOURCE_KINDS)  # procurement papers are required
 RECOVERED_GRADES = ("SH", "US")
@@ -89,6 +90,8 @@ def _batch(actor: User, organization: Organization, office: Office, kind: str, d
         found = SourceBatch.objects.filter(organization=organization, office=office, pk=_uuid(data["id"])).first()
         if found is None:
             raise _invalid("source.id", "Source not found.", "উৎস পাওয়া যায়নি।", "not_found")
+        if not found.is_active:
+            raise _invalid("source.id", "This source is finished.", "এই উৎস শেষ হয়ে গেছে।", "retired")
         return found
     title = str(data.get("title_bn", "")).strip()
     if not title:
@@ -418,6 +421,34 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
     info.save()
     _record(actor, "cancelled", info.document, organization)
     return info.document
+
+
+@transaction.atomic
+def update_batch(
+    actor: User, organization: Organization, office_ids: Any, pk: uuid.UUID, data: dict[str, Any]
+) -> SourceBatch:
+    """Correct the name, number or date of a source, or mark it finished (`is_active` false). Receipts keep it."""
+    batch = (
+        SourceBatch.objects.select_for_update().filter(organization=organization, office__in=office_ids, pk=pk).first()
+    )
+    if batch is None:
+        raise NotFoundError()
+    before = audit.snapshot(batch, BATCH_FIELDS)
+    if "title_bn" in data:
+        title = str(data["title_bn"]).strip()
+        if not title:
+            raise _invalid("title_bn", "Name the source.", "উৎসের নাম লিখুন।", "required")
+        batch.title_bn = title[:200]
+    if "reference_no" in data:
+        batch.reference_no = str(data["reference_no"]).strip()[:80]
+    if "date" in data:
+        batch.date = _date(data["date"], "date") if data["date"] else None
+    if "is_active" in data:
+        batch.is_active = bool(data["is_active"])
+    batch.updated_by = actor
+    batch.save()
+    audit.record(actor, "br_store.source_batch.changed", batch, audit.diff(before, audit.snapshot(batch, BATCH_FIELDS)))
+    return batch
 
 
 @transaction.atomic

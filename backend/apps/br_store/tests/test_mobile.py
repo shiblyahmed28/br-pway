@@ -190,4 +190,4 @@ def test_stock_in_a_bay_that_a_requisition_cannot_use_is_out_of_stock(org, w):  
         update_location(None, place, {"is_pickable": False})
     row = next(x for x in read(w.rc, "/m/items/")["results"] if x["code"] == w.store.item.code)
     assert row["level"] == "OUT"
-    assert float(read(w.sk, f"{R}{make(w, w.rc)['id']}/")["lines"][0]["free"]) == 0
+    assert float(read(w.sk, f"{R}{sent(w)}/")["lines"][0]["free"]) == 0

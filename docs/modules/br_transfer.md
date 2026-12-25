@@ -78,3 +78,6 @@ stateDiagram-v2
 ## Open points
 - TBD (ask): the BR sample wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
 - Decided 2026-12-22 (D-BR-038): the report is approved by AEN or SAEN (master setting), a refused or partly refused consignment goes back to the source store (stage `RETURNED`, core `RETURN`), only a true shortage is written off. Core transfer routes are closed to store staff (D-BR-037).
+
+## Files of an inspection report (D-BR-097)
+Owner type `br_transfer.inspection`, owner id = the transfer order. Added with `br.transfer.inspect` at the receiving store while the inspection is `ASSIGNED`; read with `files.attachment.view` by whoever reaches the receiving store. The report itself stays required text; files are optional.

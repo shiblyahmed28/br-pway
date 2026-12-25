@@ -60,6 +60,7 @@ from .models import (
 REQUEST_PERM, ORDER_PERM = "br.transfer.request", "br.transfer.order"
 DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM = "br.transfer.dispatch", "br.transfer.receive", "br.transfer.inspect"
 INSPECT_APPROVE_PERM = "br.transfer.inspect_approve"
+REPORT_OWNER = "br_transfer.inspection"  # core files: photos and papers of an inspection report
 APPROVER_POSTS_SETTING = "br.transfer.inspect_approver_posts"
 DAMAGE_APPROVE, INCHARGE_APPROVE = "br.damage.approve", "br.store.approve"
 DISPATCH_TYPE, SHORTAGE_TYPE = "br_transfer_dispatch", "br_transfer_shortage"
@@ -838,7 +839,27 @@ def _load_for(open_stage: str, title: str, *, use_destination: bool = False) -> 
     return load
 
 
+def _report_owner(organization: Organization, pk: uuid.UUID) -> Any:
+    """Files of an inspection report hang off the order; whoever reaches the receiving store may read them."""
+    from core.files.owners import OwnerRecord
+
+    info = TransferOrderInfo.objects.filter(organization=organization, pk=pk).select_related("destination").first()
+    return OwnerRecord(info, info.destination.org_unit_id, info.destination.warehouse_id) if info else None
+
+
+def _report_is_open(organization: Organization, pk: uuid.UUID) -> bool:
+    """Files are added while the report is being written, never after it was sent."""
+    return TransferInspection.objects.filter(
+        order__organization=organization, order_id=pk, status=InspectionStatus.ASSIGNED
+    ).exists()
+
+
 def register() -> None:
+    from core.files import owners
+
+    owners.register(
+        REPORT_OWNER, _report_owner, view_permission=None, manage_permission=INSPECT_PERM, is_open=_report_is_open
+    )
     workflow_registry.register(
         workflow_registry.DocumentType(
             code=DISPATCH_TYPE, name_en="Transfer dispatch: Store In-Charge", name_bn="স্থানান্তর প্রেরণ: স্টোর ইনচার্জ",

@@ -79,6 +79,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/direct-out/{id}/cancel/ | Cancel an unposted document (and its children); the hold is released | `br.store.issue` | 4.2 | |
 | GET | /br/stock-in/lookup/?office= | What the form offers for one store: source batches, issues still waiting for recovered material (`expected`, `received`), `rate_required`, `needs_incharge` | `br.store.receive` | 4.4 | |
 | GET | /br/stock-in/items/?office=&q= | Items the store may receive (enabled for it), by code or either name; `uom`, `ft_in` | `br.store.receive` | 4.4 | |
+| GET | /br/stock-in/batches/?office= | Sources (projects, contracts, sections) of one store, finished ones last, with the number of `receipts` | `br.store.receive` | 9 | D-BR-097 |
+| PATCH | /br/stock-in/batches/{id}/ | `{title_bn?, reference_no?, date?, is_active?}`; 404 for another store's source | `br.store.receive` | 9 | D-BR-097 |
 | GET, POST | /br/stock-in/ | List (filters `stage`, `office`; paged) / make a draft `{office, kind, header{received_on, from_whom, voucher_no, pr_ref?, issue?, source{id\|title_bn,reference_no,date}}, lines[{item,pool,grade,qty,rate}]}`; kinds `AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT` | `br.store.receive` | 4.4 | |
 | GET, PATCH | /br/stock-in/{id}/ | One receipt with lines, value, `source`, `issue`, `attachments`, `timeline`; PATCH changes a draft (lines replaced; the kind cannot change) | `br.store.receive` | 4.4 | |
 | POST | /br/stock-in/{id}/submit/ | Papers must be attached for `AGAINST_PR`, `PROJECT`, `CONTRACT`, `SECTION_REHAB` (`papers_required`). Waits for the Store In-Charge when the store's `DIRECT_IN` switch is on and the sender is not the In-Charge; otherwise posts through core | `br.store.receive` | 4.4 | |
@@ -142,7 +144,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/transfer-orders/{id}/receive/ | Receive `{qty_received, shortage_reason}`; a shortage goes up the damage chain at the source store | `br.transfer.receive` | 5.1 | |
 | POST | /br/transfer-orders/{id}/cancel/ | Cancel before it leaves the source | `br.transfer.order` | 5.1 | |
 | POST | /br/transfer-orders/{id}/inspection/team/ | Name the team `{team[employee ids]}` | `br.transfer.inspect` | 5.1 | |
-| POST | /br/transfer-orders/{id}/inspection/report/ | Report `{result OK/PARTIAL/REJECTED, report, accepted_qty?}` | `br.transfer.inspect` | 5.1 | |
+| POST | /br/transfer-orders/{id}/inspection/report/ | Report `{result OK/PARTIAL/REJECTED, report, accepted_qty?}`; files go to `/attachments/` with owner type `br_transfer.inspection` before it is sent, and come back as `inspection.papers` | `br.transfer.inspect` | 5.1 | |
 | POST | /br/transfer-orders/{id}/inspection/approve/ | Approve the report (the post must be in `br.transfer.inspect_approver_posts`; the writer cannot approve); receiving is then allowed up to the accepted quantity, the refused part goes back to the source | `br.transfer.inspect_approve` | 5.1 | |
 | POST | /br/stock-in/ | Stock in variants | `br.store.receive` | 4.4 | |
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |

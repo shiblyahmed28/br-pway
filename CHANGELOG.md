@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-097: sources of material can be corrected or finished; the In-Charge closes a recovery on screen; inspection reports take photos and PDFs; approvers can open the papers they approve; "Move" on a row of current stock. Migration `br_store.0011`; run `br_sync_roles --prune`.
 - Phone app under `/m` (9.1 to 9.3, D-BR-095): requesters ask, follow, collect and return items; the store approves (also for less), issues with a code and answers returns; officers see their stores in short. Installable, Bangla and English. Migrations `br_store.0010`, `br_comms.0005`. Run `br_sync_roles --prune` once: requesters no longer see stock quantities.
 - D-BR-096: the sign-in page says "P-Way Material Management System for Bangladesh Railway".
 - D-BR-094: a requisition the Store In-Charge writes for a person is approved at once (Smart Inventory CR-109).

@@ -140,7 +140,9 @@
     "returned": "ফেরত",
     "printChallan": "চালান ছাপুন",
     "printGatePass": "গেট পাস ছাপুন",
-    "qtyOrdered": "আদেশকৃত"
+    "qtyOrdered": "আদেশকৃত",
+    "papers": "ছবি বা কাগজ (ঐচ্ছিক)",
+    "paperAdded": "ফাইল যোগ হয়েছে।"
   },
   "result": {
     "OK": "গৃহীত",

@@ -187,6 +187,7 @@ class SourceBatch(BaseModel, OrgOwnedModel):
     title_bn = models.CharField(max_length=200)
     reference_no = models.CharField(max_length=80, blank=True)
     date = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)  # off: finished, no longer offered for a new receipt
 
     class Meta:
         ordering = ["-date", "title_bn"]

@@ -122,6 +122,37 @@ class StockInItemsView(_Base):
         return Response(selectors.receivable_items(organization, office, request.query_params.get("q", "")))
 
 
+class BatchSerializer(serializers.Serializer[Any]):
+    title_bn = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    reference_no = serializers.CharField(required=False, allow_blank=True, max_length=80)
+    date = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    is_active = serializers.BooleanField(required=False)
+
+
+class SourceBatchListView(_Base):
+    """The projects, contracts and sections that material came from, of one store."""
+
+    required_permission = {"get": RECEIVE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization, office = _store(request, request.query_params.get("office", ""))
+        return Response({"results": selectors.source_batches(organization, office)})
+
+
+class SourceBatchView(_Base):
+    required_permission = {"patch": RECEIVE}
+
+    @extend_schema(request=BatchSerializer, responses={200: OpenApiTypes.OBJECT})
+    def patch(self, request: Request, pk: uuid.UUID) -> Response:
+        organization = current_organization(request)
+        body = BatchSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        offices = org_selectors.office_qs(_actor(request), organization, RECEIVE)
+        batch = services_in.update_batch(_actor(request), organization, offices, pk, body.validated_data)
+        return Response(selectors.batch_dict(batch))
+
+
 class StockInDetailView(_Base):
     required_permission = {"get": RECEIVE, "patch": RECEIVE}
 

@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Input, Select, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useStores } from '@/api/brDirectOut';
 import { useReq, useReqList, useReturnUnused } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
@@ -10,6 +11,7 @@ import { ReturnRequests } from '@/features/br-mobile/ReturnRequests';
 import { DamageTab } from './returns/DamageTab';
 import { IssueTab } from './returns/IssueTab';
 import { MoveTab } from './returns/MoveTab';
+import { OpenRecoveries } from './returns/OpenRecoveries';
 import { RecoveredTab } from './returns/RecoveredTab';
 import './br-store.css';
 
@@ -21,13 +23,27 @@ const GRADES = ['NEW', 'SH', 'US'];
 export default function ReturnsPage() {
   const { t } = useTranslation(BR_STORE_NS);
   const stores = useStores();
-  const office = stores.data?.[0]?.key;
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('tab') ?? 'unused';
+  // a row of current stock opens the move tab for its own store
+  const office =
+    stores.data?.find((s) => s.key === params.get('office'))?.key ?? stores.data?.[0]?.key;
   return (
     <div className="br-page br-out">
       <h1>{t('ret.title')}</h1>
       <p>{t('ret.subtitle')}</p>
       <ReturnRequests />
       <Tabs
+        activeKey={office || wanted === 'issue' ? wanted : 'unused'}
+        onChange={(tab) =>
+          setParams(
+            (now) => {
+              now.set('tab', tab);
+              return now;
+            },
+            { replace: true },
+          )
+        }
         items={[
           { key: 'unused', label: t('ret.tabs.unused'), children: <UnusedTab /> },
           { key: 'issue', label: t('ret.tabs.issue'), children: <IssueTab /> },
@@ -36,7 +52,12 @@ export default function ReturnsPage() {
                 {
                   key: 'recovered',
                   label: t('ret.tabs.recovered'),
-                  children: <RecoveredTab office={office} />,
+                  children: (
+                    <>
+                      <RecoveredTab office={office} />
+                      <OpenRecoveries office={office} />
+                    </>
+                  ),
                 },
                 {
                   key: 'damage',

@@ -394,6 +394,30 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def batch_dict(batch: Any) -> dict[str, Any]:
+    return {
+        "id": str(batch.pk), "kind": batch.kind, "title_bn": batch.title_bn, "reference_no": batch.reference_no,
+        "date": batch.date, "is_active": batch.is_active,
+    }  # fmt: skip
+
+
+def source_batches(organization: Organization, office: Office) -> list[dict[str, Any]]:
+    """Every source of one store, the finished ones last, with how many receipts name it."""
+    from django.db.models import Count
+
+    from .models import BrReceiptInfo, SourceBatch
+
+    used = dict(
+        BrReceiptInfo.objects.filter(organization=organization, office=office, source_batch__isnull=False)
+        .values_list("source_batch")
+        .annotate(n=Count("pk"))
+    )
+    rows = SourceBatch.objects.filter(organization=organization, office=office).order_by(
+        "-is_active", "-date", "title_bn"
+    )
+    return [{**batch_dict(b), "receipts": used.get(b.pk, 0)} for b in rows]
+
+
 def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any]:
     """What the receipt form offers for one store: its source batches and the issues still waiting for recovered
     material."""
@@ -402,7 +426,9 @@ def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any
     from . import services_in
     from .models import BrIssueInfo, IssueStage, SourceBatch
 
-    batches = SourceBatch.objects.filter(organization=organization, office=office).order_by("-date", "title_bn")[:100]
+    batches = SourceBatch.objects.filter(organization=organization, office=office, is_active=True).order_by(
+        "-date", "title_bn"
+    )[:100]
     issues = []
     for info in (
         BrIssueInfo.objects.filter(
@@ -435,16 +461,16 @@ def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any
 
 def receivable_items(organization: Organization, office: Office, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
     """Items this store may receive (enabled for the office), found by code or either name. For the stock in form."""
-    from django.db.models import Q
-
     from apps.br_items.models import ItemOfficeSetting
     from apps.masterdata import selectors as masterdata_selectors
     from apps.masterdata.models import Item
 
+    from .selectors_req import item_match
+
     items = Item.objects.filter(organization=organization, is_active=True).select_related("base_uom")
     items = items.exclude(pk__in=ItemOfficeSetting.objects.filter(office=office, is_enabled=False).values("item_id"))
     if text := q.strip():
-        items = items.filter(Q(code__icontains=text) | Q(name_en__icontains=text) | Q(name_bn__icontains=text))
+        items = items.filter(item_match(organization, text))
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     return [
         {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code, "ft_in": i.base_uom.code in ft_in}

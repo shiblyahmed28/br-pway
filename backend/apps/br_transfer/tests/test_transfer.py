@@ -7,6 +7,7 @@ from __future__ import annotations
 from decimal import Decimal as D
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.br_comms.models import Delivery
 from apps.br_items.models import ReorderLevel
@@ -330,6 +331,31 @@ def test_inspection_on_holds_the_receipt_until_the_report_is_approved(org, lab):
     )  # above what was accepted
     done = lab.go(order["id"], "receive", "sk_cml", {"qty_received": "150", "shortage_reason": "বাঁকা"}).json()
     assert done["stage"] == "RECEIVED" and done["shortage_qty"] == 0 and done["qty_returned"] == 50  # the 50 went back
+
+
+def test_the_report_carries_files_that_its_approver_opens(org, lab):
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    order = lab.made(40)
+
+    def attach(client):
+        photo = SimpleUploadedFile("photo.pdf", b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", "application/pdf")
+        body = {"owner_type": "br_transfer.inspection", "owner_id": order["id"], "file": photo}
+        return client.post("/api/v1/attachments/", body, format="multipart").status_code
+
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    assert attach(lab.c["ssae_cml"]) >= 400  # no inspection has begun
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    assert attach(lab.c["ssae_lkm"]) == 404  # the sending store does not write the report
+    assert attach(lab.c["ssae_cml"]) == 201
+    sent = lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "OK", "report": "ঠিক"}).json()
+    papers = sent["inspection"]["papers"]
+    assert [p["name"] for p in papers] == ["photo.pdf"]
+    assert attach(lab.c["ssae_cml"]) >= 400  # sent: the report no longer changes
+    link = f"/api/v1/attachments/{papers[0]['id']}/download-url/"
+    assert lab.c["aen"].get(link).status_code == 200
+    assert client_for(holder(org, "AEN-FNI"), org).get(link).status_code == 404
 
 
 def test_a_rejected_inspection_sends_the_goods_back_to_the_source(org, lab):

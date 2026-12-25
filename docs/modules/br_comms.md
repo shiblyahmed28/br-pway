@@ -125,3 +125,6 @@ Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` ar
 | `br.approval.next_step` | the approvers of the step (and delegates) | in-app, e-mail | a second or later approval step opens, or a core document waits |
 
 Core's `approval.requested` mail is skipped with reason `br_sends_this`. The sender is `br_store/approval_notices.py`.
+
+## Phone registration (9.3, D-BR-095)
+`PushDevice` keeps one row per phone; it belongs to the person who signed in there last (`devices.py`). Nothing is pushed yet: a push service has not been chosen. Events `br.req.return_requested`, `br.req.return_accepted` and `br.req.return_refused` have rows in the default matrix (`fixtures/default_matrix.json`).

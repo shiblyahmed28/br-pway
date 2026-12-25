@@ -479,3 +479,21 @@ def test_the_incharge_reads_the_source_and_the_papers_of_a_waiting_receipt(org, 
     assert paper["name"] and paper["id"]
     link = client_for(w.incharge, org).get(f"/api/v1/attachments/{paper['id']}/download-url/")
     assert link.status_code == 200 and link.json()["url"]
+
+
+# ---------------------------------------------------------------- the list of sources
+def test_a_source_is_corrected_and_marked_finished_by_its_own_store_only(org, w):
+    batch = SourceBatch.objects.create(organization=org, office=w.store.office, kind="PROJECT", title_bn="পুরনো নাম")
+    make(w, kind="PROJECT", pool="SAR", header={"source": {"id": str(batch.pk)}})
+    url = f"{IN}batches/{batch.pk}/"
+    res = send(w.sk, "patch", url, {"title_bn": "নতুন নাম", "is_active": False})
+    assert res.status_code == 200 and res.json()["title_bn"] == "নতুন নাম"
+    assert send(w.sk, "patch", url, {"title_bn": " "}).status_code == 400
+    rows = send(w.sk, "get", f"{IN}batches/?office={CML}").json()["results"]
+    assert [(x["title_bn"], x["is_active"], x["receipts"]) for x in rows] == [("নতুন নাম", False, 1)]
+    assert send(w.sk, "get", f"{IN}lookup/?office={CML}").json()["batches"] == []
+    again = send(w.sk, "post", IN, body(w, kind="PROJECT", pool="SAR", header={"source": {"id": str(batch.pk)}}))
+    assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "retired"
+    away = client_for(holder(org, "SK-LKM"), org)
+    assert send(away, "patch", url, {"title_bn": "x"}).status_code == 404
+    assert send(away, "get", f"{IN}batches/?office={CML}").status_code == 404

@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useMoveList, usePoolMove } from '@/api/brMove';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
@@ -14,13 +15,14 @@ const GRADES = ['NEW', 'SH', 'US'];
 export function MoveTab({ office }: { office: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
+  const [params] = useSearchParams(); // filled in from a row of current stock
   const list = useMoveList();
   const send = usePoolMove();
-  const [item, setItem] = useState<string>();
-  const [grade, setGrade] = useState('NEW');
+  const [item, setItem] = useState<string | undefined>(params.get('item') ?? undefined);
+  const [grade, setGrade] = useState(params.get('grade') ?? 'NEW');
   const [toGrade, setToGrade] = useState('');
-  const [from, setFrom] = useState('IMP');
-  const [to, setTo] = useState('SAR');
+  const [from, setFrom] = useState(params.get('pool') ?? 'IMP');
+  const [to, setTo] = useState(params.get('pool') === 'SAR' ? 'IMP' : 'SAR');
   const [qty, setQty] = useState('');
   const [reason, setReason] = useState('');
   const bn = i18n.language === 'bn';
@@ -53,7 +55,13 @@ export function MoveTab({ office }: { office: string }) {
         <div className="br-out-grid">
           <label className="br-out-field">
             <span>{t('ret.mv.item')}</span>
-            <ItemSelect office={office} label={t('ret.mv.item')} value={item} onChange={setItem} />
+            <ItemSelect
+              office={office}
+              label={t('ret.mv.item')}
+              value={item}
+              onChange={setItem}
+              code={params.get('code') ?? ''}
+            />
           </label>
           <label className="br-out-field">
             <span>{t('ret.mv.grade')}</span>

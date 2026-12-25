@@ -9,6 +9,7 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from apps.br_org import selectors as org_selectors
+from apps.br_store import selectors as store_selectors
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
@@ -85,7 +86,8 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
         row.update(
             order_text_bn=o.order_text_bn, shortage_reason=o.shortage_reason, note=o.note, number=o.transfer.number,
             inspection=None if inspection is None else {"status": inspection.status, "result": inspection.result, "report": inspection.report_bn,
-                                                        "accepted_qty": inspection.accepted_qty, "reported_by": str(inspection.reported_by_id or ""), "team": [str(x) for x in inspection.team]},
+                                                        "accepted_qty": inspection.accepted_qty, "reported_by": str(inspection.reported_by_id or ""), "team": [str(x) for x in inspection.team],
+                                                        "papers": store_selectors.papers_of(o.organization, o.pk)},
         )  # fmt: skip
     return row
 

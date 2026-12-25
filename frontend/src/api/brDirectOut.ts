@@ -126,8 +126,9 @@ export interface OtpAsk {
 
 export type Codes = Record<string, { challenge_id: string; code: string }>;
 
-export const useStores = () =>
+export const useStores = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['br-out', 'stores'],
     queryFn: () => apiFetch<StoreRef[]>(`${BASE}/stores/`),
   });
