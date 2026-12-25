@@ -25,6 +25,7 @@ class AskReturnSerializer(serializers.Serializer[Any]):
     line_no = serializers.IntegerField(min_value=1)
     qty = serializers.CharField(max_length=30)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
+    client_key = serializers.CharField(required=False, allow_blank=True, max_length=40)
 
 
 class AnswerReturnSerializer(serializers.Serializer[Any]):
@@ -81,7 +82,13 @@ class AskReturnView(_Base):
         body.is_valid(raise_exception=True)
         v = body.validated_data
         made = services_return_request.ask(
-            _actor(request), current_organization(request), pk, v["line_no"], v["qty"], v.get("reason", "")
+            _actor(request),
+            current_organization(request),
+            pk,
+            v["line_no"],
+            v["qty"],
+            v.get("reason", ""),
+            v.get("client_key", ""),
         )
         return Response(selectors_mobile.return_request_row(made), status=201)
 

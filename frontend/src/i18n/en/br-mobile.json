@@ -67,7 +67,7 @@
     "rejected": "Rejected",
     "cancelled": "Cancelled",
     "expired": "Expired",
-    "draft": "Draft"
+    "draft": "To correct"
   },
   "tab": {
     "active": "Active",
@@ -104,7 +104,10 @@
     "pickWork": "Choose what the items are for.",
     "send": "Send request",
     "sending": "Sending…",
-    "sent": "The request was sent."
+    "sent": "The request was sent.",
+    "changeTitle": "Correct the request",
+    "inIt": "Items of the request",
+    "takeOut": "Take out {{what}}"
   },
   "track": {
     "title": "Track request",
@@ -120,7 +123,11 @@
     "cancel": "Cancel request",
     "cancelAsk": "Cancel this request?",
     "cancelled": "The request was cancelled.",
-    "waiting": "Waiting for approval"
+    "waiting": "Waiting for approval",
+    "sentBack": "The store sent this back",
+    "notSent": "This request was not sent yet",
+    "change": "Correct and send again",
+    "moreToCome": "A part was collected, the rest is being prepared"
   },
   "returnState": {
     "WAITING": "waiting for the store",
@@ -204,6 +211,6 @@
     "system": "P-Way Material Management System",
     "signIn": "Sign in",
     "setPassword": "First time? Set your password",
-    "hint": "Enter your mobile number and password, then the code sent to you."
+    "hint": "Enter your mobile number or user name and your password, then the code you receive."
   }
 }

@@ -494,6 +494,9 @@ def test_a_source_is_corrected_and_marked_finished_by_its_own_store_only(org, w)
     assert send(w.sk, "get", f"{IN}lookup/?office={CML}").json()["batches"] == []
     again = send(w.sk, "post", IN, body(w, kind="PROJECT", pool="SAR", header={"source": {"id": str(batch.pk)}}))
     assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "retired"
+    own = BrReceiptInfo.objects.get(source_batch=batch)  # the receipt that already has it can still be corrected
+    header = {"received_on": "2026-12-20", "source": {"id": str(batch.pk)}}
+    assert send(w.sk, "patch", f"{IN}{own.document_id}/", {"header": header}).status_code == 200
     away = client_for(holder(org, "SK-LKM"), org)
     assert send(away, "patch", url, {"title_bn": "x"}).status_code == 404
     assert send(away, "get", f"{IN}batches/?office={CML}").status_code == 404

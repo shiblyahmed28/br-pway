@@ -91,12 +91,15 @@ export function Stepper({
   onChange,
   max,
   typed = false,
+  onRemove,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   max?: number;
   typed?: boolean;
+  /** Minus down to nothing takes the row away; typing a 0 (as in 0.5) does not. */
+  onRemove?: () => void;
 }) {
   const { t } = useWords();
   const now = Number(value) || 0;
@@ -113,7 +116,11 @@ export function Stepper({
   if (typed) return <div className="br-m-stepper typed">{box}</div>;
   return (
     <div className="br-m-stepper">
-      <button type="button" aria-label={t('less', { what: label })} onClick={() => to(now - 1)}>
+      <button
+        type="button"
+        aria-label={t('less', { what: label })}
+        onClick={() => (onRemove && now <= 1 ? onRemove() : to(now - 1))}
+      >
         −
       </button>
       {box}

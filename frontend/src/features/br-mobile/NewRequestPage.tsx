@@ -1,40 +1,71 @@
 import { App as AntApp } from 'antd';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useMobileForm, useSendRequest } from '@/api/brMobile';
-import type { MobileItem } from '@/api/brMobile';
+import { useNavigate, useParams } from 'react-router';
+import { useMobileForm, useMobileReq, useSendRequest } from '@/api/brMobile';
+import type { MobileItem, MobileReqDoc } from '@/api/brMobile';
 import { errorText } from '@/api/errors';
-import { parseKm } from '@/features/br-org/kmNotation';
+import { formatKm, parseKm } from '@/features/br-org/kmNotation';
+import { formatFtIn } from '@/i18n/lengths';
 import { ItemPicker } from './ItemPicker';
 import { MIcon } from './MIcon';
 import { Choices, Head, ListState, Note, Stepper } from './parts';
 import { useWords } from './words';
 
 interface Chosen {
-  item: MobileItem;
+  item: Pick<MobileItem, 'id' | 'name_bn' | 'name_en' | 'ft_in'>;
   qty: string;
 }
 
 const digitsOnly = (text: string) => text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 
-/** Screens 3 and 4: pick the items, then say for what work and who collects. */
+/** Screens 3 and 4, for a new request or (`/m/requests/:id/edit`) one that the store sent back. */
 export default function NewRequestPage() {
+  const { id } = useParams();
+  return id ? <Change id={id} /> : <Editor />;
+}
+
+function Change({ id }: { id: string }) {
+  const { t } = useWords();
+  const req = useMobileReq(id);
+  if (req.data) return <Editor key={id} from={req.data} />;
+  return (
+    <>
+      <Head title={t('new.changeTitle')} back={`/m/requests/${id}`} />
+      <div className="br-m-body">
+        <ListState query={req} empty={false} text="" />
+      </div>
+    </>
+  );
+}
+
+const linesOf = (d: MobileReqDoc | undefined): Record<string, Chosen> =>
+  Object.fromEntries(
+    (d?.lines ?? []).map((l) => [
+      l.item,
+      {
+        item: { id: l.item, name_bn: l.item_name_bn, name_en: l.item_name_en, ft_in: l.ft_in },
+        qty: l.ft_in ? formatFtIn(String(l.asked)) : String(Number(l.asked)),
+      },
+    ]),
+  );
+
+function Editor({ from }: { from?: MobileReqDoc }) {
   const { t, pick, digits } = useWords();
   const navigate = useNavigate();
   const { message } = AntApp.useApp();
-  const [chosen, setChosen] = useState<Record<string, Chosen>>({});
+  const [chosen, setChosen] = useState<Record<string, Chosen>>(() => linesOf(from));
   const [step, setStep] = useState(1);
   const form = useMobileForm();
   const send = useSendRequest();
-  const [workType, setWorkType] = useState('');
-  const [sides, setSides] = useState<string[]>([]);
-  const [kmFrom, setKmFrom] = useState('');
-  const [kmTo, setKmTo] = useState('');
-  const [note, setNote] = useState('');
-  const [collector, setCollector] = useState('');
+  const [workType, setWorkType] = useState(from?.work.work_type ?? '');
+  const [sides, setSides] = useState<string[]>(from?.work.line_side ?? []);
+  const [kmFrom, setKmFrom] = useState(formatKm(from?.work.km_from));
+  const [kmTo, setKmTo] = useState(formatKm(from?.work.km_to));
+  const [note, setNote] = useState(from?.work.description ?? '');
+  const [collector, setCollector] = useState(from?.collector?.id ?? '');
 
   const lines = Object.values(chosen);
-  const set = (item: MobileItem, qty: string) =>
+  const set = (item: Chosen['item'], qty: string) =>
     setChosen((c) => ({ ...c, [item.id]: { item, qty } }));
   const drop = (id: string) =>
     setChosen((c) => Object.fromEntries(Object.entries(c).filter(([key]) => key !== id)));
@@ -44,8 +75,36 @@ export default function NewRequestPage() {
   if (step === 1)
     return (
       <>
-        <Head title={t('new.title')} sub={t('new.step1')} back="/m" />
+        <Head
+          title={t(from ? 'new.changeTitle' : 'new.title')}
+          sub={t('new.step1')}
+          back={from ? `/m/requests/${from.id}` : '/m'}
+        />
         <div className="br-m-body with-cart">
+          {from && (
+            <ul className="br-m-list" aria-label={t('new.inIt')}>
+              {lines.map((l) => (
+                <li key={l.item.id} className="br-m-item">
+                  <b className="grow">{pick(l.item.name_bn, l.item.name_en)}</b>
+                  <button
+                    type="button"
+                    className="br-m-btn red small"
+                    aria-label={t('new.takeOut', { what: pick(l.item.name_bn, l.item.name_en) })}
+                    onClick={() => drop(l.item.id)}
+                  >
+                    {t('out.remove')}
+                  </button>
+                  <Stepper
+                    label={pick(l.item.name_bn, l.item.name_en)}
+                    value={l.qty}
+                    typed={l.item.ft_in}
+                    onChange={(v) => set(l.item, v)}
+                    onRemove={() => drop(l.item.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
           <ItemPicker
             action={(i) => {
               const have = chosen[i.id];
@@ -65,7 +124,8 @@ export default function NewRequestPage() {
                   label={pick(i.name_bn, i.name_en)}
                   value={have.qty}
                   typed={i.ft_in}
-                  onChange={(v) => (!i.ft_in && v === '0' ? drop(i.id) : set(i, v))}
+                  onChange={(v) => set(i, v)}
+                  onRemove={() => drop(i.id)}
                 />
               );
             }}
@@ -101,11 +161,7 @@ export default function NewRequestPage() {
   const submit = async () => {
     if (!f || !type) return;
     try {
-      const made = await send.mutateAsync({
-        office: f.office,
-        via: 'APP',
-        gang: f.gang,
-        requester: f.me,
+      const said = {
         collector: who,
         work: {
           work_type: type.id,
@@ -115,7 +171,12 @@ export default function NewRequestPage() {
           description: note.trim() || type.name_bn, // the paper needs a word on the work; typing is optional
         },
         lines: lines.map((l) => ({ item: l.item.id, qty: l.qty })),
-      });
+      };
+      const made = await send.mutateAsync(
+        from
+          ? { id: from.id, body: said }
+          : { body: { office: f.office, via: 'APP', gang: f.gang, requester: f.me, ...said } },
+      );
       void message.success(t('new.sent'));
       void navigate(`/m/requests/${made.id}`, { replace: true });
     } catch (error) {

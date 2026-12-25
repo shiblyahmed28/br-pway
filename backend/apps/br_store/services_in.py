@@ -84,13 +84,16 @@ def _date(raw: Any, field: str) -> date:
         raise _invalid(field, "Enter a date like 2026-12-17.", "তারিখ লিখুন, যেমন ২০২৬-১২-১৭।", "date") from None
 
 
-def _batch(actor: User, organization: Organization, office: Office, kind: str, data: dict[str, Any]) -> SourceBatch:
-    """An existing batch of this store, or a new one made from `{title_bn, reference_no, date}`."""
+def _batch(
+    actor: User, organization: Organization, office: Office, kind: str, data: dict[str, Any], keeps: Any = None
+) -> SourceBatch:
+    """An existing batch of this store, or a new one made from `{title_bn, reference_no, date}`. A finished one is
+    refused, except for the receipt that already has it (`keeps`)."""
     if data.get("id"):
         found = SourceBatch.objects.filter(organization=organization, office=office, pk=_uuid(data["id"])).first()
         if found is None:
             raise _invalid("source.id", "Source not found.", "উৎস পাওয়া যায়নি।", "not_found")
-        if not found.is_active:
+        if not found.is_active and found.pk != keeps:
             raise _invalid("source.id", "This source is finished.", "এই উৎস শেষ হয়ে গেছে।", "retired")
         return found
     title = str(data.get("title_bn", "")).strip()
@@ -144,7 +147,9 @@ def recovery_state(info: BrIssueInfo) -> dict[str, Any] | None:
 
 
 # ---------------------------------------------------------------- create and change
-def _prepare(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> dict[str, Any]:
+def _prepare(
+    actor: User, organization: Organization, office: Office, data: dict[str, Any], keeps: Any = None
+) -> dict[str, Any]:
     """Everything checked, nothing written but a new source batch (inside the caller's transaction)."""
     if office.warehouse_id is None or office.organization_id != organization.pk:
         raise NotFoundError()
@@ -178,7 +183,7 @@ def _prepare(actor: User, organization: Organization, office: Office, data: dict
             "lines", "Recovered material is S/H or U/S.", "উদ্ধারকৃত মাল এস/এইচ বা ইউ/এস।", "grade_must_be_used"
         )
     out["source"] = (
-        _batch(actor, organization, office, kind, header.get("source") or {}) if kind in SOURCE_KINDS else None
+        _batch(actor, organization, office, kind, header.get("source") or {}, keeps) if kind in SOURCE_KINDS else None
     )
     out["issue"] = _issue_of(organization, office, header.get("issue")) if kind == ReceiptKind.RECOVERED else None
     pr = str(header.get("pr_ref", "")).strip()
@@ -237,6 +242,7 @@ def update_stock_in(actor: User, organization: Organization, pk: uuid.UUID, data
             "header": data.get("header", _header_of(info)),
             "lines": data["lines"] if "lines" in data else _lines_of(info),
         },
+        keeps=info.source_batch_id,
     )
     document = drafts.update(
         KIND, actor, organization, pk, _version(pk), {"reference_no": prepared["voucher_no"], "remarks": prepared["from_whom"]},

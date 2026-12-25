@@ -2,8 +2,9 @@ import { lazy, Suspense } from 'react';
 import { matchRoutes, Navigate, Outlet, useLocation, useRoutes } from 'react-router';
 import type { RouteObject } from 'react-router';
 import { useMyScope } from '@/api/brScope';
+import { errorText } from '@/api/errors';
 import { homeOf } from '@/features/br-mobile/homeOf';
-import { LoadingState } from '@/components/states';
+import { ErrorState, LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
 const DashboardPage = lazy(() => import('@/features/br-dash/DashboardPage'));
@@ -46,7 +47,9 @@ const DevGate = lazy(() =>
 function HomeRedirect() {
   const scope = useMyScope();
   if (scope.isLoading) return <LoadingState />;
-  const requester = scope.data && homeOf(scope.data) === 'requester';
+  if (!scope.data)
+    return <ErrorState title={errorText(scope.error)} onRetry={() => void scope.refetch()} />;
+  const requester = homeOf(scope.data) === 'requester';
   return <Navigate to={requester ? '/m' : '/br/dashboard'} replace />;
 }
 

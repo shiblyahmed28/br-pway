@@ -9,6 +9,7 @@ from typing import Any
 
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet, prefetch_related_objects
 
+from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionState
 from core.accounts.models import User
@@ -30,6 +31,7 @@ TABS = {
     # the phone app: still going on for the requester, and finished
     "active": Q(
         requisition__state__in=(
+            RequisitionState.DRAFT,  # sent back: the person has to change it
             RequisitionState.PENDING_APPROVAL,
             RequisitionState.APPROVED,
             RequisitionState.PARTIALLY_ISSUED,
@@ -143,6 +145,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         .filter(document_type="requisition", document_id=r.pk, status=InstanceStatus.PENDING)
         .first()
     )
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     issues = [
         {
             "id": str(x.pk),
@@ -173,12 +176,17 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
             {
                 "line_no": x.line_no, "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
                 "uom": x.item.base_uom.code, "asked": x.base_qty, "approved": x.approved_base_qty, "issued": x.issued_base_qty,
-                "returned": services_req.returned_qty(x), "free": free[x.item_id] if see_qty else None, "short": free[x.item_id] < (x.approved_base_qty if r.state != RequisitionState.DRAFT else x.base_qty) - x.issued_base_qty,
+                "returned": services_req.returned_qty(x), "ft_in": x.item.base_uom.code in ft_in,
+                "free": free[x.item_id] if see_qty else None,
+                # said only with the quantity: asking with different numbers would tell how much there is
+                "short": see_qty and free[x.item_id] < (x.approved_base_qty if r.state != RequisitionState.DRAFT else x.base_qty) - x.issued_base_qty,
                 "entitlement": x.entitlement,
             }
             for x in lines
         ],
         "issues": issues,
+        # the writer may change or withdraw it; who only follows or collects may not
+        "is_writer": r.requester_id == actor.pk,
         "can_approve": bool(pending and workflow_selectors.waits_for(actor, organization, r.pk)),
         "waiting_on": [str(u) for u in pending.waiting_on] if pending else [],
         "returns": [{"line_no": x.line.line_no, "qty": x.qty, "grade": x.grade.code, "reason": x.reason, "at": x.created_at} for x in BrReturn.objects.filter(requisition=r, line__isnull=False).select_related("line", "grade").order_by("created_at")],

@@ -43,6 +43,9 @@ export function SetPasswordPage({
         <div className="br-otp-card">
           <h1>{t('setPassword.title')}</h1>
           <Alert type="success" showIcon message={t('setPassword.done')} />
+          {confirm.data?.username && (
+            <p>{t('setPassword.username', { name: confirm.data.username })}</p>
+          )}
           <Button type="primary" onClick={onSignIn}>
             {t('setPassword.signIn')}
           </Button>

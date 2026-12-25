@@ -81,3 +81,12 @@
   white-space: pre-wrap;
   font-family: inherit;
 }
+
+/* a thumb needs 48 px */
+@media (max-width: 600px) {
+  .br-otp-card .ant-btn,
+  .br-otp-card .ant-input,
+  .br-otp-card .ant-input-affix-wrapper {
+    min-height: 48px;
+  }
+}

@@ -251,7 +251,7 @@ def test_the_set_password_flow_end_to_end(org):
     assert res.status_code == 200 and set(res.json()) == {"challenge_id", "masked_target", "resend_after"}
     assert res.json()["masked_target"].endswith("@example.test") and len(mail.outbox) == 1
     done = confirm(res.json()["challenge_id"], last_code())
-    assert done.status_code == 200 and done.json() == {"ok": True}
+    assert done.status_code == 200 and done.json() == {"ok": True, "username": "otp20"}
     assert ("set_password", (user.keycloak_sub,)) in MockKeycloakAdmin.calls
     again = confirm(res.json()["challenge_id"], last_code())  # a code works once
     assert (again.status_code, code_of(again)) == (400, "otp_invalid")
@@ -372,10 +372,8 @@ def test_the_hrm_reset_sends_the_link_by_e_mail_with_an_absolute_address(org, se
     user = make_person(org, mobile=MOBILE)
     Employee.objects.get(user=user)
     assert services_hrm.reset_login(user) is True
-    body = mail.outbox[
-        0
-    ].body  # D-BR-048 (4): the sign-in page and "Forgot password", never the unmounted set-password page
-    assert "https://pway.example.org" in body and "/br/set-password/" not in body and "Forgot password" in body
+    body = mail.outbox[0].body  # the person's own page: "Forgot password" cannot reach who has only a mobile
+    assert "https://pway.example.org/br/set-password/" in body and "Forgot password" not in body
     assert mail.outbox[0].to == [user.email]
 
 
@@ -388,7 +386,7 @@ def test_the_notifier_uses_sms_when_that_is_the_channel_and_refuses_when_nowhere
     user = make_person(org, mobile=MOBILE)
     OtpSetPasswordNotifier().send(user=user, employee=None, link="/br/set-password/abc")
     text = SmsOutbox.objects.get().text
-    assert "/br/set-password/abc" not in text and ("Forgot password" in text or "ভুলে গেছেন" in text)
+    assert text.endswith("/br/set-password") and "Forgot" not in text and "ভুলে" not in text  # short: no token
     with pytest.raises(OtpUnreachable):
         OtpSetPasswordNotifier().send(user=make_person(org, email="", mobile=""), employee=None, link="/x")
 

@@ -127,3 +127,9 @@ def confirm(challenge_id: str, code: str, new_password: str) -> otp.VerifyResult
             return otp.VerifyResult(False, "invalid")
         set_keycloak_password(user, new_password)
         return result
+
+
+def username_of(result: otp.VerifyResult) -> str:
+    """The name to sign in with, told to who just proved to be the person: it may be neither what they typed nor their
+    mobile number (D-BR-018)."""
+    return str(User.objects.values_list("username", flat=True).get(pk=result.user_id))

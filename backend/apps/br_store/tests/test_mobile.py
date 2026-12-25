@@ -8,13 +8,24 @@ import pytest
 
 from apps.br_comms.models import Delivery, PushDevice
 from apps.br_items.models import ItemOfficeSetting, ReorderLevel
+from apps.br_items.tests.world import build_store
 from apps.br_org.models import Employee
 from apps.br_org.tests.test_api import error_code, send
-from apps.br_org.tests.test_scope import holder
-from apps.br_store.models import BrReqIssue, BrReturn, BrReturnRequest
+from apps.br_org.tests.test_scope import give, holder, person
+from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
 from apps.br_store.tests.test_direct_out import CML
-from apps.br_store.tests.test_requisitions import R, approved, make, on_hand, sent, step, w  # noqa: F401  (fixture)
+from apps.br_store.tests.test_requisitions import (
+    R,
+    approved,
+    body,
+    make,
+    on_hand,
+    sent,
+    step,
+    w,  # noqa: F401
+)
 from core.organizations.tests.fixtures import client_for
+from core.rbac.models import Role
 from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
@@ -191,3 +202,125 @@ def test_stock_in_a_bay_that_a_requisition_cannot_use_is_out_of_stock(org, w):  
     row = next(x for x in read(w.rc, "/m/items/")["results"] if x["code"] == w.store.item.code)
     assert row["level"] == "OUT"
     assert float(read(w.sk, f"{R}{sent(w)}/")["lines"][0]["free"]) == 0
+
+
+# ---------------------------------------------------------------- audit of phase 9
+def phone(w, qty="3", **more):  # noqa: F811
+    return {**body(w, qty=qty), "send": True, **more}
+
+
+def test_send_is_one_step_and_a_repeated_press_makes_no_double(org, w):  # noqa: F811
+    first = send(w.rc, "post", R, phone(w, client_key="k1"))
+    assert first.status_code == 201 and first.json()["state"] == "PENDING_APPROVAL"
+    again = send(w.rc, "post", R, phone(w, client_key="k1"))
+    assert again.status_code == 201 and again.json()["id"] == first.json()["id"]
+    assert send(w.rc, "post", R, phone(w, client_key="k2")).json()["id"] != first.json()["id"]
+    assert read(w.rc, "/m/home/")["active"] == 2
+
+
+def test_a_send_that_is_refused_leaves_no_draft(org, w, monkeypatch):  # noqa: F811
+    from apps.br_store import services_req
+    from core.common.exceptions import InvalidState
+
+    def refuse(*args, **kwargs):
+        raise InvalidState()
+
+    monkeypatch.setattr(services_req, "submit", refuse)
+    assert send(w.rc, "post", R, phone(w, client_key="k1")).status_code == 409
+    assert read(w.rc, "/requisitions/?mine=1")["results"] == []
+
+
+def test_a_request_that_was_sent_back_is_on_the_phone_and_can_be_sent_again(org, w):  # noqa: F811
+    pk = sent(w)
+    assert step(w.ic, pk, "send-back", comment="কিমি ভুল").status_code == 200
+    row = read(w.rc, "/requisitions/?mine=1&tab=active")["results"][0]
+    assert row["id"] == pk and row["state"] == "DRAFT" and read(w.rc, "/m/home/")["active"] == 1
+    doc = read(w.rc, f"{R}{pk}/")
+    assert doc["decision_comment"] == "কিমি ভুল" and doc["is_writer"] is True and doc["lines"][0]["ft_in"] is False
+    change = {"lines": [{"item": str(w.store.item.pk), "qty": "4"}], "send": True, "client_key": "again"}
+    for _ in range(2):  # the second press, after a lost answer, changes nothing
+        done = send(w.rc, "patch", f"{R}{pk}/", change)
+        assert done.status_code == 200 and done.json()["state"] == "PENDING_APPROVAL"
+    assert float(done.json()["lines"][0]["asked"]) == 4
+
+
+def test_a_requester_writes_only_for_themselves_and_their_own_store(org, w):  # noqa: F811
+    me(w)
+    assert send(w.rc, "post", R, phone(w, requester=str(w.man.pk))).status_code == 201
+    away = build_store(org, key="SSAE/WAY-LKM", name="Away").office
+    man = w.man
+    stranger = Employee.objects.create(
+        organization=org, name_bn="পর", name_en="Stranger", office=away, mobile="+8801711000099",
+        email="stranger@example.test", staff_type=man.staff_type, designation=man.designation,
+    )  # fmt: skip
+    assert send(w.rc, "post", R, phone(w, requester=str(stranger.pk))).status_code == 403
+    assert send(w.rc, "post", R, phone(w, collector=str(stranger.pk))).status_code == 400
+    assert BrReqInfo.objects.count() == 1
+
+
+def test_an_item_that_is_switched_off_for_the_store_cannot_be_asked(org, w):  # noqa: F811
+    ItemOfficeSetting.objects.update_or_create(
+        organization=org, item=w.store.item, office=w.store.office, defaults={"is_enabled": False}
+    )
+    assert send(w.rc, "post", R, phone(w)).status_code == 400
+
+
+def test_a_requester_is_not_told_that_the_store_has_too_little(org, w):  # noqa: F811
+    doc = make(w, w.rc, qty="99999")
+    assert doc["lines"][0]["free"] is None and doc["lines"][0]["short"] is False
+    step(w.rc, doc["id"], "submit")
+    assert read(w.sk, f"{R}{doc['id']}/")["lines"][0]["short"] is True
+
+
+def test_an_officer_opens_the_requisition_that_was_forwarded_to_them(org, w):  # noqa: F811
+    pk = sent(w)
+    assert client_for(w.aen, org) and send(client_for(w.aen, org), "get", f"{R}{pk}/").status_code == 404
+    step(w.ic, pk, "forward", to=str(w.aen.pk))
+    doc = read(client_for(w.aen, org), f"{R}{pk}/")
+    assert doc["can_approve"] is True and doc["lines"][0]["free"] is not None
+
+
+def test_a_return_is_asked_once_however_often_the_button_is_pressed(org, w):  # noqa: F811
+    pk = collected(w)
+    asked = [step(w.rc, pk, "return-request", line_no=1, qty="5", client_key="r1").json()["id"] for _ in range(2)]
+    assert asked[0] == asked[1] and BrReturnRequest.objects.count() == 1
+
+
+def test_only_what_was_collected_can_be_asked_back(org, w):  # noqa: F811
+    from django.utils import timezone
+
+    pk = approved(w)
+    line = read(w.sk, f"{R}{pk}/")["lines"][0]
+    assert float(line["approved"]) == 12
+    step(w.sk, pk, "issue", quantities={"1": "5"})
+    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    step(w.sk, pk, "issue", quantities={"1": "7"})  # still at the store
+    row = read(w.rc, "/m/returnable/")["results"][0]
+    assert float(row["issued"]) == 5 and float(row["can_return"]) == 5
+    assert step(w.rc, pk, "return-request", line_no=1, qty="6").status_code == 400
+    assert step(w.rc, pk, "return-request", line_no=1, qty="5").status_code == 201
+
+
+def test_the_desktop_does_not_book_what_already_waits_from_the_phone(org, w):  # noqa: F811
+    pk = collected(w)
+    asked = step(w.rc, pk, "return-request", line_no=1, qty="5").json()["id"]
+    assert step(w.sk, pk, "return", line_no=1, qty="12", grade="SH").status_code == 400
+    assert step(w.sk, pk, "return", line_no=1, qty="7", grade="SH").status_code in (200, 201)
+    assert send(w.sk, "post", f"/return-requests/{asked}/accept/", {"grade": "SH"}).status_code == 200
+
+
+def test_another_requester_of_the_same_store_sees_nothing_of_it(org, w):  # noqa: F811
+    pk = collected(w)
+    other = person("req2")
+    give(other, org, Role.objects.get(organization=org, code="REQ-CML"))
+    client = client_for(other, org)
+    assert send(client, "get", f"{R}{pk}/").status_code == 404
+    assert step(client, pk, "return-request", line_no=1, qty="1").status_code == 404
+    assert read(client, "/m/returnable/")["results"] == []
+
+
+def test_the_message_to_the_requester_leads_to_the_request(org, w, django_capture_on_commit_callbacks):  # noqa: F811
+    with django_capture_on_commit_callbacks(execute=True):
+        pk = sent(w)
+        step(w.ic, pk, "send-back", comment="ভুল")
+    assert Delivery.objects.filter(event_code="br.req.sent_back").first().link == f"/br/requisitions?id={pk}"

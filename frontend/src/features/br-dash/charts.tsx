@@ -24,12 +24,14 @@ export function TrendBars({
   rows,
   lang,
   names,
+  width: w = 640,
 }: {
   rows: Bars[];
   lang: string;
   names: [string, string];
+  /** Drawing width; a phone needs a smaller one, or the labels shrink with the picture. */
+  width?: number;
 }) {
-  const w = 640;
   const h = 220;
   const pad = { l: 56, r: 10, t: 10, b: 28 };
   const iw = w - pad.l - pad.r;

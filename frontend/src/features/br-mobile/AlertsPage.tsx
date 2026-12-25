@@ -12,9 +12,31 @@ export default function AlertsPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const inbox = useInbox(true);
-  const onSuccess = () => client.invalidateQueries({ queryKey: ['br-comms'] });
-  const read = useMutation({ mutationFn: markInboxRead, onSuccess });
-  const readAll = useMutation({ mutationFn: markInboxAllRead, onSuccess });
+  // shown as read at once; the server's answer is read afterwards and puts right what failed
+  const mark = (which: (id: string) => boolean) => {
+    const now = new Date().toISOString();
+    client.setQueryData<{ count: number; results: InboxItem[] }>(['br-comms', 'inbox'], (old) =>
+      old
+        ? {
+            ...old,
+            results: old.results.map((r) =>
+              which(r.id) ? { ...r, read_at: r.read_at ?? now } : r,
+            ),
+          }
+        : old,
+    );
+  };
+  const onSettled = () => client.invalidateQueries({ queryKey: ['br-comms'] });
+  const read = useMutation({
+    mutationFn: markInboxRead,
+    onMutate: (id) => mark((x) => x === id),
+    onSettled,
+  });
+  const readAll = useMutation({
+    mutationFn: markInboxAllRead,
+    onMutate: () => mark(() => true),
+    onSettled,
+  });
   const rows = inbox.data?.results ?? [];
   const open = (item: InboxItem) => {
     if (!item.read_at) read.mutate(item.id);

@@ -267,14 +267,18 @@ class BrReqInfo(BaseModel, OrgOwnedModel):
     work_desc_bn = models.TextField(blank=True)
     collector = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     forwarded_at = models.DateTimeField(null=True, blank=True)
+    client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send
 
     class Meta:
         indexes = [models.Index(fields=["office"], name="br_reqinfo_office_idx")]
         constraints = [
+            models.UniqueConstraint(
+                fields=["created_by", "client_key"], condition=~Q(client_key=""), name="br_reqinfo_client_key_uniq"
+            ),
             models.CheckConstraint(
                 condition=Q(km_from__isnull=True) | Q(km_to__isnull=True) | Q(km_from__lte=models.F("km_to")),
                 name="br_reqinfo_km_order",
-            )
+            ),
         ]
 
 
@@ -466,8 +470,14 @@ class BrReturnRequest(BaseModel, OrgOwnedModel):
     state = models.CharField(max_length=10, choices=ReturnRequestState.choices, default=ReturnRequestState.WAITING)
     comment = models.CharField(max_length=300, blank=True)  # why the store refused
     made = models.OneToOneField(BrReturn, null=True, blank=True, on_delete=models.PROTECT, related_name="request")
+    client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send
 
     class Meta:
         ordering = ["-created_at"]
-        constraints = [models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_request_qty_gt_0")]
+        constraints = [
+            models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_request_qty_gt_0"),
+            models.UniqueConstraint(
+                fields=["created_by", "client_key"], condition=~Q(client_key=""), name="br_return_request_key_uniq"
+            ),
+        ]
         indexes = [models.Index(fields=["requisition", "state"])]

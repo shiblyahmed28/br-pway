@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.br_org import selectors as org_selectors
+from apps.br_org.api_permissions import RequiresAnyPermission
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
@@ -33,6 +34,8 @@ class ReqWriteSerializer(serializers.Serializer[Any]):
     required_by = serializers.DateField(required=False, allow_null=True)
     work = serializers.DictField(required=False)
     lines = serializers.ListField(child=serializers.DictField(), required=False)
+    send = serializers.BooleanField(required=False, default=False)  # write and send in one step
+    client_key = serializers.CharField(required=False, allow_blank=True, max_length=40)
 
 
 class ActSerializer(serializers.Serializer[Any]):
@@ -90,12 +93,18 @@ class ReqListView(_Base):
         )
         if office is None or office.warehouse_id is None:
             raise NotFoundError()
-        made = services_req.create_requisition(_actor(request), organization, office, body.validated_data)
+        given = body.validated_data
+        if given["send"]:
+            made = services_req.send_new(_actor(request), organization, office, given, given.get("client_key", ""))
+        else:
+            made = services_req.create_requisition(_actor(request), organization, office, given)
         return _answer(request, made.pk, 201)
 
 
 class ReqDetailView(_Base):
-    required_permission = {"get": CREATE, "patch": CREATE}
+    # an officer a requisition was forwarded to answers it without the right to write one
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"get": (CREATE, APPROVE), "patch": CREATE}  # type: ignore[dict-item]
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, pk: uuid.UUID) -> Response:
@@ -106,7 +115,11 @@ class ReqDetailView(_Base):
         services_req.visible(_actor(request), current_organization(request), pk)
         body = ReqWriteSerializer(data=request.data, partial=True)
         body.is_valid(raise_exception=True)
-        services_req.update_requisition(_actor(request), current_organization(request), pk, body.validated_data)
+        given, organization = body.validated_data, current_organization(request)
+        if given.get("send"):
+            services_req.send_again(_actor(request), organization, pk, given, given.get("client_key", ""))
+        else:
+            services_req.update_requisition(_actor(request), organization, pk, given)
         return _answer(request, pk)
 
 

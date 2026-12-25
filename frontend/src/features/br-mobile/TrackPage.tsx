@@ -1,5 +1,5 @@
 import { App as AntApp, Popconfirm } from 'antd';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { useMobileReq } from '@/api/brMobile';
 import { useReqStep } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
@@ -26,6 +26,8 @@ export default function TrackPage() {
         </div>
       </>
     );
+  // a message about a request that waits for this person's own answer
+  if (d.can_approve) return <Navigate to={`/m/approve/${id}`} replace />;
   const when = (action: string) => {
     const at = d.timeline.filter((x) => x.action === action).at(-1)?.at;
     return at ? formatDateTime(at, lang) : '';
@@ -33,9 +35,12 @@ export default function TrackPage() {
   const ended = ['REJECTED', 'CANCELLED', 'EXPIRED'].includes(d.state);
   const approved = ['APPROVED', 'PARTIALLY_ISSUED', 'COMPLETED'].includes(d.state);
   const less = approved ? d.lines.filter((l) => Number(l.approved) < Number(l.asked)) : [];
-  const readyAt = d.issues.find((x) => x.ready_at)?.ready_at ?? null;
-  const collected = d.handing === 'COLLECTED';
-  const collectedAt = d.issues.find((x) => x.collected_at)?.collected_at ?? null;
+  const issues = d.issues.filter((x) => !x.reversed);
+  const readyAt = issues.filter((x) => x.ready_at && !x.collected_at).at(-1)?.ready_at ?? null;
+  // everything that was approved was handed out and collected; a part of it is not the end
+  const collected = d.state === 'COMPLETED' && d.handing === 'COLLECTED';
+  const collectedAt = issues.filter((x) => x.collected_at).at(-1)?.collected_at ?? null;
+  const partly = !collected && collectedAt !== null;
   const ready = d.handing === 'READY';
   const steps: { key: string; icon: MIconName; done: boolean; now?: boolean; small: string }[] = [
     {
@@ -64,7 +69,7 @@ export default function TrackPage() {
       small: ready
         ? `${formatDateTime(readyAt, lang)} · ${t('track.comeToStore')}`
         : approved && !collected
-          ? t('track.preparing')
+          ? t(partly ? 'track.moreToCome' : 'track.preparing')
           : '',
     },
     {
@@ -92,7 +97,12 @@ export default function TrackPage() {
         back="/m/requests"
       />
       <div className="br-m-body">
-        {ended ? (
+        {d.state === 'DRAFT' ? (
+          <div className="br-m-card br-m-ended" role="status">
+            <b>{t(d.decision_comment ? 'track.sentBack' : 'track.notSent')}</b>
+            {d.decision_comment && <p>{d.decision_comment}</p>}
+          </div>
+        ) : ended ? (
           <div className="br-m-card br-m-ended" role="status">
             <b>{t(`status.${d.state.toLowerCase()}`)}</b>
             {d.decision_comment && <p>{d.decision_comment}</p>}
@@ -122,7 +132,12 @@ export default function TrackPage() {
             {r.comment && ` — ${r.comment}`}
           </Note>
         ))}
-        {collected && (
+        {d.state === 'DRAFT' && d.is_writer && (
+          <Link to={`/m/requests/${id}/edit`} className="br-m-btn">
+            {t('track.change')}
+          </Link>
+        )}
+        {collectedAt && (
           <Link to="/m/return" className="br-m-btn out">
             <MIcon name="ret" size={18} /> {t('tile.return')}
           </Link>
@@ -132,7 +147,7 @@ export default function TrackPage() {
             <MIcon name="phone" size={18} /> {t('track.call')}
           </a>
         )}
-        {d.state === 'PENDING_APPROVAL' && (
+        {d.is_writer && ['DRAFT', 'PENDING_APPROVAL'].includes(d.state) && (
           <Popconfirm title={t('track.cancelAsk')} onConfirm={() => void cancel()}>
             <button type="button" className="br-m-btn red" disabled={act.isPending}>
               {t('track.cancel')}

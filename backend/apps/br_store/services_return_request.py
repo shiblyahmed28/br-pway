@@ -7,8 +7,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from django.db import transaction
-from django.db.models import Sum
+from django.db import IntegrityError, transaction
 
 from apps.br_org import selectors as org_selectors
 from apps.workflow.models import Requisition, RequisitionLine
@@ -23,10 +22,22 @@ from .services_out import _invalid, _quantity
 ZERO = Decimal(0)
 
 
-def room(line: RequisitionLine) -> Decimal:
-    """What may still be asked back: issued, less returned, less what already waits for the store."""
-    waiting = BrReturnRequest.objects.filter(line=line, state=ReturnRequestState.WAITING).aggregate(t=Sum("qty"))["t"]
-    return line.issued_base_qty - services_req.returned_qty(line) - (waiting or ZERO)
+def collected_qty(requisition_ids: Any) -> dict[str, Decimal]:
+    """Per requisition line: what was really collected (an issue that still lies at the store does not count)."""
+    out: dict[str, Decimal] = {}
+    for made in BrReqIssue.objects.filter(
+        requisition__in=requisition_ids, collected_at__isnull=False, issue__reversed_at__isnull=True
+    ).select_related("issue"):
+        for pick in made.issue.picks:
+            out[pick["line"]] = out.get(pick["line"], ZERO) + Decimal(pick["qty"])
+    return out
+
+
+def room(line: RequisitionLine, collected: dict[str, Decimal]) -> Decimal:
+    """What may still be asked back: collected, less returned, less what already waits for the store."""
+    if not (had := collected.get(str(line.pk), ZERO)):
+        return ZERO
+    return max(had - services_req.returned_qty(line) - services_req.asked_back_qty(line), ZERO)
 
 
 def _is_own(actor: User, info: BrReqInfo) -> bool:
@@ -34,9 +45,30 @@ def _is_own(actor: User, info: BrReqInfo) -> bool:
     return info.requisition.requester_id == actor.pk or any(p is not None and p.user_id == actor.pk for p in people)
 
 
-@transaction.atomic
+def _asked_with(actor: User, organization: Organization, client_key: str) -> BrReturnRequest | None:
+    if not client_key:
+        return None
+    return BrReturnRequest.objects.filter(organization=organization, created_by=actor, client_key=client_key).first()
+
+
 def ask(
-    actor: User, organization: Organization, pk: uuid.UUID, line_no: int, qty: Any, reason: str = ""
+    actor: User, organization: Organization, pk: uuid.UUID, line_no: int, qty: Any, reason: str = "",
+    client_key: str = "",
+) -> BrReturnRequest:  # fmt: skip
+    """Ask once per `client_key`: a second try after a lost answer gives back the request that was made."""
+    if (before := _asked_with(actor, organization, client_key)) is not None:
+        return before
+    try:
+        return _ask(actor, organization, pk, line_no, qty, reason, client_key)
+    except IntegrityError:
+        if (before := _asked_with(actor, organization, client_key)) is None:
+            raise
+        return before
+
+
+@transaction.atomic
+def _ask(
+    actor: User, organization: Organization, pk: uuid.UUID, line_no: int, qty: Any, reason: str, client_key: str
 ) -> BrReturnRequest:
     info = services_req.visible(actor, organization, pk)
     if not _is_own(actor, info):
@@ -45,15 +77,14 @@ def ask(
     line = requisition.lines.select_related("item__base_uom").filter(line_no=line_no).first()
     if line is None:
         raise NotFoundError()
-    if not BrReqIssue.objects.filter(
-        requisition=requisition, collected_at__isnull=False, issue__reversed_at__isnull=True
-    ).exists():
+    collected = collected_qty([pk])
+    if not collected:
         raise InvalidState()
     try:
         quantity = _quantity(line.item, qty, services_req._ft_in(organization))
     except ValueError as error:
         raise _invalid("qty", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", str(error)) from None
-    left = room(line)
+    left = room(line, collected)
     if quantity > left:
         raise ValidationFailed(
             "This is more than can still be returned.", message_bn="এর বেশি ফেরত দেওয়া যাবে না।",
@@ -61,7 +92,7 @@ def ask(
         )  # fmt: skip
     made = BrReturnRequest.objects.create(
         organization=organization, requisition=requisition, line=line, qty=quantity, reason=reason[:300],
-        created_by=actor, updated_by=actor,
+        client_key=client_key, created_by=actor, updated_by=actor,
     )  # fmt: skip
     services_req._record(actor, "return_requested", requisition, organization, line=line.line_no, qty=str(quantity))
     _tell("br.req.return_requested", info, actor, line, quantity)

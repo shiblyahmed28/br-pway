@@ -91,7 +91,6 @@ def home(user: User, organization: Organization) -> dict[str, Any]:
         ),
         "ready": selectors_req.rows(ready),
         "active": mine.filter(selectors_req.TABS["active"]).count(),
-        "returnable": len(returnable(user, organization)),
     }  # fmt: skip
 
 
@@ -195,20 +194,22 @@ def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
     ).values("requisition")
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     out = []
-    for info in (
+    found = list(
         mine.filter(requisition__in=collected)
         .prefetch_related("requisition__lines__item__base_uom")
         .order_by("-requisition__created_at")[:50]
-    ):
+    )
+    had = services_return_request.collected_qty([x.requisition_id for x in found])
+    for info in found:
         for line in info.requisition.lines.all():
-            room = services_return_request.room(line)
+            room = services_return_request.room(line, had)
             if room > 0:
                 out.append(
                     {
                         "requisition": str(info.requisition_id), "number": info.requisition.number,
                         "line_no": line.line_no, "item_name_bn": line.item.name_bn, "item_name_en": line.item.name_en,
                         "uom": line.item.base_uom.code, "ft_in": line.item.base_uom.code in ft_in,
-                        "issued": line.issued_base_qty, "can_return": room,
+                        "issued": had.get(str(line.pk), 0), "can_return": room,
                     }
                 )  # fmt: skip
     return out

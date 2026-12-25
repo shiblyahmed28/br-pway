@@ -35,7 +35,7 @@ export function statusOf(r: Pick<MobileReq, 'state' | 'handing'>): { key: string
   if (r.state === 'PENDING_APPROVAL') return { key: 'waiting', tone: 'gold' };
   if (r.state === 'REJECTED' || r.state === 'CANCELLED' || r.state === 'EXPIRED')
     return { key: r.state.toLowerCase(), tone: 'red' };
-  if (r.state === 'DRAFT') return { key: 'draft', tone: 'grey' };
+  if (r.state === 'DRAFT') return { key: 'draft', tone: 'gold' };
   if (r.state === 'COMPLETED' && r.handing === 'COLLECTED')
     return { key: 'collected', tone: 'grey' };
   return { key: 'approved', tone: 'blue' };
@@ -47,6 +47,6 @@ export function phoneLink(link: string): string {
   const [path = '', query = ''] = link.split('?');
   const id = new URLSearchParams(query).get('id');
   if (path === '/br/approvals') return id ? `/m/approve/${id}` : '/m/approvals';
-  if (path === '/br/requisitions') return '/m/requests';
+  if (path === '/br/requisitions') return id ? `/m/requests/${id}` : '/m/requests';
   return link;
 }

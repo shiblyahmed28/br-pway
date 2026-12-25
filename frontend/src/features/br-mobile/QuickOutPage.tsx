@@ -13,6 +13,7 @@ import {
 import type { Codes, DirectOutDoc, OtpAsk, StockItem } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { DoneModal } from '@/features/br-store/direct-out/DoneModal';
+import { OpenIssues } from '@/features/br-store/direct-out/OpenIssues';
 import { OtpModal } from '@/features/br-store/direct-out/OtpModal';
 import { emptyForm, lineStatus, newLine, toInput } from '@/features/br-store/direct-out/state';
 import type { LineState } from '@/features/br-store/direct-out/state';
@@ -88,6 +89,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   const [camera, setCamera] = useState(false);
   const found = useStock(office, useDeferredValue(q));
   const [doc, setDoc] = useState<DirectOutDoc | null>(null);
+  const [sentAs, setSentAs] = useState(''); // what `doc` was made from
   const [ask, setAsk] = useState<OtpAsk | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
@@ -103,6 +105,11 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         <Head title={t('out.title')} sub={t('out.step1')} back="/m" />
         <div className="br-m-body">
           {store}
+          <OpenIssues
+            office={office}
+            onPosted={(x) => setDone({ id: x.id, challan: x.challan, waiting: null, split: false })}
+          />
+          {done && <DoneModal {...done} onDone={() => void navigate('/m')} />}
           <ListState query={lookup} empty={false} text="" />
           {data && (
             <>
@@ -194,19 +201,30 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
     setDone({ id: d.id, challan: d.challan_no, waiting, split: d.children.length > 0 });
   const run = async () => {
     try {
-      const sent = await send.mutateAsync(
-        toInput({
-          ...emptyForm(office),
-          kind: gang ? 'GANG_MEMBER' : 'EMPLOYEE',
-          gang,
-          person,
-          via: 'IN_PERSON',
-          workType: work,
-          description: note.trim() || (type?.name_bn ?? ''),
-          lines: rows,
-        }),
-      );
-      setDoc(sent);
+      const input = toInput({
+        ...emptyForm(office),
+        kind: gang ? 'GANG_MEMBER' : 'EMPLOYEE',
+        gang,
+        person,
+        via: 'IN_PERSON',
+        workType: work,
+        description: note.trim() || (type?.name_bn ?? ''),
+        lines: rows,
+      });
+      // The stock of an issue is held as soon as it is written. When the code could not be sent, the next press goes
+      // on with the same issue; a changed one gives the held stock back first.
+      const text = JSON.stringify(input);
+      let sent = doc;
+      if (sent && sentAs !== text) {
+        await cancel.mutateAsync(sent.id);
+        setDoc(null);
+        sent = null;
+      }
+      if (!sent) {
+        sent = await send.mutateAsync(input);
+        setDoc(sent);
+        setSentAs(text);
+      }
       if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
       const asked = await askOtp.mutateAsync(sent.id);
@@ -215,6 +233,12 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
     } catch (e) {
       void message.error(errorText(e));
     }
+  };
+  /** Back to who and for what: the held stock is given back, or it would show up there as a second open issue. */
+  const leave = () => {
+    if (doc) cancel.mutate(doc.id);
+    setDoc(null);
+    setStep(1);
   };
   const submitCodes = async (codes: Codes) => {
     if (!doc) return;
@@ -230,7 +254,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   const options = q.trim() ? (found.data ?? []).filter((i) => i.stock.length > 0) : [];
   return (
     <>
-      <Head title={t('out.title')} sub={t('out.step2')} back={() => setStep(1)} />
+      <Head title={t('out.title')} sub={t('out.step2')} back={leave} />
       <div className="br-m-body">
         <div className="br-m-input">
           <MIcon name="search" size={18} />
@@ -281,11 +305,8 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
                   label={name}
                   value={r.qty}
                   typed={r.of.ft_in}
-                  onChange={(v) =>
-                    !r.of.ft_in && v === '0'
-                      ? setRows((all) => all.filter((x) => x.key !== r.key))
-                      : edit(r.key, { qty: v })
-                  }
+                  onChange={(v) => edit(r.key, { qty: v })}
+                  onRemove={() => setRows((all) => all.filter((x) => x.key !== r.key))}
                 />
                 {r.of.stock.length > 1 && (
                   <select
@@ -323,7 +344,9 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         <button
           type="button"
           className="br-m-btn"
-          disabled={!ready || send.isPending || askOtp.isPending}
+          disabled={
+            !ready || send.isPending || askOtp.isPending || confirm.isPending || cancel.isPending
+          }
           onClick={() => void run()}
         >
           <MIcon name="out" size={18} /> {t(data?.otp_required ? 'out.sendCode' : 'out.issue')}

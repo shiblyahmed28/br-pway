@@ -3,13 +3,18 @@ import { useDashboard } from '@/api/brDash';
 import { useMyScope } from '@/api/brScope';
 import { useCan } from '@/auth/useCan';
 import { formatNumber, formatTaka } from '@/features/br-common/format';
+import { TrendCard } from '@/features/br-dash/cards';
+import { registerBrDashStrings } from '@/features/br-dash/i18n';
+import '@/features/br-dash/br-dash.css';
 import { MIcon } from './MIcon';
 import { Chip, Head, ListState } from './parts';
 import { Stat } from './StoreHome';
 import { WaitingList } from './WaitingList';
 import { useWords } from './words';
 
-/** Screen 9: the stores a person watches over, in short. The charts stay on the desktop dashboard. */
+registerBrDashStrings();
+
+/** Screen 9: the stores a person watches over, in short. */
 export default function OfficerHome() {
   const { t, pick, lang } = useWords();
   const can = useCan();
@@ -66,6 +71,7 @@ export default function OfficerHome() {
             </ul>
           </section>
         )}
+        {d?.trend && <TrendCard data={d} lang={lang} phone />}
         {d?.returns && (
           <div className="br-m-card">
             <b>{t('officer.returns')}</b>

@@ -9,6 +9,7 @@ import type { Waiting } from '@/api/brStock';
 import { errorText } from '@/api/errors';
 import { PaperList } from '@/features/br-common/PaperList';
 import { BR_STORE_NS, registerBrStoreStrings } from '@/features/br-store/i18n';
+import { PoolChip } from '@/features/br-items/PoolChip';
 import { MIcon } from './MIcon';
 import { Head, ListState, Note, Pic, Stepper } from './parts';
 import { useWords } from './words';
@@ -134,6 +135,22 @@ function Paper({ d }: { d: Waiting }) {
               <div className="grow">
                 <b>{pick(l.item_name_bn, l.item_name_en)}</b>
                 <small>{[l.item_code, l.note].filter(Boolean).join(' · ')}</small>
+                <small>
+                  {l.pool && <PoolChip code={l.pool} />} {l.grade && t(`grade.${l.grade}`)}
+                  {(l.to_pool || l.to_grade) && (
+                    <>
+                      {' → '}
+                      {l.to_pool && <PoolChip code={l.to_pool} />}{' '}
+                      {l.to_grade && t(`grade.${l.to_grade}`)}
+                    </>
+                  )}
+                </small>
+                {l.counted_qty !== undefined && (
+                  <small>
+                    {t(`${BR_STORE_NS}:approvals.line.system`)} {qty(l.system_qty)} ·{' '}
+                    {t(`${BR_STORE_NS}:approvals.line.counted`)} {qty(l.counted_qty)}
+                  </small>
+                )}
               </div>
               <b>
                 {qty(l.qty)} {l.uom}

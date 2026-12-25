@@ -90,9 +90,18 @@ const localDate = (iso: string, lang: string) => {
   return localizeDigits(`${d}.${m}.${y}`, lang);
 };
 
-export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
+/** `phone`: the last six months, drawn so that the labels stay readable at 360 px. */
+export function TrendCard({
+  data,
+  lang,
+  phone = false,
+}: {
+  data: Dashboard;
+  lang: string;
+  phone?: boolean;
+}) {
   const { t } = useTranslation(BR_DASH_NS);
-  const rows = (data.trend ?? []).map((m) => ({
+  const rows = (data.trend ?? []).slice(phone ? -6 : 0).map((m) => ({
     label: localizeDigits(
       m.month.slice(5) === '01' ? `${m.month.slice(5)}/${m.month.slice(2, 4)}` : m.month.slice(5),
       lang,
@@ -102,12 +111,17 @@ export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
   }));
   return (
     <div className="br-dash-card">
-      <h3>{t('trend.title')}</h3>
+      <h3>{t(phone ? 'trend.titleShort' : 'trend.title')}</h3>
       {rows.length === 0 ? (
         <p className="br-dash-muted">{t('trend.empty')}</p>
       ) : (
         <>
-          <TrendBars rows={rows} lang={lang} names={[t('trend.receipts'), t('trend.issues')]} />
+          <TrendBars
+            rows={rows}
+            lang={lang}
+            names={[t('trend.receipts'), t('trend.issues')]}
+            width={phone ? 340 : undefined}
+          />
           <table className="br-dash-sr">
             <caption>{t('trend.title')}</caption>
             <thead>

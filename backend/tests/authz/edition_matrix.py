@@ -288,7 +288,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/stock-in/batches/<uuid:pk>/", "patch"): "br.store.receive",
     ("api/v1/br/requisitions/", "get"): "workflow.requisition.create",
     ("api/v1/br/requisitions/", "post"): "workflow.requisition.create",
-    ("api/v1/br/requisitions/<uuid:pk>/", "get"): "workflow.requisition.create",
+    ("api/v1/br/requisitions/<uuid:pk>/", "get"): ("workflow.requisition.create", "workflow.requisition.approve"),
     ("api/v1/br/requisitions/<uuid:pk>/", "patch"): "workflow.requisition.create",
     ("api/v1/br/requisitions/<uuid:pk>/forward-targets/", "get"): "workflow.requisition.approve",
     ("api/v1/br/requisitions/<uuid:pk>/submit/", "post"): "workflow.requisition.create",

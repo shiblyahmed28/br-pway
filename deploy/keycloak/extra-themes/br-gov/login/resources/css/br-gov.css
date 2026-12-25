@@ -19,6 +19,16 @@
 .pf-v5-c-button {
   min-height: 44px;
 }
+@media (max-width: 600px) {
+  .pf-v5-c-form-control,
+  .pf-v5-c-button {
+    min-height: 48px;
+  }
+}
+/* the box itself, not only the frame around it, takes the touch */
+.pf-v5-c-form-control > input {
+  min-height: inherit;
+}
 .pf-v5-c-button.pf-m-primary {
   background-color: #006a4e;
 }

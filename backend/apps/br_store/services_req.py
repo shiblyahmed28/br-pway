@@ -16,12 +16,13 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
 from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
+from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import approvals as org_approvals
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
@@ -41,7 +42,17 @@ from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
 from . import chains
-from .models import BrIssueInfo, BrReqInfo, BrReqIssue, BrReturn, IssueStage, ReqVia, WorkType
+from .models import (
+    BrIssueInfo,
+    BrReqInfo,
+    BrReqIssue,
+    BrReturn,
+    BrReturnRequest,
+    IssueStage,
+    ReqVia,
+    ReturnRequestState,
+    WorkType,
+)
 from .services_out import _invalid, _is_incharge, _quantity, _uuid, _work, engine_challan
 
 RECEIVE = "br.store.receive"
@@ -93,7 +104,7 @@ def _requester_id(info: BrReqInfo, code: str = "") -> str:
 
 def _tell(code: str, info: BrReqInfo, actor: User | None, **context: Any) -> None:
     emit(code, office=info.office, actor=actor, ref=("workflow.requisition", info.requisition.number),
-         context={"requester_user_id": _requester_id(info, code), "office": info.office.display_code, **context})  # fmt: skip
+         context={"link": f"/br/requisitions?id={info.requisition_id}", "requester_user_id": _requester_id(info, code), "office": info.office.display_code, **context})  # fmt: skip
 
 
 def _version(pk: uuid.UUID) -> str:
@@ -104,7 +115,7 @@ def _ft_in(organization: Organization) -> set[str]:
     return set(masterdata_selectors.ft_in_unit_codes(organization))
 
 
-def _asked(organization: Organization, rows: list[dict[str, Any]]) -> list[requisitions.AskedLine]:
+def _asked(organization: Organization, office: Office, rows: list[dict[str, Any]]) -> list[requisitions.AskedLine]:
     if not rows or len(rows) > 100:
         raise _invalid("lines", "A requisition has 1 to 100 lines.", "লাইন সংখ্যা ১ থেকে ১০০।", "out_of_range")
     items = {
@@ -114,10 +125,11 @@ def _asked(organization: Organization, rows: list[dict[str, Any]]) -> list[requi
         ).select_related("base_uom")
     }
     ft = _ft_in(organization)
+    off = set(ItemOfficeSetting.objects.filter(office=office, is_enabled=False).values_list("item_id", flat=True))
     out = []
     for number, row in enumerate(rows, start=1):
         item = items.get(_uuid(row.get("item")))
-        if item is None or not item.is_active or item.tracking_mode != Tracking.BULK:
+        if item is None or not item.is_active or item.tracking_mode != Tracking.BULK or item.pk in off:
             raise _invalid(f"lines[{number}].item", "Choose an item.", "একটি আইটেম বাছুন।", "no_item")
         try:
             qty = _quantity(item, row.get("qty"), ft)
@@ -129,7 +141,9 @@ def _asked(organization: Organization, rows: list[dict[str, Any]]) -> list[requi
     return out
 
 
-def _header(organization: Organization, office: Office, data: dict[str, Any]) -> dict[str, Any]:
+def _header(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> dict[str, Any]:
+    """Without the right to write for others a person names only themselves, and a gang and collector of the store."""
+    for_others = has_permission(actor, organization, "br.req.raise_for")
     via = str(data.get("via") or ReqVia.APP)
     if via not in ReqVia.values:
         raise _invalid("via", "Choose app or office.", "অ্যাপ বা অফিস বাছুন।", "invalid_choice")
@@ -147,7 +161,14 @@ def _header(organization: Organization, office: Office, data: dict[str, Any]) ->
             raise _invalid(key, "Choose a person of the register.", "রেজিস্টারের একজনকে বাছুন।", "not_found")
         return found
 
+    if gang is not None and not for_others and gang.office_id != office.pk:
+        raise _invalid("gang", "Choose a gang of this store.", "এই স্টোরের একটি গ্যাং বাছুন।", "not_found")
+    requester = person("requester")
+    if requester is not None and not for_others and requester.user_id != actor.pk:
+        raise PermissionDeniedError()  # writing for somebody else needs its own right (D-BR-048 (10))
     collector = person("collector")
+    if collector is not None and not for_others and collector.office_id != office.pk:
+        raise _invalid("collector", "Choose a person of this store.", "এই স্টোরের একজনকে বাছুন।", "not_found")
     if collector is not None and not (collector.email or collector.mobile):
         raise _invalid(
             "collector",
@@ -156,7 +177,7 @@ def _header(organization: Organization, office: Office, data: dict[str, Any]) ->
             "collector_no_contact",
         )
     return {
-        "via": via, "gang": gang, "requester_employee": person("requester"), "collector": collector,
+        "via": via, "gang": gang, "requester_employee": requester, "collector": collector,
         "work_type": parsed["work_type"] if parsed else None, "line_side": parsed["line_side"] if parsed else [],
         "km_from": parsed["km_from"] if parsed else None, "km_to": parsed["km_to"] if parsed else None,
         "work_desc_bn": parsed["work_desc_bn"] if parsed else "",
@@ -169,13 +190,13 @@ def create_requisition(actor: User, organization: Organization, office: Office, 
     """A draft requisition to a store. `via` OFFICE is the keeper writing it for `requester` (a person of the register)."""
     if office.warehouse_id is None or office.organization_id != organization.pk:
         raise NotFoundError()
-    header = _header(organization, office, data)
+    header = _header(actor, organization, office, data)
     if header["via"] == ReqVia.OFFICE and not has_permission(actor, organization, "br.req.raise_for"):
         raise PermissionDeniedError()  # writing a requisition for somebody else needs its own right (D-BR-048 (10))
     requisition = requisitions.create(
         actor, organization, office.warehouse_id,
         {"purpose": str(data.get("purpose", ""))[:500], "required_by": data.get("required_by") or None},
-        _asked(organization, list(data.get("lines") or [])),
+        _asked(organization, office, list(data.get("lines") or [])),
     )  # fmt: skip
     BrReqInfo.objects.create(
         organization=organization, requisition=requisition, office=office, created_by=actor, updated_by=actor, **header
@@ -191,11 +212,11 @@ def create_requisition(actor: User, organization: Organization, office: Office, 
 @transaction.atomic
 def update_requisition(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> Requisition:
     info = _info(organization, pk, lock=True)
-    header = _header(organization, info.office, {**_current(info), **data})
+    header = _header(actor, organization, info.office, {**_current(info), **data})
     requisition = requisitions.update(
         actor, organization, pk, _version(pk),
         {k: data[k] for k in ("purpose", "required_by") if k in data},
-        _asked(organization, data["lines"]) if "lines" in data else None,
+        _asked(organization, info.office, data["lines"]) if "lines" in data else None,
     )  # fmt: skip
     for name, value in header.items():
         setattr(info, name, value)
@@ -245,6 +266,48 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> Requisitio
     _record(actor, "submitted", requisition, organization)
     _tell("br.req.created", _info(organization, pk), actor)
     return requisition
+
+
+def _sent_with(actor: User, organization: Organization, client_key: str) -> Requisition | None:
+    if not client_key:
+        return None
+    found = (
+        BrReqInfo.objects.filter(organization=organization, created_by=actor, client_key=client_key)
+        .select_related("requisition")
+        .first()
+    )
+    return found.requisition if found else None
+
+
+def send_new(
+    actor: User, organization: Organization, office: Office, data: dict[str, Any], client_key: str = ""
+) -> Requisition:
+    """Write and send in one step (the phone, 9.2): either both happened or neither. The same `client_key` again, after
+    an answer that got lost, gives back the requisition that was sent."""
+    if (before := _sent_with(actor, organization, client_key)) is not None:
+        return before
+    try:
+        with transaction.atomic():
+            made = create_requisition(actor, organization, office, data)
+            BrReqInfo.objects.filter(requisition=made).update(client_key=client_key)
+            return submit(actor, organization, made.pk)
+    except IntegrityError:  # the same press arrived twice at once: the other one won
+        if (before := _sent_with(actor, organization, client_key)) is None:
+            raise
+        return before
+
+
+@transaction.atomic
+def send_again(
+    actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any], client_key: str = ""
+) -> Requisition:
+    """Change a requisition that was sent back and send it again, in one step."""
+    info = _info(organization, pk, lock=True)
+    if client_key and info.client_key == client_key and info.created_by_id == actor.pk:
+        return info.requisition
+    update_requisition(actor, organization, pk, data)
+    BrReqInfo.objects.filter(pk=info.pk).update(client_key=client_key)
+    return submit(actor, organization, pk)
 
 
 @transaction.atomic
@@ -594,6 +657,12 @@ def returned_qty(line: RequisitionLine) -> Decimal:
     return BrReturn.objects.filter(line=line).aggregate(t=Sum("qty"))["t"] or ZERO
 
 
+def asked_back_qty(line: RequisitionLine) -> Decimal:
+    """What a requester said on the phone will come back and the store has not answered yet."""
+    waiting = BrReturnRequest.objects.filter(line=line, state=ReturnRequestState.WAITING)
+    return waiting.aggregate(t=Sum("qty"))["t"] or ZERO
+
+
 @transaction.atomic
 def create_return(
     actor: User, organization: Organization, pk: uuid.UUID, line_no: int, qty: Any, grade_back: str, reason: str = ""
@@ -612,7 +681,8 @@ def create_return(
         quantity = _quantity(line.item, qty, _ft_in(organization))
     except ValueError as error:
         raise _invalid("qty", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", str(error)) from None
-    room = line.issued_base_qty - returned_qty(line)
+    # a request from the phone is answered as one: what waits there is not booked a second time here
+    room = line.issued_base_qty - returned_qty(line) - asked_back_qty(line)
     if quantity > room:
         raise ValidationFailed(
             f"At most {room} can still be returned.", message_bn="এর বেশি ফেরত দেওয়া যাবে না।",

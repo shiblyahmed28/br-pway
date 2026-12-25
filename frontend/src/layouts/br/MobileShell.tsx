@@ -36,10 +36,16 @@ const PHONE_ROUTES: RouteObject[] = [
     children: [
       { path: '/m/new', element: <NewRequestPage /> },
       { path: '/m/requests', element: <RequestsPage /> },
-      { path: '/m/requests/:id', element: <TrackPage /> },
+      { path: '/m/requests/:id/edit', element: <NewRequestPage /> },
       { path: '/m/return', element: <ReturnPage /> },
       { path: '/m/stock', element: <StockPage /> },
     ],
+  },
+  {
+    element: (
+      <RequirePermission anyOf={['workflow.requisition.create', 'workflow.requisition.approve']} />
+    ),
+    children: [{ path: '/m/requests/:id', element: <TrackPage /> }],
   },
   {
     element: <RequirePermission anyOf={['br.store.issue']} />,
@@ -51,6 +57,13 @@ const PHONE_ROUTES: RouteObject[] = [
   { path: '/m/profile', element: <ProfilePage /> },
   { path: '/m/*', element: <NotFoundPage /> },
 ];
+
+interface Tab {
+  to: string;
+  icon: MIconName;
+  label: string;
+  n?: number;
+}
 
 export const isPhonePath = (path: string): boolean => path === '/m' || path.startsWith('/m/');
 
@@ -65,11 +78,12 @@ export function MobileShell() {
   const inbox = useInbox('');
   const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
   usePhoneApp();
-  const tabs: { to: string; icon: MIconName; label: string; n?: number }[] = [
+  const work: Tab = requester
+    ? { to: '/m/requests', icon: 'req', label: t('nav.requests') }
+    : { to: '/m/approvals', icon: 'req', label: t('nav.approvals'), n: waiting };
+  const tabs: Tab[] = [
     { to: '/m', icon: 'home', label: t('nav.home') },
-    requester
-      ? { to: '/m/requests', icon: 'req', label: t('nav.requests') }
-      : { to: '/m/approvals', icon: 'req', label: t('nav.approvals'), n: waiting },
+    ...(scope.data ? [work] : []), // not before it is known who this is
     { to: '/m/alerts', icon: 'bell', label: t('nav.alerts'), n: bell.data?.unread ?? 0 },
     { to: '/m/profile', icon: 'users', label: t('nav.profile') },
   ];

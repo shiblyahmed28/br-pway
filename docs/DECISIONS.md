@@ -484,3 +484,13 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 - An inspection report takes photos and PDFs (core files, owner type `br_transfer.inspection`, id of the transfer order). They are added with `br.transfer.inspect` at the receiving store and only while the report is being written.
 - AEN, SAEN and DEN get `files.attachment.view`: they were shown the names of papers they approve but could not open them. Core still limits it to their offices. Run `br_sync_roles` on an installed system.
 - The item search of the stock-in form also takes a scanned label, like the phone.
+
+## D-BR-098: what the audit of phase 9 changed (2026-12-25)
+- **Sending from the phone is one step on the server** (`send: true` with a `client_key`): the requisition is written and sent, or neither. The same key again gives back the first answer, so a lost answer makes no double and nothing is cancelled behind the person's back. The return request takes the same key. Unique per writer, migration `br_store.0012`.
+- **A request the store sent back** stays on the list "active" with the reason; its writer corrects it on the phone and sends it again.
+- **Who writes for whom:** without `br.req.raise_for` a person writes only in their own name, with a gang and a collector of the same store.
+- **What can be brought back** is what was collected, not what was issued. The desktop return leaves out what already waits from the phone.
+- `short` is told only to a person who may see the quantity.
+- **The account message leads to `/br/set-password`** (e-mail with the personal link, SMS without the token because it is short). It replaces item 4 of D-BR-048: Keycloak's "Forgot password" needs an e-mail address, and most requesters have none. The page shows the user name at the end, because it may be the e-mail prefix (D-BR-018).
+- An officer to whom a requisition was forwarded may open it (`workflow.requisition.approve` is enough to read; core's scope still decides which).
+- **Not built, on purpose:** the mockup's "last 30 days" filter and "with AEN" status (the list is short and the tracking page says who has it); the return status per store on the officer's phone home (the desktop dashboard has it, the phone shows the total); optimistic updates other than marking a message read (an approval or a request must not look done before the server says so); registering the phone for push, until a push service is chosen.

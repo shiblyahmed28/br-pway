@@ -12,7 +12,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | code in this repo | 0 |
 | a person or a browser check | 27 |
 | input from Bangladesh Railway | 6 |
-| phase 9 (mobile) | 1 |
+| phase 9 (mobile) | 0 |
 | phase 10 (demo) | 7 |
 | known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
@@ -23,7 +23,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 Order set by the user on 2026-12-25. Work through it from the top; tick a step when it is done.
 
-1. [ ] Finish and push the current batch (D-BR-083 to D-BR-092): backend tests, `make migrate-check`, lint, core diff.
+1. [x] Finish and push the current batch (D-BR-083 to D-BR-097): done 2026-12-25, `master` pushed at `b9981a1`.
 2. [x] Full workflow test in Chrome on the rebuilt demo stack (done 2026-12-25, 31 findings fixed: `docs/reports/browser-walk-2026-12-25.md`). The mobile flows follow in phase 9.
    Small findings not fixed yet: the first tab title before sign-in says "Smart Inventory" (`index.html`, core; the sign-in page itself is done, D-BR-096); native date inputs follow the browser language; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
@@ -152,12 +152,13 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
 ### [human/browser] a person or a browser check (27)
+- [ ] [human/browser] (9.1) Install the phone app on a real Android phone (Chrome, Android 9 or later) and take a screenshot of the install prompt. The 360x740 screens are done: `docs/reports/screens/phase-9-phone-360x740.jpg`.
 - [ ] [human/browser] (8.1) Run `deploy/br/maps/fetch.sh` once on a clean `bin/`: its checksum check was never run
 - [ ] [human/browser] (2.1) Put the CloudXino key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart, run `manage.py sms_check`, then send one real SMS (D-BR-084)
 - [x] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed. Checked 2026-12-25: the live pool colours are right; only the names lack the word "Stock" ("Imprest" and not "Imprest Stock"), which is what AGENTS.md uses. Left as the admin's wording.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
-- [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (a shared BR e2e login helper is needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
+- [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (DONE 2026-12-25: `frontend/e2e/br-helpers.ts` signs in with the code; the spec uses it and has to be run again in 10.2; a shared BR e2e login helper was needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
 - [ ] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
 - [ ] [human/browser] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
 - [x] [human/browser] Run `deploy/br/maps/fetch.sh` with internet to get `bangladesh.pmtiles` (UPSTREAM-008 is done). Done 2026-12-25: 188 MB `bangladesh.pmtiles` cut with fetch.sh; the map shows the base map and is served with range requests (206).
@@ -177,7 +178,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them. PARTLY (2026-12-24): transfer page screenshot taken 2026-12-24 (docs/reports/screens/transfer-page.jpg); finder and drawer not opened.
 - [ ] [human/browser] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run.
 - [ ] [human/browser] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
-- [ ] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved).
+- [x] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved). Done: the tag exists.
 - [x] [human/browser] (S7) The 8.3 screenshots and the 8.2 same-origin check with a real file need a real browser and `bangladesh.pmtiles`; do them after UPSTREAM-008 and `fetch.sh`. Same-origin check done 2026-12-25: the real file is served by Nginx with range requests (206) and the map draws the base map (docs/reports/screens/ walk). The 8.3 screenshots are in the walk-5 set.
 - [x] [done] (2.4) Screenshots of matrix, wording preview, delivery log and bell (acceptance asks for them): the browser tool was not connected, so only component tests ran. Take them in the first browser session and put them in `docs/reports/` DONE: screens walk5-matrix, walk5-wording, walk5-deliveries (2026-12-24)
 - [ ] [human/browser] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested)
@@ -247,16 +248,13 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 9 (phone app), resume point 2026-12-25.** 9.1, 9.2 and 9.3 and the phase 9 leftovers (D-BR-095 to D-BR-097) are written, documented and checked in Chrome (requester, In-Charge, AEN; approval, quick stock out). Still to do, in order: full backend suite and vitest green on this code, timing tests, `make lint`, `make migrate-check`, core diff; push (nothing since `e08e81e` is pushed); `/audit-phase 9`; `/phase-done 9`.
+- **Phase 9, resume point 2026-12-25.** 9.1 to 9.3 are built, audited and fixed (`docs/reports/br-audit-phase-9.md`). Next: `/phase-done 9` (tags `br-phase-9`, `v0.3-mobile`), then 10.1. The owner allowed a reset of the demo database for 10.1 (2026-12-25). `make seed-br-reset` is named in AGENTS.md but does not exist, and `seed_br_demo --reset` keeps all stock movements: 10.1 builds a real reset that keeps offices, items and the imported map.
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
 - [x] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
 - [x] 8.4 Map details editing and attachments (`phase-08-04-map-editing.md`)
-- [ ] 9.1 Mobile PWA shell and sign-in (`phase-09-01-mobile-shell-auth.md`)
-- [ ] 9.2 Requester screens (request, track, return, alerts) (`phase-09-02-requester-flows.md`)
-- [ ] 9.3 SSAE and officer mobile screens (`phase-09-03-officer-mobile.md`)
 - [ ] 10.1 Realistic demo data (`phase-10-01-demo-seed.md`)
 - [ ] 10.2 Demo script and end-to-end tests (`phase-10-02-demo-script-e2e.md`)
 - [ ] 10.3 Deploy to the demo VM (`phase-10-03-vm-deploy.md`)
@@ -290,9 +288,13 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 | UPSTREAM-008 | Nginx include hook and maps volume | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-008.md |
 | UPSTREAM-009 | Attachment owner types readable by viewers, own upload permission | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-009.md |
 | UPSTREAM-010 | Requisition approved by its writer | done (CR-109, merged 2026-12-25) | docs/change-requests/UPSTREAM-010.md |
+| UPSTREAM-011 | Sign-in page in the language of the app | proposed 2026-12-25, nice to have | docs/change-requests/UPSTREAM-011.md |
 | UPSTREAM-001 | Edition hooks: shell slot, default language, login theme, authz tables (SI CR-107) | done (merged into Smart Inventory master with CR-108) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done
+- [x] 9.3 Store and officer screens on the phone (2026-12-25): store home, approvals (less than asked, paper details), quick stock out with the code and the open issues, officer home with a six-month chart. Audited and fixed (D-BR-098).
+- [x] 9.2 Requester screens (2026-12-25): ask, follow, correct what was sent back, return unused items, messages that open the request. One-step sending with a key (D-BR-098).
+- [x] 9.1 Phone app shell and sign-in (2026-12-25): `/m`, `/m/start`, install, role homes, set-password link for people with only a mobile number.
 - [x] 8.4 Map details editing and attachments (2026-12-23). `PATCH` station/line/segment/place, `POST /br/map/places/`, `PUT /br/map/lines/{code}/jurisdiction/` (range, beyond-line, office and overlap checks), audit + `br.map.edited`, `EditDrawer` (details, place by click, km range table), attachments via the shared list; 21 pytest, 4 vitest. Left TBD: "Left TBD (8.4)". Next: 9.1. **Phase 8 sub-phases done: audit and close next.**
 - [x] 8.3 Rail map screen (2026-12-23). `RailMapPage` (gauge colours, double-line dash, jurisdiction mode, station labels by `br.map.label_min_zoom`, office markers, places, search, layer panel, legend, info panel with people), `/br/map` with `br.map.view`, `GET /br/map/config/` and office popup `GET /br/map/offices/{id}/` (numbers only in scope); 3 pytest, 14 vitest. Left TBD: "Left TBD (8.3)". Next: 8.4.
 - [x] 8.2 Self-hosted base map (2026-12-23). `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`, `features/br-map` (`MapView`, hand-written style, `baseMapPresent`), deps `maplibre-gl` and `pmtiles` (D-BR-047), UPSTREAM-008 for the Nginx include; 4 vitest. Left TBD: "Left TBD (8.2)". Next: 8.3.

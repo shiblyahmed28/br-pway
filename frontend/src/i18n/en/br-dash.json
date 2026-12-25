@@ -63,7 +63,8 @@
     "receipts": "Receipts",
     "issues": "Issues",
     "empty": "The snapshots fill this chart night by night.",
-    "month": "Month"
+    "month": "Month",
+    "titleShort": "Receipts and issues in BDT, last 6 months"
   },
   "pool": {
     "title": "Value by category",

@@ -55,5 +55,8 @@ flowchart LR
 - Install: `usePhoneApp` swaps in `/br/manifest.json` and BR's icons while a phone page is open.
 - Decisions: D-BR-095.
 
+- Audit of phase 9 (D-BR-098): one-step sending with a key, a sent-back request is corrected at `/m/requests/<id>/edit`, messages open their request, open issues are handed over from the first step of quick stock out, the store home shows the monthly return reminder and the officer home a six-month chart.
+
 ## Open points
-- Push messages need a push service (none chosen): phones are only registered.
+- The app language is not passed to the sign-in page (UPSTREAM-011).
+- Push messages need a push service (none chosen): the API to register a phone exists, but the app does not call it yet.

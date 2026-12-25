@@ -199,7 +199,7 @@ class SetPasswordConfirmView(PublicFlowView):
         result = set_password.confirm(body["challenge_id"], body["code"], body["new_password"])
         if not result.ok:
             return _failure(request, result)
-        return Response({"ok": True})
+        return Response({"ok": True, "username": set_password.username_of(result)})
 
 
 class PushDeviceSerializer(serializers.Serializer[Any]):

@@ -128,7 +128,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-DASH-02 | `sk.cml` opens the dashboard | Banner "Submit the 2026-11 monthly return", service tiles, own store only | PASS live 2026-12-23 (Chrome) |
 | TC-DASH-03 | HQ (`adg.infra`) narrows with "Showing data of" to Laksam | Every number and every report link shows Laksam only; a tile opens the report with `office=SSAE/WAY-LKM` | auto: `test_narrowing_to_one_store_puts_that_store_in_the_report_links`, vitest "narrows the numbers"; not walked |
 | TC-DASH-04 | `br.admin`, `den1.ctg`, `ssae.cml`, `adg.infra` open the dashboard | Their own variant, matching `theme.html#dash` | not yet walked in the browser (screenshots owed) |
-| TC-DASH-05 | A requester (no BR dashboard) opens `/` | "No dashboard is set for your role", no error | vitest only |
+| TC-DASH-05 | A requester opens `/` | The phone home `/m` opens | Auto: `mobile.test.tsx` "a requester lands on the phone home"; PASS live 2026-12-25 |
 | TC-DASH-06 | Run `br_dash_backfill --months 12 --rebuild` once on a new demo | Trend fills; no month twice | auto: `test_the_trend_never_has_more_than_twelve_months` |
 
 | TC-MAP-01 | `make migrate`, then `python manage.py import_demo_map` (or `seed_br_demo --only demo_map`) | 86 stations, 29 lines, 89 segments; run again: the same numbers | auto: `test_the_demo_import_creates_every_station_line_and_segment`, `test_a_second_import_changes_nothing` |
@@ -209,6 +209,10 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MOBILE-4 | As the requester: Return items, 1 piece, Tell the store; as sk.cml take it into stock as S/H | The store sees it on its phone home and on Returns; the requester gets a message | `test_unused_items_are_asked_back_and_booked_when_the_store_accepts` |
 | TC-MOBILE-5 | As sk.cml on `/m`: Quick stock out, one item within the limit, enter the code | A challan number appears and the stock goes down | Manual |
 | TC-MOBILE-6 | As aen.cml open `/m` | Stock value, below reorder, waiting; the stores of the sub-division | Manual |
+| TC-MOBILE-7 | As ssae.cml send a request back with a reason; as the requester open it, "Correct and send again", change the quantity, send | The reason is shown; the request waits for the store again with the new quantity | Auto: `test_a_request_that_was_sent_back_is_on_the_phone_and_can_be_sent_again`; manual |
+| TC-MOBILE-8 | As ssae.cml forward a request to the AEN; as aen.cml open `/m` and answer it | The quantities can be changed and approved | Auto: `test_an_officer_opens_the_requisition_that_was_forwarded_to_them`; manual |
+| TC-MOBILE-9 | Quick stock out with the SMS or mail server stopped, start it again, press "Send code and issue" again | One open issue, not two; the code arrives | Auto: `mobile.test.tsx` "a code that could not be sent does not hold the stock twice" |
+| TC-MOBILE-10 | Create a user with only a mobile number; open the link of the SMS (mock outbox), set a password | The page shows the user name; sign-in works with it | Manual |
 
 (other modules: added by the prompts)
 

@@ -109,7 +109,7 @@ export const confirmSetPassword = (v: {
   challenge_id: string;
   code: string;
   new_password: string;
-}) => publicPost<{ ok: boolean }>('confirm', v);
+}) => publicPost<{ ok: boolean; username?: string }>('confirm', v);
 
 // ---------------------------------------------------------------- notifications (2.3, screens 2.4)
 export type NotifyChannel = 'IN_APP' | 'EMAIL' | 'SMS' | 'PUSH';

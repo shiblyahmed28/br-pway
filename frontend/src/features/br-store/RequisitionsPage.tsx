@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Input, Select, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
 import {
   printIssueChallan,
@@ -27,7 +28,9 @@ const OPEN: ReqState[] = ['APPROVED', 'PARTIALLY_ISSUED'];
 export default function RequisitionsPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const [tab, setTab] = useState<ReqTab>('pending');
-  const [picked, setPicked] = useState<string | undefined>();
+  const [picked, setPicked] = useState<string | undefined>(
+    useSearchParams()[0].get('id') ?? undefined, // from a message
+  );
   const [find, setFind] = useState('');
   const [writing, setWriting] = useState(false);
   const can = useCan();

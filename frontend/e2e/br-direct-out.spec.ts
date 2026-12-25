@@ -1,26 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { codeFor, signInAs } from './br-helpers';
 
 // Sub-phase 4.3: the store keeper issues stock on a phone request: within limit, code from Mailpit, challan number.
 // Needs the seeded BR stack (make seed-br). The test makes its own item and stock at Cumilla through core's posting
 // service inside the running backend (the ledger is append-only: the rows stay), and switches Cumilla's Store
 // In-Charge approval off for direct out so that the keeper posts alone.
-
-/** The BR demo users are listed in docs/MANUALS.md with the user name in backticks. */
-function demoCredentials(username: string): { user: string; password: string } {
-  const manuals = readFileSync(resolve(process.cwd(), '../docs/MANUALS.md'), 'utf8');
-  for (const line of manuals.split('\n')) {
-    const cells = line.split('|').map((c) => c.trim().replace(/`/g, ''));
-    if (cells[2] === username && cells.length > 5)
-      return { user: username, password: cells[3] ?? '' };
-  }
-  throw new Error(`User ${username} is not listed in docs/MANUALS.md`);
-}
-
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:18025';
 
 const SETUP = `
 import json
@@ -43,49 +29,6 @@ function setupStock(): { code: string; name: string } {
   const line = out.split('\n').find((l) => l.startsWith('E2E-JSON '));
   if (!line) throw new Error(`setup printed nothing useful: ${out}`);
   return JSON.parse(line.slice('E2E-JSON '.length));
-}
-
-async function latestCode(page: Page, to: string, after: number): Promise<string> {
-  for (let i = 0; i < 30; i += 1) {
-    const list = await page.request.get(
-      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}&limit=5`,
-    );
-    const found = (await list.json()) as { messages?: { ID: string; Created: string }[] };
-    const fresh = (found.messages ?? []).find((m) => new Date(m.Created).getTime() >= after);
-    if (fresh) {
-      const mail = await page.request.get(`${MAILPIT}/api/v1/message/${fresh.ID}`);
-      const body = ((await mail.json()) as { Text: string }).Text;
-      const digits = /\b(\d{6})\b/.exec(body);
-      if (digits?.[1]) return digits[1];
-    }
-    await page.waitForTimeout(1000);
-  }
-  throw new Error(`no code e-mail for ${to}`);
-}
-
-async function signInAs(page: Page, username: string) {
-  const { user, password } = demoCredentials(username);
-  await page.goto('/');
-  await page.waitForURL(/\/auth\/realms\/smart-inventory\//);
-  await page.locator('#username').fill(user);
-  await page.locator('#password').fill(password);
-  const asked = Date.now() - 2000;
-  await page.locator('#kc-login').click();
-  // the sign-in code step (BR_OTP_GATE): the code comes by e-mail
-  const boxes = page.locator('input[maxlength="1"]');
-  const gate = await boxes
-    .first()
-    .waitFor({ timeout: 10000 })
-    .then(() => true)
-    .catch(() => false);
-  if (gate) {
-    const code = await latestCode(page, `${username}@pway.example`, asked);
-    for (let i = 0; i < 6; i += 1) await boxes.nth(i).fill(code.charAt(i));
-    await page.getByRole('button', { name: /এগিয়ে যান|Continue/ }).click();
-    await boxes.first().waitFor({ state: 'detached' });
-  }
-  await expect(page.getByRole('navigation').first()).toBeVisible();
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
 }
 
 test.use({ actionTimeout: 10_000, viewport: { width: 1366, height: 768 } });
@@ -114,7 +57,7 @@ test('SK-CML issues within the limit with a code and gets a challan number', asy
 
   const before = Date.now() - 2000;
   await page.getByRole('button', { name: 'Issue with OTP' }).click();
-  const code = await latestCode(page, 'sk.cml@pway.example', before);
+  const code = await codeFor(page, 'sk.cml', before);
   await page.getByLabel("Issuer's code").fill(code);
   await page.screenshot({ path: 'test-results/out-4-otp.png' });
   await page.getByRole('button', { name: 'Confirm' }).click();

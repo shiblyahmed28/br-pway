@@ -57,7 +57,8 @@
     "save": "Save the password",
     "done": "Your password is set. You can sign in now.",
     "signIn": "Go to sign in",
-    "badLink": "This link is not valid or has expired. Enter your e-mail address or mobile number instead."
+    "badLink": "This link is not valid or has expired. Enter your e-mail address or mobile number instead.",
+    "username": "Your user name for signing in: {{name}}"
   },
   "preference": {
     "title": "Where should I send my sign-in code?",

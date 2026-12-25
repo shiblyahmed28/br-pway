@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { apiFetch } from './client';
+import { newIdempotencyKey } from './idempotency';
 import type { ReqRow, ReqState } from './brRequisitions';
 
 /** Typed client of the phone app endpoints (docs/API.md, prompt 9.2). */
@@ -35,7 +37,6 @@ export interface MobileHome {
   } | null;
   ready: MobileReq[];
   active: number;
-  returnable: number;
 }
 
 export type StockLevel = 'IN' | 'LOW' | 'OUT';
@@ -111,7 +112,11 @@ export interface MobileReqDoc {
   requester_en: string;
   gang: string;
   can_approve: boolean;
+  /** Wrote it, so may change it after it was sent back, or withdraw it. */
+  is_writer: boolean;
+  collector: { id: string } | null;
   work: {
+    work_type: string | null;
     work_type_bn: string;
     work_type_en: string;
     line_side: string[];
@@ -121,6 +126,9 @@ export interface MobileReqDoc {
   };
   lines: {
     line_no: number;
+    item: string;
+    item_code: string;
+    ft_in: boolean;
     item_name_bn: string;
     item_name_en: string;
     uom: string;
@@ -134,6 +142,7 @@ export interface MobileReqDoc {
     challan_no: string;
     ready_at: string | null;
     collected_at: string | null;
+    reversed: boolean;
   }[];
   timeline: { at: string; action: string }[];
   return_requests: {
@@ -204,27 +213,39 @@ export interface NewRequest {
   lines: { item: string; qty: string }[];
 }
 
-/** Write the requisition and send it. When sending fails the draft is dropped, so a second try makes no double. */
+/** One key for one press of Send. The same content again, after an answer that got lost, keeps its key, so the server
+ *  gives back what it already made in place of a double. */
+function useSendKey() {
+  const last = useRef({ content: '', key: '' });
+  return {
+    of: (content: unknown): string => {
+      const text = JSON.stringify(content);
+      if (last.current.content !== text) last.current = { content: text, key: newIdempotencyKey() };
+      return last.current.key;
+    },
+    forget: () => {
+      last.current = { content: '', key: '' };
+    },
+  };
+}
+
+/** What may be changed on a request that was sent back; who asked, and for which store, stays as it was. */
+export type ChangedRequest = Pick<NewRequest, 'collector' | 'work' | 'lines'>;
+
+/** Write and send in one step on the server: both happen or neither. With `id` a request that was sent back is
+ *  changed and sent again. */
 export function useSendRequest() {
   const client = useQueryClient();
+  const key = useSendKey();
   return useMutation({
     meta: quiet,
-    mutationFn: async (body: NewRequest) => {
-      const made = await apiFetch<MobileReqDoc>(`${BASE}/requisitions/`, { method: 'POST', body });
-      try {
-        return await apiFetch<MobileReqDoc>(`${BASE}/requisitions/${made.id}/submit/`, {
-          method: 'POST',
-          body: {},
-        });
-      } catch (error) {
-        await apiFetch(`${BASE}/requisitions/${made.id}/cancel/`, {
-          method: 'POST',
-          body: {},
-        }).catch(() => undefined);
-        throw error;
-      }
-    },
+    mutationFn: ({ id, body }: { id?: string; body: NewRequest | ChangedRequest }) =>
+      apiFetch<MobileReqDoc>(`${BASE}/requisitions/${id ? `${id}/` : ''}`, {
+        method: id ? 'PATCH' : 'POST',
+        body: { ...body, send: true, client_key: key.of({ id, body }) },
+      }),
     onSuccess: async () => {
+      key.forget();
       await client.invalidateQueries({ queryKey: ['br-m'] });
       await client.invalidateQueries({ queryKey: ['br-req'] });
     },
@@ -239,6 +260,7 @@ export const useReturnable = () =>
 
 export function useAskReturn() {
   const client = useQueryClient();
+  const key = useSendKey();
   return useMutation({
     meta: quiet,
     mutationFn: ({
@@ -252,9 +274,10 @@ export function useAskReturn() {
     }) =>
       apiFetch<ReturnRequest>(`${BASE}/requisitions/${requisition}/return-request/`, {
         method: 'POST',
-        body,
+        body: { ...body, client_key: key.of({ requisition, body }) },
       }),
     onSuccess: async () => {
+      key.forget();
       await client.invalidateQueries({ queryKey: ['br-m'] });
       await client.invalidateQueries({ queryKey: ['br-req'] });
     },

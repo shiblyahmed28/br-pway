@@ -571,3 +571,19 @@
   color: var(--g-800);
   font-size: 1.4em;
 }
+
+/* the desktop's list of open issues, one under the other */
+.br-m .br-out-table,
+.br-m .br-out-table tbody,
+.br-m .br-out-table tr,
+.br-m .br-out-table td {
+  display: block;
+  width: 100%;
+}
+.br-m .br-out-table tr {
+  padding: 10px 0;
+}
+.br-m .br-out-table td {
+  padding: 2px 0;
+  border: 0;
+}
