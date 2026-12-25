@@ -107,7 +107,9 @@
     "sent": "The request was sent.",
     "changeTitle": "Correct the request",
     "inIt": "Items of the request",
-    "takeOut": "Take out {{what}}"
+    "takeOut": "Take out {{what}}",
+    "sentBackMeanwhile": "The store sent this request back. Look at it before you send it again.",
+    "cancelledMeanwhile": "This request was cancelled. Write a new one."
   },
   "track": {
     "title": "Track request",

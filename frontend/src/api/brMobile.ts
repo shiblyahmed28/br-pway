@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { apiFetch } from './client';
 import { newIdempotencyKey } from './idempotency';
 import type { ReqRow, ReqState } from './brRequisitions';
@@ -214,20 +213,29 @@ export interface NewRequest {
 }
 
 /** One key for one press of Send. The same content again, after an answer that got lost, keeps its key, so the server
- *  gives back what it already made in place of a double. */
-function useSendKey() {
-  const last = useRef({ content: '', key: '' });
+ *  gives back what it already made in place of a double. It is kept for the tab, so leaving the page or loading it
+ *  again does not lose it. */
+function sendKey(slot: string) {
+  const place = `br-m-send:${slot}`;
   return {
     of: (content: unknown): string => {
       const text = JSON.stringify(content);
-      if (last.current.content !== text) last.current = { content: text, key: newIdempotencyKey() };
-      return last.current.key;
+      const kept = sessionStorage.getItem(place);
+      if (kept !== null) {
+        const last = JSON.parse(kept) as { content: string; key: string };
+        if (last.content === text) return last.key;
+      }
+      const key = newIdempotencyKey();
+      sessionStorage.setItem(place, JSON.stringify({ content: text, key }));
+      return key;
     },
     forget: () => {
-      last.current = { content: '', key: '' };
+      sessionStorage.removeItem(place);
     },
   };
 }
+const requestKey = sendKey('request');
+const returnKey = sendKey('return');
 
 /** What may be changed on a request that was sent back; who asked, and for which store, stays as it was. */
 export type ChangedRequest = Pick<NewRequest, 'collector' | 'work' | 'lines'>;
@@ -236,16 +244,15 @@ export type ChangedRequest = Pick<NewRequest, 'collector' | 'work' | 'lines'>;
  *  changed and sent again. */
 export function useSendRequest() {
   const client = useQueryClient();
-  const key = useSendKey();
   return useMutation({
     meta: quiet,
     mutationFn: ({ id, body }: { id?: string; body: NewRequest | ChangedRequest }) =>
       apiFetch<MobileReqDoc>(`${BASE}/requisitions/${id ? `${id}/` : ''}`, {
         method: id ? 'PATCH' : 'POST',
-        body: { ...body, send: true, client_key: key.of({ id, body }) },
+        body: { ...body, send: true, client_key: requestKey.of({ id, body }) },
       }),
     onSuccess: async () => {
-      key.forget();
+      requestKey.forget();
       await client.invalidateQueries({ queryKey: ['br-m'] });
       await client.invalidateQueries({ queryKey: ['br-req'] });
     },
@@ -260,7 +267,6 @@ export const useReturnable = () =>
 
 export function useAskReturn() {
   const client = useQueryClient();
-  const key = useSendKey();
   return useMutation({
     meta: quiet,
     mutationFn: ({
@@ -274,10 +280,10 @@ export function useAskReturn() {
     }) =>
       apiFetch<ReturnRequest>(`${BASE}/requisitions/${requisition}/return-request/`, {
         method: 'POST',
-        body: { ...body, client_key: key.of({ requisition, body }) },
+        body: { ...body, client_key: returnKey.of({ requisition, body }) },
       }),
     onSuccess: async () => {
-      key.forget();
+      returnKey.forget();
       await client.invalidateQueries({ queryKey: ['br-m'] });
       await client.invalidateQueries({ queryKey: ['br-req'] });
     },

@@ -268,6 +268,7 @@ class BrReqInfo(BaseModel, OrgOwnedModel):
     collector = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     forwarded_at = models.DateTimeField(null=True, blank=True)
     client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send
+    resend_key = models.CharField(max_length=40, blank=True, default="")  # the same, for the last corrected send
 
     class Meta:
         indexes = [models.Index(fields=["office"], name="br_reqinfo_office_idx")]

@@ -163,6 +163,9 @@ def form(user: User, organization: Organization, office: Office) -> dict[str, An
     gang = person.gang if person and person.office_id == office.pk else None
     people = Employee.objects.filter(organization=organization, office=office, is_active=True)
     people = people.filter(gang=gang) if gang else people
+    listed = list(people.select_related("designation").order_by("name_en")[:100])
+    if person is not None and person.office_id == office.pk and all(e.pk != person.pk for e in listed):
+        listed.insert(0, person)  # a long register never hides the person themselves
     types = WorkType.objects.filter(organization=organization, is_active=True)
     return {
         "office": office.key,
@@ -178,7 +181,7 @@ def form(user: User, organization: Organization, office: Office) -> dict[str, An
                 "designation_bn": e.designation.name_bn, "designation_en": e.designation.name_en,
                 "reachable": bool(e.mobile or e.email),
             }
-            for e in people.select_related("designation").order_by("name_en")[:100]
+            for e in listed
         ],
         "groups": groups(organization, office),
     }  # fmt: skip
@@ -216,11 +219,14 @@ def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
 
 
 def return_requests(user: User, organization: Organization, state: str = "") -> QuerySet[BrReturnRequest]:
-    """The return requests on the requisitions a person sees."""
+    """The return requests of the stores where the person takes items in."""
+    from .services_req import RECEIVE
+
+    offices = org_selectors.office_qs(user, organization, RECEIVE).values("pk")
     seen = selectors_req.requisitions(user, organization).values("requisition")
-    rows = BrReturnRequest.objects.filter(organization=organization, requisition__in=seen).select_related(
-        "requisition", "line__item__base_uom", "created_by"
-    )
+    rows = BrReturnRequest.objects.filter(
+        organization=organization, requisition__in=seen, requisition__br_req__office__in=offices
+    ).select_related("requisition", "line__item__base_uom", "created_by")
     return rows.filter(state=state) if state in ReturnRequestState.values else rows
 
 

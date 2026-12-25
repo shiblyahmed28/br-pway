@@ -9,13 +9,13 @@ from typing import Any
 
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet, prefetch_related_objects
 
+from apps.br_org import selectors as org_selectors
 from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionState
 from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
-from core.rbac.selectors import has_permission
 from core.settings_registry import selectors as settings_selectors
 
 from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
@@ -138,7 +138,10 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
     for balance in inventory.free_stock(organization, r.warehouse_id, list(free)):
         free[balance.item_id] += balance.qty
     # how much the store holds is for those who work with it (docs/modules/br_mobile.md, rule 1)
-    works = any(has_permission(actor, organization, code) for code in (services_req.ISSUE, services_req.APPROVE))
+    works = any(
+        org_selectors.office_qs(actor, organization, code).filter(pk=info.office_id).exists()
+        for code in (services_req.ISSUE, services_req.APPROVE)
+    )
     see_qty = works or bool(settings_selectors.get("br.mobile.show_qty", org=organization))
     pending = (
         ApprovalInstance.objects.for_org(organization)

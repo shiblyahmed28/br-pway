@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router';
@@ -176,6 +176,7 @@ function phone(path: string, type: string, permissions: string[], more: object =
 }
 
 beforeEach(async () => {
+  sessionStorage.clear();
   await act(async () => {
     await i18n.changeLanguage('en');
   });
@@ -343,6 +344,42 @@ test('sending again after a lost answer keeps the key, so nothing is doubled', a
   await press();
   await waitFor(() => expect(keys).toHaveLength(3));
   expect(keys[2]).not.toBe(keys[0]);
+});
+
+test.each([
+  ['DRAFT', /sent this request back/],
+  ['CANCELLED', /was cancelled/],
+])('a repeated press on a request that is %s now does not say it was sent', async (state, says) => {
+  const user = userEvent.setup();
+  phone('/m/new', 'MOBILE', REQ);
+  server.use(http.post('*/api/v1/br/requisitions/', () => HttpResponse.json({ id: 'r1', state })));
+  await user.click(await screen.findByRole('button', { name: 'Add Fish plate' }));
+  await user.click(screen.getByRole('button', { name: /Items chosen: 1/ }));
+  await user.click(await screen.findByRole('button', { name: 'Routine' }));
+  await user.click(screen.getByRole('button', { name: 'Send request' }));
+  expect(await screen.findByText(says)).toBeInTheDocument();
+  expect(screen.queryByText('The request was sent.')).not.toBeInTheDocument();
+});
+
+test('the key of a lost send outlives leaving the page', async () => {
+  const user = userEvent.setup();
+  const keys: string[] = [];
+  for (let round = 1; round <= 2; round += 1) {
+    phone('/m/new', 'MOBILE', REQ);
+    server.use(
+      http.post('*/api/v1/br/requisitions/', async ({ request }) => {
+        keys.push(((await request.json()) as { client_key: string }).client_key);
+        return HttpResponse.error();
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Add Fish plate' }));
+    await user.click(screen.getByRole('button', { name: /Items chosen: 1/ }));
+    await user.click(await screen.findByRole('button', { name: 'Routine' }));
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(keys).toHaveLength(round));
+    cleanup();
+  }
+  expect(keys[1]).toBe(keys[0]);
 });
 
 test('typing 0 on the way to 0.5 does not take the item away', async () => {

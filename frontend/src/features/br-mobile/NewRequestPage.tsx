@@ -177,7 +177,10 @@ function Editor({ from }: { from?: MobileReqDoc }) {
           ? { id: from.id, body: said }
           : { body: { office: f.office, via: 'APP', gang: f.gang, requester: f.me, ...said } },
       );
-      void message.success(t('new.sent'));
+      // a repeat of an earlier press gives back that request as it is now: it may have moved on meanwhile
+      if (made.state === 'DRAFT') void message.warning(t('new.sentBackMeanwhile'));
+      else if (made.state === 'CANCELLED') void message.warning(t('new.cancelledMeanwhile'));
+      else void message.success(t('new.sent'));
       void navigate(`/m/requests/${made.id}`, { replace: true });
     } catch (error) {
       void message.error(errorText(error));

@@ -324,3 +324,56 @@ def test_the_message_to_the_requester_leads_to_the_request(org, w, django_captur
         pk = sent(w)
         step(w.ic, pk, "send-back", comment="ভুল")
     assert Delivery.objects.filter(event_code="br.req.sent_back").first().link == f"/br/requisitions?id={pk}"
+
+
+# ---------------------------------------------------------------- review of phase 9
+def stranger_collects(org, w):  # noqa: F811
+    """The keeper of Laksam is named as the collector of a Cumilla requisition: they follow it, nothing more."""
+    away = holder(org, "SK-LKM")
+    office = build_store(org, key="SSAE/WAY-LKM", name="Away").office
+    man = w.man
+    theirs = Employee.objects.create(
+        organization=org, name_bn="লাকসাম", name_en="Keeper LKM", office=office, mobile="+8801711000088", user=away,
+        email="sk.lkm@example.test", staff_type=man.staff_type, designation=man.designation,
+    )  # fmt: skip
+    doc = make(w, w.sk, via="OFFICE", requester=str(man.pk), collector=str(theirs.pk))
+    assert step(w.sk, doc["id"], "submit").status_code == 200
+    assert step(w.ic, doc["id"], "approve").status_code == 200
+    assert step(w.sk, doc["id"], "issue").status_code == 200
+    return doc["id"], client_for(away, org)
+
+
+def test_a_store_person_of_another_office_who_collects_cannot_run_the_handover(org, w):  # noqa: F811
+    pk, away = stranger_collects(org, w)
+    assert read(away, f"{R}{pk}/")["id"] == pk  # may follow it
+    for name in ("ready", "collect-code", "collect"):
+        assert step(away, pk, name).status_code == 404, name
+    row = BrReqIssue.objects.get(requisition=pk)
+    assert row.ready_at is None and row.collected_at is None and row.otp_challenge == ""
+    assert step(w.sk, pk, "ready").status_code == 200  # the own store still can
+
+
+def test_a_store_person_of_another_office_who_collects_reads_no_stock_and_no_return_requests(org, w):  # noqa: F811
+    from django.utils import timezone
+
+    pk, away = stranger_collects(org, w)
+    line = read(away, f"{R}{pk}/")["lines"][0]
+    assert line["free"] is None and line["short"] is False
+    assert read(w.sk, f"{R}{pk}/")["lines"][0]["free"] is not None
+    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    assert step(w.sk, pk, "return-request", line_no=1, qty="1").status_code == 201
+    assert read(away, "/return-requests/")["results"] == []
+    assert len(read(w.sk, "/return-requests/")["results"]) == 1
+
+
+def test_a_late_repeat_of_the_first_send_makes_no_second_request_after_a_correction(org, w):  # noqa: F811
+    first = send(w.rc, "post", R, phone(w, client_key="k1")).json()["id"]
+    step(w.ic, first, "send-back", comment="ভুল")
+    assert send(w.rc, "patch", f"{R}{first}/", {"send": True, "client_key": "k2"}).json()["state"] == "PENDING_APPROVAL"
+    late = send(w.rc, "post", R, phone(w, client_key="k1"))
+    assert late.json()["id"] == first and BrReqInfo.objects.count() == 1
+
+
+def test_a_requester_cannot_turn_their_request_into_one_of_the_office(org, w):  # noqa: F811
+    doc = make(w)
+    assert send(w.rc, "patch", f"{R}{doc['id']}/", {"via": "OFFICE"}).status_code == 403

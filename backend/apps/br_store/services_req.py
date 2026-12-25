@@ -161,6 +161,8 @@ def _header(actor: User, organization: Organization, office: Office, data: dict[
             raise _invalid(key, "Choose a person of the register.", "রেজিস্টারের একজনকে বাছুন।", "not_found")
         return found
 
+    if via == ReqVia.OFFICE and not for_others:
+        raise PermissionDeniedError()
     if gang is not None and not for_others and gang.office_id != office.pk:
         raise _invalid("gang", "Choose a gang of this store.", "এই স্টোরের একটি গ্যাং বাছুন।", "not_found")
     requester = person("requester")
@@ -293,7 +295,7 @@ def send_new(
             return submit(actor, organization, made.pk)
     except IntegrityError:  # the same press arrived twice at once: the other one won
         if (before := _sent_with(actor, organization, client_key)) is None:
-            raise
+            raise InvalidState() from None  # the key belongs to something else
         return before
 
 
@@ -301,12 +303,13 @@ def send_new(
 def send_again(
     actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any], client_key: str = ""
 ) -> Requisition:
-    """Change a requisition that was sent back and send it again, in one step."""
+    """Change a requisition that was sent back and send it again, in one step. The key of the first send stays, so a
+    late repeat of that one still finds its requisition."""
     info = _info(organization, pk, lock=True)
-    if client_key and info.client_key == client_key and info.created_by_id == actor.pk:
+    if client_key and info.resend_key == client_key and info.created_by_id == actor.pk:
         return info.requisition
     update_requisition(actor, organization, pk, data)
-    BrReqInfo.objects.filter(pk=info.pk).update(client_key=client_key)
+    BrReqInfo.objects.filter(pk=info.pk).update(resend_key=client_key)
     return submit(actor, organization, pk)
 
 
@@ -544,6 +547,15 @@ def issue(
     return made
 
 
+def _at_store(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqInfo:
+    """The requisition, for a person who hands out at its own store. Following it (as the collector, say) is not enough,
+    whatever the person may do at another store."""
+    info = visible(actor, organization, pk)
+    if not org_selectors.office_qs(actor, organization, ISSUE).filter(pk=info.office_id).exists():
+        raise NotFoundError()
+    return info
+
+
 def _issue_of(organization: Organization, pk: uuid.UUID, issue_id: Any = None, *, pending: str) -> BrReqIssue:
     rows = BrReqIssue.objects.select_for_update(of=("self",)).filter(
         organization=organization, requisition_id=pk, issue__reversed_at__isnull=True
@@ -558,7 +570,7 @@ def _issue_of(organization: Organization, pk: uuid.UUID, issue_id: Any = None, *
 @transaction.atomic
 def mark_ready(actor: User, organization: Organization, pk: uuid.UUID, issue_id: Any = None) -> BrReqIssue:
     """Tell the requester that the issued items wait for them (SMS and in-app, event `br.req.ready`)."""
-    info = visible(actor, organization, pk)
+    info = _at_store(actor, organization, pk)
     row = _issue_of(organization, pk, issue_id, pending="collected_at")
     if row.ready_at is not None:
         raise InvalidState()
@@ -583,7 +595,7 @@ def request_collect_code(
     actor: User, organization: Organization, pk: uuid.UUID, issue_id: Any = None, *, ip: str | None = None
 ) -> dict[str, Any]:
     """Send the collection code to the collector (or the requester). `{otp_required: False}` when it is switched off."""
-    info = visible(actor, organization, pk)
+    info = _at_store(actor, organization, pk)
     row = _issue_of(organization, pk, issue_id, pending="collected_at")
     if not otp_service.enabled("REQ_COLLECT"):
         return {"otp_required": False, "issue": str(row.pk)}
@@ -613,7 +625,7 @@ def collect(
 ) -> BrReqIssue:
     """Confirm that the items were handed over: the code is checked (outside a transaction, so a wrong one still
     counts as an attempt), then the handover is recorded through core."""
-    info = visible(actor, organization, pk)
+    info = _at_store(actor, organization, pk)
     row = BrReqIssue.objects.filter(
         organization=organization, requisition_id=pk, collected_at__isnull=True, issue__reversed_at__isnull=True
     )
