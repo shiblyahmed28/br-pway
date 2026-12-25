@@ -5,6 +5,8 @@ Format: newest first. Each phase close is a `phase-<n>` tag; milestones get rele
 
 ## Unreleased
 
+- CR-109, Added: an edition's own service can send a requisition whose writer is its approver (`pre_approved`); no approval is started and the audit log says so. Not reachable through the API.
+
 - CR-108, Added: hooks for editions: an Nginx include folder and maps volume; attachment owner types that are public to viewers, name their own upload permission and can lock; a print template registry and route; `fulfilment.confirm_issue`; `design.set_steps` / `ensure_workflow`; `set_password` on the Keycloak adapter; edition public routes (API test matrix and web router). Fixed: the link-expiry test no longer races the clock.
 
 - CR-102, Added: stock in six states (unrestricted, reserved, quality inspection, blocked, returns, in transfer) on the stock enquiry, its API and the stock balance report; a Quality inspection status. Changed: available now counts unrestricted stock only.
