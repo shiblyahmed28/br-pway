@@ -549,3 +549,9 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 - The system check found that no BR screen could edit a person, give new roles to someone who has a login, or open a locked login. The API could edit a person, but the roles of the old store stayed.
 - Users & roles has "Edit" (details, office, gang, roles) and "Unlock login". The roles chosen replace the office roles held; the old assignment is revoked, not deleted, so history shows who held what. `BR-ADMIN` is no office role and is not touched.
 - Whoever edits may take away only roles of offices they manage. Nobody changes or locks their own login.
+
+## D-BR-110: test hygiene and one stub-proof cast (2026-12-26)
+- `seed-br-reset` lets go of clean-up groups that point at test items ("E2E ...") before deleting them, and makes test people inactive; it never deletes a person or a real item.
+- A clicked map position is sent with six decimals, the most the server keeps.
+- `br_org.selectors` reads the reverse one-to-one `br_profile` through `cast(Any, ...)`: two stub versions disagree on whether an ignore comment is needed, and CI failed on the unused one.
+- The 42 browser tests start from `make seed-br-reset`; a full run can hit the sign-in code limit (three codes), so a failed row is repeated alone.
