@@ -28,8 +28,8 @@ OFFICE = C("office_name_bn", "অফিস", "Store")
 ITEM = [
     C("item_code", "কোড", "Code"),
     C("item_name", "আইটেম", "Item"),
-    C("pool", "পুল", "Pool"),
-    C("grade", "অবস্থা", "Grade"),
+    C("pool", "ক্যাটাগরি", "Category"),
+    C("grade", "অবস্থা", "Condition"),
 ]
 LINE_FILTERS = ("office", "pool", "grade", "q", "from", "to")
 

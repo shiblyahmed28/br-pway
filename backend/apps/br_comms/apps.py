@@ -49,6 +49,12 @@ def _skip_placeholder_mail(sender, instance, **kwargs) -> None:  # type: ignore[
     such a mail can only bounce, so it is not sent. BR's own message reaches them by SMS or their real address."""
     from core.notifications.models import DeliveryStatus
 
+    if instance.status == DeliveryStatus.QUEUED and instance.event_type == "approval.requested":
+        # BR tells every approver itself, in their language and with a link that works (D-BR-091)
+        instance.status = DeliveryStatus.SKIPPED
+        instance.error = "br_sends_this"
+        return
+
     from .otp import PLACEHOLDER_DOMAIN
 
     if instance.status == DeliveryStatus.QUEUED and instance.recipient.lower().endswith(PLACEHOLDER_DOMAIN):

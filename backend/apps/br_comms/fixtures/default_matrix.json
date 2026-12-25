@@ -1,4 +1,10 @@
 {
+ "br.approval.next_step": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.audit.submitted": {
   "APPROVER": [
    "IN_APP",

@@ -108,13 +108,15 @@ describe('DashboardPage', () => {
       'href',
       '/br/approvals?id=1',
     );
-    expect(screen.getByText(/Fish plate · IMP\/NEW/)).toBeInTheDocument(); // English names in the English UI
+    expect(screen.getByText(/Fish plate · Imprest Stock · New/)).toBeInTheDocument(); // English names in the English UI
   });
 
   it('shows the monthly return banner and the service tiles to a store role, and no picker', async () => {
     serve('KEEPER', { alerts, by_pool: undefined, trend: undefined, top_used: undefined });
     renderApp(<DashboardPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Submit the 2026-11 monthly return');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Submit the November 2026 monthly return',
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('It is late.');
     expect(screen.getByRole('link', { name: /Direct stock out/ })).toHaveAttribute(
       'href',

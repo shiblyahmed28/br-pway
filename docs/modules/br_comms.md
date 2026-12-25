@@ -118,3 +118,10 @@ Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` ar
 
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).
+
+## Approval steps (D-BR-091)
+| Event | Sent to | Channels | When |
+|---|---|---|---|
+| `br.approval.next_step` | the approvers of the step (and delegates) | in-app, e-mail | a second or later approval step opens, or a core document waits |
+
+Core's `approval.requested` mail is skipped with reason `br_sends_this`. The sender is `br_store/approval_notices.py`.

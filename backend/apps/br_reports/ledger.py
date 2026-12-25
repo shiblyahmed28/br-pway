@@ -31,7 +31,7 @@ CATEGORY_BN = {
     "opening": "প্রারম্ভিক", "purchase": "ক্রয়/প্রাপ্তি", "direct_in": "সরাসরি স্টক ইন", "recovered": "ফেরত/উদ্ধার",
     "direct_out": "সরাসরি স্টক আউট", "req_issue": "চাহিদাপত্রে ইস্যু", "transfer_in": "স্থানান্তর (প্রাপ্তি)",
     "transfer_out": "স্থানান্তর (প্রেরণ)", "damage": "ক্ষতি/বাতিল", "audit_in": "যাচাই (বাড়তি)", "audit_out": "যাচাই (ঘাটতি)",
-    "adjust_in": "সমন্বয় (জমা)", "adjust_out": "সমন্বয় (বাদ)", "pool_in": "পুল পরিবর্তন (জমা)", "pool_out": "পুল পরিবর্তন (বাদ)",
+    "adjust_in": "সমন্বয় (জমা)", "adjust_out": "সমন্বয় (বাদ)", "pool_in": "ক্যাটাগরি পরিবর্তন (জমা)", "pool_out": "ক্যাটাগরি পরিবর্তন (বাদ)",
     "other_in": "অন্যান্য জমা", "other_out": "অন্যান্য বাদ",
 }  # fmt: skip
 ISSUES = ("direct_out", "req_issue")

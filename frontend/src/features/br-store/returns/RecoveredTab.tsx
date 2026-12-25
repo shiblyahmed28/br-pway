@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useInLookup, useSendReceipt } from '@/api/brStockIn';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
+import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS } from '../i18n';
 import { ItemSelect } from './ItemSelect';
 
@@ -26,7 +27,7 @@ export function RecoveredTab({ office }: { office: string }) {
           office,
           kind: 'RECOVERED',
           header: {
-            received_on: new Date().toISOString().slice(0, 10),
+            received_on: todayInDhaka(),
             from_whom: '',
             voucher_no: '',
             issue,

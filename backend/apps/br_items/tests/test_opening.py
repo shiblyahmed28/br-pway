@@ -509,3 +509,13 @@ def test_the_opening_posts_to_the_location_named_in_the_setting(org, who, store)
     send(who["AEN-CML"], "post", URL + "approve/")
     held = InventoryBalance.objects.filter(warehouse_id=store.office.warehouse_id, item=store.item, on_hand__gt=0)
     assert {b.location_id for b in held} == {other.pk} and first.pk != other.pk
+
+
+def test_cores_default_category_and_grade_are_not_offered(org, who, store):
+    """Chrome walk 6: the opening page listed GENERAL, which is no BR category."""
+    sk = who["SK-CML"]
+    grid = send(sk, "get", URL + "grid/?office=SSAE/WAY-CML").json()
+    assert "GENERAL" not in {p for r in grid["results"] for p in r["pools"]}
+    book = load_workbook(io.BytesIO(send(sk, "get", URL + "template/").content))
+    rows = list(book.active.iter_rows(min_row=2, values_only=True))
+    assert rows and not {r[2] for r in rows} & {"GENERAL"} and not {r[3] for r in rows} & {"STANDARD"}

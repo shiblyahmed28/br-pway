@@ -51,7 +51,11 @@ def sync_roles(*, prune: bool = False) -> SyncReport:
         if role.is_customized:
             report.customized.append(role.code)
             continue
-        wanted = {c for c in profile.template.permissions if c in known}  # type: ignore[union-attr]
+        # The map codes come from the role's own flags, not from the template's list, as when a role is made.
+        codes = services._permission_codes(
+            profile.template.permissions, profile.map_view, profile.map_edit  # type: ignore[union-attr]
+        )
+        wanted = {c for c in codes if c in known}
         have = {rp.permission.code: rp for rp in RolePermission.objects.filter(role=role).select_related("permission")}
         add = sorted(wanted - have.keys())
         drop = sorted(have.keys() - wanted) if prune else []

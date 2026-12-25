@@ -11,6 +11,7 @@ import {
 } from '@/api/brReports';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
+import { formatDay } from '@/features/br-common/date';
 import { localizeDigits } from '@/i18n/digits';
 import { formatFtIn } from '@/i18n/lengths';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
@@ -52,12 +53,14 @@ export default function ReportsPage() {
       void message.error(errorText(error));
     }
   };
+  const days = (text: string) =>
+    text.replace(/\d{4}-\d{2}-\d{2}/g, (d) => formatDay(d, i18n.language));
   const cell = (value: unknown, kind: string, row?: Record<string, unknown>) => {
     if (value === null || value === undefined || value === '') return '';
     if (kind === 'qty' && row?.ft_in === true)
       return localizeDigits(formatFtIn(String(value)), i18n.language); // rails print as feet-inches
     if (kind === 'text' || typeof value === 'boolean') return String(value);
-    if (kind === 'date') return localizeDigits(String(value), i18n.language);
+    if (kind === 'date') return days(String(value));
     return localizeDigits(Number(value), i18n.language);
   };
   return (
@@ -171,14 +174,14 @@ export default function ReportsPage() {
           setOpen(null);
           setDismissed(true);
         }}
-        closeIcon={<span>{t('reports.close')}</span>}
+        closable={{ 'aria-label': t('reports.close') }}
       >
         {data.isLoading && <p>{t('reports.loading')}</p>}
         {data.isError && <p role="alert">{errorText(data.error)}</p>}
         {data.data && (
           <>
             <p>
-              {data.data.note_bn} ·{' '}
+              {days(data.data.note_bn)} ·{' '}
               {t('reports.rows', { n: localizeDigits(data.data.count, i18n.language) })}
             </p>
             {data.data.rows.length === 0 ? (
@@ -203,7 +206,11 @@ export default function ReportsPage() {
                             key={c.key}
                             style={c.key.includes('name') ? undefined : { whiteSpace: 'nowrap' }}
                           >
-                            {cell(row[c.key], c.kind, row)}
+                            {cell(
+                              (!bn && row[c.key.replace(/_bn$/, '_en')]) || row[c.key],
+                              c.kind,
+                              row,
+                            )}
                           </td>
                         ))}
                       </tr>

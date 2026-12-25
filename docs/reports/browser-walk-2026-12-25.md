@@ -30,6 +30,16 @@ Signed in for real with Mailpit codes as `sk.cml`, `ssae.cml`, `aen.cml`, `sk.lk
 14. Both halves of a split issue expected the full recovered quantity; now only the parent does.
 15. "1 lines are wrong" did not say which or why; the message now names the line and the reason.
 16. In the item boxes Enter took the old choice again instead of the item searched for.
+17. The approver of a second step got no message; core's own mail came twice for some documents.
+18. "Today" in date boxes was the UTC day, so yesterday until 6 in the morning.
+19. The approval drawer lacked the challan, value and month; a re-open request showed "2026-11" instead of the month.
+20. Dialog buttons were English in the Bangla screens.
+21. DEN: the reports page and the organogram showed "You do not have permission" (they asked for lists a DEN may not read).
+22. English report previews showed Bangla store names and ISO dates; reports said Pool/Grade.
+23. Help led to "Page not found".
+24. The opening stock page offered core's GENERAL category.
+25. No role except the administrator could open the rail map: `br_sync_roles --prune` had removed the permission.
+26. Dashboard: "2026-11" and "IMP/NEW" instead of words.
 
 ## Still open
-Write-off of the shortage at Laksam, approval of the recovered material and of the count with found stock (PV-2026-000003), purchase requisition to the DEN, monthly return with re-open, admin forms, map edit drawer, reports with several stores, dashboards of DEN, CE and ADG, the same in Bangla.
+Stock in against PR-2026-000001, admin forms, map edit drawer, reports with several stores, HQ dashboard (ADG), the same in Bangla.

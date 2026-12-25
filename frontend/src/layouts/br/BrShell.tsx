@@ -1,6 +1,8 @@
 import { useMyScope } from '@/api/brScope';
 import { useInbox } from '@/api/brStock';
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
+import bnBD from 'antd/locale/bn_BD';
+import enGB from 'antd/locale/en_GB';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,7 +110,7 @@ export function BrShell() {
   // Keycloak has checked the password; the API wants the one-time code too (br.otp.login_enabled).
   if (me.error instanceof ApiError && me.error.code === 'otp_required') {
     return (
-      <ConfigProvider theme={antdTheme}>
+      <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
         <div className="br-shell" style={rootStyle} data-theme="br-gov">
           <OtpStep
             onVerified={() => void queryClient.resetQueries()}
@@ -120,7 +122,7 @@ export function BrShell() {
   }
 
   return (
-    <ConfigProvider theme={antdTheme}>
+    <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
       <div
         className={`br-shell${navOpen ? ' nav-open' : ''}`}
         style={rootStyle}

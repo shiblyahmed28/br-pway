@@ -20,7 +20,7 @@ PAGES = {
 # Answered in the approvals inbox, which opens the document from its id.
 ANSWERED = frozenset(
     {"br_transfer.order", "br_purchase.pr", "br_store.directout", "br_store.stockin", "br_store.damage",
-     "br_store.audit", "br_items.openingsession"}
+     "br_store.audit", "br_items.openingsession", "workflow.approval"}
 )  # fmt: skip
 
 

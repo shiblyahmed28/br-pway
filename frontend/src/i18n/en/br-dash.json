@@ -127,5 +127,17 @@
   "error": "The dashboard could not be loaded.",
   "switch": "Switch dashboard",
   "viewOnMap": "View on map",
-  "print": "Print"
+  "print": "Print",
+  "stockPool": {
+    "IMP": "Imprest Stock",
+    "SAR": "S A Return Stock",
+    "CON": "Consumable Stock",
+    "PET": "Petty Stock",
+    "RLF": "Relief Train Stock"
+  },
+  "stockGrade": {
+    "NEW": "New",
+    "SH": "S/H",
+    "US": "U/S"
+  }
 }

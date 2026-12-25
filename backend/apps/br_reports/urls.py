@@ -6,6 +6,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("docs/issue/<uuid:pk>/challan.pdf", views.IssueChallanView.as_view(), name="br-issue-challan"),
     path("docs/transfer/<uuid:pk>/<str:kind>.pdf", views.TransferPaperView.as_view(), name="br-transfer-paper"),
     path("report-schedules/", views_schedule.ScheduleListView.as_view(), name="br-schedules"),
+    path("report-schedules/people/", views_schedule.SchedulePeopleView.as_view(), name="br-schedule-people"),
     path("report-schedules/<uuid:pk>/", views_schedule.ScheduleDetailView.as_view(), name="br-schedule"),
     path("report-schedules/<uuid:pk>/send/", views_schedule.ScheduleSendView.as_view(), name="br-schedule-send"),
     path("reports/bre1730/", views.Bre1730View.as_view(), name="br-bre1730"),

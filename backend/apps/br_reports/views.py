@@ -183,7 +183,7 @@ class ReportRunView(APIView):
                 {
                     "code": report.code, "title_bn": table.title_bn, "title_en": table.title_en, "note_bn": table.note_bn,
                     "columns": [{"key": c.key, "bn": c.bn, "en": c.en, "kind": c.kind} for c in table.columns],
-                    "rows": table.rows[:500], "count": sum(1 for r in table.rows if not r.get("subtotal")), "totals": table.totals,
+                    "rows": services_catalogue.with_english_names(organization, table.rows[:500]), "count": sum(1 for r in table.rows if not r.get("subtotal")), "totals": table.totals,
                 }
             )  # fmt: skip
         if fmt not in export.MIME or fmt not in report.formats:

@@ -506,8 +506,8 @@ def template_xlsx(organization: Organization, office: Office) -> bytes:
         (line.item_id, line.pool_id, line.grade_id): line
         for line in OpeningLine.objects.filter(organization=organization, session__office=office)
     }
-    pools = list(StockPool.objects.for_org(organization).order_by("code"))
-    grades = list(StockGrade.objects.for_org(organization).order_by("code"))
+    pools = list(StockPool.objects.for_org(organization).filter(is_default=False).order_by("code"))
+    grades = list(StockGrade.objects.for_org(organization).filter(is_default=False).order_by("code"))
     for item, allowed in selectors.opening_items(organization, office):
         for pool in pools:
             if allowed and pool.pk not in allowed:

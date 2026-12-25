@@ -269,7 +269,7 @@ export const BR_MENU: BrMenuEntry[] = [
   },
   {
     key: 'help',
-    route: '/help',
+    route: '/br/help',
     icon: 'item',
     label_key: 'menu.help',
     permission: null,

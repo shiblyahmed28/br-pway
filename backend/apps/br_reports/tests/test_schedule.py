@@ -188,3 +188,24 @@ def test_the_daily_jobs_wake_every_hour_but_work_only_in_the_hour_of_the_setting
     cache.clear()  # a day on which the 07:00 wake was missed (the worker was down): the next wake catches up
     at(9)
     assert tasks.dispatch_scheduled() == {"sent": 0} and calls == [1, 1]
+
+
+def test_the_den_picks_people_of_the_own_offices_without_the_hr_list(org, lab):  # noqa: F811
+    """Chrome walk 6: the picker read the HR list, which a DEN may not open, so the page showed an error."""
+    from apps.br_org.models import Employee, Office
+    from apps.br_org.selectors import office_qs
+
+    mine = office_qs(lab.den, org, "br.reports.view")
+    outside = Office.objects.filter(organization=org, level__code="SSAEWAY").exclude(pk__in=mine.values("pk")).first()
+    assert outside is not None
+    Employee.objects.filter(pk=lab.checker.pk).update(user=lab.aen)  # Salam, Cumilla
+    Employee.objects.filter(pk=lab.man.pk).update(user=lab.sk_lkm, office=outside)  # Karim, another division
+    res = send(lab.c["den"], "get", BASE + "people/")
+    assert res.status_code == 200
+    ids = {p["user_id"] for p in res.json()}
+    assert str(lab.aen.pk) in ids and str(lab.sk_lkm.pk) not in ids
+    assert set(res.json()[0]) == {"user_id", "name_bn", "name_en", "designation_name_bn", "designation_name_en"}
+    found = send(lab.c["den"], "get", BASE + "people/?q=karim").json()
+    assert str(lab.sk_lkm.pk) not in {p["user_id"] for p in found}
+    assert [p["name_en"] for p in send(lab.c["den"], "get", BASE + "people/?q=sala").json()] == ["Salam"]
+    assert send(lab.c["aen"], "get", BASE + "people/").status_code == 403

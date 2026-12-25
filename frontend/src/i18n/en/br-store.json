@@ -761,7 +761,10 @@
       "carrier": "Carrier",
       "order_text": "Order wording",
       "line_count": "Lines in total",
-      "limit": "Issue limit"
+      "limit": "Issue limit",
+      "challan": "Issue challan",
+      "value": "Total value",
+      "month": "Month"
     },
     "line": {
       "item": "Item",

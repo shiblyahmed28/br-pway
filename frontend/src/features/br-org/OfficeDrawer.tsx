@@ -115,7 +115,7 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
   const [assigning, setAssigning] = useState<OfficeRole | null>(null);
   const [roleModal, setRoleModal] = useState(false);
   const [post, setPost] = useState('');
-  const templatePosts = useRoleTemplatePosts(true);
+  const templatePosts = useRoleTemplatePosts(actions.manageRoles);
 
   const o = office.data;
   const name = (x: { name_bn: string; name_en: string }) => (bn ? x.name_bn : x.name_en);

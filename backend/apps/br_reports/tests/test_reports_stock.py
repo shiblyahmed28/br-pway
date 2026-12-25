@@ -211,3 +211,8 @@ def test_a_pool_move_has_its_own_register_columns(org, w):  # noqa: F811
     assert rows["IMP"]["pool_out"] == rows["SAR"]["pool_in"] == D(100)
     assert rows["IMP"]["out_other"] == rows["SAR"]["in_other"] == 0
     assert (rows["IMP"]["current"], rows["SAR"]["current"]) == (D(1900), D(100))
+
+
+def test_the_screen_gets_the_english_names_too(org, w):  # noqa: F811
+    row = send(w.sk, "get", "/reports/current_stock/").json()["rows"][0]
+    assert row["office_name_en"].isascii() and row["office_name_bn"] and row["item_name_en"]

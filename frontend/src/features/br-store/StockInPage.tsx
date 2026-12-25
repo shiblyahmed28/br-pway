@@ -9,6 +9,7 @@ import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn
 import type { ReceivableItem, ReceiptDoc, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
+import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
@@ -48,7 +49,6 @@ const newLine = (pool = 'IMP', grade = 'NEW'): Line => ({
   rate: '',
 });
 
-const today = () => new Date().toISOString().slice(0, 10);
 const value = (l: Line) => {
   const qty = Number(l.qty);
   const rate = Number(l.rate);
@@ -95,7 +95,7 @@ function Form({ office }: { office: string }) {
   const send = useSendReceipt();
   const openPr = useOpenPrLines(office);
   const [kind, setKind] = useState<ReceiptKind>('DIRECT');
-  const [receivedOn, setReceivedOn] = useState(today());
+  const [receivedOn, setReceivedOn] = useState(todayInDhaka());
   const [fromWhom, setFromWhom] = useState('');
   const [voucher, setVoucher] = useState('');
   const [prRef, setPrRef] = useState('');

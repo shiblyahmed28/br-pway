@@ -30,6 +30,14 @@ def register_all() -> None:
         ("ADMIN",),
         admin_copy=True,
     )
+    r(
+        "br.approval.next_step",
+        "br_store",
+        "পরের ধাপের অনুমোদন",
+        "Approval reaches the next step",
+        ("APPROVER",),
+        variables=("document", "detail"),
+    )
     r("br.email.cap_reached", "br_comms", "ইমেইল দৈনিক সীমা", "E-mail daily cap reached", ("ADMIN",), admin_copy=True)
     # br_items
     r("br.opening.submitted", "br_items", "প্রারম্ভিক স্টক জমা", "Opening stock submitted", ("APPROVER",))

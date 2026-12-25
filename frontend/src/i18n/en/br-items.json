@@ -30,7 +30,7 @@
     "col": {
       "name": "Item name",
       "variants": "Spellings in the list",
-      "pools": "Pools",
+      "pools": "Categories",
       "unit": "Unit",
       "decision": "Decision",
       "flag": "Flag",

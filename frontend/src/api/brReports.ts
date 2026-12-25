@@ -98,6 +98,22 @@ export const useSchedules = (enabled: boolean) =>
     queryFn: () => apiFetch<{ results: ReportSchedule[] }>(`${SCHEDULES}/`),
   });
 
+export interface SchedulePerson {
+  user_id: string;
+  name_bn: string;
+  name_en: string;
+  designation_name_bn: string;
+  designation_name_en: string;
+}
+
+/** People one may set a schedule for (needs the "for others" right). */
+export const useSchedulePeople = (q: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...SKEY, 'people', q],
+    enabled,
+    queryFn: () => apiFetch<SchedulePerson[]>(`${SCHEDULES}/people/`, { query: { q } }),
+  });
+
 export function useScheduleActions() {
   const client = useQueryClient();
   const done = () => client.invalidateQueries({ queryKey: SKEY });

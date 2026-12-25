@@ -120,19 +120,24 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         for sheet in AuditSheet.objects.filter(organization=organization, pk__in=sheets).annotate(n=Count("lines")):
             found = len(differences(sheet))
             out[sheet.pk] = (
-                f"{sheet.ref_no} · {bn_digits(sheet.n)} লাইন · {bn_digits(found)}টি পার্থক্য",
-                f"{sheet.ref_no} · {sheet.n} lines · {found} differences",
+                f"{bn_digits(sheet.n)} লাইন · {bn_digits(found)}টি পার্থক্য",
+                f"{sheet.n} lines · {found} differences",
             )
     if returns := ids.get("br_return_reopen", []):
         from apps.br_reports.models import MonthlyReturn
         from apps.br_reports.services import month_label
 
         for r in MonthlyReturn.objects.filter(organization=organization, pk__in=returns).select_related("office"):
-            label = month_label(r.year, r.month)
             out[r.pk] = (
-                f"{r.office.name_bn} · {bn_digits(label)} · {r.reopen_reason}",
-                f"{r.office.display_code} · {label} · {r.reopen_reason}",
+                f"{r.office.name_bn} · {month_label(r.year, r.month)} · {r.reopen_reason}",
+                f"{r.office.name_en} · {month_label(r.year, r.month, 'en')} · {r.reopen_reason}",
             )
+    if purchases := ids.get("br_pr", []):
+        from apps.br_purchase.models import PurchaseRequisition
+
+        for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases):
+            total = f"৳{pr.est_total:,}"
+            out[pr.pk] = (f"{pr.justification} · {bn_digits(total)}", f"{pr.justification} · {total}")
     issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
     for issue in (
         BrIssueInfo.objects.filter(organization=organization, document_id__in=issues)
@@ -177,6 +182,12 @@ def inbox(user: User, organization: Organization, *, document_type: str = "") ->
     return rows(list(queryset), organization)
 
 
+# stock documents get their number when they are posted; until then the engine only knows an English working title
+NO_NUMBER = {
+    "br_direct_out_incharge", "br_direct_out_tier", "br_stock_in_incharge", "br_stock_in", "br_damage", "br_pool_move",
+}  # fmt: skip
+
+
 def rows(instances: list[ApprovalInstance], organization: Organization) -> list[dict[str, Any]]:
     offices = {
         o.warehouse_id: o
@@ -195,7 +206,7 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
         out.append(
             {
                 "id": str(i.pk), "type": i.document_type, "type_name_en": kind.name_en if kind else i.document_type,
-                "type_name_bn": kind.name_bn if kind else i.document_type, "number": i.document_number,
+                "type_name_bn": kind.name_bn if kind else i.document_type, "number": "" if i.document_type in NO_NUMBER else i.document_number,
                 "document_id": str(i.document_id), "office": office.key if office else "", "office_name_bn": office.name_bn if office else "",
                 "office_name_en": office.name_en if office else "", "detail_bn": about_bn, "detail_en": about_en,
                 "requester": i.requester.display_name if i.requester else "", "why": _why(i),

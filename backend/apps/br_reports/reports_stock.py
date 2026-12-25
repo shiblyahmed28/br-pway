@@ -55,7 +55,7 @@ def _day(value: date, end: bool = False) -> datetime:
 # ---------------------------------------------------------------- 1. current stock
 CURRENT_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
-    Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("unrestricted", "বিধিনিষেধহীন", "Free", "qty"),
+    Column("pool", "ক্যাটাগরি", "Category"), Column("grade", "অবস্থা", "Condition"), Column("unrestricted", "বিধিনিষেধহীন", "Free", "qty"),
     Column("reserved", "সংরক্ষিত", "Reserved", "qty"), Column("quality", "মান পরিদর্শন", "Quality", "qty"),
     Column("blocked", "অবরুদ্ধ", "Blocked", "qty"), Column("returns", "ফেরত", "Returns", "qty"),
     Column("in_transfer", "স্থানান্তরে", "In transfer", "qty"), Column("on_hand", "মোট", "On hand", "qty"),
@@ -183,11 +183,11 @@ def one_unit_totals(cols: list[Column], rows: list[dict[str, Any]], keys: tuple[
 # ---------------------------------------------------------------- 3. stock register
 REGISTER_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
-    Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("opening", "প্রারম্ভিক", "Opening", "qty"),
+    Column("pool", "ক্যাটাগরি", "Category"), Column("grade", "অবস্থা", "Condition"), Column("opening", "প্রারম্ভিক", "Opening", "qty"),
     Column("purchase", "ক্রয়/প্রাপ্তি", "Purchase", "qty"), Column("returned", "স্টোরে ফেরত", "Return to store", "qty"),
-    Column("pool_in", "পুল পরিবর্তন (জমা)", "Pool change in", "qty"), Column("in_other", "অন্য প্রাপ্তি", "In (other)", "qty"),
+    Column("pool_in", "ক্যাটাগরি পরিবর্তন (জমা)", "Category change in", "qty"), Column("in_other", "অন্য প্রাপ্তি", "In (other)", "qty"),
     Column("issued", "ইস্যু", "Issued", "qty"),
-    Column("damage", "ক্ষতি/বাতিল", "Damage", "qty"), Column("pool_out", "পুল পরিবর্তন (বাদ)", "Pool change out", "qty"),
+    Column("damage", "ক্ষতি/বাতিল", "Damage", "qty"), Column("pool_out", "ক্যাটাগরি পরিবর্তন (বাদ)", "Category change out", "qty"),
     Column("out_other", "অন্য বহির্গমন", "Out (other)", "qty"),
     Column("current", "বর্তমান", "Current", "qty"),
 ]  # fmt: skip
@@ -288,7 +288,7 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
 # ---------------------------------------------------------------- 4. opening stock
 OPENING_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
-    Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("qty", "পরিমাণ", "Quantity", "qty"),
+    Column("pool", "ক্যাটাগরি", "Category"), Column("grade", "অবস্থা", "Condition"), Column("qty", "পরিমাণ", "Quantity", "qty"),
     Column("unit_rate", "একক দর (৳)", "Unit rate", "money"), Column("value", "মূল্য (৳)", "Value", "money"),
     Column("status", "অবস্থা (সেশন)", "Session"),
 ]  # fmt: skip
@@ -318,7 +318,7 @@ def opening_stock(user: User, organization: Organization, params: Params) -> Tab
 # ---------------------------------------------------------------- 5. reorder and out of stock
 REORDER_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
-    Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("unrestricted", "বিধিনিষেধহীন", "Free", "qty"),
+    Column("pool", "ক্যাটাগরি", "Category"), Column("grade", "অবস্থা", "Condition"), Column("unrestricted", "বিধিনিষেধহীন", "Free", "qty"),
     Column("reorder_level", "রিঅর্ডার স্তর", "Reorder level", "qty"), Column("shortage", "ঘাটতি", "Shortage", "qty"),
     Column("state", "অবস্থা", "State"),
 ]  # fmt: skip
@@ -347,7 +347,7 @@ def reorder_and_out(user: User, organization: Organization, params: Params) -> T
 # ---------------------------------------------------------------- 6. dead stock
 DEAD_COLUMNS = [
     Column("office_name_bn", "অফিস", "Store"), Column("item_code", "কোড", "Code"), Column("item_name_bn", "আইটেম", "Item"),
-    Column("pool", "পুল", "Pool"), Column("grade", "অবস্থা", "Grade"), Column("on_hand", "মোট", "On hand", "qty"),
+    Column("pool", "ক্যাটাগরি", "Category"), Column("grade", "অবস্থা", "Condition"), Column("on_hand", "মোট", "On hand", "qty"),
     Column("value", "মূল্য (৳)", "Value", "money"), Column("last_move", "সর্বশেষ নড়াচড়া", "Last movement", "date"),
     Column("months", "নিষ্ক্রিয় মাস", "Idle months", "int"),
 ]  # fmt: skip
@@ -418,7 +418,7 @@ def uuid_of(value: Any) -> Any:
 
 def register_all() -> None:
     spec = (
-        ("current_stock", "বর্তমান মজুদ", "Current stock", "প্রতিটি স্টোরের আইটেম, পুল ও অবস্থা অনুযায়ী মজুদ", "Stock per store, item, pool and grade", STOCK_FILTERS, current_stock),
+        ("current_stock", "বর্তমান মজুদ", "Current stock", "প্রতিটি স্টোরের আইটেম, ক্যাটাগরি ও অবস্থা অনুযায়ী মজুদ", "Stock per store, item, category and condition", STOCK_FILTERS, current_stock),
         ("stock_overview", "মজুদ এক নজরে", "Stock overview", "অফিসের স্তর অনুযায়ী মজুদের সারাংশ", "Stock summary down the office hierarchy", ("office", "pool", "grade"), stock_overview),
         ("stock_register", "স্টক রেজিস্টার", "Stock register", "প্রারম্ভিক, প্রাপ্তি, ইস্যু, ক্ষতি ও বর্তমান", "Opening, receipts, issues, damage and current", (*STOCK_FILTERS, "from", "to"), stock_register),
         ("opening_stock", "প্রারম্ভিক মজুদ", "Opening stock", "স্টোরের প্রারম্ভিক মজুদ", "The opening stock of each store", STOCK_FILTERS, opening_stock),

@@ -71,7 +71,7 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('PW-1')).toBeInTheDocument();
     expect(screen.getAllByText('40')).toHaveLength(2); // the row and the total
     expect(screen.getByText('Subtotal A').closest('tr')).toHaveStyle({ fontWeight: 700 });
-    expect(screen.getByText('2026-12-17')).toBeInTheDocument(); // a date is a date, not NaN
+    expect(screen.getByText('17/12/2026')).toBeInTheDocument(); // a date is a date, not NaN
     expect(screen.getByText('Total')).toBeInTheDocument();
     expect(seen[0]).toBe('');
   });

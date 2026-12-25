@@ -47,3 +47,18 @@ def test_the_command_has_a_dry_run(org, admin, seeded_output, capsys):
     RolePermission.objects.filter(role=role, permission__code="br.pr.view").delete()
     call_command("br_sync_roles", "--dry-run")
     assert "dry run" in capsys.readouterr().out and "br.pr.view" not in codes(role)
+
+
+def test_the_map_flags_of_a_role_count_as_its_permissions(org, admin, seeded_output):
+    """Chrome walk 6: `--prune` took the rail map away from every role, and no later run gave it back."""
+    holder(org, "AEN-CML")
+    role = Role.objects.get(code="AEN-CML")
+    assert "br.map.view" in codes(role)
+    sync_roles(prune=True)
+    assert "br.map.view" in codes(role)
+    RolePermission.objects.filter(role=role, permission__code="br.map.view").delete()
+    sync_roles()
+    assert "br.map.view" in codes(role) and "br.map.edit" not in codes(role)
+    role.br_profile.__class__.objects.filter(role=role).update(map_view=False)
+    sync_roles(prune=True)
+    assert "br.map.view" not in codes(role)

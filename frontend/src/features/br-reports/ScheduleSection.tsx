@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useScheduleActions,
+  useSchedulePeople,
   useSchedules,
   type CatalogueReport,
   type Frequency,
   type ReportFilters,
 } from '@/api/brReports';
-import { useEmployees } from '@/api/brOrg';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
@@ -39,7 +39,7 @@ export default function ScheduleSection({
   const others = can('br.reports.schedule_others');
   const [who, setWho] = useState('');
   const [search, setSearch] = useState('');
-  const people = useEmployees({ q: search, page_size: '20' }, others); // only the picker for "someone else" needs them
+  const people = useSchedulePeople(search, others); // only the picker for "someone else" needs them
   const [code, setCode] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('WEEKLY');
   const [weekday, setWeekday] = useState(0);
@@ -137,12 +137,10 @@ export default function ScheduleSection({
             style={{ minWidth: 220 }}
             onSearch={setSearch}
             onChange={(v) => setWho(v ?? '')}
-            options={(people.data?.results ?? [])
-              .filter((e) => e.user_id)
-              .map((e) => ({
-                value: e.user_id as string,
-                label: `${bn ? e.name_bn : e.name_en} (${bn ? e.designation_name_bn : e.designation_name_en})`,
-              }))}
+            options={(people.data ?? []).map((e) => ({
+              value: e.user_id,
+              label: `${bn ? e.name_bn : e.name_en} (${bn ? e.designation_name_bn : e.designation_name_en})`,
+            }))}
           />
         )}
         <Button

@@ -268,7 +268,9 @@ def opening_grid(
     from apps.masterdata import selectors as masterdata_selectors
 
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
-    pool_codes = {p.pk: p.code for p in StockPool.objects.for_org(organization)}
+    pools = list(StockPool.objects.for_org(organization))
+    pool_codes = {p.pk: p.code for p in pools}
+    any_pool = sorted(p.code for p in pools if not p.is_default)  # core's own default category is not a BR one
     rows = opening_items(organization, office)
     filled = set(
         OpeningLine.objects.filter(organization=organization, session__office=office).values_list("item_id", flat=True)
@@ -286,7 +288,7 @@ def opening_grid(
         "results": [
             {"id": item.pk, "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
              "unit": item.base_uom.code, "ft_in": item.base_uom.code in ft_in,
-             "pools": sorted(pool_codes[x] for x in allowed) if allowed else sorted(pool_codes.values())}
+             "pools": sorted(pool_codes[x] for x in allowed) if allowed else any_pool}
             for item, allowed in window
         ],
     }  # fmt: skip

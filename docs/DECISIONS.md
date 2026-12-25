@@ -442,3 +442,11 @@ Found by reading the messages of a real run. Almost no message had a link, sever
 ## D-BR-090: open direct issues have a list, and a split expects recovered material once (Chrome walk 6, 2026-12-25)
 - The direct stock out page lists the store's issues that wait or are approved. An approved one is handed over there with the OTP. Without it an over-limit line was approved and then unreachable.
 - When a document is split, the quantity expected back stays with the parent. It is one figure for the whole work, and two halves asking for it would keep one "recovery due" open for ever.
+
+## D-BR-091: every approver gets a BR message, map flags survive a role sync, and a user guide page (Chrome walk 6, 2026-12-25)
+- `br.approval.next_step` is sent (in-app and e-mail) to the approvers of a second or later step, to delegates, and for core documents such as the opening count. Before, only the first step had a message. It leads to the document. Core's own `approval.requested` mail is marked skipped (`br_sends_this`), so nobody gets two.
+- `br_sync_roles` counts a role's map flags as permissions. Before, `--prune` removed `br.map.view` from every role and no later run restored it, so nobody but the administrator could open the rail map. **Run `br_sync_roles` once on an installed system.**
+- The people picker for report schedules has its own endpoint (`report-schedules/people/`): name and post, within the caller's offices. A DEN has no access to the HR list and keeps none.
+- The Help entry led to "page not found". `/br/help` now shows the steps of each kind of work, only for what the person may do. The mockup's videos and helpdesk card are left out: TBD (ask), BR has not named a helpdesk.
+- Reports say Category and Condition like every other screen, not Pool and Grade. The English preview shows English store and item names. Printed papers stay in Bangla.
+- Core's default category (GENERAL) and grade (STANDARD) are not offered for opening stock.

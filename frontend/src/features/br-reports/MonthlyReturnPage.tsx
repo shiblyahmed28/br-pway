@@ -16,6 +16,7 @@ import {
 } from '@/api/brReturns';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
+import { formatDay } from '@/features/br-common/date';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
 import '../br-store/br-store.css';
@@ -291,11 +292,11 @@ export default function MonthlyReturnPage() {
               <tr key={r.id} aria-selected={r.id === current?.id}>
                 <td>{bn ? r.office_name_bn : r.office_name_en}</td>
                 <td>{`${num(r.year)}-${num(r.month)}`}</td>
-                <td>{localizeDigits(r.due_on, i18n.language)}</td>
+                <td>{formatDay(r.due_on, i18n.language)}</td>
                 <td>
                   <Tag color={TAG[r.status]}>{t(`status.${r.status}`)}</Tag>
                 </td>
-                <td>{r.sent_at ? localizeDigits(r.sent_at.slice(0, 10), i18n.language) : '—'}</td>
+                <td>{r.sent_at ? formatDay(r.sent_at, i18n.language) : '—'}</td>
                 <td>
                   <Button size="small" onClick={() => setChosen(r.id)}>
                     {t('list.open')}

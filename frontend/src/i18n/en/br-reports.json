@@ -70,8 +70,8 @@
     "subtitle": "Pick a report, set the filters, look at it here or download it.",
     "filters": {
       "office": "Store",
-      "pool": "Pool",
-      "grade": "Grade",
+      "pool": "Category",
+      "grade": "Condition",
       "q": "Search item",
       "from": "From",
       "to": "To",

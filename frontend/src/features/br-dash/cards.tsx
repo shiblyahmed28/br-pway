@@ -5,6 +5,7 @@ import { Icon } from '@/layouts/icons';
 import type { IconName } from '@/layouts/icons';
 import { localizeDigits } from '@/i18n/digits';
 import { formatDateTime } from '@/components/datetime';
+import { formatMonth } from '@/features/br-common/date';
 import { formatNumber, formatTaka } from '../br-common/format';
 import { HBars, TrendBars, Donut, poolColor } from './charts';
 import { BR_DASH_NS } from './i18n';
@@ -72,7 +73,7 @@ export function ReturnBanner({ data, lang }: { data: Dashboard; lang: string }) 
   return (
     <div className="br-dash-banner" role="alert">
       <div>
-        <strong>{t('alert.title', { month: localMonth(first.month, lang) })}</strong>{' '}
+        <strong>{t('alert.title', { month: formatMonth(first.month, lang) })}</strong>{' '}
         {t('alert.body', {
           office: lang === 'bn' ? first.name_bn : first.name_en,
           due: localDate(first.due_on, lang),
@@ -88,7 +89,6 @@ const localDate = (iso: string, lang: string) => {
   const [y, m, d] = iso.split('-');
   return localizeDigits(`${d}.${m}.${y}`, lang);
 };
-const localMonth = (ym: string, lang: string) => localizeDigits(ym, lang);
 
 export function TrendCard({ data, lang }: { data: Dashboard; lang: string }) {
   const { t } = useTranslation(BR_DASH_NS);
@@ -289,7 +289,7 @@ export function ReturnsCard({ data, lang }: { data: Dashboard; lang: string }) {
   if (!r && !byDen) return null;
   return (
     <div className="br-dash-card">
-      <h3>{t('returns.title', { month: localMonth((r ?? byDen?.[0])?.month ?? '', lang) })}</h3>
+      <h3>{t('returns.title', { month: formatMonth((r ?? byDen?.[0])?.month ?? '', lang) })}</h3>
       {r ? (
         <p>
           {t('returns.submitted', {
@@ -368,8 +368,9 @@ export function ReorderCard({ data, lang }: { data: Dashboard; lang: string }) {
               <span className={`br-dash-tag ${r.out_of_stock ? 'out' : 'low'}`}>
                 {r.out_of_stock ? t('reorder.out') : t('reorder.low')}
               </span>{' '}
-              {(lang === 'bn' ? r.item_name_bn : r.item_name_en) || r.item_code} · {r.pool}/
-              {r.grade}
+              {(lang === 'bn' ? r.item_name_bn : r.item_name_en) || r.item_code} ·{' '}
+              {t(`stockPool.${r.pool}`, { defaultValue: r.pool })} ·{' '}
+              {t(`stockGrade.${r.grade}`, { defaultValue: r.grade })}
               <br />
               <small className="br-dash-muted">
                 {lang === 'bn' ? r.office_name_bn : r.office_name_en} ·{' '}
@@ -408,7 +409,9 @@ export function DeadStockCard({ data, lang }: { data: Dashboard; lang: string })
           {d.items.map((i) => (
             <li key={`${i.office}-${i.item_code}-${i.pool}-${i.grade}`}>
               {(lang === 'bn' ? i.name_bn : i.name_en) || i.item_code} ·{' '}
-              {lang === 'bn' ? i.office_name_bn : i.office_name_en} · {i.pool}/{i.grade} ·{' '}
+              {lang === 'bn' ? i.office_name_bn : i.office_name_en} ·{' '}
+              {t(`stockPool.${i.pool}`, { defaultValue: i.pool })} ·{' '}
+              {t(`stockGrade.${i.grade}`, { defaultValue: i.grade })} ·{' '}
               {t('dead.months', { n: formatNumber(i.months, lang) })} ·{' '}
               {formatTaka(num(i.value), lang)}
             </li>

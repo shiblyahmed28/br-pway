@@ -82,7 +82,7 @@ export default function ApprovalsPage() {
             {inbox.data?.results.map((r) => (
               <tr key={r.id}>
                 <td>{bn ? r.type_name_bn : r.type_name_en}</td>
-                <td>{localizeDigits(r.number, i18n.language)}</td>
+                <td>{localizeDigits(r.number || '—', i18n.language)}</td>
                 <td>{bn ? r.office_name_bn : r.office_name_en}</td>
                 <td>{bn ? r.detail_bn : r.detail_en}</td>
                 <td>

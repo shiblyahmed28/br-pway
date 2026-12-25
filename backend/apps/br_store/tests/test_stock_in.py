@@ -204,6 +204,17 @@ def test_recovering_285_against_the_demo_issue_clears_the_badge(org, w):
     assert send(w.sk, "get", IN + f"lookup/?office={CML}").json()["issues"] == []
 
 
+def test_the_incharge_sees_the_challan_and_the_value_of_a_recovered_receipt(org, w):
+    from apps.br_store.selectors_waiting import _receipt
+
+    issue = _issue_expecting(w)
+    doc = make(w, kind="RECOVERED", qty="60", rate="2.5", pool="SAR", grade="SH", header={"issue": issue})
+    facts, _ = _receipt(org, doc["id"])
+    said = {f["key"]: f for f in facts}
+    assert said["challan"]["value_en"] == send(w.sk, "get", f"{OUT}{issue}/").json()["challan_no"] != ""
+    assert said["value"]["value_en"] == "৳150.00" and said["value"]["value_bn"] == "৳১৫০.০০"
+
+
 def test_a_part_recovery_leaves_the_badge_until_the_total_is_reached(org, w):
     issue = _issue_expecting(w)
     go(w, recovered(w, issue, 100)["id"], "submit")

@@ -23,7 +23,7 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 Order set by the user on 2026-12-25. Work through it from the top; tick a step when it is done.
 
-1. [ ] Finish and push the current batch (D-BR-083 to D-BR-090): backend tests, `make migrate-check`, lint, core diff.
+1. [ ] Finish and push the current batch (D-BR-083 to D-BR-091): backend tests, `make migrate-check`, lint, core diff.
 2. [ ] Full workflow test in Chrome on the rebuilt demo stack; bugs fixed with a failing test first. **Resume point:** `docs/reports/browser-walk-2026-12-25.md`, "Still open".
    Small findings not fixed yet: sign-in page and browser tab say "Smart Inventory" (branding of Keycloak and `index.html`, core); native date inputs follow the browser language; the user's name in the header is English in the Bangla screens; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [ ] The `[core]` items (now also UPSTREAM-010): made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.

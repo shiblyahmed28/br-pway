@@ -47,42 +47,47 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
               </div>
             ))}
           </dl>
-          <table className="br-out-table">
-            <thead>
-              <tr>
-                <th>{t('approvals.line.item')}</th>
-                <th>{t('approvals.line.pool')}</th>
-                {counted && <th className="num">{t('approvals.line.system')}</th>}
-                {counted && <th className="num">{t('approvals.line.counted')}</th>}
-                <th className="num">{t(counted ? 'approvals.line.diff' : 'approvals.line.qty')}</th>
-                {moved && <th>{t('approvals.line.to')}</th>}
-                <th>{t('approvals.line.note')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.lines.map((l, i) => (
-                <tr key={`${l.item_code}-${l.pool}-${l.grade}-${i}`}>
-                  <td>
-                    {l.item_code} · {bn ? l.item_name_bn : l.item_name_en || l.item_name_bn}
-                  </td>
-                  <td>
-                    {l.pool && <PoolChip code={l.pool} />} {l.grade}
-                  </td>
-                  {counted && <td className="num">{qty(l.system_qty, l.uom)}</td>}
-                  {counted && <td className="num">{qty(l.counted_qty, l.uom)}</td>}
-                  <td className="num">
-                    {qty(l.qty, l.uom)} {l.uom}
-                  </td>
-                  {moved && (
-                    <td>
-                      {l.to_pool && <PoolChip code={l.to_pool} />} {l.to_grade}
-                    </td>
-                  )}
-                  <td>{l.note}</td>
+          {d.lines.length > 0 && (
+            <table className="br-out-table">
+              <thead>
+                <tr>
+                  <th>{t('approvals.line.item')}</th>
+                  <th>{t('approvals.line.pool')}</th>
+                  {counted && <th className="num">{t('approvals.line.system')}</th>}
+                  {counted && <th className="num">{t('approvals.line.counted')}</th>}
+                  <th className="num">
+                    {t(counted ? 'approvals.line.diff' : 'approvals.line.qty')}
+                  </th>
+                  {moved && <th>{t('approvals.line.to')}</th>}
+                  <th>{t('approvals.line.note')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {d.lines.map((l, i) => (
+                  <tr key={`${l.item_code}-${l.pool}-${l.grade}-${i}`}>
+                    <td>
+                      {l.item_code} · {bn ? l.item_name_bn : l.item_name_en || l.item_name_bn}
+                    </td>
+                    <td>
+                      {l.pool && <PoolChip code={l.pool} />} {l.grade && t(`out.grade.${l.grade}`)}
+                    </td>
+                    {counted && <td className="num">{qty(l.system_qty, l.uom)}</td>}
+                    {counted && <td className="num">{qty(l.counted_qty, l.uom)}</td>}
+                    <td className="num">
+                      {qty(l.qty, l.uom)} {l.uom}
+                    </td>
+                    {moved && (
+                      <td>
+                        {l.to_pool && <PoolChip code={l.to_pool} />}{' '}
+                        {l.to_grade && t(`out.grade.${l.to_grade}`)}
+                      </td>
+                    )}
+                    <td>{l.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <Input
             aria-label={t('approvals.comment')}
             placeholder={t('approvals.comment')}

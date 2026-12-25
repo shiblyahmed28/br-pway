@@ -55,7 +55,7 @@ backend/apps/
   (every app: tests/, fixtures/, urls.py, apps.py registering hooks)
 backend/config/settings/br.py   BR defaults included by base settings (env-driven)
 frontend/src/
-  features/br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-mobile
+  features/br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
   theme/br/      tokens.ts (from docs/mockup/README.md), antd theme, fonts (Hind Siliguri, bundled)
   layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell
   api/br*.ts     typed clients

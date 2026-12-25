@@ -1,0 +1,94 @@
+{
+  "title": "User guide",
+  "subtitle": "The steps of the work you do.",
+  "open": "Open the page",
+  "topic": {
+    "directOut": {
+      "title": "Direct stock out",
+      "steps": [
+        "Choose who receives: a gang member, another employee or office use.",
+        "Enter the item, category, condition and quantity. The stock is shown beside it.",
+        "Enter the type of work and the kilometres; the description is printed on the monthly return.",
+        "Issue with the OTP and print the challan.",
+        "A line over the limit goes for approval. Once approved, hand it over from \"Issues in progress\" at the top of the same page."
+      ]
+    },
+    "stockIn": {
+      "title": "Stock in",
+      "steps": [
+        "Choose where the items came from.",
+        "Enter the item, quantity and unit rate.",
+        "Attach the papers and submit.",
+        "If Store In-Charge approval is on, the stock is added after the approval."
+      ]
+    },
+    "requisition": {
+      "title": "Requisition",
+      "steps": [
+        "Send a requisition, or write one at the office for a person who asked by phone.",
+        "The approver approves the quantity.",
+        "The store issues it and marks it ready; the requester gets a message.",
+        "At collection, hand the items over with the collector's code."
+      ]
+    },
+    "transferAsk": {
+      "title": "Transfer: ask and send",
+      "steps": [
+        "Send a request for an item that is not in stock.",
+        "The AEN/SAEN finds another store and gives the order.",
+        "The sending store sends the items with a challan and a gate pass.",
+        "The receiving store checks the quantity and receives; a shortage is reported with its reason."
+      ]
+    },
+    "transferOrder": {
+      "title": "Transfer: give the order",
+      "steps": [
+        "Press \"Find stock\" beside the request.",
+        "Choose a store that has enough.",
+        "Check the order wording and confirm; both stores get a message."
+      ]
+    },
+    "purchase": {
+      "title": "Purchase requisition",
+      "steps": [
+        "Enter the items, quantities, estimated rates and the reason, then send.",
+        "The AEN/SAEN approves, then the DEN.",
+        "When the items arrive, choose \"Against purchase requisition\" in Stock in."
+      ]
+    },
+    "audit": {
+      "title": "Physical audit",
+      "steps": [
+        "Start a count; the book quantity of that moment is kept.",
+        "Enter the counted quantity; give a reason for a difference.",
+        "Add found stock that is not on the sheet at the bottom.",
+        "The stock is adjusted after the approval."
+      ]
+    },
+    "monthly": {
+      "title": "Monthly return (B.R.E/1730)",
+      "steps": [
+        "The draft is made on the first of the month.",
+        "The Store Keeper checks it and the Store In-Charge submits it.",
+        "Submitting locks the month and mails the PDF and Excel.",
+        "If something is wrong, ask for re-opening with a reason; the DEN approves."
+      ]
+    },
+    "approvals": {
+      "title": "Approvals",
+      "steps": [
+        "Press \"View\" from the link in the message or from the approvals page.",
+        "Read the facts and items, then approve, send back or reject.",
+        "Sending back and rejecting need a reason."
+      ]
+    },
+    "code": {
+      "title": "Sign-in code",
+      "steps": [
+        "After the password, a 6-digit code comes by e-mail or SMS.",
+        "Never tell anyone the code.",
+        "See where codes are sent on the \"Sign-in code\" page."
+      ]
+    }
+  }
+}

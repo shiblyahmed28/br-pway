@@ -153,6 +153,9 @@ def test_reopen_goes_to_the_den_and_unlocks_the_month_when_approved(org, w):  # 
     assert (today().year, today().month) in lock.locked_months(w.store.office)  # still locked while it waits
     assert "br.return.reopen_requested" in {d.event_code for d in Delivery.objects.filter(recipient=w.den)}
     assert send(w.sk, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "x"}).status_code == 403
+    read = send(client_for(w.den, org), "get", f"/approvals/{ret.pk}/").json()  # what the DEN reads before answering
+    assert [f["key"] for f in read["facts"]] == ["month", "reason"]
+    assert read["facts"][0]["value_en"].isascii() and read["facts"][0]["value_en"] in read["detail_en"]
     answered = services.answer(w.den, w.org, ret.pk, "APPROVE", "ok")
     assert answered.status == ReturnStatus.REOPENED and answered.reopen_count == 1 and answered.locked_at is None
     assert lock.locked_months(w.store.office) == set()

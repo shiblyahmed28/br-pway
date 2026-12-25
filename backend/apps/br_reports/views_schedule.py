@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
+from . import selectors
 from . import services_schedule as services
 from .models import ReportSchedule
 
@@ -48,6 +49,18 @@ class ScheduleListView(APIView):
         data: Any = request.data
         row = services.create(request.user, current_organization(request), dict(data))  # type: ignore[arg-type]
         return Response(_row(row), status=status.HTTP_201_CREATED)
+
+
+class SchedulePeopleView(APIView):
+    """The picker "for someone else": names and posts within the caller's offices (`?q=`)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"get": services.SCHEDULE_OTHERS}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        return Response(selectors.schedule_people(request.user, organization, request.query_params.get("q", "")))  # type: ignore[arg-type]
 
 
 class ScheduleDetailView(APIView):

@@ -30,6 +30,7 @@ const PurchaseRequisitionPage = lazy(
 const PrDetailPage = lazy(() => import('@/features/br-purchase/PrDetailPage'));
 const StoreSettingsPage = lazy(() => import('@/features/br-store/StoreSettingsPage'));
 const OtpPreferencePage = lazy(() => import('@/features/br-comms/OtpPreferencePage'));
+const HelpPage = lazy(() => import('@/features/br-help/HelpPage'));
 const NotificationMatrixPage = lazy(() => import('@/features/br-comms/NotificationMatrixPage'));
 const TemplatesPage = lazy(() => import('@/features/br-comms/TemplatesPage'));
 const DeliveriesPage = lazy(() => import('@/features/br-comms/DeliveriesPage'));
@@ -135,6 +136,7 @@ export const BR_ROUTES: RouteObject[] = [
     children: [{ path: '/br/stock', element: <CurrentStockPage /> }],
   },
   { path: '/br/otp-preference', element: <OtpPreferencePage /> },
+  { path: '/br/help', element: <HelpPage /> },
   {
     element: <RequirePermission anyOf={['br.notify.manage']} />,
     children: [

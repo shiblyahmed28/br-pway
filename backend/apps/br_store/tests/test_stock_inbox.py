@@ -100,6 +100,7 @@ def test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer(org
     pk = damage(w).json()["id"]
     data = send(client_for(w.incharge, org), "get", INBOX).json()
     row = next(x for x in data["results"] if x["document_id"] == pk)
+    assert row["number"] == ""  # an unposted document has none; the English working title is not shown
     assert row["type"] == "br_damage" and row["office"] == CML and "ভেঙে" in row["detail_bn"]
     assert row["why"]["step"] == 1 and row["waiting_minutes"] >= 0 and data["counts"]["br_damage"] >= 1
     assert not [x for x in send(w.sk, "get", INBOX).json()["results"] if x["document_id"] == pk]  # not the keeper's
@@ -205,3 +206,27 @@ def test_an_approver_reads_the_document_before_answering(org, w):
     assert body["facts"][0]["key"] == "reason" and body["link"] == f"/br/approvals?id={pk}"
     assert send(ssae, "get", f"/approvals/{body['id']}/").json()["document_id"] == pk  # by the approval too
     assert send(w.sk, "get", f"/approvals/{pk}/").status_code == 404  # it does not wait for the keeper
+
+
+def test_every_later_step_tells_its_approver_with_a_link(org, w, django_capture_on_commit_callbacks):
+    """Chrome walk 6: the AEN, second in the chain, was never told; core wrote in half English to a made-up address."""
+    from apps.br_comms.models import Delivery
+    from apps.br_store import approval_notices
+    from core.notifications.models import NotificationDelivery
+
+    approval_notices.connect()  # another test may have cleared the bus
+    with django_capture_on_commit_callbacks(execute=True):
+        pk = damage(w).json()["id"]
+    notices = Delivery.objects.filter(event_code="br.approval.next_step")
+    assert not notices.exists()  # the first step was told by br.damage.submitted
+    ssae = client_for(w.incharge, org)
+    row = next(x for x in send(ssae, "get", INBOX).json()["results"] if x["document_id"] == pk)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert send(ssae, "post", f"/approvals/{row['id']}/act/", {"action": "APPROVE"}).status_code == 200
+    told = notices.filter(channel="IN_APP")
+    assert w.aen.pk in set(told.values_list("recipient_id", flat=True)) and w.incharge.pk not in set(
+        told.values_list("recipient_id", flat=True)
+    )
+    message = told.get(recipient=w.aen)
+    assert message.link == f"/br/approvals?id={pk}" and w.store.item.code in message.body
+    assert not NotificationDelivery.objects.filter(event_type="approval.requested", status="QUEUED").exists()

@@ -107,13 +107,20 @@ def _direct_out(organization: Organization, pk: uuid.UUID) -> Found | None:
 
 
 def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
-    info = BrReceiptInfo.objects.filter(organization=organization, document_id=pk).select_related("document").first()
+    info = (
+        BrReceiptInfo.objects.filter(organization=organization, document_id=pk)
+        .select_related("document", "issue")
+        .first()
+    )
     if info is None:
         return None
     day = f"{info.received_on:%d/%m/%Y}"
+    lines = _document_lines(info.document)
+    value = f"৳{sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)):,.2f}"
     facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
-             *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("note", info.note)]  # fmt: skip
-    return facts, _document_lines(info.document)
+             *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
+             *_fact("value", bn_digits(value), value), *_fact("note", info.note)]  # fmt: skip
+    return facts, lines
 
 
 def _move(organization: Organization, pk: uuid.UUID) -> Found | None:
@@ -194,7 +201,19 @@ def _opening(organization: Organization, pk: uuid.UUID) -> Found | None:
     ]
 
 
+def _reopen(organization: Organization, pk: uuid.UUID) -> Found | None:
+    from apps.br_reports.models import MonthlyReturn
+    from apps.br_reports.services import month_label
+
+    ret = MonthlyReturn.objects.filter(organization=organization, pk=pk).first()
+    if ret is None:
+        return None
+    month = _fact("month", month_label(ret.year, ret.month), month_label(ret.year, ret.month, "en"))
+    return [*month, *_fact("reason", ret.reopen_reason)], []
+
+
 _READERS = {
+    "br_return_reopen": _reopen,
     "br_direct_out_incharge": _direct_out, "br_direct_out_tier": _direct_out,
     "br_stock_in_incharge": _receipt, "br_stock_in": _receipt,
     "br_damage": _move, "br_pool_move": _move, "requisition": _requisition, "br_audit": _count,

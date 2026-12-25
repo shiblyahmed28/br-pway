@@ -43,7 +43,9 @@ REF = "br_reports.return"
 MONTHS_BN = ("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")  # fmt: skip
 
 
-def month_label(year: int, month: int) -> str:
+def month_label(year: int, month: int, lang: str = "bn") -> str:
+    if lang == "en":
+        return f"{date(year, month, 1):%B %Y}"
     return f"{MONTHS_BN[month - 1]} {bn_digits(year)}"
 
 
@@ -66,6 +68,8 @@ def _record(actor: User | None, action: str, ret: MonthlyReturn, **after: Any) -
 def _context(ret: MonthlyReturn, **more: Any) -> dict[str, Any]:
     return {
         "month": month_label(ret.year, ret.month),
+        "month_bn": month_label(ret.year, ret.month),
+        "month_en": month_label(ret.year, ret.month, "en"),
         "office": ret.office.display_code,
         "due_on": ret.due_on.isoformat(),
         **more,
