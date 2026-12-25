@@ -90,7 +90,7 @@ $COMPOSE exec backend python manage.py br_setup
 $COMPOSE exec backend python manage.py create_super_admin --username <name> --email <address> --name "<full name>"   # shows a temporary password once
 $COMPOSE exec backend python manage.py br_setup --structure
 ```
-`--structure` makes the office levels, the 83 offices of the organogram with their stores and roles, designations, work types, units and item groups, and no person, item or stock (D-BR-106). After it the administrator enters: employees and users (Users & roles), items (Clean-up or Item master), sections and gangs, opening stock per store. The e-mail server must work before, as the first sign-in asks for a code.
+`--structure` makes the office levels, the 83 offices of the organogram with their stores and roles, the role `BR-ADMIN` for further administrators, designations, work types, units and item groups, and no person, item or stock (D-BR-106). After it the administrator enters: employees and users (Users & roles), items (Clean-up or Item master), sections and gangs, opening stock per store. The e-mail server must work before, as the first sign-in asks for a code.
 
 If `seed_br_demo` is interrupted, do not run it again as it is: it takes the half-told history for complete. Run it with `--fresh`.
 
@@ -101,7 +101,7 @@ Do not use `make up` on the VM: it takes the development file alone and would re
     location ~ ^/auth/(admin|realms/master)(/|$) {
         allow <your own address>;      # the office or home address you administer from
         deny all;
-        proxy_pass http://127.0.0.1:8088;
+        proxy_pass http://127.0.0.1:<APP_PORT>;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -121,6 +121,13 @@ Then sign in as one user and walk the demo script in `docs/MANUALS.md`.
 30 1 * * * cd /opt/br-pway-mms && deploy/scripts/backup.sh >> backups/backup.log 2>&1 && find backups -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -r {} +
 ```
 Copy the newest folder to another machine as well (for example `rsync` from there); the time between two backups is what can be lost. Now and then `deploy/br/restore-test.sh backups/<time>`: it loads the backup into a scratch database, verifies the ledger there and drops it again. Tested locally 2026-12-25: 159 tables, the same number of rows in each. The test loads the application database; the Keycloak dump is only checked by its checksum and the attached files are only listed.
+
+**Restore for real.** This replaces both databases and the attached files with the backup; everything newer is lost. `.env` must hold the `FIELD_ENCRYPTION_KEY` of that time. Set `COMPOSE` with all three files as in step 5 first: without it the script starts the containers with Smart Inventory's image names.
+```bash
+deploy/scripts/restore.sh backups/<time> --yes
+```
+
+**The ledger against TRUNCATE (real install).** The database refuses to change or delete stock movements and audit rows, but the application connects as the owner of the tables, who could still empty them. To close that, give the application a second database role and run `harden_privileges` after every `migrate`, as described in `docs/upstream/SI-DEPLOY.md` ("Database roles and the ledger"). The steps above do not do it.
 
 **Updating later** (in a new terminal set `COMPOSE` as in step 5 first):
 ```bash

@@ -159,6 +159,7 @@ def test_a_real_install_gets_the_offices_and_roles_but_no_demo_person_or_item(db
     """Audit 10.3 (D-BR-106): `br_setup` alone left an installation without office levels, offices and roles."""
     from apps.br_org.models import Employee, Office, OfficeLevel
     from apps.masterdata.models import Item
+    from core.rbac.models import Role
 
     with pytest.raises(CommandError, match="create_super_admin"):
         call_command("br_setup", "--structure", stdout=StringIO())
@@ -167,4 +168,5 @@ def test_a_real_install_gets_the_offices_and_roles_but_no_demo_person_or_item(db
         call_command("br_setup", "--structure", stdout=StringIO())
         assert Office.objects.count() == 83 and OfficeLevel.objects.count() == 5
         assert Office.objects.get(key="SSAE/WAY-CML").role_profiles.exists()
+    assert Role.objects.filter(code="BR-ADMIN").count() == 1  # for a second administrator
     assert not Employee.objects.exists() and not Item.objects.exists()

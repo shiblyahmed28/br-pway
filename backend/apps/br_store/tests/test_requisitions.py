@@ -365,6 +365,14 @@ def test_what_is_short_stays_the_same_when_the_store_holds_what_it_has(org, w):
     assert line["short"] is True and float(line["short_qty"]) == 3000
 
 
+def test_two_lines_of_one_item_share_what_the_store_holds(org, w):
+    item = str(w.store.item.pk)
+    pk = make(w, lines=[{"item": item, "qty": "1500"}, {"item": item, "qty": "1500"}])["id"]
+    assert step(w.rc, pk, "submit").status_code == 200
+    lines = send(w.ic, "get", f"{R}{pk}/").json()["lines"]
+    assert [float(x["short_qty"]) for x in lines] == [0, 1000]  # 2000 in the store
+
+
 def test_nothing_is_short_when_the_store_has_enough_and_a_requester_is_not_told(org, w):
     pk = approved(w, "20", "12")
     line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]

@@ -1,3 +1,3 @@
 Subject: Items reached the store
 
-Items asked for your requisition {{ ref }} have reached the store {{ office_name }}. You will be told when they are ready to collect.
+Items asked for your requisition {{ ref }} have reached the store {{ office_name }}. Contact the store to collect them.

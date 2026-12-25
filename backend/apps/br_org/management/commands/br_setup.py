@@ -10,7 +10,7 @@ from core.accounts.models import User
 # The seed steps that hold no demo data: what a real installation starts from (D-BR-106).
 STRUCTURE = (
     "levels", "role_templates", "item_masters", "work_types", "requisition_delegation", "organogram", "office_roles",
-    "designations",
+    "designations", "admin_role",
 )  # fmt: skip
 
 

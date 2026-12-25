@@ -246,21 +246,29 @@ class Story:
         """The whole history of one store. Returns how many documents were made."""
         plan = self.plan(office)
         first = self.starts[0]
-        with quiet(), past(_moment(first, 8)), transaction.atomic():
-            self._levels(office, plan)
-            self._open(office, plan)
+
+        def opening() -> None:
+            with quiet(), past(_moment(first, 8)), transaction.atomic():
+                self._levels(office, plan)
+                self._open(office, plan)
+
+        def send_return(month: tuple[int, int]) -> None:
+            with transaction.atomic():
+                self._return(office, *month)
+
+        _again(opening)
         made = 0
         months = {(m.year, m.month): m for m in self.starts}
         done: set[tuple[int, int]] = set()
         for move in plan.moves:
             month = (move.at.year, move.at.month)
             for earlier in sorted(k for k in months if k < month and k not in done):
-                self._return(office, *earlier)
+                _again(lambda month=earlier: send_return(month))
                 done.add(earlier)
             _again(lambda move=move: self._post(office, plan, move))
             made += 1
         for earlier in sorted(k for k in months if k < (self.today.year, self.today.month) and k not in done):
-            self._return(office, *earlier)
+            _again(lambda month=earlier: send_return(month))
         return made
 
     def _levels(self, office: Office, plan: Plan) -> None:

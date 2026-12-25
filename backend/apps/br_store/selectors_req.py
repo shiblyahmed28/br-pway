@@ -150,10 +150,13 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         RequisitionState.DRAFT, RequisitionState.PENDING_APPROVAL, RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED
     )  # fmt: skip
 
-    def lacking(x: Any) -> Decimal:
-        """What was asked and is neither handed out nor in the store."""
-        gap = x.base_qty - x.issued_base_qty - free[x.item_id] - held.get(x.item_id, Decimal(0))
-        return max(gap, Decimal(0)) if is_open else Decimal(0)
+    lacking: dict[Any, Decimal] = {}  # per line: asked, and neither handed out nor in the store
+    here = {item: qty + held.get(item, Decimal(0)) for item, qty in free.items()}
+    for x in lines:  # two lines of one item share what there is
+        wanted = max(x.base_qty - x.issued_base_qty, Decimal(0)) if is_open else Decimal(0)
+        got = min(wanted, max(here[x.item_id], Decimal(0)))
+        here[x.item_id] -= got
+        lacking[x.pk] = wanted - got
 
     # how much the store holds is for those who work with it (docs/modules/br_mobile.md, rule 1)
     works = any(
@@ -200,7 +203,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
                 "returned": services_req.returned_qty(x), "ft_in": x.item.base_uom.code in ft_in,
                 "free": free[x.item_id] if see_qty else None,
                 # said only with the quantity: asking with different numbers would tell how much there is
-                "short": see_qty and lacking(x) > 0, "short_qty": lacking(x) if see_qty else None,
+                "short": see_qty and lacking[x.pk] > 0, "short_qty": lacking[x.pk] if see_qty else None,
                 "entitlement": x.entitlement,
             }
             for x in lines

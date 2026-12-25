@@ -105,6 +105,7 @@ function Wizard({ office }: { office: string }) {
   // the server one is read once, and only used when this browser has nothing typed yet.
   const serverKey = `direct-out:${office}`;
   const untouched = useRef(!loadDraft(office));
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (!untouched.current) return;
@@ -120,7 +121,7 @@ function Wizard({ office }: { office: string }) {
     if (saved.form.lines.every((l) => !l.item) && !saved.form.person) return;
     untouched.current = false;
     const timer = setTimeout(
-      () => void putFormDraft(serverKey, saved).catch(() => undefined),
+      () => (lastSave.current = putFormDraft(serverKey, saved).catch(() => undefined)),
       1500,
     );
     pending.current = timer;
@@ -147,11 +148,11 @@ function Wizard({ office }: { office: string }) {
   const ok = [receiverReady(form), itemsReady(form), workReady(form)];
   const ready = ok.every(Boolean);
   const current = ok.findIndex((x) => !x);
-  // a save still on its way would bring an issue back that was sent already
+  // a save not yet made is dropped, and one on its way is waited for: it would bring an issue back that was sent already
   const forget = () => {
     clearTimeout(pending.current);
     clearDraft(office);
-    void deleteFormDraft(serverKey).catch(() => undefined);
+    void lastSave.current.then(() => deleteFormDraft(serverKey)).catch(() => undefined);
   };
   const finish = (d: DirectOutDoc, waiting: Waiting) => {
     forget();

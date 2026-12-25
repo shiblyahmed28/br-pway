@@ -108,8 +108,9 @@ def _tell(code: str, info: BrReqInfo, actor: User | None, **context: Any) -> Non
 
 
 def tell_stock_arrived(organization: Organization, office: Office, number: str, actor: User) -> None:
-    """A transfer that was asked for this requisition reached the store: the person who waits hears of it. The number
-    comes with the transfer request, so it finds only a requisition of the same store that is still open."""
+    """A transfer that was asked for this requisition reached the store: the person who asked hears of it, also when
+    the rest was handed out meanwhile (the wording promises nothing). The number comes with the transfer request, so it
+    finds only a requisition of the same store."""
     info = (
         BrReqInfo.objects.filter(requisition__organization=organization, office=office, requisition__number=number)
         .exclude(requisition__state__in=(RequisitionState.REJECTED, RequisitionState.CANCELLED))

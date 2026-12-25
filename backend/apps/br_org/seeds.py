@@ -320,6 +320,11 @@ def seed_sections_gangs(ctx: SeedContext) -> None:
         )  # fmt: skip
 
 
+@br_seed(order=55, name="admin_role")
+def seed_admin_role(ctx: SeedContext) -> None:
+    _ensure_admin_role(ctx, services.br_organization())
+
+
 @br_seed(order=60, name="demo_users")
 def seed_demo_users(ctx: SeedContext) -> None:
     """The demo people of docs/MANUALS.md with their logins and roles. Each gets the demo password directly (demo only);

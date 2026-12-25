@@ -8,6 +8,7 @@ from __future__ import annotations
 import itertools
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -221,11 +222,12 @@ def similar_names(names: Iterable[str]) -> dict[str, list[str]]:
     """Names that differ only by a letter or a sign, so perhaps one item spelled twice: the same numbers, section and
     gauge, and nearly the same letters. Only a hint for the reviewer, nothing is merged by it (D-BR-104)."""
     alike: dict[tuple[str, ...], list[tuple[str, str, list[str]]]] = {}
-    for name in dict.fromkeys(names):
+    times = Counter(names)
+    for name in times:
         words = [w for w in _SIGNS.split(name) if w]
         numbers = tuple(sorted(_NUMBERS.findall(name)))
         alike.setdefault(numbers, []).append((name, "".join(words), sorted(w for w in words if w in _TELLING)))
-    found: dict[str, list[str]] = {}
+    found = {name: [name] for name, n in times.items() if n > 1}  # two groups of one name: the surest pair
     for group in alike.values():
         for (a, text_a, telling_a), (b, text_b, telling_b) in itertools.combinations(group, 2):
             same = text_a == text_b

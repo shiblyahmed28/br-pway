@@ -328,3 +328,15 @@ def test_a_category_the_item_may_not_be_held_in_is_refused_at_once(org, w):
     assert pet.name_en in wrong.json()["error"]["message_en"]  # it says which one to choose
     right = [{**lines(w)[0], "pool": "PET"}]
     assert send(w.sk, "post", PR, {"office": CML, "justification": "x", "lines": right}).status_code == 201
+
+
+def test_a_draft_whose_category_was_closed_since_is_refused_when_it_is_sent(org, w):
+    from apps.inventory.models import ItemPool, StockPool
+
+    made = draft(w)
+    pet = StockPool.objects.get(organization=org, code="PET")
+    ItemPool.objects.filter(item=w.store.item).delete()
+    ItemPool.objects.create(organization=org, item=w.store.item, pool=pet)
+    sent = send(w.sk, "post", f"{PR}{made['id']}/submit/")
+    assert sent.status_code == 400 and sent.json()["error"]["details"][0]["code"] == "pool_not_allowed"
+    assert send(w.sk, "get", f"{PR}{made['id']}/").json()["status"] == "DRAFT"

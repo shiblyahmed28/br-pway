@@ -151,6 +151,10 @@ def test_item_group_guess():
     assert n.guess_group("ফগ সিগন্যাল")[0] == "MISC"
 
 
+def test_two_groups_of_the_same_name_are_named_too():
+    assert n.similar_names(["রেল ৯০ পাঃ এ", "রেল ৯০ পাঃ এ"]) == {"রেল ৯০ পাঃ এ": ["রেল ৯০ পাঃ এ"]}
+
+
 def test_similar_names_finds_spellings_and_keeps_different_items_apart():
     """BR's list has pairs no rule can see (a letter more or less); the reviewer gets a hint (D-BR-104)."""
     found = n.similar_names(

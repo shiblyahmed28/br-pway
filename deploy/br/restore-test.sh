@@ -5,7 +5,7 @@
 # COMPOSE overrides the compose command (local: COMPOSE="docker compose").
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-COMPOSE=${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml}
+COMPOSE=${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml -f deploy/br/compose.prod.yml}
 source_dir=${1:?usage: restore-test.sh <backup directory>}
 scratch=br_restore_test
 

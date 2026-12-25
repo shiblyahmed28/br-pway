@@ -78,6 +78,27 @@ def _own(actor: User, organization: Organization, pk: uuid.UUID, perm: str) -> P
 
 
 # ---------------------------------------------------------------- draft
+def _allowed(organization: Organization, items: Any) -> dict[Any, list[StockPool]]:
+    """The categories each item may be held in. An item with no list may be held in every one."""
+    found: dict[Any, list[StockPool]] = {}
+    for held in ItemPool.objects.filter(organization=organization, item_id__in=list(items)).select_related("pool"):
+        found.setdefault(held.item_id, []).append(held.pool)
+    return found
+
+
+def _held_there(item: Item, pool: StockPool, allowed: dict[Any, list[StockPool]], n: int) -> None:
+    """Said before the approvals: after them the delivered items could not be received (audit 10.2)."""
+    may = allowed.get(item.pk)
+    if may and pool not in may:
+        raise _invalid(
+            f"lines[{n}].pool",
+            f"{item.name_en or item.name_bn} cannot be held in {pool.name_en}. Choose: "
+            + ", ".join(p.name_en for p in may) + ".",
+            f"{item.name_bn} {pool.name_bn}-এ রাখা যায় না। বেছে নিন: " + ", ".join(p.name_bn for p in may) + "।",
+            "pool_not_allowed",
+        )  # fmt: skip
+
+
 def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
     if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
         raise _invalid("lines", "A requisition has 1 to 100 lines.", "লাইন সংখ্যা ১ থেকে ১০০।", "out_of_range")
@@ -89,9 +110,7 @@ def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
             organization=organization, pk__in={_uuid(r.get("item")) for r in rows if isinstance(r, dict)}
         ).select_related("base_uom")
     }
-    allowed: dict[Any, list[StockPool]] = {}  # an item with no list may be held in every category
-    for held in ItemPool.objects.filter(organization=organization, item_id__in=items).select_related("pool"):
-        allowed.setdefault(held.item_id, []).append(held.pool)
+    allowed = _allowed(organization, items)
     out, seen = [], set()
     for n, row in enumerate(rows, start=1):
         row = row if isinstance(row, dict) else {}
@@ -101,15 +120,8 @@ def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
             field = "item"
         elif pool is None:
             field = "pool"
-        elif (may := allowed.get(item.pk)) and pool not in may:
-            # said now: after the approvals the delivered items could not be received (audit 10.2)
-            raise _invalid(
-                f"lines[{n}].pool",
-                f"{item.name_en or item.name_bn} cannot be held in {pool.name_en}. Choose: "
-                + ", ".join(p.name_en for p in may) + ".",
-                f"{item.name_bn} {pool.name_bn}-এ রাখা যায় না। বেছে নিন: " + ", ".join(p.name_bn for p in may) + "।",
-                "pool_not_allowed",
-            )  # fmt: skip
+        else:
+            _held_there(item, pool, allowed, n)
         if not field:
             assert item is not None and pool is not None
             try:
@@ -217,6 +229,10 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> PurchaseRe
     pr = _own(actor, organization, pk, CREATE)
     if pr.status != PrStatus.DRAFT or not pr.lines.exists():
         raise InvalidState()
+    lines = list(pr.lines.select_related("item", "pool"))
+    allowed = _allowed(organization, {x.item_id for x in lines})
+    for n, line in enumerate(lines, start=1):  # an old draft, or the item's categories changed since
+        _held_there(line.item, line.pool, allowed, n)
     pr.status, pr.note, pr.updated_by = PrStatus.IN_APPROVAL, "", actor
     pr.save()
     chains.ensure_workflow(actor, organization, TYPE, pr.office, chain_for(organization, pr), "ক্রয় চাহিদা")
