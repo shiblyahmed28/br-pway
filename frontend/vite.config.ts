@@ -1,12 +1,22 @@
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { documentTitle } from './src/editions/title';
 
 // Dev server proxies the API and Keycloak to the compose nginx so the SPA is same-origin (no CORS).
 const upstream = process.env.VITE_DEV_PROXY ?? 'http://localhost:8080';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'edition-title',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html: string) => html.replace('%DOCUMENT_TITLE%', documentTitle),
+      },
+    },
+  ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   server: {
     port: 5173,

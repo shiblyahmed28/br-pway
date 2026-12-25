@@ -162,7 +162,9 @@ def test_the_resolver_list_is_for_those_who_design_chains(site, named_by_another
     admin = site.two_orgs.new_user()
     grant(admin, site.world.org, ["workflow.approval.manage"])
     listed = call(admin, site, "get", f"{CHAINS}resolvers/")
-    assert listed.json() == [{"code": "test.zone_head", "name_en": "Zone head", "name_bn": "জোন প্রধান"}]
+    # an edition may have registered resolvers of its own beside this one
+    mine = [r for r in listed.json() if r["code"].startswith("test.")]
+    assert mine == [{"code": "test.zone_head", "name_en": "Zone head", "name_bn": "জোন প্রধান"}]
     assert call(site.one, site, "get", f"{CHAINS}resolvers/").status_code == 403
 
 
