@@ -210,7 +210,7 @@ export async function call<T = Record<string, unknown>>(
   data?: unknown,
 ): Promise<{ status: number; body: T; code: string; text: string }> {
   let known = tokens.get(page);
-  if (!known || Date.now() - known.at > 120_000) {
+  if (!known || Date.now() - known.at > 240_000) {
     const [request] = await Promise.all([
       page.waitForRequest((r) => Boolean(r.headers().authorization), { timeout: 30_000 }),
       page.reload(),

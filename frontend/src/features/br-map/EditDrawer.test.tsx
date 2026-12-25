@@ -109,6 +109,29 @@ describe('EditDrawer', () => {
     });
   });
 
+  it('sends a clicked position with at most six decimals, which is all the server takes', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.post('*/api/v1/br/map/places/', async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ kind: 'place', id: 'p1', name_en: 'Gate' });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(
+      <EditDrawer
+        target={{ mode: 'create', lat: 23.641349999999996, lon: 90.40000000000002 }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    await user.type(await screen.findByRole('textbox', { name: 'Name (Bangla)' }), 'গেট');
+    await user.type(screen.getByRole('textbox', { name: 'Name (English)' }), 'Gate');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect([sent[0]!.lat, sent[0]!.lon]).toEqual([23.64135, 90.4]);
+  });
+
   it('edits the km ranges of the line and shows the server refusal for an overlap', async () => {
     const sent: unknown[] = [];
     server.use(

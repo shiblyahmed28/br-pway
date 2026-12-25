@@ -71,7 +71,11 @@ export default function EditDrawer({ target, onClose, onSaved }: Props) {
     }
     try {
       if (target.mode === 'create') {
-        const made = await create.mutateAsync({ ...values, lat: target.lat, lon: target.lon });
+        const made = await create.mutateAsync({
+          ...values,
+          lat: Number(target.lat.toFixed(6)), // the server keeps six decimals and refuses more
+          lon: Number(target.lon.toFixed(6)),
+        });
         onSaved('places', made.id);
         return;
       }
