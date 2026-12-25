@@ -224,7 +224,11 @@ def _check_entitlements(organization: Organization, requisition: Requisition) ->
 
 
 @transaction.atomic
-def submit(actor: User, organization: Organization, pk: uuid.UUID, if_match: str | None) -> Requisition:
+def submit(
+    actor: User, organization: Organization, pk: uuid.UUID, if_match: str | None, *, pre_approved: bool = False
+) -> Requisition:
+    """Send a draft on. `pre_approved` (CR-109) is for an edition's own services only, never for the API: the edition
+    has checked that the writer is the approver, so no approval is started and the asked quantities are approved."""
     requisition = _own(actor, organization, pk, if_match)
     if requisition.state != RequisitionState.DRAFT:
         raise InvalidState()
@@ -241,8 +245,12 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID, if_match: str
     requisition.updated_by = actor
     requisition.save()
     _audit(actor, "submitted", requisition, before)
-    _announce("submitted", requisition)
-    engine.start(actor, organization, APPROVAL_TYPE, requisition.pk)
+    if pre_approved:
+        _audit(actor, "approval_skipped", requisition, _summary(requisition))
+        approved(actor, organization, requisition.pk, "")
+    else:
+        _announce("submitted", requisition)
+        engine.start(actor, organization, APPROVAL_TYPE, requisition.pk)
     return Requisition.objects.get(pk=pk)
 
 
