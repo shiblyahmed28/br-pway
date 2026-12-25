@@ -168,7 +168,7 @@ def update_group(
         wanted = _sort_pools(str(c).upper() for c in data["pool_codes"])
         known = set(StockPool.objects.for_org(organization).filter(is_active=True).values_list("code", flat=True))
         if not set(wanted) <= known:
-            raise _invalid("pool_codes", "A pool code is unknown.", "একটি পুল কোড অজানা।", "unknown_pool")
+            raise _invalid("pool_codes", "A category code is unknown.", "একটি ক্যাটাগরি কোড অজানা।", "unknown_pool")
         group.pool_codes = wanted
     if "group_code" in data:
         if data["group_code"] not in {g[0] for g in normalize.GROUPS_BY_CODE}:
@@ -285,8 +285,8 @@ def approve_batch(actor: User, organization: Organization, batch_id: uuid.UUID) 
     open_ones = [g.key for g in groups if g.decision == Decision.NEW and not g.pool_codes]
     if open_ones:
         raise _invalid(
-            "groups", f"{len(open_ones)} new items have no pool: choose a pool or leave them out.",
-            f"{len(open_ones)}টি নতুন আইটেমের পুল নেই: পুল বেছে নিন বা বাদ দিন।", "no_pool",
+            "groups", f"{len(open_ones)} new items have no category: choose one or leave them out.",
+            f"{len(open_ones)}টি নতুন আইটেমের ক্যাটাগরি নেই: ক্যাটাগরি বেছে নিন বা বাদ দিন।", "no_pool",
         )  # fmt: skip
     created = merged = pools_set = 0
     for group in groups:

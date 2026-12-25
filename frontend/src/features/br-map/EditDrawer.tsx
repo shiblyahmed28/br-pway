@@ -203,7 +203,7 @@ export default function EditDrawer({ target, onClose, onSaved }: Props) {
         </Space>
       }
     >
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
+      {error && <Alert className="br-map-error" type="error" showIcon message={error} />}
       {target.mode === 'create' && (
         <p className="br-map-note">
           {localizeDigits(

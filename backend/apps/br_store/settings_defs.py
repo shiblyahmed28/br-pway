@@ -20,7 +20,7 @@ TXN_TYPES = {
     "audit_adj": ("audit adjustment", "অডিট সমন্বয়"),
     "return": ("return", "ফেরত"),
     "transfer_dispatch": ("transfer dispatch", "স্থানান্তর প্রেরণ"),
-    "pool_move": ("pool move", "ক্যাটাগরি স্থানান্তর"),
+    "pool_move": ("category move", "ক্যাটাগরি স্থানান্তর"),
 }
 
 for _txn, (_en, _bn) in TXN_TYPES.items():

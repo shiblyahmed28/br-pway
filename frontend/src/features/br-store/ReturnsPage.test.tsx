@@ -93,7 +93,7 @@ describe('ReturnsPage other tabs', () => {
       ),
     );
 
-  it('moves stock between categories from the Pool move tab', async () => {
+  it('moves stock between categories from the Category move tab', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];
     server.use(
@@ -107,7 +107,7 @@ describe('ReturnsPage other tabs', () => {
       }),
     );
     renderApp(<ReturnsPage />);
-    await user.click(await screen.findByRole('tab', { name: 'Pool move' }));
+    await user.click(await screen.findByRole('tab', { name: 'Category move' }));
     await user.click(await screen.findByRole('combobox', { name: 'Item' }));
     await user.click(
       await screen.findByText('PW-1 · Fish plate', { selector: '.ant-select-item-option-content' }),

@@ -153,7 +153,8 @@
         "per_issue_value": "Per issue (BDT)",
         "per_month_value": "Per month (BDT)",
         "tiers": "Above the limit"
-      }
+      },
+      "noTiers": "No steps: the \"Over-limit issue\" chain, or the AEN/SAEN when that is empty"
     },
     "chain": {
       "title": "Approval chains (by document)",
@@ -566,7 +567,7 @@
       "unused": "Return unused",
       "recovered": "Recovered",
       "damage": "Damage",
-      "move": "Pool move",
+      "move": "Category move",
       "issue": "Direct stock out"
     },
     "rec": {

@@ -402,6 +402,7 @@ export default function RailMapPage() {
             allowClear
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onPressEnter={() => hits[0] && open(hits[0])}
             placeholder={t('search.placeholder')}
             aria-label={t('search.label')}
           />
@@ -411,7 +412,8 @@ export default function RailMapPage() {
               {hits.map((h) => (
                 <li key={`${h.kind}-${h.id}`}>
                   <button type="button" onClick={() => open(h)}>
-                    {h.label} <span className="br-map-tag">{h.code}</span>
+                    {h.label} <span className="br-map-tag">{h.code}</span>{' '}
+                    <small>{t(h.kind === 'offices' ? 'kind.office' : 'kind.station')}</small>
                   </button>
                 </li>
               ))}

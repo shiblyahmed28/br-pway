@@ -20,7 +20,7 @@ from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import bre1730, bre_render, catalogue, challan, export, papers, services_catalogue
+from . import bre1730, bre_render, catalogue, challan, english, export, papers, services_catalogue
 
 VIEW = "br.reports.view"
 
@@ -183,7 +183,7 @@ class ReportRunView(APIView):
                 {
                     "code": report.code, "title_bn": table.title_bn, "title_en": table.title_en, "note_bn": table.note_bn,
                     "columns": [{"key": c.key, "bn": c.bn, "en": c.en, "kind": c.kind} for c in table.columns],
-                    "rows": services_catalogue.with_english_names(organization, table.rows[:500]), "count": sum(1 for r in table.rows if not r.get("subtotal")), "totals": table.totals,
+                    "rows": english.with_english(organization, table.rows[:500]), "count": sum(1 for r in table.rows if not r.get("subtotal")), "totals": table.totals,
                 }
             )  # fmt: skip
         if fmt not in export.MIME or fmt not in report.formats:

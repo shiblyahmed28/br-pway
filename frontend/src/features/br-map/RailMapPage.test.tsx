@@ -323,7 +323,8 @@ describe('RailMapPage', () => {
     const user = userEvent.setup();
     await mount();
     await user.type(screen.getByRole('textbox', { name: 'Search' }), 'আখা');
-    await user.click(await screen.findByRole('button', { name: /Akhaura/ }));
+    await screen.findByRole('button', { name: /Akhaura.*Station/ }); // a station and its store look apart
+    await user.keyboard('{Enter}'); // takes the first match
     expect(fake.state.flown).toMatchObject({ center: [91.2, 23.9] });
     const panel = await screen.findByRole('complementary', { name: 'Details' });
     expect(await within(panel).findByText('Terminal / border')).toBeInTheDocument();

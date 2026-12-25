@@ -110,9 +110,9 @@
 }
 .br-map-info {
   right: 14px;
-  top: 56px;
+  top: 84px;
   width: 360px;
-  max-height: calc(100% - 80px);
+  max-height: calc(100% - 108px);
   overflow: auto;
 }
 .br-map-info .ih {
@@ -245,4 +245,11 @@
   font-style: normal;
   color: inherit;
   filter: brightness(0.7);
+}
+/* Stays in sight: the form is longer than the screen and Save is at the top. */
+.br-map-error {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 12px;
 }

@@ -12,6 +12,7 @@ import {
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { formatDay } from '@/features/br-common/date';
+import { formatNumber } from '@/features/br-common/format';
 import { localizeDigits } from '@/i18n/digits';
 import { formatFtIn } from '@/i18n/lengths';
 import { BR_REPORTS_NS, registerBrReportsStrings } from './i18n';
@@ -61,6 +62,7 @@ export default function ReportsPage() {
       return localizeDigits(formatFtIn(String(value)), i18n.language); // rails print as feet-inches
     if (kind === 'text' || typeof value === 'boolean') return String(value);
     if (kind === 'date') return days(String(value));
+    if (kind === 'money') return formatNumber(Number(value), i18n.language, 2);
     return localizeDigits(Number(value), i18n.language);
   };
   return (
@@ -207,7 +209,7 @@ export default function ReportsPage() {
                             style={c.key.includes('name') ? undefined : { whiteSpace: 'nowrap' }}
                           >
                             {cell(
-                              (!bn && row[c.key.replace(/_bn$/, '_en')]) || row[c.key],
+                              (!bn && row[`${c.key.replace(/_bn$/, '')}_en`]) || row[c.key],
                               c.kind,
                               row,
                             )}

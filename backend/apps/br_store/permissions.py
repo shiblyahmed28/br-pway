@@ -12,7 +12,7 @@ register(
     PermissionDef("br.issue.approve", "Approve over-limit issues", "সীমা অতিক্রম করা ইস্যুর অনুমোদন"),
     PermissionDef("br.damage.approve", "Approve damage write-offs", "ক্ষতি বাতিলের অনুমোদন"),
     PermissionDef("br.store.damage", "Create damage write-offs", "ক্ষতি বাতিল তৈরি"),
-    PermissionDef("br.store.pool_move", "Move stock between pools", "স্টক ক্যাটাগরি স্থানান্তর"),
+    PermissionDef("br.store.pool_move", "Move stock between categories", "স্টক ক্যাটাগরি স্থানান্তর"),
     PermissionDef("br.audit.run", "Count stock and send audits for approval", "মজুদ যাচাই ও অনুমোদনে পাঠানো"),
     PermissionDef("br.audit.approve", "Approve audit adjustments", "যাচাই সমন্বয়ের অনুমোদন"),
     PermissionDef("br.settings.manage", "Manage store settings", "স্টোর সেটিংস ব্যবস্থাপনা", sensitive=True),

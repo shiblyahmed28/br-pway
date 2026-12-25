@@ -274,7 +274,7 @@ def pool_move_stock(actor: User, organization: Organization, office: Office, dat
     )
     _record(actor, "pool_move.created", document, organization, qty=str(line.qty), to=to_pool.code)
     if move_needs_incharge(actor, organization, office):
-        chains.ensure_workflow(actor, organization, MOVE_TYPE, office, [policy.INCHARGE], "পুল স্থানান্তর")
+        chains.ensure_workflow(actor, organization, MOVE_TYPE, office, [policy.INCHARGE], "ক্যাটাগরি স্থানান্তর")
         engine.submit(actor, organization, MOVE_TYPE, document.pk)
         _hold_move(actor, organization, document)
         return info
@@ -397,8 +397,8 @@ def register() -> None:
     )  # fmt: skip
     workflow_registry.register(
         workflow_registry.DocumentType(
-            code=MOVE_TYPE, name_en="Pool move: Store In-Charge", name_bn="পুল স্থানান্তর: স্টোর ইনচার্জ", approve_permission=INCHARGE_APPROVE,
-            submit_permission=MOVE_PERM, load=_load_for(PoolTransfer, MoveStage.WAITING_INCHARGE, "Pool move"), on_approved=_move_on_approved,
+            code=MOVE_TYPE, name_en="Category move: Store In-Charge", name_bn="ক্যাটাগরি স্থানান্তর: স্টোর ইনচার্জ", approve_permission=INCHARGE_APPROVE,
+            submit_permission=MOVE_PERM, load=_load_for(PoolTransfer, MoveStage.WAITING_INCHARGE, "Category move"), on_approved=_move_on_approved,
             on_rejected=_move_closed(MoveStage.REJECTED), on_returned=_move_closed(MoveStage.REJECTED), link=lambda pk: f"/br/approvals?id={pk}",
             announces_outcome=False,
         )

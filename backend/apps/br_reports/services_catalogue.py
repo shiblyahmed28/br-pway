@@ -6,7 +6,6 @@ from datetime import date
 from typing import Any
 
 from apps.br_org import selectors as org_selectors
-from apps.br_org.models import Office
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.models import Organization
@@ -65,22 +64,3 @@ def header_for(user: User, organization: Organization, report: Report, params: P
 
 def run(user: User, organization: Organization, report: Report, params: Params) -> Table:
     return report.run(user, organization, params)
-
-
-def with_english_names(organization: Organization, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The screen speaks both languages, the printed paper only Bangla: the rows hold Bangla names, so the English name
-    of the store and the item is added next to them (`office_name_en`, `item_name_en`)."""
-    from apps.masterdata.models import Item
-
-    stores = dict(Office.objects.filter(organization=organization).values_list("name_bn", "name_en"))
-    codes = {str(r["item_code"]) for r in rows if r.get("item_code")}
-    items = dict(Item.objects.filter(organization=organization, code__in=codes).values_list("code", "name_en"))
-    out = []
-    for row in rows:
-        more = {}
-        if name := stores.get(row.get("office_name_bn", "")):
-            more["office_name_en"] = name
-        if name := items.get(str(row.get("item_code", ""))):
-            more["item_name_en"] = name
-        out.append({**row, **more})
-    return out

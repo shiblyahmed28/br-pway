@@ -216,3 +216,18 @@ def test_a_pool_move_has_its_own_register_columns(org, w):  # noqa: F811
 def test_the_screen_gets_the_english_names_too(org, w):  # noqa: F811
     row = send(w.sk, "get", "/reports/current_stock/").json()["rows"][0]
     assert row["office_name_en"].isascii() and row["office_name_bn"] and row["item_name_en"]
+    paths = [r["path_en"] for r in send(w.sk, "get", "/reports/stock_overview/").json()["rows"]]
+    assert paths and all(p.isascii() for p in paths)
+
+
+def test_known_words_are_translated_and_typed_text_is_not(org, w):  # noqa: F811
+    from apps.br_reports.english import CATEGORY_EN, with_english
+    from apps.br_reports.ledger import CATEGORY_BN
+
+    assert CATEGORY_EN.keys() == CATEGORY_BN.keys()  # a new kind needs both names
+    row = {"kind": CATEGORY_BN["audit_out"], "party": "গ্যাং 74", "closed": "না", "reason": "ক্ষয়", "qty": 3}
+    total = {"path": f"উপমোট: {w.store.office.name_bn}"}
+    assert with_english(org, [total])[0]["path_en"] == f"Subtotal: {w.store.office.name_en}"
+    assert with_english(org, [row]) == [
+        {**row, "kind_en": "Audit (shortage)", "party_en": "Gang 74", "closed_en": "No"}
+    ]

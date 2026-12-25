@@ -14,6 +14,8 @@ export interface MyScope {
     office: string;
     dashboard_type?: string;
   }[];
+  /** The first role's name, also for a role of no office (the administrator). */
+  title?: { name_bn: string; name_en: string };
   offices: { key: string; display_code: string; name_bn: string; name_en: string }[];
 }
 

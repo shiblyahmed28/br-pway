@@ -32,7 +32,7 @@ def create_item(
             f"এই নামে আইটেম আছে: {similar[0]['code']}।", "similar_item",
         )  # fmt: skip
     if not data.get("pool_codes"):
-        raise _invalid("pool_codes", "Choose at least one pool.", "কমপক্ষে একটি পুল বেছে নিন।", "no_pool")
+        raise _invalid("pool_codes", "Choose at least one category.", "কমপক্ষে একটি ক্যাটাগরি বেছে নিন।", "no_pool")
     from apps.inventory.models import StockPool
     from apps.masterdata.models import UOM
 
@@ -41,7 +41,7 @@ def create_item(
     pools = [str(c).upper() for c in data["pool_codes"]]
     known = set(StockPool.objects.for_org(organization).filter(is_active=True).values_list("code", flat=True))
     if not set(pools) <= known:
-        raise _invalid("pool_codes", "A pool code is unknown.", "একটি পুল কোড অজানা।", "unknown_pool")
+        raise _invalid("pool_codes", "A category code is unknown.", "একটি ক্যাটাগরি কোড অজানা।", "unknown_pool")
     unit = data.get("unit_code") or "NOS"
     if not UOM.objects.for_org(organization).filter(code=unit, is_active=True).exists():
         raise _invalid("unit_code", "The unit is unknown.", "একক অজানা।", "unknown_unit")

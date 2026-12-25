@@ -167,7 +167,7 @@ def save_limit(
     item_id, pool_id = (data.get("item"), data.get("pool")) if row is None else (row.item_id, row.pool_id)
     if bool(item_id) == bool(pool_id):
         raise _invalid(
-            "item", "Give an item or a pool, not both.", "আইটেম বা ক্যাটাগরি দিন, দুটো নয়।", "item_xor_pool"
+            "item", "Choose an item or a category, not both.", "আইটেম বা ক্যাটাগরি দিন, দুটো নয়।", "item_xor_pool"
         )
     if row is None:
         if item_id and not Item.objects.filter(organization=organization, pk=item_id).exists():

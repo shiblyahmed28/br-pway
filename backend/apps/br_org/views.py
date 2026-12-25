@@ -271,6 +271,7 @@ class MyScopeView(APIView):
                     }
                     for p in profiles
                 ],
+                "title": selectors.user_title(user, organization),
                 "demo_mode": selectors.get_public_config()["demo_mode"],
             }
         )

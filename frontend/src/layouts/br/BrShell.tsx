@@ -96,7 +96,7 @@ export function BrShell() {
   const scope = useMyScope();
   const inbox = useInbox('');
   const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
-  const first = scope.data?.roles[0];
+  const first = scope.data?.roles[0] ?? scope.data?.title;
   const roleName = first
     ? i18n.language === 'bn'
       ? first.name_bn || first.name_en

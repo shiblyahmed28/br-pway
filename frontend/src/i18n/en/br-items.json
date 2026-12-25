@@ -44,7 +44,7 @@
     "mergeInto": "Merge into {{code}}",
     "flag": {
       "null_condition": "Condition missing: taken as New",
-      "unknown_pool": "Category is not one of the five pools",
+      "unknown_pool": "Not one of the five categories",
       "condition_mismatch": "The name and the condition column disagree"
     },
     "lines": "lines {{n}}",

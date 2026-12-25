@@ -220,6 +220,12 @@ def user_profiles(user: User, organization: Organization) -> list[BrRoleProfile]
     )
 
 
+def user_title(user: User, organization: Organization) -> dict[str, str]:
+    """The name of the person's first role, office role or not: the administrator holds no office role."""
+    roles = sorted((role for role, _scope in rbac_selectors.role_scopes(user, organization)), key=lambda r: r.code)
+    return {"name_bn": roles[0].name_bn, "name_en": roles[0].name_en} if roles else {"name_bn": "", "name_en": ""}
+
+
 def user_dashboard_types(user: User, organization: Organization) -> list[str]:
     """Every dashboard the person may open, the highest first (for the switcher)."""
     types = {p.dashboard_type for p in user_profiles(user, organization)}

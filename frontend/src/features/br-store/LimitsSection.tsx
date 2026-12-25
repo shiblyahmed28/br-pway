@@ -78,7 +78,7 @@ export function LimitsSection({ offices, pools }: { offices: StoreOffice[]; pool
                 })}
               </Tag>
             ))
-          : '—',
+          : t('settings.lim.noTiers'),
     },
     {
       title: '',
@@ -280,6 +280,7 @@ function LimitModal({
       ))}
       <div className="br-set-field">
         <label>{t('settings.lim.col.tiers')}</label>
+        {tiers.length === 0 && <p>{t('settings.lim.noTiers')}</p>}
         {tiers.map((x, i) => (
           <div className="br-set-tier" key={i}>
             <span>{t('settings.lim.above')}</span>

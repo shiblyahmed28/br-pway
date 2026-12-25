@@ -136,6 +136,17 @@ def test_me_scope_for_a_store_keeper(org, settings):
     )  # fmt: skip
 
 
+def test_me_scope_names_a_role_that_belongs_to_no_office(org):
+    """Chrome walk 6: the administrator's header said "No role assigned"."""
+    from core.rbac.models import Role, RoleAssignment
+
+    user = person("title")
+    role = Role.objects.create(organization=org, code="X-ADMIN", name_en="System Admin", name_bn="সিস্টেম অ্যাডমিন")
+    RoleAssignment.objects.create(organization=org, user=user, role=role)
+    body = get(client_for(user, org), "/me/scope/").json()
+    assert body["roles"] == [] and body["title"] == {"name_en": "System Admin", "name_bn": "সিস্টেম অ্যাডমিন"}
+
+
 def test_me_scope_returns_the_dashboard_type_of_every_role(org):
     body = get(as_(org, "SSAE-CML", "AEN-CML", "DEN1-CTG"), "/me/scope/").json()
     assert {r["code"]: r["dashboard_type"] for r in body["roles"]} == {
