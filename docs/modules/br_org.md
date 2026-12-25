@@ -97,6 +97,8 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 ## Mini HRM (built in 1.4)
 **Services** (`services_hrm.py`): `create_designation`, `update_designation`, `create_section`, `update_section`, `create_gang`, `update_gang`, `create_employee`, `update_employee`, `set_employee_active` (also closes the login), `create_login(employee, role_profiles, actor)`, `reset_login`, `deactivate_login`, `import_employees(csv)` (atomic, row-level errors). A mobile is normalised to `+8801XXXXXXXXX` and must be unique; e-mail is lower-cased and unique ignoring case. A gang must be in the employee's office; a moved employee loses the gang.
 **Reading scope** (`selectors.py`): `hrm_scope` (union of the two HRM permissions), `employees_qs`, `sections_qs`, `gangs_qs`, `hrm_office_or_404`. Outside scope is 404.
+**Change of post** (D-BR-109): `change_roles(employee, profiles, reach=offices)` replaces the office roles of a person with a login and tells them (`br.role.assigned`); `activate_login` opens a closed login. Screen: Users & roles, "Edit" and "Unlock login".
+
 **Logins**: `notifiers.SetPasswordNotifier` (setting `BR_SET_PASSWORD_NOTIFIER`) is the hook for 2.2. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
 **Command**: `import_employees --file x.csv [--dry-run]`. **Seed steps**: `designations` (40), `sections_gangs` (50), `demo_users` (60).
 **Open points**: Km notation `298/1` (TBD ask); whether a store keeper may raise a requisition for a requester (TODO backlog).

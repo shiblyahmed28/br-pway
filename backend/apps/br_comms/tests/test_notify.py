@@ -59,7 +59,7 @@ def test_catalogue_complete():
     for path in APPS.glob("br_*/**/*.py"):
         if "/tests/" in str(path) or path.name.startswith("test_"):
             continue
-        for code in re.findall(r"""\bemit\(\s*["'](br\.[a-z_.]+)["']""", path.read_text(encoding="utf-8")):
+        for code in re.findall(r"""\b(?:emit|_tell)\(\s*["'](br\.[a-z_.]+)["']""", path.read_text(encoding="utf-8")):
             found[code] = path.name
     assert "br.user.created" in found, "the scan must see at least the emit of 2.3"
     missing = sorted(code for code in found if catalogue.get_event(code) is None)
@@ -72,6 +72,9 @@ def test_catalogue_complete():
                 text = render.default_wording(event.code, channel, lang)
                 assert text is not None, f"{event.code} has no {channel} wording in {lang}"
                 assert render.check(text.body) is None and render.check(text.subject) is None
+                used = set(re.findall(r"\{\{\s*(\w+)", text.subject + text.body))
+                unknown = used - {*catalogue.COMMON_VARIABLES, *event.variables}
+                assert not unknown, f"{event.code} uses {unknown}, which the wording page does not offer"
                 subject, body = render.render(text, render.sample_context(event))
                 assert body.strip() and "{{" not in body
                 if channel == "EMAIL":

@@ -1,5 +1,5 @@
-Subject: A role was assigned
+Subject: A role was assigned: {{ person }}
 
-A role was assigned at {{ office_name }} by {{ actor_name }}.
+{{ person }} was given a role at {{ office_name }} by {{ actor_name }}.
 
 — BR P-Way MMS

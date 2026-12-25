@@ -7,11 +7,14 @@ import base64
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from apps.br_org.models import BrRoleProfile, Employee, Gang, Section
+from apps.br_comms.models import Delivery
+from apps.br_org import services_hrm
+from apps.br_org.models import BrRoleProfile, Employee, Gang, Office, Section
 from apps.br_org.tests.test_api import as_, get, manager_of, send
 from apps.br_org.tests.test_scope import person
 from core.accounts.models import User
 from core.audit.models import AuditLog
+from core.common.exceptions import ConflictError
 from core.rbac.models import RoleAssignment
 
 pytestmark = pytest.mark.django_db
@@ -241,6 +244,62 @@ def test_reset_and_deactivate_a_login_respect_scope(org, admin, staff, recorder)
     assert res.status_code == 200 and res.json()["is_active"] is False
     assert send(insider, "post", f"/users/{uid}/reset/").status_code == 409
     assert send(admin, "post", "/users/00000000-0000-0000-0000-000000000000/reset/").status_code == 404
+
+
+def test_a_person_who_changes_post_gets_the_new_roles_and_loses_the_old(org, admin, staff, recorder):
+    """D-BR-109: a transfer to another store, on the same login."""
+    uid = send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM"]}).json()["user_id"]
+    user = User.objects.get(pk=uid)
+    assert send(admin, "put", f"/users/{uid}/roles/", {"roles": ["SK-CML", "SSAE-CML"]}).json() == {
+        "roles": ["SK-CML", "SSAE-CML"]
+    }
+    held = RoleAssignment.objects.filter(user=user, is_active=True).values_list("role__code", flat=True)
+    assert sorted(held) == ["SK-CML", "SSAE-CML"]
+    assert RoleAssignment.objects.filter(user=user, is_active=False, role__code="SK-LKM").count() == 1  # kept, revoked
+    assert AuditLog.objects.filter(action="br_org.login.roles").count() == 1
+    assert Delivery.objects.filter(event_code="br.role.assigned", recipient=user, channel="IN_APP").count() == 2
+    send(
+        admin, "put", f"/users/{uid}/roles/", {"roles": ["SK-CML", "SSAE-CML"]}
+    )  # nothing new: nothing written or told
+    assert AuditLog.objects.filter(action="br_org.login.roles").count() == 1
+    assert send(admin, "put", f"/users/{uid}/roles/", {"roles": []}).status_code == 400
+    assert send(admin, "put", f"/users/{uid}/roles/", {"roles": ["NO-SUCH"]}).status_code == 404
+
+
+def test_roles_are_changed_only_inside_the_reach_of_the_caller(org, admin, staff, recorder):
+    uid = send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM", "SK-CML"]}).json()["user_id"]
+    outsider = manager_of(org, "SSAE/WAY-CML", MANAGE)
+    assert send(outsider, "put", f"/users/{uid}/roles/", {"roles": ["SK-CML"]}).status_code == 404
+    insider = manager_of(org, "SSAE/WAY-LKM", MANAGE)
+    assert send(insider, "put", f"/users/{uid}/roles/", {"roles": ["SSAE-CML"]}).status_code == 404
+    taken = send(insider, "put", f"/users/{uid}/roles/", {"roles": ["SSAE-LKM"]})  # SK-CML is not theirs to take
+    assert taken.status_code == 409 and taken.json()["error"]["code"] == "role_out_of_reach"
+    assert (
+        send(manager_of(org, "SSAE/WAY-LKM", OWN), "put", f"/users/{uid}/roles/", {"roles": ["SK-LKM"]}).status_code
+        == 403
+    )
+
+
+def test_a_locked_login_is_opened_again_with_its_roles(org, admin, staff, recorder):
+    uid = send(admin, "post", "/users/", {"employee": staff["id"], "roles": ["SK-LKM"]}).json()["user_id"]
+    send(admin, "post", f"/users/{uid}/deactivate/")
+    assert send(admin, "put", f"/users/{uid}/roles/", {"roles": ["SK-CML"]}).status_code == 409
+    assert send(manager_of(org, "SSAE/WAY-CML", MANAGE), "post", f"/users/{uid}/activate/").status_code == 404
+    assert send(admin, "post", f"/users/{uid}/activate/").json()["is_active"] is True
+    assert RoleAssignment.objects.filter(user_id=uid, is_active=True, role__code="SK-LKM").exists()
+
+
+def test_nobody_locks_or_changes_their_own_login(org, admin):
+    boss = User.objects.get(username="br.admin")
+    employee = Employee.objects.get(user=boss)
+    for work in (
+        lambda: services_hrm.deactivate_login(employee, actor=boss),
+        lambda: services_hrm.change_roles(employee, [], reach=Office.objects.all(), actor=boss),
+    ):
+        with pytest.raises(ConflictError):
+            work()
+    boss.refresh_from_db()
+    assert boss.is_active
 
 
 def test_an_unlinked_profile_set_is_not_needed_for_a_login(org):

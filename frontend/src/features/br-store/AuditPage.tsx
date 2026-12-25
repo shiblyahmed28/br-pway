@@ -17,6 +17,7 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { StorePicker } from './StorePicker';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -34,7 +35,13 @@ export default function AuditPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
   const stores = useStores();
-  const office = stores.data?.[0]?.key;
+  const [picked, setPicked] = useState<string>();
+  const office = picked ?? stores.data?.[0]?.key;
+  const many = (stores.data?.length ?? 0) > 1;
+  const storeName = (key: string) => {
+    const found = stores.data?.find((s) => s.key === key);
+    return found ? (i18n.language === 'bn' ? found.name_bn : found.name_en) : key;
+  };
   const list = useAudits();
   const start = useStartAudit();
   const [pool, setPool] = useState(ALL);
@@ -57,6 +64,7 @@ export default function AuditPage() {
       <p>{t('audit.subtitle')}</p>
       <section className="br-out-card">
         <h2>{t('audit.start.title')}</h2>
+        <StorePicker value={office} onChange={setPicked} />
         <div className="br-out-grid">
           <label className="br-out-field">
             <span>{t('audit.start.pool')}</span>
@@ -97,6 +105,7 @@ export default function AuditPage() {
             {list.data?.results.map((a) => (
               <tr key={a.id}>
                 <td>{a.ref_no}</td>
+                {many && <td>{storeName(a.office)}</td>}
                 <td>{a.pool ? t(`pool.${a.pool}`) : t('audit.start.all')}</td>
                 <td>{t(`audit.stage.${a.stage}`)}</td>
                 <td className="num">{localizeDigits(a.difference_count, i18n.language)}</td>

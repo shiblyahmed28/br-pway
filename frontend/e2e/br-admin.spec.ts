@@ -34,6 +34,7 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
     .or(admin.getByRole('searchbox'))
     .first()
     .fill(run);
+  await admin.keyboard.press('Enter'); // the list is searched on Enter; the newest person may be on page 2
   await expect(admin.getByRole('row', { name: new RegExp(run) }).first()).toBeVisible();
   await shot(admin, 'admin-new-user');
 
@@ -161,4 +162,26 @@ test('messages: matrix, wording, delivery log, SMS outbox and the bell', async (
   await expect(officer.locator('.notification').first()).toBeVisible();
   await officer.waitForTimeout(600); // the drawer slides in
   await shot(officer, 'admin-bell');
+
+  // COMMS-17: a click marks one message read and opens its page; then all of them
+  const unread = async () => {
+    const answer = await officer.waitForResponse((r) => r.url().includes('/inbox/unread-count/'));
+    return ((await answer.json()) as { unread: number }).unread;
+  };
+  let counted = unread();
+  await officer.reload();
+  const before = await counted;
+  expect(before).toBeGreaterThan(1);
+  await officer.getByRole('button', { name: 'Notifications' }).click();
+  counted = unread();
+  await officer.locator('.notification.unread').first().click();
+  expect(await counted).toBe(before - 1);
+  await expect(officer.getByRole('dialog', { name: 'Notifications' })).toBeHidden();
+  await expect(officer).not.toHaveURL(/\/dashboard|38080\/$/); // the page of the message
+  await officer.goto('/'); // its document may lie open over the bell
+  await officer.getByRole('button', { name: 'Notifications' }).click();
+  counted = unread();
+  await officer.getByRole('button', { name: 'Mark all read' }).click();
+  expect(await counted).toBe(0);
+  await expect(officer.locator('.notification.unread')).toHaveCount(0);
 });

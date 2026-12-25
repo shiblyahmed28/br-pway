@@ -211,8 +211,17 @@
   gap: 0 12px;
 }
 
-/* PDF / PNG: the browser's print dialog saves the visible chart. */
+/* PDF / PNG: the browser's print dialog saves the whole chart, on one sheet. */
 @media print {
+  html:has(.br-org-print),
+  body:has(.br-org-print) {
+    height: 100%;
+    overflow: hidden;
+  }
+  .br-org-print .br-org-canvas {
+    transform: scale(var(--print-scale)) !important;
+    print-color-adjust: exact;
+  }
   body * {
     visibility: hidden;
   }
@@ -270,7 +279,9 @@
   text-align: start;
 }
 .br-org-other {
-  display: block;
+  display: flex;
+  align-items: center;
+  margin-inline-start: 0;
   font-size: 0.78rem;
   color: var(--muted);
 }

@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { useStores } from '@/api/brDirectOut';
 import { exportStock, useStock, type StockQuery, type StockRow } from '@/api/brStock';
 import { useCan } from '@/auth/useCan';
+import { formatNumber } from '@/features/br-common/format';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
@@ -57,7 +58,7 @@ export default function CurrentStockPage() {
     ['total', (r) => num(r.on_hand)],
     ['scale', (r) => num(r.sanction_scale)],
     ['reorder', (r) => num(r.reorder_level)],
-    ['value', (r) => num(r.value)],
+    ['value', (r) => (r.value === null ? '' : formatNumber(Number(r.value), i18n.language, 2))],
   ];
   return (
     <div className="br-page br-out">

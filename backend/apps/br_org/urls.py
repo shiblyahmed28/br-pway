@@ -25,4 +25,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("users/", views_hrm.UserCreateView.as_view(), name="br-users"),
     path("users/<uuid:pk>/reset/", views_hrm.UserResetView.as_view(), name="br-user-reset"),
     path("users/<uuid:pk>/deactivate/", views_hrm.UserDeactivateView.as_view(), name="br-user-deactivate"),
+    path("users/<uuid:pk>/activate/", views_hrm.UserActivateView.as_view(), name="br-user-activate"),
+    path("users/<uuid:pk>/roles/", views_hrm.UserRolesView.as_view(), name="br-user-roles"),
 ]

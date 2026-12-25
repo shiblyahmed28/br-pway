@@ -1,1 +1,1 @@
-BR P-Way: An account was created for you at {{ office_name }}. Sign in with the details you were given; if you received a set-password link, use it to choose your password.
+BR P-Way: An account was created for {{ person }} at {{ office_name }}. Sign in with the details given, or choose a password with the set-password link.

@@ -6,6 +6,7 @@ import { useStores } from '@/api/brDirectOut';
 import { useReq, useReqList, useReturnUnused } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
+import { StorePicker } from './StorePicker';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { ReturnRequests } from '@/features/br-mobile/ReturnRequests';
 import { DamageTab } from './returns/DamageTab';
@@ -33,6 +34,20 @@ export default function ReturnsPage() {
       <h1>{t('ret.title')}</h1>
       <p>{t('ret.subtitle')}</p>
       <ReturnRequests />
+      {['recovered', 'damage', 'move'].includes(wanted) && (
+        <StorePicker
+          value={office}
+          onChange={(key) =>
+            setParams(
+              (now) => {
+                now.set('office', key);
+                return now;
+              },
+              { replace: true },
+            )
+          }
+        />
+      )}
       <Tabs
         activeKey={office || wanted === 'issue' ? wanted : 'unused'}
         onChange={(tab) =>
@@ -54,7 +69,7 @@ export default function ReturnsPage() {
                   label: t('ret.tabs.recovered'),
                   children: (
                     <>
-                      <RecoveredTab office={office} />
+                      <RecoveredTab key={office} office={office} />
                       <OpenRecoveries office={office} />
                     </>
                   ),
@@ -62,9 +77,13 @@ export default function ReturnsPage() {
                 {
                   key: 'damage',
                   label: t('ret.tabs.damage'),
-                  children: <DamageTab office={office} />,
+                  children: <DamageTab key={office} office={office} />,
                 },
-                { key: 'move', label: t('ret.tabs.move'), children: <MoveTab office={office} /> },
+                {
+                  key: 'move',
+                  label: t('ret.tabs.move'),
+                  children: <MoveTab key={office} office={office} />,
+                },
               ]
             : []),
         ]}

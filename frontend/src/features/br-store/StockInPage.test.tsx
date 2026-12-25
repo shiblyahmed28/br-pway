@@ -67,8 +67,8 @@ describe('StockInPage', () => {
     await pickItem(user);
     await user.type(screen.getByLabelText('Qty'), '120');
     await user.type(screen.getByLabelText(/Unit rate/), '2100');
-    expect(screen.getByTestId('in-value-0')).toHaveTextContent('252000');
-    expect(screen.getByTestId('in-total')).toHaveTextContent('252000');
+    expect(screen.getByTestId('in-value-0')).toHaveTextContent('2,52,000.00');
+    expect(screen.getByTestId('in-total')).toHaveTextContent('2,52,000.00');
   });
 
   it('asks for the rate while the setting is on and sends a direct receipt', async () => {

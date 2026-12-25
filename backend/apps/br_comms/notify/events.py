@@ -19,8 +19,24 @@ def register_all() -> None:
     r = register_event
     # br_org
     r("br.office.created", "br_org", "অফিস তৈরি", "Office created", ("ADMIN",), admin_copy=True)
-    r("br.user.created", "br_org", "ব্যবহারকারী তৈরি", "User created", ("SUBJECT", "ADMIN"), admin_copy=True)
-    r("br.role.assigned", "br_org", "ভূমিকা প্রদান", "Role assigned", ("SUBJECT", "ADMIN"), admin_copy=True)
+    r(
+        "br.user.created",
+        "br_org",
+        "ব্যবহারকারী তৈরি",
+        "User created",
+        ("SUBJECT", "ADMIN"),
+        variables=("person",),
+        admin_copy=True,
+    )
+    r(
+        "br.role.assigned",
+        "br_org",
+        "ভূমিকা প্রদান",
+        "Role assigned",
+        ("SUBJECT", "ADMIN"),
+        variables=("person",),
+        admin_copy=True,
+    )
     # br_comms
     r(
         "br.otp.locked",
@@ -28,6 +44,7 @@ def register_all() -> None:
         "ওটিপি অ্যাকাউন্ট লক",
         "Sign-in locked after failed codes",
         ("ADMIN",),
+        variables=("username",),
         admin_copy=True,
     )
     r(
@@ -38,7 +55,15 @@ def register_all() -> None:
         ("APPROVER",),
         variables=("document", "detail"),
     )
-    r("br.email.cap_reached", "br_comms", "ইমেইল দৈনিক সীমা", "E-mail daily cap reached", ("ADMIN",), admin_copy=True)
+    r(
+        "br.email.cap_reached",
+        "br_comms",
+        "ইমেইল দৈনিক সীমা",
+        "E-mail daily cap reached",
+        ("ADMIN",),
+        variables=("cap", "send_on"),
+        admin_copy=True,
+    )
     # br_items
     r("br.opening.submitted", "br_items", "প্রারম্ভিক স্টক জমা", "Opening stock submitted", ("APPROVER",))
     r(

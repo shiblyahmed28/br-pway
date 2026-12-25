@@ -5093,6 +5093,26 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/users/{id}/activate/:
+    post:
+      operationId: v1_br_users_activate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/users/{id}/deactivate/:
     post:
       operationId: v1_br_users_deactivate_create
@@ -5125,6 +5145,34 @@ paths:
         required: true
       tags:
       - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/users/{id}/roles/:
+    put:
+      operationId: v1_br_users_roles_update
+      description: 'The office roles of a person who has a login: the list sent replaces
+        the one held (D-BR-109).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRolesRequest'
+        required: true
       responses:
         '200':
           content:
@@ -19918,6 +19966,17 @@ components:
       - user
       - user_agent
       - username_attempted
+    LoginRolesRequest:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+      required:
+      - roles
     LogoRequest:
       type: object
       properties:

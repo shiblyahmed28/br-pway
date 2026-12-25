@@ -1,3 +1,3 @@
-Subject: ভূমিকা প্রদান
+Subject: ভূমিকা প্রদান: {{ person }}
 
-{{ actor_name }} {{ office_name }}-এ একটি ভূমিকা দিয়েছেন।
+{{ actor_name }} {{ person }}-কে {{ office_name }}-এ একটি ভূমিকা দিয়েছেন।

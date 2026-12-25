@@ -544,3 +544,8 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 ## D-BR-108: a person's language is saved from the start (2026-12-25)
 - Core treats a person without saved preferences as an English reader; BR's messages treated them as a Bangla reader. Whoever chose English changed nothing in core's eyes, so it was never saved and their messages kept coming in Bangla.
 - When a person of the railway gets a login, a preference row with `BR_DEFAULT_LANG` is made; migration `br_org.0007` does it for those who had none. A saved choice is never touched. The first administrator (`create_super_admin`) gets core's English row and can choose Bangla in the header.
+
+## D-BR-109: a person who changes post keeps the login (2026-12-25)
+- The system check found that no BR screen could edit a person, give new roles to someone who has a login, or open a locked login. The API could edit a person, but the roles of the old store stayed.
+- Users & roles has "Edit" (details, office, gang, roles) and "Unlock login". The roles chosen replace the office roles held; the old assignment is revoked, not deleted, so history shows who held what. `BR-ADMIN` is no office role and is not touched.
+- Whoever edits may take away only roles of offices they manage. Nobody changes or locks their own login.

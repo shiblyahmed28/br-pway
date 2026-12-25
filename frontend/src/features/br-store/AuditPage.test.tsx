@@ -46,6 +46,34 @@ beforeEach(async () => {
 });
 
 describe('AuditPage', () => {
+  it('counts the store that was chosen, for a person who has more than one', async () => {
+    const user = userEvent.setup();
+    let started: unknown;
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([
+          { key: 'SSAE/WAY-AKA', name_bn: 'আখাউড়া', name_en: 'Akhaura' },
+          { key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' },
+        ]),
+      ),
+      http.get('*/api/v1/br/audits/', () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
+      http.get('*/api/v1/br/audits/a1/', () => HttpResponse.json(sheet)),
+      http.post('*/api/v1/br/audits/', async ({ request }) => {
+        started = await request.json();
+        return HttpResponse.json(sheet, { status: 201 });
+      }),
+    );
+    renderApp(<AuditPage />);
+    await user.click(await screen.findByRole('combobox', { name: 'Store' }));
+    await user.click(
+      await screen.findByText('Cumilla', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Start count' }));
+    await vi.waitFor(() => expect(started).toMatchObject({ office: 'SSAE/WAY-CML' }));
+  });
+
   it('shows the frozen quantity with the moved warning and sends the counted quantity and reason', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

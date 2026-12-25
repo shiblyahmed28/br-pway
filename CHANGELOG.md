@@ -4,6 +4,16 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+Whole-system check and the manual tests in Chrome after `v1.0-demo` (D-BR-109):
+- Users & roles: "Edit" changes a person's details, office, gang and roles on the same login; "Unlock login" opens a locked one; nobody locks or changes their own.
+- Physical audit and Returns (recovered, damage, category move) name the store and let a person with several choose; before, the first store of the list was taken silently.
+- Organogram opens centred on the top office (a third of the page was empty) and prints the whole chart on one A3 sheet (only the visible part before).
+- Role editor: permissions and modules by name instead of codes. Office lists tell the store Cumilla from the AEN/SAEN office Cumilla.
+- Message wording: the placeholders of every event are listed and previewed; "account created" and "role assigned" name the person.
+- Amounts are grouped in lakh and crore in approvals, stock in, current stock, issue limits and the report files.
+- The admin dashboard lists the latest audit actions without module and class names.
+- `frontend/e2e/br-manual.spec.ts`: ORG-16, 19, 20 and COMMS-7, 8, 9, 15 as a browser test.
+
 ## v1.0-demo (2026-12-25)
 
 - Phase 10 closed: reviewed (`docs/reports/br-review-phase-10.md`), ten points fixed. A purchase requisition is checked again for closed categories when it is sent; two lines of one item share the stock in the shortage; `br_setup --structure` also makes the role `BR-ADMIN`; the restore test and `DEPLOY.md` use the BR image names; the demo seed tries again after a deadlock everywhere.

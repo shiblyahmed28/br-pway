@@ -10,12 +10,15 @@ import { BR_ORG_COLORS, BR_OFFICE_STATUS_COLORS } from '@/theme/br/tokens';
 import { BR_ORG_NS, registerBrOrgStrings } from './i18n';
 import { allowedActions, OfficeDrawer } from './OfficeDrawer';
 import { OfficeForm } from './OfficeForm';
-import { filterZone, layoutOrganogram, readableOn } from './orgLayout';
+import { filterZone, layoutOrganogram, readableOn, topNode } from './orgLayout';
 import { flattenOffices, storeCounts } from './officeTree';
-import { useViewport } from './useViewport';
+import { printScale, useViewport } from './useViewport';
 import './br-org.css';
 
 registerBrOrgStrings();
+
+/** Only while this page is open: the dashboard and other pages print on their own paper. */
+const PAPER = '@page { size: A3 landscape; margin: 10mm; }';
 
 const SYMBOL = { in: '+', out: '−', fit: '⤢' } as const;
 
@@ -36,7 +39,7 @@ export function OrganogramPage() {
   const roots = useMemo(() => tree.data ?? [], [tree.data]);
   const zones = roots[0]?.children ?? [];
   const layout = useMemo(() => layoutOrganogram(filterZone(roots, zone)), [roots, zone]);
-  const top = layout.nodes[0];
+  const top = topNode(layout.nodes);
   const content = useMemo(() => ({ w: layout.width, h: layout.height }), [layout]);
   const centreX = top ? top.x + top.w / 2 : 0;
   const { setWrap, view, fit, zoomBy, handlers } = useViewport(content, centreX);
@@ -94,6 +97,7 @@ export function OrganogramPage() {
               ...zones.map((z) => ({ value: z.key, label: nodeName(z) })),
             ]}
           />
+          <style>{PAPER}</style>
           <Button onClick={() => window.print()}>{t('export')}</Button>
           {actions.manageOffice && (
             <Button type="primary" onClick={() => setForm({ office: null, parent: null })}>
@@ -113,6 +117,7 @@ export function OrganogramPage() {
               width: layout.width,
               height: layout.height,
               transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+              ['--print-scale' as string]: printScale(content),
             }}
           >
             {layout.bands.map((b) => (

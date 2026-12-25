@@ -587,15 +587,19 @@ def create_login(
 
 def _announce_login(employee: Employee, user: User, actor: User) -> None:
     """Tell the people the notification matrix names (the new user, the Admin) that a login was made (br_comms 2.3)."""
+    _tell("br.user.created", employee, user, actor)
+    _tell("br.role.assigned", employee, user, actor)
+
+
+def _tell(event: str, employee: Employee, user: User, actor: User) -> None:
     from apps.br_comms.notify import services as notify
 
     notify.emit(
-        "br.user.created", office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
-        context={"subject_user_id": str(user.pk), "username": user.username},
-    )  # fmt: skip
-    notify.emit(
-        "br.role.assigned", office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
-        context={"subject_user_id": str(user.pk), "username": user.username},
+        event, office=employee.office, actor=actor, ref=("employee", str(employee.pk)),
+        context={
+            "subject_user_id": str(user.pk), "username": user.username,
+            "person_bn": employee.name_bn or employee.name_en, "person_en": employee.name_en or employee.name_bn,
+        },
     )  # fmt: skip
 
 
@@ -626,12 +630,80 @@ def deactivate_login(employee: Employee, *, actor: User | None = None) -> User:
     if employee.user_id is None:
         raise ConflictError("The employee has no login.", message_bn="কর্মীর লগইন নেই।", code="no_login")
     actor = actor or system_actor()
+    _not_own(employee, actor)
     user = accounts_services.deactivate_user(system_actor(), employee.user, organization=employee.organization)
     audit.record(
         actor, "br_org.login.deactivated", employee, {},
         organization=employee.organization, org_unit_id=employee.office.org_unit_id,
     )  # fmt: skip
     return user
+
+
+def _not_own(employee: Employee, actor: User) -> None:
+    """Core's own guard sees the system as the actor, so the rule is kept here."""
+    if employee.user_id == actor.pk:
+        raise ConflictError(
+            "You cannot do this to your own login.", message_bn="নিজের লগইনে এটি করা যাবে না।", code="own_login"
+        )
+
+
+def activate_login(employee: Employee, *, actor: User | None = None) -> User:
+    """Open a closed login again, with the roles it had."""
+    if employee.user is None:
+        raise ConflictError("The employee has no login.", message_bn="কর্মীর লগইন নেই।", code="no_login")
+    if not employee.is_active:
+        raise ConflictError("The employee is inactive.", message_bn="কর্মী নিষ্ক্রিয়।", code="inactive")
+    user = accounts_services.reactivate_user(system_actor(), employee.user, organization=employee.organization)
+    audit.record(
+        actor or system_actor(), "br_org.login.activated", employee, {},
+        organization=employee.organization, org_unit_id=employee.office.org_unit_id,
+    )  # fmt: skip
+    return user
+
+
+@transaction.atomic
+def change_roles(
+    employee: Employee, role_profiles: list[BrRoleProfile], *, reach: Any, actor: User | None = None
+) -> list[str]:
+    """Give a person who has a login exactly these office roles (a new post, D-BR-109). Roles that are no office role,
+    such as BR-ADMIN, stay. `reach` is the offices the caller manages: a role held elsewhere is not theirs to take."""
+    actor = actor or system_actor()
+    user = employee.user
+    if user is None or not user.is_active:
+        raise ConflictError("The login is closed.", message_bn="লগইন বন্ধ।", code="inactive")
+    _not_own(employee, actor)
+    if not role_profiles:
+        raise _invalid("roles", "Choose at least one role.", "অন্তত একটি ভূমিকা বেছে নিন।", "required")
+    wanted = {p.role_id: p.role for p in role_profiles}
+    held = list(
+        RoleAssignment.objects.select_for_update(of=("self",))
+        .filter(organization=employee.organization, user=user, is_active=True, role__br_profile__isnull=False)
+        .select_related("role__br_profile", "organization", "user")
+    )
+    gone = [a for a in held if a.role_id not in wanted]
+    reachable = set(reach.values_list("pk", flat=True))
+    if any(a.role.br_profile.office_id not in reachable for a in gone):
+        raise ConflictError(
+            "The person holds a role in an office you do not manage. Ask the administrator.",
+            message_bn="ব্যক্তির এমন অফিসে ভূমিকা আছে যা আপনার আওতায় নেই। অ্যাডমিনকে জানান।", code="role_out_of_reach",
+        )  # fmt: skip
+    have = {a.role_id for a in held}
+    new = [role for pk, role in wanted.items() if pk not in have]
+    for role in new:
+        if role.organization_id != employee.organization_id or not role.is_active:
+            raise _invalid("roles", "Role not found.", "ভূমিকা পাওয়া যায়নি।", "not_found")
+        rbac_services.assign_role(system_actor(), employee.organization, {"user": user.pk, "role": role.pk})
+    for assignment in gone:
+        rbac_services.revoke_assignment(system_actor(), assignment)
+    after = sorted(role.code for role in wanted.values())
+    if new or gone:
+        audit.record(
+            actor, "br_org.login.roles", employee, {"roles": [sorted(a.role.code for a in held), after]},
+            organization=employee.organization, org_unit_id=employee.office.org_unit_id,
+        )  # fmt: skip
+    if new:
+        _tell("br.role.assigned", employee, user, actor)
+    return after
 
 
 # ---------------------------------------------------------------- CSV import

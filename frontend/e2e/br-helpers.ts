@@ -18,7 +18,7 @@ function passwordOf(username: string): string {
   throw new Error(`User ${username} is not listed in docs/MANUALS.md`);
 }
 
-/** Text of the newest message to the person since `after`: Mailpit, or the mock SMS outbox for a mobile number. */
+/** Text of the newest message with a code to the person since `after`: Mailpit, or the mock SMS outbox for a mobile number. */
 async function newest(page: Page, username: string, after: number): Promise<string> {
   if (/^\d+$/.test(username)) {
     const script = `
@@ -32,12 +32,13 @@ print("E2E " + (row.text.replace("\\n", " ") if row else ""))`;
         .find((l) => l.startsWith('E2E ')) ?? ''
     );
   }
-  const list = await page.request.get(`${MAILPIT}/api/v1/messages?limit=10`);
+  const list = await page.request.get(`${MAILPIT}/api/v1/messages?limit=50`);
   const { messages } = (await list.json()) as {
-    messages: { ID: string; Created: string; To: { Address: string }[] }[];
+    messages: { ID: string; Subject: string; Created: string; To: { Address: string }[] }[];
   };
   const found = messages.find(
     (m) =>
+      /(?<!\d)\d{6}(?!\d)/.test(m.Subject) && // another mail may come after it
       m.To.some((x) => x.Address.startsWith(`${username}@`)) &&
       new Date(m.Created).getTime() >= after,
   );

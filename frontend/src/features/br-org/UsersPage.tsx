@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmployeeRow, OfficeRole } from '@/api/brOrg';
 import {
+  useActivateLogin,
   useDeactivateLogin,
   useEmployees,
   ALL_OFFICES,
@@ -28,7 +29,7 @@ import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
 import { BR_ORG_NS, registerBrOrgStrings } from './i18n';
-import { flattenOffices } from './officeTree';
+import { flattenOffices, officeLabel } from './officeTree';
 import { PicturesDrawer } from './PicturesDrawer';
 import { RoleEditor } from './RoleEditor';
 import { UserForm } from './UserForm';
@@ -56,6 +57,8 @@ export function UsersPage() {
   const [picturesOf, setPicturesOf] = useState<string | null>(null);
   const reset = useResetLogin();
   const deactivate = useDeactivateLogin();
+  const activate = useActivateLogin();
+  const [person, setPerson] = useState<EmployeeRow | null>(null);
   const manageUsers = can('br.hrm.manage');
   const manageRoles = can('br.roles.manage');
 
@@ -71,7 +74,7 @@ export function UsersPage() {
   const name = (o: { name_bn: string; name_en: string }) => (bn ? o.name_bn : o.name_en);
   const officeOptions = offices.map((o) => ({
     value: o.key,
-    label: `${name(o)} (${o.display_code})`,
+    label: officeLabel(o, bn),
   }));
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
@@ -117,10 +120,26 @@ export function UsersPage() {
     columns.push({
       title: '',
       render: (_, e) => (
-        <Space>
+        <Space wrap>
+          <Button size="small" onClick={() => setPerson(e)}>
+            {t('users.edit')}
+          </Button>
           <Button size="small" onClick={() => setPicturesOf(e.id)}>
             {t('pictures.button')}
           </Button>
+          {e.user_id && !e.login_active && (
+            <Button
+              size="small"
+              onClick={() =>
+                void act(
+                  async () => activate.mutateAsync(e.user_id as string),
+                  t('users.activated'),
+                )
+              }
+            >
+              {t('users.activate')}
+            </Button>
+          )}
           {e.user_id && e.login_active && (
             <>
               <Button
@@ -296,7 +315,15 @@ export function UsersPage() {
             : []),
         ]}
       />
-      <UserForm open={formOpen} tree={tree.data ?? []} onClose={() => setFormOpen(false)} />
+      <UserForm
+        open={formOpen || person !== null}
+        person={person}
+        tree={tree.data ?? []}
+        onClose={() => {
+          setFormOpen(false);
+          setPerson(null);
+        }}
+      />
       <PicturesDrawer
         employee={employees.data?.results.find((e) => e.id === picturesOf) ?? null}
         onClose={() => setPicturesOf(null)}

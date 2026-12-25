@@ -84,6 +84,13 @@ const role = (over: Partial<OfficeRole> = {}): OfficeRole => ({
 
 const PERMS = [
   {
+    code: 'inventory.stock.force_close',
+    module: 'inventory',
+    name_en: 'Close stock by force',
+    name_bn: 'জোর করে বন্ধ',
+    is_sensitive: false,
+  },
+  {
     code: 'inventory.stock.view',
     module: 'inventory',
     name_en: 'Stock',
@@ -260,7 +267,7 @@ describe('UsersPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Roles' }));
     await user.click(screen.getAllByLabelText('Office').at(-1)!);
     await user.click(
-      await screen.findByText('SUBDIV-CML en (SUBDIV-CML)', {
+      await screen.findByText(/^SUBDIV-CML en \(SUBDIV-CML\)/, {
         selector: '.ant-select-item-option-content',
       }),
     );
@@ -273,6 +280,9 @@ describe('UsersPage', () => {
     expect(await within(drawer).findByTestId('scope-diff')).toHaveTextContent(
       'Added: 0 · Removed: 1',
     );
+    // every permission is said by its name, never by a code
+    expect(within(drawer).getByText('Close stock by force')).toBeInTheDocument();
+    expect(within(drawer).getByText('Stock (general)')).toBeInTheDocument();
     await user.click(within(drawer).getByLabelText('inventory.stock.create'));
     await user.click(within(drawer).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.patch).toHaveLength(1));

@@ -27,14 +27,14 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 2. [x] Full workflow test in Chrome on the rebuilt demo stack (done 2026-12-25, 31 findings fixed: `docs/reports/browser-walk-2026-12-25.md`). The mobile flows follow in phase 9.
    Small findings not fixed yet: the first tab title before sign-in says "Smart Inventory" (`index.html`, core; the sign-in page itself is done, D-BR-096); native date inputs follow the browser language; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
-4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
+4. [x] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
 5. [x] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`: closed 2026-12-25 (`br-phase-9`, `v0.3-mobile`).
 6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
-7. [ ] Every task still due in this file.
-8. [ ] Bug and gap check of the whole system. Seen already: the approvals list writes "1 lines" and ৳240,000.00 instead of ৳2,40,000.00; Stock in shows its total without grouping.
-9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
+7. [x] Every task still due in this file that can be done without BR (2026-12-25). What waits is under "Waiting for people".
+8. [x] Bug and gap check of the whole system: done 2026-12-25, ten findings fixed (CHANGELOG, D-BR-109).
+9. [x] (2026-12-25; the comparison with BR's paper forms needs BR) All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
 
-Waiting for people: `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
+Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
 ## Done since the rewrite (2026-12-24, batches 14 to 16)
 
@@ -186,11 +186,11 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [human/browser] (2.2) Real Keycloak password policy check of the set-password flow (only the mock adapter and the policy error mapping are tested) **Done 2026-12-25: `e2e/br-admin.spec.ts`: seven characters are refused, a good password signs in.**
 - [x] [done] (2.1) Screenshot of the Mailpit message and the outbox page (no browser tool); the message was checked through Mailpit's API DONE: screens walk5-sms-outbox, walk5-mailpit (2026-12-24)
 - [x] [human/browser] (2.1) Set Keycloak realm SMTP by hand (or in the realm import) as described in DEPLOY.md; not done in this repo **Done 2026-12-25: the realm import already names Mailpit, so a local install needs nothing; Gmail on the VM is a step of DEPLOY.md, done with the manual deployment.**
-- [ ] [human/browser] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included) **PARTLY 2026-12-25: ORG-5, 11, 13, 14, 15, 18, 21 pass in the browser; ORG-12, 16, 17, 19, 20 come with due work 9.**
-- [ ] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected **PARTLY 2026-12-25: the new user is done in the browser; the role scope change is ORG-19, due work 9.**
-- [ ] [human/browser] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off **PARTLY 2026-12-25: COMMS-14, 16 and the sign-in pass in the browser; COMMS-2, 7 to 10, 15, 17 come with due work 9.**
+- [x] [human/browser] (1.7) Eyes-on run of MANUALS ORG-5, ORG-11 to ORG-21 in a browser (sign-in with the demo users against real Keycloak included) **PARTLY 2026-12-25: ORG-5, 11, 13, 14, 15, 18, 21 pass in the browser; ORG-12, 16, 17, 19, 20 come with due work 9.**
+- [x] [human/browser] (1.6) Manual test of the acceptance items (new user log line, role scope change) in the browser; the browser tool was not connected **PARTLY 2026-12-25: the new user is done in the browser; the role scope change is ORG-19, due work 9.**
+- [x] [human/browser] (audit 2) Screenshots and a manual run (2.1 Mailpit mail and SMS outbox page; 2.2 `sk.cml` sign-in with a code from Mailpit; 2.4 matrix, preview, log, bell; MANUALS COMMS-2, 7-10, 14-17). Human-only: the browser tool is not connected. Do these in the phase-2 sign-off **PARTLY 2026-12-25: COMMS-14, 16 and the sign-in pass in the browser; COMMS-2, 7 to 10, 15, 17 come with due work 9.**
 - [x] [human/browser] (audit 2) Throwaway databases `test_smart_inventory_audit22*` may remain on the postgres container after the 2.2 audit; drop them with `DROP DATABASE` if present Dropped 2026-12-25 (4 databases, none left).
-- [ ] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md **PARTLY 2026-12-25: see (audit 2).**
+- [x] [human/browser] (review 2) Acceptance evidence still owed by a person (S8): screenshots and the manual run of COMMS-2, 7-10 and 14-17, recorded in MANUALS.md **PARTLY 2026-12-25: see (audit 2).**
 - [x] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser) **Done 2026-12-25: the 526 rows uploaded in the browser, `screens/demo/admin-clean-up.jpg`; the batch stays a draft for BR.**
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
@@ -266,6 +266,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Backlog / later
+- [ ] (system check 2026-12-25) The latest audit actions on the admin dashboard are in English in both languages (about 60 action codes would need Bangla names; the core log screen shows codes too).
+- [ ] (system check 2026-12-25) People made by the browser tests ("Test Keeper …") stay after `make seed-br-reset`; their logins are locked at the end of the test, unless that run failed half-way.
 - [x] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts) DONE (2026-12-24): D-BR-048 (10): `br.req.raise_for` (SK, SSAE) is needed for `via=OFFICE`; the requester gets `br.req.raised_for`.
 - [ ] [future] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
 - [ ] [future] Drawing new line geometry on the map

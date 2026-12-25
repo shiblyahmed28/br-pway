@@ -182,3 +182,8 @@ export function readableOn(hex: string): string {
   const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   return lum < 0.6 ? BR_ORG_COLORS.onDark : BR_ORG_COLORS.onLight;
 }
+
+/** The office at the top of the chart. The nodes come lowest first, so it is not the first of them. */
+export function topNode<T extends { y: number }>(nodes: T[]): T | undefined {
+  return nodes.reduce<T | undefined>((top, n) => (top && top.y <= n.y ? top : n), undefined);
+}

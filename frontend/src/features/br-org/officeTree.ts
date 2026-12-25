@@ -8,6 +8,14 @@ export function flattenOffices(roots: OfficeNode[], out: OfficeNode[] = []): Off
   return out;
 }
 
+/** An office in a list. The level is said, as Cumilla (CML) is a store and also the AEN/SAEN office above it. */
+export function officeLabel(
+  o: Pick<OfficeNode, 'name_bn' | 'name_en' | 'display_code' | 'level_name_bn' | 'level_name_en'>,
+  bn: boolean,
+): string {
+  return `${bn ? o.name_bn : o.name_en} (${o.display_code}) · ${bn ? o.level_name_bn : o.level_name_en}`;
+}
+
 export interface LevelInfo {
   code: string;
   rank: number;

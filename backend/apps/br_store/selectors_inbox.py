@@ -12,7 +12,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from apps.br_org.models import Office
-from apps.br_reports.numwords import bn_digits
+from apps.br_reports.numwords import bn_digits, money
 from apps.workflow import registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance
@@ -81,11 +81,11 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         .prefetch_related("document__lines")
     ):
         lines = list(info.document.lines.all())
-        total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0)).quantize(Decimal("0.01"))
+        total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0))
         paper = f"{info.voucher_no} · " if info.voucher_no else ""
         out[info.document_id] = (
-            f"{paper}{info.from_whom or KIND_BN[info.kind]} · {bn_digits(len(lines))} লাইন · ৳{bn_digits(f'{total:,}')}",
-            f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} lines · ৳{total:,}",
+            f"{paper}{info.from_whom or KIND_BN[info.kind]} · {bn_digits(len(lines))} লাইন · ৳{bn_digits(money(total))}",
+            f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} {'line' if len(lines) == 1 else 'lines'} · ৳{money(total)}",
         )
     for req in (
         BrReqInfo.objects.filter(organization=organization, requisition_id__in=ids.get("requisition", []))
@@ -142,7 +142,7 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         from apps.br_purchase.models import PurchaseRequisition
 
         for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases):
-            total = f"৳{pr.est_total:,}"
+            total = f"৳{money(pr.est_total)}"
             out[pr.pk] = (f"{pr.justification} · {bn_digits(total)}", f"{pr.justification} · {total}")
     issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
     for issue in (

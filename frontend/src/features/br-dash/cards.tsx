@@ -10,6 +10,12 @@ import { formatNumber, formatTaka } from '../br-common/format';
 import { HBars, TrendBars, Donut, poolColor } from './charts';
 import { BR_DASH_NS } from './i18n';
 
+/** `br_org.role.updated` reads as "Role updated": the module and the internal class say nothing to a person. */
+const auditWords = (action: string) => {
+  const words = action.split('.').slice(-2).join(' ').replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 const num = (v: number | string | null | undefined): number => Number(v ?? 0);
 const qty = (v: number, lang: string) => formatNumber(v, lang, Number.isInteger(v) ? 0 : 3);
 
@@ -472,10 +478,8 @@ export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
           <ul>
             {a.audit_tail.map((e, i) => (
               <li key={`${e.at}-${i}`}>
-                {e.action.replace(/[._]/g, ' ')}{' '}
-                <small className="br-dash-muted">
-                  · {e.object_type} · {formatDateTime(e.at, lang)}
-                </small>
+                {auditWords(e.action)}{' '}
+                <small className="br-dash-muted">· {formatDateTime(e.at, lang)}</small>
               </li>
             ))}
           </ul>

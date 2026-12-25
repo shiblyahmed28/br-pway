@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OfficeNode } from '@/api/brOrg';
-import { filterZone, layoutOrganogram, readableOn } from './orgLayout';
-import { fitView, startView, zoomAt } from './useViewport';
+import { filterZone, layoutOrganogram, readableOn, topNode } from './orgLayout';
+import { fitView, printScale, startView, zoomAt } from './useViewport';
 
 let n = 0;
 function office(
@@ -146,6 +146,15 @@ describe('viewport maths', () => {
     expect(zoomAt({ scale: 2.4, x: 0, y: 0 }, 10, 0, 0).scale).toBe(2.5);
     expect(zoomAt({ scale: 0.2, x: 0, y: 0 }, 0.01, 0, 0).scale).toBe(0.15);
   });
+  it('takes the head office for the top, though the lowest offices are laid out first', () => {
+    const { nodes } = layoutOrganogram([tree()]);
+    expect(topNode(nodes)?.y).toBe(Math.min(...nodes.map((n) => n.y)));
+    expect(topNode(nodes)).not.toBe(nodes[0]);
+  });
+  it('prints the whole chart on one sheet', () => {
+    expect(printScale({ w: 3000, h: 800 })).toBeCloseTo(0.5, 5);
+    expect(printScale({ w: 1000, h: 500 })).toBe(1);
+  });
   it('fit shows the whole chart centred; start fits the height and centres the top office', () => {
     const fit = fitView({ w: 1000, h: 500 }, { w: 2000, h: 500 });
     expect(fit.scale).toBeCloseTo(0.5, 5);
@@ -153,6 +162,7 @@ describe('viewport maths', () => {
     const start = startView({ w: 1000, h: 510 }, { w: 3000, h: 1000 }, 1500);
     expect(start.scale).toBeCloseTo(0.5, 5);
     expect(1500 * start.scale + start.x).toBeCloseTo(500, 5);
+    expect(startView({ w: 1000, h: 510 }, { w: 3000, h: 1000 }, 100).x).toBe(0);
     const narrow = startView({ w: 1000, h: 1010 }, { w: 400, h: 1000 }, 200);
     expect(narrow.x).toBeCloseTo((1000 - 400 * narrow.scale) / 2, 5);
   });

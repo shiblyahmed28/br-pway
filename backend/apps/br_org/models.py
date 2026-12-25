@@ -163,7 +163,7 @@ class BrRoleProfile(BaseModel):
         indexes = [models.Index(fields=["office"])]
 
     def __str__(self) -> str:
-        return f"{self.post}@{self.office_id}"
+        return self.role.code
 
 
 # ---------------------------------------------------------------- mini HRM (1.4)

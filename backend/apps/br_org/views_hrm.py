@@ -33,6 +33,7 @@ from .serializers_hrm import (
     GangSerializer,
     GangWriteSerializer,
     LoginCreateSerializer,
+    LoginRolesSerializer,
     SectionSerializer,
     SectionWriteSerializer,
 )
@@ -344,6 +345,18 @@ def _login_employee(request: Request, user_id: uuid.UUID) -> Employee:
     return employee
 
 
+def _profiles(organization: Any, offices: QuerySet[Office], roles: list[str]) -> list[BrRoleProfile]:
+    codes = list(dict.fromkeys(roles))
+    found = list(
+        BrRoleProfile.objects.filter(
+            role__code__in=codes, role__organization=organization, office__in=offices
+        ).select_related("role", "office")
+    )
+    if len(found) != len(codes):
+        raise NotFoundError()
+    return found
+
+
 class UserCreateView(APIView):
     permission_classes = [RequiresAnyPermission]
     required_permission = {"post": MANAGE}
@@ -360,14 +373,7 @@ class UserCreateView(APIView):
         )
         if employee is None:
             raise NotFoundError()
-        codes = list(dict.fromkeys(data["roles"]))
-        profiles = list(
-            BrRoleProfile.objects.filter(
-                role__code__in=codes, role__organization=organization, office__in=offices
-            ).select_related("role", "office")
-        )
-        if len(profiles) != len(codes):
-            raise NotFoundError()
+        profiles = _profiles(organization, offices, data["roles"])
         result = services_hrm.create_login(employee, profiles, actor=_actor(request))
         return Response(
             {"user_id": result.user.pk, "username": result.user.username, "link_sent": result.link_sent},
@@ -395,3 +401,27 @@ class UserDeactivateView(APIView):
         employee = _login_employee(request, pk)
         user = services_hrm.deactivate_login(employee, actor=_actor(request))
         return Response({"user_id": user.pk, "is_active": user.is_active})
+
+
+class UserActivateView(APIView):
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"post": MANAGE}
+
+    @extend_schema(request=None, responses=dict)
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        user = services_hrm.activate_login(_login_employee(request, pk), actor=_actor(request))
+        return Response({"user_id": user.pk, "is_active": user.is_active})
+
+
+class UserRolesView(APIView):
+    """The office roles of a person who has a login: the list sent replaces the one held (D-BR-109)."""
+
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"put": MANAGE}
+
+    @extend_schema(request=LoginRolesSerializer, responses=dict)
+    def put(self, request: Request, pk: uuid.UUID) -> Response:
+        employee, offices = _login_employee(request, pk), _manage_offices(request)
+        profiles = _profiles(current_organization(request), offices, _data(LoginRolesSerializer, request)["roles"])
+        roles = services_hrm.change_roles(employee, profiles, reach=offices, actor=_actor(request))
+        return Response({"roles": roles})

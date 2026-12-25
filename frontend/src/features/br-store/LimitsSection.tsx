@@ -21,6 +21,7 @@ import {
 } from '@/api/brStoreSettings';
 import type { Limit, LimitInput, PoolRef, StoreOffice, Tier } from '@/api/brStoreSettings';
 import { errorText } from '@/api/errors';
+import { formatNumber } from '@/features/br-common/format';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from './i18n';
 import { RESOLVERS } from './ChainsSection';
@@ -28,7 +29,7 @@ import { RESOLVERS } from './ChainsSection';
 type Field = 'per_issue_qty' | 'per_month_qty' | 'per_issue_value' | 'per_month_value';
 const FIELDS: Field[] = ['per_issue_qty', 'per_month_qty', 'per_issue_value', 'per_month_value'];
 
-const trim = (v: string | null) => (v === null ? '' : v.replace(/\.?0+$/, ''));
+const trim = (v: string | null) => (v === null ? '' : String(Number(v)));
 
 /** Issue limits per store (theme.html#settings, "Issue limits"): one row per item or pool with the per-issue and
  *  per-month limits and the tiers above them; add, edit, remove, and copy to other stores. */
@@ -63,7 +64,12 @@ export function LimitsSection({ offices, pools }: { offices: StoreOffice[]; pool
       title: t(`settings.lim.col.${f}`),
       dataIndex: f,
       align: 'right' as const,
-      render: (v: string | null) => (v === null ? '—' : num(trim(v))),
+      render: (v: string | null) =>
+        v === null
+          ? '—'
+          : f.endsWith('_value')
+            ? formatNumber(Number(v), i18n.language, 2)
+            : num(trim(v)),
     })),
     {
       title: t('settings.lim.col.tiers'),

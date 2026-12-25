@@ -173,3 +173,12 @@ def quantity_words(qty: Decimal, ft_in: bool) -> str:
         words = f"{bangla_number_words(feet)} ফুট"
         return f"{words} {bangla_number_words(inches)} ইঞ্চি" if inches else words
     return bangla_number_words(qty.normalize())
+
+
+def money(value: Decimal | int) -> str:
+    """An amount with two places, grouped as it is written here: 2,40,000.00."""
+    sign, text = ("-" if value < 0 else ""), f"{abs(Decimal(value)):.2f}"
+    whole, paisa = text.split(".")
+    head, last = whole[:-3], whole[-3:]
+    pairs = [head[max(i - 2, 0) : i] for i in range(len(head), 0, -2)][::-1]
+    return f"{sign}{','.join([*pairs, last])}.{paisa}"

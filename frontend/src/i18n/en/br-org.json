@@ -121,7 +121,10 @@
     "deactivated": "Login locked",
     "otpUnlock": "Unlock code entry",
     "otpUnlocked": "Code entry is open again",
-    "allOffices": "All offices"
+    "allOffices": "All offices",
+    "edit": "Edit",
+    "activate": "Unlock login",
+    "activated": "Login is open again"
   },
   "userForm": {
     "title": "New user",
@@ -133,7 +136,13 @@
     "roles": "Role",
     "rolesHint": "Only roles of the chosen office are listed. Leave empty to add the person without a login.",
     "created": "Employee added",
-    "createdWithLink": "User created and set-password link sent"
+    "createdWithLink": "User created and set-password link sent",
+    "editTitle": "Edit user",
+    "editSubtitle": "For a new post, choose the new office and the role there",
+    "saved": "Saved",
+    "gang": "Gang",
+    "rolesEditHint": "These roles replace the ones the person has now.",
+    "rolesLocked": "The login is locked. Unlock it first to change the roles."
   },
   "roleEditor": {
     "edit": "Edit",
@@ -199,5 +208,29 @@
     "remove": "Remove",
     "removeAsk": "Remove this picture?",
     "removed": "Removed"
+  },
+  "permModule": {
+    "accounts": "Users and employees",
+    "analytics": "Dashboards and analysis",
+    "audit": "Audit log",
+    "br_comms": "Messages and sign-in",
+    "br_items": "Items and opening stock",
+    "br_map": "Map",
+    "br_org": "Offices, roles and people",
+    "br_purchase": "Purchase",
+    "br_reports": "Reports and returns",
+    "br_store": "Store",
+    "br_transfer": "Transfers",
+    "files": "Attachments",
+    "identification": "Labels and codes",
+    "imports": "Imports",
+    "inventory": "Stock (general)",
+    "masterdata": "Item master data",
+    "notifications": "Notifications",
+    "organizations": "Organisation",
+    "rbac": "Roles and permissions",
+    "settings_registry": "Settings",
+    "warehouses": "Warehouses and places",
+    "workflow": "Requisitions and approvals"
   }
 }

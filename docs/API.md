@@ -46,6 +46,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET · POST | /br/gangs/ · GET · PATCH /br/gangs/{id}/ | Gangs (`?office=`, `?section=`); create `{section, number, km_from?, km_to?, mate_count?, keyman_count?, wayman_count?}` | same | 1.4 | |
 | POST | /br/users/ | Create a login `{employee, roles: [role codes]}`: Keycloak user, local user, membership, role assignments, set-password link. 201 `{user_id, username, link_sent}`. 409 if the employee already has one, 400 with no e-mail or mobile. Employee and roles must be inside the caller's `br.hrm.manage` scope (else 404) | `br.hrm.manage` | 1.4 | |
 | POST | /br/users/{user_id}/reset/ | Send a new set-password link `{link_sent}` | `br.hrm.manage` | 1.4 | |
+| POST | /br/users/{user_id}/activate/ | Open a closed login again, with the roles it had `{user_id, is_active}` | `br.hrm.manage`; own login 409 | D-BR-109 | |
+| PUT | /br/users/{user_id}/roles/ | `{roles}` replaces the office roles the person holds; others such as `BR-ADMIN` stay | `br.hrm.manage`; a held role outside the caller's reach 409 `role_out_of_reach`; own login 409 | D-BR-109 | |
 | POST | /br/users/{user_id}/deactivate/ | Close the login (Keycloak and local); the employee stays `{user_id, is_active}` | `br.hrm.manage` | 1.4 | |
 | POST | /br/users/ | Create login for employee, send set-password link | `br.hrm.manage` | 1.4 | |
 | GET/PUT | /br/notify/matrix/ · /br/notify/templates/ | Notification matrix & templates | `br.notify.manage` | 2.3 | |

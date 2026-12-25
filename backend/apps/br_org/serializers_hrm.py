@@ -120,6 +120,10 @@ class EmployeeWriteSerializer(serializers.Serializer[dict[str, Any]]):
     is_active = serializers.BooleanField(required=False)
 
 
+class LoginRolesSerializer(serializers.Serializer[dict[str, Any]]):
+    roles = serializers.ListField(child=serializers.CharField(max_length=60), allow_empty=False)
+
+
 class LoginCreateSerializer(serializers.Serializer[dict[str, Any]]):
     employee = serializers.UUIDField()
     roles = serializers.ListField(child=serializers.CharField(max_length=60), allow_empty=False)

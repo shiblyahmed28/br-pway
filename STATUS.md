@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** phase 10 closed, `v1.0-demo`
+**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** whole-system check and manual tests after `v1.0-demo`
 
 | Phase | State |
 |---|---|
@@ -20,9 +20,10 @@
 D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server drafts, roles for all offices, My messages, OTP revoke on deactivation, branded e-mail, accepted limits, dashboard SQL trend and tile links, 360 px header fix, station-name matching. Real files fetched on the demo stack: `bangladesh.pmtiles` (188 MB) and the OSM railway export (60 of 86 stations matched). Chrome walk 5 found no bugs (`docs/reports/browser-walk-2026-12-24-b.md`).
 
 ## Due now
-The order set by the owner is in `TODO.md`, "Due works" (steps 4 and 7 to 9 are open):
-1. The `[human/browser]` items, the remaining due items, a bug and gap check of the whole system, and every manual test in Chrome.
-2. Needs you or BR: `docs/data/item-mapping.xlsx` checked by BR, sanctioned stock figures, one real B.R.E/1730 to compare with, the CloudXino keys (test skipped by the owner for now), SMTP for Keycloak, a push service, UPSTREAM-011 (the install prompt on a real Android phone is skipped by the owner).
+Nothing is left to build for the demo: all steps of "Due works" in `TODO.md` are done.
+1. The owner: the first start on the VM (`docs/DEPLOY.md` B), SMTP for Keycloak, later the CloudXino test (skipped for now).
+2. BR: `docs/data/item-mapping.xlsx` and item groups, sanctioned stock figures, one real B.R.E/1730 and the pilot PDFs to compare with, challan number format, helpdesk details.
+3. Later ideas are change requests (`TODO.md`, Backlog).
 
 ## Last full check results
-2026-12-25, after the audit of phase 10: backend 6,273 passed, 35 skipped, 2 failed (the BR apps again after the review): the resolver list test (UPSTREAM-003, expected in this fork) and the wall-clock test of 500 units, which fails on a busy machine and is run again alone. Frontend tests, `make lint` and `make migrate-check` green; no file of `backend/core` changed. `make e2e-br` 16 of 16 on a fresh demo; ledger verified.
+2026-12-25, after the whole-system check: backend 6,295 passed, 35 skipped; the one that still fails is the resolver list test (UPSTREAM-003, expected in this fork). The wall-clock test of 500 units fails beside other work and passes alone. Frontend 578 passed; `make lint` and `make migrate-check` green; no file of `backend/core` changed. `make e2e-br` 22 of 22 on a fresh demo; ledger verified.

@@ -220,3 +220,14 @@ def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  #
     page = challan.html(challan.challan_for_issue(info), "http://x/verify")
     assert page.count('<i><img src="data:image/png') == 1
     assert "sign" not in challan._signed(boss, None) and "sign" not in challan._signed(boss, w.admin)
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [("0", "0.00"), ("150", "150.00"), ("1234.5", "1,234.50"),
+     ("240000", "2,40,000.00"), ("28810000", "2,88,10,000.00"), ("-125000", "-1,25,000.00")],
+)  # fmt: skip
+def test_money_is_grouped_in_lakh_and_crore(value, text):
+    from apps.br_reports.numwords import money
+
+    assert money(D(value)) == text

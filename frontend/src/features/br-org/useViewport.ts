@@ -17,6 +17,12 @@ export function zoomAt(view: View, factor: number, px: number, py: number): View
   return { scale, x: px - (px - view.x) * f, y: py - (py - view.y) * f };
 }
 
+/** The printed chart is always the whole one, whatever part the screen shows: an A3 sheet lying down, 10 mm margins. */
+export function printScale(content: { w: number; h: number }): number {
+  if (content.w <= 0 || content.h <= 0) return 1;
+  return Math.min(1, 1500 / content.w, 1030 / content.h);
+}
+
 /** Whole chart visible and centred. */
 export function fitView(box: { w: number; h: number }, content: { w: number; h: number }): View {
   if (content.w <= 0 || content.h <= 0) return { scale: 1, x: 0, y: 0 };
@@ -32,8 +38,9 @@ export function startView(
 ): View {
   if (content.h <= 0) return { scale: 1, x: 0, y: 0 };
   const scale = clamp(Math.min(1, (box.h - 10) / content.h));
-  const x =
-    content.w * scale < box.w ? (box.w - content.w * scale) / 2 : box.w / 2 - centreX * scale;
+  const spare = box.w - content.w * scale;
+  // no empty strip beside a chart that is wider than the page
+  const x = spare > 0 ? spare / 2 : Math.min(0, Math.max(spare, box.w / 2 - centreX * scale));
   return { scale, x, y: 0 };
 }
 

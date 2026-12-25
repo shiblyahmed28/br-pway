@@ -11,7 +11,7 @@ from typing import Any
 
 from django.db.models import Q
 
-from apps.br_reports.numwords import bn_digits
+from apps.br_reports.numwords import bn_digits, money
 from apps.workflow import selectors as workflow_selectors
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
@@ -116,7 +116,7 @@ def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
         return None
     day = f"{info.received_on:%d/%m/%Y}"
     lines = _document_lines(info.document)
-    value = f"৳{sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)):,.2f}"
+    value = f"৳{money(sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)))}"
     facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
              *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
              *_fact("value", bn_digits(value), value), *_fact("note", info.note)]  # fmt: skip
@@ -166,7 +166,7 @@ def _purchase(organization: Organization, pk: uuid.UUID) -> Found | None:
     pr = PurchaseRequisition.objects.filter(organization=organization, pk=pk).first()
     if pr is None:
         return None
-    total = f"৳{pr.est_total:,}"
+    total = f"৳{money(pr.est_total)}"
     rows = pr.lines.select_related("item__base_uom", "pool").order_by("line_no")
     return [*_fact("reason", pr.justification), *_fact("est_total", bn_digits(total), total)], [
         _line(x.item, x.qty, pool=x.pool, unit_cost=x.est_rate) for x in rows[:LINE_LIMIT]

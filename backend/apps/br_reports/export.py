@@ -18,7 +18,7 @@ from openpyxl.styles import Alignment, Font
 from core.common.fonts import font_faces
 
 from .catalogue import Column, Table
-from .numwords import bn_digits, quantity_text
+from .numwords import bn_digits, money, quantity_text
 
 MIME = {
     "pdf": "application/pdf",
@@ -35,7 +35,7 @@ def cell_text(column: Column, row: dict[str, Any]) -> str:
     if column.kind == "qty":
         return quantity_text(Decimal(value), bool(row.get("ft_in")))
     if column.kind == "money":
-        return bn_digits(f"{Decimal(value):,.2f}")
+        return bn_digits(money(Decimal(value)))
     if column.kind == "int":
         return bn_digits(int(value))
     return bn_digits(str(value)) if column.kind == "date" else str(value)

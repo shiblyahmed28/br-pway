@@ -185,12 +185,12 @@ function Body({
         <tbody>
           {matrix.map((g) => [
             <tr key={g.module} className="br-org-matrix-module">
-              <th colSpan={4}>{g.module}</th>
+              <th colSpan={4}>{t(`permModule.${g.module}`, { defaultValue: g.module })}</th>
             </tr>,
             ...g.rows.map((r) => (
               <tr key={r.resource}>
                 <td>
-                  {bn ? r.label_bn : r.label_en}
+                  {Object.keys(r.cells).length > 0 && (bn ? r.label_bn : r.label_en)}
                   {r.other.map((d) => (
                     <Checkbox
                       key={d.code}
@@ -198,7 +198,7 @@ function Body({
                       checked={codes.includes(d.code)}
                       onChange={(e) => mark(d.code, e.target.checked)}
                     >
-                      {d.code.split('.').pop()}
+                      {bn ? d.name_bn : d.name_en}
                     </Checkbox>
                   ))}
                 </td>

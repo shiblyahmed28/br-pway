@@ -315,6 +315,20 @@ export const useDeactivateLogin = () =>
     apiFetch<{ is_active: boolean }>(`${BASE}/users/${userId}/deactivate/`, { method: 'POST' }),
   );
 
+export const useActivateLogin = () =>
+  useRefreshing((userId: string) =>
+    apiFetch<{ is_active: boolean }>(`${BASE}/users/${userId}/activate/`, { method: 'POST' }),
+  );
+
+/** The office roles of a person who has a login: the list replaces the one held. */
+export const useChangeRoles = () =>
+  useRefreshing((v: { userId: string; roles: string[] }) =>
+    apiFetch<{ roles: string[] }>(`${BASE}/users/${v.userId}/roles/`, {
+      method: 'PUT',
+      body: { roles: v.roles },
+    }),
+  );
+
 export const useUpdateRole = () =>
   useRefreshing((v: { office: string; code: string; body: RoleInput }) =>
     apiFetch<OfficeRole>(`${officePath(v.office)}roles/${v.code}/`, {

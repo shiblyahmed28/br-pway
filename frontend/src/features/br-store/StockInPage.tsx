@@ -8,6 +8,7 @@ import { useOpenPrLines } from '@/api/brPurchase';
 import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
 import type { ReceivableItem, ReceiptDoc, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
+import { formatNumber } from '@/features/br-common/format';
 import { localizeDigits } from '@/i18n/digits';
 import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
@@ -382,7 +383,7 @@ function Form({ office }: { office: string }) {
             <div className="br-out-field">
               <span>{t('in.lines.value')}</span>
               <div className="br-out-avail" data-testid={`in-value-${index}`}>
-                {value(line) === null ? '—' : localizeDigits(value(line) ?? 0, i18n.language)}
+                {value(line) === null ? '—' : formatNumber(value(line) ?? 0, i18n.language, 2)}
               </div>
             </div>
             <Button
@@ -401,7 +402,7 @@ function Form({ office }: { office: string }) {
             {t('in.lines.add')}
           </Button>
           <b data-testid="in-total">
-            {`${t('in.lines.total')}: ${TAKA} ${localizeDigits(total, i18n.language)}`}
+            {`${t('in.lines.total')}: ${TAKA} ${formatNumber(total, i18n.language, 2)}`}
           </b>
         </div>
         <p className="br-out-hint">{t('in.lines.hint')}</p>

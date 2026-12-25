@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
-import type { OfficeNode } from '@/api/brOrg';
+import type { EmployeeRow, OfficeNode } from '@/api/brOrg';
 import { GangsPage } from './GangsPage';
 import { UserForm } from './UserForm';
 
@@ -174,7 +174,9 @@ describe('UserForm', () => {
     await user.type(screen.getByLabelText(/Mobile/), '01730000999');
     await user.click(screen.getByLabelText(/^Office/));
     await user.click(
-      await screen.findByText('S-CML en (S-CML)', { selector: '.ant-select-item-option-content' }),
+      await screen.findByText(/^S-CML en \(S-CML\)/, {
+        selector: '.ant-select-item-option-content',
+      }),
     );
     await user.click(screen.getByLabelText('Role'));
     await user.click(
@@ -194,6 +196,62 @@ describe('UserForm', () => {
       mobile: '01730000999',
     });
     expect(posts.user).toEqual({ employee: 'new-e', roles: ['REQ-CML'] });
+  });
+
+  it('moves a person to another office, with the roles there on the same login', async () => {
+    const calls: Record<string, unknown> = {};
+    server.use(
+      http.get('*/api/v1/me/', () => HttpResponse.json(me(['br.hrm.manage', 'br.roles.manage']))),
+      http.get('*/api/v1/br/designations/', () => HttpResponse.json({ count: 0, results: [] })),
+      http.get('*/api/v1/br/gangs/', () => HttpResponse.json({ count: 0, results: [] })),
+      http.get('*/api/v1/br/offices/:office/roles/', ({ params }) =>
+        HttpResponse.json([
+          { code: `SK-${String(params.office).slice(2)}`, name_bn: 'কিপার', name_en: 'Keeper' },
+        ]),
+      ),
+      http.patch('*/api/v1/br/employees/e1/', async ({ request }) => {
+        calls.patch = await request.json();
+        return HttpResponse.json({ id: 'e1' });
+      }),
+      http.put('*/api/v1/br/users/u1/roles/', async ({ request }) => {
+        calls.roles = await request.json();
+        return HttpResponse.json({ roles: ['SK-LKM'] });
+      }),
+    );
+    const done = vi.fn();
+    const person = {
+      id: 'e1',
+      name_bn: 'শাহানা',
+      name_en: 'Shahana',
+      designation: 'CO',
+      office: 'S-CML',
+      mobile: '+8801819000456',
+      email: null,
+      employee_no: null,
+      gang: null,
+      user_id: 'u1',
+      has_login: true,
+      login_active: true,
+      roles: [{ code: 'SK-CML', role_type: 'END_USER', office: 'S-CML' }],
+    } as unknown as EmployeeRow;
+    renderApp(
+      <UserForm open person={person} tree={[store('S-CML'), store('S-LKM')]} onClose={done} />,
+    );
+    const user = userEvent.setup();
+    expect(await screen.findByText('Edit user')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Name \(English\)/)).toHaveValue('Shahana');
+    await user.click(screen.getByLabelText(/^Office/));
+    await user.click(
+      await screen.findByText(/^S-LKM en/, { selector: '.ant-select-item-option-content' }),
+    );
+    await user.click(await screen.findByLabelText(/^Role/));
+    await user.click(
+      await screen.findByText('SK-LKM — Keeper', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(calls.patch).toMatchObject({ office: 'S-LKM', gang: null, mobile: '+8801819000456' });
+    expect(calls.roles).toEqual({ roles: ['SK-LKM'] });
   });
 
   it('without br.hrm.manage there is no role field and no login is made', async () => {

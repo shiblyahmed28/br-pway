@@ -5,7 +5,7 @@ import type { OfficeDetail, OfficeInput, OfficeNode, OfficeStatus } from '@/api/
 import { useCreateOffice, useUpdateOffice } from '@/api/brOrg';
 import { errorText } from '@/api/errors';
 import { BR_ORG_NS } from './i18n';
-import { flattenOffices, levelsOf } from './officeTree';
+import { flattenOffices, levelsOf, officeLabel } from './officeTree';
 
 export interface OfficeFormProps {
   open: boolean;
@@ -180,7 +180,7 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
             optionFilterProp="label"
             options={parents.map((o) => ({
               value: o.key,
-              label: `${name(o)} (${o.display_code})`,
+              label: officeLabel(o, bn),
             }))}
           />
         </Form.Item>
