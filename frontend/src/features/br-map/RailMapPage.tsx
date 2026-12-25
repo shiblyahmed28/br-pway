@@ -193,6 +193,8 @@ export default function RailMapPage() {
       id: 'places',
       type: 'circle',
       source: 'places',
+      // thousands come from OpenStreetMap: shown when zoomed in, places entered by hand always
+      filter: ['any', ['!=', ['get', 'source'], 'OSM'], ['>=', ['zoom'], 10]],
       paint: {
         'circle-radius': 4,
         'circle-opacity': ['case', ['==', ['get', 'active'], false], 0.35, 1],

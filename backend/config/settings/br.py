@@ -39,6 +39,7 @@ BR_MAILPIT_HOST = env("BR_MAILPIT_HOST", default="mailpit")
 BR_MAILPIT_PORT = env.int("BR_MAILPIT_PORT", default=1025)
 SMS_PROVIDER = env("SMS_PROVIDER", default="mock")
 SMS_API_KEY = env("SMS_API_KEY", default="")
+SMS_API_SECRET = env("SMS_API_SECRET", default="")  # CloudXino
 SMS_USERNAME = env("SMS_USERNAME", default="")
 SMS_SENDER_ID = env("SMS_SENDER_ID", default="")
 

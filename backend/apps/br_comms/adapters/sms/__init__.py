@@ -9,7 +9,7 @@ from .base import SmsAdapter, SmsResult, count_segments
 
 __all__ = ["PROVIDERS", "SmsAdapter", "SmsResult", "count_segments", "get_sms_adapter"]
 
-PROVIDERS = ("mock", "bulksmsbd", "mimsms", "sendmysms")
+PROVIDERS = ("mock", "cloudxino", "bulksmsbd", "mimsms", "sendmysms")
 
 
 def get_sms_adapter(provider: str | None = None) -> SmsAdapter:
@@ -18,6 +18,10 @@ def get_sms_adapter(provider: str | None = None) -> SmsAdapter:
         from .mock import MockSmsAdapter
 
         return MockSmsAdapter()
+    if chosen == "cloudxino":
+        from .cloudxino import CloudXinoSmsAdapter
+
+        return CloudXinoSmsAdapter()
     if chosen == "bulksmsbd":
         from .bulksmsbd import BulkSmsBdAdapter
 

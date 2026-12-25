@@ -77,7 +77,7 @@ def test_the_provider_comes_from_the_setting(settings):
     settings.SMS_PROVIDER = "nope"
     with pytest.raises(ImproperlyConfigured):
         get_sms_adapter()
-    assert PROVIDERS == ("mock", "bulksmsbd", "mimsms", "sendmysms")
+    assert PROVIDERS == ("mock", "cloudxino", "bulksmsbd", "mimsms", "sendmysms")
 
 
 # ---- the service

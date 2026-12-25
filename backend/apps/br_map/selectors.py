@@ -101,13 +101,15 @@ def stations_layer(org: Organization, hidden: bool = False) -> dict[str, Any]:
 
 
 def places_layer(org: Organization, hidden: bool = False) -> dict[str, Any]:
+    places = Place.objects.filter(organization=org, **({} if hidden else {"active": True})).select_related("line")
+    places = places.defer("line__geometry")  # a whole line's track, once per place: seconds for thousands of places
     return collection(
         [
             feature(
                 point(p.lon, p.lat), id=str(p.pk), kind=p.kind, name_bn=p.name_bn, name_en=p.name_en,
-                line=p.line.code if p.line else "", km=_num(p.km), active=p.active,
+                line=p.line.code if p.line else "", km=_num(p.km), active=p.active, source=p.source,
             )
-            for p in Place.objects.filter(organization=org, **({} if hidden else {"active": True})).select_related("line")
+            for p in places
         ]
     )  # fmt: skip
 
@@ -324,7 +326,7 @@ def place_detail(org: Organization, pk: Any) -> dict[str, Any] | None:
     if p is None:
         return None
     return {
-        "kind": "place", "active": p.active, "id": str(p.pk), "place_kind": p.kind, "name_bn": p.name_bn, "name_en": p.name_en,
+        "kind": "place", "active": p.active, "source": p.source, "id": str(p.pk), "place_kind": p.kind, "name_bn": p.name_bn, "name_en": p.name_en,
         "lat": float(p.lat), "lon": float(p.lon), "line": p.line.code if p.line else "", "km": _num(p.km),
         "details_bn": p.details_bn, "details_en": p.details_en, "attachments": attachments(org, "place", p.pk),
     }  # fmt: skip

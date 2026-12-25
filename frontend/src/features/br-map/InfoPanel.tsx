@@ -128,6 +128,7 @@ export default function InfoPanel({
           [t('info.type'), data.place_kind ? t(`placeKind.${data.place_kind}`) : ''],
           [t('info.line'), typeof data.line === 'string' ? data.line : ''],
           [t('info.chainage'), data.km != null ? `${num(data.km, 1)} ${t('info.km')}` : ''],
+          [t('info.source'), data.source === 'OSM' ? t('info.sourceOsm') : ''],
         ];
       if (data.kind === 'office') {
         sub = t(`level.${data.level}`, { defaultValue: data.level });

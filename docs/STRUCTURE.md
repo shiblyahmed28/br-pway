@@ -43,7 +43,7 @@ backend/apps/
                  services.py (create_office, sync_org_unit, create_office_roles, assign_user, scope helpers)
                  selectors.py (user_offices(user), office_qs(user), assert_office_access)
                  management/commands/ (seed_br_org, import_employees)
-  br_comms/      adapters/email.py, adapters/sms/{base,mock,bulksmsbd,mimsms,sendmysms}.py
+  br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino,bulksmsbd,mimsms,sendmysms}.py
                  otp.py (OtpService) · middleware.py (OtpGate) · notify/ (catalogue, matrix, render, dispatch, log)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
   br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet

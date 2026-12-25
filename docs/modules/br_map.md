@@ -37,6 +37,10 @@ flowchart LR
 |---|---|
 | `python manage.py import_demo_map` | the 86 stations and 29 lines of `docs/data/stations-demo.json` with straight segments (also the seed step `demo_map`) |
 | `python manage.py import_osm --file railways.geojson [--stations stations.geojson] [--lines lines-define.json]` | keeps `railway=rail` ways except yards, sidings, spurs and industrial/military/tourism use; matches `railway=station` points to our stations by code (`ref`) or Bangla/English name (matched stations take the OSM position and id); builds each line of `docs/data/lines-define.json` with the shortest path over the ways between consecutive stations (a station more than 2 km from any way is drawn straight and counted); prints the unmatched OSM stations and unknown codes |
+| `python manage.py import_osm_places --file places.json` | level crossings and rail bridges within 100 m of the mapped lines, one per spot, marked `OSM`; places a person entered, edited or hid are left alone (D-BR-083) |
+
+The file of `import_osm_places` is the answer of this Overpass query (https://overpass-api.de, ODbL): `[out:json][timeout:90]; area["ISO3166-1"="BD"][admin_level=2]->.bd; ( node["railway"="level_crossing"](area.bd); way["railway"="rail"]["bridge"](area.bd); ); out geom;`
+
 Both are idempotent (rows are updated by code; segments by line and order, so attachments stay attached). After each, every segment's midpoint goes to the nearest store (positions: the office's lat/lon, else its station) and neighbouring segments of one store merge into a km range (`auto`); ranges edited by hand are kept. The app keeps a copy of the two data files in `apps/br_map/data/` (a test keeps them equal to `docs/data/`).
 
 ## Screens

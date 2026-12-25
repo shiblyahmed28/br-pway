@@ -1,8 +1,8 @@
 # Images
 
-| File | What | Status |
-|---|---|---|
-| `br-logo.png` | Official Bangladesh Railway logo, square, transparent background, at least 256 px | **To add.** Get the official file from BR. |
-| `gov-emblem.png` | Government of Bangladesh emblem, for challan, return and report headers | **To add** |
+Supplied by the project owner. Both files have a `.png` name but another format, so the app uses converted copies (D-BR-085).
 
-Until these files exist, the mockup shows a neutral placeholder.
+| File | What | Real format | Copy the app uses |
+|---|---|---|---|
+| `br-logo.png` | Bangladesh Railway logo | SVG | `frontend/public/br/br-logo.png` (281 x 384 PNG): the header |
+| `gov-emblem.png` | Government of Bangladesh emblem | WebP | `backend/apps/br_reports/assets/gov-emblem.png` (512 x 512 PNG): printed papers |

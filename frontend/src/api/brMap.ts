@@ -82,6 +82,7 @@ export interface MapDetail {
   from_station?: string;
   to_station?: string;
   place_kind?: string;
+  source?: string;
   km?: number | null;
   in_scope?: boolean;
   kpi?: MapKpi;

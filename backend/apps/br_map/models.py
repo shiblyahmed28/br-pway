@@ -144,10 +144,15 @@ class Place(BaseModel, OrgOwnedModel):
     details_bn = models.TextField(blank=True, default="")
     details_en = models.TextField(blank=True, default="")
     active = models.BooleanField(default=True)  # hidden, not deleted (D-BR-048 (20))
+    osm_id = models.CharField(max_length=40, blank=True, default="")
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.MANUAL)  # an edit makes it MANUAL
 
     class Meta:
         ordering = ["kind", "name_en"]
         constraints = [
             models.CheckConstraint(condition=Q(lat__gte=-90, lat__lte=90), name="br_place_lat_range"),
             models.CheckConstraint(condition=Q(lon__gte=-180, lon__lte=180), name="br_place_lon_range"),
+            models.UniqueConstraint(
+                fields=["organization", "osm_id"], condition=~Q(osm_id=""), name="uniq_br_place_osm"
+            ),
         ]

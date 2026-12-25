@@ -223,6 +223,8 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
             result = comms.send_sms(row.address, row.body)
             failed = result.status == "FAILED"
             error = "sms_failed" if failed else ""
+            if failed and not result.retry:
+                return _give_up(row, error)
         else:  # IN_APP and PUSH are never queued
             return False
     except AttachmentGone:

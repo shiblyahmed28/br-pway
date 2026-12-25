@@ -356,6 +356,22 @@ def test_an_unconfigured_sms_provider_fails_at_once(org, boss, settings):
     assert (row.status, row.error) == (DeliveryStatus.FAILED, "not_configured")
 
 
+def test_an_sms_the_gateway_may_have_taken_is_not_tried_again(org, boss, monkeypatch):
+    """D-BR-084: after a time-out a second try could send the message twice; a person can still press Resend."""
+    from apps.br_comms import services as comms
+    from apps.br_comms.adapters.sms import SmsResult
+
+    switch(boss, "br.req.ready", "REQUESTER", "SMS")
+    emit("br.req.ready", office=office(org), context={"requester_user_id": str(user("01730000228").pk)})
+    row = Delivery.objects.get(event_code="br.req.ready", channel="SMS")
+    monkeypatch.setattr(comms, "send_sms", lambda *a, **k: SmsResult("FAILED", "x", error="busy"))
+    assert services.attempt(row.pk) is True  # nothing was sent: later again
+    monkeypatch.setattr(comms, "send_sms", lambda *a, **k: SmsResult("FAILED", "x", error="no_answer", retry=False))
+    assert services.attempt(row.pk) is False
+    row.refresh_from_db()
+    assert (row.status, row.error) == (DeliveryStatus.FAILED, "sms_failed")
+
+
 def test_resend_puts_a_failed_message_back_in_the_queue(org, boss, django_capture_on_commit_callbacks):
     row = pending_email(org, boss)
     Delivery.objects.filter(pk=row.pk).update(status=DeliveryStatus.FAILED, attempts=3, error="email_failed")

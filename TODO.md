@@ -10,8 +10,8 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 |---|---|
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
-| a person or a browser check | 25 |
-| input from Bangladesh Railway | 17 |
+| a person or a browser check | 26 |
+| input from Bangladesh Railway | 5 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -143,6 +143,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
 ### [human/browser] a person or a browser check (32)
+- [ ] [human/browser] (2.1) Put the CloudXino key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart, run `manage.py sms_check`, then send one real SMS (D-BR-084)
 - [x] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed. Checked 2026-12-25: the live pool colours are right; only the names lack the word "Stock" ("Imprest" and not "Imprest Stock"), which is what AGENTS.md uses. Left as the admin's wording.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
@@ -180,30 +181,30 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (17)
-- [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
-- [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
-- [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
+### [BR input] input from Bangladesh Railway (5)
+- [x] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056). **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
+- [x] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.) **No BR form exists (user, 2026-12-25): not printed, D-BR-085.**
+- [x] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews). **Done 2026-12-25: a review workbook in English and Bangla (duplicate pairs, 335 items with decision columns, the old list). When it comes back filled in, enter the answers in the clean-up screen or the rules.**
 - [x] [BR input] (4.2) Stock with no cost under a value limit goes for approval (user, 2026-12-25, D-BR-078; `test_stock_with_no_cost_under_a_value_limit_needs_approval_and_says_why`)
-- [ ] [BR input] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use".
-- [ ] [BR input] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout.
-- [ ] [BR input] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds.
-- [ ] [BR input] (8.1) No `Place` data (bridges, level crossings) is seeded or imported from OSM; needs BR's list or OSM `railway=level_crossing` / `bridge` handling.
-- [ ] [BR input] (8.1) Jurisdiction is the nearest store to each segment's midpoint, not BR's real section boundaries; the edit screen and manual ranges arrive with 8.4. The import links existing sections by km overlap only; the demo sections have no km ranges, so none are linked yet.
-- [ ] [BR input] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR).
-- [ ] [BR input] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR.
+- [x] [BR input] (4.3) Requested-by-gang filtering of the person list needs gang members in HRM; a store with no gangs can only use "Other employee" or "Office use". **User, 2026-12-25: stays as it is; stores add their people to gangs in the staff screen (D-BR-086).**
+- [x] [BR input] (6.1) Gate pass format has no BR sample (Q4); it reuses the challan layout. **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
+- [x] [BR input] (8.1) `docs/data/lines-define.json` is the demo's station sequences: BR to confirm lines, gauges (dual gauge sections), double-line stretches and speeds. **No confirmed data (user, 2026-12-25): demo and OSM data stay, D-BR-085.**
+- [x] [BR input] (8.1) No `Place` data (bridges, level crossings) is seeded or imported from OSM; needs BR's list or OSM `railway=level_crossing` / `bridge` handling. **Imported from OSM, D-BR-083.**
+- [x] [BR input] (8.1) Jurisdiction is the nearest store to each segment's midpoint, not BR's real section boundaries; the edit screen and manual ranges arrive with 8.4. The import links existing sections by km overlap only; the demo sections have no km ranges, so none are linked yet. **No confirmed data (user, 2026-12-25): demo and OSM data stay, D-BR-085.**
+- [x] [BR input] (8.1) Office positions: HQ and stores come from the organogram's lat/lon or their station; offices with neither are missing from the offices layer (Q6 with BR). **No confirmed data (user, 2026-12-25): positions stay as they are, D-BR-085.**
+- [x] [BR input] (6.5) Ledger summary columns: the prompt lists "receive" and "grant" without saying what they are. Built as: purchase, audit in, issue return (recovered), direct in, other in (adjustment, pool move, other), transfer in; issue (requisition), transfer out, damage, audit out, direct out, other out. Ask BR. **User, 2026-12-25: the current columns stay (D-BR-086).**
 - [x] [BR input] (6.4) Stock overview: subtotals per division and zone (user, 2026-12-25, D-BR-076; `test_the_overview_adds_a_subtotal_per_division_and_zone`)
 - [x] [BR input] (6.4) Dead stock: only issues and transfers out count as moving (user, 2026-12-25, D-BR-075; `test_only_stock_leaving_makes_it_live_a_receipt_does_not`)
 - [x] [BR input] (6.4) Stock register: own columns for pool and grade moves (user, 2026-12-25, D-BR-079; `test_a_pool_move_has_its_own_register_columns`)
 - [x] [BR input] (6.2) Reversed documents: both left off the B.R.E/1730 when in the same month (user, 2026-12-25, D-BR-077; `test_a_document_reversed_in_its_own_month_is_not_printed`)
-- [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
-- [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and cloudxino.com (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
-- [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
+- [x] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list). **User, 2026-12-25: the wording stays (D-BR-086).**
+- [x] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and cloudxino.com (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation **CloudXino chosen and written, D-BR-084; the other stubs stay unused.**
+- [x] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real) **User, 2026-12-25: the code stays CGD, CHT stays a remark (D-BR-086).**
 - [x] [BR input] (1.3) `br.role.name_pattern` and `br.office.display_template` removed: names are fixed or typed on the office (user, 2026-12-25, D-BR-082)
-- [ ] [BR input] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
+- [ ] [BR input] (0.2) Merge CR-107 in the Smart Inventory repo; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [ ] [BR input] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
 - [ ] [BR input] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help
-- [ ] [BR input] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 130 of 335 names fall in MISC. BR to confirm the groups
+- [ ] [BR input] (3.2) Item groups (core categories PW-RAIL, PW-FISH, ...) are guessed from the first words; 101 of 335 names fall in MISC. BR to confirm the groups
 - [x] [BR input] (3.4) Papers for the whole opening stock, none after the lock: confirmed by the user 2026-12-25; it was already built (`AttachmentList` on `/br/opening`, `is_open` in `services_opening.register`), this line was out of date
 - [x] [BR input] (3.4) The DEN may approve opening stock when the chain names the division; CE/ACE may not (user, 2026-12-25, D-BR-080; `test_a_chain_that_names_the_division_ends_with_the_den`)
 
@@ -229,7 +230,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 ## Prerequisites (outside this repo)
 - [ ] [BR input] Smart Inventory phases 0–9 built and tagged
 - [x] [core] SI-CR-01 … SI-CR-06 applied in Smart Inventory (`docs/upstream-cr/`)
-- [ ] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png`
+- [x] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png` **In use since 2026-12-25, D-BR-085.**
 
 ## In progress
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.

@@ -89,6 +89,8 @@
     "platforms": "Platforms",
     "elevation": "Elevation",
     "zone": "Zone",
+    "source": "Source",
+    "sourceOsm": "OpenStreetMap, not confirmed by BR",
     "address": "Address",
     "details": "Details",
     "position": "Position",

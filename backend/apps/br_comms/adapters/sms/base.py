@@ -47,6 +47,7 @@ class SmsResult:
     provider_id: str = ""
     parts: int = 1
     error: str = ""
+    retry: bool = True  # after FAILED: false when a second try cannot help or could send the message twice
 
 
 class SmsAdapter(ABC):

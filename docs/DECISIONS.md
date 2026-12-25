@@ -390,3 +390,31 @@ The user chose the recommended option for each.
 1. `br.role.name_pattern`: role names stay `{post}-{code}` (AGENTS.md BR rule 1). Nothing read the setting.
 2. `br.office.display_template`: an office's names are typed and stored on the office, where an admin edits them. Nothing read the setting.
 A value saved earlier for either key stays in the database unused.
+
+## D-BR-083: level crossings and rail bridges from OpenStreetMap (2026-12-25)
+The user chose to import both. `import_osm_places --file` reads an Overpass answer (query in `docs/modules/br_map.md`) or GeoJSON from disk.
+1. Only places within 100 m of a mapped line; one place per spot (40 m for crossings, 100 m for bridges), as OSM has one per track; the pieces of a long bridge with one name (within 15 km) are one place.
+2. Name from OSM; without one, kind, stations and km. The name of a bridge way is used only when it names a bridge, as it is often the name of the railway.
+3. `Place.source` and `Place.osm_id` are new. A place is `OSM` ("not confirmed by BR" in the popup) until a person edits or hides it; then it is `MANUAL` and a later import leaves it alone.
+4. On the map the OSM places show from zoom 10; places entered by hand always.
+5. The layer is about 1.2 MB of JSON, so nginx compresses API answers (150 KB on the wire); the query no longer reads the track of the line for each place (12 s became 0.4 s).
+
+## D-BR-084: CloudXino is the SMS gateway (2026-12-25)
+The user chose it (https://sms.cloudxino.com/docs). `SMS_PROVIDER=cloudxino` with `SMS_API_KEY` and the new `SMS_API_SECRET` in `.env`; the default stays `mock`.
+1. No new dependency: `urllib`, a 10 s limit, no redirects (the keys go to that host only). Logs hold the error code, never the number, the text or a key.
+2. A sender id the account has not approved falls back to the account's default one.
+3. A second try only when nothing can have been sent (busy, no balance, server error, no connection). After a time-out, or a refusal that will not change, the delivery is FAILED at once: the API has no key against sending twice. Resend by hand stays.
+4. `manage.py sms_check` shows the balance and the sender ids without sending.
+5. Not built: delivery-report callbacks (they need a public address) and status polling. SENT means the gateway accepted the message.
+Also fixed: the set-password SMS counted as delivered when the gateway refused it.
+
+## D-BR-085: logo files, and no BR paper forms (2026-12-25)
+1. `docs/images/br-logo.png` is an SVG and `gov-emblem.png` a WebP, both under a `.png` name. The originals stay; real PNG copies are in `frontend/public/br/` and `br_reports/assets/`.
+2. The user has no official form for the stock-in receipt, return voucher or gate pass, and no confirmed line or boundary data. Our receipt and gate pass layouts stay, a return voucher is not printed, and the map keeps the demo and OSM data until BR gives its own.
+
+## D-BR-086: four open questions, answered by the user (2026-12-25)
+All four keep what is built.
+1. Ledger summary: the detailed in and out columns stay; the prompt's "receive" and "grant" are not used.
+2. "Requested by" a gang needs the gang's members in the staff list; until then "Other employee" or "Office use".
+3. The sub-division CGD keeps its code; the organogram's `aen_code_override` CHT stays a remark.
+4. B.R.E/1730: a requisition issue prints its work type; a direct issue the typed description, else the work type.
