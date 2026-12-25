@@ -73,6 +73,25 @@ describe('BrShell', () => {
     expect(screen.getByText('page body')).toBeInTheDocument();
   });
 
+  it('shows the person in the language of the screen and names the browser tab', async () => {
+    server.use(
+      http.get('*/api/v1/br/me/scope/', () =>
+        HttpResponse.json({
+          offices: [],
+          roles: [],
+          person: { name_bn: 'রহিম উদ্দিন', name_en: 'Rahim Uddin' },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    shell();
+    expect(await screen.findByText('রহিম উদ্দিন')).toBeInTheDocument();
+    expect(document.title).toBe('পি-ওয়ে মালামাল ব্যবস্থাপনা পদ্ধতি');
+    await user.click(screen.getByRole('button', { name: 'EN' }));
+    expect(await screen.findByText('Rahim Uddin')).toBeInTheDocument();
+    expect(document.title).toBe('P-Way Material Management System');
+  });
+
   it('switches every shell string with the বাংলা/EN switch', async () => {
     const user = userEvent.setup();
     shell();

@@ -361,3 +361,8 @@ def gangs_qs(user: User, organization: Organization) -> QuerySet[Gang]:
     return Gang.objects.filter(organization=organization, office__in=hrm_offices(user, organization)).select_related(
         "office", "section"
     )
+
+
+def user_person(user: User, organization: Organization) -> dict[str, str] | None:
+    """The name of the person behind a login in both languages (None for a login without an employee record)."""
+    return Employee.objects.filter(organization=organization, user=user).values("name_bn", "name_en").first()

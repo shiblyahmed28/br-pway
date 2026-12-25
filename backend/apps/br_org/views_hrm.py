@@ -11,17 +11,18 @@ from typing import Any, cast
 from django.db.models import Q, QuerySet
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.accounts.models import User
 from core.common.api.pagination import PagePagination
-from core.common.exceptions import NotFoundError
+from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.models import RoleAssignment
 
-from . import selectors, services_hrm
+from . import selectors, services_hrm, services_pictures
 from .api_permissions import RequiresAnyPermission
 from .models import BrRoleProfile, Designation, Employee, Gang, Office
 from .serializers_hrm import (
@@ -197,6 +198,37 @@ class EmployeeDetailView(APIView):
             employee = services_hrm.update_employee(employee, actor=actor, **data)
         if active is not None:
             employee = services_hrm.set_employee_active(employee, active, actor=actor)
+        return Response(EmployeeSerializer(employee).data)
+
+
+class EmployeePictureView(APIView):
+    """The photo or the signature of one person (needs `br.hrm.manage`)."""
+
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"post": (MANAGE,), "delete": (MANAGE,)}
+    parser_classes = [MultiPartParser]
+
+    def _employee(self, request: Request, pk: uuid.UUID, kind: str) -> Employee:
+        if kind not in services_pictures.KINDS:
+            raise NotFoundError()
+        return cast(Employee, _one(selectors.employees_qs(_actor(request), current_organization(request)), pk))
+
+    @extend_schema(request={"multipart/form-data": {"type": "object"}}, responses=EmployeeSerializer)
+    def post(self, request: Request, pk: uuid.UUID, kind: str) -> Response:
+        employee = self._employee(request, pk, kind)
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationFailed(
+                "Choose a picture.", message_bn="একটি ছবি দিন।",
+                details=[{"field": "file", "code": "required", "message": "Choose a picture."}],
+            )  # fmt: skip
+        services_pictures.set_picture(_actor(request), current_organization(request), employee, kind, upload)
+        return Response(EmployeeSerializer(employee).data)
+
+    @extend_schema(responses=EmployeeSerializer)
+    def delete(self, request: Request, pk: uuid.UUID, kind: str) -> Response:
+        employee = self._employee(request, pk, kind)
+        services_pictures.clear_picture(_actor(request), current_organization(request), employee, kind)
         return Response(EmployeeSerializer(employee).data)
 
 

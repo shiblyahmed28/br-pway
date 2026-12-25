@@ -133,8 +133,7 @@
     "roles": "Role",
     "rolesHint": "Only roles of the chosen office are listed. Leave empty to add the person without a login.",
     "created": "Employee added",
-    "createdWithLink": "User created and set-password link sent",
-    "photoTbd": "Photo and signature upload comes later."
+    "createdWithLink": "User created and set-password link sent"
   },
   "roleEditor": {
     "edit": "Edit",
@@ -184,5 +183,21 @@
     "keyman": "Keymen",
     "wayman": "Waymen",
     "saved": "Saved"
+  },
+  "pictures": {
+    "title": "Photo and signature (for challans)",
+    "hint": "PNG, JPEG or WebP, up to 1 MB. The signature is printed on a challan when this person approved or issued it.",
+    "photo": "Photo",
+    "signature": "Signature",
+    "none": "Not added",
+    "choose": {
+      "photo": "Choose photo",
+      "signature": "Choose signature"
+    },
+    "button": "Photo & signature",
+    "saved": "Saved",
+    "remove": "Remove",
+    "removeAsk": "Remove this picture?",
+    "removed": "Removed"
   }
 }

@@ -16,6 +16,8 @@ export interface MyScope {
   }[];
   /** The first role's name, also for a role of no office (the administrator). */
   title?: { name_bn: string; name_en: string };
+  /** The person behind the login, null without an employee record. */
+  person?: { name_bn: string; name_en: string } | null;
   offices: { key: string; display_code: string; name_bn: string; name_en: string }[];
 }
 

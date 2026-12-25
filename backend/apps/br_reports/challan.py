@@ -26,6 +26,7 @@ from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
 from core.common.fonts import font_faces
+from core.files.selectors import open_file
 
 from .numwords import bn_digits, quantity_text, quantity_words
 
@@ -38,7 +39,8 @@ CSS = (
     "h3{font-size:14pt;text-align:center;margin:4mm 0;text-decoration:underline}"
     ".facts{width:100%}.facts td{padding:1mm 0}.facts td.r{text-align:right}"
     "table.lines{width:100%;border-collapse:collapse}.lines th,.lines td{border:1px solid #000;padding:2mm;vertical-align:top}"
-    ".lines td.n{text-align:right}.lines td.remark{width:28%;font-size:10pt}.signs{display:flex;justify-content:space-between;margin-top:22mm}"
+    ".lines td.n{text-align:right}.lines td.remark{width:28%;font-size:10pt}.signs{display:flex;justify-content:space-between;margin-top:8mm}"
+    ".sign{display:block}.sign i{display:block;height:14mm;text-align:center}.sign img{max-height:13mm;max-width:46mm}"
     ".signs div{border-top:1px solid #000;padding-top:1mm;min-width:48mm;text-align:center}"
     ".qr{margin-top:6mm}.qr img{height:24mm;width:24mm}.qr small{display:block;font-size:8pt}"
 )
@@ -71,6 +73,17 @@ def _person(employee: Employee | None) -> dict[str, str]:
     return {"name": employee.name_bn, "post": employee.designation.name_bn}
 
 
+def _signed(employee: Employee | None, acted: Any) -> dict[str, str]:
+    """The person with their stored signature, but only when they did this step themselves. A name the system filled in
+    (the office's In-Charge or operator) stays without one, to be signed by hand."""
+    person = _person(employee)
+    if employee is not None and acted is not None and employee.user_id == acted.pk and employee.signature is not None:
+        with open_file(employee.signature) as picture:
+            data = base64.b64encode(picture.read()).decode()
+        person["sign"] = f"data:{employee.signature.content_type};base64,{data}"
+    return person
+
+
 def _staff(office: Office, code: str) -> Employee | None:
     return (
         Employee.objects.filter(office=office, designation__code=code, is_active=True)
@@ -92,8 +105,8 @@ def _keeper(office: Office, issued_by: Any) -> Employee | None:
     return _employee_of(office, issued_by) or _staff(office, "OPERATOR")
 
 
-def _incharge(office: Office, document_id: Any) -> Employee | None:
-    """The Store In-Charge who approved this document, else the office's In-Charge."""
+def _approver(document_id: Any) -> Any:
+    """The user whose approval was the first on this document."""
     from apps.workflow.models import ActionKind, ApprovalAction
 
     action = (
@@ -102,10 +115,19 @@ def _incharge(office: Office, document_id: Any) -> Employee | None:
         .order_by("created_at")
         .first()
     )
-    approver = _employee_of(office, action.actor) if action else None
+    return action.actor if action else None
+
+
+def _incharge(office: Office, document_id: Any) -> Employee | None:
+    """The Store In-Charge who approved this document, else the office's In-Charge."""
+    approver = _employee_of(office, _approver(document_id))
     if approver is not None and approver.designation.code == "SSAE/WAY":
         return approver
     return _staff(office, "SSAE/WAY")
+
+
+def _incharge_signed(office: Office, document_id: Any) -> dict[str, str]:
+    return _signed(_incharge(office, document_id), _approver(document_id))
 
 
 def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[str]) -> dict[str, str]:
@@ -151,8 +173,8 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "remarks": info.work_desc_bn or info.work_type.name_bn,
         "signers": [
             ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _person(_keeper(info.office, info.created_by))),
-            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.document_id))),
+            ("স্টোর কিপার", _signed(_keeper(info.office, info.created_by), info.created_by)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id)),
         ],
     }
 
@@ -208,8 +230,8 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         "remarks": info.work_type.name_bn if info.work_type else "",
         "signers": [
             ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _person(_keeper(info.office, made.issue.issued_by))),
-            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.requisition_id))),
+            ("স্টোর কিপার", _signed(_keeper(info.office, made.issue.issued_by), made.issue.issued_by)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id)),
         ],
     }
 
@@ -264,8 +286,8 @@ def challan_for_receipt(info: BrReceiptInfo) -> dict[str, Any]:
         "lines": lines,
         "remarks": papers,
         "signers": [
-            ("স্টোর কিপার", _person(_keeper(info.office, info.created_by))),
-            ("স্টোর ইনচার্জ", _person(_incharge(info.office, info.document_id))),
+            ("স্টোর কিপার", _signed(_keeper(info.office, info.created_by), info.created_by)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id)),
         ],
     }
 
@@ -305,8 +327,11 @@ def html(data: dict[str, Any], verify_url: str) -> str:
     )  # fmt: skip
     signs = format_html_join(
         "",
-        "<div>{}<br>{}<br>{}</div>",
-        ((role, p["name"], p["post"]) for role, p in data["signers"]),
+        "<span class=sign><i>{}</i><div>{}<br>{}<br>{}</div></span>",
+        (
+            (format_html('<img src="{}">', p["sign"]) if p.get("sign") else "", role, p["name"], p["post"])
+            for role, p in data["signers"]
+        ),
     )
     extra = f"চালান নং: {bn_digits(data['challan_no'])}" if kind == "gate_pass" and data.get("challan_no") else ""
     return str(

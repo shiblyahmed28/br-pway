@@ -532,7 +532,8 @@
       "collected": "সংগৃহীত",
       "returned": "মাল ফেরত",
       "updated": "পরিবর্তিত",
-      "cancelled": "বাতিল"
+      "cancelled": "বাতিল",
+      "incharge_step_skipped": "স্টোর ইনচার্জ নিজে লিখেছেন: অনুমোদিত"
     },
     "msg": {
       "ok": "সম্পন্ন।"

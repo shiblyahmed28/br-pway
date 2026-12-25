@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.br_org.models import BrRoleProfile, Employee, Gang, Section
 from apps.br_org.tests.test_api import as_, get, manager_of, send
 from apps.br_org.tests.test_scope import person
 from core.accounts.models import User
+from core.audit.models import AuditLog
 from core.rbac.models import RoleAssignment
 
 pytestmark = pytest.mark.django_db
@@ -267,3 +271,52 @@ def test_filter_by_role_type_and_login(org, admin):
         {"name_bn": "x", "name_en": "No Login", "designation": "MATE", "office": "SSAE/WAY-CML"},
     )
     assert get(admin, "/employees/?login=0").json()["count"] == 1
+
+
+# ---- photo and signature (D-BR-093)
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+def picture(client, employee, kind="signature", name="s.png", data=PNG):
+    return client.post(
+        f"/api/v1/br/employees/{employee.pk}/{kind}/", {"file": SimpleUploadedFile(name, data)}, format="multipart"
+    )
+
+
+def test_a_manager_sets_and_clears_a_photo_and_a_signature(org, admin):
+    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    for kind in ("photo", "signature"):
+        res = picture(admin, man, kind)
+        assert res.status_code == 200, res.json()
+        assert res.json()[f"{kind}_id"]
+    man.refresh_from_db()
+    assert (
+        man.photo_id != man.signature_id and AuditLog.objects.filter(action="br_org.employee.picture_set").count() == 2
+    )
+    assert admin.get(f"/api/v1/attachments/{man.signature_id}/download-url/").status_code == 200
+    gone = admin.delete(f"/api/v1/br/employees/{man.pk}/photo/")
+    assert gone.status_code == 200 and gone.json()["photo_id"] is None and gone.json()["signature_id"]
+    assert picture(admin, man, "passport").status_code == 404
+
+
+def test_only_a_small_picture_is_accepted(org, admin):
+    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    assert picture(admin, man, name="s.pdf", data=b"%PDF-1.4 x").status_code == 400
+    assert picture(admin, man, data=PNG + b"0" * 1024 * 1024).status_code == 400
+    assert admin.post(f"/api/v1/br/employees/{man.pk}/photo/", {}, format="multipart").status_code == 400
+    man.refresh_from_db()
+    assert man.signature_id is None and man.photo_id is None
+
+
+def test_a_signature_is_closed_to_people_who_do_not_manage_users(org, admin):
+    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    made = picture(admin, man).json()["signature_id"]
+    own = manager_of(org, "SSAE/WAY-CML", OWN, "files.attachment.view", "files.attachment.upload")
+    assert picture(own, man).status_code == 403
+    assert own.get(f"/api/v1/attachments/{made}/download-url/").status_code == 404
+    listed = own.get(f"/api/v1/attachments/?owner_type=br_org.employee&owner_id={man.pk}")
+    assert listed.status_code == 404
+    other = manager_of(org, "SSAE/WAY-LKM", MANAGE, "files.attachment.view", "files.attachment.upload")
+    assert picture(other, man).status_code == 404

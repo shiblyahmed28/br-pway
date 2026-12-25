@@ -532,7 +532,8 @@
       "collected": "Collected",
       "returned": "Items returned",
       "updated": "Changed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "incharge_step_skipped": "Written by the Store In-Charge: approved"
     },
     "msg": {
       "ok": "Done."

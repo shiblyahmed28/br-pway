@@ -1,13 +1,20 @@
-import { App as AntApp, Button, Drawer, Form, Input, Select } from 'antd';
-import { useEffect, useMemo } from 'react';
+import { App as AntApp, Button, Drawer, Form, Input, Select, Upload } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { OfficeNode } from '@/api/brOrg';
-import { fetchOfficeRoles, useAssignUser, useCreateEmployee, useDesignations } from '@/api/brOrg';
+import type { OfficeNode, PictureKind } from '@/api/brOrg';
+import {
+  fetchOfficeRoles,
+  useAssignUser,
+  useCreateEmployee,
+  useDesignations,
+  useSetPicture,
+} from '@/api/brOrg';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { BR_ORG_NS } from './i18n';
 import { flattenOffices } from './officeTree';
 import { useQuery } from '@tanstack/react-query';
+import { PICTURE_TYPES } from './PicturesDrawer';
 
 interface Values {
   name_bn: string;
@@ -20,7 +27,9 @@ interface Values {
   roles: string[];
 }
 
-/** New user: an employee record and, with a role chosen, a login (needs `br.hrm.manage`; photo and signature are TBD). */
+type Pictures = Partial<Record<PictureKind, File>>;
+
+/** New user: an employee record and, with a role chosen, a login (needs `br.hrm.manage`; photo and signature are optional). */
 export function UserForm({
   open,
   tree,
@@ -39,6 +48,8 @@ export function UserForm({
   const designations = useDesignations();
   const create = useCreateEmployee();
   const assign = useAssignUser();
+  const setPicture = useSetPicture();
+  const [pictures, setPictures] = useState<Pictures>({});
   const offices = useMemo(() => flattenOffices(tree), [tree]);
   const roles = useQuery({
     queryKey: ['br-org', 'roles', office],
@@ -49,6 +60,11 @@ export function UserForm({
   useEffect(() => {
     if (open) form.resetFields();
   }, [open, form]);
+
+  const close = () => {
+    setPictures({});
+    onClose();
+  };
 
   const submit = async () => {
     const v = await form.validateFields();
@@ -62,6 +78,15 @@ export function UserForm({
         mobile: v.mobile || null,
         email: v.email || null,
       });
+      // The person exists now: a refused picture is told, and can be added again from the list.
+      for (const [kind, file] of Object.entries(pictures) as [PictureKind, File | undefined][]) {
+        if (!file) continue;
+        try {
+          await setPicture.mutateAsync({ id: made.id, kind, file });
+        } catch (error) {
+          void message.warning(`${t(`pictures.${kind}`)}: ${errorText(error)}`);
+        }
+      }
       if (v.roles?.length && can('br.hrm.manage')) {
         const login = await assign.mutateAsync({ employee: made.id, roles: v.roles });
         void message[login.link_sent ? 'success' : 'warning'](
@@ -70,7 +95,7 @@ export function UserForm({
       } else {
         void message.success(t('userForm.created'));
       }
-      onClose();
+      close();
     } catch (error) {
       void message.error(errorText(error));
     }
@@ -80,7 +105,8 @@ export function UserForm({
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={close}
+      destroyOnHidden
       size={460}
       title={
         <div>
@@ -90,10 +116,10 @@ export function UserForm({
       }
       footer={
         <div className="br-org-footer">
-          <Button onClick={onClose}>{t('form.cancel')}</Button>
+          <Button onClick={close}>{t('form.cancel')}</Button>
           <Button
             type="primary"
-            loading={create.isPending || assign.isPending}
+            loading={create.isPending || assign.isPending || setPicture.isPending}
             onClick={() => void submit()}
           >
             {t('form.save')}
@@ -157,7 +183,26 @@ export function UserForm({
             />
           </Form.Item>
         )}
-        <p className="br-org-note">{t('userForm.photoTbd')}</p>
+        {can('br.hrm.manage') && (
+          <Form.Item label={t('pictures.title')} extra={t('pictures.hint')}>
+            <div className="br-org-filters">
+              {(['photo', 'signature'] as const).map((kind) => (
+                <Upload
+                  key={kind}
+                  accept={PICTURE_TYPES}
+                  maxCount={1}
+                  beforeUpload={(file) => {
+                    setPictures((now) => ({ ...now, [kind]: file }));
+                    return false;
+                  }}
+                  onRemove={() => setPictures((now) => ({ ...now, [kind]: undefined }))}
+                >
+                  <Button>{t(`pictures.choose.${kind}`)}</Button>
+                </Upload>
+              ))}
+            </div>
+          </Form.Item>
+        )}
       </Form>
     </Drawer>
   );

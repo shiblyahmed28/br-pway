@@ -43,7 +43,7 @@ from core.rbac.selectors import has_permission
 
 from . import chains
 from .models import BrIssueInfo, BrReqInfo, BrReqIssue, BrReturn, IssueStage, ReqVia, WorkType
-from .services_out import _invalid, _quantity, _uuid, _work, engine_challan
+from .services_out import _invalid, _is_incharge, _quantity, _uuid, _work, engine_challan
 
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
@@ -228,11 +228,17 @@ def _ensure_pickable(organization: Organization, office: Office) -> None:
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> Requisition:
-    """Send it to the Store In-Charge (the chain of the store is made first)."""
+    """Send it to the Store In-Charge (the chain of the store is made first). What the In-Charge writes counts as
+    approved by them (D-BR-088): no approval is started and the requester hears that it is approved."""
     info = _info(organization, pk, lock=True)
     if info.requisition.requester_id != actor.pk:
         raise PermissionDeniedError()
     _ensure_pickable(organization, info.office)
+    if _is_incharge(actor, organization, info.office):
+        requisition = requisitions.submit(actor, organization, pk, _version(pk), pre_approved=True)
+        _record(actor, "submitted", requisition, organization)
+        _record(actor, "incharge_step_skipped", requisition, organization)
+        return requisition  # `on_core_approved` tells the requester
     chains.ensure_workflow(actor, organization, requisitions.APPROVAL_TYPE, info.office, list(CHAIN), "চাহিদাপত্র")
     requisition = requisitions.submit(actor, organization, pk, _version(pk))
     _record(actor, "submitted", requisition, organization)

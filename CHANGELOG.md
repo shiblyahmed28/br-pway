@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-094: a requisition the Store In-Charge writes for a person is approved at once (Smart Inventory CR-109).
+- D-BR-093: photo and signature of a person can be uploaded (Users page); the signature is printed on a challan above the person who issued or approved it. Migration `br_org.0006`.
 - D-BR-092: papers of a stock-in open from the approval drawer and the stock-in list, with the purchase requisition number; today's issues and receipts show on the dashboard chart at once; report previews are English in English; map search takes Enter and tells a station from a store; a refused map edit shows its reason in sight; the administrator's header names the role; an issue limit without steps says who approves.
 - D-BR-091: approvers of a second or later step get a message with a link; `br_sync_roles` keeps and restores the rail map permission (run it once on an installed system); user guide at `/br/help`; the schedule form no longer shows a DEN a permission error; reports use Category/Condition and English names in English; months in words; date inputs start at today in Dhaka, not the UTC day.
 - D-BR-090: the direct stock out page lists open issues, so an approved over-limit line can be handed over; a split issue expects recovered material once; a wrong line says which and why; Enter in an item box takes the searched item.

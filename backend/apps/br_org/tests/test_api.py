@@ -148,6 +148,21 @@ def test_me_scope_names_a_role_that_belongs_to_no_office(org):
     assert body["roles"] == [] and body["title"] == {"name_en": "System Admin", "name_bn": "সিস্টেম অ্যাডমিন"}
 
 
+def test_me_scope_gives_the_persons_name_in_both_languages(org):
+    from apps.br_org.models import Designation, Employee, Office
+
+    user = person("named")
+    make_member(user, org)
+    assert get(client_for(user, org), "/me/scope/").json()["person"] is None
+    man = Employee.objects.create(
+        organization=org, user=user, name_bn="রহিম", name_en="Rahim", office=Office.objects.get(key="SSAE/WAY-CML"),
+        designation=Designation.objects.get(organization=org, code="MATE"),
+    )  # fmt: skip
+    assert get(client_for(user, org), "/me/scope/").json()["person"] == {
+        "name_bn": man.name_bn, "name_en": man.name_en,
+    }  # fmt: skip
+
+
 def test_me_scope_returns_the_dashboard_type_of_every_role(org):
     body = get(as_(org, "SSAE-CML", "AEN-CML", "DEN1-CTG"), "/me/scope/").json()
     assert {r["code"]: r["dashboard_type"] for r in body["roles"]} == {

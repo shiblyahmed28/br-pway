@@ -4,7 +4,7 @@
 |-------|-------|
 | Requested by | D-BR-088 (Chrome walk 6) |
 | Date | 2026-12-25 |
-| Status | analysis |
+| Status | done (Smart Inventory CR-109, merged 2026-12-25) |
 | Target version | next Smart Inventory release |
 
 ## Need
@@ -13,5 +13,5 @@ The Store In-Charge's own entry counts as the In-Charge approval. Damage, openin
 ## Change in Smart Inventory
 Let the caller of the requisition submit service say that the document is approved by its writer (for example `submit(..., pre_approved=True)`), only from server code and never from the API body. The requisition goes to APPROVED with the asked quantities as approved quantities, `on_approved` runs, and the audit log records that the step was skipped and by whom.
 
-## Until then
-The keeper writes the requisition and the In-Charge approves it.
+## Result
+Built as written; BR uses it in `services_req.submit` (D-BR-094).

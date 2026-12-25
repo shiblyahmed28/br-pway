@@ -76,6 +76,8 @@ class EmployeeSerializer(serializers.ModelSerializer[Employee]):
     has_login = serializers.SerializerMethodField()
     username = serializers.CharField(source="user.username", default=None)
     user_id = serializers.UUIDField(default=None)
+    photo_id = serializers.UUIDField(default=None)  # an attachment id: core's download route opens it
+    signature_id = serializers.UUIDField(default=None)
     login_active = serializers.BooleanField(source="user.is_active", default=None)
     roles = serializers.SerializerMethodField()
 
@@ -84,7 +86,7 @@ class EmployeeSerializer(serializers.ModelSerializer[Employee]):
         fields = (
             "id", "employee_no", "name_bn", "name_en", "designation", "designation_name_bn", "designation_name_en",
             "office", "gang", "staff_type", "mobile", "email", "otp_channel_pref", "is_active", "has_login",
-            "username", "user_id", "login_active", "roles",
+            "username", "user_id", "login_active", "roles", "photo_id", "signature_id",
         )  # fmt: skip
 
     def get_roles(self, obj: Employee) -> list[dict[str, str]]:

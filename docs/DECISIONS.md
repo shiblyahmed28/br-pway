@@ -456,3 +456,11 @@ Found by reading the messages of a real run. Almost no message had a link, sever
 - The dashboard's month chart adds today's receipts and issues from the ledger. The nightly snapshot covers the days up to yesterday, and a day that has a snapshot is not added twice.
 - `/br/reports/{code}/` gives an English text (`<key>_en`) beside each Bangla cell it knows: offices, items, people, kinds, stages. Text typed by a person stays as typed. Items without an English name stay Bangla until BR fills in the list.
 - The word for a stock pool is "Category" (ক্যাটাগরি) on every BR screen and message; the code keeps `pool`.
+
+## D-BR-093: photo and signature of a person (2026-12-25)
+- `br_org_employee` has `photo` and `signature`, each a core attachment of the employee (owner type `br_org.employee`). PNG, JPEG or WebP up to 1 MB. Adding, reading and removing needs `br.hrm.manage` in the person's office: a signature can be copied, so colleagues with core's file permission cannot open it. No core change was needed.
+- The mockup says the signature is "for challans". It is printed only above the name of a person who did that step (the keeper who issued, the In-Charge who approved). A name the system fills in, a receiver and a carrier stay blank, to be signed by hand.
+- A picture that is replaced or removed stays in core's files; it is no longer printed.
+
+## D-BR-094: a requisition the Store In-Charge writes is approved at once (UPSTREAM-010, 2026-12-25)
+Smart Inventory got `requisitions.submit(..., pre_approved=True)` (CR-109), for server code only. BR uses it when the writer is the In-Charge of the store, as D-BR-088 already does for the other papers. The progress list says "Written by the Store In-Charge: approved" and the requester gets the approval message.

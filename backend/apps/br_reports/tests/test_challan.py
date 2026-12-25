@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from decimal import Decimal as D
 
 import pytest
@@ -15,6 +16,10 @@ from apps.br_transfer.models import TransferOrderInfo
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.django_db
+
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
 
 
 @pytest.mark.parametrize(
@@ -189,3 +194,29 @@ def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(o
     page = challan.html(data, "http://x/v")
     assert "<td class=r>তারিখ" in page and "<td colspan=2>প্রাপক" in page
     assert "<th>মন্তব্য</th>" in page and "<td class=remark rowspan=1>" in page and "<p class=remarks>" not in page
+
+
+def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  # noqa: F811
+    """D-BR-093: the In-Charge approved and the keeper issued; a name the system fills in stays unsigned."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.br_org import services_pictures
+    from apps.br_org.models import Employee
+
+    w.limit()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.incharge)
+    w.finish(doc["id"])
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    office = info.office
+    boss = Employee.objects.filter(office=office, designation__code="SSAE/WAY").order_by("employee_no").first()
+    Employee.objects.filter(user=w.incharge).exclude(pk=boss.pk).update(user=None)
+    boss.user = w.incharge
+    boss.save()
+    services_pictures.set_picture(w.admin, org, boss, "signature", SimpleUploadedFile("s.png", PNG))
+    signer = challan.challan_for_issue(info)["signers"][-1][1]
+    assert signer["name"] == boss.name_bn and signer["sign"].startswith("data:image/png;base64,")
+    page = challan.html(challan.challan_for_issue(info), "http://x/verify")
+    assert page.count('<i><img src="data:image/png') == 1
+    assert "sign" not in challan._signed(boss, None) and "sign" not in challan._signed(boss, w.admin)

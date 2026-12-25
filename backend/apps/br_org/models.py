@@ -272,7 +272,9 @@ class Employee(BaseModel, OrgOwnedModel):
     user = models.OneToOneField("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     otp_channel_pref = models.CharField(max_length=5, choices=OtpChannelPref.choices, default=OtpChannelPref.EMAIL)
     is_active = models.BooleanField(default=True)
-    # photo and signature (core files) arrive with the upload screens.
+    # Pictures live in core files (owner type `br_org.employee`); the signature is printed on challans (D-BR-093).
+    photo = models.ForeignKey("files.Attachment", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    signature = models.ForeignKey("files.Attachment", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
     class Meta:
         ordering = ["name_en", "employee_no"]

@@ -99,7 +99,7 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Reading scope** (`selectors.py`): `hrm_scope` (union of the two HRM permissions), `employees_qs`, `sections_qs`, `gangs_qs`, `hrm_office_or_404`. Outside scope is 404.
 **Logins**: `notifiers.SetPasswordNotifier` (setting `BR_SET_PASSWORD_NOTIFIER`) is the hook for 2.2. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
 **Command**: `import_employees --file x.csv [--dry-run]`. **Seed steps**: `designations` (40), `sections_gangs` (50), `demo_users` (60).
-**Open points**: Km notation `298/1` (TBD ask); photo and signature; whether a store keeper may raise a requisition for a requester (TODO backlog).
+**Open points**: Km notation `298/1` (TBD ask); whether a store keeper may raise a requisition for a requester (TODO backlog).
 
 ## Organogram screen (built in 1.5)
 **Route** `/br/org`, served by `BrShell` itself through `layouts/br/BrOutlet.tsx` because core's router has no edition route hook (backlog: ask upstream for one). Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.
@@ -113,4 +113,4 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Users**: table (name, designation, mobile, role chips, Active / Locked / No login), search, office and role-type filters, paged by the server. `UserForm` adds the employee and, with a role chosen and `br.hrm.manage`, the login (the set-password link goes through the notifier). Reset link and Lock login per row.
 **Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
 **Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
-**Open points**: photo and signature upload (the employee table has no fields yet), a Roles tab across all offices (one office at a time now).
+**Photo and signature** (`PicturesDrawer.tsx`, `services_pictures.py`, D-BR-093): chosen in the new-user form or added later with the row's button; `br.hrm.manage` only.

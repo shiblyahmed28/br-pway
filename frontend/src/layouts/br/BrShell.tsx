@@ -89,11 +89,21 @@ export function BrShell() {
     );
   }, [notification, i18n]);
 
+  const systemName = t('systemName');
+  useEffect(() => {
+    document.title = systemName;
+  }, [systemName]);
+
   const rootStyle = { ...brCssVariables(), '--fs': `${fs}px` } as React.CSSProperties;
   const sections = visibleMenu(can);
-  const name =
-    me.data?.display_name || me.data?.username || (user?.profile.name as string | undefined) || '';
   const scope = useMyScope();
+  const person = scope.data?.person;
+  const name =
+    (person && (lang === 'bn' ? person.name_bn : person.name_en)) ||
+    me.data?.display_name ||
+    me.data?.username ||
+    (user?.profile.name as string | undefined) ||
+    '';
   const inbox = useInbox('');
   const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
   const first = scope.data?.roles[0] ?? scope.data?.title;

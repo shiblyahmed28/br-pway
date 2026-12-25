@@ -113,9 +113,24 @@ describe('GangsPage', () => {
   });
 });
 
+// jsdom cannot send a multipart body through MSW, so those POSTs alone are answered at fetch
+function answerUploads(): string[] {
+  const sent: string[] = [];
+  const real = window.fetch.bind(window);
+  vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+    if (!(init?.body instanceof FormData)) return real(input, init);
+    sent.push(`${String(input).split('/br/')[1]} ${(init.body.get('file') as File).name}`);
+    return Promise.resolve(Response.json({ id: 'x' }));
+  });
+  return sent;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
 describe('UserForm', () => {
   it('adds the employee and then makes the login with the chosen role', async () => {
     const posts: { employee?: unknown; user?: unknown } = {};
+    const sent = answerUploads();
     server.use(
       http.get('*/api/v1/me/', () => HttpResponse.json(me(['br.hrm.manage', 'br.roles.manage']))),
       http.get('*/api/v1/br/designations/', () =>
@@ -167,8 +182,11 @@ describe('UserForm', () => {
         selector: '.ant-select-item-option-content',
       }),
     );
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[type=file]');
+    await user.upload(inputs[1]!, new File(['x'], 's.png', { type: 'image/png' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent).toEqual(['employees/new-e/signature/ s.png']);
     expect(posts.employee).toMatchObject({
       name_bn: 'নতুন',
       designation: 'MATE',

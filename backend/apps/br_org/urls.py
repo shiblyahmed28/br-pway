@@ -17,6 +17,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("designations/<uuid:pk>/", views_hrm.DesignationDetailView.as_view(), name="br-designation"),
     path("employees/", views_hrm.EmployeeListView.as_view(), name="br-employees"),
     path("employees/<uuid:pk>/", views_hrm.EmployeeDetailView.as_view(), name="br-employee"),
+    path("employees/<uuid:pk>/<slug:kind>/", views_hrm.EmployeePictureView.as_view(), name="br-employee-picture"),
     path("sections/", views_hrm.SectionListView.as_view(), name="br-sections"),
     path("sections/<uuid:pk>/", views_hrm.SectionDetailView.as_view(), name="br-section"),
     path("gangs/", views_hrm.GangListView.as_view(), name="br-gangs"),

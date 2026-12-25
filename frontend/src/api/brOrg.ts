@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from './client';
+import { apiFetch, apiUpload } from './client';
 
 /** Typed client for the BR office, role and HRM endpoints (docs/API.md, prompts 1.3 and 1.4). */
 export type OfficeStatus = 'ACTIVE' | 'PROPOSED' | 'PILOTED' | 'INACTIVE';
@@ -96,6 +96,8 @@ export interface EmployeeRow {
   user_id: string | null;
   login_active: boolean | null;
   roles: EmployeeRole[];
+  photo_id: string | null;
+  signature_id: string | null;
   gang: string | null;
   staff_type: string;
   name_bn: string;
@@ -287,6 +289,20 @@ export const useCreateEmployee = () =>
 export const useUpdateEmployee = () =>
   useRefreshing((v: { id: string; body: Partial<EmployeeInput> & { is_active?: boolean } }) =>
     apiFetch<EmployeeRow>(`${BASE}/employees/${v.id}/`, { method: 'PATCH', body: v.body }),
+  );
+
+export type PictureKind = 'photo' | 'signature';
+
+export const useSetPicture = () =>
+  useRefreshing((v: { id: string; kind: PictureKind; file: File }) => {
+    const form = new FormData();
+    form.append('file', v.file);
+    return apiUpload<EmployeeRow>(`${BASE}/employees/${v.id}/${v.kind}/`, form);
+  });
+
+export const useClearPicture = () =>
+  useRefreshing((v: { id: string; kind: PictureKind }) =>
+    apiFetch<EmployeeRow>(`${BASE}/employees/${v.id}/${v.kind}/`, { method: 'DELETE' }),
   );
 
 export const useResetLogin = () =>

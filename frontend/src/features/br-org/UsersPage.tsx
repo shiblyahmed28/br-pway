@@ -29,6 +29,7 @@ import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
 import { BR_ORG_NS, registerBrOrgStrings } from './i18n';
 import { flattenOffices } from './officeTree';
+import { PicturesDrawer } from './PicturesDrawer';
 import { RoleEditor } from './RoleEditor';
 import { UserForm } from './UserForm';
 import './br-org.css';
@@ -52,6 +53,7 @@ export function UsersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [roleOffice, setRoleOffice] = useState<string | null>(null);
   const [editing, setEditing] = useState<OfficeRole | null>(null);
+  const [picturesOf, setPicturesOf] = useState<string | null>(null);
   const reset = useResetLogin();
   const deactivate = useDeactivateLogin();
   const manageUsers = can('br.hrm.manage');
@@ -114,38 +116,44 @@ export function UsersPage() {
   if (manageUsers) {
     columns.push({
       title: '',
-      render: (_, e) =>
-        e.user_id && e.login_active ? (
-          <Space>
-            <Button
-              size="small"
-              onClick={() =>
-                void act(async () => reset.mutateAsync(e.user_id as string), t('users.linkSent'))
-              }
-            >
-              {t('users.resetLink')}
-            </Button>
-            <Button
-              size="small"
-              onClick={() => void act(async () => unlockOtp(e.id), t('users.otpUnlocked'))}
-            >
-              {t('users.otpUnlock')}
-            </Button>
-            <Popconfirm
-              title={t('users.deactivateAsk')}
-              onConfirm={() =>
-                void act(
-                  async () => deactivate.mutateAsync(e.user_id as string),
-                  t('users.deactivated'),
-                )
-              }
-            >
-              <Button size="small" danger>
-                {t('users.deactivate')}
+      render: (_, e) => (
+        <Space>
+          <Button size="small" onClick={() => setPicturesOf(e.id)}>
+            {t('pictures.button')}
+          </Button>
+          {e.user_id && e.login_active && (
+            <>
+              <Button
+                size="small"
+                onClick={() =>
+                  void act(async () => reset.mutateAsync(e.user_id as string), t('users.linkSent'))
+                }
+              >
+                {t('users.resetLink')}
               </Button>
-            </Popconfirm>
-          </Space>
-        ) : null,
+              <Button
+                size="small"
+                onClick={() => void act(async () => unlockOtp(e.id), t('users.otpUnlocked'))}
+              >
+                {t('users.otpUnlock')}
+              </Button>
+              <Popconfirm
+                title={t('users.deactivateAsk')}
+                onConfirm={() =>
+                  void act(
+                    async () => deactivate.mutateAsync(e.user_id as string),
+                    t('users.deactivated'),
+                  )
+                }
+              >
+                <Button size="small" danger>
+                  {t('users.deactivate')}
+                </Button>
+              </Popconfirm>
+            </>
+          )}
+        </Space>
+      ),
     });
   }
 
@@ -289,6 +297,10 @@ export function UsersPage() {
         ]}
       />
       <UserForm open={formOpen} tree={tree.data ?? []} onClose={() => setFormOpen(false)} />
+      <PicturesDrawer
+        employee={employees.data?.results.find((e) => e.id === picturesOf) ?? null}
+        onClose={() => setPicturesOf(null)}
+      />
       <RoleEditor role={editing} tree={tree.data ?? []} onClose={() => setEditing(null)} />
     </div>
   );

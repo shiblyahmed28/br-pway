@@ -126,6 +126,24 @@ def test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_
 
 
 # ---------------------------------------------------------------- draft and approval
+def test_what_the_incharge_writes_for_a_person_is_approved_at_once(org, w, django_capture_on_commit_callbacks):
+    """D-BR-088, UPSTREAM-010: a store has one In-Charge, and nobody answers their own document."""
+    from apps.br_org.models import Employee
+
+    Employee.objects.filter(pk=w.man.pk).update(user=w.req)
+    doc = make(w, w.ic, via="OFFICE", requester=str(w.man.pk), qty="7")
+    with django_capture_on_commit_callbacks(execute=True):
+        done = step(w.ic, doc["id"], "submit")
+    assert done.status_code == 200, done.json()
+    assert done.json()["state"] == "APPROVED" and float(done.json()["lines"][0]["approved"]) == 7
+    assert [x["action"] for x in done.json()["timeline"]] == ["created", "submitted", "incharge_step_skipped"]
+    assert send(w.ic, "get", "/approvals/inbox/").json()["results"] == []
+    told = Delivery.objects.filter(event_code="br.req.approved")
+    assert told.exists() and not Delivery.objects.filter(event_code="br.req.created").exists()
+    issued = step(w.sk, doc["id"], "issue").json()
+    assert issued["state"] == "COMPLETED" and on_hand(w) == D(2000 - 7)
+
+
 def test_the_office_can_write_it_for_a_person_and_the_draft_can_change(org, w):
     doc = make(w, w.sk, via="OFFICE", requester=str(w.man.pk))
     assert doc["via"] == "OFFICE" and doc["requester_en"] == "Rahim"

@@ -54,6 +54,8 @@ const emp = (over: Partial<EmployeeRow>): EmployeeRow => ({
   username: 'sk.cml',
   user_id: 'u1',
   login_active: true,
+  photo_id: null,
+  signature_id: null,
   roles: [{ code: 'SK-CML', role_type: 'END_USER', office: 'S-CML' }],
   ...over,
 });
@@ -156,6 +158,20 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage('en'));
 });
 
+// jsdom cannot send a multipart body through MSW, so those POSTs alone are answered at fetch
+function answerUploads(): string[] {
+  const sent: string[] = [];
+  const real = window.fetch.bind(window);
+  vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+    if (!(init?.body instanceof FormData)) return real(input, init);
+    sent.push(`${String(input).split('/br/')[1]} ${(init.body.get('file') as File).name}`);
+    return Promise.resolve(Response.json({ id: 'x' }));
+  });
+  return sent;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
 describe('UsersPage', () => {
   it('lists people with role chips and Active / Locked / No login status', async () => {
     setup(['br.hrm.manage']);
@@ -208,6 +224,33 @@ describe('UsersPage', () => {
     await screen.findByText('Shahana Parvin');
     await userEvent.click(screen.getByRole('button', { name: 'Unlock code entry' }));
     await waitFor(() => expect(unlocked).toHaveLength(1));
+  });
+
+  it('manage users can add a signature and remove a photo of a person without a login', async () => {
+    const calls = setup(
+      ['br.hrm.manage'],
+      [emp({ has_login: false, user_id: null, photo_id: 'p1' })],
+    );
+    const done = answerUploads();
+    server.use(
+      http.get('*/api/v1/attachments/p1/download-url/', () =>
+        HttpResponse.json({ url: '/x.png', expires_in: 60 }),
+      ),
+      http.delete('*/api/v1/br/employees/e1/photo/', () => {
+        done.push('clear');
+        return HttpResponse.json(emp({}));
+      }),
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Photo & signature' }));
+    expect(await screen.findByRole('img', { name: 'Photo' })).toHaveAttribute('src', '/x.png');
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[type=file]');
+    await user.upload(inputs[1]!, new File(['x'], 's.png', { type: 'image/png' }));
+    await waitFor(() => expect(done).toEqual(['employees/e1/signature/ s.png']));
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(await screen.findByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(done).toContain('clear'));
+    expect(calls.employees.length).toBeGreaterThan(1); // the list is read again
   });
 
   it('the role editor saves the changed scope as extras and excludes', async () => {

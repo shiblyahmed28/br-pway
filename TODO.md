@@ -8,7 +8,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 
 | Needs | Open |
 |---|---|
-| core (Smart Inventory repo) | 3 |
+| core (Smart Inventory repo) | 0 |
 | code in this repo | 0 |
 | a person or a browser check | 27 |
 | input from Bangladesh Railway | 6 |
@@ -26,7 +26,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 1. [ ] Finish and push the current batch (D-BR-083 to D-BR-092): backend tests, `make migrate-check`, lint, core diff.
 2. [x] Full workflow test in Chrome on the rebuilt demo stack (done 2026-12-25, 31 findings fixed: `docs/reports/browser-walk-2026-12-25.md`). The mobile flows follow in phase 9.
    Small findings not fixed yet: sign-in page and browser tab say "Smart Inventory" (branding of Keycloak and `index.html`, core); native date inputs follow the browser language; the user's name in the header is English in the Bangla screens; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
-3. [ ] The `[core]` items (now also UPSTREAM-010): made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
+3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
 4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
 5. [ ] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`.
 6. [ ] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`.
@@ -80,10 +80,10 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 
 ## Open items (one list, no duplicates)
 
-### [core] core (Smart Inventory repo) (3)
-- [ ] [core] (1.6) Photo and signature upload on the user form (needs employee fields and core files)
-- [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
-- [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
+### [core] core (Smart Inventory repo) (0)
+- [x] [core] (1.6) Photo and signature upload on the user form. Done 2026-12-25 without a core change (D-BR-093).
+- [x] [core] (1.4) Employee photo and signature. Done 2026-12-25 (D-BR-093); printed on challans.
+- [ ] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
 ### [open] code in this repo (0)
 - [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
@@ -287,6 +287,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 | UPSTREAM-007 | Locked-record check on the attachment owner registry | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-007.md |
 | UPSTREAM-008 | Nginx include hook and maps volume | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-008.md |
 | UPSTREAM-009 | Attachment owner types readable by viewers, own upload permission | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-009.md |
+| UPSTREAM-010 | Requisition approved by its writer | done (CR-109, merged 2026-12-25) | docs/change-requests/UPSTREAM-010.md |
 | UPSTREAM-001 | Edition hooks: shell slot, default language, login theme, authz tables (SI CR-107) | done (merged into Smart Inventory master with CR-108) | docs/change-requests/UPSTREAM-001.md |
 
 ## Done

@@ -115,7 +115,8 @@ Unique (content_type, object_id); index (seed_tag, step). Not a business record.
 | email (null) | stored in lower case |
 | user_id (one-to-one core user, null) | the login; the password is never stored here (Keycloak owns it) |
 | otp_channel_pref (`email`,`sms`,`none`), is_active | |
-Unique per organization: employee_no, mobile, `lower(email)` (each only where not null). Photo and signature are not built yet (TBD: with the profile screen). BR keeps its own employee table; core's `accounts.Employee` is not used (D-BR-018).
+| photo_id, signature_id (`br_org.0006`) | FK `files.Attachment`, nullable, PROTECT; owner type `br_org.employee` (D-BR-093) |
+Unique per organization: employee_no, mobile, `lower(email)` (each only where not null). BR keeps its own employee table; core's `accounts.Employee` is not used (D-BR-018).
 
 ### br_org_section · br_org_gang (1.4)
 | Table | Columns |
