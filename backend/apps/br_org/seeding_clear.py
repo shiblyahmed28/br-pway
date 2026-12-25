@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from django.apps import apps
 from django.db import connection, transaction
 
 from apps.br_comms.models import Delivery, EmailOutbox, SmsOutbox
@@ -94,6 +95,10 @@ def clear_business_data() -> dict[str, int]:
     categories = set(left.values_list("category_id", flat=True))
     kinds = set(left.values_list("item_type_id", flat=True))
     counts["test items"] = left.count()
+    # a clean-up that made one of them still points at it (the batch is a test record too): let go of the item first
+    CleanupGroup = apps.get_model("br_items", "CleanupGroup")  # br_items sits above br_org: no import
+    CleanupGroup.objects.filter(organization=organization, item__in=left).update(item=None)
+    CleanupGroup.objects.filter(organization=organization, merge_item__in=left).update(merge_item=None)
     left.delete()
     # and the people it made ("Test Keeper 1234567"): never deleted, but no longer active
     people = Employee.objects.filter(organization=organization, is_active=True, name_en__regex=r"^Test Keeper [0-9]+$")

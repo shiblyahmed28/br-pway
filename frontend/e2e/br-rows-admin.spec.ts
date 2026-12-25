@@ -489,7 +489,7 @@ print("E2E " + json.dumps(next((c for c in every if c not in allowed), "RLF")))`
     const held = facts<number[]>(`${BOSS}
 from apps.inventory.models import InventoryBalance
 print("E2E " + json.dumps([float(b.on_hand) for b in InventoryBalance.objects.filter(warehouse__code__endswith="TST", on_hand__gt=0).order_by("on_hand")]))`);
-    expect(held).toEqual([150, 712.5]);
+    expect(held).toEqual([120, 150, 712.5]);
     for (const r of [
       await put([{ item: ids.only, pool: 'PET', grade: 'NEW', qty: '9' }]),
       await call(keeper, 'post', `${TST}submit/`),

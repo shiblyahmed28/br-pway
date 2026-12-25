@@ -16,6 +16,7 @@ from apps.br_comms.models import Delivery, DeliveryStatus, NotifyChannel
 from apps.br_dash import demo_story
 from apps.br_dash.demo_story import CML, ERC, FIXED, FNI, LKM, PLATE
 from apps.br_dash.models import DailySnapshot
+from apps.br_items.models import CleanupBatch, CleanupGroup
 from apps.br_org import seeding, seeding_clear
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
@@ -118,6 +119,10 @@ def test_told_once_only_and_the_same_every_time(told):
         organization=told, code="PW-99999", name_en="E2E clip x", name_bn="x", category=fish.category,
         item_type=fish.item_type, base_uom=fish.base_uom, purchase_uom=fish.base_uom, issue_uom=fish.base_uom,
     )  # fmt: skip
+    batch = CleanupBatch.objects.create(organization=told, source_name="e2e")
+    CleanupGroup.objects.create(
+        organization=told, batch=batch, key="x", name_bn="x", group_code="FAST", item=junk, merge_item=junk
+    )  # a clean-up that made the test item: its group points at it
     template = Employee.objects.filter(organization=told, user__isnull=False).first()
     assert template is not None
     guest = Employee.objects.create(
