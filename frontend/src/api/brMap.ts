@@ -97,10 +97,17 @@ export interface MapDetail {
   jurisdiction?: { km_from: number; km_to: number; office: string; auto: boolean }[];
   /** Stretches of the line (km) that no store looks after. */
   gaps?: { km_from: number; km_to: number }[];
+  /** Every SSAE/WAY that may look after a stretch of the line, on the map or not. */
+  stores?: { key: string; name_bn: string; name_en: string }[];
 }
 
 /** Fields of a PATCH or a place POST (docs/API.md, 8.4); geometry is never sent. */
 export type MapEditBody = Record<string, string | number | boolean | null>;
+/** The save of a track: its own fields, its line's details and the line's km ranges, all or nothing. */
+export type MapSaveBody = Record<
+  string,
+  string | number | boolean | null | MapEditBody | JurisdictionRange[]
+>;
 export interface JurisdictionRange {
   km_from: number | string;
   km_to: number | string;
@@ -135,7 +142,7 @@ export function useMapDetail(kind: DetailKind | null, id: string | null) {
 export function usePatchMap() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: { kind: DetailKind; id: string; body: MapEditBody }) =>
+    mutationFn: (v: { kind: DetailKind; id: string; body: MapSaveBody }) =>
       apiFetch<MapDetail>(`/api/v1/br/map/${v.kind}/${encodeURIComponent(v.id)}/`, {
         method: 'PATCH',
         body: v.body,
@@ -149,18 +156,6 @@ export function useCreatePlace() {
   return useMutation({
     mutationFn: (body: MapEditBody) =>
       apiFetch<MapDetail>('/api/v1/br/map/places/', { method: 'POST', body }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),
-  });
-}
-/** PUT /br/map/lines/{code}/jurisdiction/: replaces the km ranges of a line (no overlaps). */
-export function useSetJurisdiction() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { code: string; ranges: JurisdictionRange[] }) =>
-      apiFetch<MapDetail>(`/api/v1/br/map/lines/${encodeURIComponent(v.code)}/jurisdiction/`, {
-        method: 'PUT',
-        body: { ranges: v.ranges },
-      }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),
   });
 }

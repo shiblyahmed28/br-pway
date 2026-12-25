@@ -245,3 +245,64 @@ def test_a_place_can_be_hidden_and_restored_but_a_station_in_use_cannot(org, adm
     refused = send(admin, "patch", "/map/stations/CML/", {"active": False})
     assert refused.status_code == 400  # a line runs through it (D-BR-048 (20))
     assert Station.objects.get(code="CML").active is True
+
+
+# ---------------------------------------------------------------- one save (8.4), every store, two organizations
+def test_the_track_save_is_all_or_nothing(org, admin, demo):
+    seg = TrackSegment.objects.filter(line__code="L01").first()
+    before = list(seg.line.jurisdictions.order_by("km_from").values_list("km_from", "km_to", "office__key"))
+    ranges = [{"km_from": 0, "km_to": 5, "office": "SSAE/WAY-CML"}]
+    url = f"/map/segments/{seg.pk}/"
+    bad = send(admin, "patch", url, {"ranges": ranges, "line": {"name_en": " "}, "mps_kmh": 40})
+    assert bad.status_code == 400
+    seg.refresh_from_db()
+    assert list(seg.line.jurisdictions.order_by("km_from").values_list("km_from", "km_to", "office__key")) == before
+    assert seg.mps_kmh != 40
+    good = send(admin, "patch", url, {"ranges": ranges, "line": {"traction": "Electric"}, "mps_kmh": 40})
+    assert good.status_code == 200, good.content
+    seg.refresh_from_db()
+    assert seg.mps_kmh == 40 and RailLine.objects.get(code="L01").traction == "Electric"
+    assert [j.office.key for j in seg.line.jurisdictions.all()] == ["SSAE/WAY-CML"]
+
+
+def test_a_store_without_a_position_can_be_chosen_for_a_range(org, admin, demo):
+    from apps.br_org.models import Office
+
+    Office.objects.filter(key="SSAE/WAY-LKM").update(lat=None, lon=None, station_code="")
+    line = send(admin, "get", "/map/lines/L01/").json()
+    assert "SSAE/WAY-LKM" in {s["key"] for s in line["stores"]} and line["length_km"] > 0
+
+
+def test_a_file_put_on_a_station_can_be_read_back(org, admin, lab, demo, settings, tmp_path):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    settings.MEDIA_ROOT = tmp_path
+    station = Station.objects.get(code="CML")
+    content = b"%PDF-1.7\nx\n%%EOF"
+    body = {
+        "owner_type": "br_map.station", "owner_id": str(station.pk),
+        "file": SimpleUploadedFile("plan.pdf", content, content_type="application/pdf"),
+    }  # fmt: skip
+    made = admin.post("/api/v1/attachments/", body, format="multipart")
+    assert made.status_code == 201, made.content
+    (row,) = send(admin, "get", "/map/stations/CML/").json()["attachments"]
+    assert row["name"] == "plan.pdf"
+    keeper = lab.c["sk_lkm"]  # a store person may read it
+    link = keeper.get(f"/api/v1/attachments/{row['id']}/download-url/")
+    assert link.status_code == 200, link.content
+    read = keeper.get(link.json()["url"])
+    assert read.status_code == 200 and b"".join(read.streaming_content) == content
+
+
+def test_the_map_of_another_organization_is_not_shown(org, admin, demo):
+    from core.organizations.tests.factories import make_org
+
+    other = make_org("ORG-B")
+    common = {"organization": other, "name_bn": "x", "name_en": "Foreign", "lat": 23, "lon": 90}
+    Station.objects.create(code="FRGN", **common)
+    place = Place.objects.create(**common)
+    for kind in ("stations", "places", "lines", "segments"):
+        assert "Foreign" not in str(send(admin, "get", f"/map/layers/{kind}.geojson").json())
+    assert send(admin, "get", "/map/stations/FRGN/").status_code == 404
+    assert send(admin, "get", f"/map/places/{place.pk}/").status_code == 404
+    assert send(admin, "patch", f"/map/places/{place.pk}/", {"name_en": "Mine"}).status_code == 404

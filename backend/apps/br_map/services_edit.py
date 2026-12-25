@@ -162,6 +162,20 @@ def update_segment(actor: User, segment: TrackSegment, **changes: Any) -> TrackS
     return segment
 
 
+@transaction.atomic
+def save_segment(actor: User, segment: TrackSegment, **data: Any) -> TrackSegment:
+    """The track drawer's save: `ranges` and `line` (the line's details) beside the segment's own fields. All or
+    nothing: a refused field leaves the ranges as they were."""
+    ranges, line = data.pop("ranges", None), data.pop("line", None)
+    if ranges is not None:
+        set_jurisdiction(actor, segment.line, ranges)
+    if line:
+        update_line(actor, segment.line, **line)
+    if data:
+        update_segment(actor, segment, **data)
+    return segment
+
+
 def _line_for(org: Organization, changes: dict[str, Any]) -> None:
     code = changes.get("line")
     if code in (None, ""):

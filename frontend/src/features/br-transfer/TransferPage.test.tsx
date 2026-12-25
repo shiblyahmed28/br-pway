@@ -132,6 +132,29 @@ describe('Transfer pages', () => {
     });
   });
 
+  it('opens the request form filled in from a short requisition line', async () => {
+    serveMe(meFixture({ permissions: [perm('br.transfer.request')] }));
+    server.use(
+      http.get('*/api/v1/br/transfer-requests/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-orders/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-items/', () =>
+        HttpResponse.json({
+          results: [
+            { id: 'i1', code: 'PW-1', name_bn: 'ফিস প্লেট', name_en: 'Fish plate', uom: 'NOS' },
+          ],
+        }),
+      ),
+    );
+    renderApp(
+      <TransferPage />,
+      '/br/transfer?item=i1&qty=8&office=SSAE/WAY-CML&requisition=REQ/0001&reason=REQ/0001',
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByDisplayValue('REQ/0001').length).toBeGreaterThan(0);
+    expect(within(dialog).getByDisplayValue('8')).toBeInTheDocument();
+    expect(await within(dialog).findByText(/PW-1 · Fish plate/)).toBeInTheDocument();
+  });
+
   it('shows the timeline and lets the source dispatch with a carrier', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

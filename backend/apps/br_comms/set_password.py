@@ -5,6 +5,7 @@ BR never stores it. The request answers the same way whether or not the person e
 from __future__ import annotations
 
 import logging
+import time
 import uuid
 from typing import Any
 
@@ -51,7 +52,20 @@ def _usable(user: User | None) -> bool:
     return user is not None and user.is_active and not otp.is_locked(user)
 
 
+ANSWER_SECONDS = 1.5  # sending a mail takes time; no answer comes sooner, so the time does not tell who exists
+
+
 def request_code(*, identity: str = "", token: str = "", ip: str | None = None) -> dict[str, Any]:
+    """`_request_code`, never answered sooner than `ANSWER_SECONDS` when a person typed the identity."""
+    start = time.monotonic()
+    try:
+        return _request_code(identity=identity, token=token, ip=ip)
+    finally:
+        if not token:
+            time.sleep(max(0.0, ANSWER_SECONDS - (time.monotonic() - start)))
+
+
+def _request_code(*, identity: str = "", token: str = "", ip: str | None = None) -> dict[str, Any]:
     """Send a SET_PASSWORD code to the person named by `token` (the e-mailed link) or `identity` (their e-mail or
     mobile). Returns `{challenge_id, masked_target, resend_after}`, the same shape for a person who does not exist."""
     service = otp.OtpService()
@@ -71,7 +85,8 @@ def request_code(*, identity: str = "", token: str = "", ip: str | None = None) 
             sent = service.send(OtpPurpose.SET_PASSWORD, user=user, channel=channel, ip=ip, identity_key=key)
             return {
                 "challenge_id": sent.challenge_id,
-                "masked_target": sent.masked_target,
+                # what was typed, masked: the stored spelling (Rafiq@ / rafiq@) would tell that the person exists
+                "masked_target": sent.masked_target if token else fake_mask,
                 "resend_after": sent.resend_after,
             }
         except (OtpUnreachable, OtpLocked):

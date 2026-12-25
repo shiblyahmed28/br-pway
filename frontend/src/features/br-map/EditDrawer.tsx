@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localizeDigits } from '@/i18n/digits';
 import { errorText } from '@/api/errors';
-import { useCreatePlace, useMapDetail, usePatchMap, useSetJurisdiction } from '@/api/brMap';
+import { useCreatePlace, useMapDetail, usePatchMap } from '@/api/brMap';
 import type { DetailKind, JurisdictionRange, MapDetail, MapEditBody } from '@/api/brMap';
 import { BR_MAP_NS, registerBrMapStrings } from './i18n';
 
@@ -15,8 +15,6 @@ export type EditTarget =
 
 interface Props {
   target: EditTarget;
-  /** SSAE/WAY offices to choose from for a jurisdiction range. */
-  stores: { key: string; label: string }[];
   onClose: () => void;
   onSaved: (kind: DetailKind, id: string) => void;
 }
@@ -37,11 +35,10 @@ const clean = (values: Record<string, unknown>): MapEditBody => {
 
 /** The edit drawer of the map (docs/mockup/theme.html#map, "Edit details"): a station, a track (with its line and the
  *  jurisdiction ranges), a place, or a new place at a clicked point. Geometry is never edited here. */
-export default function EditDrawer({ target, stores, onClose, onSaved }: Props) {
+export default function EditDrawer({ target, onClose, onSaved }: Props) {
   const { t, i18n } = useTranslation(BR_MAP_NS);
   const patch = usePatchMap();
   const create = useCreatePlace();
-  const jurisdiction = useSetJurisdiction();
   const [error, setError] = useState<string | null>(null);
   const [form] = Form.useForm();
   const detail = target.mode === 'edit' ? target.detail : undefined;
@@ -57,6 +54,11 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
       office: j.office,
     })) ??
     [];
+
+  const stores = (line.data?.stores ?? []).map((s) => ({
+    value: s.key,
+    label: i18n.language === 'bn' ? s.name_bn : s.name_en,
+  }));
 
   const fail = (e: unknown) => setError(errorText(e));
   const save = async () => {
@@ -79,6 +81,8 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
       const lineKeys: Record<string, string> = {
         line_name_bn: 'name_bn',
         line_name_en: 'name_en',
+        line_gauge: 'gauge',
+        line_track: 'track',
         line_traction: 'traction',
         line_mps: 'mps_kmh',
       };
@@ -94,12 +98,13 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
           else if (own[k] === undefined) own[k] = k === 'mps_kmh' ? null : ''; // cleared = the line's own value
         }
       }
-      // the ranges go first: they are checked as a whole, so a refusal leaves everything else unchanged
-      if (lineCode && kind === 'segments' && ranges)
-        await jurisdiction.mutateAsync({ code: lineCode, ranges });
-      if (Object.keys(own).length) await patch.mutateAsync({ kind, id, body: own });
-      if (lineCode && kind === 'segments' && Object.keys(lineBody).length)
-        await patch.mutateAsync({ kind: 'lines', id: lineCode, body: lineBody });
+      // one request, all or nothing: the track, its line's details and the km ranges
+      const body = {
+        ...own,
+        ...(kind === 'segments' && Object.keys(lineBody).length ? { line: lineBody } : {}),
+        ...(kind === 'segments' && ranges ? { ranges } : {}),
+      };
+      if (Object.keys(body).length) await patch.mutateAsync({ kind, id, body });
       onSaved(kind, id);
     } catch (e) {
       fail(e);
@@ -177,7 +182,7 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
     target.mode === 'create'
       ? t('edit.addPlace')
       : t('edit.title', { what: t(`kind.${detail?.kind ?? 'place'}`) });
-  const busy = patch.isPending || create.isPending || jurisdiction.isPending;
+  const busy = patch.isPending || create.isPending;
 
   const setRange = (i: number, change: Partial<JurisdictionRange>) =>
     setRanges(shownRanges.map((r, j) => (j === i ? { ...r, ...change } : r)));
@@ -253,6 +258,24 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
             <Form.Item name="line_name_en" label={t('edit.nameEn')}>
               <Input />
             </Form.Item>
+            {line.data && (
+              <>
+                <Form.Item
+                  name="line_gauge"
+                  label={t('edit.lineGauge')}
+                  initialValue={line.data.gauge}
+                >
+                  <Select options={sel(GAUGES, 'gauge')} />
+                </Form.Item>
+                <Form.Item
+                  name="line_track"
+                  label={t('edit.lineTrack')}
+                  initialValue={line.data.track}
+                >
+                  <Select options={sel(TRACKS, 'track')} />
+                </Form.Item>
+              </>
+            )}
             {text('line_traction', 'info.traction')}
           </>
         )}
@@ -294,7 +317,9 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
                 aria-label={t('edit.office')}
                 style={{ width: 130 }}
                 value={r.office}
-                options={stores.map((s) => ({ value: s.key, label: s.label }))}
+                showSearch
+                optionFilterProp="label"
+                options={stores}
                 onChange={(v) => setRange(i, { office: v })}
               />
               <Button
@@ -307,7 +332,7 @@ export default function EditDrawer({ target, stores, onClose, onSaved }: Props) 
           ))}
           <Button
             onClick={() =>
-              setRanges([...shownRanges, { km_from: 0, km_to: 0, office: stores[0]?.key ?? '' }])
+              setRanges([...shownRanges, { km_from: 0, km_to: 0, office: stores[0]?.value ?? '' }])
             }
           >
             {t('edit.addRange')}

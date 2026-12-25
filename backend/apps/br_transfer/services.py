@@ -288,18 +288,23 @@ def _request_for_order(actor: User, organization: Organization, pk: uuid.UUID) -
 
 
 # ---------------------------------------------------------------- order
+def _bn(text: str) -> str:
+    """A BR paper is in Bangla digits (rule 10), whoever wrote the wording."""
+    return text.translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+
+
 def _order_text(organization: Organization, dest: Office, source: Office, item: Item, qty: Decimal) -> str:
     template = str(settings_selectors.get("br.transfer.order_text_bn", org=organization) or "").strip()
     values = {"item": item.name_bn or item.name_en, "qty": f"{qty:f}", "uom": item.base_uom.code,
               "source": source.name_bn, "destination": dest.name_bn}  # fmt: skip
     if template:
         try:
-            return template.format(**values)
+            return _bn(template.format(**values))
         except (KeyError, IndexError, ValueError):
             pass
     text = (f"{dest.name_bn} এর চাহিদা অনুযায়ী {values['item']} {values['qty']} {values['uom']} "
             f"{source.name_bn} থেকে {dest.name_bn}-এ স্থানান্তরের আদেশ দেওয়া হলো।")  # fmt: skip
-    return text.translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))  # a BR paper is in Bangla digits (rule 10)
+    return _bn(text)
 
 
 def _poster(actor: User, organization: Organization) -> str:

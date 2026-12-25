@@ -344,12 +344,6 @@ export default function RailMapPage() {
       map.getCanvas().style.cursor = '';
     };
   }, [map, adding]);
-  const stores = (offices.data?.features ?? [])
-    .filter((f) => f.properties.level === 'SSAEWAY')
-    .map((f) => ({
-      key: text(f.properties.key),
-      label: text(f.properties.code) || name(f.properties, lang),
-    }));
 
   const open = (hit: (typeof hits)[number]) => {
     map?.flyTo({ center: [hit.lon, hit.lat], zoom: Math.max(map.getZoom(), 9) });
@@ -471,7 +465,6 @@ export default function RailMapPage() {
         {edit && (
           <EditDrawer
             target={edit}
-            stores={stores}
             onClose={() => setEdit(null)}
             onSaved={(kind, id) => {
               setEdit(null);

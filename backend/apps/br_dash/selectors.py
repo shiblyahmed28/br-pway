@@ -412,7 +412,7 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
 
 
 def _narrow(node: Any, office: str) -> None:
-    """Add `&office=<key>` to every report link in the result, so a tile and its report agree after narrowing."""
+    """Add `&office=<key>[,<key>]` to every report link in the result, so a tile and its report agree."""
     if isinstance(node, dict):
         for k, v in node.items():
             if (k == "link" or k.endswith("_link")) and isinstance(v, str) and v.startswith("/br/reports?"):
@@ -466,11 +466,13 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
 
     offices = scope_offices(user, organization, wanted)
     today = timezone.localdate()
+    picked = bool(offices) and (bool(wanted) or len(offices) == 1)
     scope = hashlib.sha1(",".join(sorted(o.key for o in offices)).encode()).hexdigest()[:12]  # noqa: S324
     gates = "".join(  # a revoked permission changes the key at once (N8): the 2-minute cache cannot show its widgets
         "1" if has_permission(user, organization, code) else "0"
         for code in ("audit.log.view", "audit.login.view", "br.org.manage")
     )
+    gates += str(int(picked))  # the links differ, so the cached answer does too
     key = f"br-dash:{organization.pk}:{version(organization)}:{user.pk}:{kind}:{scope}:{gates}:{today.isoformat()}"
     hit = cache.get(key)
     if hit is not None:
@@ -535,7 +537,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
         out["reorder_link"] = _link("reorder_out_of_stock")
     if "admin" in want:
         out["admin"] = admin_widgets(user, organization)
-    if len(offices) == 1:  # a report filters by one store, so a tile of one store opens that store's report
-        _narrow(out, offices[0].key)
+    if picked:  # a tile of the chosen stores opens the report of those stores
+        _narrow(out, ",".join(o.key for o in offices))
     cache.set(key, out, CACHE_SECONDS)
     return out

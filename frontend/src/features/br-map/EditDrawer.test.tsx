@@ -9,10 +9,6 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import EditDrawer from './EditDrawer';
 
-const stores = [
-  { key: 'SSAE/WAY-CML', label: 'CML' },
-  { key: 'SSAE/WAY-LKM', label: 'LKM' },
-];
 const station: MapDetail = {
   kind: 'station',
   id: 'st1',
@@ -55,7 +51,6 @@ describe('EditDrawer', () => {
     renderApp(
       <EditDrawer
         target={{ mode: 'edit', kind: 'stations', id: 'CML', detail: station }}
-        stores={stores}
         onClose={vi.fn()}
         onSaved={saved}
       />,
@@ -74,7 +69,6 @@ describe('EditDrawer', () => {
     renderApp(
       <EditDrawer
         target={{ mode: 'edit', kind: 'stations', id: 'CML', detail: station }}
-        stores={stores}
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />,
@@ -98,7 +92,6 @@ describe('EditDrawer', () => {
     renderApp(
       <EditDrawer
         target={{ mode: 'create', lat: 23.46, lon: 91.18 }}
-        stores={stores}
         onClose={vi.fn()}
         onSaved={saved}
       />,
@@ -117,19 +110,25 @@ describe('EditDrawer', () => {
   });
 
   it('edits the km ranges of the line and shows the server refusal for an overlap', async () => {
+    const sent: unknown[] = [];
     server.use(
       http.get('*/api/v1/br/map/lines/L01/', () =>
         HttpResponse.json({
           kind: 'line',
           id: 'l1',
           code: 'L01',
+          gauge: 'BG',
+          track: 'D',
+          stores: [
+            { key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' },
+            { key: 'SSAE/WAY-LKM', name_bn: 'লাকসাম', name_en: 'Laksam' },
+          ],
           jurisdiction: [{ km_from: 0, km_to: 20, office: 'SSAE/WAY-CML', auto: true }],
         }),
       ),
-      http.patch('*/api/v1/br/map/segments/sg1/', () => HttpResponse.json(segment)),
-      http.patch('*/api/v1/br/map/lines/L01/', () => HttpResponse.json({})),
-      http.put('*/api/v1/br/map/lines/L01/jurisdiction/', () =>
-        HttpResponse.json(
+      http.patch('*/api/v1/br/map/segments/sg1/', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(
           {
             error: {
               code: 'validation_error',
@@ -139,15 +138,14 @@ describe('EditDrawer', () => {
             },
           },
           { status: 400 },
-        ),
-      ),
+        );
+      }),
     );
     const saved = vi.fn();
     const user = userEvent.setup();
     renderApp(
       <EditDrawer
         target={{ mode: 'edit', kind: 'segments', id: 'sg1', detail: segment }}
-        stores={stores}
         onClose={vi.fn()}
         onSaved={saved}
       />,
@@ -158,8 +156,19 @@ describe('EditDrawer', () => {
     const from = within(section).getAllByRole('spinbutton', { name: 'km from' })[1]!;
     await user.clear(from);
     await user.type(from, '10');
+    await user.clear(screen.getByRole('textbox', { name: 'Traction' }));
+    await user.type(screen.getByRole('textbox', { name: 'Traction' }), 'Electric');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Two ranges overlap.')).toBeInTheDocument();
     expect(saved).not.toHaveBeenCalled();
+    expect(sent).toEqual([
+      {
+        line: { traction: 'Electric' },
+        ranges: [
+          { km_from: 0, km_to: 20, office: 'SSAE/WAY-CML' },
+          { km_from: 10, km_to: 0, office: 'SSAE/WAY-CML' },
+        ],
+      },
+    ]);
   });
 });

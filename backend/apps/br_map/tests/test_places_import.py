@@ -119,6 +119,7 @@ def test_the_command_reads_geojson_and_refuses_a_missing_file(org, track, tmp_pa
 def test_the_places_layer_reads_no_line_geometry(org, track, tmp_path, django_assert_num_queries):
     segment, at = track
     load(tmp_path, *(crossing(n, at(0.2 + n * 0.2)) for n in range(3)))
+    code = segment.line.code
     with django_assert_num_queries(1) as seen:
-        assert {f["properties"]["line"] for f in places_layer(org)["features"]} == {segment.line.code}
+        assert {f["properties"]["line"] for f in places_layer(org)["features"]} == {code}
     assert "geometry" not in seen.captured_queries[0]["sql"]

@@ -111,7 +111,7 @@ class DetailView(_Base):
             seg = TrackSegment.objects.filter(organization=org, pk=pk).select_related("line").first()
             if seg is None:
                 raise NotFound()
-            services_edit.update_segment(actor, seg, **_data(serializers.SegmentUpdateSerializer, request))  # type: ignore[arg-type]
+            services_edit.save_segment(actor, seg, **_data(serializers.SegmentSaveSerializer, request))  # type: ignore[arg-type]
             return Response(selectors.segment_detail(org, pk, has_permission(actor, org, "br.hrm.manage")))
         if kind == "places":
             place = Place.objects.filter(organization=org, pk=pk).first()

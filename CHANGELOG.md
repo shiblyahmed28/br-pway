@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-087: office requisition form; found stock on the count screen; one all-or-nothing save for a track, its line and km ranges, with every store to choose from; dashboard report links and the reports page take several stores; set-password answers no longer hint who exists; tag colours from the mockup.
 - `docs/data/item-mapping.xlsx`: the pilot item list for BR to check (possible duplicates, groups, units).
 - D-BR-084: CloudXino SMS gateway (`SMS_PROVIDER=cloudxino`, `SMS_API_SECRET`), `manage.py sms_check`; an SMS that may have gone out is not sent again; a refused set-password SMS no longer counts as delivered.
 - D-BR-083: `import_osm_places` loads level crossings and rail bridges from OpenStreetMap, marked as not confirmed by BR; API answers are compressed by nginx (`deploy/extra-nginx/gzip.conf`).

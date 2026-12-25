@@ -95,6 +95,29 @@ export const useReq = (id: string | undefined) =>
     queryFn: () => apiFetch<ReqDoc>(`${BASE}/${id}/`),
   });
 
+export interface ReqInput {
+  office: string;
+  via: 'APP' | 'OFFICE';
+  requester: string;
+  gang: string;
+  work: {
+    work_type: string;
+    line_side: string[];
+    km_from: string;
+    km_to: string;
+    description: string;
+  };
+  lines: { item: string; qty: string }[];
+}
+/** Make a draft requisition; `useReqStep` with `submit` sends it. */
+export function useCreateReq() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReqInput) => apiFetch<ReqDoc>(`${BASE}/`, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-req'] }),
+  });
+}
+
 export interface Target {
   id: string;
   name: string;

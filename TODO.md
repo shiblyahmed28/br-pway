@@ -9,11 +9,11 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 3 |
-| code in this repo | 11 |
-| a person or a browser check | 26 |
+| code in this repo | 0 |
+| a person or a browser check | 27 |
 | input from Bangladesh Railway | 5 |
 | phase 9 (mobile) | 7 |
-| phase 10 (demo) | 5 |
+| phase 10 (demo) | 6 |
 | known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
 
@@ -21,10 +21,19 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 ## Due works
 
-1. **Core (Smart Inventory):** the seven approved requests (UPSTREAM-002, 004 to 009) are built (CR-108) and merged here. What is left for core is under `[core]` below (a core adjustment type for counts, a pre-posting period lock, BR columns in the Excel import, default pool/grade, e2e specs on BR data).
-2. **Now:** the remaining `[BR input]` questions one at a time, the 11 `[open]` code items, then the full workflow test in Chrome.
-3. **Phase 9** (mobile PWA: 9.1 to 9.3) and **phase 10** (demo data, script, VM, ToR note).
-4. **Human only:** the `[human/browser]` and `[BR input]` items (logo files, BR wording and rules, the map file download, a browser pass over screens not yet walked).
+Order set by the user on 2026-12-25. Work through it from the top; tick a step when it is done.
+
+1. [ ] Finish and push the current batch (D-BR-083 to D-BR-087): backend tests, `make migrate-check`, lint, core diff.
+2. [ ] Full workflow test in Chrome on the rebuilt demo stack; bugs fixed with a failing test first.
+3. [ ] The `[core]` items: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
+4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
+5. [ ] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`.
+6. [ ] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`.
+7. [ ] Every task still due in this file.
+8. [ ] Bug and gap check of the whole system.
+9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
+
+Waiting for people: `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
 ## Done since the rewrite (2026-12-24, batches 14 to 16)
 
@@ -75,34 +84,33 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [ ] [core] (1.4) Employee photo and signature (core files); with the profile screen
 - [ ] [core] (phase 2) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
 
-### [open] code in this repo (11)
+### [open] code in this repo (0)
 - [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
 - [x] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.) Done 2026-12-25: the recipient is on the left and the remarks are a column of the table, as in the mockup (test).
 - [x] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move). Done 2026-12-25: several items, pools and grades with each balance against the ledger and one entry per receipt/issue (`test_several_items_pools_and_grades...`); the feet-inches test already existed.
 - [x] [open] (6.3) Tests: a stock-in posted through the API in a locked month (now covered for the draft case), submit/remind/reopen scope, the re-open answered through the Approvals inbox endpoint. Done 2026-12-25 (`test_return_locks.py`): back-dated stock-in refused in a locked month through the API, a stranger refused on submit/remind/reopen/answer, the re-open answered in the Approvals inbox.
-- [ ] [open] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows.
 - [x] [open] (6.5) Smoke-only reports (direct in, purchase, requisition list/by employee, entitlement, return and recovered; damage and count are done) need data-backed figure and scope tests; the `REQ` role lacks `br.reports.view`, so requesters cannot open "my issued items". Done 2026-12-25 (`test_reports_requisition.py`): requisition list, by employee, entitlement and the receipt reports on real rows; found and fixed a crash in the Entitlement report (it read the field from the requisition, it lives on the lines).
-- [ ] [open] (7.1) Tiles versus reports (S4): (below-reorder, out-of-stock and in-transit tiles open their own filtered list since 2026-12-25, D-BR-069.) Still: "most used" has no period.
+- [x] [open] (7.1) Tiles versus reports (S4): (below-reorder, out-of-stock and in-transit tiles open their own filtered list since 2026-12-25, D-BR-069.) Still: "most used" has no period. **Done 2026-12-25: "Most used" covers the last 12 months, says so in its title and links with those dates.**
 - [x] [open] (7.1) Query cost (S7): (done 2026-12-25, D-BR-069: batched scale and level, trend in SQL, dead stock reuses the stock rows, `kpis` skipped for ADMIN.) Still: no query-count test, the per-DEN loop. Done 2026-12-25: `test_a_dashboard_costs_a_bounded_number_of_queries` (DEN dashboard: 45 queries, the same with more stock lines).
-- [ ] [open] (7.1) (Reversals netted and the trend in BDT, D-BR-057, 2026-12-24; run the backfill once to fill old days.) zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6). PARTLY DONE (2026-12-24): a store with no office at the zone or division level is now an "Unassigned" row, so the parts add up (test); reversals and mixed units remain. DONE 2026-12-25: N6 the audit tail shows a readable action and its time; N8 the dashboard cache key carries the gating permissions, so a revoke shows at once (test). N7 and mixed units remain.
+- [x] [open] (7.1) (Reversals netted and the trend in BDT, D-BR-057, 2026-12-24; run the backfill once to fill old days.) zone and DEN totals drop a store with no ancestor at that level (N7); the 2-minute cache outlives a revoked permission (N8); the audit tail shows raw action codes without a time (N6). PARTLY DONE (2026-12-24): a store with no office at the zone or division level is now an "Unassigned" row, so the parts add up (test); reversals and mixed units remain. DONE 2026-12-25: N6 the audit tail shows a readable action and its time; N8 the dashboard cache key carries the gating permissions, so a revoke shows at once (test). N7 and mixed units remain. **Done 2026-12-25: Mixed units: "most used" adds one item (one unit), the trend is in BDT.**
 - [~] [limit] (7.1) A transfer put back from transit is counted as a receipt in the snapshots; the lab has no test for it (needs a transfer-return fixture). Accepted 2026-12-25, D-BR-073.
 - [~] [limit] (7.1) Snapshot `below_reorder` and `out_of_stock` use the unrestricted state like the stock view, but reservations of past days are not recoverable, so history may differ from what the screen showed then. No widget reads these columns yet. Accepted 2026-12-25, D-BR-073.
 - [x] [open] (7.1) The dashboard runs about 200 queries for HQ (the stock view looks up scale and level per row, dead stock runs it again, one query per DEN). Fine for the demo; batch the lookups before the full 49-store data. PARTLY DONE (2026-12-24): the stock view no longer asks per row for sanction scale and reorder level (batched, test compares with the one-by-one selectors); dead stock and the per-DEN lookups remain. Done 2026-12-25: 45 queries and constant per row (see the query-count test).
-- [ ] [open] (7.2) The HQ dashboard has a stores table (2026-12-24); Returns and Damaged tiles added 2026-12-24; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only.
+- [x] [open] (7.2) The HQ dashboard has a stores table (2026-12-24); Returns and Damaged tiles added 2026-12-24; (pool names now come from master data, 2026-12-24); a multi-store pick does not narrow report links (the report filter holds one store); the pending count is not narrowed by the picker; the monthly-return banner shows the oldest open return only. **Done 2026-12-25: Several stores go into the report links; pending and banner accepted (D-BR-087).**
 - [~] [limit] (6.6) The mail is built when it leaves the queue (as the recipient), so a retry after a failure rebuilds it; a very large report is built again on each retry. Accepted 2026-12-25, D-BR-073.
 - [x] [open] (6.5) The 21 new reports have smoke tests for all and figure checks for the issue and ledger ones; damage and physical-stock-entry now have data-backed figure and scope tests (2026-12-24); requisition, recovery and entitlement reports are still smoke-tested with no data (seed a month of demo documents to check them in the browser). Done 2026-12-25, see the line above.
 - [x] [open] (infra) Two DB-backed pytest runs cannot share `test_smart_inventory`; give agents a `POSTGRES_DB` of their own. Done 2026-12-25: `make test-own DB=agent_a T="apps/br_store"` (deploy/br/br.mk) runs pytest in its own database; two runs at once were checked.
 - [~] [limit] (review 5, N1-N3) Editing a PR draft hard-deletes its lines (note in a D-entry or soft-replace); `on_receipt` skip (done 2026-12-24: raises `not_on_pr`); the order's source-office lock is not taken by issue reservations. Draft lines: accepted 2026-12-25, D-BR-073. The order source-office lock vs issue reservations remains a note.
-- [ ] [open] (5.2) (DG/ADG/CE/ACE now have `br.transfer.view`, 2026-12-24) ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24) DONE 2026-12-25: a prefilled item beyond the first 30 now shows its name (`id` on the items picker, test).
+- [x] [open] (5.2) (DG/ADG/CE/ACE now have `br.transfer.view`, 2026-12-24) ASCII digits in the wording; prefilled item beyond the first 30 shows an id; requisition link untested. (pool and grade now show names, 2026-12-24) DONE 2026-12-25: a prefilled item beyond the first 30 now shows its name (`id` on the items picker, test). **Done 2026-12-25: Bangla digits also in a wording from the settings; requisition link tested (D-BR-087).**
 - [x] [open] (review 4) N3 inbox queries per row; N4 two direct-out tests skip when the seed lacks data. (N2 done 2026-12-24, D-BR-066) N3 done 2026-12-25 (`test_the_inbox_costs_the_same_queries_for_one_row_or_many`); N4 skips: the two tests need seed data.
-- [ ] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open. PARTLY 2026-12-25: the list has a search box and a "came by" filter (vitest); the office entry form is still open.
-- [ ] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet). Print part done 2026-12-25: a counted sheet prints the counts, the difference and the reason (test). A found-stock row is still added only through the API.
-- [ ] [open] (8.1) No test for polygon stations on a real file or an upload-and-read of map attachments. (The two import commands are tested since 2026-12-24.) Polygon stations are tested 2026-12-25 (`test_station_buildings_drawn_as_polygons...`); an upload-and-read of map attachments is still not.
-- [ ] [open] (8.4) ("Add place" click is tested since 2026-12-24.) segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer.
-- [ ] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization. DONE 2026-12-25: station lat/lon are shown in Bangla digits. `fetch.sh` now checks the CLI binary against a pinned sha256 (Linux x86_64, 1.28.0; `PMTILES_SHA256=skip` to bypass); the script passes `bash -n` but the check itself was NOT run (the automated check blocked a download-and-run test): run `deploy/br/maps/fetch.sh` once on a clean `bin/` to confirm.
+- [x] [open] (audit 4) 4.5: list filters and an office entry form in `RequisitionsPage`; an UPSTREAM note for a public requisition handover call (replaces `fulfilment._confirm`). NOTE (2026-12-23): UPSTREAM-005 written; the list filters and office entry form are still open. PARTLY 2026-12-25: the list has a search box and a "came by" filter (vitest); the office entry form is still open. **Done 2026-12-25: Office entry form on `/br/requisitions` (D-BR-087).**
+- [x] [open] (4.7) The print shows the start snapshot only; a filled-in counted sheet (after entry) is not printable. A found-stock row is added only through the API (the screen adds none yet). Print part done 2026-12-25: a counted sheet prints the counts, the difference and the reason (test). A found-stock row is still added only through the API. **Done 2026-12-25: Found stock can be added on the count screen (D-BR-087).**
+- [x] [open] (8.1) No test for polygon stations on a real file or an upload-and-read of map attachments. (The two import commands are tested since 2026-12-24.) Polygon stations are tested 2026-12-25 (`test_station_buildings_drawn_as_polygons...`); an upload-and-read of map attachments is still not. **Done 2026-12-25: Upload and read back tested.**
+- [x] [open] (8.4) ("Add place" click is tested since 2026-12-24.) segment/line/jurisdiction save is three calls (ranges now go first so a refused range changes nothing, but a later field error would leave the ranges saved); the drawer lacks line gauge/track inputs and the audit subtitle; attachments are in the info panel, not in the drawer. **Done 2026-12-25: One request for the whole save, gauge and track of the line in the drawer (D-BR-087). Files stay in the info panel.**
+- [x] [open] (N3..N9) store choices come from the map layer so an SSAE/WAY without a position cannot get a range; hand-made ranges can run past a changed line length; `timezone.localdate()` (done 2026-12-24); `fetch.sh` has no checksum; station lat/lon are not shown in Bangla digits; no br_map test uses a second organization. DONE 2026-12-25: station lat/lon are shown in Bangla digits. `fetch.sh` now checks the CLI binary against a pinned sha256 (Linux x86_64, 1.28.0; `PMTILES_SHA256=skip` to bypass); the script passes `bash -n` but the check itself was NOT run (the automated check blocked a download-and-run test): run `deploy/br/maps/fetch.sh` once on a clean `bin/` to confirm. **Done 2026-12-25: Every store can be chosen, second-organization test added, over-long ranges accepted (D-BR-087). `fetch.sh` on a clean `bin/` is a human item.**
 - [x] [open] (2.3) Emails are plain text with an HTML copy made by escaping; branded HTML layout done 2026-12-24 (D-BR-064); no PDF/XLSX attachment yet (`br.return.submitted` needs them: 6.3) PDF and Excel are attached on `br.return.submitted` (6.3, test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who).
 - [~] [limit] (audit 2) OTP: (done 2026-12-24: a LOGIN code is tied to the `sid` that asked; logout ends the session; done 2026-12-24: revoke on deactivation); `/br/otp/preference/` is now behind the gate (fixed), but there is still no limit on `verify` calls beyond 5 per code Accepted 2026-12-25, D-BR-073.
-- [ ] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens
+- [x] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens **Done 2026-12-25: N4 and N5 done (D-BR-087); a token without `sid` shares one key per person: accepted, Keycloak always sends it.**
 - [x] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning Done 2026-12-25 (D-BR-074): group any time, unit only before stock (`PATCH /br/items/{id}/classification/`, drawer).
 - [x] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen Done 2026-12-25 (D-BR-074): a search box in the review screen; another unit is refused.
 
@@ -142,7 +150,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (1.4) Section `line_id` (rail line) with the map prompt
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
-### [human/browser] a person or a browser check (32)
+### [human/browser] a person or a browser check (27)
+- [ ] [human/browser] (8.1) Run `deploy/br/maps/fetch.sh` once on a clean `bin/`: its checksum check was never run
 - [ ] [human/browser] (2.1) Put the CloudXino key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart, run `manage.py sms_check`, then send one real SMS (D-BR-084)
 - [x] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed. Checked 2026-12-25: the live pool colours are right; only the names lack the word "Stock" ("Imprest" and not "Imprest Stock"), which is what AGENTS.md uses. Left as the admin's wording.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
@@ -217,7 +226,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
 - [ ] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
 
-### [phase 10] phase 10 (demo) (5)
+### [phase 10] phase 10 (demo) (6)
+- [ ] [phase 10] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows. Moved 2026-12-25: 10.1 seeds the data, then the samples are made again.
 - [ ] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)).
 - [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
 - [ ] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).

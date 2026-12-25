@@ -142,7 +142,9 @@
     "addRange": "Add range",
     "save": "Save",
     "cancel": "Cancel",
-    "active": "Show on the map"
+    "active": "Show on the map",
+    "lineGauge": "Gauge of the line",
+    "lineTrack": "Track of the line"
   },
   "fit": "Fit Bangladesh"
 }

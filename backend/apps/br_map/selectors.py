@@ -317,6 +317,12 @@ def line_detail(org: Organization, code: str) -> dict[str, Any] | None:
             for j in line.jurisdictions.select_related("office")
         ],
         "gaps": jurisdiction_gaps(line),
+        "length_km": float(line.segments.order_by("-seq").values_list("km_to", flat=True).first() or 0),
+        "stores": list(  # every store may get a range, also one without a position on the map
+            Office.objects.filter(organization=org, level__is_store=True)
+            .order_by("key")
+            .values("key", "name_bn", "name_en")
+        ),
         "attachments": attachments(org, "line", line.pk),
     }  # fmt: skip
 

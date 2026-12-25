@@ -15,6 +15,7 @@ import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { NewRequisition } from './requisition/NewRequisition';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -28,6 +29,8 @@ export default function RequisitionsPage() {
   const [tab, setTab] = useState<ReqTab>('pending');
   const [picked, setPicked] = useState<string | undefined>();
   const [find, setFind] = useState('');
+  const [writing, setWriting] = useState(false);
+  const can = useCan();
   const [via, setVia] = useState<'APP' | 'OFFICE' | undefined>();
   const list = useReqList(tab);
   const counts = list.data?.counts;
@@ -42,6 +45,21 @@ export default function RequisitionsPage() {
     <div className="br-page br-out">
       <h1>{t('req.title')}</h1>
       <p>{t('req.subtitle')}</p>
+      {can('br.req.raise_for') && !writing && (
+        <Button type="primary" onClick={() => setWriting(true)}>
+          {t('req.new.title')}
+        </Button>
+      )}
+      {writing && (
+        <NewRequisition
+          onClose={() => setWriting(false)}
+          onDone={(made) => {
+            setWriting(false);
+            setTab(made.state === 'DRAFT' ? 'draft' : 'pending');
+            setPicked(made.id);
+          }}
+        />
+      )}
       <Tabs
         activeKey={tab}
         onChange={(k) => {

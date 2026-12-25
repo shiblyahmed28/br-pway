@@ -12,6 +12,11 @@ def _comms_settings(settings):
 
 
 @pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch):
+    monkeypatch.setattr("apps.br_comms.set_password.ANSWER_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
 def _fresh_settings_cache():
     """A setting changed inside a test is rolled back in the database but not in the settings cache."""
     from core.settings_registry import selectors

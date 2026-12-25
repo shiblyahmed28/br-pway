@@ -527,7 +527,17 @@
       "ok": "Done."
     },
     "search": "Search number or requester",
-    "allVia": "Any way"
+    "allVia": "Any way",
+    "new": {
+      "title": "New requisition (office)",
+      "hint": "For a person who asked by phone or on paper. It goes through the same approval.",
+      "person": "Requested by",
+      "draft": "Save as draft",
+      "send": "Send for approval",
+      "close": "Close",
+      "saved": "Saved as a draft.",
+      "sent": "Sent for approval."
+    }
   },
   "ret": {
     "title": "Returns",
@@ -649,6 +659,16 @@
       "POSTED": "Adjusted",
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled"
+    },
+    "found": {
+      "title": "Found stock not on the sheet",
+      "hint": "The quantity in the book is taken as it is now. The line is added to this count.",
+      "item": "Found item",
+      "pool": "Found category",
+      "grade": "Found condition",
+      "counted": "Found quantity",
+      "reason": "Found reason",
+      "add": "Add to the count"
     }
   },
   "stock": {

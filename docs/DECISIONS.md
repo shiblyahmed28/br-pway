@@ -418,3 +418,11 @@ All four keep what is built.
 2. "Requested by" a gang needs the gang's members in the staff list; until then "Other employee" or "Office use".
 3. The sub-division CGD keeps its code; the organogram's `aen_code_override` CHT stays a remark.
 4. B.R.E/1730: a requisition issue prints its work type; a direct issue the typed description, else the work type.
+
+## D-BR-087: the open code items closed (2026-12-25)
+1. **Track save is one request.** `PATCH /br/map/segments/{id}/` also takes `line` (the line's details) and `ranges` (its km ranges), all or nothing. The line detail lists every store (`stores`), so a store without a position on the map can get a range. The separate jurisdiction endpoint stays.
+2. **Report links follow the chosen stores.** One or several stores picked on a dashboard go into its report links (`office=key,key`), and the reports page can choose several stores.
+3. **Set-password answers do not tell who exists.** The mask is of what was typed, not of the stored address, and an answer takes at least 1.5 s. A mail server slower than that still shows; the code is not put in the job queue, where it would be readable.
+4. **Office requisition form** (`br.req.raise_for`) and **found stock on the count screen** use the APIs that existed.
+5. `<Tag>` colours come from the mockup's palette. The Bangla order wording has Bangla digits also when a master setting supplies it.
+6. Accepted: the pending tile counts the person's own tasks, so the store picker does not narrow it; the monthly return banner names the oldest open return. A hand-made km range that runs past a line made shorter by an import is refused at the next save of the ranges.

@@ -1,8 +1,9 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
 import { renderApp } from '@/test/render';
+import { meFixture, perm, serveMe } from '@/test/fixtures';
 import { server } from '@/test/server';
 import RequisitionsPage from './RequisitionsPage';
 
@@ -110,5 +111,68 @@ describe('RequisitionsPage', () => {
     await user.type(screen.getByLabelText('Search number or requester'), 'nobody');
     expect(screen.queryByTestId('req-row-REQ/0001')).not.toBeInTheDocument();
     expect(screen.getByText('No requisitions here.')).toBeInTheDocument();
+  });
+
+  it('lets the office write a requisition for a person and sends it', async () => {
+    const user = userEvent.setup();
+    serveMe(meFixture({ permissions: [perm('br.req.raise_for')] }));
+    setup();
+    const seen: unknown[] = [];
+    const person = {
+      id: 'p1',
+      name_bn: 'করিম',
+      name_en: 'Karim',
+      mobile: '',
+      designation_bn: 'মেট',
+      designation_en: 'Mate',
+    };
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/direct-out/lookup/', () =>
+        HttpResponse.json({
+          gangs: [{ id: 'g1', number: '74', section_bn: '', section_en: '', members: [person] }],
+          employees: [person],
+          work_types: [{ id: 'w1', code: 'R', name_bn: 'রুটিন', name_en: 'Routine' }],
+          needs_incharge: false,
+          otp_required: false,
+        }),
+      ),
+      http.get('*/api/v1/br/stock-in/items/', () =>
+        HttpResponse.json([{ id: 'i9', code: 'PW-9', name_bn: 'রেল', name_en: 'Rail' }]),
+      ),
+      http.post('*/api/v1/br/requisitions/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json({ ...DOC, state: 'DRAFT' }, { status: 201 });
+      }),
+      http.post('*/api/v1/br/requisitions/r1/submit/', () => {
+        seen.push('submit');
+        return HttpResponse.json(DOC);
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'New requisition (office)' }));
+    const send = screen.getByRole('button', { name: 'Send for approval' });
+    expect(send).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText('Item 1')).toBeInTheDocument());
+    await user.click(screen.getByLabelText('Requested by'));
+    await user.click(await screen.findByText('Karim — Mate'));
+    await user.click(screen.getByLabelText('Work type'));
+    await user.click(await screen.findByText('Routine'));
+    await user.type(screen.getByLabelText(/^Description/), 'Joint repair');
+    await user.click(screen.getByLabelText('Item 1'));
+    await user.click(await screen.findByText('PW-9 · Rail'));
+    await user.type(screen.getByLabelText('Quantity 1'), '5');
+    await user.click(send);
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[0]).toMatchObject({
+      office: 'SSAE/WAY-CML',
+      via: 'OFFICE',
+      requester: 'p1',
+      gang: 'g1',
+      work: { work_type: 'w1', description: 'Joint repair' },
+      lines: [{ item: 'i9', qty: '5' }],
+    });
+    expect(await screen.findByTestId('req-detail')).toBeInTheDocument();
   });
 });

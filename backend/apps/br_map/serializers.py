@@ -68,3 +68,10 @@ class JurisdictionRangeSerializer(serializers.Serializer[dict[str, Any]]):
 
 class JurisdictionSerializer(serializers.Serializer[dict[str, Any]]):
     ranges = JurisdictionRangeSerializer(many=True)
+
+
+class SegmentSaveSerializer(SegmentUpdateSerializer):
+    """One save of the track drawer: the segment, its line's details and the line's km ranges."""
+
+    line = LineUpdateSerializer(required=False)
+    ranges = JurisdictionRangeSerializer(many=True, required=False)

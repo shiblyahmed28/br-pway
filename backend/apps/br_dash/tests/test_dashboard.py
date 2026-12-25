@@ -365,6 +365,18 @@ def test_narrowing_to_one_store_puts_that_store_in_the_report_links(org, lab):  
     assert not any("&office=" in k["link"] for k in selectors.dashboard(lab.aen, org, "SUBDIV", [])["kpis"])
 
 
+def test_several_chosen_stores_go_into_the_report_links_and_the_report_reads_them(org, lab):  # noqa: F811
+    from apps.br_reports.services_catalogue import params_from
+
+    keys = [o["key"] for o in selectors.dashboard(lab.aen, org, "SUBDIV", [])["offices"]]
+    assert len(keys) > 1
+    link = next(
+        k["link"] for k in selectors.dashboard(lab.aen, org, "SUBDIV", keys)["kpis"] if k["link"].startswith("/br/rep")
+    )
+    office = link.split("&office=")[1]
+    assert sorted(office.split(",")) == sorted(keys) == sorted(params_from({"office": office}).offices)
+
+
 def test_the_hq_groups_have_unique_keys_and_english_names(org, lab):  # noqa: F811
     stocked(lab)
     hq = send(client_for(holder(org, "ADG-INFRA-HQ"), org), "get", "/dashboard/HQ/").json()

@@ -22,6 +22,13 @@ export function brAntdTheme(): ThemeConfig {
       colorWarning: T.gold600,
       colorError: T.red600,
       colorInfo: T.blue600,
+      // the preset colours of <Tag>: the mockup's palette, not Ant Design's own
+      green: T.g700,
+      gold: T.gold600,
+      red: T.red600,
+      blue: T.blue600,
+      purple: T.violet600,
+      orange: T.orange600,
       colorBgLayout: T.bg,
       colorBgContainer: T.card,
       colorBgElevated: T.card,

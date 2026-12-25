@@ -73,4 +73,39 @@ describe('AuditPage', () => {
     await screen.findByText('Counts saved.');
     expect(seen[0]).toEqual({ lines: [{ line: 'l1', counted: '990', reason: 'worn' }] });
   });
+
+  it('adds found stock that is not on the sheet, together with the counts typed so far', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([])),
+      http.get('*/api/v1/br/audits/', () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [head] }),
+      ),
+      http.get('*/api/v1/br/audits/a1/', () => HttpResponse.json(sheet)),
+      http.get('*/api/v1/br/stock-in/items/', () =>
+        HttpResponse.json([{ id: 'i9', code: 'PW-9', name_bn: 'রেল', name_en: 'Rail' }]),
+      ),
+      http.post('*/api/v1/br/audits/a1/counts/', async ({ request }) => {
+        seen.push(await request.json());
+        return HttpResponse.json(sheet);
+      }),
+    );
+    renderApp(<AuditPage />);
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.type(await screen.findByLabelText('Counted PW-1 NEW'), '1000');
+    expect(screen.getByRole('button', { name: 'Add to the count' })).toBeDisabled();
+    await user.click(screen.getByLabelText('Found item'));
+    await user.click(await screen.findByText('PW-9 · Rail'));
+    await user.type(screen.getByLabelText('Found quantity'), '3');
+    await user.type(screen.getByLabelText('Found reason'), 'behind the shed');
+    await user.click(screen.getByRole('button', { name: 'Add to the count' }));
+    await screen.findByText('Counts saved.');
+    expect(seen[0]).toEqual({
+      lines: [
+        { line: 'l1', counted: '1000', reason: '' },
+        { item: 'i9', pool: 'IMP', grade: 'NEW', counted: '3', reason: 'behind the shed' },
+      ],
+    });
+  });
 });

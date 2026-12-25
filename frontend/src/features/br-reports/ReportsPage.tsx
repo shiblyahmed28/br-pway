@@ -67,16 +67,18 @@ export default function ReportsPage() {
       <div className="br-actions" role="group" aria-label={t('reports.title')}>
         <Select
           aria-label={t('reports.filters.office')}
-          value={filters.office ?? ''}
+          mode="multiple"
+          allowClear
+          maxTagCount={2}
+          optionFilterProp="label"
+          placeholder={t('reports.filters.allOffices')}
+          value={filters.office ? filters.office.split(',') : []}
           style={{ minWidth: 200 }}
-          onChange={set('office')}
-          options={[
-            { value: '', label: t('reports.filters.allOffices') },
-            ...(catalogue.data?.stores ?? []).map((s) => ({
-              value: s.key,
-              label: bn ? s.name_bn : s.name_en,
-            })),
-          ]}
+          onChange={(keys: string[]) => set('office')(keys.join(','))}
+          options={(catalogue.data?.stores ?? []).map((s) => ({
+            value: s.key,
+            label: bn ? s.name_bn : s.name_en,
+          }))}
         />
         <Select
           aria-label={t('reports.filters.pool')}

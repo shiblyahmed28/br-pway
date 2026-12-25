@@ -277,6 +277,21 @@ def test_the_answer_is_the_same_for_a_person_who_does_not_exist(org):
     assert (res.status_code, code_of(res)) == (400, "otp_invalid") and "attempts_left" not in str(res.json())
 
 
+def test_neither_the_mask_nor_the_time_tells_that_a_person_exists(org, monkeypatch):
+    """Review 2 N4: the mask is of what was typed (not the stored spelling), and no answer comes early."""
+    from apps.br_comms import set_password
+
+    slept: list[float] = []
+    monkeypatch.setattr(set_password, "ANSWER_SECONDS", 1000)
+    monkeypatch.setattr(set_password.time, "sleep", slept.append)
+    user = make_person(org, username="known")
+    type(user).objects.filter(pk=user.pk).update(email="Known@Example.Test")
+    known = request_code("KNOWN@example.test", ip="9.9.9.1").json()
+    unknown = request_code("KOBODY@example.test", ip="9.9.9.2").json()
+    assert known["masked_target"] == unknown["masked_target"] == "k***@example.test"
+    assert len(slept) == 2 and min(slept) > 900
+
+
 def test_asking_too_often_is_limited_for_known_and_unknown_alike(org):
     make_person(org, username="known")
     for identity in ("known@example.test", "nobody@example.test"):

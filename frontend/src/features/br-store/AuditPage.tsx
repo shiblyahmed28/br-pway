@@ -15,6 +15,7 @@ import {
 import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
+import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
@@ -143,8 +144,10 @@ function Sheet({ id }: { id: string }) {
       await work();
       setEdits({});
       void message.success(ok);
+      return true;
     } catch (error) {
       void message.error(errorText(error));
+      return false;
     }
   };
   const change = (row: AuditLineRow, part: Partial<Edit>) =>
@@ -211,6 +214,18 @@ function Sheet({ id }: { id: string }) {
           })}
         </tbody>
       </table>
+      {open && (
+        <FoundStock
+          key={doc.id}
+          office={doc.office}
+          pool={doc.pool}
+          pools={POOLS}
+          busy={save.isPending}
+          onAdd={(line) =>
+            run(() => save.mutateAsync({ id: doc.id, lines: [...rows(), line] }), t('audit.saved'))
+          }
+        />
+      )}
       <div className="br-out-actions">
         <Button onClick={() => void downloadCountSheet(doc.id, doc.ref_no)}>
           {t('audit.print')}
