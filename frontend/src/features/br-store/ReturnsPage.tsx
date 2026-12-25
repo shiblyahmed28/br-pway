@@ -6,6 +6,7 @@ import { useReq, useReqList, useReturnUnused } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { ReturnRequests } from '@/features/br-mobile/ReturnRequests';
 import { DamageTab } from './returns/DamageTab';
 import { IssueTab } from './returns/IssueTab';
 import { MoveTab } from './returns/MoveTab';
@@ -25,6 +26,7 @@ export default function ReturnsPage() {
     <div className="br-page br-out">
       <h1>{t('ret.title')}</h1>
       <p>{t('ret.subtitle')}</p>
+      <ReturnRequests />
       <Tabs
         items={[
           { key: 'unused', label: t('ret.tabs.unused'), children: <UnusedTab /> },

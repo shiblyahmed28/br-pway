@@ -6,6 +6,7 @@ import uuid
 from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -19,7 +20,7 @@ from core.common.exceptions import ConflictError, NotFoundError, PermissionDenie
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from . import otp, selectors, set_password
+from . import devices, otp, selectors, set_password
 from .api_permissions import DemoOrNotifyLog
 from .api_serializers import (
     PreferenceSerializer,
@@ -199,6 +200,34 @@ class SetPasswordConfirmView(PublicFlowView):
         if not result.ok:
             return _failure(request, result)
         return Response({"ok": True})
+
+
+class PushDeviceSerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=500)
+    platform = serializers.CharField(max_length=20, required=False, allow_blank=True)
+
+
+class PushDeviceView(APIView):
+    """The signed-in person's phone: POST remembers it for push messages, DELETE forgets it (on sign-out)."""
+
+    permission_classes = [RequiresPermission]
+    required_permission = {"post": ANY_MEMBER, "delete": ANY_MEMBER}
+
+    def _data(self, request: Request) -> dict[str, Any]:
+        data = PushDeviceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return dict(data.validated_data)
+
+    @extend_schema(request=PushDeviceSerializer, responses=dict)
+    def post(self, request: Request) -> Response:
+        data = self._data(request)
+        devices.register(cast(Any, request.user), data["token"], data.get("platform", ""))
+        return Response({"ok": True}, status=201)
+
+    @extend_schema(request=PushDeviceSerializer, responses={204: None})
+    def delete(self, request: Request) -> Response:
+        devices.forget(cast(Any, request.user), self._data(request)["token"])
+        return Response(status=204)
 
 
 class OtpUnlockView(APIView):

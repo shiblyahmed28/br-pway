@@ -7,17 +7,36 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet, prefetch_related_objects
 
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionState
 from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
+from core.rbac.selectors import has_permission
+from core.settings_registry import selectors as settings_selectors
 
-from .models import BrReqInfo, BrReqIssue, BrReturn
+from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
+
+# something that was handed out and still lies at the store
+_UNCOLLECTED = Exists(
+    BrReqIssue.objects.filter(
+        requisition=OuterRef("requisition"), collected_at__isnull=True, issue__reversed_at__isnull=True
+    )
+)
 
 TABS = {
+    # the phone app: still going on for the requester, and finished
+    "active": Q(
+        requisition__state__in=(
+            RequisitionState.PENDING_APPROVAL,
+            RequisitionState.APPROVED,
+            RequisitionState.PARTIALLY_ISSUED,
+        )
+    )
+    | (Q(requisition__state=RequisitionState.COMPLETED) & Q(_UNCOLLECTED)),
+    "finished": Q(requisition__state=RequisitionState.COMPLETED) & ~Q(_UNCOLLECTED),
     "pending": Q(requisition__state=RequisitionState.PENDING_APPROVAL),
     "to_issue": Q(requisition__state__in=(RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)),
     "done": Q(requisition__state=RequisitionState.COMPLETED),
@@ -30,9 +49,35 @@ TABS = {
 
 
 def requisitions(actor: User, organization: Organization) -> QuerySet[BrReqInfo]:
+    """Core's scope, and the person a requisition was written for or who collects it (never a draft)."""
     seen = workflow_selectors.requisitions(actor, organization).values("pk")
-    return BrReqInfo.objects.filter(organization=organization, requisition__in=seen).select_related(
+    about_me = (Q(requester_employee__user=actor) | Q(collector__user=actor)) & ~Q(
+        requisition__state=RequisitionState.DRAFT
+    )
+    return BrReqInfo.objects.filter(Q(requisition__in=seen) | about_me, organization=organization).select_related(
         "requisition", "office", "gang", "work_type", "collector", "requester_employee", "requisition__requester"
+    )
+
+
+def item_match(organization: Organization, text: str) -> Q:
+    """Items by code or either name, or by a label: the phone's camera types a scanned barcode into the search box."""
+    from apps.inventory import selectors as inventory_selectors
+
+    labelled = inventory_selectors.identifiers(organization).filter(
+        value=text, is_active=True, technology__in=("BARCODE", "QR"), target_type="ITEM"
+    )
+    return (
+        Q(code__icontains=text)
+        | Q(name_en__icontains=text)
+        | Q(name_bn__icontains=text)
+        | Q(pk__in=labelled.values("target_id"))
+    )
+
+
+def own(actor: User, organization: Organization) -> QuerySet[BrReqInfo]:
+    """Written by the person, written for them, or to be collected by them."""
+    return requisitions(actor, organization).filter(
+        Q(requisition__requester=actor) | Q(requester_employee__user=actor) | Q(collector__user=actor)
     )
 
 
@@ -48,12 +93,35 @@ def _who(info: BrReqInfo) -> dict[str, str]:
     }
 
 
-def row(info: BrReqInfo) -> dict[str, Any]:
+def rows(page: list[BrReqInfo]) -> list[dict[str, Any]]:
+    """The list rows with the first items and how far the handing out is, in two queries for the page."""
+    prefetch_related_objects(page, "requisition__lines__item")
+    handed: dict[Any, list[BrReqIssue]] = {}
+    for made in BrReqIssue.objects.filter(
+        requisition__in=[x.requisition_id for x in page], issue__reversed_at__isnull=True
+    ):
+        handed.setdefault(made.requisition_id, []).append(made)
+    return [row(x, handed.get(x.requisition_id, [])) for x in page]
+
+
+def _handing(issues: list[BrReqIssue]) -> str:
+    """READY: something can be collected now. COLLECTED: everything handed out so far was collected."""
+    if any(x.ready_at and not x.collected_at for x in issues):
+        return "READY"
+    return "COLLECTED" if issues and all(x.collected_at for x in issues) else ""
+
+
+def row(info: BrReqInfo, issues: list[BrReqIssue] | None = None) -> dict[str, Any]:
     r = info.requisition
+    if issues is None:
+        issues = list(BrReqIssue.objects.filter(requisition=r, issue__reversed_at__isnull=True))
+    lines = sorted(r.lines.all(), key=lambda x: x.line_no)
     return {
         "id": str(r.pk), "number": r.number, "state": r.state, "office": info.office.key, "via": info.via,
-        "gang": info.gang.number if info.gang else "", "lines": r.lines.count(), "submitted_at": r.submitted_at,
-        "created_at": r.created_at, "priority": r.priority, **_who(info),
+        "gang": info.gang.number if info.gang else "", "lines": len(lines), "submitted_at": r.submitted_at,
+        "created_at": r.created_at, "priority": r.priority, "handing": _handing(issues),
+        "items_bn": [x.item.name_bn or x.item.name_en for x in lines[:3]],
+        "items_en": [x.item.name_en or x.item.name_bn for x in lines[:3]], **_who(info),
     }  # fmt: skip
 
 
@@ -67,6 +135,9 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
     free: dict[Any, Any] = {x.item_id: Decimal(0) for x in lines}
     for balance in inventory.free_stock(organization, r.warehouse_id, list(free)):
         free[balance.item_id] += balance.qty
+    # how much the store holds is for those who work with it (docs/modules/br_mobile.md, rule 1)
+    works = any(has_permission(actor, organization, code) for code in (services_req.ISSUE, services_req.APPROVE))
+    see_qty = works or bool(settings_selectors.get("br.mobile.show_qty", org=organization))
     pending = (
         ApprovalInstance.objects.for_org(organization)
         .filter(document_type="requisition", document_id=r.pk, status=InstanceStatus.PENDING)
@@ -90,6 +161,11 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
     )
     return {
         **row(info),
+        "office_name_bn": info.office.name_bn, "office_name_en": info.office.name_en, "office_phone": info.office.phone,
+        "return_requests": [
+            {"id": str(x.pk), "line_no": x.line.line_no, "qty": x.qty, "reason": x.reason, "state": x.state, "comment": x.comment, "at": x.created_at}
+            for x in BrReturnRequest.objects.filter(requisition=r).select_related("line")
+        ],
         "version": r.version, "purpose": r.purpose, "decision_comment": r.decision_comment, "required_by": r.required_by,
         "collector": {"id": str(info.collector_id), "name_bn": info.collector.name_bn, "name_en": info.collector.name_en} if info.collector else None,
         "work": {"work_type": str(info.work_type_id) if info.work_type_id else None, "work_type_en": info.work_type.name_en if info.work_type else "", "work_type_bn": info.work_type.name_bn if info.work_type else "", "line_side": info.line_side, "km_from": info.km_from, "km_to": info.km_to, "description": info.work_desc_bn},
@@ -97,7 +173,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
             {
                 "line_no": x.line_no, "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
                 "uom": x.item.base_uom.code, "asked": x.base_qty, "approved": x.approved_base_qty, "issued": x.issued_base_qty,
-                "returned": services_req.returned_qty(x), "free": free[x.item_id], "short": free[x.item_id] < (x.approved_base_qty if r.state != RequisitionState.DRAFT else x.base_qty) - x.issued_base_qty,
+                "returned": services_req.returned_qty(x), "free": free[x.item_id] if see_qty else None, "short": free[x.item_id] < (x.approved_base_qty if r.state != RequisitionState.DRAFT else x.base_qty) - x.issued_base_qty,
                 "entitlement": x.entitlement,
             }
             for x in lines

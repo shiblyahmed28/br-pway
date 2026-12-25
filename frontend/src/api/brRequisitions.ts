@@ -49,7 +49,7 @@ export interface ReqLine {
   approved: number;
   issued: number;
   returned: number;
-  free: number;
+  free: number | null;
   short: boolean;
   entitlement: { allowed: string; used: string; asked: string; period: string; over: boolean }[];
 }

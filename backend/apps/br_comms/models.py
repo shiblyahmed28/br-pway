@@ -211,3 +211,13 @@ class Delivery(BaseModel):
             models.Index(fields=["event_code", "created_at"], name="br_delivery_event"),
             models.Index(fields=["status"], name="br_delivery_status"),
         ]
+
+
+class PushDevice(BaseModel):
+    """A phone that may get push messages (9.2). No push provider is connected yet, so PUSH deliveries stay
+    `PENDING_DEVICE`; a token belongs to the person who signed in on the phone last."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    token = models.CharField(max_length=500, unique=True)
+    platform = models.CharField(max_length=20, blank=True, default="")
+    last_seen_at = models.DateTimeField()

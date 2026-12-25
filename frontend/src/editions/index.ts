@@ -6,6 +6,7 @@ import { BrShell } from '@/layouts/br/BrShell';
 export const Shell = BrShell;
 
 export const publicRoutes: RouteObject[] = [
+  { path: '/m/start', lazy: () => import('@/features/br-mobile/StartRoute') },
   { path: '/br/set-password', lazy: () => import('@/features/br-comms/SetPasswordRoute') },
   { path: '/br/set-password/:token', lazy: () => import('@/features/br-comms/SetPasswordRoute') },
 ];

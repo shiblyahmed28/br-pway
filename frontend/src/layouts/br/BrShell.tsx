@@ -6,7 +6,7 @@ import enGB from 'antd/locale/en_GB';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { endOtpSession } from '@/api/brComms';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
@@ -27,6 +27,7 @@ import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
 import { BrLogo } from './BrLogo';
 import { BrOutlet } from './BrOutlet';
+import { isPhonePath, MobileShell } from './MobileShell';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
 import { loadTextSize, saveTextSize } from './textSize';
@@ -60,6 +61,7 @@ export function formatShellDate(date: Date, lang: string): string {
 export function BrShell() {
   const { t, i18n } = useTranslation('br-shell');
   const navigate = useNavigate();
+  const phone = isPhonePath(useLocation().pathname);
   const { notification } = AntApp.useApp();
   const { signOut, user } = useAuth();
   const me = useMe();
@@ -130,6 +132,17 @@ export function BrShell() {
       </ConfigProvider>
     );
   }
+
+  if (phone)
+    return (
+      <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
+        <div style={rootStyle} data-theme="br-gov">
+          <PreferencesSync />
+          <TerminologyOverlay />
+          <MobileShell />
+        </div>
+      </ConfigProvider>
+    );
 
   return (
     <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
@@ -262,6 +275,9 @@ export function BrShell() {
             <div className="br-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />
           )}
           <main className="br-content" id="content">
+            <Link to="/m" className="br-phone-link">
+              {t('phoneApp')}
+            </Link>
             <BrOutlet />
           </main>
         </div>

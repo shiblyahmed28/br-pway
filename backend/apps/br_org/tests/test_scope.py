@@ -87,7 +87,7 @@ def test_roles_carry_the_template_permissions(org):
     assert "br.store.approve" not in codes("SK-CML") and "br.return.check" in codes("SK-CML")
     assert "br.transfer.order" in codes("AEN-CML") and "br.store.issue" not in codes("AEN-CML")
     assert "br.return.reopen_approve" in codes("DEN1-CTG")
-    assert codes("REQ-CML") == {"br.stock.view", "br.map.view", "workflow.requisition.create"}
+    assert codes("REQ-CML") == {"br.map.view", "workflow.requisition.create"}
     assert "br.map.edit" not in codes("SSAE-CML")
 
 

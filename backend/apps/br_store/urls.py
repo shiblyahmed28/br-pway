@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_audit, views_in, views_move, views_out, views_req, views_stock
+from . import views, views_audit, views_in, views_mobile, views_move, views_out, views_req, views_stock
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -56,6 +56,14 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("requisitions/<uuid:pk>/collect-code/", views_req.ReqCollectCodeView.as_view(), name="br-req-collect-code"),
     path("requisitions/<uuid:pk>/collect/", views_req.ReqCollectView.as_view(), name="br-req-collect"),
     path("requisitions/<uuid:pk>/return/", views_req.ReqReturnView.as_view(), name="br-req-return"),
+    path("requisitions/<uuid:pk>/return-request/", views_mobile.AskReturnView.as_view(), name="br-req-return-ask"),
+    path("return-requests/", views_mobile.ReturnRequestListView.as_view(), name="br-return-requests"),
+    path("return-requests/<uuid:pk>/accept/", views_mobile.AcceptReturnView.as_view(), name="br-return-accept"),
+    path("return-requests/<uuid:pk>/refuse/", views_mobile.RefuseReturnView.as_view(), name="br-return-refuse"),
+    path("m/home/", views_mobile.HomeView.as_view(), name="br-m-home"),
+    path("m/items/", views_mobile.ItemsView.as_view(), name="br-m-items"),
+    path("m/form/", views_mobile.FormView.as_view(), name="br-m-form"),
+    path("m/returnable/", views_mobile.ReturnableView.as_view(), name="br-m-returnable"),
     path("damage/", views_move.DamageListView.as_view(), name="br-damage"),
     path("damage/<uuid:pk>/", views_move.DamageDetailView.as_view(), name="br-damage-detail"),
     path("damage/<uuid:pk>/cancel/", views_move.DamageCancelView.as_view(), name="br-damage-cancel"),

@@ -153,6 +153,25 @@
    "SMS"
   ]
  },
+ "br.req.return_accepted": {
+  "REQUESTER": [
+   "IN_APP"
+  ]
+ },
+ "br.req.return_refused": {
+  "REQUESTER": [
+   "IN_APP",
+   "SMS"
+  ]
+ },
+ "br.req.return_requested": {
+  "OFFICE_POST:SK": [
+   "IN_APP"
+  ],
+  "OFFICE_POST:SSAE": [
+   "IN_APP"
+  ]
+ },
  "br.req.sent_back": {
   "REQUESTER": [
    "IN_APP",

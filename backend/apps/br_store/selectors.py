@@ -269,7 +269,7 @@ def receiver_lookup(organization: Organization, office: Office) -> dict[str, Any
 def stock_lookup(organization: Organization, office: Office, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
     """Items this store may issue, with what can be issued now per category and grade (on hand less held), and the
     item's limit with what the month has used. Searches code and both names. Only items with stock are listed."""
-    from django.db.models import F, Q
+    from django.db.models import F
 
     from apps.br_items.models import ItemOfficeSetting
     from apps.inventory.models import InventoryBalance
@@ -286,7 +286,9 @@ def stock_lookup(organization: Organization, office: Office, q: str = "", limit:
     items = Item.objects.filter(organization=organization, pk__in=free.values("item_id")).select_related("base_uom")
     items = items.exclude(pk__in=ItemOfficeSetting.objects.filter(office=office, is_enabled=False).values("item_id"))
     if text:
-        items = items.filter(Q(code__icontains=text) | Q(name_en__icontains=text) | Q(name_bn__icontains=text))
+        from .selectors_req import item_match
+
+        items = items.filter(item_match(organization, text))
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     out = []
     for item in items.order_by("name_en")[:limit]:

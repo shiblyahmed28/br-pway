@@ -1,0 +1,5 @@
+Subject: Return accepted
+
+{{ ref }}: {{ item_name }} {{ qty }} {{ uom }} was taken back.
+
+— BR P-Way MMS

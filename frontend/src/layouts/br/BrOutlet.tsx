@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { matchRoutes, Navigate, Outlet, useLocation, useRoutes } from 'react-router';
 import type { RouteObject } from 'react-router';
+import { useMyScope } from '@/api/brScope';
+import { homeOf } from '@/features/br-mobile/homeOf';
 import { LoadingState } from '@/components/states';
 import { RequirePermission } from '@/routes/RequirePermission';
 
@@ -40,6 +42,14 @@ const DevGate = lazy(() =>
   import('@/features/br-comms/SmsOutboxPage').then((m) => ({ default: m.DevGate })),
 );
 
+/** The dashboard is the home page; a requester has none and works in the phone app. */
+function HomeRedirect() {
+  const scope = useMyScope();
+  if (scope.isLoading) return <LoadingState />;
+  const requester = scope.data && homeOf(scope.data) === 'requester';
+  return <Navigate to={requester ? '/m' : '/br/dashboard'} replace />;
+}
+
 /**
  * BR pages. Core's router has no edition route hook (TODO: UPSTREAM request), so BrShell, which is BR's own slot,
  * serves these paths itself and leaves every other path to core's router through `<Outlet />`.
@@ -50,7 +60,7 @@ export const BR_ROUTES: RouteObject[] = [
     element: <RequirePermission anyOf={['br.map.view']} />,
     children: [{ path: '/br/map', element: <RailMapPage /> }],
   },
-  { path: '/', element: <Navigate to="/br/dashboard" replace /> }, // the BR dashboard is the home page
+  { path: '/', element: <HomeRedirect /> },
   {
     element: <RequirePermission anyOf={['br.org.view']} />,
     children: [{ path: '/br/org', element: <OrganogramPage /> }],

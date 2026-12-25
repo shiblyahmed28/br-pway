@@ -32,7 +32,6 @@ from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata import services as masterdata_services
 from apps.masterdata.models import Item, Tracking
 from apps.workflow import registry as workflow_registry
-from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, Requisition, RequisitionLine, RequisitionState
 from apps.workflow.services import engine, fulfilment, requisitions
 from core.accounts.models import User
@@ -76,7 +75,9 @@ def _info(organization: Organization, pk: uuid.UUID, *, lock: bool = False) -> B
 
 def visible(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqInfo:
     """The requisition, when core's scope shows it to the actor (own, to approve, the store's); else 404."""
-    if not workflow_selectors.requisitions(actor, organization).filter(pk=pk).exists():
+    from . import selectors_req
+
+    if not selectors_req.requisitions(actor, organization).filter(requisition=pk).exists():
         raise NotFoundError()
     return _info(organization, pk)
 

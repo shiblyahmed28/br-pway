@@ -192,11 +192,11 @@ function Detail({ id }: { id: string }) {
                 {l.item_code} · {bn ? l.item_name_bn : l.item_name_en}
                 {l.short && (
                   <div className="br-out-hint">
-                    {t('req.lines.short', { n: num(Math.max(l.asked - l.free, 0)) })}{' '}
+                    {t('req.lines.short', { n: num(Math.max(l.asked - (l.free ?? 0), 0)) })}{' '}
                     <Link
                       to={`/br/transfer?${new URLSearchParams({
                         item: l.item,
-                        qty: String(Math.max(l.asked - l.free, 0)),
+                        qty: String(Math.max(l.asked - (l.free ?? 0), 0)),
                         office: d.office,
                         requisition: d.number,
                         reason: d.number,
@@ -217,7 +217,7 @@ function Detail({ id }: { id: string }) {
                 ))}
               </td>
               <td className="num">{num(l.asked)}</td>
-              <td className="num">{num(l.free)}</td>
+              <td className="num">{l.free === null ? '—' : num(l.free)}</td>
               <td className="num">
                 {(d.can_approve || canIssue) && (
                   <Input

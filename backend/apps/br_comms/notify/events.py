@@ -119,6 +119,10 @@ def register_all() -> None:
     r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))
     r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",))
     r("br.req.ready", "br_store", "মালামাল প্রস্তুত", "Items ready to collect", ("REQUESTER",))
+    _back = ("item_name", "qty", "uom")
+    r("br.req.return_requested", "br_store", "ফেরতের অনুরোধ", "Return requested", _STORE, variables=_back)
+    r("br.req.return_accepted", "br_store", "ফেরত গৃহীত", "Return accepted", ("REQUESTER",), variables=_back)
+    r("br.req.return_refused", "br_store", "ফেরত গৃহীত হয়নি", "Return refused", ("REQUESTER",), variables=_back)
     r("br.recovery.due", "br_store", "মালামাল ফেরতের সময়", "Recovery due", ("OFFICE_POST:SK",))
     r("br.audit.submitted", "br_store", "মজুদ যাচাই জমা", "Stock count submitted", ("APPROVER",))
     r(

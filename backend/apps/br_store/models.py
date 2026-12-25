@@ -446,3 +446,27 @@ class BrFormDraft(BaseModel, OrgOwnedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "key"], name="uniq_br_form_draft_user_key")]
+
+
+class ReturnRequestState(models.TextChoices):
+    WAITING = "WAITING", "Waiting for the store"
+    ACCEPTED = "ACCEPTED", "Accepted"
+    REFUSED = "REFUSED", "Refused"
+
+
+class BrReturnRequest(BaseModel, OrgOwnedModel):
+    """A requester says on the phone that unused items will come back (9.2). No stock moves until the store accepts;
+    `made` is then the return that was booked."""
+
+    requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
+    line = models.ForeignKey("workflow.RequisitionLine", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=14, decimal_places=3)
+    reason = models.CharField(max_length=300, blank=True)
+    state = models.CharField(max_length=10, choices=ReturnRequestState.choices, default=ReturnRequestState.WAITING)
+    comment = models.CharField(max_length=300, blank=True)  # why the store refused
+    made = models.OneToOneField(BrReturn, null=True, blank=True, on_delete=models.PROTECT, related_name="request")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_request_qty_gt_0")]
+        indexes = [models.Index(fields=["requisition", "state"])]

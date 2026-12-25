@@ -64,7 +64,8 @@ class ReqListView(_Base):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
         organization = current_organization(request)
-        rows = selectors_req.requisitions(_actor(request), organization)
+        mine = request.query_params.get("mine") == "1"  # the phone app lists the person's own ones only
+        rows = (selectors_req.own if mine else selectors_req.requisitions)(_actor(request), organization)
         if key := request.query_params.get("office"):
             rows = rows.filter(office__key=key)
         tab = request.query_params.get("tab")
@@ -73,7 +74,7 @@ class ReqListView(_Base):
             rows = rows.filter(selectors_req.TABS[tab])
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows.order_by("-requisition__created_at"), request)
-        response = paginator.get_paginated_response([selectors_req.row(x) for x in page or []])
+        response = paginator.get_paginated_response(selectors_req.rows(list(page or [])))
         response.data["counts"] = counts
         return response
 

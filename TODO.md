@@ -246,6 +246,13 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [BR input] Official BR logo at `docs/images/br-logo.png` and government emblem at `docs/images/gov-emblem.png` **In use since 2026-12-25, D-BR-085.**
 
 ## In progress
+
+- **Phase 9 (phone app), resume point 2026-12-25.** Code of 9.1, 9.2 and 9.3 is written (`features/br-mobile/`, `layouts/br/MobileShell.tsx`, `br_store/*_mobile.py`, `services_return_request.py`, `br_comms/devices.py`); 6 phone tests pass. Still to do, in order:
+  1. Rerun `br_store/tests/test_mobile.py`, `test_direct_out.py`, `br_comms/tests`, `tests/authz` (the notification matrix rows and the barcode search were added after the last run, where `test_unused_items_are_asked_back…` failed for the missing rows).
+  2. Serve `/br/manifest.webmanifest` with a manifest content type (nginx sends `application/octet-stream`); check that the app installs.
+  3. Chrome check at 360x740 of every `/m` screen (the extension was not connected on 2026-12-25).
+  4. Docs: D-BR-095, `API.md`, `DATABASE.md`, `modules/br_mobile.md`, `br_store.md`, `br_comms.md`, `br_org.md`, MANUALS TC-MOBILE, CHANGELOG, STATUS.
+  5. Full backend suite, timing tests, vitest, `make lint`, `make migrate-check`, core diff; then push (nothing since `e08e81e` is pushed) and `/audit-phase 9`.
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next

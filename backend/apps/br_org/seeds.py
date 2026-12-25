@@ -136,7 +136,8 @@ ROLE_TEMPLATES = (
         role_type="END_USER", scope="SELF",
     ),
     RoleTemplateSeed(
-        "REQ", "SSAEWAY", "Requester", "চাহিদাকারী", "MOBILE", ("br.stock.view", "workflow.requisition.create"),
+        "REQ", "SSAEWAY", "Requester", "চাহিদাকারী", "MOBILE",
+        ("workflow.requisition.create",),  # stock is a word on the phone, never the stock pages (D-BR-095)
         role_type="END_USER", scope="SELF", own_records_only=True,
     ),
 )  # fmt: skip

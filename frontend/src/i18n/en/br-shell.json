@@ -61,5 +61,6 @@
     "reports": "Reports"
   },
   "waitingBadge": "{{n}} waiting for you",
-  "myMessages": "My messages"
+  "myMessages": "My messages",
+  "phoneApp": "Open the version made for phones"
 }

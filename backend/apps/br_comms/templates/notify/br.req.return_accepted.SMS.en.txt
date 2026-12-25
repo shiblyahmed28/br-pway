@@ -1,0 +1,1 @@
+BR P-Way: {{ ref }}: {{ item_name }} {{ qty }} {{ uom }} was taken back.

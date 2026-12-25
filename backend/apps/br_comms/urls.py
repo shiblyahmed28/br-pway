@@ -22,5 +22,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("notify/inbox/unread-count/", notify.InboxCountView.as_view(), name="br-notify-unread"),
     path("notify/inbox/read-all/", notify.InboxReadAllView.as_view(), name="br-notify-read-all"),
     path("notify/inbox/<uuid:pk>/read/", notify.InboxReadView.as_view(), name="br-notify-read"),
+    path("m/devices/", views.PushDeviceView.as_view(), name="br-m-devices"),
     path("dev/sms-outbox/", views.SmsOutboxView.as_view(), name="br-sms-outbox"),
 ]

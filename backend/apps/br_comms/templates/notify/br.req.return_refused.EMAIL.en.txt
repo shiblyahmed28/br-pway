@@ -1,0 +1,5 @@
+Subject: Return refused
+
+{{ ref }}: the store did not take back {{ item_name }} {{ qty }} {{ uom }}.
+
+— BR P-Way MMS
