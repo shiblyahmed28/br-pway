@@ -166,6 +166,7 @@ export function useOfficeRoles(key: string | null, enabled: boolean) {
 function useRefreshing<TVars, TOut>(fn: (vars: TVars) => Promise<TOut>) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: fn,
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-org'] }),
   });

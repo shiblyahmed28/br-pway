@@ -85,6 +85,7 @@ export const useOpenPrLines = (office: string | undefined) =>
 function useAct<T>(method: 'POST' | 'PATCH', path: (a: T) => string, body: (a: T) => unknown) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (a: T) => apiFetch<PrDoc>(path(a), { method, body: body(a) }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });

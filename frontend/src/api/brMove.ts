@@ -51,6 +51,7 @@ export const useMoveList = () =>
 function useSend<T>(path: string) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: T) => apiFetch<MoveRow>(path, { method: 'POST', body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-move'] }),
   });
@@ -61,6 +62,7 @@ export const usePoolMove = () => useSend<MoveInput>('/api/v1/br/pool-moves/');
 export function useCancelDamage() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (id: string) =>
       apiFetch<MoveRow>(`/api/v1/br/damage/${id}/cancel/`, { method: 'POST' }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-move'] }),

@@ -38,12 +38,9 @@ export function WorkSection({ form, lookup, onChange }: Props) {
               const known = [old?.name_bn, old?.name_en, ''];
               onChange({
                 workType: v,
+                // printed on the challan and the B.R.E/1730, which are always in Bangla (rule 10)
                 description:
-                  known.includes(form.description) && row
-                    ? bn
-                      ? row.name_bn
-                      : row.name_en
-                    : form.description,
+                  known.includes(form.description) && row ? row.name_bn : form.description,
               });
             }}
             options={lookup.work_types.map((w) => ({

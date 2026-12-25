@@ -8,9 +8,11 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import Count
 from django.utils import timezone
 
 from apps.br_org.models import Office
+from apps.br_reports.numwords import bn_digits
 from apps.workflow import registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance
@@ -18,66 +20,54 @@ from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
-from .models import AuditSheet, BrDamage, BrReceiptInfo, PoolTransfer
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+
+Text = tuple[str, str]  # Bangla, English
+
+KIND_BN = {  # the wording of the stock-in screen (i18n br-store.json)
+    "AGAINST_PR": "ক্রয় চাহিদার বিপরীতে",
+    "PROJECT": "প্রকল্প থেকে প্রাপ্ত",
+    "CONTRACT": "চুক্তি থেকে প্রাপ্ত",
+    "SECTION_REHAB": "সেকশন পুনর্বাসন থেকে",
+    "RECOVERED": "কাজ শেষে উদ্ধার (রিলিজ)",
+    "DIRECT": "সরাসরি স্টক ইন",
+}
 
 
-def _detail(organization: Organization, instance: ApprovalInstance) -> str:
-    """One line about the document. Types BR owns say what they are about; others show their number."""
-    pk = instance.document_id
-    if instance.document_type == "br_audit":
-        sheet = AuditSheet.objects.filter(organization=organization, pk=pk).first()
-        if sheet:
-            from .services_audit import differences
-
-            return f"{sheet.ref_no} · {sheet.lines.count()} lines · {len(differences(sheet))} differences"
-    elif instance.document_type == "br_damage":
-        d = BrDamage.objects.filter(organization=organization, document_id=pk).first()
-        if d and (first := d.document.lines.select_related("item").first()):
-            return f"{first.item.code} · {sum((x.qty for x in d.document.lines.all()), Decimal(0)).normalize():f} · {d.reason_bn}"
-    elif instance.document_type == "br_pool_move":
-        m = PoolTransfer.objects.filter(organization=organization, document_id=pk).first()
-        if m and (first := m.document.lines.select_related("item").first()):
-            return f"{first.item.code} · {sum((x.qty for x in m.document.lines.all()), Decimal(0)).normalize():f} · {m.reason_bn}"
-    elif instance.document_type in ("br_stock_in_incharge", "br_stock_in"):
-        info = BrReceiptInfo.objects.filter(organization=organization, document_id=pk).first()
-        if info:
-            lines = list(info.document.lines.all())
-            total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0))
-            who = info.from_whom or info.get_kind_display()
-            paper = f"{info.voucher_no} · " if info.voucher_no else ""
-            return f"{paper}{who} · {len(lines)} lines · ৳{total.quantize(Decimal('0.01')):,}"
-    elif instance.document_type == "br_return_reopen":
-        from apps.br_reports.models import MonthlyReturn
-        from apps.br_reports.services import month_label
-
-        r = MonthlyReturn.objects.filter(organization=organization, pk=pk).select_related("office").first()
-        if r:
-            return f"{r.office.display_code} · {month_label(r.year, r.month)} · {r.reopen_reason}"
-    return instance.document_number
+def _lines_text(lines: list[Any], reason: str) -> Text | None:
+    if not lines:
+        return None
+    qty = f"{sum((x.qty for x in lines), Decimal(0)).normalize():f}"
+    code = lines[0].item.code
+    return f"{code} · {bn_digits(qty)} · {reason}", f"{code} · {qty} · {reason}"
 
 
-def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, str]:
-    """`_detail` for many rows: one query per document type instead of several per row (review 4 N3). The audit type
-    still counts differences per sheet, as that needs the lines of each."""
+def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, Text]:
+    """What each document is about, in both languages: one query per document type, not per row (review 4 N3). The
+    audit type still counts differences per sheet, as that needs the lines of each. Other types show their number."""
     ids: dict[str, list[uuid.UUID]] = {}
     for i in instances:
         ids.setdefault(i.document_type, []).append(i.document_id)
-    out: dict[uuid.UUID, str] = {}
-
-    def lines_text(document: Any, reason: str) -> str | None:
-        lines = list(document.lines.all())  # prefetched
-        if not lines:
-            return None
-        return f"{lines[0].item.code} · {sum((x.qty for x in lines), Decimal(0)).normalize():f} · {reason}"
-
+    out: dict[uuid.UUID, Text] = {}
     for kind, model in (("br_damage", BrDamage), ("br_pool_move", PoolTransfer)):
         for row in (
             model.objects.filter(organization=organization, document_id__in=ids.get(kind, []))
             .select_related("document")
             .prefetch_related("document__lines__item")
         ):
-            if (text := lines_text(row.document, row.reason_bn)) is not None:
+            if text := _lines_text(list(row.document.lines.all()), row.reason_bn):
                 out[row.document_id] = text
+    if transfers := ids.get("br_transfer_dispatch", []) + ids.get("br_transfer_shortage", []):
+        from apps.br_transfer.models import TransferOrderInfo
+
+        for o in TransferOrderInfo.objects.filter(organization=organization, pk__in=transfers).select_related(
+            "item__base_uom", "source", "destination"
+        ):
+            count = f"{(o.shortage_qty or o.qty).normalize():f}"
+            out[o.pk] = (
+                f"{o.source.name_bn} → {o.destination.name_bn} · {o.item.code} · {bn_digits(count)} {o.item.base_uom.code}",
+                f"{o.source.name_en or o.source.name_bn} → {o.destination.name_en or o.destination.name_bn} · {o.item.code} · {count} {o.item.base_uom.code}",
+            )
     wanted = ids.get("br_stock_in_incharge", []) + ids.get("br_stock_in", [])
     for info in (
         BrReceiptInfo.objects.filter(organization=organization, document_id__in=wanted)
@@ -85,18 +75,87 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         .prefetch_related("document__lines")
     ):
         lines = list(info.document.lines.all())
-        total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0))
+        total = sum((x.qty * (x.unit_cost or Decimal(0)) for x in lines), Decimal(0)).quantize(Decimal("0.01"))
         paper = f"{info.voucher_no} · " if info.voucher_no else ""
         out[info.document_id] = (
-            f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} lines · ৳{total.quantize(Decimal('0.01')):,}"
+            f"{paper}{info.from_whom or KIND_BN[info.kind]} · {bn_digits(len(lines))} লাইন · ৳{bn_digits(f'{total:,}')}",
+            f"{paper}{info.from_whom or info.get_kind_display()} · {len(lines)} lines · ৳{total:,}",
         )
+    for req in (
+        BrReqInfo.objects.filter(organization=organization, requisition_id__in=ids.get("requisition", []))
+        .select_related("requester_employee", "gang")
+        .prefetch_related("requisition__lines__item__base_uom")
+    ):
+        asked, person, gang = list(req.requisition.lines.all()), req.requester_employee, req.gang
+        if not asked:
+            continue
+        first, more = asked[0], len(asked) - 1
+        what = f"{first.item.code} · {f'{first.base_qty.normalize():f}'} {first.item.base_uom.code}"
+        what_bn = f"{first.item.code} · {bn_digits(f'{first.base_qty.normalize():f}')} {first.item.base_uom.code}"
+        out[req.requisition_id] = (
+            " · ".join(
+                x
+                for x in (
+                    person.name_bn if person else "",
+                    f"গ্যাং {bn_digits(gang.number)}" if gang else "",
+                    what_bn,
+                    f"আরও {bn_digits(more)}টি" if more else "",
+                )
+                if x
+            ),
+            " · ".join(
+                x
+                for x in (
+                    (person.name_en or person.name_bn) if person else "",
+                    f"Gang {gang.number}" if gang else "",
+                    what,
+                    f"{more} more" if more else "",
+                )
+                if x
+            ),
+        )
+    if sheets := ids.get("br_audit", []):
+        from .services_audit import differences
+
+        for sheet in AuditSheet.objects.filter(organization=organization, pk__in=sheets).annotate(n=Count("lines")):
+            found = len(differences(sheet))
+            out[sheet.pk] = (
+                f"{sheet.ref_no} · {bn_digits(sheet.n)} লাইন · {bn_digits(found)}টি পার্থক্য",
+                f"{sheet.ref_no} · {sheet.n} lines · {found} differences",
+            )
+    if returns := ids.get("br_return_reopen", []):
+        from apps.br_reports.models import MonthlyReturn
+        from apps.br_reports.services import month_label
+
+        for r in MonthlyReturn.objects.filter(organization=organization, pk__in=returns).select_related("office"):
+            label = month_label(r.year, r.month)
+            out[r.pk] = (
+                f"{r.office.name_bn} · {bn_digits(label)} · {r.reopen_reason}",
+                f"{r.office.display_code} · {label} · {r.reopen_reason}",
+            )
+    issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
+    for issue in (
+        BrIssueInfo.objects.filter(organization=organization, document_id__in=issues)
+        .select_related("document", "employee")
+        .prefetch_related("document__lines__item")
+    ):  # who takes what: the document has no number before it is posted
+        if text := _lines_text(list(issue.document.lines.all()), issue.work_desc_bn):
+            person = issue.employee
+            out[issue.document_id] = (
+                f"{person.name_bn} · {text[0]}" if person else text[0],
+                f"{person.name_en or person.name_bn} · {text[1]}" if person else text[1],
+            )
     tier = ids.get("br_direct_out_tier", [])
     if tier:  # why a line without a quantity excess is here: its value limit could not be checked (D-BR-078)
         for log in AuditLog.objects.for_org(organization).filter(
             object_id__in=tier, action="br_store.direct_out.over_limit"
         ):
             if codes := (log.changes or {}).get("after", {}).get("cost_unknown"):
-                out[log.object_id] = f"{', '.join(codes)} · মূল্য জানা নেই (মূল্যসীমা যাচাই হয়নি)"
+                names = ", ".join(codes)
+                out[log.object_id] = (
+                    f"{names} · মূল্য জানা নেই (মূল্যসীমা যাচাই হয়নি)",
+                    f"{names} · cost unknown (the value limit was not checked)",
+                )
     return out
 
 
@@ -115,7 +174,10 @@ def inbox(user: User, organization: Organization, *, document_type: str = "") ->
     queryset = workflow_selectors.inbox(user, organization)
     if document_type:
         queryset = queryset.filter(document_type=document_type)
-    instances = list(queryset)
+    return rows(list(queryset), organization)
+
+
+def rows(instances: list[ApprovalInstance], organization: Organization) -> list[dict[str, Any]]:
     offices = {
         o.warehouse_id: o
         for o in Office.objects.filter(
@@ -129,18 +191,16 @@ def inbox(user: User, organization: Organization, *, document_type: str = "") ->
         kind = registry.get(i.document_type)
         office = offices.get(i.warehouse_id)
         since = i.reminded_at or i.updated_at
+        about_bn, about_en = details.get(i.document_id, (i.document_number, i.document_number))
         out.append(
             {
                 "id": str(i.pk), "type": i.document_type, "type_name_en": kind.name_en if kind else i.document_type,
                 "type_name_bn": kind.name_bn if kind else i.document_type, "number": i.document_number,
                 "document_id": str(i.document_id), "office": office.key if office else "", "office_name_bn": office.name_bn if office else "",
-                "office_name_en": office.name_en if office else "", "detail": details.get(i.document_id) or _detail(organization, i),
+                "office_name_en": office.name_en if office else "", "detail_bn": about_bn, "detail_en": about_en,
                 "requester": i.requester.display_name if i.requester else "", "why": _why(i),
                 "waiting_minutes": int((now - since).total_seconds() // 60), "created_at": i.created_at,
                 "link": kind.link(i.document_id) if kind else "",
             }
         )  # fmt: skip
     return out
-
-
-_ = uuid

@@ -47,7 +47,8 @@
     "reject": "বাতিল",
     "rejectWhy": "বাতিলের কারণ",
     "rejected": "অনুরোধ বাতিল হয়েছে।",
-    "needed": "প্রয়োজন {{qty}}, আদেশ {{ordered}}"
+    "needed": "প্রয়োজন {{qty}}, আদেশ {{ordered}}",
+    "find": "মজুদ খুঁজুন"
   },
   "form": {
     "title": "স্থানান্তরের অনুরোধ",
@@ -138,7 +139,8 @@
     "note": "মন্তব্য",
     "returned": "ফেরত",
     "printChallan": "চালান ছাপুন",
-    "printGatePass": "গেট পাস ছাপুন"
+    "printGatePass": "গেট পাস ছাপুন",
+    "qtyOrdered": "আদেশকৃত"
   },
   "result": {
     "OK": "গৃহীত",

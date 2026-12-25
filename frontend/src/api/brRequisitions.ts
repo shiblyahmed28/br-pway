@@ -113,6 +113,7 @@ export interface ReqInput {
 export function useCreateReq() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: ReqInput) => apiFetch<ReqDoc>(`${BASE}/`, { method: 'POST', body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-req'] }),
   });
@@ -146,6 +147,7 @@ export type ReqStep =
 export function useReqStep() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (v: { id: string; step: ReqStep; body?: Record<string, unknown> }) =>
       apiFetch<ReqDoc>(`${BASE}/${v.id}/${v.step}/`, { method: 'POST', body: v.body ?? {} }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-req'] }),
@@ -155,6 +157,7 @@ export function useReqStep() {
 export function useReturnUnused() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (v: { id: string; line_no: number; qty: string; grade: string; reason: string }) =>
       apiFetch<ReqDoc>(`${BASE}/${v.id}/return/`, {
         method: 'POST',

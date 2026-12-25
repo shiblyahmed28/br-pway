@@ -56,8 +56,9 @@ export function LineEditor({ office, lines, items, onItems, onChange }: Props) {
                 onSearch={setQ}
                 onChange={(v) => pick(line.key, v)}
                 options={[
-                  ...(item && !options.some((o) => o.id === item.id) ? [item] : []),
+                  // after the matches: Enter takes the first one, which must not be the old choice
                   ...options,
+                  ...(item && !options.some((o) => o.id === item.id) ? [item] : []),
                 ].map((i) => ({ value: i.id, label: label(i) }))}
               />
             </label>

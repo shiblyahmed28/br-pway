@@ -100,7 +100,7 @@ def test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer(org
     pk = damage(w).json()["id"]
     data = send(client_for(w.incharge, org), "get", INBOX).json()
     row = next(x for x in data["results"] if x["document_id"] == pk)
-    assert row["type"] == "br_damage" and row["office"] == CML and "ভেঙে" in row["detail"]
+    assert row["type"] == "br_damage" and row["office"] == CML and "ভেঙে" in row["detail_bn"]
     assert row["why"]["step"] == 1 and row["waiting_minutes"] >= 0 and data["counts"]["br_damage"] >= 1
     assert not [x for x in send(w.sk, "get", INBOX).json()["results"] if x["document_id"] == pk]  # not the keeper's
     assert not [
@@ -191,4 +191,17 @@ def test_the_inbox_costs_the_same_queries_for_one_row_or_many(org, w):
         damage(w, n=n)
     many_cost, many = cost()
     assert many == one + 3 and many_cost <= one_cost + 2, (one_cost, many_cost)
-    assert all("ভেঙে" in r["detail"] for r in send(ssae, "get", INBOX).json()["results"])
+    assert all("ভেঙে" in r["detail_bn"] for r in send(ssae, "get", INBOX).json()["results"])
+
+
+def test_an_approver_reads_the_document_before_answering(org, w):
+    """Chrome walk 6: "View" of a waiting stock-in or issue led to a page that does not exist."""
+    pk = damage(w, n="5").json()["id"]
+    ssae = client_for(w.incharge, org)
+    about = send(ssae, "get", f"/approvals/{pk}/")
+    assert about.status_code == 200, about.json()
+    body = about.json()
+    assert [(x["item_code"], D(str(x["qty"]))) for x in body["lines"]] == [(w.store.item.code, D(5))]
+    assert body["facts"][0]["key"] == "reason" and body["link"] == f"/br/approvals?id={pk}"
+    assert send(ssae, "get", f"/approvals/{body['id']}/").json()["document_id"] == pk  # by the approval too
+    assert send(w.sk, "get", f"/approvals/{pk}/").status_code == 404  # it does not wait for the keeper

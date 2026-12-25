@@ -105,8 +105,11 @@ def on_hand(w, status="AVAILABLE"):
 def test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_and_2_come_back(org, w):
     pk = sent(w, "20")
     assert BrReqInfo.objects.get(requisition_id=pk).via == "APP"
+    waiting = send(w.ic, "get", "/approvals/inbox/").json()["results"][0]  # who asks for what, not just the number
+    assert w.store.item.code in waiting["detail_en"] and "20" in waiting["detail_en"] and "২০" in waiting["detail_bn"]
     done = step(w.ic, pk, "approve", quantities={"1": "12"}).json()
     assert done["state"] == "APPROVED" and float(done["lines"][0]["approved"]) == 12
+    assert [x["action"] for x in done["timeline"]] == ["created", "submitted", "approved"]  # core's own rows left out
     issued = step(w.sk, pk, "issue").json()
     assert issued["state"] == "COMPLETED" and float(issued["lines"][0]["issued"]) == 12
     challan = issued["issues"][0]["challan_no"]
@@ -146,6 +149,13 @@ def test_the_requester_is_told_when_the_office_raises_one_for_them(org, w):
     Employee.objects.filter(pk=w.man.pk).update(user=w.req)  # the person the keeper writes it for has a login
     doc = make(w, w.sk, via="OFFICE", requester=str(w.man.pk))
     assert Delivery.objects.filter(event_code="br.req.raised_for", recipient=w.req).exists(), doc["id"]
+    # Chrome walk 6: "ready to collect" went to the keeper who typed it, not to the person who asked
+    step(w.sk, doc["id"], "submit")
+    step(w.ic, doc["id"], "approve")
+    step(w.sk, doc["id"], "issue")
+    assert step(w.sk, doc["id"], "ready").status_code == 200
+    told = Delivery.objects.filter(event_code="br.req.ready").values_list("recipient_id", flat=True)
+    assert set(told) == {w.req.pk}
 
 
 def test_wrong_input_is_named(org, w):

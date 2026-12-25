@@ -12,6 +12,9 @@ _CHAIN = ("SCOPE_POST:AEN", "SCOPE_POST:SAEN", "SCOPE_POST:DEN")
 _STORE = ("OFFICE_POST:SSAE", "OFFICE_POST:SK")
 
 
+_TRANSFER = ("challan_no", "source_name", "destination_name", "item_name", "qty", "uom")
+
+
 def register_all() -> None:
     r = register_event
     # br_org
@@ -110,17 +113,40 @@ def register_all() -> None:
     r("br.req.ready", "br_store", "মালামাল প্রস্তুত", "Items ready to collect", ("REQUESTER",))
     r("br.recovery.due", "br_store", "মালামাল ফেরতের সময়", "Recovery due", ("OFFICE_POST:SK",))
     r("br.audit.submitted", "br_store", "মজুদ যাচাই জমা", "Stock count submitted", ("APPROVER",))
-    r("br.damage.submitted", "br_store", "ক্ষতির প্রতিবেদন জমা", "Damage report submitted", ("APPROVER",))
+    r(
+        "br.damage.submitted",
+        "br_store",
+        "ক্ষতির প্রতিবেদন জমা",
+        "Damage report submitted",
+        ("APPROVER",),
+        variables=("item_name", "qty", "uom"),
+    )
     # br_transfer (the destination or the other store is named with `extra_office_ids`)
     r("br.transfer.requested", "br_transfer", "স্থানান্তরের অনুরোধ", "Transfer requested", ("APPROVER",))
-    r("br.transfer.ordered", "br_transfer", "স্থানান্তরের আদেশ", "Transfer ordered", _STORE, variables=("challan_no",))
+    r("br.transfer.ordered", "br_transfer", "স্থানান্তরের আদেশ", "Transfer ordered", _STORE, variables=_TRANSFER)
     r(
         "br.transfer.dispatched",
         "br_transfer",
         "স্থানান্তর পাঠানো হয়েছে",
         "Transfer dispatched",
         _STORE,
-        variables=("challan_no",),
+        variables=_TRANSFER,
+    )
+    r(
+        "br.transfer.dispatch_waiting",
+        "br_transfer",
+        "স্থানান্তর প্রেরণ স্টোর ইনচার্জের অপেক্ষায়",
+        "Transfer dispatch waits for the Store In-Charge",
+        ("APPROVER",),
+        variables=_TRANSFER,
+    )
+    r(
+        "br.transfer.report_submitted",
+        "br_transfer",
+        "স্থানান্তরের পরিদর্শন প্রতিবেদন জমা",
+        "Transfer inspection report submitted",
+        ("APPROVER",),
+        variables=_TRANSFER,
     )
     r(
         "br.transfer.received",
@@ -128,15 +154,15 @@ def register_all() -> None:
         "স্থানান্তর গৃহীত",
         "Transfer received",
         (*_STORE, "REQUESTER", "SUBJECT", "ACTOR"),  # SUBJECT: the officer who ordered it
-        variables=("challan_no",),
+        variables=_TRANSFER,
     )
     r(
         "br.transfer.shortage",
         "br_transfer",
         "স্থানান্তরে ঘাটতি",
         "Transfer shortage",
-        ("ACTOR", "SUBJECT", "SCOPE_POST:DEN"),
-        variables=("challan_no",),
+        ("APPROVER", "ACTOR", "SUBJECT", "SCOPE_POST:DEN"),  # APPROVER: the source store answers the write-off
+        variables=_TRANSFER,
     )
     # br_purchase
     r("br.pr.submitted", "br_purchase", "ক্রয়ের চাহিদা জমা", "Purchase requisition submitted", ("APPROVER",))

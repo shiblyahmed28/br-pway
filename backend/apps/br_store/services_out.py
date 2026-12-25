@@ -45,6 +45,7 @@ from apps.workflow.models import InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
+from core.common.digits import bangla_digits
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
@@ -195,8 +196,13 @@ def _read_lines(organization: Organization, office: Office, rows: list[dict[str,
         if code:
             errors.append((number, field, code))
     if errors:
+        # the message names the first wrong line and why; the details have them all
+        first, _, why = errors[0]
+        more = len(errors) - 1
+        en, bn = LINE_MESSAGES[why]
         raise ValidationFailed(
-            f"{len(errors)} lines are wrong.", message_bn=f"{len(errors)}টি লাইন ভুল।",
+            f"Line {first}: {en}" + (f" ({more} more wrong)" if more else ""),
+            message_bn=bangla_digits(f"লাইন {first}: ") + bn + (bangla_digits(f" (আরও {more}টি লাইন ভুল)") if more else ""),
             details=[{"field": f"lines[{n}].{f}", "code": c, "message": LINE_MESSAGES[c][0]} for n, f, c in errors],
         )  # fmt: skip
     return lines
@@ -580,8 +586,9 @@ def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) 
     child_info = BrIssueInfo.objects.create(
         organization=organization, document=child, office=office, receiver_kind=info.receiver_kind, employee=info.employee,
         gang=info.gang, request_via=info.request_via, work_type=info.work_type, line_side=info.line_side, km_from=info.km_from,
-        km_to=info.km_to, work_desc_bn=info.work_desc_bn, expects_recovery=info.expects_recovery,
-        expected_recovery_qty=info.expected_recovery_qty, split_parent=info, created_by=actor, updated_by=actor,
+        km_to=info.km_to, work_desc_bn=info.work_desc_bn,
+        # the material expected back is one figure for the whole work: it stays with the parent
+        expects_recovery=False, expected_recovery_qty=None, split_parent=info, created_by=actor, updated_by=actor,
     )  # fmt: skip
     _release(actor, organization, document)
     kept = [
@@ -707,7 +714,7 @@ def register() -> None:
                 on_approved=approved,
                 on_rejected=_on_rejected,
                 on_returned=_on_returned,
-                link=lambda pk: f"/br/out/{pk}",
+                link=lambda pk: f"/br/approvals?id={pk}",
                 announces_outcome=False,
             )
         )

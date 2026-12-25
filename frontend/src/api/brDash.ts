@@ -102,7 +102,13 @@ export interface Dashboard {
   pending?: {
     count: number;
     link: string;
-    items: { title_bn: string; title_en: string; detail: string; link: string }[];
+    items: {
+      title_bn: string;
+      title_en: string;
+      detail_bn: string;
+      detail_en: string;
+      link: string;
+    }[];
   };
   reorder?: DashReorder[];
   reorder_link?: string;

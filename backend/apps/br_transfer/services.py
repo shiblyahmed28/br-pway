@@ -80,6 +80,16 @@ def _record(actor: User | None, action: str, subject: Any, organization: Organiz
     audit.record(actor, f"br_transfer.{action}", subject, {"after": after} if after else {}, organization=organization)
 
 
+def _words(info: TransferOrderInfo) -> dict[str, str]:
+    """What every message about an order may say, in both languages."""
+    return {
+        "challan_no": info.challan_no, "qty": str(info.shortage_qty or info.qty), "uom": info.item.base_uom.code,
+        "source_name_bn": info.source.name_bn, "source_name_en": info.source.name_en or info.source.name_bn,
+        "destination_name_bn": info.destination.name_bn, "destination_name_en": info.destination.name_en or info.destination.name_bn,
+        "item_name_bn": info.item.name_bn, "item_name_en": info.item.name_en or info.item.name_bn,
+    }  # fmt: skip
+
+
 def _store(organization: Organization, office: Office | None) -> Office:
     if office is None or office.warehouse_id is None or office.organization_id != organization.pk:
         raise NotFoundError()
@@ -293,8 +303,13 @@ def _bn(text: str) -> str:
     return text.translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
 
+def order_text_template(organization: Organization) -> str:
+    """The wording set in master settings ({item} {qty} {uom} {source} {destination}), or empty for the built-in one."""
+    return str(settings_selectors.get("br.transfer.order_text_bn", org=organization) or "").strip()
+
+
 def _order_text(organization: Organization, dest: Office, source: Office, item: Item, qty: Decimal) -> str:
-    template = str(settings_selectors.get("br.transfer.order_text_bn", org=organization) or "").strip()
+    template = order_text_template(organization)
     values = {"item": item.name_bn or item.name_en, "qty": f"{qty:f}", "uom": item.base_uom.code,
               "source": source.name_bn, "destination": dest.name_bn}  # fmt: skip
     if template:
@@ -409,7 +424,7 @@ def order(
     request.save()
     _record(actor, "ordered", info, organization, source=source.key, qty=str(qty), resolver=resolver.key)
     emit("br.transfer.ordered", office=source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(dest.pk)], "challan_no": "", "office": source.display_code, "destination": dest.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code})  # fmt: skip
     return info
 
 
@@ -494,8 +509,8 @@ def dispatch(actor: User, organization: Organization, pk: uuid.UUID, data: dict[
         chains.ensure_workflow(actor, organization, DISPATCH_TYPE, info.source, [policy.INCHARGE], "স্থানান্তর প্রেরণ")
         instance = engine.submit(actor, organization, DISPATCH_TYPE, info.pk)
         if instance.status == InstanceStatus.PENDING:
-            emit("br.damage.submitted", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-                 context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": info.source.display_code})  # fmt: skip
+            emit("br.transfer.dispatch_waiting", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
+                 context={**_words(info), "approver_user_ids": [str(u) for u in instance.waiting_on], "office": info.source.display_code})  # fmt: skip
         return info
     return _send(actor, organization, info)
 
@@ -521,7 +536,7 @@ def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> Tr
     info.save()
     _record(actor, "dispatched", info, organization, challan_no=challan, gate_pass_no=info.gate_pass_no)
     emit("br.transfer.dispatched", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], "challan_no": challan, "office": info.source.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code})  # fmt: skip
     return info
 
 
@@ -593,19 +608,38 @@ def submit_report(actor: User, organization: Organization, pk: uuid.UUID, data: 
     inspection.status, inspection.updated_by, inspection.reported_by = InspectionStatus.SUBMITTED, actor, actor
     inspection.save()
     _record(actor, "inspection_reported", info, organization, result=result, accepted=str(accepted))
+    # the report is approved on the page of the transfer, not in the inbox
+    emit("br.transfer.report_submitted", office=info.destination, actor=actor, ref=("br_transfer.order", str(info.pk)),
+         context={"approver_user_ids": [str(u) for u in report_approvers(organization, info) if u != actor.pk],
+                  **_words(info), "office": info.destination.display_code, "link": f"/br/transfer/{info.pk}"})  # fmt: skip
     return inspection
+
+
+def _approver_posts(organization: Organization) -> set[str]:
+    raw = str(settings_selectors.get(APPROVER_POSTS_SETTING, org=organization))
+    return {x.strip().upper() for x in raw.split(",") if x.strip()}
+
+
+def holds_approver_post(actor: User, organization: Organization) -> bool:
+    posts = _approver_posts(organization)
+    return any(p.post.upper() in posts for p in org_selectors.user_profiles(actor, organization))
+
+
+def report_approvers(organization: Organization, info: TransferOrderInfo) -> list[uuid.UUID]:
+    """The holders of the approver posts in the nearest office above the receiving store that has any."""
+    ctx, office = SimpleNamespace(organization=organization), info.destination.parent
+    while office is not None:
+        if found := org_approvals.holders(ctx, office, _approver_posts(organization)):  # type: ignore[arg-type]
+            return found
+        office = office.parent
+    return []
 
 
 @transaction.atomic
 def approve_report(actor: User, organization: Organization, pk: uuid.UUID) -> TransferInspection:
     info = _info(organization, pk, lock=True)
     _in_reach(actor, organization, info.destination, INSPECT_APPROVE_PERM)
-    posts = {
-        x.strip().upper()
-        for x in str(settings_selectors.get(APPROVER_POSTS_SETTING, org=organization)).split(",")
-        if x.strip()
-    }
-    if not any(p.post.upper() in posts for p in org_selectors.user_profiles(actor, organization)):
+    if not holds_approver_post(actor, organization):
         raise PermissionDeniedError()  # master settings say which posts approve a report
     inspection = _inspection(info)
     if inspection.status != InspectionStatus.SUBMITTED:
@@ -698,7 +732,7 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
     _record(actor, "received", info, organization, qty=str(got), shortage=str(shortage))
     asked = info.request_line.request.created_by_id if info.request_line else None
     requester = str(asked) if asked else None
-    context = {"extra_office_ids": [str(info.source_id)], "challan_no": info.challan_no, "office": info.destination.display_code,
+    context = {"extra_office_ids": [str(info.source_id)], **_words(info), "office": info.destination.display_code,
                "requester_user_id": requester, "subject_user_id": str(info.ordered_by_id)}  # fmt: skip
     emit(
         "br.transfer.received",
@@ -742,7 +776,7 @@ def _propose_shortage(actor: User, organization: Organization, info: TransferOrd
     )  # the receiver is outside the source store's reach, so no `submit`
     _record(actor, "shortage_proposed", info, organization, qty=str(info.shortage_qty))
     emit("br.transfer.shortage", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], "challan_no": info.challan_no, "office": info.source.display_code, "subject_user_id": str(info.ordered_by_id),
+         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code, "subject_user_id": str(info.ordered_by_id),
                   "approver_user_ids": [str(u) for u in instance.waiting_on] if instance.status == InstanceStatus.PENDING else []})  # fmt: skip
 
 

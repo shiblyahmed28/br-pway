@@ -1,1 +1,1 @@
-BR P-Way: Challan {{ challan_no }} was dispatched towards {{ office_name }}.
+BR P-Way: {{ qty }} {{ uom }} of {{ item_name }} left {{ source_name }} for {{ destination_name }} (challan {{ challan_no }}).

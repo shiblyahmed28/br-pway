@@ -14,7 +14,7 @@ from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
 from .models import TransferInspection, TransferOrderInfo, TransferRequest
-from .services import VIEW_PERMS, _reach
+from .services import VIEW_PERMS, _reach, holds_approver_post
 
 
 def requests_qs(actor: User, organization: Organization) -> QuerySet[TransferRequest]:
@@ -91,6 +91,31 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
 
 
 _ = org_selectors
+
+
+# What a person may do with an order: the permission has to reach the store that does the step, not just any store.
+_ACTIONS = (
+    ("dispatch", "br.transfer.dispatch", "source_id"),
+    ("cancel", "br.transfer.order", "destination_id"),
+    ("inspect", "br.transfer.inspect", "destination_id"),
+    ("inspect_approve", "br.transfer.inspect_approve", "destination_id"),
+    ("receive", "br.transfer.receive", "destination_id"),
+)
+
+
+def order_detail(actor: User, organization: Organization, pk: uuid.UUID) -> dict[str, Any]:
+    """One order with `actions`, so the page of the sending store shows no form of the receiving one."""
+    found = order_or_404(actor, organization, pk)
+    row = order_row(found, detail=True)
+    row["actions"] = [
+        name
+        for name, perm, side in _ACTIONS
+        if org_selectors.office_qs(actor, organization, perm).filter(pk=getattr(found, side)).exists()
+    ]
+    # master settings also say which posts approve a report
+    if "inspect_approve" in row["actions"] and not holds_approver_post(actor, organization):
+        row["actions"].remove("inspect_approve")
+    return row
 
 
 def items_for(organization: Organization, q: str, ids: list[str] | None = None) -> list[dict[str, Any]]:

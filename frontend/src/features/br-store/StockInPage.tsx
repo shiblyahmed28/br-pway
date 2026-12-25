@@ -331,8 +331,9 @@ function Form({ office }: { office: string }) {
                 onSearch={setQ}
                 onChange={(v) => patch(line.key, { item: options.find((o) => o.id === v) ?? null })}
                 options={[
-                  ...(line.item && !options.some((o) => o.id === line.item?.id) ? [line.item] : []),
+                  // after the matches: Enter takes the first one, which must not be the old choice
                   ...options,
+                  ...(line.item && !options.some((o) => o.id === line.item?.id) ? [line.item] : []),
                 ].map((i) => ({ value: i.id, label: `${i.code} · ${bn ? i.name_bn : i.name_en}` }))}
               />
             </label>

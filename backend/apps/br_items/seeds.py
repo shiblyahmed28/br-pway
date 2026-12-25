@@ -63,11 +63,11 @@ def seed_demo_stock(ctx: SeedContext) -> None:
     from decimal import Decimal
 
     from apps.br_org.models import Office
-    from apps.inventory.models import ItemPool, StockGrade, StockPool
+    from apps.inventory.models import InventoryTransaction, ItemPool, StockGrade, StockPool
     from apps.inventory.selectors import statuses
     from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
     from apps.masterdata.models import Item
-    from apps.warehouses.models import Location
+    from apps.warehouses.models import Location, SystemLocation
 
     from .models import BrItemProfile, ReorderLevel
 
@@ -101,7 +101,11 @@ def seed_demo_stock(ctx: SeedContext) -> None:
     )
     for key, qty, level in DEMO_STOCK:
         office = Office.objects.filter(organization=organization, key=key, warehouse__isnull=False).first()
-        place = Location.objects.filter(warehouse_id=office.warehouse_id).first() if office else None
+        place = (
+            Location.objects.filter(warehouse_id=office.warehouse_id, system_type=SystemLocation.RECEIVING).first()
+            if office
+            else None
+        )
         if office is None or place is None:
             continue
         for item in items:
@@ -109,16 +113,19 @@ def seed_demo_stock(ctx: SeedContext) -> None:
                 organization=organization, item=item, pool=pool, office=office,
                 defaults={"level": Decimal(level), "created_by": actor, "updated_by": actor},
             )  # fmt: skip
+            stock_key = f"br-demo-stock-{key}-{item.code}"
+            if InventoryTransaction.objects.filter(organization=organization, idempotency_key=stock_key).exists():
+                ctx.result.existing += 1  # seeded before, perhaps into another place: never twice
+                continue
             line = PostingLine(
                 item_id=item.pk, qty=Decimal(qty), uom_id=item.base_uom_id, from_location_id=None,
                 to_location_id=place.pk, from_status_id=None, to_status_id=available.pk, pool_id=pool.pk, grade_id=grade.pk,  # noqa: E501
             )  # fmt: skip
-            result = post_transaction(
+            post_transaction(
                 PostingRequest(
                     organization=organization, txn_type="RECEIPT", lines=(line,), warehouse_id=office.warehouse_id
                 ),
                 actor,
-                f"br-demo-stock-{key}-{item.code}",
+                stock_key,
             )
-            ctx.result.existing += 1 if result.replayed else 0
-            ctx.result.created += 0 if result.replayed else 1
+            ctx.result.created += 1

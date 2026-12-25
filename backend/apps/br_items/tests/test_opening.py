@@ -258,7 +258,8 @@ def test_a_person_cannot_approve_what_they_entered(org, store):
     send(ssae, "post", URL + "submit/")
     res = send(ssae, "post", URL + "approve/")
     assert res.status_code in (403, 404, 422)
-    assert send(aen, "post", URL + "approve/").status_code in (403, 404, 422)  # AEN is the second step, not the first
+    # the In-Charge's own entry counts as the In-Charge step (D-BR-088), so the AEN is next
+    assert send(aen, "post", URL + "approve/").status_code == 200
 
 
 # ---------------------------------------------------------------- the scope
@@ -470,6 +471,24 @@ def test_the_audit_entry_of_a_save_keeps_each_line_before_and_after(org, who, st
     entry = AuditLog.objects.filter(action="br_items.opening.lines_saved").order_by("-id").first()
     changes = entry.changes["after"]["changes"]
     assert changes[0]["before"]["qty"].startswith("5") and changes[0]["after"]["qty"].startswith("8")
+
+
+def test_the_opening_posts_to_the_receiving_place_where_requisitions_can_take_it(org, who, store):
+    """Chrome walk 6: it went to the oldest place, which can be DISPATCH; a requisition then said "0 in stock"."""
+    from datetime import timedelta
+
+    from apps.inventory.models import InventoryBalance
+    from apps.warehouses.models import Location
+
+    places = Location.objects.filter(warehouse_id=store.office.warehouse_id)
+    oldest = places.order_by("created_at").first()
+    places.filter(system_type="DISPATCH").update(created_at=oldest.created_at - timedelta(days=1))
+    put(who["SK-CML"], [line(store.item, 7, "IMP", "NEW", "100")])
+    send(who["SK-CML"], "post", URL + "submit/")
+    send(who["SSAE-CML"], "post", URL + "approve/")
+    send(who["AEN-CML"], "post", URL + "approve/")
+    held = InventoryBalance.objects.filter(warehouse_id=store.office.warehouse_id, item=store.item, on_hand__gt=0)
+    assert [b.location.system_type for b in held] == ["RECEIVING"]
 
 
 def test_the_opening_posts_to_the_location_named_in_the_setting(org, who, store):

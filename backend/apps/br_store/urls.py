@@ -65,6 +65,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("stock/", views_stock.StockView.as_view(), name="br-stock"),
     path("stock/export/", views_stock.StockExportView.as_view(), name="br-stock-export"),
     path("approvals/inbox/", views_stock.InboxView.as_view(), name="br-approvals-inbox"),
+    path("approvals/<uuid:pk>/", views_stock.InboxDetailView.as_view(), name="br-approvals-detail"),
     path("approvals/<uuid:pk>/act/", views_stock.InboxActView.as_view(), name="br-approvals-act"),
     path("audits/", views_audit.AuditListView.as_view(), name="br-audits"),
     path("audits/<uuid:pk>/", views_audit.AuditDetailView.as_view(), name="br-audit-detail"),

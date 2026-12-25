@@ -1,5 +1,5 @@
 Subject: Transfer ordered
 
-A transfer order (challan {{ challan_no }}) involves {{ office_name }}.
+{{ qty }} {{ uom }} of {{ item_name }} is ordered from {{ source_name }} to {{ destination_name }}.
 
 — BR P-Way MMS

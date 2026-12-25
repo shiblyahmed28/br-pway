@@ -304,17 +304,18 @@ def test_every_store_with_a_warehouse_gets_a_snapshot_whatever_its_status(org, l
     assert n == Office.objects.filter(organization=org, warehouse__isnull=False).count()
 
 
-def test_the_pending_card_names_what_waits_and_links_to_the_br_inbox(org, lab, monkeypatch):  # noqa: F811
-    row = {
-        "type": "br_issue", "type_name_bn": "ইস্যু", "type_name_en": "Issue", "number": "CH/1",
-        "detail": "50 rail clips", "link": "/br/approvals?id=1",
-    }  # fmt: skip
-    monkeypatch.setattr(selectors.selectors_inbox, "inbox", lambda *a, **k: [row])
-    pending = selectors.pending_tasks(lab.aen, org)
-    assert pending["items"] == [
-        {"title_bn": "ইস্যু CH/1", "title_en": "Issue CH/1", "detail": "50 rail clips", "link": "/br/approvals?id=1"}
-    ]
-    assert pending["link"] == "/br/approvals"
+def test_the_pending_card_names_what_waits_and_links_to_it(org, lab):  # noqa: F811
+    """A real waiting document through the real inbox: a made-up row hid a renamed field (Chrome walk 6)."""
+    lab.set("br.enforce.incharge_transfer_dispatch", True)
+    order = lab.order(lab.request(200), 200).json()
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    pending = selectors.pending_tasks(lab.ssae_lkm, org)
+    assert pending["count"] == 1 and pending["link"] == "/br/approvals"
+    item = pending["items"][0]
+    assert set(item) == {"title_bn", "title_en", "detail_bn", "detail_en", "link"} and item["link"].startswith(
+        "/br/approvals?id="
+    )
+    assert item["title_bn"] and item["detail_bn"]
 
 
 def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F811

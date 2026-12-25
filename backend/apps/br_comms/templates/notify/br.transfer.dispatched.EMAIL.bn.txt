@@ -1,5 +1,5 @@
 Subject: স্থানান্তর পাঠানো হয়েছে
 
-চালান {{ challan_no }} {{ office_name }}-এর দিকে পাঠানো হয়েছে।
+{{ source_name }} থেকে {{ destination_name }}-এর দিকে {{ item_name }} {{ qty }} {{ uom }} পাঠানো হয়েছে (চালান {{ challan_no }})।
 
 — বিআর পি-ওয়ে এমএমএস

@@ -103,6 +103,7 @@ function useRefresh() {
 export function useUploadCleanup() {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (file: File) => {
       const form = new FormData();
       form.append('file', file);
@@ -115,6 +116,7 @@ export function useUploadCleanup() {
 export function useUpdateCleanupGroup(batchId: string) {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: ({ id, patch }: { id: string; patch: CleanupGroupPatch }) =>
       apiFetch<CleanupGroup>(`${BASE}/item-cleanup/${batchId}/groups/${id}/`, {
         method: 'PATCH',
@@ -127,6 +129,7 @@ export function useUpdateCleanupGroup(batchId: string) {
 export function useApproveCleanup() {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (batchId: string) =>
       apiFetch<CleanupBatch>(`${BASE}/item-cleanup/${batchId}/approve/`, { method: 'POST' }),
     onSuccess: refresh,
@@ -260,6 +263,7 @@ function useRefreshMaster() {
 export function useCreateItem() {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: NewItem) => apiFetch<MasterRow>(`${BASE}/items/`, { method: 'POST', body }),
     onSuccess: refresh,
   });
@@ -268,6 +272,7 @@ export function useCreateItem() {
 export function useSaveProfile(id: string) {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: Partial<ItemProfile>) =>
       apiFetch<ItemProfile>(`${BASE}/items/${id}/profile/`, { method: 'PUT', body }),
     onSuccess: refresh,
@@ -277,6 +282,7 @@ export function useSaveProfile(id: string) {
 export function useReclassifyItem(id: string) {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: { unit_code?: string; group_code?: string }) =>
       apiFetch<MasterRow>(`${BASE}/items/${id}/classification/`, { method: 'PATCH', body }),
     onSuccess: refresh,
@@ -286,6 +292,7 @@ export function useReclassifyItem(id: string) {
 export function useSaveOfficeSetting(id: string) {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: { office: string; sanction_scale?: string | null; is_enabled?: boolean }) =>
       apiFetch<OfficeSetting>(`${BASE}/items/${id}/office-settings/`, { method: 'PUT', body }),
     onSuccess: refresh,
@@ -295,6 +302,7 @@ export function useSaveOfficeSetting(id: string) {
 export function useSaveReorder(id: string) {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: { pool: string; office: string | null; level: string | null }) =>
       apiFetch<ReorderRow>(`${BASE}/items/${id}/reorder-levels/`, { method: 'PUT', body }),
     onSuccess: refresh,
@@ -305,6 +313,7 @@ export function useSaveReorder(id: string) {
 export function useRenameItem(id: string) {
   const refresh = useRefreshMaster();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: { name_bn: string; name_en: string }) =>
       apiFetch<{ id: string }>(`/api/v1/items/${id}/`, { method: 'PATCH', body }),
     onSuccess: refresh,
@@ -322,6 +331,7 @@ export interface ItemImportReport {
 export function useImportItems() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: ({ file, checkOnly }: { file: File; checkOnly: boolean }) => {
       const form = new FormData();
       form.append('file', file);

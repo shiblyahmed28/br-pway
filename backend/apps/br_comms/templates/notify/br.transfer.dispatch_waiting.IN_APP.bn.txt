@@ -1,0 +1,3 @@
+Subject: প্রেরণ অনুমোদন প্রয়োজন
+
+{{ source_name }} থেকে {{ destination_name }}-এ {{ item_name }} {{ qty }} {{ uom }} পাঠানোর আগে আপনার অনুমোদন দরকার।

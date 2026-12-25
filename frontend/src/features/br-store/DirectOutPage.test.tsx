@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -50,7 +50,12 @@ interface Seen {
   confirmed: unknown[];
 }
 
-function setup(over: Partial<typeof LOOKUP> = {}, stage = 'READY', item: object = ITEM) {
+function setup(
+  over: Partial<typeof LOOKUP> = {},
+  stage = 'READY',
+  item: object = ITEM,
+  open: object[] = [],
+) {
   const seen: Seen = { created: [], submitted: 0, confirmed: [] };
   const doc = {
     id: 'd1',
@@ -66,6 +71,7 @@ function setup(over: Partial<typeof LOOKUP> = {}, stage = 'READY', item: object 
     http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([STORE])),
     http.get('*/api/v1/br/direct-out/lookup/', () => HttpResponse.json({ ...LOOKUP, ...over })),
     http.get('*/api/v1/br/direct-out/stock/', () => HttpResponse.json([item])),
+    http.get('*/api/v1/br/direct-out/', () => HttpResponse.json({ results: open })),
     http.post('*/api/v1/br/direct-out/', async ({ request }) => {
       seen.created.push(await request.json());
       return HttpResponse.json(doc, { status: 201 });
@@ -122,6 +128,56 @@ describe('DirectOutPage', () => {
     }
     await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
     expect(screen.getByTestId('avail-0')).toHaveTextContent('1850 NOS');
+  });
+
+  it('hands over an approved issue from the list, with the code', async () => {
+    const user = userEvent.setup();
+    const row = (id: string, stage: string) => ({
+      id,
+      stage,
+      receiver_name_bn: 'করিম',
+      receiver_name_en: 'Karim',
+      created_at: '2026-12-25T02:00:00Z',
+      items: [{ code: 'PW-1', name_bn: 'প্লেট', name_en: 'Plate', qty: '150.000000', uom: 'NOS' }],
+    });
+    const seen = setup({}, 'READY', ITEM, [row('d1', 'READY'), row('d2', 'WAITING_TIER')]);
+    expect(await screen.findByText('Issues in progress')).toBeInTheDocument();
+    expect(screen.getByText('Over the limit: waiting for approval')).toBeInTheDocument();
+    const issue = screen.getAllByRole('button', { name: 'Issue with OTP' })[0]!; // only the approved one has it
+    await user.click(issue);
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), '123456');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('CH/2026/0001')).toBeInTheDocument();
+    expect(seen.created).toHaveLength(0); // no new document is made
+    expect(seen.confirmed).toHaveLength(1);
+  });
+
+  it('takes the item that was searched for, not the one chosen before', async () => {
+    const user = userEvent.setup();
+    setup();
+    const other = { ...ITEM, id: 'i2', code: 'PW-RAIL-9', name_en: 'Rail 90A' };
+    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
+    server.use(
+      http.get('*/api/v1/br/direct-out/stock/', ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('q') === 'RAIL' ? [other] : []),
+      ),
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.keyboard('RAIL');
+    await screen.findByText('PW-RAIL-9 · Rail 90A', {
+      selector: '.ant-select-item-option-content',
+    });
+    // the select reads the key code, which user-event leaves at 0
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Item' }), {
+      key: 'Enter',
+      keyCode: 13,
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Item' }).closest('.ant-select'),
+      ).toHaveTextContent('PW-RAIL-9'),
+    );
   });
 
   it('warns when the quantity is over the limit and marks the line in the review', async () => {

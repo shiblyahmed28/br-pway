@@ -25,9 +25,14 @@ class BrCommsConfig(AppConfig):
 
         register_all()
         bridge.connect(events)
-        from django.db.models.signals import post_save
+        from django.db.models.signals import post_save, pre_save
 
         post_save.connect(_revoke_on_deactivation, sender="accounts.User", dispatch_uid="br_comms_revoke_on_off")
+        pre_save.connect(
+            _skip_placeholder_mail,
+            sender="notifications.NotificationDelivery",
+            dispatch_uid="br_comms_skip_placeholder",
+        )
         post_migrate.connect(_seed_defaults, sender=self, dispatch_uid="br_comms_default_matrix")
 
 
@@ -37,3 +42,15 @@ def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:  # typ
         from . import otp
 
         otp.revoke_sessions(instance)
+
+
+def _skip_placeholder_mail(sender, instance, **kwargs) -> None:  # type: ignore[no-untyped-def]
+    """Core mails the address of the login. A person with only a mobile number has a made-up one there (D-BR-018):
+    such a mail can only bounce, so it is not sent. BR's own message reaches them by SMS or their real address."""
+    from core.notifications.models import DeliveryStatus
+
+    from .otp import PLACEHOLDER_DOMAIN
+
+    if instance.status == DeliveryStatus.QUEUED and instance.recipient.lower().endswith(PLACEHOLDER_DOMAIN):
+        instance.status = DeliveryStatus.SKIPPED
+        instance.error = "no_real_address"

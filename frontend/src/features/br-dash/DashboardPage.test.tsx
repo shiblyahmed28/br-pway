@@ -34,7 +34,8 @@ const base = {
       {
         title_bn: 'ইস্যু CH/1',
         title_en: 'Issue CH/1',
-        detail: 'over the limit',
+        detail_bn: 'সীমার বেশি',
+        detail_en: 'over the limit',
         link: '/br/approvals?id=1',
       },
     ],

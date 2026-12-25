@@ -350,8 +350,9 @@ def pending_tasks(user: User, organization: Organization, limit: int = 8) -> dic
         {
             "title_bn": f"{r['type_name_bn']} {r['number']}".strip(),
             "title_en": f"{r['type_name_en']} {r['number']}".strip(),
-            "detail": r["detail"],
-            "link": r["link"] or "/br/approvals",
+            "detail_bn": r["detail_bn"],
+            "detail_en": r["detail_en"],
+            "link": f"/br/approvals?id={r['id']}",
         }
         for r in rows[:limit]
     ]

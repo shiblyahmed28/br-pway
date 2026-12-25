@@ -85,8 +85,8 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
     ]
     trail = (
         AuditLog.objects.for_org(organization)
-        .filter(object_type__endswith="requisition", object_id=r.pk)
-        .order_by("at")
+        # core writes its own row for most steps under the same object: only BR's are the steps people know
+        .filter(object_type__endswith="requisition", object_id=r.pk, action__startswith="br_store.req.").order_by("at")
     )
     return {
         **row(info),

@@ -1,0 +1,214 @@
+# ruff: noqa: E501
+"""br_store: what an approver reads before answering (Chrome walk 6): the facts and the item lines of one document that
+waits for the caller, whatever its type. Only the people it waits for may open it; for everybody else it is not there.
+"""
+
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+from typing import Any
+
+from django.db.models import Q
+
+from apps.br_reports.numwords import bn_digits
+from apps.workflow import selectors as workflow_selectors
+from core.accounts.models import User
+from core.common.exceptions import NotFoundError
+from core.organizations.models import Organization
+
+from . import policy, selectors_inbox
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+
+LINE_LIMIT = 500  # an opening session may hold many lines; the full list is on its own page
+Fact = dict[str, str]
+
+
+def _fact(key: str, bn: Any, en: Any = None) -> list[Fact]:
+    """No fact when there is nothing to say. `key` is the label (i18n `approvals.fact.*`)."""
+    text = "" if bn is None else str(bn)
+    other = text if en is None else str(en)
+    return [{"key": key, "value_bn": text or other, "value_en": other or text}] if text or other else []
+
+
+def _person(key: str, employee: Any) -> list[Fact]:
+    return _fact(key, employee.name_bn, employee.name_en) if employee else []
+
+
+def _named(key: str, thing: Any) -> list[Fact]:
+    return _fact(key, thing.name_bn, thing.name_en) if thing else []
+
+
+def _km(info: Any) -> list[Fact]:
+    if info.km_from is None:
+        return []
+    text = f"{info.km_from:f}" + (f" - {info.km_to:f}" if info.km_to is not None else "")
+    return _fact("km", bn_digits(text), text)
+
+
+def _gang(gang: Any) -> list[Fact]:
+    return _fact("gang", bn_digits(gang.number), gang.number) if gang else []
+
+
+def _line(item: Any, qty: Decimal, *, pool: Any = None, grade: Any = None, **more: Any) -> dict[str, Any]:
+    return {
+        "item_code": item.code, "item_name_bn": item.name_bn, "item_name_en": item.name_en, "qty": qty,
+        "uom": item.base_uom.code, "pool": pool.code if pool else "",
+        "grade": grade.code if grade else "", "note": "", **more,
+    }  # fmt: skip
+
+
+def _document_lines(document: Any) -> list[dict[str, Any]]:
+    rows = document.lines.select_related("item__base_uom", "pool", "grade", "to_pool", "to_grade").order_by("line_no")
+    return [
+        _line(
+            x.item, x.qty, pool=x.pool, grade=x.grade, note=x.remarks, unit_cost=x.unit_cost,
+            to_pool=x.to_pool.code if x.to_pool else "", to_grade=x.to_grade.code if x.to_grade else "",
+        )
+        for x in rows[:LINE_LIMIT]
+    ]  # fmt: skip
+
+
+type Found = tuple[list[Fact], list[dict[str, Any]]]
+
+
+def _limits(info: BrIssueInfo) -> list[Fact]:
+    """The issue limit of each item on the document, so the approver sees what is exceeded."""
+    bn, en = [], []
+    for item, pool in {(x.item, x.pool) for x in info.document.lines.select_related("item", "pool")}:
+        row = policy.limit_row(info.office, item.pk, pool.pk)
+        if row is None:
+            continue
+        for value, unit, per_bn, per_en in (
+            (row.per_issue_qty, "", "প্রতি ইস্যু", "per issue"),
+            (row.per_month_qty, "", "প্রতি মাস", "per month"),
+            (row.per_issue_value, "৳", "প্রতি ইস্যু", "per issue"),
+            (row.per_month_value, "৳", "প্রতি মাস", "per month"),
+        ):
+            if value is not None:
+                text = f"{unit}{value.normalize():f}"
+                bn.append(f"{item.code}: {per_bn} {bn_digits(text)}")
+                en.append(f"{item.code}: {text} {per_en}")
+    return _fact("limit", ", ".join(bn), ", ".join(en))
+
+
+def _direct_out(organization: Organization, pk: uuid.UUID) -> Found | None:
+    info = (
+        BrIssueInfo.objects.filter(organization=organization)
+        .filter(Q(document_id=pk) | Q(pk=pk))
+        .select_related("document", "employee", "gang", "work_type")
+        .first()
+    )
+    if info is None:
+        return None
+    facts = [*_person("receiver", info.employee), *_gang(info.gang), *_named("work", info.work_type), *_km(info),
+             *_fact("work_desc", info.work_desc_bn), *_limits(info)]  # fmt: skip
+    return facts, _document_lines(info.document)
+
+
+def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
+    info = BrReceiptInfo.objects.filter(organization=organization, document_id=pk).select_related("document").first()
+    if info is None:
+        return None
+    day = f"{info.received_on:%d/%m/%Y}"
+    facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
+             *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("note", info.note)]  # fmt: skip
+    return facts, _document_lines(info.document)
+
+
+def _move(organization: Organization, pk: uuid.UUID) -> Found | None:
+    for model in (BrDamage, PoolTransfer):
+        info = model.objects.filter(organization=organization, document_id=pk).select_related("document").first()
+        if info is not None:
+            return _fact("reason", info.reason_bn), _document_lines(info.document)
+    return None
+
+
+def _requisition(organization: Organization, pk: uuid.UUID) -> Found | None:
+    info = (
+        BrReqInfo.objects.filter(organization=organization, requisition_id=pk)
+        .select_related("requisition", "requester_employee", "gang", "work_type", "collector")
+        .first()
+    )
+    if info is None:
+        return None
+    facts = [*_person("requester", info.requester_employee), *_gang(info.gang), *_named("work", info.work_type), *_km(info),
+             *_fact("work_desc", info.work_desc_bn), *_person("collector", info.collector)]  # fmt: skip
+    rows = info.requisition.lines.select_related("item__base_uom").order_by("line_no")
+    return facts, [_line(x.item, x.base_qty, note=x.purpose) for x in rows[:LINE_LIMIT]]
+
+
+def _count(organization: Organization, pk: uuid.UUID) -> Found | None:
+    """Only the differences are asked about; what was counted right needs no answer."""
+    from .services_audit import differences
+
+    sheet = AuditSheet.objects.filter(organization=organization, pk=pk).first()
+    if sheet is None:
+        return None
+    lines = [
+        _line(x.item, (x.counted_qty or Decimal(0)) - x.system_qty, pool=x.pool, grade=x.grade, note=x.reason_bn,
+              system_qty=x.system_qty, counted_qty=x.counted_qty)
+        for x in differences(sheet)[:LINE_LIMIT]
+    ]  # fmt: skip
+    return _fact("team", sheet.team_bn), lines
+
+
+def _purchase(organization: Organization, pk: uuid.UUID) -> Found | None:
+    from apps.br_purchase.models import PurchaseRequisition
+
+    pr = PurchaseRequisition.objects.filter(organization=organization, pk=pk).first()
+    if pr is None:
+        return None
+    total = f"৳{pr.est_total:,}"
+    rows = pr.lines.select_related("item__base_uom", "pool").order_by("line_no")
+    return [*_fact("reason", pr.justification), *_fact("est_total", bn_digits(total), total)], [
+        _line(x.item, x.qty, pool=x.pool, unit_cost=x.est_rate) for x in rows[:LINE_LIMIT]
+    ]
+
+
+def _transfer(organization: Organization, pk: uuid.UUID) -> Found | None:
+    from apps.br_transfer.models import TransferOrderInfo
+
+    info = (
+        TransferOrderInfo.objects.filter(organization=organization, pk=pk)
+        .select_related("source", "destination", "carrier", "item__base_uom", "pool", "grade")
+        .first()
+    )
+    if info is None:
+        return None
+    facts = [*_named("from_store", info.source), *_named("to_store", info.destination), *_person("carrier", info.carrier),
+             *_fact("order_text", info.order_text_bn), *_fact("reason", info.shortage_reason)]  # fmt: skip
+    return facts, [_line(info.item, info.shortage_qty or info.qty, pool=info.pool, grade=info.grade)]
+
+
+def _opening(organization: Organization, pk: uuid.UUID) -> Found | None:
+    from apps.br_items.models import OpeningSession
+
+    session = OpeningSession.objects.filter(organization=organization, pk=pk).first()
+    if session is None:
+        return None
+    rows = session.lines.select_related("item__base_uom", "pool", "grade")
+    count = rows.count()
+    return _fact("line_count", bn_digits(count), count), [
+        _line(x.item, x.qty, pool=x.pool, grade=x.grade, unit_cost=x.unit_rate) for x in rows[:LINE_LIMIT]
+    ]
+
+
+_READERS = {
+    "br_direct_out_incharge": _direct_out, "br_direct_out_tier": _direct_out,
+    "br_stock_in_incharge": _receipt, "br_stock_in": _receipt,
+    "br_damage": _move, "br_pool_move": _move, "requisition": _requisition, "br_audit": _count,
+    "br_pr": _purchase, "br_transfer_dispatch": _transfer, "br_transfer_shortage": _transfer, "br_opening": _opening,
+}  # fmt: skip
+
+
+def waiting(user: User, organization: Organization, pk: uuid.UUID) -> dict[str, Any]:
+    """The inbox row plus `facts` and `lines`. `pk` is the approval or its document (the links of messages carry the
+    document). 404 unless it waits for this person."""
+    found = workflow_selectors.inbox(user, organization).filter(Q(pk=pk) | Q(document_id=pk)).first()
+    if found is None:
+        raise NotFoundError()
+    row = selectors_inbox.rows([found], organization)[0]
+    read = _READERS.get(found.document_type)
+    facts, lines = (read(organization, found.document_id) if read else None) or ([], [])
+    return {**row, "facts": facts, "lines": lines}

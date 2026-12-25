@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -90,7 +90,8 @@ describe('ApprovalsPage', () => {
                 office: 'SSAE/WAY-CML',
                 office_name_bn: 'কুমিল্লা',
                 office_name_en: 'Cumilla',
-                detail: '700 over',
+                detail_bn: '৭০০ বেশি',
+                detail_en: '700 over',
                 requester: 'SK',
                 why: { step: 1, of: 2, resolver: 'sub_division', mode: 'ANY_ONE' },
                 waiting_minutes: 90,
@@ -117,5 +118,64 @@ describe('ApprovalsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByText('Answered.');
     expect(posted[0]).toEqual({ action: 'APPROVE', comment: 'ok by me' });
+  });
+
+  it('opens the document a message points to and answers from there', async () => {
+    const posted: unknown[] = [];
+    const row = {
+      id: 'a1',
+      type: 'br_audit',
+      type_name_en: 'Physical audit adjustment',
+      type_name_bn: 'মজুদ যাচাই সমন্বয়',
+      number: 'PV-1',
+      document_id: 'd1',
+      office: 'SSAE/WAY-CML',
+      office_name_bn: 'কুমিল্লা',
+      office_name_en: 'Cumilla',
+      detail_bn: 'x',
+      detail_en: 'x',
+      requester: 'SK',
+      why: { step: 1, of: 1, resolver: '', mode: '' },
+      waiting_minutes: 1,
+      link: '',
+    };
+    server.use(
+      http.get('*/api/v1/br/approvals/inbox/', () =>
+        HttpResponse.json(page([row], { counts: { br_audit: 1 } })),
+      ),
+      http.get('*/api/v1/br/approvals/d1/', () =>
+        HttpResponse.json({
+          ...row,
+          facts: [{ key: 'team', value_bn: 'করিম', value_en: 'Karim' }],
+          lines: [
+            {
+              item_code: 'PW-1',
+              item_name_bn: 'প্লেট',
+              item_name_en: 'Plate',
+              qty: -2,
+              uom: 'NOS',
+              pool: 'IMP',
+              grade: 'NEW',
+              note: 'lost',
+              system_qty: 10,
+              counted_qty: 8,
+            },
+          ],
+        }),
+      ),
+      http.post('*/api/v1/br/approvals/a1/act/', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: 'a1', status: 'APPROVED' });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(<ApprovalsPage />, '/br/approvals?id=d1');
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('Karim')).toBeInTheDocument();
+    expect(within(drawer).getByText('PW-1 · Plate')).toBeInTheDocument();
+    expect(within(drawer).getByText('-2 NOS')).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Approve' }));
+    await screen.findByText('Answered.');
+    expect(posted).toHaveLength(1);
   });
 });

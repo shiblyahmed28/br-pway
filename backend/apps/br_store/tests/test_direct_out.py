@@ -228,6 +228,58 @@ def test_over_three_times_goes_up_to_the_division_too(org, w):
     assert w.get(doc["id"])["stage"] == "READY"
 
 
+def test_a_wrong_line_says_which_and_why(org, w):
+    """Chrome walk 6: the keeper only read "1 lines are wrong"."""
+    body = w.body(5)
+    body["lines"][0]["qty"] = "0"
+    error = send(w.sk, "post", URL, body).json()["error"]
+    assert error["message_en"] == "Line 1: The quantity is above zero."
+    assert error["message_bn"].startswith("লাইন ১: ")
+    assert error["details"][0]["field"] == "lines[1].qty"
+
+
+def test_a_split_expects_the_recovered_material_once(org, w):
+    """Chrome walk 6: both halves expected the full quantity back."""
+    w.incharge_off()
+    w.limit()
+    other = build_store(org, name="Other item")
+    other.receive(300)
+    body = w.body(700, extra_lines=[{"item": str(other.item.pk), "pool": "IMP", "grade": "NEW", "qty": "40"}])
+    body["work"] |= {"expects_recovery": True, "expected_recovery_qty": "100"}
+    doc = send(w.sk, "post", URL, body).json()
+    sent = w.go(doc["id"], "submit").json()
+    child = w.get(sent["children"][0])
+    assert sent["expects_recovery"] and D(str(sent["expected_recovery_qty"])) == 100
+    assert not child["expects_recovery"] and child["expected_recovery_qty"] is None
+
+
+def test_the_keeper_finds_the_open_issues_in_one_list(org, w):
+    """Chrome walk 6: an approved issue could not be handed over, no screen listed it."""
+    w.incharge_off()
+    w.limit()
+    waiting, within = w.create(700), w.create(20)
+    w.go(waiting["id"], "submit")
+    w.go(within["id"], "submit")
+    listed = send(w.sk, "get", f"{URL}?stage=READY,WAITING_INCHARGE,WAITING_TIER&office={CML}").json()["results"]
+    assert {(r["id"], r["stage"]) for r in listed} == {(waiting["id"], "WAITING_TIER"), (within["id"], "READY")}
+    assert D(str(next(r for r in listed if r["id"] == waiting["id"])["items"][0]["qty"])) == D(700)
+
+
+def test_the_approver_sees_who_what_and_the_limit(org, w):
+    """Chrome walk 6: the inbox said "Direct out CML" and nothing about the issue."""
+    w.incharge_off()
+    w.limit(per_issue=500)
+    doc = w.create(700)
+    assert w.go(doc["id"], "submit").json()["stage"] == "WAITING_TIER"
+    aen = client_for(w.aen, org)
+    row = send(aen, "get", "/approvals/inbox/").json()["results"][0]
+    assert w.store.item.code in row["detail_en"] and "700" in row["detail_en"] and "৭০০" in row["detail_bn"]
+    about = send(aen, "get", f"/approvals/{doc['id']}/").json()
+    limit = next(f for f in about["facts"] if f["key"] == "limit")
+    assert "500 per issue" in limit["value_en"] and "৫০০" in limit["value_bn"]
+    assert [D(str(x["qty"])) for x in about["lines"]] == [D(700)]
+
+
 def test_a_mixed_document_splits_and_the_within_part_is_not_held_back(org, w):
     w.incharge_off()
     w.limit()
@@ -729,7 +781,7 @@ def test_stock_with_no_cost_under_a_value_limit_needs_approval_and_says_why(org,
     assert got["stage"] == "WAITING_TIER" and got["checks"][0]["reason"] == "cost_unknown"
     inbox = send(client_for(w.aen, org), "get", "/approvals/inbox/").json()["results"]
     (row,) = [r for r in inbox if r["document_id"] == doc["id"]]
-    assert w.store.item.code in row["detail"] and "মূল্য জানা নেই" in row["detail"]
+    assert w.store.item.code in row["detail_en"] and "মূল্য জানা নেই" in row["detail_bn"]
     w.approve(doc["id"], w.aen)
     assert w.get(doc["id"])["stage"] == "READY"
 

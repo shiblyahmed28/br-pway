@@ -160,14 +160,18 @@ def month_used(
 
 
 # ---------------------------------------------------------------- direct out (4.2)
-def direct_outs(organization: Organization, offices: QuerySet[Office], stage: str | None = None) -> QuerySet[Any]:
+def direct_outs(
+    organization: Organization, offices: QuerySet[Office], stages: list[str] | None = None
+) -> QuerySet[Any]:
     """The direct outs of the stores in reach, newest first."""
     from .models import BrIssueInfo
 
-    rows = BrIssueInfo.objects.filter(organization=organization, office__in=offices).select_related(
-        "document", "office", "employee", "work_type"
+    rows = (
+        BrIssueInfo.objects.filter(organization=organization, office__in=offices)
+        .select_related("document", "office", "employee", "work_type", "split_parent")
+        .prefetch_related("document__lines__item", "document__lines__uom")
     )
-    return rows.filter(stage=stage) if stage else rows
+    return rows.filter(stage__in=stages) if stages else rows
 
 
 def direct_out_row(info: Any) -> dict[str, Any]:
@@ -177,7 +181,11 @@ def direct_out_row(info: Any) -> dict[str, Any]:
         "receiver_kind": info.receiver_kind, "receiver_name_bn": employee.name_bn if employee else "",
         "receiver_name_en": employee.name_en if employee else "", "work_type": info.work_type.code,
         "split_parent": str(info.split_parent.document_id) if info.split_parent_id else None,
-        "created_at": info.created_at,
+        "created_at": info.created_at, "note": info.note,
+        "items": [
+            {"code": x.item.code, "name_bn": x.item.name_bn, "name_en": x.item.name_en, "qty": x.qty, "uom": x.uom.code}
+            for x in info.document.lines.all()
+        ],
     }  # fmt: skip
 
 

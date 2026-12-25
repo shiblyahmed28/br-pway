@@ -110,6 +110,11 @@
    "IN_APP"
   ]
  },
+ "br.report.scheduled": {
+  "SUBJECT": [
+   "EMAIL"
+  ]
+ },
  "br.req.approved": {
   "REQUESTER": [
    "IN_APP",
@@ -174,11 +179,6 @@
    "EMAIL"
   ]
  },
- "br.report.scheduled": {
-  "SUBJECT": [
-   "EMAIL"
-  ]
- },
  "br.return.reminder": {
   "OFFICE_POST:SK": [
    "IN_APP"
@@ -238,6 +238,17 @@
    "IN_APP"
   ]
  },
+ "br.stock_in.submitted": {
+  "APPROVER": [
+   "IN_APP"
+  ]
+ },
+ "br.transfer.dispatch_waiting": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.transfer.dispatched": {
   "OFFICE_POST:SK": [
    "IN_APP"
@@ -275,6 +286,12 @@
    "IN_APP"
   ]
  },
+ "br.transfer.report_submitted": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.transfer.requested": {
   "APPROVER": [
    "IN_APP",
@@ -293,11 +310,10 @@
   "SCOPE_POST:DEN": [
    "IN_APP",
    "EMAIL"
-  ]
- },
- "br.stock_in.submitted": {
+  ],
   "APPROVER": [
-   "IN_APP"
+   "IN_APP",
+   "EMAIL"
   ]
  },
  "br.user.created": {

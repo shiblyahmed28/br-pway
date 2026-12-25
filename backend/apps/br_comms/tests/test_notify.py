@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from pathlib import Path
 
 import pytest
@@ -613,3 +614,29 @@ def test_a_new_login_and_a_new_office_tell_the_people_the_matrix_names(org, boss
         emit.assert_not_called()  # an import or a seed tells nobody
         org_services.announce_office_created(made, boss)
     assert emit.call_args.args[0] == "br.office.created" and emit.call_args.kwargs["office"] == made
+
+
+@pytest.mark.parametrize(("to", "status"), [("0173@mobile.invalid", "SKIPPED"), ("a@example.test", "QUEUED")])
+def test_core_mail_to_a_made_up_address_is_not_sent(org, to, status):
+    import uuid
+
+    from core.notifications.models import NotificationDelivery
+
+    row = NotificationDelivery.objects.create(
+        organization=org, event_type="workflow.approval", event_id=uuid.uuid4(), channel="EMAIL", recipient=to,
+        subject="s", body_text="t", body_html="h",
+    )  # fmt: skip
+    assert row.status == status
+
+
+def test_a_message_speaks_the_readers_language_and_shows_no_internal_id(org):
+    """Chrome walk 6: messages printed raw ids, "40.000000" and the wrong store."""
+    ids = {"approver_user_ids": [str(User.objects.get(username="aen.cml").pk)]}
+    with_words = {**ids, "item_name_bn": "ফিস প্লেট", "item_name_en": "Fish plate", "qty": "40.000000", "uom": "NOS"}
+    pk = str(uuid.uuid4())
+    emit("br.damage.submitted", office=office(org), ref=("br_store.damage", pk), context=with_words)
+    row = Delivery.objects.get(event_code="br.damage.submitted", channel="IN_APP")
+    assert "ফিস প্লেট ৪০ NOS" in row.body and pk not in row.body
+    assert row.link == f"/br/approvals?id={pk}"
+    emit("br.audit.submitted", office=office(org), ref=("br_store.audit", pk), context={**ids, "no": "PV-1"})
+    assert "PV-1" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body

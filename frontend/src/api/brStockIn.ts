@@ -87,6 +87,7 @@ export const useReceivableItems = (office: string | undefined, q: string) =>
 export function useSendReceipt() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: async (v: { input: ReceiptInput; files: File[] }) => {
       const made = await apiFetch<ReceiptDoc>(`${BASE}/`, { method: 'POST', body: v.input });
       try {

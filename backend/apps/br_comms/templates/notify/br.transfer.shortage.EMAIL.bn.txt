@@ -1,5 +1,5 @@
 Subject: স্থানান্তরে ঘাটতি
 
-চালান {{ challan_no }} {{ office_name }}-এ ঘাটতি নিয়ে পৌঁছেছে।
+{{ source_name }} থেকে {{ destination_name }}-এ পাঠানো চালান {{ challan_no }}-এ {{ item_name }} {{ qty }} {{ uom }} কম পৌঁছেছে।
 
 — বিআর পি-ওয়ে এমএমএস

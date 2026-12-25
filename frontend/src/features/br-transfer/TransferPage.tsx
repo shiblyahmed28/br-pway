@@ -1,12 +1,14 @@
 import { App as AntApp, Button, Input, Tag } from 'antd';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import {
   useRejectRequest,
   useTransferOrders,
   useTransferRequests,
+  type RequestLine,
   type Source,
+  type TransferRequest,
 } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
@@ -32,6 +34,8 @@ const STEP_OF: Record<string, number> = {
   CLOSED: 6,
 };
 
+const isOpen = (r: TransferRequest) => r.status === 'OPEN' || r.status === 'PARTLY_ORDERED';
+
 /** Store-to-store transfer: the workflow strip, the finder, the requests and the active transfers. */
 export default function TransferPage() {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
@@ -42,14 +46,16 @@ export default function TransferPage() {
   const orders = useTransferOrders();
   const reject = useRejectRequest();
   const [form, setForm] = useState(params.has('item'));
-  const [pick, setPick] = useState<{ source: Source; search: Search } | null>(null);
+  const [pick, setPick] = useState<{ source: Source; search: Search; template: string } | null>(
+    null,
+  );
+  const [find, setFind] = useState<(Partial<Search> & { key: number }) | null>(null);
+  const finder = useRef<HTMLDivElement>(null);
   const [why, setWhy] = useState<Record<string, string>>({});
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
   const canOrder = can('br.transfer.order');
-  const open = (requests.data?.results ?? []).filter(
-    (r) => r.status === 'OPEN' || r.status === 'PARTLY_ORDERED',
-  );
+  const open = (requests.data?.results ?? []).filter(isOpen);
   const offices = [
     ...new Map(
       open.map((r) => [
@@ -59,6 +65,18 @@ export default function TransferPage() {
     ).values(),
   ];
   const current = Math.max(0, ...(orders.data?.results ?? []).map((o) => STEP_OF[o.stage] ?? 0));
+  /** Fill the finder from a request line and look at once: nothing to type again. */
+  const findStock = (r: TransferRequest, l: RequestLine) => {
+    setFind((before) => ({
+      key: (before?.key ?? 0) + 1, // a new search each time, also for the same line
+      item: l.item,
+      grade: l.grade,
+      pool: l.pool,
+      qty: String(l.qty_needed - l.qty_ordered),
+      office: r.office.key,
+    }));
+    finder.current?.scrollIntoView?.({ behavior: 'smooth' });
+  };
   const rejectIt = async (id: string) => {
     try {
       await reject.mutateAsync({ id, reason: why[id] ?? '' });
@@ -91,11 +109,15 @@ export default function TransferPage() {
         ))}
       </div>
       {canOrder && (
-        <FinderCard
-          offices={offices}
-          canOrder
-          onOrder={(source, search) => setPick({ source, search })}
-        />
+        <div ref={finder}>
+          <FinderCard
+            key={find?.key}
+            offices={offices}
+            canOrder
+            initial={find ?? undefined}
+            onOrder={(source, search, template) => setPick({ source, search, template })}
+          />
+        </div>
       )}
       <section className="br-out-card">
         <h3>{t('requests.title')}</h3>
@@ -115,7 +137,12 @@ export default function TransferPage() {
                         {t('requests.needed', {
                           qty: num(l.qty_needed),
                           ordered: num(l.qty_ordered),
-                        })}
+                        })}{' '}
+                        {canOrder && isOpen(r) && l.qty_ordered < l.qty_needed && (
+                          <Button size="small" onClick={() => findStock(r, l)}>
+                            {t('requests.find')}
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </td>
@@ -124,7 +151,7 @@ export default function TransferPage() {
                     <Tag>{t(`status.${r.status}`)}</Tag>
                   </td>
                   <td>
-                    {canOrder && (r.status === 'OPEN' || r.status === 'PARTLY_ORDERED') && (
+                    {canOrder && isOpen(r) && (
                       <>
                         <Input
                           size="small"
@@ -177,6 +204,7 @@ export default function TransferPage() {
           key={pick.source.office}
           source={pick.source}
           search={pick.search}
+          template={pick.template}
           requests={open}
           onClose={() => setPick(null)}
         />

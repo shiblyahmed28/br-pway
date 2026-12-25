@@ -17,7 +17,7 @@ from core.common.api.pagination import PagePagination
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER
 
-from . import selectors_inbox, selectors_stock, services_req, stock_export
+from . import selectors_inbox, selectors_stock, selectors_waiting, services_req, stock_export
 from .views import _actor, _Base
 
 VIEW = selectors_stock.PERMISSION
@@ -96,6 +96,14 @@ class InboxView(_Base):
             counts[row["type"]] = counts.get(row["type"], 0) + 1
         response.data["counts"] = counts
         return response
+
+
+class InboxDetailView(_Base):
+    required_permission = {"get": ANY_MEMBER}  # answered only for the people the document waits for
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request, pk: uuid.UUID) -> Response:
+        return Response(selectors_waiting.waiting(_actor(request), current_organization(request), pk))
 
 
 class ActSerializer(serializers.Serializer[Any]):

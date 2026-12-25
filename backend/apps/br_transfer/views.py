@@ -172,7 +172,10 @@ class AvailabilityView(_Base):
             if office is None:
                 raise NotFoundError()
         return Response(
-            {"results": services.availability(_actor(request), organization, item, grade, qty, pool, office)}
+            {
+                "results": services.availability(_actor(request), organization, item, grade, qty, pool, office),
+                "order_text_template": services.order_text_template(organization),
+            }
         )
 
 
@@ -193,9 +196,7 @@ class OrderListView(_Base):
         organization = current_organization(request)
         data = dict(body.validated_data)
         made = services.order(_actor(request), organization, data.pop("request_line"), data)
-        return Response(
-            selectors.order_row(selectors.order_or_404(_actor(request), organization, made.pk), detail=True), status=201
-        )
+        return Response(selectors.order_detail(_actor(request), organization, made.pk), status=201)
 
 
 class OrderDetailView(_Base):
@@ -203,9 +204,7 @@ class OrderDetailView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, pk: uuid.UUID) -> Response:
-        return Response(
-            selectors.order_row(selectors.order_or_404(_actor(request), current_organization(request), pk), detail=True)
-        )
+        return Response(selectors.order_detail(_actor(request), current_organization(request), pk))
 
 
 class _Step(_Base):
@@ -226,7 +225,7 @@ class _Step(_Base):
             parsed.is_valid(raise_exception=True)
             data = dict(parsed.validated_data)
         self.step(request, organization, pk, data)
-        return Response(selectors.order_row(selectors.order_or_404(_actor(request), organization, pk), detail=True))
+        return Response(selectors.order_detail(_actor(request), organization, pk))
 
 
 class OrderDispatchView(_Step):

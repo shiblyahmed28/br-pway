@@ -8,6 +8,13 @@ import {
   BR_TOKENS as T,
 } from './tokens';
 
+/** Ant Design draws a preset tag with shades 1 (background), 3 (border) and 7 (text) of its colour. */
+const chip = (name: string, back: string, text: string) => ({
+  [`${name}1`]: back,
+  [`${name}3`]: back,
+  [`${name}7`]: text,
+});
+
 /** Ant Design theme for `br-gov` (docs/mockup/README.md): primary #006A4E, radius 12/8, Hind Siliguri, 44 px controls. */
 export function brAntdTheme(): ThemeConfig {
   return {
@@ -22,13 +29,13 @@ export function brAntdTheme(): ThemeConfig {
       colorWarning: T.gold600,
       colorError: T.red600,
       colorInfo: T.blue600,
-      // the preset colours of <Tag>: the mockup's palette, not Ant Design's own
-      green: T.g700,
-      gold: T.gold600,
-      red: T.red600,
-      blue: T.blue600,
-      purple: T.violet600,
-      orange: T.orange600,
+      // <Tag color="green"> and so on: the chip colours of the mockup (background, border, text)
+      ...chip('green', T.g50, T.g700),
+      ...chip('red', T.red50, T.red700),
+      ...chip('gold', T.gold50, T.gold700),
+      ...chip('blue', T.blue50, T.blue600),
+      ...chip('purple', T.violet50, T.violet600),
+      ...chip('orange', T.orange50, T.orange600),
       colorBgLayout: T.bg,
       colorBgContainer: T.card,
       colorBgElevated: T.card,

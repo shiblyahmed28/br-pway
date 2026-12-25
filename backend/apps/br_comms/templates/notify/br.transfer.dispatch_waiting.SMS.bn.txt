@@ -1,0 +1,1 @@
+বিআর পি-ওয়ে: {{ source_name }} থেকে {{ destination_name }}-এ {{ item_name }} {{ qty }} {{ uom }} পাঠানোর আগে আপনার অনুমোদন দরকার।

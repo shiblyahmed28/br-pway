@@ -245,7 +245,13 @@ def check_reorder(item_id: uuid.UUID, pool_id: uuid.UUID, office: Office) -> boo
         "br.stock.below_reorder",
         office=office,
         ref=("item", str(item_id)),
-        context={"item_name": item.name_bn or item.name_en, "qty": str(qty), "level": str(level), "pool": str(pool_id)},
+        context={
+            "item_name_bn": item.name_bn or item.name_en,
+            "item_name_en": item.name_en or item.name_bn,
+            "qty": str(qty),
+            "level": str(level),
+            "pool": str(pool_id),
+        },
     )
     return True
 

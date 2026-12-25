@@ -109,13 +109,22 @@ def propose_damage(actor: User, organization: Organization, office: Office, data
         created_by=actor,
         updated_by=actor,
     )
-    chain = policy.chain_for("damage", office)
+    own = _is_incharge(actor, organization, office)
+    chain = policy.chain_for("damage", office, by_incharge=own)
+    if own:
+        _record(actor, "damage.incharge_step_skipped", document, organization)
+    if not chain:  # the In-Charge was the only step
+        _record(actor, "damage.proposed", document, organization, qty=str(line.qty), item=line.item.code)
+        _damage_on_approved(actor, organization, document.pk, "")
+        info.refresh_from_db()
+        return info
     chains.ensure_workflow(actor, organization, DAMAGE_TYPE, office, chain, "ক্ষতি বাতিল")
     instance = engine.submit(actor, organization, DAMAGE_TYPE, document.pk)
     _record(actor, "damage.proposed", document, organization, qty=str(line.qty), item=line.item.code)
     if instance.status == InstanceStatus.PENDING:
         emit("br.damage.submitted", office=office, actor=actor, ref=("br_store.damage", str(document.pk)),
-             context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code})  # fmt: skip
+             context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code, "item_name_bn": line.item.name_bn,
+                      "item_name_en": line.item.name_en or line.item.name_bn, "qty": str(line.qty), "uom": line.item.base_uom.code})  # fmt: skip
     return info
 
 
@@ -383,14 +392,14 @@ def register() -> None:
             code=DAMAGE_TYPE, name_en="Damage write-off", name_bn="ক্ষতি বাতিল", approve_permission=DAMAGE_APPROVE, submit_permission=DAMAGE_PERM,
             load=_load_for(BrDamage, DamageStage.WAITING, "Damage"), on_approved=_damage_on_approved,
             on_rejected=_damage_closed(DamageStage.REJECTED, "damage.rejected"), on_returned=_damage_closed(DamageStage.REJECTED, "damage.sent_back"),
-            link=lambda pk: f"/br/returns?tab=damage&id={pk}", announces_outcome=False,
+            link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip
     workflow_registry.register(
         workflow_registry.DocumentType(
             code=MOVE_TYPE, name_en="Pool move: Store In-Charge", name_bn="পুল স্থানান্তর: স্টোর ইনচার্জ", approve_permission=INCHARGE_APPROVE,
             submit_permission=MOVE_PERM, load=_load_for(PoolTransfer, MoveStage.WAITING_INCHARGE, "Pool move"), on_approved=_move_on_approved,
-            on_rejected=_move_closed(MoveStage.REJECTED), on_returned=_move_closed(MoveStage.REJECTED), link=lambda pk: f"/br/stock?move={pk}",
+            on_rejected=_move_closed(MoveStage.REJECTED), on_returned=_move_closed(MoveStage.REJECTED), link=lambda pk: f"/br/approvals?id={pk}",
             announces_outcome=False,
         )
     )  # fmt: skip

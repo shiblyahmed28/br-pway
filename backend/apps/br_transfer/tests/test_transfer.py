@@ -8,6 +8,7 @@ from decimal import Decimal as D
 
 import pytest
 
+from apps.br_comms.models import Delivery
 from apps.br_items.models import ReorderLevel
 from apps.br_items.tests.world import build_store
 from apps.br_org.models import Designation, Employee, Office
@@ -540,3 +541,50 @@ def test_the_monitoring_posts_read_transfers_but_cannot_act_on_them(org, lab):
     assert send(adg, "get", f"{ORD}{order['id']}/").status_code == 200
     assert send(adg, "post", f"{ORD}{order['id']}/dispatch/", {"carrier": str(lab.man.pk)}).status_code == 403
     assert send(adg, "post", f"{ORD}{order['id']}/cancel/").status_code == 403
+
+
+def test_the_order_tells_each_store_only_its_own_steps(org, lab):
+    """Chrome walk 6: the sending store saw the receive form of the other store."""
+    order = lab.order(lab.request(200), 200).json()
+
+    def actions(who):
+        return set(send(lab.c[who], "get", f"{ORD}{order['id']}/").json()["actions"])
+
+    assert "dispatch" in actions("sk_lkm") and not actions("sk_lkm") & {"receive", "inspect", "cancel"}
+    assert "receive" in actions("sk_cml") and "dispatch" not in actions("sk_cml")
+    assert "cancel" in actions("aen")
+
+
+def test_the_finder_hands_out_the_order_wording_of_master_settings(org, lab):
+    lab.set("br.transfer.order_text_bn", "{qty} {item}: {source} হতে {destination}")
+    found = send(lab.c["aen"], "get", f"/availability/?item={lab.cml.item.pk}&grade=NEW&qty=1").json()
+    assert found["order_text_template"] == "{qty} {item}: {source} হতে {destination}"
+
+
+def test_the_waiting_dispatch_and_the_report_reach_the_people_who_answer(org, lab):
+    """Chrome walk 6: the In-Charge read "damage report submitted", and nobody heard of a submitted report."""
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    order = lab.order(lab.request(200), 200).json()
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+
+    def told(code, person):
+        return Delivery.objects.filter(event_code=code, recipient=person, channel="IN_APP").first()
+
+    asked = told("br.transfer.dispatch_waiting", lab.ssae_lkm)
+    assert asked and asked.link == f"/br/approvals?id={order['id']}"
+    assert told("br.damage.submitted", lab.ssae_lkm) is None
+    about = send(lab.c["ssae_lkm"], "get", f"/approvals/{order['id']}/").json()  # the message opens it
+    assert about["lines"][0]["item_code"] == lab.cml.item.code and "200" in about["detail_en"]
+    assert send(lab.c["ssae_cml"], "get", f"/approvals/{order['id']}/").status_code == 404
+
+    lab.approve(order["id"], lab.ssae_lkm)
+    sent = told("br.transfer.dispatched", lab.sk_cml)
+    assert sent and sent.link == f"/br/transfer/{order['id']}"
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "OK", "report": "ঠিক আছে"})
+    report = told("br.transfer.report_submitted", lab.aen)
+    assert report and report.link == f"/br/transfer/{order['id']}"
+    assert "inspect_approve" in send(lab.c["aen"], "get", f"{ORD}{order['id']}/").json()["actions"]
+    lab.set("br.transfer.inspect_approver_posts", "SAEN")
+    assert "inspect_approve" not in send(lab.c["aen"], "get", f"{ORD}{order['id']}/").json()["actions"]

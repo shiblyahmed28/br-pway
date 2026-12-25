@@ -1,1 +1,1 @@
-BR P-Way: A damage report {{ ref }} from {{ office_name }} needs your decision.
+BR P-Way: A damage report from {{ office_name }} ({{ qty }} {{ uom }} of {{ item_name }}) needs your decision.

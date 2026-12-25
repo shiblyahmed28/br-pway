@@ -47,7 +47,7 @@ stateDiagram-v2
 |---|---|---|
 | `br.chain.opening` | `[office_in_charge, sub_division]` | approval chain |
 | `br.stock.over_sanction_warn` | true | warn above sanction scale |
-| `br.opening.location` | empty | full code of the location that receives the opening stock; empty or not found in a store: the store's oldest active location |
+| `br.opening.location` | empty | full code of the location that receives the opening stock; empty or not found in a store: the store's receiving place |
 | `br.opening.rate_required` | false | a unit rate is required on every opening line (BR will give real rates, Q3) |
 
 ## Events (notification catalogue)

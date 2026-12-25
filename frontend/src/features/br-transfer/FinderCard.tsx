@@ -19,7 +19,7 @@ interface Props {
   offices: { key: string; label: string }[];
   canOrder: boolean;
   initial?: Partial<Search>;
-  onOrder: (source: Source, search: Search) => void;
+  onOrder: (source: Source, search: Search, template: string) => void;
 }
 
 /** "Where is it in stock?": the stores in the caller's reach with spare stock, most spare first, then nearest. */
@@ -32,18 +32,18 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
     pool: initial?.pool ?? '',
     office: initial?.office ?? '',
   });
-  const [asked, setAsked] = useState<FinderQuery | null>(null);
+  const query = (f: Search): FinderQuery => ({
+    item: f.item,
+    grade: f.grade,
+    qty: f.qty,
+    ...(f.pool ? { pool: f.pool } : {}),
+    ...(f.office ? { for_office: f.office } : {}),
+  });
+  const [asked, setAsked] = useState<FinderQuery | null>(initial?.item ? query(form) : null);
   const found = useFinder(asked);
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
-  const search = () =>
-    setAsked({
-      item: form.item,
-      grade: form.grade,
-      qty: form.qty,
-      ...(form.pool ? { pool: form.pool } : {}),
-      ...(form.office ? { for_office: form.office } : {}),
-    });
+  const search = () => setAsked(query(form));
   return (
     <section className="br-out-card">
       <h3>{t('finder.title')}</h3>
@@ -116,7 +116,11 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
                 <td>{r.distance_km === null ? '—' : t('finder.km', { n: num(r.distance_km) })}</td>
                 <td>
                   {canOrder && r.spare > 0 ? (
-                    <Button size="small" type="primary" onClick={() => onOrder(r, form)}>
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => onOrder(r, form, found.data?.order_text_template ?? '')}
+                    >
                       {r.covers ? t('finder.order') : t('finder.partial')}
                     </Button>
                   ) : null}

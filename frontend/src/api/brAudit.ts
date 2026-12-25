@@ -63,6 +63,7 @@ export const useAudit = (id: string | undefined) =>
 function useAct<T>(path: (arg: T) => string, body: (arg: T) => unknown) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (arg: T) => apiFetch<AuditDoc>(path(arg), { method: 'POST', body: body(arg) }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });

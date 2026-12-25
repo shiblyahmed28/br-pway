@@ -69,8 +69,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/stock-in/stores/ | Stores the caller may receive into | `br.store.receive` | open TBD | the stock-in screen uses it, so a role that only receives sees its store |
 | GET | /br/direct-out/lookup/?office= | Wizard data for one store: gangs with members, people, active work types, `needs_incharge`, `otp_required` | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade, and each category's limit with the month used and `cost_unknown_grades` (stock with no cost under a value limit) | `br.store.issue` | 4.3 | |
-| GET | /br/direct-out/ (`?stage=`, `?office=`) | Direct outs of the stores in reach, newest first, paged | `br.store.issue` | 4.2 | |
-| POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. 400 names each wrong line (`lines[n].field`) | `br.store.issue` | 4.2 | |
+| GET | /br/direct-out/ (`?stage=` one or more, comma separated, `?office=`) | Direct outs of the stores in reach with their `items`, newest first, paged | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. The 400 message names the first wrong line and why; `details` has each one (`lines[n].field`) | `br.store.issue` | 4.2 | |
 | GET, PATCH | /br/direct-out/{id}/ | One document with lines, `recovery` (`expected`, `received`, `due`; 4.4), the limit check of each item (`checks`, each with `reason`: empty, `limit` or `cost_unknown`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/submit/ | Send on: Store In-Charge first when enforced for that store, then over-limit lines split into a child document and go up the tier chain; the rest become READY | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/otp/ | Send the code(s) (`br.otp.direct_out_recipient`): `{otp_required, challenges: {issuer, receiver}}` with the masked target | `br.store.issue` | 4.2 | |
@@ -98,7 +98,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, PUT, DELETE | /br/form-drafts/{key}/ | The caller's own unsent form (`{data}`), per person and key such as `direct-out:SSAE/WAY-CML`; never another person's (D-BR-059) | any member | 4.3 | |
 | GET | /br/stock/ | Current stock by store, item, category, condition: `unrestricted` (free, reserved taken out), `reserved`, `quality`, `blocked`, `returns`, `in_transfer`, `on_hand`, `sanction_scale`, `reorder_level`, `value` (book value x grade factor), flags `below_reorder`, `out_of_stock`. Filters `office` (repeat), `pool`, `grade`, `gauge`, `q`, `below_reorder`, `out_of_stock`; paged; also `totals` and `offices` (the stores the caller reaches) | `br.stock.view` | 4.8 | |
 | GET | /br/stock/export/ | The same filters as Excel (default) or `?fmt=pdf` | `br.stock.view` | 4.8 | |
-| GET | /br/approvals/inbox/ | Pending steps that wait for the caller, any BR document type: `type`, `number`, `office`, `detail`, `why {step, of, resolver}`, `waiting_minutes`, `link`; filter `type`; `counts` per type | any member | 4.8 | |
+| GET | /br/approvals/inbox/ | Pending steps that wait for the caller, any BR document type: `type`, `number`, `office`, `detail_bn` and `detail_en` (what it is about), `why {step, of, resolver}`, `waiting_minutes`, `link`; filter `type`; `counts` per type | any member | 4.8 | |
 | POST | /br/approvals/{id}/act/ | `{action: APPROVE|REJECT|RETURN, comment}` on an inbox row; the engine lets in only who may approve | any member | 4.8 | |
 | GET, POST | /br/audits/ | List (`stage`; paged) / start a count `{office, pool?, team?}`: freezes the system quantity of every free stock line (400 when one is already open or there is no stock) | `br.audit.run` | 4.7 | |
 | GET | /br/audits/{id}/ | The sheet with lines `{system, counted, difference, reason, moved, current}`; `moved` warns that the stock changed after the start | `br.audit.run` | 4.7 | |
@@ -126,9 +126,9 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/purchase-requisitions/open-lines/?office= | Open PRs of a store with what is still to come per line (the stock-in picker) | `br.store.receive` | 5.3 | |
 | GET | /br/transfer-items/?q=&id= | Bulk items to pick (code or name, at most 30); each `id` adds that item so a prefilled choice shows its name | `br.stock.view` | 5.2 | |
 | GET | /br/transfer-people/?office= | Staff of a store in the caller's transfer reach (carrier, inspection team) | `br.stock.view` | 5.2 | |
-| GET | /br/availability/?item=&grade=&qty=&pool=&for_office= | The finder: stores in the caller's reach with spare stock (free less reorder level), most spare first, then nearest | `br.transfer.order` | 5.1 | |
+| GET | /br/availability/?item=&grade=&qty=&pool=&for_office= | The finder: stores in the caller's reach with spare stock (free less reorder level), most spare first, then nearest; plus `order_text_template` (the wording of master settings) | `br.transfer.order` | 5.1 | |
 | GET, POST | /br/transfer-orders/ | List / order `{request_line, source, qty, pool?, order_text?, carrier?, inspection?}`: core writes and holds the transfer; 403 when the source is outside the caller's reach (ask the DEN); 422 `over_spare`, `over_ordered` | GET `br.stock.view`; POST `br.transfer.order` | 5.1 | |
-| GET | /br/transfer-orders/{id}/ | One order: stage, challan, gate pass, carrier, inspection, shortage | `br.stock.view` | 5.1 | |
+| GET | /br/transfer-orders/{id}/ | One order: stage, challan, gate pass, carrier, inspection, shortage, and `actions` (what the caller may do, checked at the store that does the step) | `br.stock.view` | 5.1 | |
 | POST | /br/transfer-orders/{id}/dispatch/ | Send it `{carrier}`; waits for the Store In-Charge when `transfer_dispatch` is on | `br.transfer.dispatch` | 5.1 | |
 | POST | /br/transfer-orders/{id}/receive/ | Receive `{qty_received, shortage_reason}`; a shortage goes up the damage chain at the source store | `br.transfer.receive` | 5.1 | |
 | POST | /br/transfer-orders/{id}/cancel/ | Cancel before it leaves the source | `br.transfer.order` | 5.1 | |
@@ -139,6 +139,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET/POST | /br/requisitions/ (+ approve, send-back, forward, reject, issue, collect) | Requisition flow | `br.req.*` | 4.5 | |
 | CRUD | /br/audits/ | Physical audit | `br.audit.*` | 4.7 | |
 | GET | /br/stock/ | Current stock (6 states, pool, grade, scope) | `br.stock.view` | 4.8 | |
+| GET | /br/approvals/{id}/ | One waiting document before the answer: the inbox row plus `facts [{key, value_bn, value_en}]` and `lines [...]`. `id` is the approval or its document. 404 unless it waits for the caller | any member | 4.8 | |
 | GET | /br/approvals/inbox/ | My approvals across BR documents | any approver | 4.8 | |
 | GET/POST | /br/transfer-requests/ · /br/availability/?item=&grade=&qty= · /br/transfer-orders/ (+ dispatch, receive, inspection) | Store-to-store | `br.transfer.*` | 5.1 | |
 | GET/POST | /br/purchase-requisitions/ (+ submit, approve…) | Purchase requisition | `br.pr.*` | 5.3 | |

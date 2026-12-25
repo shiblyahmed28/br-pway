@@ -9,18 +9,21 @@ import {
   type Source,
   type TransferRequest,
 } from '@/api/brTransfer';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_TRANSFER_NS } from './i18n';
 import type { Search } from './FinderCard';
 
 interface Props {
   source: Source | null;
   search: Search | null;
+  /** The wording of master settings; empty for the built-in one. */
+  template?: string;
   requests: TransferRequest[];
   onClose: () => void;
 }
 
 /** The order drawer: which request line, how much, the order wording (prefilled, editable), carrier, inspection. */
-export function OrderDrawer({ source, search, requests, onClose }: Props) {
+export function OrderDrawer({ source, search, template = '', requests, onClose }: Props) {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
   const { message } = AntApp.useApp();
   const place = usePlaceOrder();
@@ -41,23 +44,28 @@ export function OrderDrawer({ source, search, requests, onClose }: Props) {
   const [carrier, setCarrier] = useState<string | undefined>();
   const [inspect, setInspect] = useState(false);
   const chosen: { request: TransferRequest; line: RequestLine } | undefined =
-    options.find((o) => o.line.id === lineId) ?? options[0];
+    options.find((o) => o.line.id === lineId) ??
+    options.find((o) => o.request.office.key === search?.office) ??
+    options[0];
   const left =
     chosen && source ? Math.min(chosen.line.qty_needed - chosen.line.qty_ordered, source.spare) : 0;
   const qty = qtyEdit ?? String(left);
   // The wording is printed on the challan, so it is always Bangla.
-  const text =
-    textEdit ??
-    (chosen && source
-      ? t('order.wording', {
-          lng: 'bn',
-          dest: chosen.request.office.name_bn,
-          source: source.office_name_bn,
-          item: chosen.line.item_name_bn,
-          qty,
-          uom: chosen.line.uom,
-        })
-      : '');
+  const values = chosen &&
+    source && {
+      dest: chosen.request.office.name_bn,
+      destination: chosen.request.office.name_bn,
+      source: source.office_name_bn,
+      item: chosen.line.item_name_bn,
+      qty,
+      uom: chosen.line.uom,
+    };
+  const wording = !values
+    ? ''
+    : template // the wording of master settings
+      ? template.replace(/\{(\w+)\}/g, (all, k: string) => values[k as keyof typeof values] ?? all)
+      : t('order.wording', { lng: 'bn', ...values });
+  const text = textEdit ?? localizeDigits(wording, 'bn');
   const submit = async () => {
     if (!source || !chosen) return;
     try {

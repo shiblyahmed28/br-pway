@@ -58,9 +58,11 @@ stateDiagram-v2
 |---|---|
 | `br.transfer.requested` | APPROVER (sub-division) |
 | `br.transfer.ordered` | both offices SSAE+SK (in-app, SMS, email) |
+| `br.transfer.dispatch_waiting` | APPROVER (the source store's In-Charge) |
+| `br.transfer.report_submitted` | APPROVER (the posts of `br.transfer.inspect_approver_posts` above the receiving store) |
 | `br.transfer.dispatched` | destination |
 | `br.transfer.received` | source, orderer, requester |
-| `br.transfer.shortage` | orderer, DEN |
+| `br.transfer.shortage` | APPROVER (the source store's damage chain), orderer, receiver, DEN |
 
 ## Built in 5.1 (backend)
 - One order = one core transfer with one line per place the stock is taken from. Core `create` and `approve` hold the stock (reservation); `dispatch` moves it to the in-transit state; `receive` posts it at the destination. BR writes no ledger rows.

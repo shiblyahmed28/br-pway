@@ -18,6 +18,7 @@ from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 
 from apps.br_comms.notify.services import emit
+from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.br_store import policy
 from apps.inventory import selectors as inventory_selectors
@@ -25,7 +26,7 @@ from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
-from apps.warehouses.models import Location
+from apps.warehouses.models import Location, SystemLocation
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, ApprovalWorkflow, InstanceStatus
 from apps.workflow.services import design, engine
@@ -294,10 +295,10 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
 
 
 # ---------------------------------------------------------------- the approval chain
-def chain_for(organization: Organization, office: Office) -> list[str]:
+def chain_for(organization: Organization, office: Office, *, by_incharge: bool = False) -> list[str]:
     """The chain of `br.chain.opening` for this office: the store's In-Charge switch (its own override, else the
     default) puts `office_in_charge` first or takes it out (BR rule 4; policy in `br_store.policy`)."""
-    return [c for c in policy.chain_for("opening", office) if c in RESOLVERS]
+    return [c for c in policy.chain_for("opening", office, by_incharge=by_incharge) if c in RESOLVERS]
 
 
 def _ensure_workflow(actor: User, organization: Organization, office: Office, chain: list[str]) -> ApprovalWorkflow:
@@ -323,7 +324,8 @@ def submit(actor: User, organization: Organization, office: Office) -> OpeningSe
         raise _locked_error()
     if not session.lines.exists():
         raise _invalid("lines", "Enter at least one quantity first.", "আগে অন্তত একটি পরিমাণ লিখুন।", "no_lines")
-    chain = chain_for(organization, office)
+    own = org_selectors.office_qs(actor, organization, policy.INCHARGE_APPROVE).filter(pk=office.pk).exists()
+    chain = chain_for(organization, office, by_incharge=own)
     if not chain:
         raise _invalid("chain", "The approval chain is empty.", "অনুমোদনের ধারা ফাঁকা।", "no_chain")
     _ensure_workflow(actor, organization, office, chain)
@@ -333,7 +335,7 @@ def submit(actor: User, organization: Organization, office: Office) -> OpeningSe
     _bump(actor, session)
     instance = engine.submit(actor, organization, APPROVAL_TYPE, session.pk)
     audit.record(
-        actor, "br_items.opening.submitted", session, {"after": {"chain": chain}}, organization=organization
+        actor, "br_items.opening.submitted", session, {"after": {"chain": chain, "incharge_step_skipped": own}}, organization=organization
     )  # fmt: skip
     if instance.status == InstanceStatus.PENDING:
         emit(
@@ -406,7 +408,11 @@ def post(actor: User, organization: Organization, session: OpeningSession) -> No
     assert office.warehouse_id is not None
     places = Location.objects.filter(warehouse_id=office.warehouse_id, is_active=True)
     wanted = str(settings_selectors.get("br.opening.location", org=organization) or "").strip()
-    location = (places.filter(full_code=wanted).first() if wanted else None) or places.order_by("created_at").first()
+    location = (places.filter(full_code=wanted).first() if wanted else None) or (
+        # the receiving place, where every BR receipt goes: requisitions and issues take stock from there
+        places.filter(system_type=SystemLocation.RECEIVING).first()
+        or places.order_by("created_at").first()
+    )
     if location is None:
         raise _invalid("office", "The store has no location to post to.", "স্টোরে পোস্ট করার স্থান নেই।", "no_location")
     status = next(s for s in inventory_selectors.statuses(organization) if s.code == "AVAILABLE")

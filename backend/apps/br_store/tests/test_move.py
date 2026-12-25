@@ -79,6 +79,19 @@ def test_a_damage_report_blocks_the_stock_and_approval_writes_it_off(org, w):
     assert BrDamage.objects.get().writeoff is not None
 
 
+def test_a_damage_report_of_the_incharge_goes_straight_to_the_sub_division(org, w):
+    """Chrome walk 6: it was refused, as nobody else could give the In-Charge step (D-BR-088)."""
+    from core.audit.models import AuditLog
+
+    w.set("br.enforce.incharge_damage", True)
+    res = damage(w, client=client_for(w.incharge, org))
+    assert res.status_code == 201, res.json()
+    assert qty(w, "DAMAGED") == 50
+    assert AuditLog.objects.filter(action__endswith="damage.incharge_step_skipped").count() == 1
+    w.approve(res.json()["id"], w.aen)
+    assert qty(w, "DAMAGED") == 0
+
+
 def test_a_rejected_damage_report_gives_the_stock_back(org, w):
     pk = damage(w).json()["id"]
     w.approve(pk, w.incharge, "REJECT", "not damaged")

@@ -64,10 +64,8 @@ class DirectOutListView(_Base):
     def get(self, request: Request) -> Response:
         organization = current_organization(request)
         offices = org_selectors.office_qs(_actor(request), organization, ISSUE)
-        stage = request.query_params.get("stage")
-        if stage and stage not in IssueStage.values:
-            stage = None
-        rows = selectors.direct_outs(organization, offices, stage).order_by("-created_at")
+        stages = [x for x in request.query_params.get("stage", "").split(",") if x in IssueStage.values]
+        rows = selectors.direct_outs(organization, offices, stages).order_by("-created_at")
         if key := request.query_params.get("office"):
             rows = rows.filter(office__key=key)
         rows = selectors.filter_direct_outs(

@@ -4,6 +4,11 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-090: the direct stock out page lists open issues, so an approved over-limit line can be handed over; a split issue expects recovered material once; a wrong line says which and why; Enter in an item box takes the searched item.
+- D-BR-089: messages open the document they are about, carry no internal ids and name the right stores and quantities; a waiting dispatch and a submitted inspection report now reach the people who answer; approvers read the facts, limits and lines of a document in a drawer before answering.
+- Transfer: "Find stock" on each request fills the finder; the order uses the wording of master settings with Bangla digits; each store sees only its own steps; days are written day first.
+- Direct issue: the prefilled work description is always Bangla (it is printed); warnings are shown in the warning colour. Dashboard: a waiting task no longer breaks the page (found before release).
+- Chrome walk 6 fixes: opening stock goes to the store's receiving place (requisitions said "0 in stock"); "ready to collect" goes to the person who asked, not the keeper who typed it; approval details in Bangla, with who asks for what; each step of a requisition shown once; an error is shown once; tag colours as the mockup's chips; core mail to a made-up `@mobile.invalid` address is not sent. D-BR-088: the In-Charge's own entry counts as the In-Charge approval.
 - D-BR-087: office requisition form; found stock on the count screen; one all-or-nothing save for a track, its line and km ranges, with every store to choose from; dashboard report links and the reports page take several stores; set-password answers no longer hint who exists; tag colours from the mockup.
 - `docs/data/item-mapping.xlsx`: the pilot item list for BR to check (possible duplicates, groups, units).
 - D-BR-084: CloudXino SMS gateway (`SMS_PROVIDER=cloudxino`, `SMS_API_SECRET`), `manage.py sms_check`; an SMS that may have gone out is not sent again; a refused set-password SMS no longer counts as delivered.

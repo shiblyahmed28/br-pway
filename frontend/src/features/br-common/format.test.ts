@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatDay } from './date';
 import { formatNumber, formatTaka } from './format';
 
 describe('formatNumber', () => {
@@ -19,4 +20,12 @@ describe('formatTaka', () => {
   it('shows the full amount below one lakh', () =>
     expect(formatTaka(45_250, 'bn')).toBe('৳ ৪৫,২৫০'));
   it('handles negatives', () => expect(formatTaka(-45_250, 'en')).toBe('-BDT 45,250'));
+});
+
+describe('formatDay', () => {
+  it('writes day first, in the digits of the language and the day of Dhaka', () => {
+    expect(formatDay('2026-12-24T20:00:00Z', 'en')).toBe('25/12/2026');
+    expect(formatDay('2026-12-24T20:00:00Z', 'bn')).toBe('২৫/১২/২০২৬');
+    expect(formatDay(null, 'en')).toBe('');
+  });
 });

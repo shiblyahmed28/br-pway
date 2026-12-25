@@ -16,8 +16,8 @@ import {
 } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
 import { useMe } from '@/api/me';
-import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
+import { formatDay } from '@/features/br-common/date';
 import { BR_TRANSFER_NS, registerBrTransferStrings } from './i18n';
 import '../br-store/br-store.css';
 
@@ -30,13 +30,12 @@ export default function TransferDetailPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
   const { message } = AntApp.useApp();
-  const can = useCan();
   const me = useMe();
   const order = useTransferOrder(id);
   const o = order.data;
   const bn = i18n.language === 'bn';
   const num = (v: number | null) => (v === null ? '—' : localizeDigits(v, i18n.language));
-  const day = (v: string | null) => (v ? new Date(v).toLocaleDateString(i18n.language) : '');
+  const day = (v: string | null) => formatDay(v, i18n.language);
   const sourcePeople = usePeople(o?.source.key);
   const destPeople = usePeople(o?.destination.key);
   const dispatch = useDispatch();
@@ -69,6 +68,7 @@ export default function TransferDetailPage() {
     [t('detail.arrived'), Boolean(o.received_at), day(o.received_at)],
   ];
   const inspection = o.inspection ?? null;
+  const may = (action: string) => o.actions?.includes(action) ?? false; // told by the server, by store
   return (
     <div className="br-page br-out">
       <p>
@@ -98,9 +98,9 @@ export default function TransferDetailPage() {
           {t('detail.item')}: {o.item_code} · {bn ? o.item_name_bn : o.item_name_en}
         </div>
         <div>
-          {t('detail.qty')}: {num(o.qty)} {o.uom} · {t('detail.received')}: {num(o.qty_received)} ·{' '}
-          {t('detail.shortage')}: {num(o.shortage_qty)} · {t('detail.returned')}:{' '}
-          {num(o.qty_returned)}
+          {t(o.dispatched_at ? 'detail.qty' : 'detail.qtyOrdered')}: {num(o.qty)} {o.uom} ·{' '}
+          {t('detail.received')}: {num(o.qty_received)} · {t('detail.shortage')}:{' '}
+          {num(o.shortage_qty)} · {t('detail.returned')}: {num(o.qty_returned)}
         </div>
         <div>
           {t('detail.challan')}: {o.challan_no || '—'} · {t('detail.gatePass')}:{' '}
@@ -134,11 +134,12 @@ export default function TransferDetailPage() {
           </div>
         )}
       </section>
-      {o.stage === 'ORDERED' && can('br.transfer.dispatch') && (
+      {o.stage === 'ORDERED' && may('dispatch') && (
         <section className="br-out-card">
           <Select
             style={{ minWidth: 240 }}
             aria-label={t('detail.carrier')}
+            placeholder={t('detail.carrier')}
             value={carrier ?? o.carrier?.id}
             onChange={setCarrier}
             options={people(sourcePeople.data)}
@@ -158,12 +159,13 @@ export default function TransferDetailPage() {
         </section>
       )}
       {o.stage === 'WAITING_DISPATCH' && <p className="br-out-hint">{t('detail.waiting')}</p>}
-      {o.inspection_required && o.stage === 'IN_TRANSIT' && can('br.transfer.inspect') && (
+      {o.inspection_required && o.stage === 'IN_TRANSIT' && may('inspect') && (
         <section className="br-out-card">
           <Select
             style={{ minWidth: 280 }}
             mode="multiple"
             aria-label={t('detail.team')}
+            placeholder={t('detail.team')}
             value={team}
             onChange={setTeam}
             options={people(destPeople.data)}
@@ -179,7 +181,7 @@ export default function TransferDetailPage() {
       {o.stage === 'INSPECTION' && inspection && (
         <section className="br-out-card">
           <Tag>{t(`inspection.${inspection.status}`)}</Tag>
-          {inspection.status === 'ASSIGNED' && can('br.transfer.inspect') && (
+          {inspection.status === 'ASSIGNED' && may('inspect') && (
             <>
               <Select
                 style={{ minWidth: 200 }}
@@ -222,7 +224,7 @@ export default function TransferDetailPage() {
               <div>
                 {t(`result.${inspection.result}`)}: {inspection.report}
               </div>
-              {can('br.transfer.inspect_approve') && inspection.reported_by !== me.data?.id && (
+              {may('inspect_approve') && inspection.reported_by !== me.data?.id && (
                 <Button
                   onClick={() => void run(approve.mutateAsync({ id: o.id }), t('detail.done'))}
                 >
@@ -233,7 +235,7 @@ export default function TransferDetailPage() {
           )}
         </section>
       )}
-      {(o.stage === 'IN_TRANSIT' || o.stage === 'INSPECTION') && can('br.transfer.receive') && (
+      {(o.stage === 'IN_TRANSIT' || o.stage === 'INSPECTION') && may('receive') && (
         <ReceiveBox
           order={o}
           got={got}
@@ -263,7 +265,7 @@ export default function TransferDetailPage() {
           {t('detail.shortage')}: {o.shortage_reason}
         </p>
       )}
-      {['ORDERED', 'WAITING_DISPATCH'].includes(o.stage) && can('br.transfer.order') && (
+      {['ORDERED', 'WAITING_DISPATCH'].includes(o.stage) && may('cancel') && (
         <Button
           danger
           onClick={() => void run(cancel.mutateAsync({ id: o.id }), t('detail.cancelled'))}

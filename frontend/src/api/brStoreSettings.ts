@@ -103,6 +103,7 @@ export const useLimits = (office: string | undefined) =>
 function useWrite<I, O>(run: (input: I) => Promise<O>) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: run,
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });

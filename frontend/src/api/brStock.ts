@@ -85,7 +85,8 @@ export interface InboxRow {
   office: string;
   office_name_bn: string;
   office_name_en: string;
-  detail: string;
+  detail_bn: string;
+  detail_en: string;
   requester: string;
   why: { step: number; of: number; resolver: string; mode: string };
   waiting_minutes: number;
@@ -104,9 +105,39 @@ export const useInbox = (type: string) =>
       }),
   });
 
+export interface WaitingLine {
+  item_code: string;
+  item_name_bn: string;
+  item_name_en: string;
+  qty: number;
+  uom: string;
+  pool: string;
+  grade: string;
+  note: string;
+  to_pool?: string;
+  to_grade?: string;
+  system_qty?: number;
+  counted_qty?: number;
+}
+export interface Waiting extends InboxRow {
+  facts: { key: string; value_bn: string; value_en: string }[];
+  lines: WaitingLine[];
+}
+
+/** One waiting document, by its approval or its own id (the messages carry the document). */
+export const useWaiting = (id: string) =>
+  useQuery({
+    queryKey: ['br-waiting', id], // apart from the inbox: an answered document is not there any more
+    meta: { silent: true }, // the drawer says it itself
+    enabled: id !== '',
+    retry: false,
+    queryFn: () => apiFetch<Waiting>(`/api/v1/br/approvals/${id}/`),
+  });
+
 export function useAnswer() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (a: { id: string; action: 'APPROVE' | 'REJECT' | 'RETURN'; comment?: string }) =>
       apiFetch<{ id: string; status: string }>(`/api/v1/br/approvals/${a.id}/act/`, {
         method: 'POST',

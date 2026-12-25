@@ -132,6 +132,51 @@ describe('Transfer pages', () => {
     });
   });
 
+  it('finds stock from a request in one click and uses the wording of master settings', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    const sent: unknown[] = [];
+    serveMe(meFixture({ permissions: [perm('br.transfer.order')] }));
+    server.use(
+      http.get('*/api/v1/br/transfer-requests/', () => HttpResponse.json(page([request]))),
+      http.get('*/api/v1/br/transfer-orders/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-items/', () => HttpResponse.json({ results: [] })),
+      http.get('*/api/v1/br/transfer-people/', () => HttpResponse.json({ results: [] })),
+      http.get('*/api/v1/br/availability/', ({ request: r }) => {
+        asked.push(new URL(r.url).search);
+        return HttpResponse.json({
+          order_text_template: '{qty} {uom} {item}: {source} হতে {destination}',
+          results: [
+            {
+              office: 'SSAE/WAY-LKM',
+              office_name_bn: 'লাকসাম',
+              office_name_en: 'Laksam',
+              pool: 'IMP',
+              free: 500,
+              reorder: 100,
+              spare: 400,
+              covers: true,
+              distance_km: 22,
+            },
+          ],
+        });
+      }),
+      http.post('*/api/v1/br/transfer-orders/', async ({ request: r }) => {
+        sent.push(await r.json());
+        return HttpResponse.json(order, { status: 201 });
+      }),
+    );
+    renderApp(<TransferPage />);
+    await user.click(await screen.findByRole('button', { name: 'Find stock' }));
+    expect(await screen.findByText('22 km')).toBeInTheDocument();
+    expect(asked[0]).toContain('for_office=SSAE%2FWAY-CML');
+    await user.click(screen.getByRole('button', { name: 'Order' }));
+    const drawer = await screen.findByRole('dialog');
+    await user.click(within(drawer).getByRole('button', { name: 'Place order' }));
+    await screen.findByText('Transfer ordered.');
+    expect(sent[0]).toMatchObject({ order_text: '২০০ NOS ফিস প্লেট: লাকসাম হতে Cumilla' });
+  });
+
   it('opens the request form filled in from a short requisition line', async () => {
     serveMe(meFixture({ permissions: [perm('br.transfer.request')] }));
     server.use(
@@ -160,7 +205,9 @@ describe('Transfer pages', () => {
     const seen: unknown[] = [];
     serveMe(meFixture({ permissions: [perm('br.transfer.dispatch')] }));
     server.use(
-      http.get('*/api/v1/br/transfer-orders/o1/', () => HttpResponse.json(order)),
+      http.get('*/api/v1/br/transfer-orders/o1/', () =>
+        HttpResponse.json({ ...order, actions: ['dispatch'] }),
+      ),
       http.get('*/api/v1/br/transfer-people/', () =>
         HttpResponse.json({ results: [{ id: 'p1', name_bn: 'করিম', name_en: 'Karim' }] }),
       ),
@@ -188,14 +235,11 @@ describe('Transfer pages', () => {
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument(); // no order right
   });
 
-  const detail = (
-    permissions: string[],
-    doc: object,
-    extra: Parameters<typeof server.use> = [],
-  ) => {
-    serveMe(meFixture({ permissions: permissions.map((p) => perm(p)) }));
+  /** `actions`: what the server says this person may do, at the store that does the step. */
+  const detail = (actions: string[], doc: object, extra: Parameters<typeof server.use> = []) => {
+    serveMe(meFixture({ permissions: [perm('br.transfer.receive')] }));
     server.use(
-      http.get('*/api/v1/br/transfer-orders/o1/', () => HttpResponse.json(doc)),
+      http.get('*/api/v1/br/transfer-orders/o1/', () => HttpResponse.json({ ...doc, actions })),
       http.get('*/api/v1/br/transfer-people/', () => HttpResponse.json({ results: [] })),
       ...extra,
     );
@@ -211,7 +255,7 @@ describe('Transfer pages', () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];
     detail(
-      ['br.transfer.receive'],
+      ['receive'],
       { ...order, stage: 'IN_TRANSIT', challan_no: 'CH-1', gate_pass_no: 'GP-1' },
       [
         http.post('*/api/v1/br/transfer-orders/o1/receive/', async ({ request: r }) => {
@@ -241,15 +285,21 @@ describe('Transfer pages', () => {
         team: [],
       },
     });
-    detail(['br.transfer.receive', 'br.transfer.inspect_approve'], withReport('someone-else'));
+    detail(['receive', 'inspect_approve'], withReport('someone-else'));
     expect(await screen.findByRole('button', { name: 'Approve report' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Receive' })).toBeDisabled(); // not approved yet
+  });
+
+  it('shows the sending store no receive form', async () => {
+    detail(['dispatch'], { ...order, stage: 'IN_TRANSIT', challan_no: 'CH-1' });
+    await screen.findByRole('button', { name: 'Print challan' });
+    expect(screen.queryByRole('button', { name: 'Receive' })).not.toBeInTheDocument();
   });
 
   it('lets the orderer cancel an order that has not left', async () => {
     const user = userEvent.setup();
     const seen: string[] = [];
-    detail(['br.transfer.order'], order, [
+    detail(['cancel'], order, [
       http.post('*/api/v1/br/transfer-orders/o1/cancel/', () => {
         seen.push('cancel');
         return HttpResponse.json({ ...order, stage: 'CANCELLED' });

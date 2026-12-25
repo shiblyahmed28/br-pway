@@ -316,8 +316,14 @@ function Detail({ id }: { id: string }) {
           ))}
           {waiting.length > 0 && can('workflow.requisition.issue') && (
             <div className="br-out-actions">
-              <Button onClick={() => void run('ready')}>{t('req.act.ready')}</Button>
-              <Button onClick={() => void run('collect-code')}>{t('req.act.code')}</Button>
+              {waiting.some((i) => !i.ready_at) && (
+                <Button disabled={step.isPending} onClick={() => void run('ready')}>
+                  {t('req.act.ready')}
+                </Button>
+              )}
+              <Button disabled={step.isPending} onClick={() => void run('collect-code')}>
+                {t('req.act.code')}
+              </Button>
               {challenge && (
                 <>
                   <Input
@@ -341,7 +347,9 @@ function Detail({ id }: { id: string }) {
                 </>
               )}
               {!challenge && (
-                <Button onClick={() => void run('collect', {})}>{t('req.act.collect')}</Button>
+                <Button disabled={step.isPending} onClick={() => void run('collect', {})}>
+                  {t('req.act.collect')}
+                </Button>
               )}
             </div>
           )}

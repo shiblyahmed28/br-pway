@@ -150,13 +150,14 @@ export function PrForm({ onClose, edit }: { onClose: () => void; edit?: PrDoc })
               onSearch={setQ}
               onChange={(item) => patch(i, { item })}
               options={[
-                ...(edit?.lines.map((l) => ({
-                  value: l.item,
-                  label: `${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en}`,
-                })) ?? []),
+                // after the matches: Enter takes the first one, which must not be the old choice
                 ...(items.data?.results.map((x) => ({
                   value: x.id,
                   label: `${x.code} · ${bn ? x.name_bn : x.name_en}`,
+                })) ?? []),
+                ...(edit?.lines.map((l) => ({
+                  value: l.item,
+                  label: `${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en}`,
                 })) ?? []),
               ].filter((o, n, all) => all.findIndex((x) => x.value === o.value) === n)}
             />

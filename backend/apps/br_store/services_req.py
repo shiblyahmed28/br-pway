@@ -81,13 +81,18 @@ def visible(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqInfo
     return _info(organization, pk)
 
 
-def _requester_id(info: BrReqInfo) -> str:
+def _requester_id(info: BrReqInfo, code: str = "") -> str:
+    """Who hears about it: the person the requisition is for, when they have a login, else the one who wrote it. Sent
+    back goes to the writer, who has to change it."""
+    person = info.requester_employee
+    if code != "br.req.sent_back" and person is not None and person.user_id:
+        return str(person.user_id)
     return str(info.requisition.requester_id)
 
 
 def _tell(code: str, info: BrReqInfo, actor: User | None, **context: Any) -> None:
     emit(code, office=info.office, actor=actor, ref=("workflow.requisition", info.requisition.number),
-         context={"requester_user_id": _requester_id(info), "office": info.office.display_code, **context})  # fmt: skip
+         context={"requester_user_id": _requester_id(info, code), "office": info.office.display_code, **context})  # fmt: skip
 
 
 def _version(pk: uuid.UUID) -> str:

@@ -289,7 +289,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
     _record(actor, "audit.submitted", sheet, organization, differences=len(diff))
     emit(
         "br.audit.submitted", office=sheet.office, actor=actor, ref=("br_store.audit", str(sheet.pk)),
-        context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": sheet.office.display_code},
+        context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": sheet.office.display_code, "no": sheet.ref_no},
     )  # fmt: skip
     return sheet
 
@@ -426,6 +426,6 @@ def register() -> None:
             code=AUDIT_TYPE, name_en="Physical audit adjustment", name_bn="মজুদ যাচাই সমন্বয়", approve_permission=APPROVE_PERM,
             submit_permission=RUN_PERM, load=_load, on_approved=_on_approved,
             on_rejected=_closed(AuditStage.REJECTED, "audit.rejected"), on_returned=_closed(AuditStage.REJECTED, "audit.sent_back"),
-            link=lambda pk: f"/br/audit?id={pk}", announces_outcome=False,
+            link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip

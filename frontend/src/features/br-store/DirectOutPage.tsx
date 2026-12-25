@@ -19,6 +19,7 @@ import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { DoneModal } from './direct-out/DoneModal';
 import { LimitBanner } from './direct-out/LimitBanner';
 import { LineEditor } from './direct-out/LineEditor';
+import { OpenIssues } from './direct-out/OpenIssues';
 import { OtpModal } from './direct-out/OtpModal';
 import { ReceiverSection } from './direct-out/ReceiverSection';
 import { ReviewSection } from './direct-out/ReviewSection';
@@ -95,6 +96,7 @@ function Wizard({ office }: { office: string }) {
     challan: string;
     waiting: Waiting;
     split: boolean;
+    keep?: boolean; // an older issue was handed over: the form keeps what is typed
   } | null>(null);
 
   useEffect(() => saveDraft(saved), [saved]);
@@ -185,6 +187,12 @@ function Wizard({ office }: { office: string }) {
   const steps = ['receiver', 'items', 'work', 'review'] as const;
   return (
     <>
+      <OpenIssues
+        office={office}
+        onPosted={(d) =>
+          setDone({ id: d.id, challan: d.challan, waiting: null, split: false, keep: true })
+        }
+      />
       <ol className="br-steps" aria-label={t('out.steps')}>
         {steps.map((s, i) => (
           <li
@@ -240,6 +248,7 @@ function Wizard({ office }: { office: string }) {
           {...done}
           onDone={() => {
             setDone(null);
+            if (done.keep) return;
             setDoc(null);
             reset();
           }}

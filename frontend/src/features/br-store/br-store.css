@@ -291,6 +291,13 @@
   margin: 12px 0;
   background: var(--g-50);
 }
+.br-out-alert.warn {
+  background: var(--gold-50);
+  color: var(--gold-700);
+}
+.br-out-alert.info {
+  background: var(--blue-50);
+}
 .br-out-over {
   margin-right: 8px;
 }
@@ -370,4 +377,17 @@
 }
 .br-req-filters > * {
   flex: 1 1 160px;
+}
+
+.br-waiting {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+}
+.br-waiting dt {
+  font-weight: 600;
+}
+.br-waiting dd {
+  margin: 0;
 }

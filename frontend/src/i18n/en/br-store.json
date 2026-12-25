@@ -318,6 +318,16 @@
         "tier": "The over-limit lines are waiting for approval. You will be told when you can issue them."
       },
       "split": "The lines over the limit were separated and wait for approval; the rest are issued."
+    },
+    "open": {
+      "title": "Issues in progress",
+      "office": "Office use",
+      "READY": "Approved, ready to hand over",
+      "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+      "WAITING_TIER": "Over the limit: waiting for approval",
+      "issue": "Issue with OTP",
+      "cancel": "Cancel",
+      "sure": "Cancel this issue?"
     }
   },
   "in": {
@@ -727,6 +737,41 @@
     "return": "Send back",
     "view": "View",
     "done": "Answered.",
-    "comment": "Comment (kept with your answer)"
+    "comment": "Comment (kept with your answer)",
+    "gone": "This document no longer waits for your answer.",
+    "fact": {
+      "asked_by": "Sent by",
+      "receiver": "Receiver",
+      "gang": "Gang",
+      "work": "Type of work",
+      "km": "Km",
+      "work_desc": "Work",
+      "note": "Note",
+      "source": "Source",
+      "from_whom": "From whom",
+      "voucher": "Voucher no.",
+      "received_on": "Received on",
+      "reason": "Reason",
+      "requester": "Requested by",
+      "collector": "Collector",
+      "team": "Counting team",
+      "est_total": "Estimated value",
+      "from_store": "From store",
+      "to_store": "To store",
+      "carrier": "Carrier",
+      "order_text": "Order wording",
+      "line_count": "Lines in total",
+      "limit": "Issue limit"
+    },
+    "line": {
+      "item": "Item",
+      "pool": "Category and condition",
+      "system": "In the books",
+      "counted": "Counted",
+      "diff": "Difference",
+      "qty": "Quantity",
+      "to": "Moves to",
+      "note": "Note"
+    }
   }
 }

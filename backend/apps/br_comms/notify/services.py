@@ -13,6 +13,7 @@ import logging
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from django.utils import timezone
 
 from apps.br_org import services as org_services
 from apps.br_org.models import Office
+from apps.br_reports.numwords import bn_digits
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import NotFoundError, ValidationFailed
@@ -32,7 +34,7 @@ from .. import otp
 from ..adapters import NotConfigured
 from ..adapters.email import Attachment
 from ..models import Delivery, DeliveryStatus, MatrixCell, NotifyChannel, NotifyTemplate
-from . import catalogue, recipients, render
+from . import catalogue, links, recipients, render
 from .catalogue import CHANNELS, LANGS, EventDef
 
 logger = logging.getLogger(__name__)
@@ -84,15 +86,47 @@ def emit(
     return None
 
 
+def _plain_number(value: Any, lang: str) -> str:
+    try:
+        text = f"{Decimal(str(value)).normalize():f}"
+    except InvalidOperation:
+        return str(value)
+    return bn_digits(text) if lang == "bn" else text
+
+
+def _number(ref: tuple[str, str] | None, context: Mapping[str, Any]) -> str:
+    """The number people know the document by. An internal id says nothing to a reader, so it is left out."""
+    if known := str(context.get("no") or context.get("challan_no") or ""):
+        return known
+    if ref is None:
+        return ""
+    try:
+        uuid.UUID(ref[1])
+    except ValueError:
+        return ref[1]
+    return ""
+
+
 def _common(
-    event: EventDef, office: Office | None, actor: User | None, ref: tuple[str, str] | None, lang: str
+    event: EventDef,
+    office: Office | None,
+    actor: User | None,
+    ref: tuple[str, str] | None,
+    lang: str,
+    context: Mapping[str, Any],
 ) -> dict[str, Any]:
+    """The values in the reader's language: `x_bn`/`x_en` of the context become `x`, quantities get its digits."""
     pick = "name_bn" if lang == "bn" else "name_en"
+    spoken = {k[:-3]: context[f"{k[:-3]}_{lang}"] or v for k, v in context.items() if k.endswith("_bn")}
+    for key in ("qty", "level"):
+        if key in context:
+            spoken[key] = _plain_number(context[key], lang)
     return {
+        **spoken,
         "office_name": getattr(office, pick, "") if office else "",
         "office_key": office.key if office else "",
         "actor_name": (actor.display_name or actor.username) if actor else "",
-        "ref": ref[1] if ref else "",
+        "ref": _number(ref, context),
     }
 
 
@@ -109,7 +143,7 @@ def _fan_out(
     if not wanted and not admin_copy:
         return None
     event_id = uuid.uuid4()
-    link = str(context.get("link") or event.link or "")
+    own_link = str(context.get("link") or event.link or "")
     data_base = {k: v for k, v in context.items() if k not in RESERVED}
     made: list[Delivery] = []
     seen: set[tuple[str, str]] = set()
@@ -118,7 +152,8 @@ def _fan_out(
         if address and (channel, address) in seen:  # people without an address are all logged as skipped
             return
         seen.add((channel, address))
-        data = {**data_base, **_common(event, office, actor, ref, lang), "link": link}
+        link = own_link or links.link_for(ref, kind)
+        data = {**data_base, **_common(event, office, actor, ref, lang, data_base), "link": link}
         text = render.wording(event.code, channel, lang) or render.wording(
             event.code, channel, "en" if lang == "bn" else "bn"
         )

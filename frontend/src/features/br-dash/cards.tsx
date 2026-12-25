@@ -336,7 +336,12 @@ export function PendingCard({ data, lang }: { data: Dashboard; lang: string }) {
           {p.items.map((i, n) => (
             <li key={`${i.link}-${n}`}>
               <Link to={i.link}>{lang === 'bn' ? i.title_bn : i.title_en}</Link>
-              {i.detail ? <small className="br-dash-muted"> · {i.detail}</small> : null}
+              {i.detail_en ? (
+                <small className="br-dash-muted">
+                  {' '}
+                  · {lang === 'bn' ? i.detail_bn : i.detail_en}
+                </small>
+              ) : null}
             </li>
           ))}
         </ul>

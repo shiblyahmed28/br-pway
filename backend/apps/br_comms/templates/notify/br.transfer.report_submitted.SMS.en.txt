@@ -1,0 +1,1 @@
+BR P-Way: The inspection report of challan {{ challan_no }} from {{ source_name }} to {{ destination_name }} waits for your approval.

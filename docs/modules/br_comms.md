@@ -73,6 +73,8 @@ sequenceDiagram
 | `br.email.cap_reached` | ADMIN (in-app, e-mail); bridged from the event bus |
 | all module events | listed in `notify/events.py`; defaults in `fixtures/default_matrix.json`; each module doc has its own table |
 
+Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number people know, never an internal id).
+
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
 |---|---|---|---|

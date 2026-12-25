@@ -426,3 +426,19 @@ All four keep what is built.
 4. **Office requisition form** (`br.req.raise_for`) and **found stock on the count screen** use the APIs that existed.
 5. `<Tag>` colours come from the mockup's palette. The Bangla order wording has Bangla digits also when a master setting supplies it.
 6. Accepted: the pending tile counts the person's own tasks, so the store picker does not narrow it; the monthly return banner names the oldest open return. A hand-made km range that runs past a line made shorter by an import is refused at the next save of the ranges.
+
+## D-BR-088: the Store In-Charge's own entry counts as the In-Charge approval (user, 2026-12-25)
+Found in Chrome: a damage report written by the Store In-Charge was refused, because nobody may approve their own document and a store has one In-Charge. The user chose: skip the In-Charge step. The later steps stay (damage still goes to the AEN/SAEN, an over-limit issue still goes up its tiers), and the audit log says the step was skipped (`damage.incharge_step_skipped`, `incharge_step_skipped` on the opening). Stock in, direct issue, pool move and transfer dispatch already worked this way.
+- Physical counts keep D-BR-049: the person who starts a count cannot approve it, also not the In-Charge.
+- A requisition the In-Charge writes for a person has only the In-Charge step, and core cannot start a requisition without one: needs UPSTREAM-010.
+
+## D-BR-089: what messages say and where they lead (Chrome walk 6, 2026-12-25)
+Found by reading the messages of a real run. Almost no message had a link, several printed an internal id, one named the wrong store, and a waiting dispatch was announced as a damage report.
+- `br_comms/notify/links.py` gives every event a page from its `ref`: an approver goes to `/br/approvals?id=<document>`, which opens the document; everybody else goes to the record. A caller may still pass its own `link`.
+- `{{ ref }}` is the number people know (`no` or `challan_no` in the context) and is empty when there is none; an internal id is never printed. `x_bn`/`x_en` in the context become `x` in the reader's language; `qty` and `level` lose trailing zeros and use Bangla digits in Bangla.
+- New events `br.transfer.dispatch_waiting` and `br.transfer.report_submitted` (both to the approvers). `br.transfer.shortage` now also tells the approvers of the source store.
+- An approver reads the facts and lines of a document in a drawer (`GET /br/approvals/{id}/`), open only to the people it waits for. The old "View" links led to pages that do not exist or that the approver may not open.
+
+## D-BR-090: open direct issues have a list, and a split expects recovered material once (Chrome walk 6, 2026-12-25)
+- The direct stock out page lists the store's issues that wait or are approved. An approved one is handed over there with the OTP. Without it an over-limit line was approved and then unreachable.
+- When a document is split, the quantity expected back stays with the parent. It is one figure for the whole work, and two halves asking for it would keep one "recovery due" open for ever.

@@ -120,6 +120,7 @@ function useRefresh() {
 export function useSaveOpeningLines(office: string) {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (lines: LineInput[]) =>
       apiFetch<{ saved: number; removed: number }>(`${at(office)}/lines/`, {
         method: 'PUT',
@@ -132,6 +133,7 @@ export function useSaveOpeningLines(office: string) {
 export function useOpeningAction(office: string, action: 'submit' | 'approve' | 'send-back') {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (comment?: string) =>
       apiFetch<OpeningDetail>(`${at(office)}/${action}/`, {
         method: 'POST',
@@ -144,6 +146,7 @@ export function useOpeningAction(office: string, action: 'submit' | 'approve' | 
 export function useImportOpening(office: string) {
   const refresh = useRefresh();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: ({ file, checkOnly }: { file: File; checkOnly: boolean }) => {
       const form = new FormData();
       form.append('file', file);

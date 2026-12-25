@@ -72,6 +72,8 @@ export interface TransferOrder {
   note?: string;
   number?: string;
   inspection?: Inspection | null;
+  /** Detail only: what this person may do, at the store that does the step. */
+  actions?: string[];
 }
 export interface Source {
   office: string;
@@ -147,7 +149,7 @@ export const useFinder = (q: FinderQuery | null) =>
     queryKey: [...KEY, 'finder', q],
     enabled: q !== null,
     queryFn: () =>
-      apiFetch<{ results: Source[] }>('/api/v1/br/availability/', {
+      apiFetch<{ results: Source[]; order_text_template?: string }>('/api/v1/br/availability/', {
         query: { ...q } as Record<string, string>,
       }),
   });
@@ -170,6 +172,7 @@ export const usePeople = (office: string | undefined) =>
 function useAct<T, R = TransferOrder>(path: (a: T) => string, body: (a: T) => unknown) {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (a: T) => apiFetch<R>(path(a), { method: 'POST', body: body(a) }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });

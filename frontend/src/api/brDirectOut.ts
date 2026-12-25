@@ -154,7 +154,10 @@ export const useStock = (office: string | undefined, q: string) =>
 
 /** One send: make the draft, send it on. The draft is made again if the keeper changed it after a failed attempt. */
 export function useSendDirectOut() {
+  const client = useQueryClient();
   return useMutation({
+    onSettled: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: async (input: DirectOutInput) => {
       const made = await apiFetch<DirectOutDoc>(`${BASE}/`, { method: 'POST', body: input });
       try {
@@ -167,6 +170,25 @@ export function useSendDirectOut() {
   });
 }
 
+export interface OpenIssue {
+  id: string;
+  stage: Stage;
+  receiver_name_bn: string;
+  receiver_name_en: string;
+  created_at: string;
+  items: { code: string; name_bn: string; name_en: string; qty: string; uom: string }[];
+}
+
+/** Issues that are not finished: waiting for an answer, or approved and ready to hand over. */
+export const useOpenIssues = (office: string) =>
+  useQuery({
+    queryKey: ['br-out', 'open', office],
+    queryFn: () =>
+      apiFetch<{ results: OpenIssue[] }>(`${BASE}/`, {
+        query: { office, stage: 'READY,WAITING_INCHARGE,WAITING_TIER', page_size: 50 },
+      }),
+  });
+
 export const useDirectOut = (id: string | undefined) =>
   useQuery({
     queryKey: ['br-out', 'doc', id],
@@ -176,12 +198,14 @@ export const useDirectOut = (id: string | undefined) =>
 
 export const useAskOtp = () =>
   useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (id: string) => apiFetch<OtpAsk>(`${BASE}/${id}/otp/`, { method: 'POST' }),
   });
 
 export function useConfirmOut() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (v: { id: string; codes: Codes }) =>
       apiFetch<DirectOutDoc>(`${BASE}/${v.id}/confirm/`, {
         method: 'POST',
@@ -191,10 +215,13 @@ export function useConfirmOut() {
   });
 }
 
-export const useCancelOut = () =>
-  useMutation({
+export function useCancelOut() {
+  const client = useQueryClient();
+  return useMutation({
     mutationFn: (id: string) => apiFetch(`${BASE}/${id}/cancel/`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
   });
+}
 
 /** The Bangla challan of a posted issue, as a PDF download (`id` is the issue document). */
 export const printIssueChallan = (id: string, no: string) =>
@@ -218,6 +245,7 @@ export const usePostedIssues = () =>
 export const useReturnToIssue = () => {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: ({
       id,
       ...body

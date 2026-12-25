@@ -15,6 +15,7 @@ import {
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
+import { formatDay } from '@/features/br-common/date';
 import { BR_PURCHASE_NS, registerBrPurchaseStrings } from './i18n';
 import '../br-store/br-store.css';
 
@@ -115,8 +116,7 @@ export default function PrDetailPage() {
       <ol aria-label={t('detail.timeline')}>
         {d.timeline.map((x, i) => (
           <li key={i}>
-            {t(`event.${x.action}`, { defaultValue: x.action })} ·{' '}
-            {new Date(x.at).toLocaleDateString(i18n.language)}
+            {t(`event.${x.action}`, { defaultValue: x.action })} · {formatDay(x.at, i18n.language)}
           </li>
         ))}
       </ol>

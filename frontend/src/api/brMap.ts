@@ -142,6 +142,7 @@ export function useMapDetail(kind: DetailKind | null, id: string | null) {
 export function usePatchMap() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (v: { kind: DetailKind; id: string; body: MapSaveBody }) =>
       apiFetch<MapDetail>(`/api/v1/br/map/${v.kind}/${encodeURIComponent(v.id)}/`, {
         method: 'PATCH',
@@ -154,6 +155,7 @@ export function usePatchMap() {
 export function useCreatePlace() {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: (body: MapEditBody) =>
       apiFetch<MapDetail>('/api/v1/br/map/places/', { method: 'POST', body }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ['br-map'] }),

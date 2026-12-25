@@ -30,6 +30,7 @@ CHAINS: dict[str, tuple[str, str | None]] = {
     "over_limit": (OVER_LIMIT_CHAIN, None),
 }
 INCHARGE = "office_in_charge"
+INCHARGE_APPROVE = "br.store.approve"  # who holds it at a store acts as its In-Charge
 ZERO = Decimal(0)
 COST_UNKNOWN = "cost_unknown"
 
@@ -175,9 +176,11 @@ def check_line(
     )
 
 
-def chain_for(doc_type: str, office: Office) -> list[str]:
+def chain_for(doc_type: str, office: Office, *, by_incharge: bool = False) -> list[str]:
     """The approval chain of a document type at an office: the setting `br.chain.<type>`, with `office_in_charge` put
-    first or taken out by this office's In-Charge switch. Unknown resolver codes are dropped by the caller's engine."""
+    first or taken out by this office's In-Charge switch. Unknown resolver codes are dropped by the caller's engine.
+    `by_incharge`: the Store In-Charge wrote it, which counts as that step's approval, so it is left out (D-BR-088)."""
     key, txn = CHAINS[doc_type]
     chain = [c.strip() for c in str(settings_selectors.get(key, org=office.organization)).split(",") if c.strip()]
-    return adjust_chain(chain, None if txn is None else incharge_required(office, txn))
+    steps = adjust_chain(chain, None if txn is None else incharge_required(office, txn))
+    return [c for c in steps if c != INCHARGE] if by_incharge else steps

@@ -402,7 +402,7 @@ def register() -> None:
         workflow_registry.DocumentType(
             code=INCHARGE_TYPE, name_en="Stock in: Store In-Charge", name_bn="স্টক ইন: স্টোর ইনচার্জ",
             approve_permission=INCHARGE_APPROVE, submit_permission=RECEIVE, load=_load, on_approved=_on_approved,
-            on_rejected=_on_rejected, on_returned=_on_returned, link=lambda pk: f"/br/in/{pk}", announces_outcome=False,
+            on_rejected=_on_rejected, on_returned=_on_returned, link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip
 

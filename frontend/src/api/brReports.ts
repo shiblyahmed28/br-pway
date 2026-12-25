@@ -103,20 +103,24 @@ export function useScheduleActions() {
   const done = () => client.invalidateQueries({ queryKey: SKEY });
   return {
     create: useMutation({
+      meta: { silent: true }, // the page shows the reason itself
       mutationFn: (body: ScheduleInput) =>
         apiFetch<ReportSchedule>(`${SCHEDULES}/`, { method: 'POST', body }),
       onSuccess: done,
     }),
     change: useMutation({
+      meta: { silent: true }, // the page shows the reason itself
       mutationFn: ({ id, ...body }: ScheduleInput & { id: string }) =>
         apiFetch<ReportSchedule>(`${SCHEDULES}/${id}/`, { method: 'PATCH', body }),
       onSuccess: done,
     }),
     remove: useMutation({
+      meta: { silent: true }, // the page shows the reason itself
       mutationFn: (id: string) => apiFetch<void>(`${SCHEDULES}/${id}/`, { method: 'DELETE' }),
       onSuccess: done,
     }),
     sendNow: useMutation({
+      meta: { silent: true }, // the page shows the reason itself
       mutationFn: (id: string) =>
         apiFetch<ReportSchedule>(`${SCHEDULES}/${id}/send/`, { method: 'POST', body: {} }),
       onSuccess: done,

@@ -1,1 +1,1 @@
-বিআর পি-ওয়ে: চালান {{ challan_no }} {{ office_name }}-এর দিকে পাঠানো হয়েছে।
+বিআর পি-ওয়ে: {{ source_name }} থেকে {{ destination_name }}-এর দিকে {{ item_name }} {{ qty }} {{ uom }} পাঠানো হয়েছে (চালান {{ challan_no }})।

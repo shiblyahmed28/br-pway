@@ -64,6 +64,7 @@ export const useReturn = (id: string | undefined) =>
 function useStep(step: 'check' | 'submit' | 'remind' | 'reopen' | 'answer') {
   const client = useQueryClient();
   return useMutation({
+    meta: { silent: true }, // the page shows the reason itself
     mutationFn: ({
       id,
       reason,
