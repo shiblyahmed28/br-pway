@@ -29,7 +29,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
 4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
 5. [x] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`: closed 2026-12-25 (`br-phase-9`, `v0.3-mobile`).
-6. [ ] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`.
+6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
 7. [ ] Every task still due in this file.
 8. [ ] Bug and gap check of the whole system. Seen already: the approvals list writes "1 lines" and ৳240,000.00 instead of ৳2,40,000.00; Stock in shows its total without grouping.
 9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
@@ -253,7 +253,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 10, resume point 2026-12-25.** 10.1 to 10.4 built, audited and fixed (`docs/reports/br-audit-phase-10.md`, CLEAN). Next: `/phase-done 10` with `v1.0-demo`, then due works 7 to 9. The production files (`deploy/br/compose.prod.yml` with the two of core) have never been started: the first VM start by the owner is their first run (D-BR-102).
+- **Phase 10 closed 2026-12-25** (`br-phase-10`, `v1.0-demo`). Next: due works 4 and 7 to 9. The production files (`deploy/br/compose.prod.yml` with the two of core) have never been started: the owner's first VM start is their first run (D-BR-102).
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
@@ -263,7 +263,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] 10.1 Realistic demo data (`phase-10-01-demo-seed.md`)
 - [x] 10.2 Demo script and end-to-end tests (`phase-10-02-demo-script-e2e.md`)
 - [x] 10.3 Deploy: fresh deployment on localhost instead of the VM, D-BR-102 (`phase-10-03-vm-deploy.md`)
-- [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
+- [x] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Backlog / later
 - [x] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts) DONE (2026-12-24): D-BR-048 (10): `br.req.raise_for` (SK, SSAE) is needed for `via=OFFICE`; the requester gets `br.req.raised_for`.

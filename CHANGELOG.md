@@ -4,6 +4,10 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+## v1.0-demo (2026-12-25)
+
+- Phase 10 closed: reviewed (`docs/reports/br-review-phase-10.md`), ten points fixed. A purchase requisition is checked again for closed categories when it is sent; two lines of one item share the stock in the shortage; `br_setup --structure` also makes the role `BR-ADMIN`; the restore test and `DEPLOY.md` use the BR image names; the demo seed tries again after a deadlock everywhere.
+
 - 10.1 Demo data (D-BR-099): `make seed-br-reset` clears the demo's business records and tells the demo story again through the services: 45 stores, four months of receipts and issues, monthly returns, snapshots, and the open work of Cumilla and Laksam. Demo mode only.
 - 10.2 Demo script with exact clicks in `docs/MANUALS.md`; browser test of steps 1 to 12 (`frontend/e2e/br-demo.spec.ts`). `br-direct-out.spec.ts` uses the story's stock and makes no items of its own.
 - 10.3 `deploy/br/smoke.sh` (is an install up?) and `deploy/br/restore-test.sh` (can this backup be restored?), both run locally.

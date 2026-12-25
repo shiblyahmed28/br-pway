@@ -74,7 +74,7 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 | 10 Demo hardening | 10.1 Realistic demo data | `phase-10-01-demo-seed.md` | ☑ |
 |  | 10.2 Demo script and end-to-end tests | `phase-10-02-demo-script-e2e.md` | ☑ |
 |  | 10.3 Deploy to the demo VM | `phase-10-03-vm-deploy.md` | ☑ |
-|  | 10.4 ToR compliance note and v1.0-demo | `phase-10-04-tor-compliance-tag.md` | ☐ |
+|  | 10.4 ToR compliance note and v1.0-demo | `phase-10-04-tor-compliance-tag.md` | ☑ |
 
 ## Milestones
 | After | Tag | What you can show |
@@ -83,7 +83,7 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 | 4.9 | `v0.1-store` | One SSAE/WAY runs day to day: opening stock, direct out with OTP and limits, stock in, requisitions, returns |
 | 7.2 | `v0.2-monitoring` | Transfers, PR, challan, B.R.E/1730, monthly return workflow, reports, all dashboards |
 | 9.3 | `v0.3-mobile` | Rail map and mobile PWA |
-| 10.4 | `v1.0-demo` | Full demo on the VM |
+| 10.4 | `v1.0-demo` | Full demo (localhost; the owner deploys to the VM, D-BR-102) |
 
 ## After a break
 1. Open `TODO.md` → "In progress" / "Next".
