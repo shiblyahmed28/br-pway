@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- D-BR-082: the settings "Role naming pattern" and "Office display name pattern" are removed; they had no effect.
+
 - D-BR-080: the DEN role may approve opening stock when `br.chain.opening` names the division, and so sees the opening figures of the own division. Run `br_sync_roles` on an installed system.
 
 - D-BR-079: the Stock register shows pool and grade moves in their own two columns.

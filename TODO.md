@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 11 |
 | a person or a browser check | 25 |
-| input from Bangladesh Railway | 18 |
+| input from Bangladesh Railway | 17 |
 | phase 9 (mobile) | 7 |
 | phase 10 (demo) | 5 |
 | known limits accepted (not open work) | 32 |
@@ -180,7 +180,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (18)
+### [BR input] input from Bangladesh Railway (17)
 - [ ] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056).
 - [ ] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.)
 - [ ] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews).
@@ -199,7 +199,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [BR input] (6.2) The month's issue to a gang or person for requisition issues uses the requisition's work type; direct issues use `work_desc_bn`. Check the wording with BR (Q-list).
 - [ ] [BR input] (2.1) Real HTTP calls of BulkSMSBD, MiM SMS and cloudxino.com (stubs stop at "not written yet"); confirm each vendor's endpoint and fields from their account documentation
 - [ ] [BR input] (1.3) `aen_code_override` is not stored (needs BR to say if the override is real)
-- [ ] [BR input] (1.3) `br.role.name_pattern` setting is not applied (role codes are used by seeds, tests and docs; confirm the naming rule first)
+- [x] [BR input] (1.3) `br.role.name_pattern` and `br.office.display_template` removed: names are fixed or typed on the office (user, 2026-12-25, D-BR-082)
 - [ ] [BR input] (0.2) Merge CR-107 in the Smart Inventory repo; real logo files in `docs/images/`; check the Keycloak `${KC_LOGIN_THEME:spectrum}` placeholder
 - [ ] [BR input] (3.2) BR must check the mapping: approve a real batch in the screen and regenerate `fixtures/items_clean.json` with `export_clean_items --batch <id>` (it now holds the rules' suggestion, `approved: false`)
 - [ ] [BR input] (3.2) Possible further duplicates the rules cannot see (stretcher bar spelled `স্টেছারবার` and `স্ট্রেছারবার`, `টাম্বলার`/`টাম্বলার লিভার`): the reviewer merges them by hand; a "similar names" hint would help

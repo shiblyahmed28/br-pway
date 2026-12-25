@@ -384,3 +384,9 @@ The user chose the recommended option. The DEN role template holds `br.opening.a
 
 ## D-BR-081: autovacuum is off for the tables of a test database (2026-12-25)
 Tests roll their rows back, so autovacuum recorded "0 rows" for tables with many pages. Postgres then chose nested loops and a single DELETE on role permissions ran for minutes, holding one worker while the others were idle. The shared BR fixture (`br_org/tests/conftest.py`) switches autovacuum off per table in databases named `test_*` and runs one VACUUM. It changes speed only. The demo and production databases are not touched.
+
+## D-BR-082: two settings that did nothing are removed (2026-12-25)
+The user chose the recommended option for each.
+1. `br.role.name_pattern`: role names stay `{post}-{code}` (AGENTS.md BR rule 1). Nothing read the setting.
+2. `br.office.display_template`: an office's names are typed and stored on the office, where an admin edits them. Nothing read the setting.
+A value saved earlier for either key stays in the database unused.

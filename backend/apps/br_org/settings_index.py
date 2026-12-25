@@ -24,8 +24,6 @@ TXN_TYPES = (
 
 SETTING_KEYS: tuple[str, ...] = (
     # br_org
-    "br.office.display_template",
-    "br.role.name_pattern",
     "br.ui.default_theme",
     # br_comms
     "br.otp.login_enabled",

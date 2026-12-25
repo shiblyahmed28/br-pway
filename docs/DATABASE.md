@@ -51,7 +51,7 @@ erDiagram
 | display_code | varchar(12) | `CML`, `DA` |
 | level_id | FK officelevel | |
 | parent_id | FK office null | tree |
-| name_bn / name_en | varchar(120) | display name built from `br.office.display_template` |
+| name_bn / name_en | varchar(120) | display name, typed on the office |
 | status | varchar(10) | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` (INACTIVE only through `deactivate_office`) |
 | org_unit_id | FK core org unit, unique | sync (D-BR-003). The unit code is the key without `/` |
 | warehouse_id | FK core warehouse, unique null | only when `level.is_store` |

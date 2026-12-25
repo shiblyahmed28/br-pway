@@ -51,8 +51,6 @@ stateDiagram-v2
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.office.display_template` | `SSAE/WAY {name}` | display name pattern per level |
-| `br.role.name_pattern` | `{post}-{code}` | role naming |
 | `br.ui.default_theme` | `br-gov` | default theme of the organisation (added by 0.3) |
 
 ## Events (notification catalogue)
@@ -89,7 +87,7 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 
 ## Office roles and scope (built in 1.3)
 **Templates** (`OfficeRoleTemplate`, seeded by step `role_templates`): HQ: DG, ADG-INFRA; Zone: CE, ACE; Division: DEN; Sub-division: AEN, SAEN (monitoring, scope = the subtree); SSAE/WAY: SSAE (In-Charge), SK (Keeper), REQ (requester, own records only) (end user, scope = the store). Each lists its permission codes (see `seeds.py`). `create_office` makes the roles of the new office's level (`create_office_roles`); step `office_roles` gives older offices theirs.
-**Role names**: `{post}-{display_code}` (`SSAE-CML`, `AEN-CML`, `CE-E`, `DG-HQ`); a DEN is its office key (`DEN1-CTG`, `DEN-LMH`). The setting `br.role.name_pattern` is not applied yet (TBD (ask): who changes the pattern, and what happens to existing roles).
+**Role names**: `{post}-{display_code}` (`SSAE-CML`, `AEN-CML`, `CE-E`, `DG-HQ`); a DEN is its office key (`DEN1-CTG`, `DEN-LMH`). The rule is fixed; there is no setting for it (D-BR-082).
 **Scope**: a subtree role that follows the tree (auto-include, no extras or excludes) is the core ORG_UNIT scope of the office's unit, so a new office is in reach at once. A store role (`SELF`) is the store's own unit. A role with extra or excluded offices, or with auto-include off, gets an explicit list of store warehouses (worked out by `services.refresh_role_scope`, kept current by `on_office_tree_changed` after every create, move, close or reopen, in one transaction). Without auto-include the list is a snapshot until the role is saved again.
 **Reading scope** (`selectors.py`, the only place BR reads it): `user_scope`, `office_qs(user, org, permission?)`, `user_offices` (SSAE/WAY visible), `assert_office_access` (404 outside scope), `visible_office_or_404`, `user_profiles`, `user_dashboard_type` (highest of ADMIN, HQ, DEN, SUBDIV, INCHARGE, KEEPER, MOBILE; Admin when the person holds `br.org.manage`). An endpoint passes the permission code it enforces, so the scope is the one core gives for that code.
 **Services**: `create_office_roles`, `create_missing_office_roles`, `create_role_for_office` (template or custom; core guards apply), `update_role_profile` (names, permissions via core `update_role`, dashboard, map flags, scope rule), `refresh_role_scope`, `on_office_tree_changed`, `change_office` (the API's one edit). Closing an office deactivates its roles; reopening reactivates them.
