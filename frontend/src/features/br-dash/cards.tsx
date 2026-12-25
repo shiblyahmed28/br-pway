@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Dashboard, DashKpi } from '@/api/brDash';
@@ -10,11 +11,19 @@ import { formatNumber, formatTaka } from '../br-common/format';
 import { HBars, TrendBars, Donut, poolColor } from './charts';
 import { BR_DASH_NS } from './i18n';
 
-/** `br_org.role.updated` reads as "Role updated": the module and the internal class say nothing to a person. */
-const auditWords = (action: string) => {
-  const words = action.split('.').slice(-2).join(' ').replace(/_/g, ' ');
+/** `br_org.role.updated` reads as "Role: changed", in the language in use. A code without a name keeps its own words. */
+export function auditWords(action: string, t: TFunction): string {
+  const parts = action.split('.');
+  const did = parts.at(-1) ?? '';
+  const of = parts.length > 2 ? parts.slice(1, -1).join('_') : (parts[0] ?? '');
+  const names = [
+    t(`auditOf.${of}`, { defaultValue: '' }),
+    t(`auditDid.${did}`, { defaultValue: '' }),
+  ];
+  if (names.every(Boolean)) return names.join(': ');
+  const words = parts.slice(-2).join(' ').replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
-};
+}
 
 const num = (v: number | string | null | undefined): number => Number(v ?? 0);
 const qty = (v: number, lang: string) => formatNumber(v, lang, Number.isInteger(v) ? 0 : 3);
@@ -478,7 +487,7 @@ export function AdminCard({ data, lang }: { data: Dashboard; lang: string }) {
           <ul>
             {a.audit_tail.map((e, i) => (
               <li key={`${e.at}-${i}`}>
-                {auditWords(e.action)}{' '}
+                {auditWords(e.action, t)}{' '}
                 <small className="br-dash-muted">· {formatDateTime(e.at, lang)}</small>
               </li>
             ))}

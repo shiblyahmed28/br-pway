@@ -200,3 +200,64 @@ export async function shot(page: Page, name: string) {
   await page.bringToFront();
   await page.screenshot({ ...file, timeout: 5000 }).catch(() => page.screenshot(file));
 }
+
+/** Ask the server as the signed-in person: the row is about what the server allows, not about a screen. */
+const tokens = new Map<Page, { at: number; authorization: string }>();
+export async function call<T = Record<string, unknown>>(
+  page: Page,
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+  path: string,
+  data?: unknown,
+): Promise<{ status: number; body: T; code: string; text: string }> {
+  let known = tokens.get(page);
+  if (!known || Date.now() - known.at > 120_000) {
+    const [request] = await Promise.all([
+      page.waitForRequest((r) => Boolean(r.headers().authorization), { timeout: 30_000 }),
+      page.reload(),
+    ]);
+    known = { at: Date.now(), authorization: request.headers().authorization ?? '' };
+    tokens.set(page, known);
+  }
+  const answer = await page.request.fetch(`/api/v1/br${path}`, {
+    method: method.toUpperCase(),
+    headers: { authorization: known.authorization, 'accept-language': 'en' },
+    ...(data === undefined ? {} : { data }),
+  });
+  const text = await answer.text();
+  let body = {} as T & { error?: { code?: string; details?: { code: string }[] } };
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // a file or an empty answer
+  }
+  return {
+    status: answer.status(),
+    body,
+    code: body.error?.details?.[0]?.code ?? body.error?.code ?? '',
+    text,
+  };
+}
+
+/** The same for a file: a multipart upload to a path under `/api/v1`. */
+export async function upload(
+  page: Page,
+  path: string,
+  file: { name: string; mimeType: string; buffer: Buffer },
+  fields: Record<string, string> = {},
+) {
+  await call(page, 'get', '/notify/inbox/unread-count/'); // a fresh token
+  const answer = await page.request.post(`/api/v1${path}`, {
+    headers: { authorization: tokens.get(page)!.authorization },
+    multipart: { ...fields, file },
+  });
+  return { status: answer.status(), body: (await answer.json()) as Record<string, unknown> };
+}
+
+/** Python in the backend that prints one JSON line starting with `E2E `. */
+export function facts<T>(script: string): T {
+  const line = inBackend(script)
+    .split('\n')
+    .find((l) => l.startsWith('E2E '));
+  if (line === undefined) throw new Error('the backend gave no answer');
+  return JSON.parse(line.slice(4)) as T;
+}

@@ -297,7 +297,7 @@ Nothing half done. All prompts 0.1 to 10.4 are in Done; `v1.0-demo` is tagged. N
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
 | UPSTREAM-002 | Public edition routes and a Keycloak `set_password` | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-002.md |
-| UPSTREAM-003 | A core test expects an empty resolver registry | open: the one test that always fails here; also stops CI | docs/change-requests/UPSTREAM-003.md |
+| UPSTREAM-003 | A core test expects an empty resolver registry | done (CR-110, merged 2026-12-25) | docs/change-requests/UPSTREAM-003.md |
 | UPSTREAM-004 | Public service to write approval steps | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-004.md |
 | UPSTREAM-005 | Public call to collect one requisition issue | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-005.md |
 | UPSTREAM-006 | Print-template registry | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-006.md |
@@ -305,6 +305,7 @@ Nothing half done. All prompts 0.1 to 10.4 are in Done; `v1.0-demo` is tagged. N
 | UPSTREAM-008 | Nginx include hook and maps volume | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-008.md |
 | UPSTREAM-009 | Attachment owner types readable by viewers, own upload permission | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-009.md |
 | UPSTREAM-010 | Requisition approved by its writer | done (CR-109, merged 2026-12-25) | docs/change-requests/UPSTREAM-010.md |
+| UPSTREAM-012 | Browser tab names the edition | done (CR-110, merged 2026-12-25) | docs/change-requests/UPSTREAM-012.md |
 | UPSTREAM-011 | Sign-in page in the language of the app | proposed 2026-12-25, nice to have | docs/change-requests/UPSTREAM-011.md |
 | UPSTREAM-001 | Edition hooks: shell slot, default language, login theme, authz tables (SI CR-107) | done (merged into Smart Inventory master with CR-108) | docs/change-requests/UPSTREAM-001.md |
 

@@ -18,7 +18,7 @@ from apps.br_dash.demo_story import CML, ERC, FIXED, FNI, LKM, PLATE
 from apps.br_dash.models import DailySnapshot
 from apps.br_org import seeding, seeding_clear
 from apps.br_org import services as org_services
-from apps.br_org.models import Office
+from apps.br_org.models import Employee, Office
 from apps.br_org.tests.found import found
 from apps.br_purchase.models import PurchaseRequisition
 from apps.br_reports.models import MonthlyReturn
@@ -118,8 +118,19 @@ def test_told_once_only_and_the_same_every_time(told):
         organization=told, code="PW-99999", name_en="E2E clip x", name_bn="x", category=fish.category,
         item_type=fish.item_type, base_uom=fish.base_uom, purchase_uom=fish.base_uom, issue_uom=fish.base_uom,
     )  # fmt: skip
+    template = Employee.objects.filter(organization=told, user__isnull=False).first()
+    assert template is not None
+    guest = Employee.objects.create(
+        organization=told, name_bn="পরীক্ষা", name_en="Test Keeper 1234567", office=template.office,
+        mobile="+8801811234567", email="guest@example.test", staff_type=template.staff_type,
+        designation=template.designation,
+    )  # fmt: skip
     before = {(b.warehouse_id, b.item_id): b.on_hand for b in InventoryBalance.objects.filter(status__code="AVAILABLE")}
     seeding_clear.clear_business_data()
+    guest.refresh_from_db()
+    assert guest.is_active is False and template.pk != guest.pk  # a person is never deleted, only made inactive
+    template.refresh_from_db()
+    assert template.is_active  # the demo people are not touched
     assert not InventoryMovement.objects.exists() and not BrIssueInfo.objects.exists()
     assert not Item.objects.filter(pk=junk.pk).exists() and Item.objects.filter(pk=fish.pk).exists()
     assert Office.objects.filter(key=CML).exists() and Item.objects.filter(name_bn=ERC).exists()

@@ -4,7 +4,7 @@
 |-------|-------|
 | Requested by | BR build, prompt 3.4 |
 | Date | 2026-12-22 |
-| Status | open: BR works around it; nothing is blocked |
+| Status | done 2026-12-25 (Smart Inventory CR-110, merged here; the `--deselect` is gone) |
 | Target | Smart Inventory, then `git merge upstream/master` here |
 
 ## Problem

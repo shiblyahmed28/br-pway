@@ -1,2 +1,2 @@
-// The browser tab's title until the app has loaded (CR-110). An edition replaces THIS file. Read by vite.config.ts.
-export const documentTitle = 'Smart Inventory';
+// BR edition: the browser tab's title until the app has loaded (UPSTREAM-012). The shell then sets it in the language in use.
+export const documentTitle = 'P-Way Material Management System';

@@ -170,7 +170,9 @@ function Detail({ row }: { row: ReturnRow }) {
         <Button onClick={() => run(downloadReturn(d.id, 'pdf', name))}>{t('actions.pdf')}</Button>
         <Button onClick={() => run(downloadReturn(d.id, 'xlsx', name))}>{t('actions.xlsx')}</Button>
       </div>
-      {d.pools.length === 0 ? (
+      {!detail.data ? (
+        <p role="status">{t(detail.isError ? 'figuresFailed' : 'figuresLoading')}</p>
+      ) : d.pools.length === 0 ? (
         <p>{t('noPools')}</p>
       ) : (
         <Tabs

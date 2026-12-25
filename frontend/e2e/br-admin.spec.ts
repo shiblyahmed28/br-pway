@@ -87,6 +87,12 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
   await expect(again.locator('#username')).toBeVisible();
   await expect(again.locator('.ant-otp')).toHaveCount(0);
   await again.context().close();
+  // a person is never deleted: the one this test made is made inactive, so that the lists show nobody of the test
+  inBackend(`
+from apps.br_org import services_hrm
+from apps.br_org.models import Employee
+for person in Employee.objects.filter(name_en="Test Keeper ${run}"):
+    services_hrm.set_employee_active(person, False)`);
 });
 
 test("BR's raw item list becomes a clean-up batch that names look-alikes", async ({ browser }) => {

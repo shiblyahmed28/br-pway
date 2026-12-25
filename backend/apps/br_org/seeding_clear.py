@@ -1,9 +1,9 @@
 """Clear the business records of a demo install (10.1, D-BR-099), so the demo story can be told again.
 
 The ledger is append-only: its rows cannot be deleted one by one, by design. A demo database is started over by emptying
-the ledger tables together with everything that points at them, in one transaction. What stays: offices, people, roles,
-items, places, settings, the map and the audit log. Never on a real install (`BR_DEMO_MODE`), and never when another
-organisation on the same database has stock of its own."""
+the ledger tables together with everything that points at them, in one transaction. What stays: offices, people
+(those made by the browser tests are made inactive), roles, items, places, settings, the map and the audit log. Never
+on a real install (`BR_DEMO_MODE`), and never when another organisation on the same database has stock of its own."""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ from apps.masterdata.models import Category, Item, ItemType
 from core.files.models import Attachment
 from core.settings_registry.models import NumberSeries
 
-from . import seeding, services
+from . import seeding, services, services_hrm
+from .models import Employee
 
 # The first tables of each business record; every table with a foreign key to one of these is emptied with it.
 ROOTS = (
@@ -94,6 +95,12 @@ def clear_business_data() -> dict[str, int]:
     kinds = set(left.values_list("item_type_id", flat=True))
     counts["test items"] = left.count()
     left.delete()
+    # and the people it made ("Test Keeper 1234567"): never deleted, but no longer active
+    people = Employee.objects.filter(organization=organization, is_active=True, name_en__regex=r"^Test Keeper [0-9]+$")
+    counts["test people"] = 0
+    for person in people:
+        services_hrm.set_employee_active(person, False)
+        counts["test people"] += 1
     used = Item.objects.filter(organization=organization)
     Category.objects.filter(pk__in=categories).exclude(pk__in=used.values("category_id")).delete()
     ItemType.objects.filter(pk__in=kinds).exclude(pk__in=used.values("item_type_id")).delete()

@@ -54,6 +54,43 @@ describe('MonthlyReturnPage', () => {
     expect(screen.getByRole('button', { name: 'Remind' })).toBeInTheDocument();
   });
 
+  it('never says that a month is empty while its figures load or cannot be read', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    let answer: () => void = () => undefined;
+    const wait = new Promise<void>((done) => {
+      answer = done;
+    });
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', async () => {
+        await wait;
+        return HttpResponse.json({ detail: 'x' }, { status: 404 });
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    expect(await screen.findByText('Reading the figures of the month…')).toBeInTheDocument();
+    expect(screen.queryByText('No stock or movement this month.')).not.toBeInTheDocument();
+    answer();
+    expect(await screen.findByText('The figures could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No stock or movement this month.')).not.toBeInTheDocument();
+  });
+
+  it('never says that a month is empty before its figures are here', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', async () => {
+        await held;
+        return HttpResponse.json(detail);
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    await screen.findByRole('button', { name: 'Remind' });
+    expect(screen.queryByText('No stock or movement this month.')).not.toBeInTheDocument();
+    answer();
+    expect(await screen.findByText(/ইমপ্রেস্ট \(3 rows\)/)).toBeInTheDocument();
+  });
+
   it('asks the server for one month when the month filter is set', async () => {
     serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
     const seen: string[] = [];
