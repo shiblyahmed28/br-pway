@@ -13,7 +13,7 @@ from django.utils import timezone
 from apps.warehouses import services as wh
 from apps.workflow import selectors
 from apps.workflow.models import ApprovalInstance, Requisition, RequisitionLine
-from apps.workflow.services import design, engine, entitlements
+from apps.workflow.services import design, engine, entitlements, requisitions
 from core.accounts.models import Employee
 from core.notifications.models import Notification
 from core.notifications.services import ensure_default_rules
@@ -113,6 +113,24 @@ def test_a_requisition_is_written_submitted_and_approved(office, django_capture_
     assert Notification.objects.filter(user=office.asker, event_type="requisition.approved").exists()
     assert not Notification.objects.filter(user=office.asker, event_type="approval.completed").exists()
     assert Notification.objects.filter(user=office.approver, event_type="approval.requested").exists()
+
+
+def test_an_edition_may_send_a_requisition_its_writer_approves(office):
+    """CR-109: no approval is started, the stock is held as after an approval, and the API cannot ask for it."""
+    from core.audit.models import AuditLog
+
+    made = office.draft()
+    done = requisitions.submit(office.asker, office.world.org, made["id"], f'"{made["version"]}"', pre_approved=True)
+    assert done.state == "APPROVED" and done.lines.get().approved_base_qty == 5
+    assert not ApprovalInstance.objects.filter(document_id=made["id"]).exists()
+    actions = set(AuditLog.objects.filter(object_id=made["id"]).values_list("action", flat=True))
+    assert any(a.endswith("approval_skipped") for a in actions) and any(a.endswith(".approved") for a in actions)
+    other = office.draft()
+    sent = office.call(
+        office.asker, "post", f"{URL}{other['id']}/submit/", {"pre_approved": True},
+        **{"If-Match": f'"{other["version"]}"'},
+    )  # fmt: skip
+    assert sent.json()["state"] == "PENDING_APPROVAL"
 
 
 def test_return_goes_back_to_draft_and_reject_ends_it(office):
