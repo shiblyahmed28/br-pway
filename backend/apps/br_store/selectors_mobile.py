@@ -7,13 +7,13 @@ import uuid
 from decimal import Decimal
 from typing import Any, cast
 
-from django.db.models import DecimalField, F, Q, QuerySet, Sum
+from django.db.models import Q, QuerySet
 
 from apps.br_items import selectors as item_selectors
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Office
-from apps.inventory.models import InventoryBalance
+from apps.inventory import selectors as inventory_selectors
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Category, Item, Tracking
 from core.accounts.models import User
@@ -120,21 +120,19 @@ def items(organization: Organization, office: Office, q: str = "", group: str = 
         rows = rows.filter(category__path__startswith=root.path) if root else rows.none()
     start = (page - 1) * PAGE
     free: dict[uuid.UUID, dict[uuid.UUID, Decimal]] = {}
-    balances = InventoryBalance.objects.filter(
-        organization=organization, warehouse_id=cast(Any, office.warehouse_id), status__code="AVAILABLE"
-    )
-    in_stock = balances.filter(on_hand__gt=F("reserved")).values("item_id")
+    warehouse_id = cast(Any, office.warehouse_id)
+    # only what a requisition could be served from (the same count as its detail): not the dispatch or receiving bay
+    in_stock = {
+        b.item_id
+        for b in inventory_selectors.free_stock(organization, warehouse_id, list(rows.values_list("pk", flat=True)))
+    }
     # what the store has comes first: a phone shows only a few rows
     ordered = rows.annotate(_has=Q(pk__in=in_stock)).order_by("-_has", "name_en", "code")
     found = list(ordered[start : start + PAGE + 1])
     more, found = len(found) > PAGE, found[:PAGE]
-    for item_id, pool_id, qty in (
-        balances.filter(item_id__in=[i.pk for i in found])
-        .values("item_id", "pool_id")
-        .annotate(q=Sum(F("on_hand") - F("reserved"), output_field=DecimalField(max_digits=24, decimal_places=6)))
-        .values_list("item_id", "pool_id", "q")
-    ):
-        free.setdefault(item_id, {})[pool_id] = qty or ZERO
+    for balance in inventory_selectors.free_stock(organization, warehouse_id, [i.pk for i in found]):
+        pools = free.setdefault(balance.item_id, {})
+        pools[balance.pool_id] = pools.get(balance.pool_id, ZERO) + balance.qty
     level_of = item_selectors.level_lookup({i.pk for i in found})
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     with_qty = show_qty(organization)

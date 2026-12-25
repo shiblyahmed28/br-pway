@@ -104,7 +104,7 @@ export default function TrackPage() {
                 <i>
                   <MIcon name={s.icon} size={14} />
                 </i>
-                <b>{t(`track.${s.key}`)}</b>
+                <b>{t(s.key === 'approved' && s.now ? 'track.waiting' : `track.${s.key}`)}</b>
                 <small>{s.small}</small>
               </li>
             ))}

@@ -203,6 +203,12 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-PR-5 | After 50 of 80: list shows "Partly received" at 62%; after 80: "Closed" at 100% | Progress bar follows | `PurchasePages.test.tsx` |
 | TC-PR-6 | As AEN: send back with a comment; as DEN: Close with a reason | Back to draft with the comment; DEN close gives Cancelled (nothing received) or Closed | `test_send_back_returns_a_draft_and_reject_ends_it`, `test_the_den_closes_or_cancels_but_only_the_den` |
 | TC-PR-7 | As SK-FNI open a Cumilla requisition | Not found; list is empty | `test_another_store_never_sees_a_requisition` |
+| TC-MOBILE-1 | On a phone open `/m/start`, sign in as 01730000228 with the code | The requester home: name, gang, four tiles, own km range; the browser offers to install the app | `mobile.test.tsx` + manual |
+| TC-MOBILE-2 | New request: 2 fish plates, Replace defective, Up, km 299/4 to 299/6, Send request | The tracking page shows "Request sent" and "Waiting for approval"; levels are words, never numbers | `mobile.test.tsx`, `test_mobile.py` |
+| TC-MOBILE-3 | As ssae.cml on `/m`: open the request under "Waiting for you", lower the quantity, Approve | The requester's tracking page shows the approval with the smaller quantity | `mobile.test.tsx` + manual |
+| TC-MOBILE-4 | As the requester: Return items, 1 piece, Tell the store; as sk.cml take it into stock as S/H | The store sees it on its phone home and on Returns; the requester gets a message | `test_unused_items_are_asked_back_and_booked_when_the_store_accepts` |
+| TC-MOBILE-5 | As sk.cml on `/m`: Quick stock out, one item within the limit, enter the code | A challan number appears and the stock goes down | Manual |
+| TC-MOBILE-6 | As aen.cml open `/m` | Stock value, below reorder, waiting; the stores of the sub-division | Manual |
 
 (other modules: added by the prompts)
 

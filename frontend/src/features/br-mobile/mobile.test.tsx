@@ -196,7 +196,7 @@ test('a request is picked, described with chips and sent for approval', async ()
   expect(await screen.findByText(/Low stock/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add Fish plate' }));
   await user.click(screen.getByRole('button', { name: 'More Fish plate' }));
-  await user.click(screen.getByRole('button', { name: /1 items/ }));
+  await user.click(screen.getByRole('button', { name: /Items chosen: 1/ }));
   await user.click(await screen.findByRole('button', { name: 'Routine' }));
   await user.click(screen.getByRole('button', { name: 'Up' }));
   await user.type(screen.getByLabelText('Km from'), '299/4');

@@ -5,7 +5,7 @@ import { BR_TOKENS } from '@/theme/br/tokens';
 export function usePhoneApp(): void {
   useEffect(() => {
     const undo = [
-      swap('link[rel="manifest"]', 'href', '/br/manifest.webmanifest'),
+      swap('link[rel="manifest"]', 'href', '/br/manifest.json'),
       swap('link[rel="apple-touch-icon"]', 'href', '/br/icon-192.png'),
       swap('meta[name="theme-color"]', 'content', BR_TOKENS.g800),
     ];

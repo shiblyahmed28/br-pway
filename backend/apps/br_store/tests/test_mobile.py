@@ -130,7 +130,7 @@ def test_unused_items_are_asked_back_and_booked_when_the_store_accepts(
     assert res.status_code == 201 and res.json()["state"] == "WAITING" and not BrReturn.objects.exists()
     assert Delivery.objects.filter(event_code="br.req.return_requested").exists()
     assert float(read(w.rc, "/m/returnable/")["results"][0]["can_return"]) == 7
-    assert error_code(step(w.rc, pk, "return-request", line_no=1, qty="8")) == "validation_failed"
+    assert error_code(step(w.rc, pk, "return-request", line_no=1, qty="8")) == "validation_error"
     row = read(w.sk, "/return-requests/?state=WAITING")["results"][0]
     done = send(w.sk, "post", f"/return-requests/{row['id']}/accept/", {"grade": "SH"})
     assert done.status_code == 200 and done.json()["state"] == "ACCEPTED"
@@ -180,3 +180,14 @@ def test_a_scanned_label_finds_the_item_for_the_requester_and_the_keeper(org, w)
         w.store.item.code
     ]
     assert read(w.rc, "/m/items/?q=89012")["results"] == []  # a label is scanned whole
+
+
+def test_stock_in_a_bay_that_a_requisition_cannot_use_is_out_of_stock(org, w):  # noqa: F811
+    from apps.warehouses.models import Location
+    from apps.warehouses.services import update_location
+
+    for place in Location.objects.filter(warehouse=w.store.office.warehouse, is_pickable=True):
+        update_location(None, place, {"is_pickable": False})
+    row = next(x for x in read(w.rc, "/m/items/")["results"] if x["code"] == w.store.item.code)
+    assert row["level"] == "OUT"
+    assert float(read(w.sk, f"{R}{make(w, w.rc)['id']}/")["lines"][0]["free"]) == 0

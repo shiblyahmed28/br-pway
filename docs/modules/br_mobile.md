@@ -13,7 +13,7 @@ An installable mobile web app under `/m/`. Requesters (Mate, Keyman, Wayman) ask
 | monitoring roles | mini dashboard (scoped) |
 
 ## Entities
-None new. Uses Employee (gang), Requisition (core workflow + BR info), OTP. Full columns: `docs/DATABASE.md`.
+`BrReturnRequest` (br_store) and `PushDevice` (br_comms). Otherwise Employee (gang), Requisition (core workflow + BR info) and OTP. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -44,6 +44,16 @@ flowchart LR
 | Event code | Default recipients |
 |---|---|
 | `br.req.ready` | requester (SMS + in-app) |
+| `br.req.return_requested` | SSAE, SK (in-app) |
+| `br.req.return_accepted`, `br.req.return_refused` | requester |
+
+## Built in phase 9
+- Shell: `layouts/br/MobileShell.tsx`, shown by `BrShell` for every path under `/m`; screens in `features/br-mobile/`; strings in `i18n/{bn,en}/br-mobile.json`.
+- Home by role (`homeOf.ts`): MOBILE gets the requester home, INCHARGE and KEEPER the store home, everybody else the officer home.
+- Routes: `/m`, `/m/start` (public), `/m/new`, `/m/requests[/<id>]`, `/m/return`, `/m/stock`, `/m/out`, `/m/approvals`, `/m/approve/<id>`, `/m/alerts`, `/m/profile`.
+- Quick stock out uses the services of 4.3: receiver and work, items, then the code.
+- Install: `usePhoneApp` swaps in `/br/manifest.json` and BR's icons while a phone page is open.
+- Decisions: D-BR-095.
 
 ## Open points
-- none
+- Push messages need a push service (none chosen): phones are only registered.

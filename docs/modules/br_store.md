@@ -129,6 +129,9 @@ flowchart LR
 - **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document (out of one pool, into another, same grade, same places), challan number from `br.challan` set before posting. Store In-Charge approval when `br.enforce.incharge_pool_move` (or the store override) is on and the sender is not the In-Charge (engine type `br_pool_move`).
 - **Screens**: `/br/returns` now has tabs Return unused, Recovered (uses the 4.4 receipt), Damage, Pool move. The pool move form is a tab for now: the current stock page (4.8) gets the row action.
 
+## Built in 9.2 (phone app of a requester)
+- `selectors_mobile.py` holds the small answers for the phone; `services_return_request.py` holds ask, accept and refuse. The store answers on its phone home or on top of `/br/returns`.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
@@ -141,6 +144,9 @@ flowchart LR
 | `br.req.approved` / `rejected` / `sent_back` | requester |
 | `br.req.ready` | requester |
 | `br.req.raised_for` | requester (a keeper raised a requisition for them) |
+| `br.req.return_requested` | SSAE, SK (in-app) |
+| `br.req.return_accepted` | requester (in-app) |
+| `br.req.return_refused` | requester (in-app, SMS) |
 | `br.recovery.due` | SK (after N days) |
 | `br.audit.submitted` | approver (a stock count with differences waits for a decision) |
 | `br.damage.submitted` | approver |

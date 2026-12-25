@@ -464,3 +464,16 @@ Found by reading the messages of a real run. Almost no message had a link, sever
 
 ## D-BR-094: a requisition the Store In-Charge writes is approved at once (UPSTREAM-010, 2026-12-25)
 Smart Inventory got `requisitions.submit(..., pre_approved=True)` (CR-109), for server code only. BR uses it when the writer is the In-Charge of the store, as D-BR-088 already does for the other papers. The progress list says "Written by the Store In-Charge: approved" and the requester gets the approval message.
+
+## D-BR-095: the phone app (phase 9, 2026-12-25)
+- One React app: `/m` is a second face of `BrShell`, so sign-in, the one-time code, language and rights are the ones of the desktop. The password is typed on Keycloak's page and the code is the usual `LOGIN` one; the purpose `MOBILE_SIGNIN` stays unused. `/m/start` is a public front door without data. `/` sends a requester to `/m`.
+- A requester sees in stock, low or out, never a quantity, unless `br.mobile.show_qty` is on. The REQ role therefore loses `br.stock.view` (run `br_sync_roles --prune`), and `free` in a requisition is null for a person who neither issues nor approves.
+- Bringing unused items back is a request (`BrReturnRequest`): asking moves no stock. The store judges the condition and accepts, which books the return of 4.5, or refuses with a reason.
+- A requisition can be followed by who wrote it, whom it is for, and who collects.
+- A phone is only registered (`PushDevice`); nothing is pushed until a push service is chosen.
+- The voice note of the mockup is not built: a description in words is optional and defaults to the kind of work.
+- Item search also takes a scanned label (exact value), because a requester may not use core's scan endpoint.
+- The install file is `/br/manifest.json`: nginx has no type for `.webmanifest`. Core's service worker is reused.
+
+## D-BR-096: the sign-in page carries BR's name (2026-12-25)
+Asked by the project owner: "P-Way Material Management System for Bangladesh Railway" in place of "Smart Inventory". The `br-gov` Keycloak theme overrides `loginTitle` and `loginTitleHtml`, because the realm's display name belongs to Smart Inventory's realm file.
