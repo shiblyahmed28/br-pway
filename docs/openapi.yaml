@@ -813,6 +813,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuditLog'
           description: ''
+  /api/v1/br/approvals/{id}/:
+    get:
+      operationId: v1_br_approvals_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/approvals/{id}/act/:
     post:
       operationId: v1_br_approvals_act_create
@@ -993,10 +1013,9 @@ paths:
     post:
       operationId: v1_br_auth_set_password_confirm_create
       description: |-
-        A page people reach before they can sign in. A request with neither a token nor the header `X-BR-Public: 1` is
-        refused with 401: a plain scan sees a protected route (core's authorization matrix asserts that of every
-        `/api/v1/` route, D-BR-019), while the app's own page sends the header. Interim: UPSTREAM-002 asks core for
-        public edition routes, and this guard goes away with it.
+        A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
+        `tests/authz/edition_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
+        rate limits are the guard.
       tags:
       - v1
       requestBody:
@@ -1416,6 +1435,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/direct-out/{id}/return/:
+    post:
+      operationId: v1_br_direct_out_return_create
+      description: Unused material back from a direct stock out (D-BR-054).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueReturnRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/direct-out/{id}/submit/:
     post:
       operationId: v1_br_direct_out_submit_create
@@ -1602,6 +1648,115 @@ paths:
               schema:
                 $ref: '#/components/schemas/Employee'
           description: ''
+  /api/v1/br/employees/{id}/{kind}/:
+    post:
+      operationId: v1_br_employees_create_2
+      description: The photo or the signature of one person (needs `br.hrm.manage`).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+    delete:
+      operationId: v1_br_employees_destroy
+      description: The photo or the signature of one person (needs `br.hrm.manage`).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/br/form-drafts/{key}/:
+    get:
+      operationId: v1_br_form_drafts_retrieve
+      description: 'The caller''s own unsent form (D-BR-059): read, replace, drop.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_br_form_drafts_update
+      description: 'The caller''s own unsent form (D-BR-059): read, replace, drop.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: v1_br_form_drafts_destroy
+      description: 'The caller''s own unsent form (D-BR-059): read, replace, drop.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
   /api/v1/br/gangs/:
     get:
       operationId: v1_br_gangs_list
@@ -1818,6 +1973,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/MasterRow'
           description: ''
+  /api/v1/br/items/{item_id}/classification/:
+    patch:
+      operationId: v1_br_items_classification_partial_update
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedClassificationWriteRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterRow'
+          description: ''
   /api/v1/br/items/{item_id}/office-settings/:
     get:
       operationId: v1_br_items_office_settings_list
@@ -1950,6 +2129,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReorderLevel'
           description: ''
+  /api/v1/br/items/import/:
+    post:
+      operationId: v1_br_items_import_create
+      description: The item master from Excel with the BR columns (D-BR-058). `?check=1`
+        only checks.
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/items/import/template/:
+    get:
+      operationId: v1_br_items_import_template_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/items/similar/:
     get:
       operationId: v1_br_items_similar_list
@@ -1963,6 +2176,88 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Similar'
+          description: ''
+  /api/v1/br/m/devices/:
+    post:
+      operationId: v1_br_m_devices_create
+      description: 'The signed-in person''s phone: POST remembers it for push messages,
+        DELETE forgets it (on sign-out).'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: v1_br_m_devices_destroy
+      description: 'The signed-in person''s phone: POST remembers it for push messages,
+        DELETE forgets it (on sign-out).'
+      tags:
+      - v1
+      responses:
+        '204':
+          description: No response body
+  /api/v1/br/m/form/:
+    get:
+      operationId: v1_br_m_form_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/m/home/:
+    get:
+      operationId: v1_br_m_home_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/m/items/:
+    get:
+      operationId: v1_br_m_items_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/m/returnable/:
+    get:
+      operationId: v1_br_m_returnable_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/br/map/{kind}/{ident}/:
     get:
@@ -2143,6 +2438,35 @@ paths:
         required: true
       tags:
       - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/monthly-returns/{id}/answer/:
+    post:
+      operationId: v1_br_monthly_returns_answer_create
+      description: |-
+        The approver's APPROVE or REJECT of a re-open request, from the monthly return page (the engine checks that the
+        caller is one of the approvers, so the permission is only the door).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
       responses:
         '200':
           content:
@@ -2396,6 +2720,37 @@ paths:
             schema:
               $ref: '#/components/schemas/MatrixUpdateRequest'
         required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/notify/mine/:
+    get:
+      operationId: v1_br_notify_mine_list
+      description: Everything sent to the signed-in person on every channel, with
+        its status (D-BR-061).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mine'
+          description: ''
+  /api/v1/br/notify/posts/:
+    get:
+      operationId: v1_br_notify_posts_retrieve
+      description: The posts a matrix row may be added for (from the role templates)
+        (D-BR-062).
+      tags:
+      - v1
       responses:
         '200':
           content:
@@ -2814,6 +3169,21 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/br/otp/end-session/:
+    post:
+      operationId: v1_br_otp_end_session_create
+      description: 'Called by the shell just before it signs out of Keycloak: the
+        verified session of this sign-in ends.'
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/br/otp/preference/:
     get:
@@ -3277,6 +3647,21 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/report-schedules/people/:
+    get:
+      operationId: v1_br_report_schedules_people_retrieve
+      description: 'The picker "for someone else": names and posts within the caller''s
+        offices (`?q=`).'
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/reports/{code}/:
     get:
       operationId: v1_br_reports_retrieve
@@ -3681,6 +4066,32 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/requisitions/{id}/return-request/:
+    post:
+      operationId: v1_br_requisitions_return_request_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskReturnRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/requisitions/{id}/send-back/:
     post:
       operationId: v1_br_requisitions_send_back_create
@@ -3736,6 +4147,100 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/v1/br/return-requests/:
+    get:
+      operationId: v1_br_return_requests_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/return-requests/{id}/accept/:
+    post:
+      operationId: v1_br_return_requests_accept_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerReturnRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/return-requests/{id}/refuse/:
+    post:
+      operationId: v1_br_return_requests_refuse_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerReturnRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/role-templates/:
+    get:
+      operationId: v1_br_role_templates_retrieve
+      description: The posts the role templates define (for the New role dialog and
+        the notification matrix) (D-BR-062).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/roles/:
+    get:
+      operationId: v1_br_roles_list
+      description: The roles of every office the caller may manage roles in, one list
+        (1.6, D-BR-060).
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Role'
           description: ''
   /api/v1/br/sections/:
     get:
@@ -3936,6 +4441,46 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/stock-in/batches/:
+    get:
+      operationId: v1_br_stock_in_batches_retrieve
+      description: The projects, contracts and sections that material came from, of
+        one store.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/batches/{id}/:
+    patch:
+      operationId: v1_br_stock_in_batches_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/stock-in/items/:
     get:
       operationId: v1_br_stock_in_items_retrieve
@@ -3952,6 +4497,21 @@ paths:
   /api/v1/br/stock-in/lookup/:
     get:
       operationId: v1_br_stock_in_lookup_retrieve
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/stock-in/stores/:
+    get:
+      operationId: v1_br_stock_in_stores_retrieve
+      description: 'The stores (with a warehouse) the caller may receive into: a role
+        that receives but never issues sees them.'
       tags:
       - v1
       responses:
@@ -4383,6 +4943,28 @@ paths:
   /api/v1/br/transfer-orders/{id}/receive/:
     post:
       operationId: v1_br_transfer_orders_receive_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/shortage-resubmit/:
+    post:
+      operationId: v1_br_transfer_orders_shortage_resubmit_create
       description: 'One POST step on an order: the service does the work, the answer
         is the order again.'
       parameters:
@@ -5712,6 +6294,38 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/DisplaySettings'
+          description: ''
+  /api/v1/documents/{kind}/{id}/print/{code}/:
+    get:
+      operationId: v1_documents_print_retrieve
+      description: |-
+        A printed document that an edition registered (`core.files.printing`). The render function decides who may see
+        the document; an unknown kind, form or document is the same 404.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/email-config/:
     get:
@@ -15094,6 +15708,15 @@ components:
         * `USER` - User
         * `SYSTEM` - System
         * `API_CLIENT` - API client
+    AnswerReturnRequest:
+      type: object
+      properties:
+        grade:
+          type: string
+          maxLength: 20
+        comment:
+          type: string
+          maxLength: 300
     ApiSession:
       type: object
       properties:
@@ -15142,6 +15765,25 @@ components:
       - user
       - user_agent
       - username
+    AskReturnRequest:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          minimum: 1
+        qty:
+          type: string
+          minLength: 1
+          maxLength: 30
+        reason:
+          type: string
+          maxLength: 300
+        client_key:
+          type: string
+          maxLength: 40
+      required:
+      - line_no
+      - qty
     AttachRequest:
       type: object
       properties:
@@ -15669,6 +16311,18 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    ChannelB73Enum:
+      enum:
+      - IN_APP
+      - EMAIL
+      - SMS
+      - PUSH
+      type: string
+      description: |-
+        * `IN_APP` - In App
+        * `EMAIL` - Email
+        * `SMS` - Sms
+        * `PUSH` - Push
     ChannelsEnum:
       enum:
       - IN_APP
@@ -16292,7 +16946,7 @@ components:
           default: ''
         channel:
           allOf:
-          - $ref: '#/components/schemas/DeliveryChannelEnum'
+          - $ref: '#/components/schemas/ChannelB73Enum'
           readOnly: true
         lang:
           type: string
@@ -16305,7 +16959,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          - $ref: '#/components/schemas/Status254Enum'
           readOnly: true
         attempts:
           type: integer
@@ -16353,32 +17007,6 @@ components:
       - sent_at
       - status
       - subject
-    DeliveryChannelEnum:
-      enum:
-      - IN_APP
-      - EMAIL
-      - SMS
-      - PUSH
-      type: string
-      description: |-
-        * `IN_APP` - In App
-        * `EMAIL` - Email
-        * `SMS` - Sms
-        * `PUSH` - Push
-    DeliveryStatusEnum:
-      enum:
-      - PENDING
-      - SENT
-      - FAILED
-      - PENDING_DEVICE
-      - SKIPPED
-      type: string
-      description: |-
-        * `PENDING` - Pending
-        * `SENT` - Sent
-        * `FAILED` - Failed
-        * `PENDING_DEVICE` - Pending Device
-        * `SKIPPED` - Skipped
     DensityEnum:
       enum:
       - comfortable
@@ -17102,6 +17730,12 @@ components:
           description: The roles the person holds now (`roles_by_user` in the context
             saves one query per row on a list).
           readOnly: true
+        photo_id:
+          type: string
+          format: uuid
+        signature_id:
+          type: string
+          format: uuid
       required:
       - designation
       - designation_name_bn
@@ -18371,6 +19005,25 @@ components:
         * `CODE` - One-time code
         * `REQUESTER` - Confirmed by the requester
         * `ATTACHMENT` - Signature or photo
+    IssueReturnRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          minLength: 1
+        grade:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - grade
+      - item
+      - qty
     Item:
       type: object
       properties:
@@ -19471,6 +20124,8 @@ components:
           type: string
         unit:
           type: string
+        group:
+          type: string
         pools:
           type: array
           items:
@@ -19495,6 +20150,7 @@ components:
       - code
       - docs
       - gauge
+      - group
       - id
       - name_bn
       - name_en
@@ -19655,6 +20311,39 @@ components:
         * `MANUAL` - MANUAL
         * `SCAN` - SCAN
         * `CAMERA` - CAMERA
+    Mine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_code:
+          type: string
+          maxLength: 80
+        channel:
+          $ref: '#/components/schemas/ChannelB73Enum'
+        status:
+          $ref: '#/components/schemas/Status254Enum'
+        subject:
+          type: string
+          maxLength: 300
+        body:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - channel
+      - created_at
+      - event_code
+      - id
     Mode246Enum:
       enum:
       - ANY_ONE
@@ -19706,6 +20395,8 @@ components:
         from_pool:
           type: string
           minLength: 1
+        to_grade:
+          type: string
         to_pool:
           type: string
           minLength: 1
@@ -22281,6 +22972,20 @@ components:
         * `ORGANIZATION` - Organization
         * `CUSTOMER` - Customer / site
         * `OTHER` - Other
+    PatchedBatchRequest:
+      type: object
+      properties:
+        title_bn:
+          type: string
+          maxLength: 200
+        reference_no:
+          type: string
+          maxLength: 80
+        date:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
     PatchedCategoryUpdateRequest:
       type: object
       properties:
@@ -22294,6 +22999,15 @@ components:
         sku_prefix:
           type: string
           maxLength: 20
+    PatchedClassificationWriteRequest:
+      type: object
+      properties:
+        unit_code:
+          type: string
+          minLength: 1
+        group_code:
+          type: string
+          minLength: 1
     PatchedCleanupGroupWriteRequest:
       type: object
       properties:
@@ -23119,6 +23833,12 @@ components:
           items:
             type: object
             additionalProperties: {}
+        send:
+          type: boolean
+          default: false
+        client_key:
+          type: string
+          maxLength: 40
     PatchedRequisitionInputRequest:
       type: object
       properties:
@@ -23750,6 +24470,8 @@ components:
           type: string
         details_en:
           type: string
+        active:
+          type: boolean
       required:
       - lat
       - lon
@@ -24159,6 +24881,18 @@ components:
         * `LOGIN` - LOGIN
         * `DIRECT_OUT` - DIRECT_OUT
         * `REQ_COLLECT` - REQ_COLLECT
+    PushDeviceRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 500
+        platform:
+          type: string
+          maxLength: 20
+      required:
+      - token
     QuantitiesRequest:
       type: object
       properties:
@@ -24561,6 +25295,12 @@ components:
           items:
             type: object
             additionalProperties: {}
+        send:
+          type: boolean
+          default: false
+        client_key:
+          type: string
+          maxLength: 40
     RequestWriteRequest:
       type: object
       properties:
@@ -26366,6 +27106,20 @@ components:
       - name_bn
       - name_en
       - stock_state
+    Status254Enum:
+      enum:
+      - PENDING
+      - SENT
+      - FAILED
+      - PENDING_DEVICE
+      - SKIPPED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `SENT` - Sent
+        * `FAILED` - Failed
+        * `PENDING_DEVICE` - Pending Device
+        * `SKIPPED` - Skipped
     Status484Enum:
       enum:
       - ACTIVE

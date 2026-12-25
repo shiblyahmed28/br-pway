@@ -68,9 +68,9 @@ Then: `/start-task 0.1` → review the report → `/start-task 0.2` → …
 |  | 8.2 Self-hosted base map (PMTiles + MapLibre) | `phase-08-02-basemap-pmtiles.md` | ☑ |
 |  | 8.3 Rail map screen (layers, search, popups, people) ★ | `phase-08-03-map-ui.md` | ☑ |
 |  | 8.4 Map details editing and attachments | `phase-08-04-map-editing.md` | ☑ |
-| 9 Mobile app | 9.1 Mobile PWA shell and sign-in | `phase-09-01-mobile-shell-auth.md` | ☐ |
-|  | 9.2 Requester screens (request, track, return, alerts) | `phase-09-02-requester-flows.md` | ☐ |
-|  | 9.3 SSAE and officer mobile screens | `phase-09-03-officer-mobile.md` | ☐ |
+| 9 Mobile app | 9.1 Mobile PWA shell and sign-in | `phase-09-01-mobile-shell-auth.md` | ☑ |
+|  | 9.2 Requester screens (request, track, return, alerts) | `phase-09-02-requester-flows.md` | ☑ |
+|  | 9.3 SSAE and officer mobile screens | `phase-09-03-officer-mobile.md` | ☑ |
 | 10 Demo hardening | 10.1 Realistic demo data | `phase-10-01-demo-seed.md` | ☐ |
 |  | 10.2 Demo script and end-to-end tests | `phase-10-02-demo-script-e2e.md` | ☐ |
 |  | 10.3 Deploy to the demo VM | `phase-10-03-vm-deploy.md` | ☐ |

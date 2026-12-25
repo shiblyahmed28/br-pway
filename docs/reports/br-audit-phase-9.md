@@ -32,4 +32,10 @@ Eleven of the new backend tests were run on the code before the fixes and failed
 
 Real-browser check at 360x740 (`frontend/e2e/br-phone.spec.ts`, 2 passed): ask, send back, correct, forward to the AEN, approve for less; no page scrolls sideways; sign-in boxes are 48 px. Screens: `docs/reports/screens/phase-9-phone-360x740.jpg`. It also showed chart labels too small to read on the officer home (now six months).
 
-Verdict: PENDING the full suites.
+Closing checks (2026-12-25): `br_*` and permission matrix 2,631 passed (33 skipped); the other apps 1,331 passed; core 2,275 passed (2 skipped); frontend 567 passed; `tsc`, ESLint, Prettier, i18n, ruff, black, import rules and `make migrate-check` green; no core file changed. Two tests of the other apps are not green in that run and are not from this phase: `test_the_resolver_list_is_for_those_who_design_chains` (left out by `make test`, UPSTREAM-003) and the speed test `test_500_units_are_issued_in_under_three_seconds` (the machine was busy with another project; run again alone, see below).
+
+After the review (`br-review-phase-9.md`) `br_store`, `br_org`, `br_map` and the permission matrix ran again: 2,082 passed, 32 skipped. `make migrate-check` and `make ledger-verify` green after migration `br_store.0013`.
+
+Speed test, run again alone: 1 passed (2026-12-25).
+
+Verdict: CLEAN

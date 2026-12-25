@@ -17,3 +17,4 @@ Reviewer: phase-reviewer agent (read-only, by reading the code). First verdict: 
 
 Read and found right: wrong-person replays, locks and quantities, who may change a requisition, set-password, core untouched, migrations additive, i18n keys equal, API and DATABASE docs.
 
+Verdict after the fixes: PASS. Every blocker and S finding has a fix with a test; N3 and N4 are accepted. Checks: `br-audit-phase-9.md`, "Closing checks".

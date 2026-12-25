@@ -4,6 +4,10 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+## v0.3-mobile (2026-12-25)
+
+Phase 9 closed (tags `br-phase-9`, `v0.3-mobile`): the phone app for requesters, the store and officers. Audit `br-audit-phase-9.md`, review `br-review-phase-9.md`.
+
 ### Fixed (review of phase 9)
 - A store person of another office who is named as the collector can no longer mark ready, send the code or confirm the collection, and no longer sees that store's stock or return requests.
 - A repeated Send never makes a second request after a correction, survives leaving the page, and says so when the store sent the request back or it was cancelled meanwhile.

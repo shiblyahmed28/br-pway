@@ -11,7 +11,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 0 |
 | code in this repo | 0 |
 | a person or a browser check | 27 |
-| input from Bangladesh Railway | 6 |
+| input from Bangladesh Railway | 7 |
 | phase 9 (mobile) | 0 |
 | phase 10 (demo) | 7 |
 | known limits accepted (not open work) | 32 |
@@ -28,7 +28,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
    Small findings not fixed yet: the first tab title before sign-in says "Smart Inventory" (`index.html`, core; the sign-in page itself is done, D-BR-096); native date inputs follow the browser language; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [x] The `[core]` items (UPSTREAM-010 as Smart Inventory CR-109, photo and signature in `br_org`; the e2e item moved to 10.2), done 2026-12-25: made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
 4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
-5. [ ] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`.
+5. [x] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`: closed 2026-12-25 (`br-phase-9`, `v0.3-mobile`).
 6. [ ] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`.
 7. [ ] Every task still due in this file.
 8. [ ] Bug and gap check of the whole system.
@@ -192,7 +192,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (6)
+### [BR input] input from Bangladesh Railway (7)
+- [ ] [BR input] (10.1) Challan numbers: the mockup counts per office (`CH/CML/2026/0412`), so the demo does too (`CH/{store}/{year}/{0001}`, D-BR-099). A new install counts for the whole railway until the format is set in Settings, Number series. TBD (ask): the format Bangladesh Railway wants.
 - [ ] [BR input] (help page) Helpdesk name, phone and hours for `/br/help` (the mockup shows a helpdesk card). TBD (ask)
 - [x] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056). **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
 - [x] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.) **No BR form exists (user, 2026-12-25): not printed, D-BR-085.**
@@ -248,7 +249,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 9, resume point 2026-12-25.** 9.1 to 9.3 are built, audited and fixed (`docs/reports/br-audit-phase-9.md`). Next: `/phase-done 9` (tags `br-phase-9`, `v0.3-mobile`), then 10.1. The owner allowed a reset of the demo database for 10.1 (2026-12-25). `make seed-br-reset` is named in AGENTS.md but does not exist, and `seed_br_demo --reset` keeps all stock movements: 10.1 builds a real reset that keeps offices, items and the imported map.
+- **10.1, resume point 2026-12-25.** The demo story is in `backend/apps/br_dash/demo_story.py` (told by `seeds.py`, one process per store), the clearing in `backend/apps/br_org/seeding_clear.py`; `make seed-br-reset` = `seed_br_demo --fresh`. The owner allowed a reset of the demo database (2026-12-25). To do: under 3 minutes, tests green, then run it on the demo and make the report samples again. Then 10.2.
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
@@ -299,6 +300,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] 8.3 Rail map screen (2026-12-23). `RailMapPage` (gauge colours, double-line dash, jurisdiction mode, station labels by `br.map.label_min_zoom`, office markers, places, search, layer panel, legend, info panel with people), `/br/map` with `br.map.view`, `GET /br/map/config/` and office popup `GET /br/map/offices/{id}/` (numbers only in scope); 3 pytest, 14 vitest. Left TBD: "Left TBD (8.3)". Next: 8.4.
 - [x] 8.2 Self-hosted base map (2026-12-23). `deploy/br/maps/fetch.sh`, `deploy/br/nginx/maps.conf`, `features/br-map` (`MapView`, hand-written style, `baseMapPresent`), deps `maplibre-gl` and `pmtiles` (D-BR-047), UPSTREAM-008 for the Nginx include; 4 vitest. Left TBD: "Left TBD (8.2)". Next: 8.3.
 - [x] 8.1 Rail map data model and OSM import (2026-12-23). `Station`, `RailLine`, `TrackSegment`, `Jurisdiction`, `Place`, `Section.line`; `import_demo_map` (86 stations, 29 lines, 89 segments) and `import_osm` (shortest path over the ways, matched and unmatched report); nearest-store jurisdiction ranges; GeoJSON layers and popup details (office numbers only in scope); core attachments (D-BR-046); 22 pytest. Left TBD: "Left TBD (8.1)". Next: 8.2.
+- [x] Phase 9 closed (2026-12-25, tags `br-phase-9`, `v0.3-mobile`). Audit `br-audit-phase-9.md`; review FAIL then fixed (`br-review-phase-9.md`: a store person of another office could run a handover). Accepted: N3 and N4 of the review.
 - [x] Phase 8 closed (2026-12-24, tag `br-phase-8`). Audit: bugs in 8.1 to 8.4 fixed (`br-audit-phase-8.md`); review PASS WITH FIXES (`br-review-phase-8.md`), open items under "Left TBD (review phase 8)". Due now: owner decision S4, UPSTREAM-008 and 009, `fetch.sh` and the OSM import, then `/start-task 9.1`.
 - [x] Phase 7 closed (2026-12-23, tags `br-phase-7` and `v0.2-monitoring`). Audit: 7 bugs in 7.1 and 8 in 7.2 found and fixed (`br-audit-phase-7.md`); review PASS WITH FIXES, S1 to S3, S5, S6, S10, S11 and N1, N2, N5 fixed (`br-review-phase-7.md`), D-BR-044/045. Due now: screenshots of the six dashboards, then `/start-task 8.1`.
 - [x] 7.2 Dashboards UI (2026-12-23). `features/br-dash` (page, cards, SVG charts, scope picker, return banner), `/` redirects to `/br/dashboard`, Reports page opens `?open=<code>`, `alerts` widget; 5 vitest, 1 pytest; walked in Chrome as aen.cml and sk.cml. Left TBD: "Left TBD (7.2)". Next: 8.1.
