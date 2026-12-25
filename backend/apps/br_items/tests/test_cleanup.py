@@ -10,7 +10,7 @@ import pytest
 from django.core.management import call_command
 from openpyxl import load_workbook
 
-from apps.br_items import services
+from apps.br_items import selectors, services
 from apps.br_items import services_cleanup as cleanup
 from apps.br_items.models import BatchStatus, BrItemProfile, CleanupGroup, CleanupRow, Decision
 from apps.inventory.models import ItemPool
@@ -253,3 +253,12 @@ def test_an_unapproved_item_list_is_refused_outside_the_demo_seed(org):
 def test_a_row_without_a_serial_number_never_takes_the_number_of_another_row():
     rows = cleanup.parse_tsv("slno\tItem\tc\ts\n5\tA\tx\ty\t\n-\tB\tx\ty\n6\tC\tx\ty\n")
     assert [r.line_no for r in rows] == [5, 1_000_002, 6]
+
+
+def test_the_look_alikes_of_a_batch_ignore_what_is_left_out(org, actor):
+    text = "1\tস্লাইড চেয়ার ৭৫ পাঃ এ\tইমপ্রেস স্টক\t(New)\n2\tস্লইড চেয়ার ৭৫ পাঃ এ\tইমপ্রেস স্টক\t(New)\n"
+    batch = cleanup.build_batch(actor, org, rows_of(text), "alike.tsv")
+    names = set(CleanupGroup.objects.filter(batch=batch).values_list("name_bn", flat=True))
+    assert set(selectors.similar_groups(batch)) == names and len(names) == 2
+    CleanupGroup.objects.filter(batch=batch, name_bn__startswith="স্লইড").update(decision="SKIP")
+    assert selectors.similar_groups(batch) == {}

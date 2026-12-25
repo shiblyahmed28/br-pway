@@ -529,3 +529,18 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 ## D-BR-105: report groups as in the mockup (2026-12-25)
 - The page `/br/reports` now groups like `theme.html#reports`: Stock, Transactions, Issues and requisitions, Ledger and consumption, BR prescribed forms. Before, requisitions stood alone and consumption, adjustment and counts stood in other groups (6.5).
 - The monthly return B.R.E/1730 is a card that opens its own page. Challan and gate pass get no card: they are printed from their issue or transfer. Report codes, addresses and permissions are unchanged.
+
+## D-BR-106: a real installation gets its offices from `br_setup --structure` (2026-12-25)
+- Audit 10.3: only `seed_br_demo` made office levels, the organogram, roles and designations, so a real install would have started empty or with demo people and stock.
+- `br_setup --structure` runs the seed steps that hold no demo data: levels, role templates, item masters (units, groups), work types, delegation, organogram, office roles, designations. It refuses until a real first administrator exists. Items come from the clean-up list once BR approves it; they are not loaded.
+- `seed_br_demo` refuses to write stock history while `BR_DEMO_MODE` is false: the ledger keeps such rows for ever.
+- BR's production images have their own names (`deploy/br/compose.prod.yml`). The local stack keeps core's name for the Keycloak image, which is built from the same files in both projects.
+
+## D-BR-107: the demo's figures are smaller than the mockup's (2026-12-25)
+- The mockup draws 380 to 620 item lines and 1.1 to 7.7 crore per store; the demo has about 38 lines and 0.64 crore on average, and more of it in Petty and less in S A Return. The pilot list has 335 items for one store and BR gave no stock figures, so more would be invention. The screens show the same cards, orders and colours; real figures come with the opening stock.
+- `make seed-br-reset` took 3 min 17 s beside a test run against the target of 3 min. Accepted: it is run before a demo, not during one.
+- Challan numbers of the last days may run out of date order in the demo, because the open work is written after the history. Issues made in the app are always in order.
+
+## D-BR-108: a person's language is saved from the start (2026-12-25)
+- Core treats a person without saved preferences as an English reader; BR's messages treated them as a Bangla reader. Whoever chose English changed nothing in core's eyes, so it was never saved and their messages kept coming in Bangla.
+- When a person of the railway gets a login, a preference row with `BR_DEFAULT_LANG` is made; migration `br_org.0007` does it for those who had none. A saved choice is never touched. The first administrator (`create_super_admin`) gets core's English row and can choose Bangla in the header.

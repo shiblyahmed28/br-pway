@@ -252,6 +252,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'audit-log',
+    route: '/admin/audit',
+    icon: 'item',
+    label_key: 'menu.auditLog',
+    permission: 'audit.log.view',
+    group: 'admin',
+  },
+  {
     key: 'sms-outbox',
     route: '/br/dev/sms-outbox',
     icon: 'bell',

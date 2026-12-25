@@ -86,7 +86,7 @@ flowchart LR
 - **No cost under a value limit** (D-BR-078): the check is `over` with `reason: cost_unknown`, to the first tier; quantity-only limits are not affected.
 - **Over-limit chain**: the tiers of the limits reached, in the order sub-division (AEN/SAEN), division (DEN), zone (CE/ACE); a limit with no tiers uses `br.chain.over_limit`. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at the In-Charge step reopens the draft with the comment.
 - **OTP**: purpose `DIRECT_OUT`, recipients by `br.otp.direct_out_recipient` (issuer, receiver or both; an office-use document has only the issuer). A code is asked per document (cooldown per document, not per person). A right code stays accepted if the other one is wrong. With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
-- **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, per warehouse not required), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
+- **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, one counter for the railway; the demo seed counts per store, `{PREFIX}/{WH}/{YYYY}/{SEQ:4}`, D-BR-099), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
 - **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
 - **Audit** (`br_store.direct_out.*` on the stock document): created, updated, submitted, split, incharge_approved, over_limit, tier_approved, ready, otp_sent, rejected, sent_back, cancelled, posted. They are the timeline in the detail answer.
 
@@ -142,6 +142,7 @@ flowchart LR
 | `br.direct_out.rejected` | the issuer (in-app) |
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |
+| `br.req.stock_arrived` | requester (in-app, SMS): the transfer asked for the requisition reached the store (audit 10.2) |
 | `br.req.ready` | requester |
 | `br.req.raised_for` | requester (a keeper raised a requisition for them) |
 | `br.req.return_requested` | SSAE, SK (in-app) |

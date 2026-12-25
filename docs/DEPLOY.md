@@ -6,13 +6,14 @@ The base deployment (services, ports, Keycloak, backups) is the same as Smart In
 ```bash
 git clone <br-repo-url> br-pway-mms && cd br-pway-mms
 git remote add upstream <smart-inventory-repo-url>     # once
-cp .env.example .env                                      # fill local values; never commit .env
+cp .env.example .env                                      # fill the empty secrets (openssl rand -hex 32); never commit .env
+deploy/br/maps/fetch.sh                                   # the base map, about 190 MB; or copy the file from another machine
 make up && make migrate && make seed-br                    # about 6 minutes from nothing
-deploy/br/smoke.sh                                        # must end with "smoke test passed"; give the address when it is not port 38080
+deploy/br/smoke.sh http://localhost:8080                  # must end with "smoke test passed"
 ```
-`make seed-br` works on the empty database; Smart Inventory's own `make seed` is not needed and would add its demo company.
+`make seed-br` works on the empty database; `FIELD_ENCRYPTION_KEY` needs the special form of section B, step 2. The ports below are the defaults; `NGINX_HOST_PORT` and `KEYCLOAK_HOST_PORT` in `.env` change them, and `BR_PUBLIC_URL` must follow. The project's own machine uses 38080 (the address in `MANUALS.md` and the default of `smoke.sh`). Smart Inventory's own `make seed` is not needed and would add its demo company.
 
-**Start again from nothing** (deletes the database, the sign-in users and the images of this project only; take `COMPOSE="docker compose" deploy/scripts/backup.sh` first if anything in it matters):
+**Start again from nothing** (deletes the database, the sign-in users and the images built for this project; take `COMPOSE="docker compose" deploy/scripts/backup.sh` first if anything in it matters):
 ```bash
 docker compose --profile dev down -v --rmi local
 ```
@@ -36,17 +37,22 @@ If the machine has no internet, copy the file from another machine. Nginx serves
 Without the file the map still opens, with a note and a plain background.
 
 ## B. VM, step by step
-The owner deploys by hand (D-BR-102). These steps are written to stand alone. They were checked against the compose files, settings and scripts, but not run as a whole with the production file (section A was); `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Docker with Compose, Git, a host Nginx and a domain name.
+The owner deploys by hand (D-BR-102). These steps are written to stand alone. They were checked against the compose files, settings and scripts, **but the production files have never been started for BR** (section A was), nor have the host Nginx, TLS and real e-mail been tried. Expect to adjust something on the first run; `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Ubuntu 24.04 or similar with 4 processors, 8 GB memory and 40 GB disk (an estimate, not measured), a domain name that points to it, and:
+```bash
+sudo apt install -y docker.io docker-compose-v2 git nginx certbot python3-certbot-nginx
+sudo usermod -aG docker $USER     # then sign in again
+```
+Compose must be 2.24 or newer (`docker compose version`): the production file uses `!override`.
 
 **1. Code**
 ```bash
 sudo mkdir -p /opt/br-pway-mms && sudo chown $USER /opt/br-pway-mms
 git clone <br-repo-url> /opt/br-pway-mms && cd /opt/br-pway-mms
 git checkout v1.0-demo          # the tag to run
-cp .env.example .env            # fill it as below; it is never committed
+cp .env.example .env && chmod 600 .env      # fill it as below; it is never committed
 ```
 
-**2. `.env`.** Generate every secret on the VM (for example `openssl rand -hex 32`), and keep a copy of the file in a safe place: without `FIELD_ENCRYPTION_KEY` a backup cannot be used. `.env.example` says how to make that key.
+**2. `.env`.** Generate every secret on the VM (for example `openssl rand -hex 32`), and keep a copy of the file in a safe place: without `FIELD_ENCRYPTION_KEY` a backup cannot be used. That key has its own form; make it with `openssl rand -base64 32 | tr '+/' '-_'`.
 
 | Variable | Value on the VM |
 |---|---|
@@ -58,26 +64,50 @@ cp .env.example .env            # fill it as below; it is never committed
 | `APP_PORT` | a free local port for the host Nginx, default `8088` |
 | `MAPS_DIR` | `./deploy/br/maps`, or the folder that holds `bangladesh.pmtiles` |
 | `KC_LOGIN_THEME`, `BR_DEFAULT_LANG`, `VITE_DEFAULT_LANG` | `br-gov`, `bn`, `bn` (as in the example file) |
-| `BR_DEMO_MODE`, `SEED_DEMO_PASSWORD` | demo server: `true` and a password of your choice for the demo users. Real install: `false` and empty |
+| `BR_DEMO_MODE`, `SEED_DEMO_PASSWORD` | demo server: `true` and a password of your choice for the demo users (at least 10 characters with a capital, a small letter and a digit, or Keycloak refuses it). With `true` every signed-in person can read the mock SMS outbox, sign-in codes of others included: a demo server must hold no real people. Real install: `false` and empty |
+| `BR_SEED_WORKERS` | demo server: `2`, as the production file gives the backend two processors and 1 GB |
 | E-mail | see step 3 |
 
 **3. E-mail, which also carries the sign-in codes**
 - *Demo server:* the demo users have invented addresses (`...@pway.example`), so with a real mail server **no code would arrive and nobody could sign in**. Use the mail catcher: `EMAIL_MODE=mailpit`, `EMAIL_HOST=mailpit`, `EMAIL_PORT=1025`, and add `--profile dev` to the compose command below. Its inbox listens on the VM only; read it through a tunnel: `ssh -L 8025:127.0.0.1:8025 <user>@<vm>`, then http://localhost:8025. Anyone who can read it can sign in as any demo user, so do not publish it.
-- *Real users:* `EMAIL_MODE=gmail` and the Gmail values ("E-mail and SMS" below), and the same account in the Keycloak realm.
+- *Real users:* `EMAIL_MODE=gmail` and the Gmail values ("E-mail and SMS" below), and the same account in the Keycloak realm (console: step 6).
 
 **4. Map file.** Copy `bangladesh.pmtiles` into `MAPS_DIR` (it is not in git), or make it with `deploy/br/maps/fetch.sh`. `deploy/extra-nginx/maps.conf` is already mounted.
 
 **5. Start**
 ```bash
-export COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"   # demo server: add --profile dev
+export COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml -f deploy/br/compose.prod.yml"   # demo server: add --profile dev
 $COMPOSE up -d --build --wait
 $COMPOSE exec backend python manage.py migrate
-$COMPOSE exec backend python manage.py seed_br_demo    # demo server only
-$COMPOSE exec backend python manage.py br_setup                # real install only, instead of the line above
 ```
-Real install: then make the first administrator with `$COMPOSE exec backend python manage.py create_super_admin` (`--help` shows its options). Do not use `make up` on the VM: it takes the development file alone and would replace the production containers.
+The third file gives BR its own image names, so it can share a server with Smart Inventory. Then, on a *demo server*:
+```bash
+$COMPOSE exec backend python manage.py seed_br_demo
+```
+or on a *real install* (never the demo seed there; it refuses to write stock while `BR_DEMO_MODE` is `false`):
+```bash
+$COMPOSE exec backend python manage.py br_setup
+$COMPOSE exec backend python manage.py create_super_admin --username <name> --email <address> --name "<full name>"   # shows a temporary password once
+$COMPOSE exec backend python manage.py br_setup --structure
+```
+`--structure` makes the office levels, the 83 offices of the organogram with their stores and roles, designations, work types, units and item groups, and no person, item or stock (D-BR-106). After it the administrator enters: employees and users (Users & roles), items (Clean-up or Item master), sections and gangs, opening stock per store. The e-mail server must work before, as the first sign-in asks for a code.
 
-**6. Host Nginx and TLS.** Proxy the domain to `http://127.0.0.1:<APP_PORT>` with the block in `docs/upstream/SI-DEPLOY.md` ("Host Nginx"), then `sudo certbot --nginx -d <domain>`.
+If `seed_br_demo` is interrupted, do not run it again as it is: it takes the half-told history for complete. Run it with `--fresh`.
+
+Do not use `make up` on the VM: it takes the development file alone and would replace the production containers.
+
+**6. Host Nginx and TLS.** Proxy the domain to `http://127.0.0.1:<APP_PORT>` with the block in `docs/upstream/SI-DEPLOY.md` ("Host Nginx"), then `sudo certbot --nginx -d <domain>`. Add this block before `location /`: it keeps Keycloak's administration away from the internet.
+```nginx
+    location ~ ^/auth/(admin|realms/master)(/|$) {
+        allow <your own address>;      # the office or home address you administer from
+        deny all;
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+```
+The Keycloak console is then `https://<domain>/auth/admin/` from that address only (user `KC_BOOTSTRAP_ADMIN_USERNAME`); port 8081 does not exist in production. The app's own user administration does not pass here and keeps working.
 
 **7. Check.** Both must end without a FAIL line; neither signs in or changes anything.
 ```bash
@@ -86,9 +116,22 @@ LEDGER=1 deploy/scripts/smoke.sh https://<domain>
 ```
 Then sign in as one user and walk the demo script in `docs/MANUALS.md`.
 
-**8. Backups.** `deploy/scripts/backup.sh` every night from cron, copied off the server. Now and then `deploy/br/restore-test.sh backups/<time>`: it loads the backup into a scratch database, verifies the ledger there and drops it again. Tested locally 2026-12-25: 159 tables, the same number of rows in each.
+**8. Backups.** Nothing makes a backup by itself. `crontab -e`, every night at 01:30, keeping 14 days:
+```
+30 1 * * * cd /opt/br-pway-mms && deploy/scripts/backup.sh >> backups/backup.log 2>&1 && find backups -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -r {} +
+```
+Copy the newest folder to another machine as well (for example `rsync` from there); the time between two backups is what can be lost. Now and then `deploy/br/restore-test.sh backups/<time>`: it loads the backup into a scratch database, verifies the ledger there and drops it again. Tested locally 2026-12-25: 159 tables, the same number of rows in each. The test loads the application database; the Keycloak dump is only checked by its checksum and the attached files are only listed.
 
-**Updating later:** `deploy/scripts/backup.sh`, `git fetch --tags && git checkout <tag>`, `$COMPOSE up -d --build --wait`, `$COMPOSE exec backend python manage.py migrate`, then step 7.
+**Updating later** (in a new terminal set `COMPOSE` as in step 5 first):
+```bash
+deploy/scripts/backup.sh
+git fetch --tags && git checkout <tag>
+$COMPOSE up -d --build --wait
+$COMPOSE exec backend python manage.py migrate
+$COMPOSE exec backend python manage.py br_sync_roles --dry-run     # then without --dry-run
+$COMPOSE restart nginx                                      # it does not notice a changed configuration file
+```
+Then step 7.
 
 ### Deployment log
 The owner fills in the VM.
@@ -137,7 +180,7 @@ After a merge from `upstream/master`, run `make sync-upstream-docs` to refresh t
 | Upstream merge conflict in AGENTS.md / README.md | `.gitattributes` keeps ours; run `git config merge.ours.driver true` once |
 
 ## First run on a fresh install: `br_setup` (0.3)
-After every update that changes role templates, run `docker compose exec backend python manage.py br_sync_roles` (`--dry-run` first; `--prune` also removes permissions a template dropped; customized roles are left alone). After `make migrate`, once: `make br-setup` (= `python manage.py br_setup`). It creates the Bangladesh Railway organisation, the BR terminology, switches off the SI modules BR does not use and syncs the BR permission codes. Running it again changes nothing; `--dry-run` (`make br-setup a=--dry-run`) shows what it would do. `seed_br_demo` (0.4) calls it too.
+After every update that changes role templates, run `docker compose exec backend python manage.py br_sync_roles` (`--dry-run` first; `--prune` also removes permissions a template dropped; customized roles are left alone). After `make migrate`, once: `make br-setup` (= `python manage.py br_setup`). It creates the Bangladesh Railway organisation, the BR terminology, switches off the SI modules BR does not use and syncs the BR permission codes. Running it again changes nothing; `--dry-run` (`make br-setup a=--dry-run`) shows what it would do. `--structure` adds the offices, roles and master data of a real install (section B, step 5). `seed_br_demo` (0.4) calls it too.
 
 ## Dashboard trend, first run (7.1)
 After `make migrate` on a new or upgraded database run `python manage.py br_dash_backfill --months 12 --rebuild` once, so the trend charts have history. The 01:00 beat job (`br_dash.snapshot_nightly`) keeps it filled from then on.
@@ -147,7 +190,7 @@ After `make migrate` on a new or upgraded database run `python manage.py br_dash
 - **Daily cap.** `br.email.daily_cap` (Master Settings, default 450) limits e-mails per Asia/Dhaka day. Over the cap a mail waits in `br_comms_emailoutbox` (QUEUED) for the next day, the Admin gets the `br.email.cap_reached` event once per day, and the beat job `br_comms.send_queued_emails` (00:05) sends the queue.
 - **Test it.** `make mail-test TO=you@example.com` sends one message in the current mode and says `sent in mailpit mode to …`. In Mailpit mode open http://localhost:8025 to see it.
 - **SMS.** `SMS_PROVIDER=mock` (default) writes messages to the mock outbox, shown at `/br/dev/sms-outbox` (menu: Administration > Mock SMS outbox) while `BR_DEMO_MODE=true` or for people with `br.notify.log`. `cloudxino` sends real SMS through sms.cloudxino.com: create an API key there, put the key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart backend and worker, run `python manage.py sms_check`. The sender is the setting `br.sms.sender`; when the account has not approved it, the account's default sender id is used. If the IP whitelist is on there, add the server's address. `bulksmsbd`, `mimsms` and `sendmysms` are stubs: they raise `NotConfigured` naming the missing `.env` keys and, once the keys are set, stop at the HTTP call that a later prompt writes.
-- **Keycloak realm SMTP (same account).** Keycloak sends its own mails (verify e-mail, reset password) and needs the same server as Django. In the admin console (http://localhost:8081, realm of the app) open *Realm settings > Email* and set:
+- **Keycloak realm SMTP (same account).** Keycloak sends its own mails (verify e-mail, reset password) and needs the same server as Django. In the admin console (local http://localhost:8081; VM `https://<domain>/auth/admin/`, section B step 6; realm of the app) open *Realm settings > Email* and set:
 
   | Field | Dev (Mailpit) | Demo VM (Gmail) |
   |---|---|---|

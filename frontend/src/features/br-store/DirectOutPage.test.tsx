@@ -236,6 +236,27 @@ describe('DirectOutPage', () => {
     expect(screen.queryByLabelText("Issuer's code")).not.toBeInTheDocument();
   });
 
+  it('does not bring a sent issue back with a save that was still on its way', async () => {
+    const user = userEvent.setup();
+    setup({ needs_incharge: true }, 'WAITING_INCHARGE');
+    const calls: string[] = [];
+    server.use(
+      http.put('*/api/v1/br/form-drafts/*', () => {
+        calls.push('save');
+        return HttpResponse.json({});
+      }),
+      http.delete('*/api/v1/br/form-drafts/*', () => {
+        calls.push('delete');
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await fill(user, '100');
+    await user.click(screen.getByRole('button', { name: 'Send for approval' }));
+    await screen.findByText(/Waiting for the Store In-Charge/);
+    await new Promise((r) => setTimeout(r, 1800)); // longer than the delay of the save
+    expect(calls.at(-1)).toBe('delete');
+  });
+
   it('keeps the form in the browser as the keeper types', async () => {
     const user = userEvent.setup();
     setup();

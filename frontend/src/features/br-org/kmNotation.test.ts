@@ -12,6 +12,7 @@ describe('km notation', () => {
     expect(parseKm('298/1')).toBe('298.100');
     expect(parseKm(' 12 / 9 ')).toBe('12.900');
     expect(parseKm('298.100')).toBe('298.100');
+    expect(parseKm('২৯৮/১')).toBe('298.100');
     expect(parseKm('')).toBe('');
     expect(parseKm('abc')).toBe('abc');
   });

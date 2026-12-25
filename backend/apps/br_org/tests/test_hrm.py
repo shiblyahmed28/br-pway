@@ -559,3 +559,20 @@ def test_the_demo_seed_needs_a_super_admin(org, settings):
     with pytest.raises(ConflictError) as error:
         call_command("seed_br_demo", "--only", "demo_users", stdout=__import__("io").StringIO())
     assert error.value.code == "no_actor"
+
+
+def test_choosing_english_is_saved_and_reaches_the_messages(org, boss):
+    """Audit 10.2: with no saved choice core said "en", so choosing English was no change and messages stayed Bangla."""
+    from apps.br_comms.otp import language_of
+    from core.accounts import selectors as account_selectors
+    from core.accounts import services as account_services
+
+    employee = new_employee(org, boss, name="English Reader", email="english.reader@example.com")
+    user = User.objects.create(username="lang", keycloak_sub="kc-lang", is_active=True)
+    employee.user = user
+    employee.save()
+    user = User.objects.get(pk=user.pk)
+    assert account_selectors.get_preferences(user).language == "bn"  # the screen and the messages agree
+    account_services.update_preferences(user, {"language": "en"})
+    employee.save()  # a later change of the person keeps the choice
+    assert language_of(User.objects.get(pk=user.pk)) == "en"

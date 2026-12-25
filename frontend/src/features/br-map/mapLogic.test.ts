@@ -36,6 +36,13 @@ describe('search', () => {
     ]);
     expect(searchFeatures(stations, offices, 'cml', 'en')).toHaveLength(2);
   });
+  it('tells a store from the sub-division of the same name', () => {
+    const same = ['SSAEWAY', 'SUBDIV'].map((level) =>
+      pt({ name_en: 'Cumilla', code: 'CML', level }),
+    );
+    const hits = searchFeatures([], same, 'cumilla', 'en');
+    expect(hits.map((h) => h.level)).toEqual(['SSAEWAY', 'SUBDIV']);
+  });
   it('is empty for a blank query and for no match, and respects the limit', () => {
     expect(searchFeatures(stations, offices, '  ', 'en')).toEqual([]);
     expect(searchFeatures(stations, offices, 'zzz', 'en')).toEqual([]);

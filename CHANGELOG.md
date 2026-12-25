@@ -5,17 +5,29 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 ## Unreleased
 
 - 10.1 Demo data (D-BR-099): `make seed-br-reset` clears the demo's business records and tells the demo story again through the services: 45 stores, four months of receipts and issues, monthly returns, snapshots, and the open work of Cumilla and Laksam. Demo mode only.
-- 10.2 Demo script with exact clicks in `docs/MANUALS.md`; browser test of steps 1 to 9 (`frontend/e2e/br-demo.spec.ts`). `br-direct-out.spec.ts` uses the story's stock and makes no items of its own.
+- 10.2 Demo script with exact clicks in `docs/MANUALS.md`; browser test of steps 1 to 12 (`frontend/e2e/br-demo.spec.ts`). `br-direct-out.spec.ts` uses the story's stock and makes no items of its own.
 - 10.3 `deploy/br/smoke.sh` (is an install up?) and `deploy/br/restore-test.sh` (can this backup be restored?), both run locally.
 - 10.3 proven by a fresh deployment on localhost (D-BR-102); `DEPLOY.md` section B can be followed alone on a VM. `COMPOSE_PROJECT_NAME` is in `.env.example`, so the stack never shares volumes with Smart Inventory.
 - 10.4 `docs/TOR-COMPLIANCE.md`.
 
 - Item clean-up: "Looks like" names groups that may be one item spelled twice (D-BR-104).
 - Reports page: groups as in the mockup, with a card for the monthly return (D-BR-105).
+- `br_setup --structure`: offices, roles and master data of a real install without demo people or stock (D-BR-106). `deploy/br/compose.prod.yml`: own image names in production.
+- Administration → Audit log in the BR menu.
 - Phone, items to return: two queries for the whole list, not two per line.
 
 ### Fixed (found by the browser test of the demo script)
 - Sign-in: a correct code no longer asks for a second one. Every sign-in counted twice against the limit of 20 codes per address in ten minutes, so an office behind one address was held up after ten people.
+- The person whose requisition needed a transfer is told when the items reach the store (`br.req.stock_arrived`, in the app and by SMS).
+- Requisition: "short" counts what is kept for this requisition as present; after an approval of 12 of 20 it said 20 short, not 8.
+- Purchase requisition: a category the item may not be held in is refused when it is saved. Before, it went up to the DEN and the delivered items could then not be received. Categories show their names, not codes.
+- Rail map search: an office shows its level, so the store Cumilla and the sub-division Cumilla can be told apart.
+- A language chosen in the header or on the phone is saved and used for messages from the first time (D-BR-108; migration `br_org.0007`).
+- Direct stock out and new requisition take kilometres as `298/1`, in Bangla digits too; before only `298.100` worked there.
+- Direct stock out: an issue sent within a second and a half of the last keystroke came back as a draft on the next visit and could be sent twice; "Clear the form" left the draft on the server.
+- `seed_br_demo` refuses to write stock history when `BR_DEMO_MODE` is false. Before, invented opening stock was written first.
+- Demo: stores that have not sent last month's return show as late after its due date.
+- `DEPLOY.md`: map file before the smoke test, key command that needs no Python, Keycloak console behind an address rule, nightly backup line, update steps.
 - Purchase requisitions: amounts with lakh grouping.
 - Purchase requisition: the page of a requisition now offers Approve, approved quantities, Send back and Reject to the person it waits for. It never did; only the approvals list worked.
 - Old material of every imported item can be received into S A Return (D-BR-100); 253 of 335 items refused it. Run `make seed-br` once on a demo system.

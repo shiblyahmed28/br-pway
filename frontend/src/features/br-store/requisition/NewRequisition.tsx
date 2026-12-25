@@ -5,6 +5,7 @@ import { useLookup, useStores } from '@/api/brDirectOut';
 import { useCreateReq, useReqStep } from '@/api/brRequisitions';
 import type { ReqDoc } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
+import { parseKm } from '@/features/br-org/kmNotation';
 import { localizeDigits } from '@/i18n/digits';
 import { SIDES } from '../direct-out/state';
 import { BR_STORE_NS } from '../i18n';
@@ -56,8 +57,8 @@ export function NewRequisition({
         work: {
           work_type: work.type,
           line_side: work.side,
-          km_from: work.from,
-          km_to: work.to,
+          km_from: String(parseKm(work.from)),
+          km_to: String(parseKm(work.to)),
           description: work.text,
         },
         lines: filled.map((r) => ({ item: r.item ?? '', qty: r.qty })),

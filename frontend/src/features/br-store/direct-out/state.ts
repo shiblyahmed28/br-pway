@@ -1,4 +1,5 @@
 import type { DirectOutInput, StockItem } from '@/api/brDirectOut';
+import { parseKm } from '@/features/br-org/kmNotation';
 
 export type ReceiverKind = 'GANG_MEMBER' | 'EMPLOYEE' | 'OFFICE_USE';
 export type Via = 'PHONE' | 'IN_PERSON' | 'APP';
@@ -119,8 +120,8 @@ export function toInput(form: FormState): DirectOutInput {
     work: {
       work_type: form.workType,
       line_side: form.sides,
-      km_from: form.kmFrom,
-      km_to: form.kmTo,
+      km_from: String(parseKm(form.kmFrom)),
+      km_to: String(parseKm(form.kmTo)),
       description: form.description,
       expects_recovery: form.recovery,
       expected_recovery_qty: form.recovery ? form.recoveryQty : '',

@@ -18,7 +18,7 @@ from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import services as store_services
 from apps.br_transfer import services
-from apps.br_transfer.models import TransferOrderInfo
+from apps.br_transfer.models import TransferOrderInfo, TransferRequest
 from apps.inventory.models import InventoryBalance, StockTransfer, TransferState
 from apps.workflow.models import ApprovalInstance
 from apps.workflow.services import engine
@@ -630,3 +630,36 @@ def test_the_waiting_dispatch_and_the_report_reach_the_people_who_answer(org, la
     assert "inspect_approve" in send(lab.c["aen"], "get", f"{ORD}{order['id']}/").json()["actions"]
     lab.set("br.transfer.inspect_approver_posts", "SAEN")
     assert "inspect_approve" not in send(lab.c["aen"], "get", f"{ORD}{order['id']}/").json()["actions"]
+
+
+def test_the_person_whose_requisition_lacked_the_items_hears_that_they_arrived(org, lab):
+    """Audit 10.2: only the In-Charge who wrote the transfer request was told; the mate waited without a word."""
+    from types import SimpleNamespace
+
+    from apps.br_org.models import Gang, Section
+    from apps.br_store import services_req
+    from apps.br_store.models import BrReqInfo, WorkType
+    from apps.br_store.tests.test_requisitions import make, step
+
+    office = lab.cml.office
+    section = Section.objects.filter(office=office).first()
+    gang = Gang.objects.create(organization=org, section=section, office=office, number="7")
+    man = Employee.objects.create(
+        organization=org, name_bn="রহিম", name_en="Rahim", office=office, gang=gang, mobile="+8801711000001",
+        staff_type="OTHER", designation=Designation.objects.get(organization=org, code="OPERATOR"),
+    )  # fmt: skip
+    world = SimpleNamespace(store=lab.cml, man=man, gang=gang, work=WorkType.objects.filter(organization=org).first())
+    mate = holder(org, "REQ-CML")
+    pk = make(world, client_for(mate, org), qty="20")["id"]
+    assert step(client_for(mate, org), pk, "submit").status_code == 200
+    number = BrReqInfo.objects.get(requisition_id=pk).requisition.number
+    told = Delivery.objects.filter(event_code="br.req.stock_arrived", recipient=mate, channel="IN_APP")
+    services_req.tell_stock_arrived(org, lab.lkm.office, number, lab.ssae_lkm)
+    assert not told.exists()  # the browser sends the number: it finds only a requisition of the store itself
+
+    request = lab.request(20)
+    TransferRequest.objects.filter(pk=request["id"]).update(requisition_ref=number)
+    order = lab.order(request, 20).json()
+    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    assert lab.go(order["id"], "receive", "sk_cml", {"qty_received": "20"}).status_code == 200
+    assert told.count() == 1 and pk in told.get().link

@@ -120,6 +120,8 @@ test('the organogram shows the railway and a DEN reads only their own part', asy
     .dispatchEvent('click');
   await expect(admin.getByText('SSAE-CML').first()).toBeVisible();
   await expect(admin.getByText('SK-CML').first()).toBeVisible();
+  await expect(admin.getByText('Md. Rafiqul Islam').first()).toBeVisible();
+  await expect(admin.getByText('Shahana Parvin').first()).toBeVisible();
   await shot(admin, 'admin-office');
 
   const den = await as(browser, 'den1.ctg', '/br/org');

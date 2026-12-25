@@ -313,3 +313,18 @@ def test_a_receipt_row_that_no_pr_line_covers_is_refused_not_skipped(org, w):
     info = SimpleNamespace(organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None, note="")
     with pytest.raises(ValidationFailed):
         purchase_services.on_receipt(info, [{"item": uuid.uuid4(), "pool": "IMP", "qty": "1"}])
+
+
+def test_a_category_the_item_may_not_be_held_in_is_refused_at_once(org, w):
+    """Audit 10.2: such a requisition went up to the DEN and then the delivered items could not be received."""
+    from apps.inventory.models import ItemPool, StockPool
+
+    pet = StockPool.objects.get(organization=org, code="PET")
+    ItemPool.objects.filter(item=w.store.item).delete()
+    ItemPool.objects.create(organization=org, item=w.store.item, pool=pet)
+    wrong = send(w.sk, "post", PR, {"office": CML, "justification": "x", "lines": lines(w)})
+    assert wrong.status_code == 400
+    assert wrong.json()["error"]["details"][0]["code"] == "pool_not_allowed"
+    assert pet.name_en in wrong.json()["error"]["message_en"]  # it says which one to choose
+    right = [{**lines(w)[0], "pool": "PET"}]
+    assert send(w.sk, "post", PR, {"office": CML, "justification": "x", "lines": right}).status_code == 201

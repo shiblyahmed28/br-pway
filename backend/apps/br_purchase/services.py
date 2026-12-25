@@ -20,7 +20,7 @@ from apps.br_org.models import Office
 from apps.br_store import chains, hooks
 from apps.br_store.models import BrReceiptInfo
 from apps.br_store.services_out import _invalid, _quantity, _uuid
-from apps.inventory.models import StockPool
+from apps.inventory.models import ItemPool, StockPool
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item, Tracking
 from apps.workflow import registry as workflow_registry
@@ -89,6 +89,9 @@ def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
             organization=organization, pk__in={_uuid(r.get("item")) for r in rows if isinstance(r, dict)}
         ).select_related("base_uom")
     }
+    allowed: dict[Any, list[StockPool]] = {}  # an item with no list may be held in every category
+    for held in ItemPool.objects.filter(organization=organization, item_id__in=items).select_related("pool"):
+        allowed.setdefault(held.item_id, []).append(held.pool)
     out, seen = [], set()
     for n, row in enumerate(rows, start=1):
         row = row if isinstance(row, dict) else {}
@@ -98,6 +101,15 @@ def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
             field = "item"
         elif pool is None:
             field = "pool"
+        elif (may := allowed.get(item.pk)) and pool not in may:
+            # said now: after the approvals the delivered items could not be received (audit 10.2)
+            raise _invalid(
+                f"lines[{n}].pool",
+                f"{item.name_en or item.name_bn} cannot be held in {pool.name_en}. Choose: "
+                + ", ".join(p.name_en for p in may) + ".",
+                f"{item.name_bn} {pool.name_bn}-এ রাখা যায় না। বেছে নিন: " + ", ".join(p.name_bn for p in may) + "।",
+                "pool_not_allowed",
+            )  # fmt: skip
         if not field:
             assert item is not None and pool is not None
             try:

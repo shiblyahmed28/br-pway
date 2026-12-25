@@ -66,6 +66,8 @@ export interface SearchHit {
   id: string;
   label: string;
   code: string;
+  /** Office level: a store and its sub-division often share name and code. Empty for a station. */
+  level: string;
   lon: number;
   lat: number;
 }
@@ -89,6 +91,7 @@ export function searchFeatures(
       id: kind === 'stations' ? text(p.code) : text(p.id),
       label: name(p, lang),
       code: text(p.code),
+      level: kind === 'offices' ? text(p.level) : '',
       lon,
       lat,
     };

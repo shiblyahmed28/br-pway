@@ -61,7 +61,7 @@ stateDiagram-v2
 | `br.transfer.dispatch_waiting` | APPROVER (the source store's In-Charge) |
 | `br.transfer.report_submitted` | APPROVER (the posts of `br.transfer.inspect_approver_posts` above the receiving store) |
 | `br.transfer.dispatched` | destination |
-| `br.transfer.received` | source, orderer, requester |
+| `br.transfer.received` | source, orderer, requester (who asked for the transfer). The person whose store requisition it was asked for gets `br.req.stock_arrived` |
 | `br.transfer.shortage` | APPROVER (the source store's damage chain), orderer, receiver, DEN |
 
 ## Built in 5.1 (backend)

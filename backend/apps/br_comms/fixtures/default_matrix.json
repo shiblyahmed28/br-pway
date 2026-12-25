@@ -178,6 +178,12 @@
    "SMS"
   ]
  },
+ "br.req.stock_arrived": {
+  "REQUESTER": [
+   "SMS",
+   "IN_APP"
+  ]
+ },
  "br.return.drafted": {
   "OFFICE_POST:SK": [
    "IN_APP"

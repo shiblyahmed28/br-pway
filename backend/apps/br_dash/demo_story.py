@@ -328,11 +328,14 @@ class Story:
             returns.draft_all(following, office=office)
         ret = returns.MonthlyReturn.objects.get(organization=self.organization, office=office, year=year, month=month)
         rng = random.Random(f"{SEED}-return-{office.key}-{month}")  # noqa: S311
-        if newest and (office.key == CML or rng.random() < 0.15):
+        if newest and office.key == CML:
             return
         when = _moment(following + timedelta(days=rng.randint(1, 14)), 11)
-        if when >= _moment(self.today, 0):
-            return  # not sent yet
+        if (newest and rng.random() < 0.15) or when >= _moment(self.today, 0):
+            if ret.due_on and ret.due_on < self.today:  # late, as the nightly job after the due date marks it
+                with quiet(), past(_moment(ret.due_on + timedelta(days=1), 1)):
+                    returns.sweep_due(self.today, office=office)
+            return
         with quiet(), past(when):
             keeper = self.actor(office, "sk")
             returns.check(keeper, self.organization, ret.pk)

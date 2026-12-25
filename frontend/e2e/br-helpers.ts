@@ -108,6 +108,11 @@ export async function choose(
   const wanted = page
     .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: option })
     .first();
+  await wanted.waitFor();
+  if (/option-selected/.test((await wanted.getAttribute('class')) ?? '')) {
+    await page.keyboard.press('Escape'); // it is the choice already
+    return closed(page);
+  }
   await wanted.click();
   // a list that is drawn again while it filters can lose the click
   await page.waitForTimeout(600);

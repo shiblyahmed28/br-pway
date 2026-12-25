@@ -39,6 +39,7 @@
     "users": "ব্যবহারকারী ও রোল",
     "gangs": "গ্যাং",
     "gangsAdmin": "গ্যাং (প্রশাসন)",
+    "auditLog": "অডিট লগ",
     "smsOutbox": "মক এসএমএস আউটবক্স",
     "otpPreference": "সাইন-ইন কোড",
     "notifyMatrix": "নোটিফিকেশন ম্যাট্রিক্স",

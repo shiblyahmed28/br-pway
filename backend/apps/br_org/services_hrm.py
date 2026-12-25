@@ -722,3 +722,19 @@ def _import_row(
         gang=gang, staff_type=(row.get("staff_type") or "").upper() or None, employee_no=row.get("employee_no"),
         mobile=row.get("mobile"), email=row.get("email"), actor=actor,
     )  # fmt: skip
+
+
+def give_language(user: User) -> None:
+    """A person with no saved choice starts in the railway's language. Core shows English for them, so choosing English
+    was no change and was never saved, while their messages went out in Bangla (audit 10.2, D-BR-108)."""
+    from core.accounts.models import UserPreferences
+
+    UserPreferences.objects.get_or_create(
+        user=user, defaults={"language": str(getattr(settings, "BR_DEFAULT_LANG", "bn"))}
+    )
+
+
+def on_employee_saved(sender: Any, instance: Employee, raw: bool = False, **kwargs: Any) -> None:
+    if instance.user_id and not raw:
+        assert instance.user is not None
+        give_language(instance.user)

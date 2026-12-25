@@ -107,6 +107,21 @@ def _tell(code: str, info: BrReqInfo, actor: User | None, **context: Any) -> Non
          context={"link": f"/br/requisitions?id={info.requisition_id}", "requester_user_id": _requester_id(info, code), "office": info.office.display_code, **context})  # fmt: skip
 
 
+def tell_stock_arrived(organization: Organization, office: Office, number: str, actor: User) -> None:
+    """A transfer that was asked for this requisition reached the store: the person who waits hears of it. The number
+    comes with the transfer request, so it finds only a requisition of the same store that is still open."""
+    info = (
+        BrReqInfo.objects.filter(requisition__organization=organization, office=office, requisition__number=number)
+        .exclude(requisition__state__in=(RequisitionState.REJECTED, RequisitionState.CANCELLED))
+        .select_related("requisition", "office", "requester_employee")
+        .first()
+        if number
+        else None
+    )
+    if info is not None:
+        _tell("br.req.stock_arrived", info, actor)
+
+
 def _version(pk: uuid.UUID) -> str:
     return str(Requisition.objects.values_list("version", flat=True).get(pk=pk))
 

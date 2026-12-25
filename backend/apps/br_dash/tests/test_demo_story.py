@@ -24,7 +24,7 @@ from apps.br_reports.models import MonthlyReturn
 from apps.br_store import services_out
 from apps.br_store.models import BrIssueInfo, BrReqInfo
 from apps.br_transfer.models import TransferOrderInfo, TransferStage
-from apps.inventory.models import InventoryBalance, InventoryMovement
+from apps.inventory.models import InventoryBalance, InventoryMovement, InventoryTransaction
 from apps.masterdata.models import Item
 from core.audit.models import AuditLog
 from core.common.exceptions import PermissionDeniedError
@@ -80,7 +80,7 @@ def test_history_lies_in_the_past_and_went_through_the_papers(told):
     first = issues.order_by("created_at").first()
     assert first.created_at < now - timedelta(days=20)  # the lists and reports go by the creation time
     logged = AuditLog.objects.filter(object_id=first.document_id, action="br_store.direct_out.posted").first()
-    assert logged is None or logged.at < now - timedelta(days=20)
+    assert logged is not None and logged.at < now - timedelta(days=20)
     assert DailySnapshot.objects.filter(office__key=CML, issues_qty__gt=0).exists()
 
 
@@ -96,7 +96,9 @@ def test_returns_of_last_month_cumilla_still_a_draft(told):
     rows = {r.office.key: r for r in MonthlyReturn.objects.select_related("office")}
     assert set(rows) >= {CML, LKM, FNI}
     assert rows[CML].status == "DRAFT"
-    assert all(r.status in ("DRAFT", "LOCKED") for r in rows.values())
+    for row in rows.values():
+        late = row.due_on < timezone.localdate()
+        assert row.status == "LOCKED" or row.office.key == CML or row.status == ("NOT_SUBMITTED" if late else "DRAFT")
 
 
 def test_nothing_is_sent_to_anybody(told, mailoutbox):
@@ -153,3 +155,20 @@ def test_an_office_added_by_hand_gets_no_story(org):
         level=model.level, parent=model.parent, display_code="ZZT", name_bn="পরীক্ষা", name_en="Test"
     )  # fmt: skip
     assert added.warehouse_id is not None and [o.key for o in demo_story.stores(org)] == before
+
+
+def test_a_real_installation_gets_no_invented_stock(org, settings):
+    """Audit 10.1: opening stock was written before the first issue was refused, and the ledger keeps it for ever."""
+    settings.BR_SEED_HISTORY, settings.BR_DEMO_MODE = True, False
+    with pytest.raises(seeding.SeedError, match="BR_DEMO_MODE"):
+        seeding.run("history")
+    assert not InventoryTransaction.objects.exists()
+
+
+def test_challans_are_numbered_per_store_in_the_demo(org, settings):
+    from core.settings_registry.models import NumberSeries
+
+    settings.BR_DEMO_MODE = True
+    for _ in range(2):  # the second run changes nothing
+        seeding.run("numbers_per_store")
+    assert NumberSeries.objects.get(organization=org, doc_type="br.challan").pattern == "{PREFIX}/{WH}/{YYYY}/{SEQ:4}"

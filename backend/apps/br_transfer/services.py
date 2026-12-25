@@ -26,6 +26,7 @@ from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
 from apps.br_store import chains, policy
+from apps.br_store import services_req as store_requisitions
 from apps.br_store.services_out import Line, _allocate, _invalid, _is_incharge, _quantity, _uuid, engine_challan
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool, StockTransfer, TransferState
 from apps.inventory.services import transfers as core
@@ -746,6 +747,10 @@ def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[s
         ref=("br_transfer.order", str(info.pk)),
         context=context,
     )
+    if got > 0 and info.request_line:
+        store_requisitions.tell_stock_arrived(
+            organization, info.destination, info.request_line.request.requisition_ref, actor
+        )
     if shortage > 0:
         _propose_shortage(actor, organization, info)
     return info

@@ -14,7 +14,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | input from Bangladesh Railway | 4 |
 | phase 9 (mobile) | 0 |
 | phase 10 (demo) | 0 |
-| known limits accepted (not open work) | 33 |
+| known limits accepted (not open work) | 34 |
 | later / not planned | 1 |
 
 Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch and are in the archive; 1 duplicate was merged.
@@ -31,7 +31,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 5. [x] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`: closed 2026-12-25 (`br-phase-9`, `v0.3-mobile`).
 6. [ ] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`.
 7. [ ] Every task still due in this file.
-8. [ ] Bug and gap check of the whole system.
+8. [ ] Bug and gap check of the whole system. Seen already: the approvals list writes "1 lines" and ৳240,000.00 instead of ৳2,40,000.00; Stock in shows its total without grouping.
 9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
 
 Waiting for people: `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
@@ -115,9 +115,10 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning Done 2026-12-25 (D-BR-074): group any time, unit only before stock (`PATCH /br/items/{id}/classification/`, drawer).
 - [x] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen Done 2026-12-25 (D-BR-074): a search box in the review screen; another unit is refused.
 
-### [limit] known limits accepted for v1.0 (33)
+### [limit] known limits accepted for v1.0 (34)
 Each is a limit with a workable answer today (see D-BR-065). Reopen one only if BR asks. Not counted as open work.
 
+- [~] [limit] (10.1) The demo holds fewer items and less value per store than the mockup draws, and a reset takes a little over 3 minutes (D-BR-107).
 - [~] [limit] (2.2) At most 20 one-time codes per network address in ten minutes. An office where more than 20 people behind one address sign in within ten minutes is held up; the number is `IP_MAX_SENDS` in `br_comms/otp.py`. Raise it if BR has such offices. Found 2026-12-25; the double count of each sign-in is fixed.
 - [~] [limit] (4.1) Limits are shown per store, one at a time; the item picker searches the item master (2 letters). No bulk edit and no per-pool tiers UI beyond the modal.
 - [~] [limit] (4.4) Papers are required only before submit for PR and sourced kinds; the type of paper (contract / inspection / challan slot) is not stored, only the files. Inspection on receipt is not wired (4.4 has no inspection state).
@@ -252,7 +253,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 10, resume point 2026-12-25.** 10.1 and 10.2 are done (`demo_story.py`, `make seed-br-reset`, `frontend/e2e/br-demo.spec.ts` for steps 1 to 12). 10.3: `deploy/br/smoke.sh` and `restore-test.sh` work on the local stack; the owner deploys to the VM by hand (D-BR-102), so it does not hold up the phase. 10.4: `docs/TOR-COMPLIANCE.md` drafted; the ToR itself is not in the repo. Next: `/audit-phase 10`.
+- **Phase 10, resume point 2026-12-25.** 10.1 to 10.4 built, audited and fixed (`docs/reports/br-audit-phase-10.md`, CLEAN). Next: `/phase-done 10` with `v1.0-demo`, then due works 7 to 9. The production files (`deploy/br/compose.prod.yml` with the two of core) have never been started: the first VM start by the owner is their first run (D-BR-102).
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next

@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** 10.1 and 10.2 done; 10.3 fresh deployment on localhost done (the owner deploys to the VM); 10.4 written
+**Updated:** 2026-12-25 · **Branch:** `master` · **Last:** phase 10 audited, all findings fixed (`docs/reports/br-audit-phase-10.md`, CLEAN)
 
 | Phase | State |
 |---|---|
@@ -21,9 +21,9 @@ D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server dra
 
 ## Due now
 The order set by the owner is in `TODO.md`, "Due works" (steps 4 and 6 to 9 are open):
-1. `/audit-phase 10`. Then `/phase-done 10` (`v1.0-demo`).
+1. `/phase-done 10` (`v1.0-demo`).
 2. The `[human/browser]` items, the remaining due items, a bug and gap check of the whole system, and every manual test in Chrome.
 3. Needs you or BR: `docs/data/item-mapping.xlsx` checked by BR, sanctioned stock figures, one real B.R.E/1730 to compare with, the CloudXino keys, SMTP for Keycloak, a push service, the phone app installed once on a real Android phone, UPSTREAM-011.
 
 ## Last full check results
-2026-12-25, for 10.1 and 10.2: backend 6,258 passed, 35 skipped, 2 failed: the resolver list test (UPSTREAM-003, expected in this fork) and the wall-clock test of 500 units, which fails on a busy machine and is run again alone. Frontend tests, `make lint` and `make migrate-check` green; no file of `backend/core` changed.
+2026-12-25, after the audit of phase 10: backend 6,270 passed, 35 skipped, 2 failed: the resolver list test (UPSTREAM-003, expected in this fork) and the wall-clock test of 500 units, which fails on a busy machine and is run again alone. Frontend tests, `make lint` and `make migrate-check` green; no file of `backend/core` changed.

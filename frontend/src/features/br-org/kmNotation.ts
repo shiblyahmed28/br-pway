@@ -11,10 +11,13 @@ export function formatKm(value: string | number | null | undefined): string {
     : n.toFixed(3);
 }
 
-/** `298/1` or `298.100` or `298` to the stored decimal text; blank stays blank; junk comes back unchanged. */
+/** `298/1` or `298.100` or `298`, in Bangla digits too, to the stored decimal text; blank stays blank; junk comes back unchanged. */
 export function parseKm(text: unknown): unknown {
   if (typeof text !== 'string') return text;
-  const t = text.trim().replace(',', '.');
+  const t = text
+    .trim()
+    .replace(',', '.')
+    .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
   if (t === '') return '';
   const m = /^(\d+)\s*\/\s*(\d)$/.exec(t);
   if (m) return `${m[1]}.${m[2]}00`;

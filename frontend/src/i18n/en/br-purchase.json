@@ -74,5 +74,12 @@
   "in": {
     "pick": "Choose the requisition",
     "remaining": "{{item}}: {{n}} still to come"
+  },
+  "pool": {
+    "IMP": "Imprest Stock",
+    "SAR": "S A Return Stock",
+    "CON": "Consumable Stock",
+    "PET": "Petty Stock",
+    "RLF": "Relief Train Stock"
   }
 }

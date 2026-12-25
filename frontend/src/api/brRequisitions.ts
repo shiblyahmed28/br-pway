@@ -51,6 +51,8 @@ export interface ReqLine {
   returned: number;
   free: number | null;
   short: boolean;
+  /** Asked and neither handed out nor in the store; null for who may not see quantities. */
+  short_qty?: number | null;
   entitlement: { allowed: string; used: string; asked: string; period: string; over: boolean }[];
 }
 

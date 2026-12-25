@@ -149,16 +149,17 @@ def remind_all(today: date | None = None) -> int:
     return sent
 
 
-def sweep_due(today: date | None = None) -> int:
+def sweep_due(today: date | None = None, *, office: Office | None = None) -> int:
     """After the due date an unsubmitted return becomes NOT_SUBMITTED. With `br.return.send_not_submitted` the draft is
-    still mailed to the chain, flagged. Returns how many were flagged."""
+    still mailed to the chain, flagged. `office` limits it to one store. Returns how many were flagged."""
     today = today or timezone.localdate()
     organization = org_services.br_organization()
     send = bool(_setting(organization, "br.return.send_not_submitted"))
     flagged = 0
-    for ret in MonthlyReturn.objects.filter(
+    due = MonthlyReturn.objects.filter(
         organization=organization, status__in=(ReturnStatus.DRAFT, ReturnStatus.CHECKED), due_on__lt=today
-    ).select_related("office"):
+    )
+    for ret in (due.filter(office=office) if office else due).select_related("office"):
         with transaction.atomic():
             # re-read under lock: a submit that landed while this loop ran must not be overwritten
             ret = (

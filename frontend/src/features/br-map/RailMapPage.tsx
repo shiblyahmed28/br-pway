@@ -413,7 +413,15 @@ export default function RailMapPage() {
                 <li key={`${h.kind}-${h.id}`}>
                   <button type="button" onClick={() => open(h)}>
                     {h.label} <span className="br-map-tag">{h.code}</span>{' '}
-                    <small>{t(h.kind === 'offices' ? 'kind.office' : 'kind.station')}</small>
+                    <small>
+                      {t(
+                        h.kind === 'stations'
+                          ? 'kind.station'
+                          : h.level
+                            ? `level.${h.level}`
+                            : 'kind.office',
+                      )}
+                    </small>
                   </button>
                 </li>
               ))}

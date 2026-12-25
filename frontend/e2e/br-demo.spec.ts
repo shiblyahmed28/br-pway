@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { as, choose, codeFor, pickItem, leave, freshCodeLimit, shot } from './br-helpers';
+import type { Browser, Page } from '@playwright/test';
+import {
+  as,
+  choose,
+  codeFor,
+  freshCodeLimit,
+  inBackend,
+  leave,
+  pickItem,
+  shot,
+} from './br-helpers';
 
 // Prompt 10.2: steps 1 to 12 of the demo script (docs/MANUALS.md), clicked as the people of the story.
 // Run `make seed-br-reset` first: the quantities are those of the story, and the test leaves its papers behind.
@@ -12,8 +22,51 @@ const PHONE = { width: 360, height: 740 };
 const ERC = 'ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ';
 const LINER = 'জি এফ এন লাইনার ৯০ পাঃ এ';
 const PLATE = 'ফিস প্লেট ৭৫ পাঃ এ';
+const BOLT = 'ফিস বোল্টস ৭৫ পাঃ এ';
 
 test.beforeAll(freshCodeLimit);
+
+/** What the database says, for the ends of the story that no single page shows. */
+const ask = (python: string) => {
+  const line = inBackend(python)
+    .split('\n')
+    .find((l) => l.startsWith('E2E '));
+  if (line === undefined) throw new Error('the backend gave no answer');
+  return line.slice(4).trim();
+};
+/** Pieces of an item at Cumilla, all categories; `more` narrows by category and condition. */
+const atCumilla = (item: string, more = '') =>
+  Number(
+    ask(`
+from django.db.models import Sum
+from apps.inventory.models import InventoryBalance
+rows = InventoryBalance.objects.filter(warehouse__code__endswith="CML", item__name_bn="${item}"${more})
+print("E2E", rows.aggregate(t=Sum("on_hand"))["t"] or 0)`),
+  );
+
+/** The kinds of the files on the newest mail to the person that has any. */
+async function filesMailedTo(page: Page, user: string): Promise<string[]> {
+  const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:38025';
+  const found = await page.request.get(`${mailpit}/api/v1/search?query=to:${user}@&limit=20`);
+  const { messages } = (await found.json()) as { messages: { ID: string; Attachments: number }[] };
+  const mail = messages.find((m) => m.Attachments > 0);
+  if (!mail) return [];
+  const whole = await page.request.get(`${mailpit}/api/v1/message/${mail.ID}`);
+  const { Attachments } = (await whole.json()) as { Attachments: { FileName: string }[] };
+  return Attachments.map((a) => a.FileName.split('.').at(-1) ?? '').sort();
+}
+
+/** The In-Charge says yes to the newest paper of the kind, on the approvals page. */
+async function inChargeApproves(browser: Browser, row: RegExp): Promise<Page> {
+  const page = await as(browser, 'ssae.cml', '/br/approvals', WIDE);
+  await page
+    .getByRole('row', { name: row })
+    .first()
+    .getByRole('button', { name: 'Approve' })
+    .click();
+  await expect(page.getByText('Answered.').first()).toBeVisible();
+  return page;
+}
 test.afterAll(leave);
 
 test('1. the admin adds an office; its roles come with it', async ({ browser }) => {
@@ -61,6 +114,15 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   browser,
 }) => {
   const keeper = await as(browser, 'sk.cml', '/br/out');
+  await keeper.goto('/br/dashboard');
+  await expect(
+    keeper.locator('strong', { hasText: /^Submit the .* monthly return$/ }),
+  ).toBeVisible();
+  await expect(keeper.getByRole('heading', { name: 'Out of stock and reorder' })).toBeVisible();
+  await expect(keeper.getByText(/\d left of \d/).first()).toBeVisible();
+  await expect(keeper.getByText('Waiting for me').first()).toBeVisible();
+  await shot(keeper, '3-dashboard');
+  await keeper.goto('/br/out');
   await keeper.waitForLoadState('networkidle');
   await keeper.getByRole('button', { name: 'Clear the form' }).click(); // a draft of an earlier run
   await choose(keeper, 'Gang', /74/);
@@ -74,21 +136,36 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await keeper.getByLabel(/Description/).fill('Replace unserviceable clips, km 298/1-301/9');
   await keeper.getByRole('switch', { name: /Old material/ }).click();
   await keeper.getByLabel('Expected qty').fill('300');
+  await keeper.getByLabel('From km').fill('298/1');
+  await keeper.getByLabel('To km').fill('301/9');
+  await expect(keeper.getByText(/500/).first()).toBeVisible(); // the limit, before anything is sent
   await shot(keeper, '4-form');
   await keeper.getByRole('button', { name: 'Send for approval' }).click();
   await expect(keeper.getByText(/Waiting for the Store In-Charge/).first()).toBeVisible();
   await keeper.getByRole('button', { name: 'Done' }).click();
 
   const incharge = await as(browser, 'ssae.cml', '/m/approvals', PHONE);
+  const paper = incharge.getByRole('link', { name: /800/ }).first();
+  await expect(paper).toBeVisible();
   await shot(incharge, '5-phone');
-  await incharge.setViewportSize(WIDE);
-  await incharge.goto('/br/approvals');
-  await incharge
-    .getByRole('row', { name: /800 · 1 more/ })
-    .first()
-    .getByRole('button', { name: 'Approve' })
-    .click();
-  await expect(incharge.getByText('Answered.').first()).toBeVisible();
+  await paper.click();
+  await incharge.getByRole('button', { name: 'Approve' }).click();
+  await expect(incharge.getByText('Your answer was saved.').first()).toBeVisible();
+
+  // the liners can go out now, while the clips wait for the AEN
+  await keeper.goto('/br/out');
+  await expect(
+    keeper
+      .getByRole('row', { name: /350/ })
+      .first()
+      .getByRole('button', { name: 'Issue with OTP' }),
+  ).toBeVisible();
+  await expect(
+    keeper
+      .getByRole('row', { name: /800/ })
+      .first()
+      .getByRole('button', { name: 'Issue with OTP' }),
+  ).toHaveCount(0);
 
   const officer = await as(browser, 'aen.cml', '/br/approvals');
   await officer
@@ -115,7 +192,11 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   }
 });
 
-test('6. old clips come back against the issue', async ({ browser }) => {
+test('6. old clips come back against the issue; in stock once the In-Charge agrees', async ({
+  browser,
+}) => {
+  const old = () => atCumilla(ERC, ', pool__code="SAR", grade__code="US"');
+  const before = old();
   const keeper = await as(browser, 'sk.cml', '/br/returns');
   await keeper.getByRole('tab', { name: 'Recovered' }).click();
   await choose(keeper, 'Issue (challan)', /\/300/);
@@ -123,15 +204,28 @@ test('6. old clips come back against the issue', async ({ browser }) => {
   await keeper.getByRole('tabpanel').getByLabel('Quantity', { exact: true }).last().fill('285');
   await keeper.getByRole('button', { name: 'Receive', exact: true }).click();
   await expect(keeper.getByText('Received.').first()).toBeVisible();
+  expect(old()).toBe(before); // a receipt waits for the In-Charge
+  await inChargeApproves(browser, /Recovered/i);
+  expect(old()).toBe(before + 285);
+  await keeper.goto('/br/returns');
+  await keeper.getByRole('tab', { name: 'Recovered' }).click();
+  await keeper.getByRole('combobox', { name: 'Issue (challan)' }).click();
+  await expect(keeper.getByText(/285\/300/).first()).toBeVisible();
   await shot(keeper, '6-recovered');
 });
 
-test('7. a mate asks for fish plates; Laksam sends what Cumilla lacks', async ({ browser }) => {
+test('7. a mate asks for fish plates and bolts; Laksam sends what Cumilla lacks', async ({
+  browser,
+}) => {
+  const plates = atCumilla(PLATE);
   const mate = await as(browser, '01730000228', '/m/new', PHONE);
   await mate.getByLabel('Item name or code').fill(PLATE);
   await mate.getByRole('button', { name: `Add ${PLATE}`, exact: true }).click();
   await mate.locator('.br-m-stepper input').first().fill('20');
-  await mate.getByRole('button', { name: /Items chosen: 1/ }).click();
+  await mate.getByLabel('Item name or code').fill(BOLT);
+  await mate.getByRole('button', { name: `Add ${BOLT}`, exact: true }).click();
+  await mate.locator('.br-m-stepper input').last().fill('80');
+  await mate.getByRole('button', { name: /Items chosen: 2/ }).click();
   await mate.getByRole('group', { name: 'What is it for' }).getByRole('button').first().click();
   await mate.getByLabel('Km from').fill('299/4');
   await mate.getByRole('button', { name: 'Send request' }).click();
@@ -141,18 +235,23 @@ test('7. a mate asks for fish plates; Laksam sends what Cumilla lacks', async ({
   const store = await as(browser, 'ssae.cml', `/br/requisitions?id=${id}`);
   await expect(store.getByText(/8 short/)).toBeVisible();
   await shot(store, '7-short');
-  const ask = (await store.getByRole('link', { name: 'Ask for a transfer' }).getAttribute('href'))!;
-  await store.getByLabel(/^Approve /).fill('12');
+  const transfer = (await store
+    .getByRole('link', { name: 'Ask for a transfer' })
+    .getAttribute('href'))!;
+  await store
+    .getByLabel(/^Approve /)
+    .first()
+    .fill('12');
   await store.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(store.getByText(/· Approved/)).toBeVisible();
-  await store.goto(ask);
+  await store.goto(transfer);
   await store.getByRole('button', { name: 'Send request' }).click();
   await expect(store.getByText('Request sent to the AEN/SAEN.')).toBeVisible();
 
   const officer = await as(browser, 'aen.cml', '/br/transfer');
   await officer.getByRole('button', { name: 'Find stock' }).first().click();
   const laksam = officer.getByRole('row', { name: /Laksam/ });
-  await expect(laksam).toBeVisible();
+  await expect(laksam).toContainText('184');
   await shot(officer, '7-where');
   await laksam.getByRole('button', { name: 'Order' }).click();
   await officer.getByRole('button', { name: 'Place order' }).click();
@@ -174,17 +273,27 @@ test('7. a mate asks for fish plates; Laksam sends what Cumilla lacks', async ({
   await store.getByRole('button', { name: 'Receive', exact: true }).click();
   await expect(store.getByText('Received.').first()).toBeVisible();
   await shot(store, '7-received');
+  expect(atCumilla(PLATE)).toBe(plates + 8);
+  await mate.goto('/m/alerts');
+  await expect(mate.getByText(/reached the store/).first()).toBeVisible();
+  await shot(mate, '7-mate-told');
 });
 
-test('8. a purchase requisition goes up to the DEN and waits for supply', async ({ browser }) => {
+test('8. a purchase requisition goes up to the DEN, waits for supply and closes', async ({
+  browser,
+}) => {
   const why = `Clips for the winter work ${Date.now().toString().slice(-6)}`;
   const store = await as(browser, 'ssae.cml', '/br/pr');
   await store.getByRole('button', { name: 'New requisition' }).click();
   const form = store.getByRole('dialog');
   await form.getByLabel('Why is it needed').fill(why);
   await pickItem(form, ERC);
+  // the clips are not held in Imprest: the form says so at once
   await form.getByLabel('Quantity').fill('2000');
   await form.getByLabel('Estimated rate').fill('120');
+  await form.getByRole('button', { name: 'Save draft' }).click();
+  await expect(store.getByText(/cannot be held in Imprest Stock/)).toBeVisible();
+  await choose(form, 'Category', 'Petty Stock');
   await form.getByRole('button', { name: 'Save draft' }).click();
   await store
     .getByRole('row', { name: new RegExp(why) })
@@ -201,6 +310,21 @@ test('8. a purchase requisition goes up to the DEN and waits for supply', async 
   await store.goto(link);
   await expect(store.getByText('Awaiting supply').first()).toBeVisible();
   await shot(store, '8-awaiting');
+  const keeper = await as(browser, 'sk.cml', '/br/in');
+  await keeper.getByText('Against purchase requisition', { exact: true }).click();
+  await choose(keeper, 'Purchase requisition no.', new RegExp(why));
+  await expect(keeper.getByLabel('Qty')).toHaveValue('2000'); // the items come with the requisition
+  await keeper.getByLabel('Procurement / contract papers').setInputFiles({
+    name: 'contract.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  });
+  await keeper.getByRole('button', { name: 'Submit', exact: true }).click();
+  await expect(keeper.getByText('Sent for approval').first()).toBeVisible();
+  await inChargeApproves(browser, /Against a purchase requisition/);
+  await store.goto(link);
+  await expect(store.getByText('Closed').first()).toBeVisible();
+  await shot(store, '8-closed');
 });
 
 test("9. Cumilla's monthly return is checked, submitted and locked", async ({ browser }) => {
@@ -216,17 +340,30 @@ test("9. Cumilla's monthly return is checked, submitted and locked", async ({ br
     .click();
   await store.getByRole('button', { name: 'Submit' }).click();
   await expect(store.getByText('Locked').first()).toBeVisible();
-  await expect(store.getByText(/Mailed to/)).toBeVisible();
+  await expect(store.getByText(/Mailed to/)).toBeVisible({ timeout: 60_000 }); // both files are made first
+  // the AEN and SAEN, the DEN, the Chief Engineer and headquarters, each with the PDF and the Excel file
+  for (const who of ['aen.cml', 'saen.cml', 'den1.ctg', 'ce.east', 'adg.infra']) {
+    await expect
+      .poll(() => filesMailedTo(store, who), { timeout: 60_000 })
+      .toEqual(['pdf', 'xlsx']);
+  }
   await shot(store, '9-locked');
 });
 
 test('10. every level has its dashboard, and a store of another sub-division is not found', async ({
   browser,
 }) => {
+  // the stores of each: the DEN's six and the office added in step 1, the railway's 49 and that one
+  const SEES: Record<string, RegExp> = {
+    'den1.ctg': /Showing data of 7 stores/,
+    'adg.infra': /Showing data of (46|50) stores/,
+  };
   const seen = { 'sk.cml': 'keeper', 'ssae.cml': 'incharge', 'aen.cml': 'aen', 'ce.east': 'ce' };
   for (const [user, name] of Object.entries({ ...seen, 'den1.ctg': 'den', 'adg.infra': 'hq' })) {
     const page = await as(browser, user, '/br/dashboard');
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
+    const stores = SEES[user];
+    if (stores) await expect(page.getByText(stores).first()).toBeVisible();
     await page.waitForLoadState('networkidle');
     await page.setViewportSize({ width: 1366, height: 2000 });
     await page.waitForTimeout(800); // the charts draw themselves
@@ -257,12 +394,48 @@ test('11 and 12. the rail map tells who is responsible, in both languages', asyn
   const page = await as(browser, 'adg.infra', '/br/map');
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(2500); // the map draws itself
+  const details = page.getByRole('complementary', { name: 'Details' });
+  await page.getByPlaceholder(/^Search station or office/).fill('Laksam');
+  await page.getByRole('list', { name: 'Search results' }).getByRole('button').first().click();
+  await expect(details).toBeVisible();
+  await page.waitForTimeout(2500); // the map flies there
+  // the track is drawn on a canvas: walk away from the station until a click finds it
+  const box = (await page.locator('canvas.maplibregl-canvas').boundingBox())!;
+  const track = details.getByText('Gauge', { exact: true });
+  search: for (const far of [60, 90, 130, 180]) {
+    for (let turn = 0; turn < 24; turn += 1) {
+      const angle = (turn * Math.PI) / 12;
+      await page.mouse.click(
+        box.x + box.width / 2 + far * Math.cos(angle),
+        box.y + box.height / 2 + far * Math.sin(angle),
+      );
+      await page.waitForTimeout(250);
+      if (await track.isVisible()) break search;
+    }
+  }
+  await expect(track).toBeVisible();
+  await expect(details.getByText('Max speed')).toBeVisible();
+  await expect(details.getByText('Responsible offices and people')).toBeVisible();
+  await expect(details.getByRole('link', { name: /^Call/ }).first()).toBeVisible();
   await shot(page, '11-map');
+  await page.getByPlaceholder(/^Search station or office/).fill('CML');
+  await page
+    .getByRole('list', { name: 'Search results' })
+    .getByRole('button', { name: /SSAE.WAY/ })
+    .first()
+    .click();
+  await expect(details.getByText('Stock value')).toBeVisible();
+  await shot(page, '11-office');
   await page.getByText('বাংলা', { exact: true }).first().click();
   await page.goto('/br/dashboard');
   await expect(page.getByText('ড্যাশবোর্ড').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await expect(page.locator('main')).toContainText(/[০-৯]/);
+  await expect(page.locator('main')).not.toContainText(/[0-9]/); // every number in Bangla digits
   await shot(page, '12-bangla');
+  await page.goto('/m');
+  await expect(page.getByRole('navigation', { name: 'নিচের মেনু' })).toBeVisible();
+  await page.goto('/br/dashboard');
   await page.getByText('EN', { exact: true }).first().click();
   await expect(page.getByText('Dashboard').first()).toBeVisible();
 });

@@ -94,7 +94,8 @@ export default function PrDetailPage() {
           {d.lines.map((l) => (
             <tr key={l.line_no}>
               <td>
-                {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} ({l.pool})
+                {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} (
+                {t(`pool.${l.pool}`, l.pool)})
               </td>
               <td className="num">{num(l.qty)}</td>
               <td className="num">{num(l.approved_qty)}</td>

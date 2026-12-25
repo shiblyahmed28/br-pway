@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import connection, connections
 
 from apps.br_org import services as org_services
-from apps.br_org.seeding import SeedContext, br_seed
+from apps.br_org.seeding import SeedContext, br_seed, require_demo_mode
 from apps.inventory.services.defaults import ensure_defaults
 
 from . import demo_story, selectors
@@ -57,6 +57,7 @@ def seed_history(ctx: SeedContext) -> None:
     if demo_story.already_told(organization):
         ctx.result.existing += 1
         return
+    require_demo_mode("write invented stock movements")  # they could never be removed again (audit 10.1)
     _story = demo_story.Story()
     if not _story.items:
         return  # the item list is not seeded (the tests seed the organogram only)

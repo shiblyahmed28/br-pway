@@ -153,3 +153,18 @@ def test_an_empty_installation_gets_the_administrator_the_seed_acts_as(settings)
     assert User.objects.filter(is_super_admin=True, is_active=True).count() == 1
     first = min(seeding.steps(), key=lambda s: s.order)
     assert first.name == "system_admin"
+
+
+def test_a_real_install_gets_the_offices_and_roles_but_no_demo_person_or_item(db):
+    """Audit 10.3 (D-BR-106): `br_setup` alone left an installation without office levels, offices and roles."""
+    from apps.br_org.models import Employee, Office, OfficeLevel
+    from apps.masterdata.models import Item
+
+    with pytest.raises(CommandError, match="create_super_admin"):
+        call_command("br_setup", "--structure", stdout=StringIO())
+    User.objects.create(username="boss", keycloak_sub="kc-boss", is_super_admin=True, is_active=True)
+    for _ in range(2):  # the second time changes nothing
+        call_command("br_setup", "--structure", stdout=StringIO())
+        assert Office.objects.count() == 83 and OfficeLevel.objects.count() == 5
+        assert Office.objects.get(key="SSAE/WAY-CML").role_profiles.exists()
+    assert not Employee.objects.exists() and not Item.objects.exists()

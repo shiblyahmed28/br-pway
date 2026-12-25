@@ -127,10 +127,11 @@ def run(only: str | None = None) -> list[StepResult]:
     return results
 
 
-def require_demo_mode() -> None:
+def require_demo_mode(what: str = "reset") -> None:
     if not getattr(settings, "BR_DEMO_MODE", False):
         raise SeedError(
-            "Refusing to reset: BR_DEMO_MODE is false. --reset and --fresh are for demo and local installs only."
+            f"Refusing to {what}: BR_DEMO_MODE is false. The demo data, --reset and --fresh are for demo and local "
+            "installs only."
         )
 
 

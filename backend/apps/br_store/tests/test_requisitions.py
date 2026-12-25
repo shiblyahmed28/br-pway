@@ -355,6 +355,23 @@ def test_shortage_is_flagged_on_the_line(org, w):
     assert line["short"] is True and float(line["free"]) == 2000
 
 
+def test_what_is_short_stays_the_same_when_the_store_holds_what_it_has(org, w):
+    """Audit 10.2: approving 2000 of 5000 reserves them, and the line then said 5000 short instead of 3000."""
+    pk = sent(w, "5000")
+    line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
+    assert float(line["short_qty"]) == 3000
+    assert step(w.ic, pk, "approve", quantities={"1": "2000"}).status_code == 200
+    line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
+    assert line["short"] is True and float(line["short_qty"]) == 3000
+
+
+def test_nothing_is_short_when_the_store_has_enough_and_a_requester_is_not_told(org, w):
+    pk = approved(w, "20", "12")
+    line = send(w.ic, "get", f"{R}{pk}/").json()["lines"][0]
+    assert line["short"] is False and float(line["short_qty"]) == 0
+    assert send(w.rc, "get", f"{R}{pk}/").json()["lines"][0]["short_qty"] is None
+
+
 def test_the_detail_shows_the_entitlement_and_the_ready_event_is_delivered(org, w):
     from apps.br_comms.models import Delivery
 

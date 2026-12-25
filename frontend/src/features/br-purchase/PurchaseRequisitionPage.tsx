@@ -171,7 +171,7 @@ export function PrForm({ onClose, edit }: { onClose: () => void; edit?: PrDoc })
               aria-label={t('form.pool')}
               value={row.pool}
               onChange={(pool) => patch(i, { pool })}
-              options={POOLS.map((p) => ({ value: p, label: p }))}
+              options={POOLS.map((p) => ({ value: p, label: t(`pool.${p}`) }))}
             />
             <Input
               aria-label={t('form.qty')}

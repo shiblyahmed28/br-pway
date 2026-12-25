@@ -39,6 +39,7 @@
     "users": "Users & roles",
     "gangs": "Gangs",
     "gangsAdmin": "Gangs (admin)",
+    "auditLog": "Audit log",
     "smsOutbox": "Mock SMS outbox",
     "otpPreference": "Sign-in code",
     "notifyMatrix": "Notification matrix",

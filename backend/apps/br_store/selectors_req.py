@@ -10,6 +10,7 @@ from typing import Any
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet, prefetch_related_objects
 
 from apps.br_org import selectors as org_selectors
+from apps.inventory.models import ReservationState, StockReservation
 from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionState
@@ -137,6 +138,23 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
     free: dict[Any, Any] = {x.item_id: Decimal(0) for x in lines}
     for balance in inventory.free_stock(organization, r.warehouse_id, list(free)):
         free[balance.item_id] += balance.qty
+    held: dict[Any, Any] = {}  # what the approval keeps for this requisition is not free, but it is here for it
+    for hold in StockReservation.objects.filter(
+        organization=organization,
+        state=ReservationState.ACTIVE,
+        source_doc_type="workflow.requisition",
+        source_doc_id=r.pk,
+    ).values("item_id", "qty", "used"):
+        held[hold["item_id"]] = held.get(hold["item_id"], Decimal(0)) + hold["qty"] - hold["used"]
+    is_open = r.state in (
+        RequisitionState.DRAFT, RequisitionState.PENDING_APPROVAL, RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED
+    )  # fmt: skip
+
+    def lacking(x: Any) -> Decimal:
+        """What was asked and is neither handed out nor in the store."""
+        gap = x.base_qty - x.issued_base_qty - free[x.item_id] - held.get(x.item_id, Decimal(0))
+        return max(gap, Decimal(0)) if is_open else Decimal(0)
+
     # how much the store holds is for those who work with it (docs/modules/br_mobile.md, rule 1)
     works = any(
         org_selectors.office_qs(actor, organization, code).filter(pk=info.office_id).exists()
@@ -182,7 +200,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
                 "returned": services_req.returned_qty(x), "ft_in": x.item.base_uom.code in ft_in,
                 "free": free[x.item_id] if see_qty else None,
                 # said only with the quantity: asking with different numbers would tell how much there is
-                "short": see_qty and free[x.item_id] < (x.approved_base_qty if r.state != RequisitionState.DRAFT else x.base_qty) - x.issued_base_qty,
+                "short": see_qty and lacking(x) > 0, "short_qty": lacking(x) if see_qty else None,
                 "entitlement": x.entitlement,
             }
             for x in lines

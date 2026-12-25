@@ -16,8 +16,6 @@ interface Chosen {
   qty: string;
 }
 
-const digitsOnly = (text: string) => text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
-
 /** Screens 3 and 4, for a new request or (`/m/requests/:id/edit`) one that the store sent back. */
 export default function NewRequestPage() {
   const { id } = useParams();
@@ -166,8 +164,8 @@ function Editor({ from }: { from?: MobileReqDoc }) {
         work: {
           work_type: type.id,
           line_side: sides,
-          km_from: String(parseKm(digitsOnly(kmFrom))),
-          km_to: String(parseKm(digitsOnly(kmTo))),
+          km_from: String(parseKm(kmFrom)),
+          km_to: String(parseKm(kmTo)),
           description: note.trim() || type.name_bn, // the paper needs a word on the work; typing is optional
         },
         lines: lines.map((l) => ({ item: l.item.id, qty: l.qty })),

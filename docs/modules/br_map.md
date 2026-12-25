@@ -36,6 +36,7 @@ flowchart LR
 | Command | What |
 |---|---|
 | `python manage.py import_demo_map` | the 86 stations and 29 lines of `docs/data/stations-demo.json` with straight segments (also the seed step `demo_map`) |
+| `seed_br_demo --only demo_map` | the same, and the km ranges of Cumilla and Laksam on the main line as set by hand (invented for the demo, D-BR-099); the automatic ranges fill the rest |
 | `python manage.py import_osm --file railways.geojson [--stations stations.geojson] [--lines lines-define.json]` | keeps `railway=rail` ways except yards, sidings, spurs and industrial/military/tourism use; matches `railway=station` points to our stations by code (`ref`) or Bangla/English name (matched stations take the OSM position and id); builds each line of `docs/data/lines-define.json` with the shortest path over the ways between consecutive stations (a station more than 2 km from any way is drawn straight and counted); prints the unmatched OSM stations and unknown codes |
 | `python manage.py import_osm_places --file places.json` | level crossings and rail bridges within 100 m of the mapped lines, one per spot, marked `OSM`; places a person entered, edited or hid are left alone (D-BR-083) |
 

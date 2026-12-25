@@ -123,6 +123,8 @@ def test_a_locked_month_refuses_a_posting_and_a_back_dated_receipt(org, w):  # n
 def test_an_unsubmitted_return_is_flagged_after_the_due_date_and_still_sent(org, w):  # noqa: F811
     with_mail(w.aen, w.den)
     ret = make(w, due=today() - timedelta(days=1))
+    other = Office.objects.exclude(pk=w.store.office.pk).filter(warehouse__isnull=False).first()
+    assert services.sweep_due(office=other) == 0  # only the store that is asked for
     assert services.sweep_due() == 1
     ret.refresh_from_db()
     assert ret.status == ReturnStatus.NOT_SUBMITTED and ret.was_late and ret.sent_at

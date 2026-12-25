@@ -130,6 +130,7 @@ def test_an_admin_uploads_reviews_decides_approves_and_exports(org, admin):
     assert fish["pool_codes"] == ["IMP", "PET"] and len(fish["variants"]) == 2 and fish["flagged"]
     patched = send(admin, "patch", f"/item-cleanup/{batch['id']}/groups/{fish['id']}/", {"name_en": "Fish plate 75A"})
     assert patched.status_code == 200 and patched.json()["name_en"] == "Fish plate 75A"
+    assert all(g["similar"] == [] for g in detail["groups"])
     assert len(send(admin, "get", f"/item-cleanup/{batch['id']}/?flagged=1").json()["groups"]) == 1
     assert len(send(admin, "get", f"/item-cleanup/{batch['id']}/?q=রেল").json()["groups"]) == 1
     approved = send(admin, "post", f"/item-cleanup/{batch['id']}/approve/")

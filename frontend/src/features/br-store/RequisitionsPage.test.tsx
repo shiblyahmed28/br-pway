@@ -35,6 +35,7 @@ const DOC = {
       returned: 0,
       free: 12,
       short: true,
+      short_qty: 8,
       entitlement: [],
     },
   ],

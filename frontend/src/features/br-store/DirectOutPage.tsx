@@ -105,6 +105,7 @@ function Wizard({ office }: { office: string }) {
   // the server one is read once, and only used when this browser has nothing typed yet.
   const serverKey = `direct-out:${office}`;
   const untouched = useRef(!loadDraft(office));
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (!untouched.current) return;
     void fetchFormDraft(serverKey)
@@ -122,6 +123,7 @@ function Wizard({ office }: { office: string }) {
       () => void putFormDraft(serverKey, saved).catch(() => undefined),
       1500,
     );
+    pending.current = timer;
     return () => clearTimeout(timer);
   }, [saved, serverKey]);
 
@@ -145,9 +147,14 @@ function Wizard({ office }: { office: string }) {
   const ok = [receiverReady(form), itemsReady(form), workReady(form)];
   const ready = ok.every(Boolean);
   const current = ok.findIndex((x) => !x);
-  const finish = (d: DirectOutDoc, waiting: Waiting) => {
+  // a save still on its way would bring an issue back that was sent already
+  const forget = () => {
+    clearTimeout(pending.current);
     clearDraft(office);
     void deleteFormDraft(serverKey).catch(() => undefined);
+  };
+  const finish = (d: DirectOutDoc, waiting: Waiting) => {
+    forget();
     setDone({ id: d.id, challan: d.challan_no, waiting, split: d.children.length > 0 });
   };
   const run = async () => {
@@ -181,7 +188,7 @@ function Wizard({ office }: { office: string }) {
     setDoc(null);
   };
   const reset = () => {
-    clearDraft(office);
+    forget();
     setSaved({ form: emptyForm(office), items: {} });
   };
   const steps = ['receiver', 'items', 'work', 'review'] as const;

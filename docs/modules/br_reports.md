@@ -79,6 +79,7 @@ The papers are built by `papers.py` (`issue_data`, `transfer_data`). Besides `/b
 
 ## Built in 6.3 (monthly return workflow)
 `models.MonthlyReturn` (one per store and month), `services.py` (`draft_all`, `remind_all`, `sweep_due`, `check`, `submit`, `remind`, `request_reopen`, `answer`), `lock.py` (the month lock), `tasks.py` (beat `br_reports.monthly_return_daily`, 06:00 Dhaka), `views_return.py`, UI `features/br-reports/MonthlyReturnPage.tsx` at `/br/monthly`.
+- The check is refused while a paper of that month or before still waits: an issue written, or a receipt received, by its last day. Papers of later months do not hold it up (D-BR-101).
 - The draft of last month is made on or after `br.return.draft_day`; the due date is `br.return.due_day` of the following month. DRAFT, NOT_SUBMITTED and REOPENED are checked by the Store Keeper (refused if a closing balance is below nothing), CHECKED is submitted by the Store In-Charge.
 - Submit locks the month (`br.return.lock_on_submit`) and emits `br.return.submitted`. The mail carries the PDF and Excel: br_comms asks `register_attachments("br_reports.return", services.papers)` for them when the mail is sent, so nothing big is stored. `sent_to` records who was mailed.
 - A return not submitted by the due date becomes NOT_SUBMITTED and, with `br.return.send_not_submitted`, the draft is mailed flagged (`br.return.not_submitted`). It can still be checked and submitted, flagged late.
