@@ -1,6 +1,6 @@
 import { Button, Checkbox, Drawer, Select } from 'antd';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/api/brDash';
 import { useMyScope } from '@/api/brScope';
@@ -70,6 +70,7 @@ export default function DashboardPage() {
   const kinds = scope.data?.dashboard_types ?? [];
   const type =
     chosen && kinds.includes(chosen) ? chosen : (scope.data?.dashboard_type ?? undefined);
+  const navigate = useNavigate();
   const dash = useDashboard(type, picked);
   if (scope.isLoading) return <LoadingState />;
   if (!type || !KNOWN.includes(type)) {
@@ -82,10 +83,12 @@ export default function DashboardPage() {
   }
   const data = dash.data;
   const store = type === 'INCHARGE' || type === 'KEEPER';
+  const person = scope.data?.person;
+  const name = (lang === 'bn' ? person?.name_bn : person?.name_en) || me.data?.display_name || '';
   const stores = scope.data?.offices ?? [];
   return (
     <div className="br-page br-dash">
-      <h1>{t('greeting', { name: me.data?.display_name ?? '' })}</h1>
+      <h1>{t('greeting', { name })}</h1>
       <p>{t(`sub.${type}`)}</p>
       {kinds.length > 1 && (
         <Select
@@ -110,9 +113,15 @@ export default function DashboardPage() {
             {t('scope.button', { n: formatNumber(data?.offices.length ?? stores.length, lang) })}
           </Button>
           {can('br.map.view') && (
-            <Link to="/br/map" className="ant-btn ant-btn-default">
+            <Button
+              href="/br/map"
+              onClick={(e) => {
+                e.preventDefault();
+                void navigate('/br/map');
+              }}
+            >
               {t('viewOnMap')}
-            </Link>
+            </Button>
           )}
           <Button onClick={() => window.print()}>{t('print')}</Button>
           <Drawer

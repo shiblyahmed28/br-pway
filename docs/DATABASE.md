@@ -210,7 +210,9 @@ Attachments (photos, papers) are core's `files.Attachment` rows with owner types
 `br_org_section` gets `line_id` (FK `br_map_railline`, null, set null), migration `br_org.0005_map_models`: the import links a store's section to the line whose jurisdiction overlaps its km range.
 
 ## Seed data
-`python manage.py seed_br_demo [--only NAME] [--reset]` (framework built in 0.4; each step is added by the prompt that needs the data) loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
+`python manage.py seed_br_demo [--only NAME] [--reset | --fresh]` (framework built in 0.4; each step is added by the prompt that needs the data) loads `docs/data/organogram-v7.json` (49 SSAE/WAY), roles and demo users (see MANUALS.md), designations, sections and gangs, the cleaned item master (from `docs/data/items-526-raw.tsv` after 3.2), opening stock, 3 months of transactions, transfers, PRs, monthly returns, and demo map data (`docs/data/stations-demo.json`).
+
+`--fresh` (`make seed-br-reset`, 10.1, D-BR-099) empties, in one transaction, the ledger, document, approval, requisition, transfer, purchase, return, count, opening, snapshot, issue-limit and reorder-level tables (the list is in `br_org/seeding_clear.py`; tables that point at them go along), deletes the messages, and starts the number series at 1. The ledger is append-only for everybody else: its triggers forbid deleting single rows, and only a demo install (`BR_DEMO_MODE`) may be emptied. The step `history` (order 90, `br_dash/demo_story.py`) then writes three months through the services, with the clock set back by core's `as_of`.
 
 ## Migration log (notable)
 | Migration | What / why |

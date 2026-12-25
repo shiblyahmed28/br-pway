@@ -28,7 +28,7 @@ This repo is a **PoC built on Smart Inventory** (see `docs/STRUCTURE.md`). It is
 ## 3. Scope
 | In this PoC | Mocked | Later |
 |---|---|---|
-| Office hierarchy and organogram, office roles, mini HRM, gangs | SMS gateway (mock outbox; BulkSMSBD / MiM SMS / SendMySMS stubs) | Real SMS gateway |
+| Office hierarchy and organogram, office roles, mini HRM, gangs | SMS gateway (mock outbox; CloudXino adapter built, waiting for keys; BulkSMSBD / MiM SMS / SendMySMS stubs) | Real SMS gateway |
 | OTP (email now, SMS mocked), notification matrix | Email: Mailpit in dev; Gmail SMTP when `EMAIL_MODE=gmail` | BR's own mail server |
 | Item master (BR attributes), item clean-up, opening stock | | HRM integration (Smart HRM SSO) |
 | Direct stock out/in, requisitions, return, recovered, damage, pool transfer, physical audit | | Barcode label printers (PDF labels now) |
@@ -77,7 +77,7 @@ Roles are created **per office** with the name `{POST}-{OFFICE_CODE}`. Each role
 | System | Purpose | Demo | Later | Notes |
 |---|---|---|---|---|
 | Email | OTP, notifications, monthly returns | Mailpit; Gmail SMTP with `EMAIL_MODE=gmail` | BR mail server | Gmail sending limits apply |
-| SMS | OTP, alerts | Mock outbox page | BulkSMSBD / MiM SMS / SendMySMS | BTRC: local licensed A2P routes; Bangla content |
+| SMS | OTP, alerts | Mock outbox page | CloudXino (chosen); BulkSMSBD / MiM SMS / SendMySMS stubs | BTRC: local licensed A2P routes; Bangla content |
 | Keycloak | Authentication | Smart Inventory realm | BR SSO if any | OTP handled by our OTP gate (D-BR-006) |
 | OpenStreetMap | Rail lines and stations | Approximate demo file (`docs/data/stations-demo.json`) | HDX/Geofabrik OSM export import | ODbL attribution |
 | Protomaps PMTiles | Offline base map | Bangladesh extract | — | Self-hosted, no API key |

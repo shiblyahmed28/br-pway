@@ -16,6 +16,7 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -449,6 +450,13 @@ def _is_incharge(actor: User, organization: Organization, office: Office) -> boo
 def create_direct_out(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
     """A draft stock out for `office` (a store): the receiver, the lines, the work. The stock is held back at once.
     Nothing is made when any line is wrong or the stock is short."""
+    document = _draft(actor, organization, office, data)
+    _hold(actor, organization, document)
+    _record(actor, "created", document, organization, lines=document.lines.count())
+    return document
+
+
+def _draft(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
     _store(organization, office)
     kind, employee, gang = _receiver(organization, office, data.get("receiver") or {})
     work = _work(organization, kind, data.get("work") or {})
@@ -466,8 +474,6 @@ def create_direct_out(actor: User, organization: Organization, office: Office, d
         organization=organization, document=document, office=office, receiver_kind=kind, employee=employee, gang=gang,
         request_via=via, created_by=actor, updated_by=actor, **work,
     )  # fmt: skip
-    _hold(actor, organization, document)
-    _record(actor, "created", document, organization, lines=document.lines.count())
     return document
 
 
@@ -842,6 +848,18 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocume
         context={"requester_user_id": _requester_id(info), "challan_no": challan, "office": office.display_code},
     )  # fmt: skip
     return document
+
+
+@transaction.atomic
+def issue_of_the_past(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
+    """For the demo seeder only: a direct stock out that is over. The draft is written and posted at once; there is no
+    receiver to answer a code, nobody to approve it and nothing to hold the stock back for. The stock, the challan
+    number, the ledger and the audit entry are those of any issue. Refused outside demo mode."""
+    if not getattr(settings, "BR_DEMO_MODE", False):
+        raise PermissionDeniedError()
+    document = _draft(actor, organization, office, data)
+    BrIssueInfo.objects.filter(document=document).update(stage=IssueStage.READY)
+    return _post(actor, organization, document.pk)
 
 
 def engine_challan(organization: Organization, office: Office) -> str:

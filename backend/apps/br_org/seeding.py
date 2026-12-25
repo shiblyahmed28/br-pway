@@ -17,6 +17,7 @@ recorded in `SeedRecord`.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,19 +39,23 @@ class SeedStep:
     name: str
     order: int
     func: Callable[[SeedContext], None]
+    own_transactions: bool = False
 
 
 _steps: dict[str, SeedStep] = {}
 
 
-def br_seed(*, order: int, name: str) -> Callable[[Callable[[SeedContext], None]], Callable[[SeedContext], None]]:
-    """Register a seed step. The same name twice is a programming error."""
+def br_seed(
+    *, order: int, name: str, own_transactions: bool = False
+) -> Callable[[Callable[[SeedContext], None]], Callable[[SeedContext], None]]:
+    """Register a seed step. The same name twice is a programming error. A step runs in one transaction, unless it says
+    `own_transactions` (it commits as it goes, for work spread over several processes)."""
 
     def register(func: Callable[[SeedContext], None]) -> Callable[[SeedContext], None]:
         existing = _steps.get(name)
         if existing is not None and existing.func is not func:
             raise ValueError(f"BR seed step {name!r} is already registered")
-        _steps[name] = SeedStep(name, order, func)
+        _steps[name] = SeedStep(name, order, func, own_transactions)
         return func
 
     return register
@@ -116,7 +121,7 @@ def run(only: str | None = None) -> list[StepResult]:
     results = []
     for step in selected:
         ctx = SeedContext(step.name)
-        with transaction.atomic():
+        with nullcontext() if step.own_transactions else transaction.atomic():
             step.func(ctx)
         results.append(ctx.result)
     return results
@@ -124,7 +129,9 @@ def run(only: str | None = None) -> list[StepResult]:
 
 def require_demo_mode() -> None:
     if not getattr(settings, "BR_DEMO_MODE", False):
-        raise SeedError("Refusing to reset: BR_DEMO_MODE is false. --reset is for demo and local installs only.")
+        raise SeedError(
+            "Refusing to reset: BR_DEMO_MODE is false. --reset and --fresh are for demo and local installs only."
+        )
 
 
 def reset(only: str | None = None) -> dict[str, int]:

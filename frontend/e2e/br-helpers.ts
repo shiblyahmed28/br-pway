@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 // Shared by the BR specs: sign-in with the one-time code of the BR gate, on the seeded local stack only.
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:38025';
@@ -11,7 +12,7 @@ function passwordOf(username: string): string {
   const manuals = readFileSync(resolve(process.cwd(), '../docs/MANUALS.md'), 'utf8');
   for (const line of manuals.split('\n')) {
     const cells = line.split('|').map((c) => c.trim().replace(/`/g, ''));
-    if (cells[2] === username && cells.length > 5) return cells[3] ?? '';
+    if (cells.length > 5 && cells[2]?.split(' / ').includes(username)) return cells[3] ?? '';
   }
   throw new Error(`User ${username} is not listed in docs/MANUALS.md`);
 }
@@ -70,9 +71,19 @@ export async function signInAs(page: Page, username: string, path = '/') {
   await page.goto(path);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(passwordOf(username));
-  const asked = Date.now() - 1000;
+  let asked = Date.now() - 1000;
   await page.locator('#kc-login').click();
   const boxes = page.locator('.ant-otp input');
+  const again = page.getByRole('button', { name: /নতুন কোড পাঠান|Send a new code/ });
+  await boxes.first().or(again).first().waitFor();
+  // a code was asked for this person a moment ago (an earlier test): wait and ask again, as the page says
+  for (let i = 0; i < 9 && (await boxes.count()) === 0; i += 1) {
+    await page.waitForTimeout(10_000);
+    if ((await boxes.count()) > 0 || !(await again.isEnabled())) continue;
+    asked = Date.now() - 1000;
+    await again.click();
+    await page.waitForTimeout(1500);
+  }
   await boxes.first().waitFor();
   const code = await codeFor(page, username, asked);
   await boxes.first().click();
@@ -80,3 +91,39 @@ export async function signInAs(page: Page, username: string, path = '/') {
   await boxes.first().waitFor({ state: 'detached' });
   await inEnglish(page, path);
 }
+
+/** Choose in an Ant Design select; `search` types first, for the lists the server answers. */
+export async function choose(
+  scope: Page | Locator,
+  label: string,
+  option: string | RegExp,
+  search = '',
+) {
+  const box = scope
+    .getByRole('combobox', { name: new RegExp(`^\\W*${label.replace(/[()]/g, '.')}$`) })
+    .last();
+  const page = 'page' in scope ? scope.page() : scope;
+  await box.click();
+  if (search) await box.fill(search);
+  await page
+    .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: option })
+    .first()
+    .click();
+  await closed(page);
+}
+
+/** An item by its Bangla name; the list shows the English one where there is one. */
+export async function pickItem(scope: Page | Locator, name: string) {
+  const page = 'page' in scope ? scope.page() : scope;
+  const box = scope.getByRole('combobox', { name: 'Item', exact: true }).last();
+  await box.click();
+  await box.fill(name);
+  await page.waitForLoadState('networkidle'); // the last answer replaces the list
+  await page.waitForTimeout(700);
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option').first().click();
+  await closed(page);
+}
+
+/** The list of the select before fades out; its options must not be taken for those of the next one. */
+export const closed = (page: Page) =>
+  expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);

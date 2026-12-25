@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from apps.br_comms.models import Delivery
 from apps.br_items.models import ReorderLevel
 from apps.br_items.tests.world import build_store
+from apps.br_map.models import Station
 from apps.br_org.models import Designation, Employee, Office
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
@@ -185,13 +186,28 @@ def test_the_finder_shows_spare_stock_in_reach_most_first_and_never_the_asking_s
     assert send(lab.c["sk_lkm"], "get", AVAIL + params).status_code == 403  # an SK may not order
 
 
-def test_spare_is_never_negative_and_distance_breaks_ties(org, lab):
+def test_spare_is_never_negative(org, lab):
     lab.reorder(900)  # above the stock: nothing to spare
     row = send(lab.c["aen"], "get", AVAIL + f"?item={lab.cml.item.pk}&grade=NEW&qty=1").json()["results"][0]
     assert row["spare"] == 0 and row["covers"] is False
-    near, far = Office(lat=D("23.0"), lon=D("91.0")), Office(lat=D("23.0"), lon=D("92.0"))
-    assert services.haversine_km(near, near) == 0 and 100 < services.haversine_km(near, far) < 105
-    assert services.haversine_km(near, Office()) is None
+
+
+def test_the_distance_uses_the_office_place_else_its_station(org, lab):
+    """Offices are entered with a station code only, so the finder showed no distance for any store."""
+    Office.objects.filter(organization=org).update(lat=None, lon=None, station_code=None)
+    here, there = (Office.objects.get(organization=org, key=f"SSAE/WAY-{c}") for c in ("CML", "LKM"))
+    assert services.distances(org, here, [there]) == {}  # neither has a place
+    Station.objects.filter(organization=org, code__in=["QA1", "QA2"]).delete()
+    for code, lon, office in (("QA1", "91.0", here), ("QA2", "92.0", there)):
+        Station.objects.create(organization=org, code=code, name_bn=code, name_en=code, lat=D("23.0"), lon=D(lon))
+        Office.objects.filter(pk=office.pk).update(station_code=code)
+    params = f"?item={lab.cml.item.pk}&grade=NEW&qty=1&for_office=SSAE/WAY-CML"
+    row = send(lab.c["aen"], "get", AVAIL + params).json()["results"][0]
+    assert row["office"] == "SSAE/WAY-LKM" and 100 < row["distance_km"] < 105
+    Office.objects.filter(pk=there.pk).update(lat=D("23.0"), lon=D("91.5"))  # its own place counts first
+    there.refresh_from_db()
+    here.refresh_from_db()
+    assert 50 < services.distances(org, here, [there])[there.pk] < 53
 
 
 # ---------------------------------------------------------------- who orders

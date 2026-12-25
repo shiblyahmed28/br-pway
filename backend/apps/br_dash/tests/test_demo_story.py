@@ -1,0 +1,155 @@
+"""10.1: the demo story, told in one process for the three stores of the story and one more."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from decimal import Decimal as D
+from io import StringIO
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.br_comms.models import Delivery, DeliveryStatus, NotifyChannel
+from apps.br_dash import demo_story
+from apps.br_dash.demo_story import CML, ERC, FIXED, FNI, LKM, PLATE
+from apps.br_dash.models import DailySnapshot
+from apps.br_org import seeding, seeding_clear
+from apps.br_org import services as org_services
+from apps.br_org.models import Office
+from apps.br_purchase.models import PurchaseRequisition
+from apps.br_reports.models import MonthlyReturn
+from apps.br_store import services_out
+from apps.br_store.models import BrIssueInfo, BrReqInfo
+from apps.br_transfer.models import TransferOrderInfo, TransferStage
+from apps.inventory.models import InventoryBalance, InventoryMovement
+from apps.masterdata.models import Item
+from core.audit.models import AuditLog
+from core.common.exceptions import PermissionDeniedError
+from core.organizations.models import Organization
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def items(org, settings):
+    """The organogram of the test database, with the people and the clean item list."""
+    settings.BR_DEMO_MODE = settings.BR_SEED_ITEMS = settings.BR_SEED_HISTORY = True
+    for step in ("work_types", "requisition_delegation", "item_masters", "items_clean"):
+        call_command("seed_br_demo", "--only", step, stdout=StringIO())
+    return org
+
+
+@pytest.fixture
+def told(items, monkeypatch):
+    """One full month and the current one, for four stores."""
+    every = demo_story.stores
+    keys = {CML, LKM, FNI, every(items)[0].key}
+    monkeypatch.setattr(demo_story, "stores", lambda organization: [o for o in every(organization) if o.key in keys])
+    monkeypatch.setattr(demo_story, "MONTHS", 1)
+    monkeypatch.setitem(demo_story.VOLUME, CML, 40)
+    monkeypatch.setitem(demo_story.VOLUME, LKM, 40)
+    monkeypatch.setitem(demo_story.VOLUME, FNI, 40)
+    call_command("seed_br_demo", "--only", "history", stdout=StringIO())
+    return items
+
+
+def on_hand(key, name):
+    office = Office.objects.get(key=key)
+    rows = InventoryBalance.objects.filter(warehouse=office.warehouse, item__name_bn=name)
+    return rows.aggregate(t=Sum("on_hand"))["t"]
+
+
+def test_the_story_ends_on_the_quantities_of_the_demo(told):
+    for key in (CML, LKM):
+        for name, (today, _, _) in FIXED[key].items():
+            assert on_hand(key, name) == D(today), (key, name)
+    assert on_hand(CML, PLATE) == 12 and on_hand(LKM, PLATE) == 184  # requirements, section 2, step 7
+    assert not InventoryBalance.objects.filter(on_hand__lt=0).exists()
+    assert not InventoryBalance.objects.filter(value__lt=0).exists()
+
+
+def test_history_lies_in_the_past_and_went_through_the_papers(told):
+    now = timezone.now()
+    assert not InventoryMovement.objects.filter(posted_at__gt=now).exists()
+    assert InventoryMovement.objects.filter(posted_at__lt=now - timedelta(days=20)).exists()
+    issues = BrIssueInfo.objects.filter(office__key=CML)
+    assert issues.filter(stage="POSTED").exclude(challan_no="").count() >= 5
+    first = issues.order_by("created_at").first()
+    assert first.created_at < now - timedelta(days=20)  # the lists and reports go by the creation time
+    logged = AuditLog.objects.filter(object_id=first.document_id, action="br_store.direct_out.posted").first()
+    assert logged is None or logged.at < now - timedelta(days=20)
+    assert DailySnapshot.objects.filter(office__key=CML, issues_qty__gt=0).exists()
+
+
+def test_open_work_waits_at_cumilla(told):
+    states = set(BrReqInfo.objects.values_list("requisition__state", flat=True))
+    assert states == {"COMPLETED", "APPROVED", "PENDING_APPROVAL"}
+    stages = set(TransferOrderInfo.objects.values_list("stage", flat=True))
+    assert stages == {TransferStage.RECEIVED, TransferStage.IN_TRANSIT}
+    assert PurchaseRequisition.objects.filter(office__key=CML).count() == 2
+
+
+def test_returns_of_last_month_cumilla_still_a_draft(told):
+    rows = {r.office.key: r for r in MonthlyReturn.objects.select_related("office")}
+    assert set(rows) >= {CML, LKM, FNI}
+    assert rows[CML].status == "DRAFT"
+    assert all(r.status in ("DRAFT", "LOCKED") for r in rows.values())
+
+
+def test_nothing_is_sent_to_anybody(told, mailoutbox):
+    assert mailoutbox == []
+    sent = Delivery.objects.exclude(channel=NotifyChannel.IN_APP)
+    assert not sent.exclude(status=DeliveryStatus.SKIPPED).exists()
+    assert Delivery.objects.filter(channel=NotifyChannel.IN_APP).exists()
+
+
+def test_told_once_only_and_the_same_every_time(told):
+    count = InventoryMovement.objects.count()
+    call_command("seed_br_demo", "--only", "history", stdout=StringIO())
+    assert InventoryMovement.objects.count() == count
+    fish = Item.objects.get(name_bn=PLATE)
+    junk = Item.objects.create(
+        organization=told, code="PW-99999", name_en="E2E clip x", name_bn="x", category=fish.category,
+        item_type=fish.item_type, base_uom=fish.base_uom, purchase_uom=fish.base_uom, issue_uom=fish.base_uom,
+    )  # fmt: skip
+    before = {(b.warehouse_id, b.item_id): b.on_hand for b in InventoryBalance.objects.filter(status__code="AVAILABLE")}
+    seeding_clear.clear_business_data()
+    assert not InventoryMovement.objects.exists() and not BrIssueInfo.objects.exists()
+    assert not Item.objects.filter(pk=junk.pk).exists() and Item.objects.filter(pk=fish.pk).exists()
+    assert Office.objects.filter(key=CML).exists() and Item.objects.filter(name_bn=ERC).exists()
+    call_command("seed_br_demo", "--only", "history", stdout=StringIO())
+    after = {(b.warehouse_id, b.item_id): b.on_hand for b in InventoryBalance.objects.filter(status__code="AVAILABLE")}
+    assert after == before
+
+
+def test_clearing_refuses_outside_demo_mode_and_with_stock_of_others(told, settings):
+    settings.BR_DEMO_MODE = False
+    with pytest.raises(CommandError, match="BR_DEMO_MODE is false"):
+        call_command("seed_br_demo", "--fresh", stdout=StringIO())
+    assert InventoryMovement.objects.exists()
+    settings.BR_DEMO_MODE = True
+    stranger = Organization.objects.create(code="OTHER", name_en="Other")
+    MonthlyReturn.objects.filter(office__key=FNI).update(organization=stranger)
+    with pytest.raises(seeding.SeedError, match="another organisation has rows in br_reports_monthlyreturn"):
+        seeding_clear.clear_business_data()
+    assert InventoryMovement.objects.exists()
+
+
+def test_an_issue_of_the_past_is_for_the_demo_only(org, settings):
+    settings.BR_DEMO_MODE = False
+    with pytest.raises(PermissionDeniedError):
+        services_out.issue_of_the_past(None, org, Office.objects.get(key=CML), {})  # type: ignore[arg-type]
+
+
+def test_an_office_added_by_hand_gets_no_story(org):
+    """After step 1 of the demo and a reset, the test office had three months of stock."""
+    before = [o.key for o in demo_story.stores(org)]
+    assert CML in before and FNI in before
+    model = Office.objects.get(key=CML)
+    added = org_services.create_office(
+        level=model.level, parent=model.parent, display_code="ZZT", name_bn="পরীক্ষা", name_en="Test"
+    )  # fmt: skip
+    assert added.warehouse_id is not None and [o.key for o in demo_story.stores(org)] == before

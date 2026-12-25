@@ -4,6 +4,20 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- 10.1 Demo data (D-BR-099): `make seed-br-reset` clears the demo's business records and tells the demo story again through the services: 45 stores, four months of receipts and issues, monthly returns, snapshots, and the open work of Cumilla and Laksam. Demo mode only.
+- 10.2 Demo script with exact clicks in `docs/MANUALS.md`; browser test of steps 1 to 9 (`frontend/e2e/br-demo.spec.ts`). `br-direct-out.spec.ts` uses the story's stock and makes no items of its own.
+- 10.3 `deploy/br/smoke.sh` (is an install up?) and `deploy/br/restore-test.sh` (can this backup be restored?), both run locally.
+- 10.4 `docs/TOR-COMPLIANCE.md`.
+
+### Fixed (found by the browser test of the demo script)
+- Purchase requisition: the page of a requisition now offers Approve, approved quantities, Send back and Reject to the person it waits for. It never did; only the approvals list worked.
+- Old material of every imported item can be received into S A Return (D-BR-100); 253 of 335 items refused it. Run `make seed-br` once on a demo system.
+- Approvals list: a document with several items shows the first item with its own quantity and "1 more", not the sum of all items under the first code.
+- Monthly return: a document of a later month that still waits no longer refuses the check of an earlier month (D-BR-101).
+- Dashboard: "View on map" looks like the other buttons, amounts on the chart scale are in lakh and crore (crores were cut off), and the greeting uses the Bangla name in Bangla.
+- Demo story: an office added by hand (step 1 of the demo) gets no history at the next reset.
+- Stock finder: shows the distance from the store in need, by the station when the office has no place of its own.
+
 ## v0.3-mobile (2026-12-25)
 
 Phase 9 closed (tags `br-phase-9`, `v0.3-mobile`): the phone app for requesters, the store and officers. Audit `br-audit-phase-9.md`, review `br-review-phase-9.md`.

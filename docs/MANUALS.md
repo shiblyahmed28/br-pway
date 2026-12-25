@@ -22,22 +22,46 @@
 
 ## Resetting the demo (0.4)
 - `make seed-br`: load demo data. Safe to run again (no duplicates).
-- `make seed-br-reset`: delete **only** what the seed created (users' own data stays), then load the demo again. It refuses when `BR_DEMO_MODE` is not `true`.
-- One step only: `make seed-br a="--only NAME"`, or `make seed-br-reset a="--only NAME"` to reset and reseed just that step.
+- `make seed-br-reset` (10.1): start the demo over. It **clears every business record** of the BR organisation: stock movements, issues, receipts, requisitions, transfers, purchase requisitions, monthly returns, counts, messages, issue limits and reorder levels, and the "E2E clip" items of the browser tests. It keeps offices, people, roles, items, settings, the map and the audit log. Then it tells the demo story again. It refuses when `BR_DEMO_MODE` is not `true`, and when another organisation on the same database has stock of its own.
+- One step only: `make seed-br a="--only NAME"`. `python manage.py seed_br_demo --reset` still deletes only the rows the seed created and keeps posted stock.
+
+### What the story holds (10.1)
+Opening stock on the first day of the month three months ago, then receipts and issues on every working day up to yesterday, for the 45 existing and piloted stores (the 4 proposed ones stay empty, for the opening-stock part). The random numbers are fixed, so every reset gives the same quantities. Rates are invented; Bangladesh Railway's own figures come with the real opening stock.
+
+| At | Item | Quantity today |
+|---|---|---|
+| Cumilla | Elastic rail clip 90 lb A | 1,850 (below its level of 3,000) |
+| Cumilla | GFN liner 90 lb A | 1,620 (below 2,000) |
+| Cumilla | Fish plate 75 lb A | 12 |
+| Cumilla | Fish bolts 75 lb A | 460 |
+| Laksam | Fish plate 75 lb A | 184 |
+
+Open work at Cumilla: a requisition of the mate that waits for the In-Charge, one that waits to be handed out, a transfer on the road from Laksam, a purchase requisition with the AEN/SAEN and one awaiting supply, a recovery still expected. Last month's return: most stores have submitted, Cumilla's is not submitted, and neither are a few others (after the due date the nightly job marks them "not submitted"; they can still be checked and sent).
+Nothing of the story is sent by e-mail or SMS.
 - On a fresh install run `make br-setup` once first (`seed_br_demo` also runs it).
 
 ## Offices seeded (1.2)
 `make seed-br` loads the organogram: 1 HQ (Rail Bhaban), 2 Chief Engineer zones (`CE-E`, `CE-W`), 10 DEN, 21 AEN/SAEN sub-division offices and 49 SSAE/WAY stores (44 existing, 4 proposed, Kamalapur `SSAE/WAY-DA` piloted). Every SSAE/WAY has a core warehouse. To load later edits, put a file in the same format on the server and run `python manage.py import_offices --file x.json` (add `--dry-run` first to see the counts). It is safe to run again: it creates what is missing, updates names, status and station of what exists, and moves an office whose parent changed. A key used twice stops the load before anything is saved. Each office also gets its roles from the level's templates (205 roles in all; `make seed-br` creates the templates first). The demo users come with the 1.4 seed (below). Since 2.2 each has the e-mail `{username}@pway.example` (the mobile-only requester has none), so sign-in codes arrive in Mailpit; on a database seeded before 2.2 run `docker compose exec backend python manage.py seed_br_demo --reset --only demo_users` once.
 
-## Demo script (follows REQUIREMENTS §2; reset with `make seed-br-reset` first)
-Each prompt that builds a step adds its exact clicks here. The final version is written in prompt 10.2.
-1. Admin: organogram → add SSAE/WAY TST under AEN/SAEN Cumilla → roles created → new user → Mailpit shows the set-password link.
-2. Admin (`br.admin`): Store settings → In-Charge approval for direct out ON; Cumilla ERC limit 500 per issue with the demo tiers; OTP channel email. (TC-STORE-01 to 10)
-3. Store keeper (`sk.cml`): sign in (the sign-in code arrives in Mailpit, http://localhost:38025). Direct stock out → receiver Gang 74, work type, 700 ERC from Imprest, New → Send. The part within the limit is ready; 700 is 1.4 times the limit, so it goes to the sub-division. (TC-STORE-11 to 14)
-4. Approvals: `ssae.cml` opens Approvals and approves the In-Charge step; `aen.cml` opens Approvals, sees the over-limit part (why: step 1 of 1) and approves. The keeper then asks for the issue codes (receiver and approver codes by e-mail), enters them and the issue posts with one challan number. (TC-STORE-11, 12, 14, 30)
-5. Recovered material: keeper opens Returns → Recovered, picks the issue just made, item ERC, condition U/S, 100 → Receive. The recovery shows against the issue and stock is added to S A Return. (TC-STORE-17)
-6. Same day: Requisitions (office request, partial issue, return of unused), Returns → Damage (report 50; In-Charge and AEN approve), Returns → Pool move, Stock → Physical audit (count 990 of 1000, send, approve), Stock → Current stock (six states). (TC-STORE-19 to 29)
-7. … (steps 7–12 written in 10.2)
+## Demo script (follows REQUIREMENTS §2)
+Before the demo: `make seed-br-reset` (clears the BR business records of the demo and tells the story again), then `deploy/br/smoke.sh`. Open the app at `http://localhost:38080` and Mailpit at `http://localhost:38025`, each person of the story in their own private window. Sign-in: user name, password (table "Demo users"), then the six-digit code from Mailpit; the mate's code is in the mock SMS outbox (`br.admin`: Administration → SMS outbox). A person gets at most three codes in ten minutes. Steps 1 to 12 are also a browser test: `cd frontend && E2E_BASE_URL=http://localhost:38080 npx playwright test e2e/br-demo.spec.ts`.
+
+| Step | Who | Clicks | Expected screen |
+|---|---|---|---|
+| 1 | `br.admin` | Organogram → **Add office**: level SSAE/WAY, name পরীক্ষা / Test, code `TST`, parent AEN/SAEN Cumilla → **Save**. In the office card, **Users & roles** → **New user** with office TST and role `SK-TST` | "Office saved"; the card shows the roles `SSAE-TST` and `SK-TST`. Mailpit has the set-password mail of the new user. (An office is never deleted, not by the reset either: take another code the next time) |
+| 2 | `br.admin` | **Store settings** → Enforcement: SSAE/WAY Cumilla, Direct stock out, On → **Save override**. → **Issue limits**, Cumilla. → **OTP and security**: channel e-mail | The override is in the list; the limit of Elastic Rail Clip 90 lb A is 500 per issue, above it the AEN/SAEN, then the DEN |
+| 3 | `sk.cml` | Sign in; look at the dashboard | Waiting work, the reorder list and the reminder to submit last month's return |
+| 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC 90 lb A **800** and GFN liner 90 lb A **350**; a work type; km 298/1 to 301/9; "Old material will be recovered", 300 → **Send for approval** | The banner says that 800 is over the limit of 500. "Waiting for the Store In-Charge" |
+| 5 | `ssae.cml` (phone, `/m`), then `aen.cml`, then `sk.cml` | In-Charge: Approvals → **Approve**. AEN: Approvals → View → **Approve**. Keeper: Direct stock out → "Issues in progress" → **Issue with OTP** on each part → code from Mailpit → **Confirm** → **Print** | The liners are ready after the In-Charge; the clips go to the AEN first. Each part gets a challan number `CH/…-CML/<year>/<number>`; the challan prints in Bangla |
+| 6 | `sk.cml` | **Returns** → Recovered: the challan of the clips, item ERC, condition U/S, **285** → **Receive** | "Received."; the challan shows 285 of 300; Current stock has 285 ERC in S A Return, U/S |
+| 7 | Mate `01730000228` (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: New request → Fish plate 75 lb A **20** and Fish bolt **80** → work, km → **Send request**. In-Charge: Requisitions → approve **12** plates → **Ask for a transfer** → **Send request**. AEN: Transfer → **Find stock** → Laksam → **Order** → **Place order**. Laksam: open it, choose the carrier → **Dispatch** → print challan and gate pass. Cumilla: open it → **Receive** | "8 short" beside the fish plates (12 in stock). The finder shows Laksam with 184. The transfer ends in "Received" and the mate gets a message |
+| 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | **Purchase requisition** → **New requisition** (ERC, 2000, rate 120) → **Save draft** → Open → **Send for approval**. AEN, then DEN: **Approve**. Later the keeper: Stock in → Against purchase requisition | "In approval", then "Awaiting supply"; after the stock in "Closed" |
+| 9 | `sk.cml`, `ssae.cml` | **Monthly return** → last month → **Mark as checked**. In-Charge: **Submit** → PDF, Excel | Draft → Checked → Locked; "Mailed to" names AEN-CML, SAEN-CML, DEN1-CTG, CE-E and ADG-INFRA; the mail with both files is in Mailpit |
+| 10 | `den1.ctg`, `adg.infra`, `aen.cml` | Dashboard of each. AEN: open the address of a Feni document | DEN: its 6 stores; HQ: all stores. The AEN gets "not found" for Feni |
+| 11 | `adg.infra` | **Rail map** → click the track between Laksam and Cumilla → click an office | Gauge, km, speed and the responsible SSAE/WAY, AEN and DEN with phone numbers; the office opens its stock summary |
+| 12 | anyone | **বাং / EN** in the header; the phone app at `/m` | Every label, number and date changes at once |
+
+More to show on the same data: office request, partial issue and return of unused (Requisitions), damage report of 50 and category move (Returns), physical count and the six stock states (Stock). (TC-STORE-19 to 29)
 
 ## Test cases by module
 Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
@@ -188,7 +212,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-TRANSFER-6 | Inspection on: SSAE-CML names a team, sends a PARTIAL report and approves it | Receive is blocked until then and cannot exceed the accepted quantity | `test_inspection_on_holds_the_receipt_until_the_report_is_approved` |
 | TC-TRANSFER-7 | As SK-FNI open a Cumilla transfer | Not found (404); the list is empty | `test_a_store_outside_the_transfer_sees_nothing_of_it` |
 | TC-TRANSFER-8 | Requisitions > a short line > Transfer link | The request form opens prefilled with item, quantity and store | Manual |
-| TC-TRANSFER-12 | Demo walk with the seeded stock: ssae.cml requests 200 of PW-FAST-00001; aen.cml finds Laksam (5000, reorder 1000, spare 4000) and orders it with "Inspect on receipt"; sk.lkm picks a carrier and dispatches; ssae.lkm approves the release under Approvals; ssae.cml assigns a team and sends a Rejected report; aen.cml approves it; sk.cml receives 0 | The order ends "Refused at inspection: sent back to the source" with Sent back 200 and Laksam's stock whole again | walked in the browser 2026-12-22 |
+| TC-TRANSFER-12 | Demo walk with the seeded stock: ssae.cml requests 200 of the elastic rail clip 90 lb A; aen.cml finds Laksam (9,400, reorder 3,000) and orders it with "Inspect on receipt"; sk.lkm picks a carrier and dispatches; ssae.lkm approves the release under Approvals; ssae.cml assigns a team and sends a Rejected report; aen.cml approves it; sk.cml receives 0 | The order ends "Refused at inspection: sent back to the source" with Sent back 200 and Laksam's stock whole again | walked in the browser 2026-12-22 |
 | TC-RETURN-01 | As sk.cml open Monthly return (`/br/monthly`), choose the draft, press Mark as checked; sign in as ssae.cml and press Submit | The month shows Locked; Mailpit holds a mail with the PDF and the Excel for aen.cml, saen.cml, den1.ctg, ce.east and adg.infra (as the matrix says) | not yet walked in the browser |
 | TC-RETURN-02 | As ssae.cml press Ask to re-open with a reason; sign in as den1.ctg and approve under Approvals | The month shows Re-opened and the lock is lifted; a refusal keeps it Locked | not yet walked in the browser |
 | TC-SCHED-01 | As den1.ctg open Reports, pick "Reorder and out of stock", Weekly, Excel, Add schedule, then Mail now; open Mailpit (`http://localhost:38025`) | One mail to den1.ctg with an .xlsx of the stores in reach | `test_schedule.py`; walked in Chrome 2026-12-23 (mail with attachment in Mailpit) |

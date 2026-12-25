@@ -40,6 +40,8 @@ flowchart LR
 | `br_dash.snapshot_nightly` | beat, 01:00 Dhaka | yesterday's `DailySnapshot` for every store with a warehouse, and the movements of any of the last 7 days a missed run left out; one store failing is logged and skipped; safe to run twice |
 | `python manage.py br_dash_backfill [--months 12] [--rebuild]` | by hand, once on a new or upgraded database | snapshots for the past months (receipts and issues every day, the full state at month ends and yesterday). `--rebuild` redoes existing days but never replaces a real stored state |
 
+- Demo story (10.1, D-BR-099): `demo_story.py` plans and tells the history of every store through the services; `seeds.py` runs it as step `history`, several stores at once (`BR_SEED_WORKERS`). `make seed-br-reset` clears the demo's business records first (`br_org/seeding_clear.py`). Demo mode only.
+
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|

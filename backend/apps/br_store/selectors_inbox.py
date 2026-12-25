@@ -37,9 +37,15 @@ KIND_BN = {  # the wording of the stock-in screen (i18n br-store.json)
 def _lines_text(lines: list[Any], reason: str) -> Text | None:
     if not lines:
         return None
-    qty = f"{sum((x.qty for x in lines), Decimal(0)).normalize():f}"
-    code = lines[0].item.code
-    return f"{code} · {bn_digits(qty)} · {reason}", f"{code} · {qty} · {reason}"
+    held: dict[str, Decimal] = {}  # one item may come from several places; two items are never added up
+    for x in lines:
+        held[x.item.code] = held.get(x.item.code, Decimal(0)) + x.qty
+    code, first = next(iter(held.items()))
+    qty, more = f"{first.normalize():f}", len(held) - 1
+    return (
+        " · ".join(x for x in (code, bn_digits(qty), f"আরও {bn_digits(more)}টি" if more else "", reason) if x),
+        " · ".join(x for x in (code, qty, f"{more} more" if more else "", reason) if x),
+    )
 
 
 def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, Text]:

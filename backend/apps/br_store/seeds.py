@@ -3,6 +3,8 @@
 
 from decimal import Decimal
 
+from django.conf import settings
+
 from apps.br_org import services as org_services
 from apps.br_org.models import Office
 from apps.br_org.seeding import SeedContext, br_seed
@@ -22,7 +24,9 @@ WORK_TYPES = (
     ("OFFICE_USE", "দাপ্তরিক ব্যবহার", "Office use"),
 )
 CML_STORE = "SSAE/WAY-CML"
-ERC_NAME = "ইলাস্টিক রেল ক্লিপ"  # the demo limit: 500 per issue, 4000 per month, then AEN/SAEN, then DEN above x3
+ERC_NAME = (
+    "ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ"  # the demo limit: 500 per issue, 4000 per month, then AEN/SAEN, then DEN above x3
+)
 DEMO_TIERS = [{"over_factor": "1", "resolver": "sub_division"}, {"over_factor": "3", "resolver": "division"}]
 
 
@@ -53,6 +57,32 @@ def seed_requisition_delegation(ctx: SeedContext) -> None:
 
     settings_services.set_value(None, "workflow.allow_delegation", True, organization=org_services.br_organization())
     ctx.result.created += 1
+
+
+# Numbered per store in the demo, as the mockup prints them (CH/<store>/2026/0412). An install chooses its own in
+# Settings, Number series (TBD (ask): the format Bangladesh Railway wants).
+PER_STORE = (("br.challan", "CH"), ("inventory.issue", "ISS"), ("inventory.receipt", "RCV"))
+PER_STORE_PATTERN = "{PREFIX}/{WH}/{YYYY}/{SEQ:4}"
+
+
+@br_seed(order=19, name="numbers_per_store")
+def seed_numbers_per_store(ctx: SeedContext) -> None:
+    from core.settings_registry import services as settings_services
+    from core.settings_registry.models import NumberSeries
+
+    organization = org_services.br_organization()
+    for doc_type, prefix in PER_STORE:
+        series = NumberSeries.objects.filter(organization=organization, doc_type=doc_type).first()
+        if series is None:
+            settings_services.create_series(
+                _actor(), organization, {"doc_type": doc_type, "prefix": prefix, "pattern": PER_STORE_PATTERN}
+            )
+            ctx.result.created += 1
+        elif series.pattern != PER_STORE_PATTERN and getattr(settings, "BR_DEMO_MODE", False):
+            settings_services.update_series(_actor(), series, {"pattern": PER_STORE_PATTERN})
+            ctx.result.created += 1
+        else:
+            ctx.result.existing += 1
 
 
 @br_seed(order=70, name="cumilla_limit")

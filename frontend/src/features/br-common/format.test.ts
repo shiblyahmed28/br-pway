@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDay } from './date';
-import { formatNumber, formatTaka } from './format';
+import { formatAmount, formatNumber, formatTaka } from './format';
 
 describe('formatNumber', () => {
   it('uses Bangla digits in Bangla', () => expect(formatNumber(1847350, 'bn')).toBe('১৮,৪৭,৩৫০'));
@@ -16,6 +16,10 @@ describe('formatNumber', () => {
 describe('formatTaka', () => {
   it('shows crore in Bangla', () => expect(formatTaka(71_900_000, 'bn')).toBe('৳ ৭.১৯ কোটি'));
   it('shows crore in English', () => expect(formatTaka(71_900_000, 'en')).toBe('BDT 7.19 Cr'));
+  it('leaves the currency out for a scale', () => {
+    expect(formatAmount(38_839_272, 'en')).toBe('3.88 Cr');
+    expect(formatAmount(-250_000, 'bn')).toBe('-২.৫ লক্ষ');
+  });
   it('shows lakh', () => expect(formatTaka(250_000, 'en')).toBe('BDT 2.5 Lakh'));
   it('shows the full amount below one lakh', () =>
     expect(formatTaka(45_250, 'bn')).toBe('৳ ৪৫,২৫০'));

@@ -25,6 +25,8 @@ INSTALLED_APPS.extend(BR_APPS)  # type: ignore[has-type]  # base.py is only half
 BR_DEMO_MODE = env.bool("BR_DEMO_MODE", default=False)
 if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
     BR_DEMO_MODE = False  # tests must not depend on the developer's .env; a test that needs demo mode sets it itself
+BR_SEED_WORKERS = env.int("BR_SEED_WORKERS", default=0)  # stores the demo seed writes at once; 0: one per processor
+BR_SEED_HISTORY = not os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test")  # its own test turns it on
 BR_DEFAULT_LANG = env("BR_DEFAULT_LANG", default="bn")
 BR_LOGO_URL = "/br/br-logo.png"
 

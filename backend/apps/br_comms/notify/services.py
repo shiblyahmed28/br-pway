@@ -11,7 +11,9 @@ import html
 import json
 import logging
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -58,6 +60,21 @@ def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationF
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
 
 
+# ---------------------------------------------------------------- quiet (demo seeders)
+_quiet: ContextVar[str] = ContextVar("br_notify_quiet", default="")
+
+
+@contextmanager
+def quiet(*, channels_only: bool = False) -> Iterator[None]:
+    """For seeders that tell a history: `emit` does nothing. With `channels_only` the in-app messages are written and
+    e-mail, SMS and push are recorded as skipped, so a demo never writes to a real mailbox or telephone."""
+    token = _quiet.set("channels" if channels_only else "all")
+    try:
+        yield
+    finally:
+        _quiet.reset(token)
+
+
 # ---------------------------------------------------------------- emit
 def emit(
     code: str,
@@ -76,6 +93,8 @@ def emit(
     event = catalogue.get_event(code)
     if event is None:
         raise UnknownEvent(f"Event {code!r} is not in the notification catalogue")
+    if _quiet.get() == "all":
+        return None
     try:
         with transaction.atomic():
             return _fan_out(event, office, actor, ref, dict(context or {}))
@@ -166,6 +185,8 @@ def _fan_out(
             row.status, row.error = DeliveryStatus.SKIPPED, "no_template"
         elif not address:
             row.status, row.error = DeliveryStatus.SKIPPED, "no_address"
+        elif _quiet.get() and channel != NotifyChannel.IN_APP:
+            row.status, row.error = DeliveryStatus.SKIPPED, "demo_history"
         else:
             row.subject, row.body = render.render(text, data)
             if channel == NotifyChannel.IN_APP:

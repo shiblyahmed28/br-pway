@@ -11,7 +11,6 @@ from django.db.models import QuerySet
 
 from apps.br_org import selectors as org_selectors
 from apps.masterdata import selectors as masterdata_selectors
-from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from core.accounts.models import User
 from core.audit.models import AuditLog
@@ -59,7 +58,7 @@ def detail(actor: User, organization: Organization, pr: PurchaseRequisition) -> 
              "qty_received": x.qty_received, "done": pr.status in (*OPEN_FOR_SUPPLY, PrStatus.CLOSED) and line_done(x)}
             for x in pr.lines.select_related("item__base_uom", "pool").order_by("line_no")
         ],
-        "can_approve": bool(pending and workflow_selectors.waits_for(actor, organization, pr.pk)),
+        "can_approve": bool(pending and actor.pk in pending.waiting_on),
         "waiting_on": [str(u) for u in pending.waiting_on] if pending else [],
         "timeline": [{"at": x.at, "action": x.action.rsplit(".", 1)[-1], "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip

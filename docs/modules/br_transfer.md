@@ -33,7 +33,7 @@ stateDiagram-v2
 ```
 
 ## Business rules
-1. Availability finder: offices in the caller's scope only. Spare quantity = unrestricted − reorder level (never negative). Sorted by spare quantity, then by distance (straight line between office coordinates).
+1. Availability finder: offices in the caller's scope only. Spare quantity = unrestricted − reorder level (never negative). Sorted by spare quantity, then by distance (straight line between office coordinates; an office without its own place stands at its station, as on the map).
 2. The resolver picks the lowest office whose scope contains both the source and destination (sub-division, else division, else zone).
 3. The order text defaults to the BR wording (see the challan sample) and is editable. It is printed in the challan remarks.
 4. A carrier (employee) is required at dispatch. A gate pass number is generated if `br.gatepass.on_dispatch`.

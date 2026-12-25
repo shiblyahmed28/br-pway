@@ -10,7 +10,7 @@ from __future__ import annotations
 import calendar
 import logging
 import uuid
-from datetime import date
+from datetime import date, datetime, time
 from typing import Any
 
 from django.db import transaction
@@ -101,18 +101,18 @@ def _stores(organization: Organization) -> Any:
     )
 
 
-def draft_all(today: date | None = None) -> int:
+def draft_all(today: date | None = None, office: Office | None = None) -> int:
     """On or after `br.return.draft_day`, make last month's draft for every store that has none. Returns how many were
-    made. Safe to run every day."""
+    made. Safe to run every day. With `office` only that store."""
     today = today or timezone.localdate()
     organization = org_services.br_organization()
     if today.day < int(_setting(organization, "br.return.draft_day")):
         return 0
     year, month = (today.year - (today.month == 1), 12 if today.month == 1 else today.month - 1)
     made = 0
-    for office in _stores(organization):
+    for store in [office] if office is not None else _stores(organization):
         ret, created = MonthlyReturn.objects.get_or_create(
-            organization=organization, office=office, year=year, month=month,
+            organization=organization, office=store, year=year, month=month,
             defaults={"due_on": due_date(organization, year, month), "drafted_at": timezone.now()},
         )  # fmt: skip
         if created:
@@ -120,7 +120,7 @@ def draft_all(today: date | None = None) -> int:
             _record(None, "drafted", ret)
             emit(
                 "br.return.drafted",
-                office=office,
+                office=store,
                 actor=None,
                 ref=(REF, str(ret.pk)),
                 context=_context(ret, link="/br/monthly"),
@@ -188,8 +188,8 @@ def sweep_due(today: date | None = None) -> int:
 
 # ---------------------------------------------------------------- the steps
 def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
-    """D-BR-048 (14): the opening balance must equal last month's closing, and no document of the store may still wait
-    for approval or for posting (drafts do not count: they have not happened)."""
+    """D-BR-048 (14): the opening balance must equal last month's closing, and no document of that month
+    or before may still wait for approval or for posting (drafts do not count: they have not happened)."""
     from apps.br_store.models import BrIssueInfo, BrReceiptInfo, IssueStage, ReceiptStage
 
     prev_year, prev_month = (ret.year - 1, 12) if ret.month == 1 else (ret.year, ret.month - 1)
@@ -211,12 +211,18 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
             "প্রারম্ভিক মজুদ গত মাসের সমাপনী মজুদের সঙ্গে মেলে না।",
             "opening_mismatch",
         )
+    # one of a later month does not touch this one: a working store always has something waiting today (D-BR-101)
+    after = date(ret.year + ret.month // 12, ret.month % 12 + 1, 1)
+    midnight = datetime.combine(after, time(), tzinfo=lock.DHAKA)
     waiting = (
         BrIssueInfo.objects.filter(
-            office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
+            office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY),
+            created_at__lt=midnight,
         ).count()
-        + BrReceiptInfo.objects.filter(office=ret.office, stage=ReceiptStage.WAITING_INCHARGE).count()
-    )
+        + BrReceiptInfo.objects.filter(
+            office=ret.office, stage=ReceiptStage.WAITING_INCHARGE, received_on__lt=after
+        ).count()
+    )  # fmt: skip
     if waiting:
         raise _invalid(
             "documents",

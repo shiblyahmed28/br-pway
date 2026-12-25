@@ -26,13 +26,67 @@ If the machine has no internet, copy the file from another machine. Nginx serves
 `fetch.sh` picks the newest daily build from the Protomaps builds list (https://maps.protomaps.com/builds/, files at `build.protomaps.com/YYYYMMDD.pmtiles`); set `PROTOMAPS_URL` to pin one, or `PMTILES_VERSION` for another CLI release. The data is OpenStreetMap (ODbL); the map shows "© OpenStreetMap contributors".
 Without the file the map still opens, with a note and a plain background.
 
-## B. VM
-Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, backups). Then:
-1. Copy `deploy/br/maps/bangladesh.pmtiles` to the VM path in `MAPS_DIR`.
-2. `deploy/extra-nginx/maps.conf` is mounted by the compose files; nothing to include by hand.
-3. Set `EMAIL_MODE=gmail` and the Gmail values. Set Keycloak realm SMTP to the same account.
-4. `make migrate && docker compose exec backend python manage.py seed_br_demo` (demo VM only).
-5. Always run `pg_dump` before migrating an existing deployment.
+## B. VM, step by step
+The owner deploys by hand (D-BR-102). These steps are complete on their own; `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Docker with Compose, Git, a host Nginx and a domain name.
+
+**1. Code**
+```bash
+sudo mkdir -p /opt/br-pway-mms && sudo chown $USER /opt/br-pway-mms
+git clone <br-repo-url> /opt/br-pway-mms && cd /opt/br-pway-mms
+git checkout v1.0-demo          # the tag to run
+cp .env.example .env            # fill it as below; it is never committed
+```
+
+**2. `.env`.** Generate every secret on the VM (for example `openssl rand -hex 32`), and keep a copy of the file in a safe place: without `FIELD_ENCRYPTION_KEY` a backup cannot be used. `.env.example` says how to make that key.
+
+| Variable | Value on the VM |
+|---|---|
+| `COMPOSE_PROJECT_NAME` | `br-pway-mms`. **Do not leave it out on a server that also runs Smart Inventory:** the compose file is named `smart-inventory`, and both would use the same containers and data volumes |
+| `DJANGO_DEBUG` | `false` |
+| `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | generated, each one different |
+| `APP_HOSTNAME`, `APP_PUBLIC_URL` | `pway.example.org`, `https://pway.example.org`. Right before the first start: Keycloak takes the address then |
+| `BR_PUBLIC_URL` | the same as `APP_PUBLIC_URL`, or the links in e-mails point to localhost |
+| `APP_PORT` | a free local port for the host Nginx, default `8088` |
+| `MAPS_DIR` | `./deploy/br/maps`, or the folder that holds `bangladesh.pmtiles` |
+| `KC_LOGIN_THEME`, `BR_DEFAULT_LANG`, `VITE_DEFAULT_LANG` | `br-gov`, `bn`, `bn` (as in the example file) |
+| `BR_DEMO_MODE`, `SEED_DEMO_PASSWORD` | demo server: `true` and a password of your choice for the demo users. Real install: `false` and empty |
+| E-mail | see step 3 |
+
+**3. E-mail, which also carries the sign-in codes**
+- *Demo server:* the demo users have invented addresses (`...@pway.example`), so with a real mail server **no code would arrive and nobody could sign in**. Use the mail catcher: `EMAIL_MODE=mailpit`, `EMAIL_HOST=mailpit`, `EMAIL_PORT=1025`, and add `--profile dev` to the compose command below. Its inbox listens on the VM only; read it through a tunnel: `ssh -L 8025:127.0.0.1:8025 <user>@<vm>`, then http://localhost:8025. Anyone who can read it can sign in as any demo user, so do not publish it.
+- *Real users:* `EMAIL_MODE=gmail` and the Gmail values ("E-mail and SMS" below), and the same account in the Keycloak realm.
+
+**4. Map file.** Copy `bangladesh.pmtiles` into `MAPS_DIR` (it is not in git), or make it with `deploy/br/maps/fetch.sh`. `deploy/extra-nginx/maps.conf` is already mounted.
+
+**5. Start**
+```bash
+export COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"   # demo server: add --profile dev
+$COMPOSE up -d --build --wait
+$COMPOSE exec backend python manage.py migrate
+$COMPOSE exec backend python manage.py seed_br_demo    # demo server only
+$COMPOSE exec backend python manage.py br_setup                # real install only, instead of the line above
+```
+Real install: then make the first administrator with `$COMPOSE exec backend python manage.py create_super_admin` (`--help` shows its options). Do not use `make up` on the VM: it takes the development file alone and would replace the production containers.
+
+**6. Host Nginx and TLS.** Proxy the domain to `http://127.0.0.1:<APP_PORT>` with the block in `docs/upstream/SI-DEPLOY.md` ("Host Nginx"), then `sudo certbot --nginx -d <domain>`.
+
+**7. Check.** Both must end without a FAIL line; neither signs in or changes anything.
+```bash
+deploy/br/smoke.sh https://<domain>
+LEDGER=1 deploy/scripts/smoke.sh https://<domain>
+```
+Then sign in as one user and walk the demo script in `docs/MANUALS.md`.
+
+**8. Backups.** `deploy/scripts/backup.sh` every night from cron, copied off the server. Now and then `deploy/br/restore-test.sh backups/<time>`: it loads the backup into a scratch database, verifies the ledger there and drops it again. Tested locally 2026-12-25: 159 tables, the same number of rows in each.
+
+**Updating later:** `deploy/scripts/backup.sh`, `git fetch --tags && git checkout <tag>`, `$COMPOSE up -d --build --wait`, `$COMPOSE exec backend python manage.py migrate`, then step 7.
+
+### Deployment log
+The owner fills this in.
+
+| Date | Tag | Steps 1 to 6 | Smoke scripts | Restore test |
+|---|---|---|---|---|
+| | | | | |
 
 ## Environment variables added by BR
 | Variable | Purpose | Example |
@@ -48,7 +102,8 @@ Follow `docs/upstream/SI-DEPLOY.md` (Docker Compose prod override, Nginx, TLS, b
 | `BR_OTP_GATE` | Infrastructure switch of the sign-in code step (default `true`); the Admin switch is the setting `br.otp.login_enabled` | `true` |
 | `BR_MAILPIT_HOST`, `BR_MAILPIT_PORT` | Where `EMAIL_MODE=mailpit` sends (dev inbox) | `mailpit`, `1025` |
 | `MAPS_DIR` | Folder with `bangladesh.pmtiles` | `/opt/br-pway-mms/maps` |
-| `BR_DEMO_MODE` | Shows the demo role switcher and mock outbox | `true` |
+| `BR_DEMO_MODE` | Demo installs only: shows the mock SMS outbox and allows `make seed-br-reset`, which **clears all stock and documents**. Set it to `false` on a real install | `true` |
+| `BR_SEED_WORKERS` | How many stores the demo seed writes at once; `0` = one per processor, at most 8 | `0` |
 | `SEED_DEMO_PASSWORD` | Password the demo seed gives the demo users. Required when `DEBUG` is off; with `DEBUG` on the published `Demo@12345` is the default | empty |
 | `BR_DEFAULT_LANG` | Default UI language for the BR organisation (`bn` or `en`); the user's own choice wins | `bn` |
 | `VITE_DEFAULT_LANG` | Build-time default UI language of the frontend (CR-107). Rebuild the `frontend` image after changing it | `bn` |

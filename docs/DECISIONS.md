@@ -495,3 +495,25 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 - **The account message leads to `/br/set-password`** (e-mail with the personal link, SMS without the token because it is short). It replaces item 4 of D-BR-048: Keycloak's "Forgot password" needs an e-mail address, and most requesters have none. The page shows the user name at the end, because it may be the e-mail prefix (D-BR-018).
 - An officer to whom a requisition was forwarded may open it (`workflow.requisition.approve` is enough to read; core's scope still decides which).
 - **Not built, on purpose:** the mockup's "last 30 days" filter and "with AEN" status (the list is short and the tracking page says who has it); the return status per store on the officer's phone home (the desktop dashboard has it, the phone shows the total); optimistic updates other than marking a message read (an approval or a request must not look done before the server says so); registering the phone for push, until a push service is chosen.
+
+## D-BR-099: the demo is cleared by emptying tables and told again through the services (2026-12-25)
+- **Clearing.** `seed_br_demo --reset` could not remove posted stock, because the ledger is append-only. `--fresh` empties the business tables of the BR organisation together, in one transaction. It refuses outside `BR_DEMO_MODE`, and when another organisation has rows in any of those tables. It is not a way to repair data: a real install never has demo mode on. Migrations and the database itself are not touched, and the audit log stays.
+- **Telling.** Every document goes through the services of the screens (stock in, direct out, requisition, transfer, purchase, return). A past direct out uses `issue_of_the_past`: it is posted at once without holding stock, limits, approval or a receiver's code, because it is over. It works only in demo mode.
+- **Silence.** `quiet()` in `br_comms`: the bulk history sends nothing; the open work of the last days writes in-app messages, and its e-mails and SMS are recorded as skipped. A demo with a real SMS gateway must never text the invented numbers.
+- **"40 to 220 issues a month per office"** is counted in issue lines (one item on one challan), which is what the reports count.
+- **Numbers per store.** In the demo the challan, issue and receipt numbers count per store (`{PREFIX}/{WH}/{YYYY}/{SEQ:4}`), as the mockup prints them. With one counter for the railway every store waited for it. BR chooses the real format (TBD (ask)).
+- **Speed.** One process per store at a time (`BR_SEED_WORKERS`, by default one per processor, at most 8). Stores wait for each other only on the same item's cost and the challan series.
+- The step `demo_stock` (six items at three stores) is replaced by the story.
+
+## D-BR-100: an imported item may always come back as recovered material (2026-12-25)
+- The clean-up list gave an item only the stock categories it was found in at the pilot store. 253 of 335 items, the Elastic Rail Clip among them, had no S A Return, so old material of them could not be received back: the main path of step 6 of the demo story.
+- An imported item (clean-up batch or fixture) now gets S A Return as well. `make seed-br` adds it to items imported before. An item with no list may be held in every category, as before.
+- On the item screen the administrator's own choice stands: a list without S A Return blocks recovered material of that item, on purpose.
+- Found by the browser test of the demo script (10.2), with three other faults: the purchase requisition page never offered approval, the approvals list added up the quantities of different items, and the stock finder showed no distance.
+
+## D-BR-101: only documents of that month or before hold up a monthly return (2026-12-25)
+- D-BR-048 (14) refused the check while any document of the store waited. A store in use nearly always has something of today waiting, so last month's return could hardly be checked. Now only an issue written in that month or before, and a receipt received in that month or before, must be finished first. A waiting document of a later month cannot change the return: it posts into its own month, and a locked month takes no posting.
+
+## D-BR-102: no VM in 10.3; a fresh deployment on localhost instead (user, 2026-12-25)
+- Prompt 10.3 asks for a deployment to the demo VM. The owner deploys to the VM by hand. 10.3 is therefore proven by a fresh deployment on localhost: this project's containers, volumes and images deleted, then `DEPLOY.md` section A followed from the first step, the smoke script, a backup and its restore test.
+- `DEPLOY.md` section B is written so that it can be followed alone on the VM. The criterion "smoke script green on the VM" is the owner's to check after that; it does not hold up phase 10 or the tag `v1.0-demo`.

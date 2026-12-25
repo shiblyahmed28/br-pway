@@ -98,7 +98,9 @@ def test_an_approved_batch_creates_items_with_profiles_and_allowed_pools(org, ac
     cleanup.update_group(actor, org, batch.pk, oil.pk, {"pool_codes": ["CON"], "name_en": "Kerosene oil"})
     done = cleanup.approve_batch(actor, org, batch.pk)
     assert done.status == BatchStatus.APPROVED and done.approved_by == actor
-    assert done.report["items_created"] == 3 and done.report["pools_set"] == 5  # 3 + 1 + 1
+    assert (
+        done.report["items_created"] == 3 and done.report["pools_set"] == 7
+    )  # 3 + 2 + 2: S A Return is added (D-BR-100)
     fish = Item.objects.get(organization=org, name_bn="ফিস প্লেট ৭৫ পাঃ এ")
     assert fish.code.startswith("PW-FISH-") and profile(fish).rail_section == "75A"
     assert set(ItemPool.objects.filter(item=fish).values_list("pool__code", flat=True)) == {"IMP", "SAR", "PET"}
@@ -111,6 +113,24 @@ def test_an_approved_batch_creates_items_with_profiles_and_allowed_pools(org, ac
     assert rail.base_uom.code == "FT" and rail.code.startswith("PW-RAIL-")
     assert Item.objects.get(organization=org, name_bn="কেরোসিন তেল").name_en == "Kerosene oil"
     assert CleanupGroup.objects.get(batch=batch, key=rail.name_bn).item_id == rail.pk
+
+
+def test_an_imported_item_can_come_back_as_recovered_material(org, actor):
+    """The clips were found in Petty stock only, so the old ones could not be received back (D-BR-100)."""
+    batch = cleanup.build_batch(actor, org, rows_of(SMALL.splitlines(True)[1]), "one.tsv")
+    cleanup.approve_batch(actor, org, batch.pk)
+    item = batch.groups.get().item
+
+    def pools() -> set[str]:
+        return set(ItemPool.objects.filter(item=item).values_list("pool__code", flat=True))
+
+    assert pools() == {"PET", "SAR"}
+    ItemPool.objects.filter(item=item, pool__code="SAR").delete()  # as imported before
+    items = Item.objects.filter(pk=item.pk)
+    assert cleanup.allow_recovered(actor, org, items) == 1 and pools() == {"PET", "SAR"}
+    assert cleanup.allow_recovered(actor, org, items) == 0
+    ItemPool.objects.filter(item=item).delete()  # no list means every category, and stays so
+    assert cleanup.allow_recovered(actor, org, items) == 0 and pools() == set()
 
 
 def test_an_approved_batch_cannot_be_changed_or_approved_again(org, actor):
@@ -136,7 +156,7 @@ def test_skip_leaves_a_group_out_and_merge_adds_pools_to_an_existing_item(org, a
     cleanup.update_group(actor, org, second.pk, skip.pk, {"decision": "SKIP"})
     done = cleanup.approve_batch(actor, org, second.pk)
     assert (done.report["items_created"], done.report["items_merged"], done.report["skipped"]) == (0, 1, 1)
-    assert set(ItemPool.objects.filter(item=existing).values_list("pool__code", flat=True)) == {"IMP", "PET"}
+    assert set(ItemPool.objects.filter(item=existing).values_list("pool__code", flat=True)) == {"IMP", "PET", "SAR"}
     assert "রেল ৯০ পাঃ -এ" in profile(existing).legacy_names
     assert not Item.objects.filter(organization=org, name_bn="ফগ সিগন্যাল").exists()
 

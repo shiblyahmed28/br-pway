@@ -7,6 +7,7 @@ import itertools
 import json
 from decimal import Decimal as D
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -330,6 +331,24 @@ def test_the_demo_seed_step_loads_the_network(org):
 
     call_command("seed_br_demo", "--only", "demo_map")
     assert Station.objects.count() == 86
+    rows = Jurisdiction.objects.filter(line__code="L04").order_by("km_from")
+    assert rows.filter(office__key="SSAE/WAY-CML").exists()  # the nearest-store rule gives Cumilla its part here
+
+
+def test_the_demo_seed_step_gives_cumilla_its_range_when_the_rule_gives_none(org):
+    from apps.br_map.seeds import seed_demo_map
+    from apps.br_org.seeding import SeedContext
+
+    seed_demo_map(SeedContext("demo_map"))
+    rows = Jurisdiction.objects.filter(line__code="L04").order_by("km_from")
+    rows.filter(office__key="SSAE/WAY-CML").delete()  # as after an OpenStreetMap import
+    with mock.patch("apps.br_map.seeds.services.import_demo_map") as again:
+        again.return_value.stations_created = again.return_value.lines = 0
+        seed_demo_map(SeedContext("demo_map"))
+        seed_demo_map(SeedContext("demo_map"))  # nothing doubled
+    own = rows.get(office__key="SSAE/WAY-CML", auto=False)
+    assert (str(own.km_from), str(own.km_to)) == ("45.277", "71.300")
+    assert not rows.exclude(pk=own.pk).filter(km_from__lt=own.km_to, km_to__gt=own.km_from).exists()
 
 
 # ---------------------------------------------------------------- 8.3: office popup and screen config

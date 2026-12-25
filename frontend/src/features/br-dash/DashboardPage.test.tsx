@@ -221,6 +221,26 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(seen.some((x) => x.startsWith('INCHARGE'))).toBe(true));
   });
 
+  it('greets the person by the Bangla name in Bangla', async () => {
+    serve('KEEPER', {});
+    server.use(
+      http.get('*/api/v1/br/me/scope/', () =>
+        HttpResponse.json({
+          dashboard_type: 'KEEPER',
+          dashboard_types: [],
+          roles: [],
+          offices,
+          person: { name_bn: 'শাহানা পারভীন', name_en: 'Shahana Parvin' },
+        }),
+      ),
+    );
+    renderApp(<DashboardPage />);
+    expect(await screen.findByRole('heading', { name: /Shahana Parvin/ })).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('bn'));
+    expect(await screen.findByRole('heading', { name: /শাহানা পারভীন/ })).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
+  });
+
   it('offers "View on map" to a monitoring role that may open the map, and Print to all of them', async () => {
     serveMe(meFixture({ permissions: [perm('br.reports.view'), perm('br.map.view')] }));
     serve('DEN', {});

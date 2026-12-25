@@ -256,3 +256,20 @@ def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w,
         with pytest.raises(ValidationFailed) as caught:
             services._check_continuity_and_open_documents(ret, this_month)
     assert caught.value.details[0]["code"] == "open_documents"  # D-BR-048 (14)
+
+
+def test_what_waits_today_does_not_hold_up_the_return_of_an_earlier_month(org, w):  # noqa: F811
+    """An issue of 25 December that waited for the In-Charge refused the check of November's return (D-BR-101)."""
+    from apps.br_store.models import BrIssueInfo
+
+    w.go(w.create(10)["id"], "submit")
+    waiting = BrIssueInfo.objects.get(stage="WAITING_INCHARGE")
+    last_day = today().replace(day=1) - timedelta(days=1)
+    ret = make(w, year=last_day.year, month=last_day.month)
+    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
+    MonthlyReturn.objects.filter(pk=ret.pk).update(status=ReturnStatus.DRAFT)
+    BrIssueInfo.objects.filter(pk=waiting.pk).update(
+        created_at=timezone.now().replace(day=1, hour=0, minute=0) - timedelta(days=1)
+    )
+    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # written in that month: finish it first
+    assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "open_documents"

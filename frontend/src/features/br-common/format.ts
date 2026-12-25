@@ -19,15 +19,19 @@ export function formatNumber(n: number, lang: string, fractionDigits = 0): strin
   return localizeDigits(`${sign}${head}${frac ? `.${frac}` : ''}`, lang);
 }
 
-/** BDT with lakh/crore units: ৳ ৭.১৯ কোটি / BDT 7.19 Cr; below one lakh the full grouped amount. */
-export function formatTaka(n: number, lang: string): string {
+/** An amount in lakh or crore without the currency (৭.১৯ কোটি / 7.19 Cr), for a scale whose title names it. */
+export function formatAmount(n: number, lang: string): string {
   const bn = lang === 'bn';
   const abs = Math.abs(n);
   const sign = n < 0 ? '-' : '';
-  const prefix = bn ? '৳ ' : 'BDT ';
   if (abs >= CRORE)
-    return `${sign}${prefix}${localizeDigits(trim(abs / CRORE, 2), lang)} ${bn ? 'কোটি' : 'Cr'}`;
+    return `${sign}${localizeDigits(trim(abs / CRORE, 2), lang)} ${bn ? 'কোটি' : 'Cr'}`;
   if (abs >= LAKH)
-    return `${sign}${prefix}${localizeDigits(trim(abs / LAKH, 2), lang)} ${bn ? 'লক্ষ' : 'Lakh'}`;
-  return `${sign}${prefix}${formatNumber(abs, lang)}`;
+    return `${sign}${localizeDigits(trim(abs / LAKH, 2), lang)} ${bn ? 'লক্ষ' : 'Lakh'}`;
+  return `${sign}${formatNumber(abs, lang)}`;
+}
+
+/** BDT with lakh/crore units: ৳ ৭.১৯ কোটি / BDT 7.19 Cr; below one lakh the full grouped amount. */
+export function formatTaka(n: number, lang: string): string {
+  return `${n < 0 ? '-' : ''}${lang === 'bn' ? '৳ ' : 'BDT '}${formatAmount(Math.abs(n), lang)}`;
 }

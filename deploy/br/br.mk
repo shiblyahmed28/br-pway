@@ -32,9 +32,8 @@ test-own: ## Backend pytest in a private database: make test-own DB=agent_a T="a
 seed-br: ## BR demo data (seed_br_demo; idempotent). `make seed-br a="--only NAME"` runs one step
 	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
 
-seed-br-reset: ## Delete only the demo rows the seed created, then seed again (refuses unless BR_DEMO_MODE=true)
-	$(COMPOSE) exec backend python manage.py seed_br_demo --reset $(a)
-	$(COMPOSE) exec backend python manage.py seed_br_demo $(a)
+seed-br-reset: ## Start the demo over: clear stock, documents and messages, keep offices, people, items and the map, tell the story again (refuses unless BR_DEMO_MODE=true)
+	$(COMPOSE) exec backend python manage.py seed_br_demo --fresh
 
 mail-test: ## Send a test e-mail in the current EMAIL_MODE: `make mail-test TO=you@example.com` (Mailpit: http://localhost:8025)
 	@test -n "$(TO)" || { echo "usage: make mail-test TO=you@example.com"; exit 2; }
@@ -62,3 +61,7 @@ br-setup: ## BR defaults on a fresh install (idempotent). `make br-setup a=--dry
 # UPSTREAM-003: this core test asserts that the resolver registry holds only its own test resolver; BR registers four
 # real ones (br_org/approvals.py, D-BR-012). The assertion is replaced by `test_br_registers_its_four_resolvers`.
 PYTEST_ARGS += --deselect apps/inventory/tests/test_approval_rules.py::test_the_resolver_list_is_for_those_who_design_chains
+
+.PHONY: e2e-br
+e2e-br: ## The BR browser tests on the running demo stack (run make seed-br-reset first; needs Playwright's Chromium)
+	cd frontend && E2E_BASE_URL=$${E2E_BASE_URL:-http://localhost:38080} npx playwright test e2e/br-

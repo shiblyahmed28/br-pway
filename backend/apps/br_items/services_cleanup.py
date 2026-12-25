@@ -18,6 +18,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 
 from apps.inventory.models import ItemPool, StockPool
+from apps.inventory.services import pools as pool_services
 from apps.masterdata import services as md
 from apps.masterdata.models import UOM, Category, Item, ItemType
 from core.accounts.models import User
@@ -31,6 +32,7 @@ from .models import BatchStatus, CleanupBatch, CleanupGroup, CleanupRow, Decisio
 
 POOL_ORDER = [code for code, *_ in services.POOLS]
 ITEM_TYPE_CODE = "PW-STORES"
+RECOVERED_POOL = "SAR"
 EDITABLE = (
     "name_bn", "name_en", "group_code", "pool_codes", "unit_code", "gauge", "rail_section", "decision", "merge_item",
 )  # fmt: skip
@@ -229,6 +231,29 @@ def _item_type(actor: User, organization: Organization) -> ItemType:
     )
 
 
+def _pool_ids(organization: Organization, codes: list[str]) -> list[uuid.UUID]:
+    return list(StockPool.objects.for_org(organization).filter(code__in=codes).values_list("pk", flat=True))
+
+
+def _with_recovered(codes: list[str]) -> list[str]:
+    """The categories an imported item was found in, and S A Return: old material comes back there after the work
+    (D-BR-100). None at all stays none: every category. On the item screen the administrator's own choice stands."""
+    return [*codes, RECOVERED_POOL] if codes and RECOVERED_POOL not in codes else list(codes)
+
+
+@transaction.atomic
+def allow_recovered(actor: User, organization: Organization, items: Iterable[Item]) -> int:
+    """Imported items from before D-BR-100: add S A Return to their categories. Returns how many were changed."""
+    changed = 0
+    for item in items:
+        held = ItemPool.objects.for_org(organization).filter(item=item)
+        codes = list(held.values_list("pool__code", flat=True))
+        if (wanted := _with_recovered(codes)) != codes:
+            pool_services.set_item_pools(actor, organization, item.pk, _pool_ids(organization, wanted))
+            changed += 1
+    return changed
+
+
 def _make_item(actor: User, organization: Organization, spec: dict[str, Any]) -> Item:
     """Create one item and its BR profile and allowed pools."""
     uom = UOM.objects.for_org(organization).get(code=spec["unit_code"])
@@ -238,9 +263,7 @@ def _make_item(actor: User, organization: Organization, spec: dict[str, Any]) ->
          "category": _category(actor, organization, spec["group_code"]).pk, "item_type": _item_type(actor, organization).pk,
          "base_uom": uom.pk, "purchase_uom": uom.pk, "issue_uom": uom.pk},
     )  # fmt: skip
-    pool_ids = list(
-        StockPool.objects.for_org(organization).filter(code__in=spec["pool_codes"]).values_list("pk", flat=True)
-    )
+    pool_ids = _pool_ids(organization, spec["pool_codes"])
     services.save_profile(
         actor, organization, item.pk,
         {"gauge": spec["gauge"], "rail_section": spec["rail_section"], "legacy_names": spec["legacy_names"]},
@@ -252,9 +275,7 @@ def _make_item(actor: User, organization: Organization, spec: dict[str, Any]) ->
 def _merge(actor: User, organization: Organization, item: Item, spec: dict[str, Any]) -> None:
     """Add the group's pools to an existing item (when it already lists pools) and its spellings to the legacy names."""
     current = list(ItemPool.objects.for_org(organization).filter(item=item).values_list("pool_id", flat=True))
-    wanted = list(
-        StockPool.objects.for_org(organization).filter(code__in=spec["pool_codes"]).values_list("pk", flat=True)
-    )
+    wanted = _pool_ids(organization, spec["pool_codes"])
     pools = list(dict.fromkeys([*current, *wanted])) if current else None  # no list: every pool, nothing to add
     profile = getattr(item, "br_profile", None)
     names = list(dict.fromkeys([*(profile.legacy_names if profile else []), *spec["legacy_names"]]))
@@ -268,7 +289,7 @@ def _spec(group: CleanupGroup) -> dict[str, Any]:
     raws = list(dict.fromkeys(group.rows.order_by("line_no").values_list("raw_name", flat=True)))
     return {
         "name_bn": group.name_bn, "name_en": group.name_en, "group_code": group.group_code,
-        "pool_codes": list(group.pool_codes), "unit_code": group.unit_code, "gauge": group.gauge,
+        "pool_codes": _with_recovered(list(group.pool_codes)), "unit_code": group.unit_code, "gauge": group.gauge,
         "rail_section": group.rail_section, "legacy_names": [r for r in raws if not normalize.same_text(r, group.name_bn)],
     }  # fmt: skip
 
@@ -376,5 +397,5 @@ def import_fixture(actor: User, organization: Organization, data: dict[str, Any]
     for spec in data["items"]:
         if spec["name_bn"] in have:
             continue
-        made.append(_make_item(actor, organization, spec))
+        made.append(_make_item(actor, organization, {**spec, "pool_codes": _with_recovered(spec["pool_codes"])}))
     return made

@@ -1,6 +1,6 @@
 /** Small SVG charts (no chart library), drawn like docs/mockup/theme.html. Colours are the BR token variables. */
 import { Link } from 'react-router';
-import { formatNumber } from '../br-common/format';
+import { formatAmount, formatNumber } from '../br-common/format';
 
 const POOL_VAR: Record<string, string> = {
   IMP: 'var(--pool-imp)',
@@ -52,7 +52,7 @@ export function TrendBars({
         <g key={k}>
           <line x1={pad.l} x2={w - pad.r} y1={y((top * k) / 4)} y2={y((top * k) / 4)} />
           <text x={pad.l - 8} y={y((top * k) / 4) + 4} textAnchor="end">
-            {formatNumber((top * k) / 4, lang)}
+            {formatAmount((top * k) / 4, lang)}
           </text>
         </g>
       ))}

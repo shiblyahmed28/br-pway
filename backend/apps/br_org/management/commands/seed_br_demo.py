@@ -3,22 +3,30 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.br_org import seeding, services
+from apps.br_org import seeding, seeding_clear, services
 
 
 class Command(BaseCommand):
     help = (
         "BR demo data. Runs br_setup, then every registered seed step in order (idempotent). "
-        "--only NAME runs one step. --reset deletes only what the seed created (demo installs only)."
+        "--only NAME runs one step. --reset deletes only what the seed created (demo installs only). "
+        "--fresh first clears all stock movements, documents and messages of the BR organisation, keeps offices, "
+        "people, items and the map, and tells the demo story again (demo installs only)."
     )
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--only", metavar="NAME", help="run (or reset) a single step")
         parser.add_argument("--reset", action="store_true", help="delete the demo rows this seed created, then stop")
+        parser.add_argument("--fresh", action="store_true", help="clear the business records, then seed again")
 
     def handle(self, *args: Any, **options: Any) -> None:
         only = options["only"]
         try:
+            if options["fresh"]:
+                if only or options["reset"]:
+                    raise CommandError("--fresh stands alone: it clears and seeds everything.")
+                for name, count in seeding_clear.clear_business_data().items():
+                    self.stdout.write(f"cleared {name}: {count} rows")
             if options["reset"]:
                 deleted = seeding.reset(only)
                 for name, count in deleted.items():

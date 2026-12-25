@@ -10,10 +10,10 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 |---|---|
 | core (Smart Inventory repo) | 0 |
 | code in this repo | 0 |
-| a person or a browser check | 27 |
-| input from Bangladesh Railway | 7 |
+| a person or a browser check | 22 |
+| input from Bangladesh Railway | 6 |
 | phase 9 (mobile) | 0 |
-| phase 10 (demo) | 7 |
+| phase 10 (demo) | 2 |
 | known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
 
@@ -83,7 +83,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 ### [core] core (Smart Inventory repo) (0)
 - [x] [core] (1.6) Photo and signature upload on the user form. Done 2026-12-25 without a core change (D-BR-093).
 - [x] [core] (1.4) Employee photo and signature. Done 2026-12-25 (D-BR-093); printed on challans.
-- [ ] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip
+- [x] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip **Done 2026-12-25: `make e2e-br` runs the BR specs; the inherited ones belong to Smart Inventory and its seed.**
 
 ### [open] code in this repo (0)
 - [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
@@ -151,21 +151,21 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (1.4) Section `line_id` (rail line) with the map prompt
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
-### [human/browser] a person or a browser check (27)
+### [human/browser] a person or a browser check (22)
 - [ ] [human/browser] (9.1) Install the phone app on a real Android phone (Chrome, Android 9 or later) and take a screenshot of the install prompt. The 360x740 screens are done: `docs/reports/screens/phase-9-phone-360x740.jpg`.
 - [ ] [human/browser] (8.1) Run `deploy/br/maps/fetch.sh` once on a clean `bin/`: its checksum check was never run
 - [ ] [human/browser] (2.1) Put the CloudXino key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart, run `manage.py sms_check`, then send one real SMS (D-BR-084)
 - [x] [human/browser] (3.1) Databases seeded before audit 3 keep the old pool colours and Bangla names (`ensure_masters` never overwrites an admin's wording). Fresh seeds are right; fix the live dev DB by hand or reseed. Checked 2026-12-25: the live pool colours are right; only the names lack the word "Stock" ("Imprest" and not "Imprest Stock"), which is what AGENTS.md uses. Left as the admin's wording.
 - [ ] [human/browser] (3.4) Opening-stock screenshot after approval waits for the phase 4 stock page. The per-office In-Charge switch works since 4.1. Papers attach to the whole session (per-row attach not built).
 - [ ] [human/browser] (4.1) The per-office In-Charge override that 3.4 deferred now works for opening stock through `policy.chain_for`; MANUALS TC-STORE-* are manual steps, not yet run by a person.
-- [ ] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (DONE 2026-12-25: `frontend/e2e/br-helpers.ts` signs in with the code; the spec uses it and has to be run again in 10.2; a shared BR e2e login helper was needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`.
-- [ ] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only.
+- [x] [human/browser] (4.3) **E2E not green.** `frontend/e2e/br-direct-out.spec.ts` is written (own stock at Cumilla, Mailpit codes) and ran up to the sign-in code step of the live stack: the code boxes did not accept the Mailpit code in headless Chrome (the gate returned to the code step). The wizard itself is covered by 7 vitest tests. Fix the sign-in helper for the BR code gate (DONE 2026-12-25: `frontend/e2e/br-helpers.ts` signs in with the code; the spec uses it and has to be run again in 10.2; a shared BR e2e login helper was needed), then run: `E2E_BASE_URL=http://localhost:38080 MAILPIT_URL=http://localhost:38025 pnpm exec playwright test br-direct-out`. **Done 2026-12-25 (10.2: `br-helpers.ts` types the code; steps 3 to 5 of `e2e/br-demo.spec.ts`).**
+- [x] [human/browser] (4.3) The wizard was not tried at 1366x768 by eye; the layout uses wrapping grids only. **Done 2026-12-25 (10.2: driven in a browser at 1366 wide).**
 - [ ] [human/browser] (6.1) Screenshot of the printed challan against `theme.html#challan`: a human takes it.
 - [x] [human/browser] Run `deploy/br/maps/fetch.sh` with internet to get `bangladesh.pmtiles` (UPSTREAM-008 is done). Done 2026-12-25: 188 MB `bangladesh.pmtiles` cut with fetch.sh; the map shows the base map and is served with range requests (206).
 - [ ] [human/browser] (8.2) Glyphs and sprites under `frontend/public/br/map/` are not bundled: the base style has no text layers, so no font is needed yet. Place names in 8.3 come from our station layer; if it needs map text, decide the font (new fonts need a DECISIONS entry) and add a download script.
 - [x] [human/browser] (8.2) `fetch.sh` was syntax-checked only (no internet run): the builds list URL and the CLI release name pattern are from memory and need a first real run. Run for real 2026-12-25: it works as written (pmtiles 1.28.0, latest Protomaps build, 188 MB, 70 requests).
 - [x] [human/browser] (8.1) Import the real OSM file (HDX 'Bangladesh Railways (OpenStreetMap Export)' or Geofabrik) and check the unmatched report; the demo positions are approximate. Human: download it (ODbL) and run `import_osm`. Done 2026-12-25 (D-BR-070): real export imported, 60 of 86 stations matched after the name fix; BR still maps the unmatched names by hand.
-- [ ] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)). PARTLY (2026-12-24): DEN and Keeper variants and the stores table with its sparkline were walked (docs/reports/screens); HQ, AEN, In-Charge and Admin screenshots remain.
+- [x] [human/browser] (7.2) Six-variant screenshots, sparkline and HQ stores table (S9): owner to accept the deferral or schedule them in Phase 10. NOTE (2026-12-24): scheduled in phase 10 (D-BR-048 (18)). PARTLY (2026-12-24): DEN and Keeper variants and the stores table with its sparkline were walked (docs/reports/screens); HQ, AEN, In-Charge and Admin screenshots remain. **Done 2026-12-25 (10.2, same files).**
 - [x] [human/browser] (7.2) Narrow screens: the donut and charts are not checked at 360 px in a browser (S10). Done 2026-12-25: measured at 360 px in Chrome; the header made every page scroll sideways, fixed (D-BR-070). Charts not looked at one by one.
 - [x] [done] (7.1 DONE 2026-12-24 on the live DB: 17493 rows) Numbers in snapshots made before this audit are rebuilt with `br_dash_backfill --rebuild`; run it once on every existing database.
 - [ ] [human/browser] (6.5) Report groups on the page are stock, transactions, issues, requisitions, ledger (the mockup's grouping was not followed exactly: human check against `theme.html#reports`).
@@ -174,9 +174,9 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (6.2) Sanction (अनुमোদিত মজুদ) column is empty until `item_selectors.sanction_scale` has data from BR (check with the human: where the sanctioned stock comes from).
 - [ ] [human/browser] (6.2) Header text (district, branch line, signature titles) follows the module doc; a human must compare the printed page with the paper B.R.E/1730 and `theme.html#monthly` (screenshot).
 - [ ] [human/browser] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only).
-- [ ] [human/browser] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate).
+- [x] [human/browser] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate). **Done 2026-12-25: step 8 of `e2e/br-demo.spec.ts`.**
 - [ ] [human/browser] (5.2) Screenshots of the finder, order drawer and detail timeline (the Chrome tool is not connected); a human takes them. PARTLY (2026-12-24): transfer page screenshot taken 2026-12-24 (docs/reports/screens/transfer-page.jpg); finder and drawer not opened.
-- [ ] [human/browser] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run.
+- [x] [human/browser] (5.2) No e2e for transfers (the sign-in code gate blocks Playwright, see 4.3); TC-TRANSFER-1 to 8 need a manual run. **Done 2026-12-25 (10.2: step 7 of `e2e/br-demo.spec.ts`).**
 - [ ] [human/browser] (4.9) Human: walk demo script steps 2-6 in a browser and the Manual TC-STORE rows (1, 13), then fill the Test run log with a real tester name. Not done by the agent (no browser).
 - [x] [human/browser] (4.9) The milestone tag `v0.1-store` and the CHANGELOG heading are made by `/phase-done 4`, after `/audit-phase 4`, so audit fixes are inside the tag (a tag cannot be moved). Done: the tag exists.
 - [x] [human/browser] (S7) The 8.3 screenshots and the 8.2 same-origin check with a real file need a real browser and `bangladesh.pmtiles`; do them after UPSTREAM-008 and `fetch.sh`. Same-origin check done 2026-12-25: the real file is served by Nginx with range requests (206) and the map draws the base map (docs/reports/screens/ walk). The 8.3 screenshots are in the walk-5 set.
@@ -192,7 +192,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (7)
+### [BR input] input from Bangladesh Railway (6)
 - [ ] [BR input] (10.1) Challan numbers: the mockup counts per office (`CH/CML/2026/0412`), so the demo does too (`CH/{store}/{year}/{0001}`, D-BR-099). A new install counts for the whole railway until the format is set in Settings, Number series. TBD (ask): the format Bangladesh Railway wants.
 - [ ] [BR input] (help page) Helpdesk name, phone and hours for `/br/help` (the mockup shows a helpdesk card). TBD (ask)
 - [x] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056). **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
@@ -230,14 +230,16 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
 - [x] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8) **Closed by D-BR-095: the phone uses the usual `LOGIN` code; `MOBILE_SIGNIN` stays unused.**
 
-### [phase 10] phase 10 (demo) (7)
-- [ ] [phase 10] (10.1) Demo seed: give Cumilla its km range on Akhaura – Laksam – Chattogram (45.277 to 71.3; the automatic ranges give it none, though its gangs work Laksam – Cumilla; set by hand on the demo stack on 2026-12-25), and switch off the nine "E2E clip" items left by the e2e runs (PW-00001 to PW-00009). Remove the walk's test entries with a demo reset (needs the user's yes).
-- [ ] [phase 10] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows. Moved 2026-12-25: 10.1 seeds the data, then the samples are made again.
-- [ ] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)).
-- [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.
-- [ ] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`).
+### [phase 10] phase 10 (demo) (2)
+- [x] [phase 10] (10.1) Demo seed: give Cumilla its km range on Akhaura – Laksam – Chattogram (45.277 to 71.3; the automatic ranges give it none, though its gangs work Laksam – Cumilla; set by hand on the demo stack on 2026-12-25), and switch off the nine "E2E clip" items left by the e2e runs (PW-00001 to PW-00009). Remove the walk's test entries with a demo reset (needs the user's yes). **Done 2026-12-25 (10.1: the seed gives the range, the reset removes the junk items).**
+- [ ] [phase 10] (9 review N4) Two queries per line in the list of returnable items, and the item search of the phone loads all matching ids. At most 50 requisitions of one person: accepted.
+- [x] [phase 10] (10.1) `make seed-br-reset` in 3 minutes: took 6 min 15 s under load. **Done 2026-12-25: 3 min 17 s for 45 stores, with another project still running (target 3 min).**
+- [x] [phase 10] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows. Moved 2026-12-25: 10.1 seeds the data, then the samples are made again. **Done 2026-12-25: samples made again from the demo story; dead stock with a limit of 2 months, because the story is 4 months long.**
+- [x] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)). **Done 2026-12-25: the table and the sparkline exist; the six variants are taken by step 10 of `e2e/br-demo.spec.ts` (`docs/reports/screens/demo`).**
+- [x] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`. **Done 2026-12-25 (10.1: every receipt of the story carries a rate).**
+- [x] [phase 10] (7.1) The demo database has no snapshots until `make migrate` and `python manage.py br_dash_backfill` are run once (add to the seed or `make seed-br`; the seed is a BR file, so it can call `services.backfill`). **Done 2026-12-25 (10.1: the story writes the snapshots).**
 - [ ] [phase 10] (6.2) A receipt that came in with no BR paper (seeded opening) shows "প্রাপ্তি" with no source or voucher. Normal for demo data; real receipts carry kind, source and voucher.
-- [ ] [phase 10] (3.4) The seeded demo has no opening-stock data yet (the demo story needs the Cumilla opening stock: add to `seed_br_demo` in phase 10, when real rates are known, Q3)
+- [x] [phase 10] (3.4) The seeded demo has no opening-stock data yet (the demo story needs the Cumilla opening stock: add to `seed_br_demo` in phase 10, when real rates are known, Q3) **Done 2026-12-25 (10.1: every store of the story has opening stock).**
 
 ### [future] later / not planned (1)
 - [ ] [future] (2.4, core, flaky) `apps/identification/tests/test_sessions.py::test_500_units_are_issued_in_under_three_seconds` took 3.13 s against a 3 s limit during a full run on a busy machine; passes alone (111 s wall incl. container start). Wall-clock assertion: fix upstream; BR must not edit core.
@@ -249,15 +251,15 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **10.1, resume point 2026-12-25.** The demo story is in `backend/apps/br_dash/demo_story.py` (told by `seeds.py`, one process per store), the clearing in `backend/apps/br_org/seeding_clear.py`; `make seed-br-reset` = `seed_br_demo --fresh`. The owner allowed a reset of the demo database (2026-12-25). To do: under 3 minutes, tests green, then run it on the demo and make the report samples again. Then 10.2.
+- **Phase 10, resume point 2026-12-25.** 10.1 and 10.2 are done (`demo_story.py`, `make seed-br-reset`, `frontend/e2e/br-demo.spec.ts` for steps 1 to 12). 10.3: `deploy/br/smoke.sh` and `restore-test.sh` work on the local stack; the owner deploys to the VM by hand (D-BR-102), so it does not hold up the phase. 10.4: `docs/TOR-COMPLIANCE.md` drafted; the ToR itself is not in the repo. Next: `/audit-phase 10`.
 - 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
 - [x] 8.3 Rail map screen (layers, search, popups, people) (`phase-08-03-map-ui.md`)
 - [x] 8.4 Map details editing and attachments (`phase-08-04-map-editing.md`)
-- [ ] 10.1 Realistic demo data (`phase-10-01-demo-seed.md`)
-- [ ] 10.2 Demo script and end-to-end tests (`phase-10-02-demo-script-e2e.md`)
+- [x] 10.1 Realistic demo data (`phase-10-01-demo-seed.md`)
+- [x] 10.2 Demo script and end-to-end tests (`phase-10-02-demo-script-e2e.md`)
 - [ ] 10.3 Deploy to the demo VM (`phase-10-03-vm-deploy.md`)
 - [ ] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 

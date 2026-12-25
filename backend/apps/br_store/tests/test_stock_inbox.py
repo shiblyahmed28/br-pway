@@ -230,3 +230,18 @@ def test_every_later_step_tells_its_approver_with_a_link(org, w, django_capture_
     message = told.get(recipient=w.aen)
     assert message.link == f"/br/approvals?id={pk}" and w.store.item.code in message.body
     assert not NotificationDelivery.objects.filter(event_type="approval.requested", status="QUEUED").exists()
+
+
+def test_a_document_of_two_items_never_adds_their_quantities() -> None:
+    """800 clips and 350 liners were shown as "1150" of the first item. Two places of one item do add up."""
+    from types import SimpleNamespace as Row
+
+    from apps.br_store.selectors_inbox import _lines_text
+
+    def line(code: str, qty: int) -> Row:
+        return Row(item=Row(code=code), qty=D(qty))
+
+    bangla, english = _lines_text([line("CLIP", 500), line("CLIP", 300), line("LINER", 350)], "km 298")  # type: ignore[misc]
+    assert english == "CLIP · 800 · 1 more · km 298"
+    assert bangla == "CLIP · ৮০০ · আরও ১টি · km 298"
+    assert _lines_text([line("CLIP", 800)], "km 298") == ("CLIP · ৮০০ · km 298", "CLIP · 800 · km 298")

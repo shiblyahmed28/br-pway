@@ -9,8 +9,8 @@ on approval. Every stock change is a core transfer step; BR writes no ledger row
 
 from __future__ import annotations
 
-import math
 import uuid
+from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
@@ -105,12 +105,15 @@ def _reach(actor: User, organization: Organization, *perms: str) -> list[uuid.UU
 
 
 # ---------------------------------------------------------------- the finder
-def haversine_km(a: Office, b: Office) -> float | None:
-    if None in (a.lat, a.lon, b.lat, b.lon):
-        return None
-    lat1, lon1, lat2, lon2 = (math.radians(float(x)) for x in (a.lat, a.lon, b.lat, b.lon))  # type: ignore[arg-type]
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return round(6371.0088 * 2 * math.asin(math.sqrt(h)), 1)
+def distances(organization: Organization, to: Office, offices: Iterable[Office]) -> dict[uuid.UUID, float]:
+    """Kilometres in a straight line. An office stands where the map puts it: its own place, else its station."""
+    from apps.br_map.selectors import office_points
+    from apps.br_map.sources import haversine_km
+
+    points = office_points(organization)
+    if to.pk not in points:
+        return {}
+    return {o.pk: round(haversine_km(points[to.pk], points[o.pk]), 1) for o in offices if o.pk in points}
 
 
 def _spare_rows(
@@ -151,13 +154,14 @@ def availability(
     ]  # fmt: skip
     if not offices:
         return []
+    away = distances(organization, for_office, offices) if for_office else {}
     found = []
     for row in _spare_rows(organization, offices, item, grade, pool):
         office = row["office"]
         found.append({
             "office": office.key, "office_name_bn": office.name_bn, "office_name_en": office.name_en, "pool": row["pool"],
             "free": row["free"], "reorder": row["reorder"], "spare": row["spare"], "covers": row["spare"] >= qty,
-            "distance_km": haversine_km(for_office, office) if for_office else None,
+            "distance_km": away.get(office.pk),
         })  # fmt: skip
     return sorted(found, key=lambda r: (-r["spare"], r["distance_km"] is None, r["distance_km"] or 0, r["office"]))
 

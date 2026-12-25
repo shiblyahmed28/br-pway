@@ -96,6 +96,21 @@ def test_approved_then_partly_received_then_closed(org, w):
     )
 
 
+def test_the_page_offers_approval_to_the_person_it_waits_for(org, w):
+    """The page never showed the buttons: it asked core's helper that knows ordinary requisitions only."""
+    made = draft(w)
+    act(w.sk, made["id"], "submit")
+
+    def offered(client):
+        return send(client, "get", f"{PR}{made['id']}/").json()["can_approve"]
+
+    assert offered(w.aen_c) and not offered(w.den_c) and not offered(w.sk)
+    act(w.aen_c, made["id"], "approve")
+    assert offered(w.den_c) and not offered(w.aen_c)
+    act(w.den_c, made["id"], "approve")
+    assert not offered(w.den_c)
+
+
 def test_a_stock_in_needs_an_open_pr_and_a_line_on_it(org, w):
     made = draft(w)
     not_open = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty="1", header={"pr_ref": made["no"]}))
