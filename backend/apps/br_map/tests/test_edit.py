@@ -8,6 +8,7 @@ import pytest
 from apps.br_comms.models import Delivery
 from apps.br_map import services
 from apps.br_map.models import Jurisdiction, Place, RailLine, Station, TrackSegment
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import admin, send  # noqa: F401  (fixture)
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
 from core.audit.models import AuditLog
@@ -66,7 +67,7 @@ def test_editing_a_line_and_a_segment_override(org, admin, demo):
     assert send(admin, "patch", "/map/lines/L01/", {"mps_kmh": 110, "traction": "Electric"}).status_code == 200
     line = RailLine.objects.get(code="L01")
     assert (line.mps_kmh, line.traction) == (110, "Electric")
-    seg = TrackSegment.objects.filter(line=line).first()
+    seg = found(TrackSegment.objects.filter(line=line).first())
     res = send(admin, "patch", f"/map/segments/{seg.pk}/", {"gauge": "DG", "mps_kmh": 60})
     assert res.status_code == 200 and res.json()["gauge"] == "DG" and res.json()["mps_kmh"] == 60
     send(admin, "patch", f"/map/segments/{seg.pk}/", {"gauge": ""})  # blank = the line's own
@@ -116,7 +117,7 @@ def ranges(*rows):
 
 def test_the_jurisdiction_editor_replaces_the_ranges_and_keeps_them_on_reimport(org, admin, demo):
     line = RailLine.objects.get(code="L01")
-    end = float(line.segments.order_by("-seq").first().km_to)
+    end = float(found(line.segments.order_by("-seq").first()).km_to)
     body = ranges((0, 20, "SSAE/WAY-LKM"), (20, end, "SSAE/WAY-CML"))
     res = send(admin, "put", "/map/lines/L01/jurisdiction/", body)
     assert res.status_code == 200, res.content
@@ -137,7 +138,7 @@ def test_the_jurisdiction_editor_replaces_the_ranges_and_keeps_them_on_reimport(
 
 def test_a_stretch_with_no_store_is_saved_and_reported_as_a_gap(org, admin, demo):
     line = RailLine.objects.get(code="L01")
-    end = float(line.segments.order_by("-seq").first().km_to)
+    end = float(found(line.segments.order_by("-seq").first()).km_to)
     res = send(admin, "put", "/map/lines/L01/jurisdiction/", ranges((5, 20, "SSAE/WAY-LKM")))
     assert res.status_code == 200
     assert res.json()["gaps"] == [{"km_from": 0, "km_to": 5}, {"km_from": 20, "km_to": end}]  # D-BR-052
@@ -176,7 +177,7 @@ def test_touching_ranges_and_gaps_are_allowed(org, admin, demo):
 # ---------------------------------------------------------------- permission
 def test_only_br_map_edit_may_change_anything(org, lab, demo):
     c = lab.c["ssae_cml"]
-    seg = TrackSegment.objects.first()
+    seg = found(TrackSegment.objects.first())
     calls = [
         ("patch", "/map/stations/CML/", {"zone": "x"}),
         ("patch", "/map/lines/L01/", {"mps_kmh": 1}),
@@ -196,7 +197,8 @@ def test_out_of_range_numbers_are_a_400_not_a_500(org, admin, demo):
     assert send(admin, "patch", "/map/stations/CML/", {"platforms": 99999}).status_code == 400
     assert send(admin, "patch", "/map/lines/L01/", {"mps_kmh": 99999}).status_code == 400
     assert (
-        send(admin, "patch", f"/map/segments/{TrackSegment.objects.first().pk}/", {"mps_kmh": 99999}).status_code == 400
+        send(admin, "patch", f"/map/segments/{found(TrackSegment.objects.first()).pk}/", {"mps_kmh": 99999}).status_code
+        == 400
     )
 
 
@@ -249,7 +251,7 @@ def test_a_place_can_be_hidden_and_restored_but_a_station_in_use_cannot(org, adm
 
 # ---------------------------------------------------------------- one save (8.4), every store, two organizations
 def test_the_track_save_is_all_or_nothing(org, admin, demo):
-    seg = TrackSegment.objects.filter(line__code="L01").first()
+    seg = found(TrackSegment.objects.filter(line__code="L01").first())
     before = list(seg.line.jurisdictions.order_by("km_from").values_list("km_from", "km_to", "office__key"))
     ranges = [{"km_from": 0, "km_to": 5, "office": "SSAE/WAY-CML"}]
     url = f"/map/segments/{seg.pk}/"

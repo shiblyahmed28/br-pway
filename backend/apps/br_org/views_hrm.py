@@ -151,7 +151,7 @@ class EmployeeListView(APIView):
         if params.get("login") in ("0", "1"):
             queryset = queryset.filter(user__isnull=params["login"] == "0")
         paginator = PagePagination()
-        rows = paginator.paginate_queryset(queryset.order_by("name_en", "employee_no"), request)
+        rows = paginator.paginate_queryset(queryset.order_by("name_en", "employee_no"), request) or []
         roles = selectors.roles_by_user([e.user_id for e in rows if e.user_id])
         return paginator.get_paginated_response(
             EmployeeSerializer(rows, many=True, context={"roles_by_user": roles}).data

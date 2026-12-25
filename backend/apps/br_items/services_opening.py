@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from itertools import islice
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 from django.utils import timezone
@@ -269,13 +269,15 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
         existing = OpeningLine.objects.filter(session=session, item_id=item_id, pool=pool, grade=grade)
         existing_one = existing.first()
         was = None if existing_one is None else {"qty": str(existing_one.qty), "rate": str(existing_one.unit_rate)}
-        key = f"{item_id}|{pool.code}|{grade.code}"
+        named = f"{item_id}|{pool.code}|{grade.code}"
         if line is None or line["qty"] == 0:
             removed += existing.delete()[0]
             if was:
-                changes.append({"line": key, "before": was, "after": None})
+                changes.append({"line": named, "before": was, "after": None})
             continue
-        changes.append({"line": key, "before": was, "after": {"qty": str(line["qty"]), "rate": str(line["unit_rate"])}})
+        changes.append(
+            {"line": named, "before": was, "after": {"qty": str(line["qty"]), "rate": str(line["unit_rate"])}}
+        )
         if existing_one is None:
             OpeningLine.objects.create(
                 organization=organization, session=session, item=line["item"], pool=pool, grade=grade,
@@ -310,7 +312,7 @@ def _ensure_workflow(actor: User, organization: Organization, office: Office, ch
         document_type=APPROVAL_TYPE,
         name_en=f"BR opening stock: {office.key}",
         name_bn=f"প্রারম্ভিক মজুদ: {office.key}",
-        warehouse_id=office.warehouse_id,
+        warehouse_id=cast(Any, office.warehouse_id),  # a store always has one
         steps=[{"resolver": code} for code in chain],
         source="br_items.opening",
     )

@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from apps.br_comms.models import Delivery
 from apps.br_comms.notify import services as notify
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_reports import catalogue, export, services_schedule
 from apps.br_reports.catalogue import Params
@@ -23,7 +24,7 @@ pytestmark = pytest.mark.django_db
 
 
 def run(user, org, code, **kw):
-    return catalogue.get(code).run(user, org, Params(**kw))
+    return found(catalogue.get(code)).run(user, org, Params(**kw))
 
 
 def written_off(world):

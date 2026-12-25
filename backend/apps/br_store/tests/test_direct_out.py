@@ -764,6 +764,7 @@ def test_an_unsent_form_is_kept_on_the_server_for_its_owner_only(org, w):
     assert send(client_for(w.aen, org), "get", url).json()["data"] is None  # another person's view is empty
     assert send(w.sk, "put", url, {"data": "x"}).status_code == 400
     assert send(w.sk, "put", "/form-drafts/bad key!/", body).status_code in (400, 404)
+    assert send(w.sk, "put", url, [1, 2]).status_code == 400  # a list instead of an object: refused, not a crash
     assert send(w.sk, "delete", url).status_code == 204
     assert send(w.sk, "get", url).json()["data"] is None
 

@@ -11,6 +11,7 @@ from django.core.management import CommandError, call_command
 from apps.br_map import services, services_edit, services_places
 from apps.br_map.models import Place, TrackSegment
 from apps.br_map.selectors import place_detail, places_layer
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_scope import holder
 
 pytestmark = pytest.mark.django_db
@@ -23,7 +24,8 @@ def track(org):
     segment = TrackSegment.objects.filter(organization=org, line__code="L1").order_by("seq").first() or (
         TrackSegment.objects.filter(organization=org).order_by("line__code", "seq").first()
     )
-    a, b = segment.geometry["coordinates"][0], segment.geometry["coordinates"][-1]
+    ends = found(segment).geometry["coordinates"]
+    a, b = ends[0], ends[-1]
 
     def at(share, east=0.0):
         return {"lon": a[0] + share * (b[0] - a[0]) + east, "lat": a[1] + share * (b[1] - a[1])}
@@ -89,7 +91,8 @@ def test_a_place_a_person_edited_or_hid_is_left_alone(org, track, tmp_path):
     services_edit.update_place(actor, second, active=False)
     report = load(tmp_path, *data)
     assert (report.created, report.updated, report.kept_by_hand) == (0, 0, 2)
-    first.refresh_from_db(), second.refresh_from_db()
+    first.refresh_from_db()
+    second.refresh_from_db()
     assert first.name_en == "Gate 12" and first.source == "MANUAL" and not second.active
 
 
@@ -97,7 +100,7 @@ def test_the_map_says_which_places_are_from_osm(org, track, tmp_path):
     _, at = track
     load(tmp_path, crossing(1, at(0.5)))
     assert places_layer(org)["features"][0]["properties"]["source"] == "OSM"
-    assert place_detail(org, Place.objects.get().pk)["source"] == "OSM"
+    assert found(place_detail(org, Place.objects.get().pk))["source"] == "OSM"
 
 
 def test_the_command_reads_geojson_and_refuses_a_missing_file(org, track, tmp_path):

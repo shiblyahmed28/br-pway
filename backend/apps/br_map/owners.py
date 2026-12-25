@@ -15,7 +15,7 @@ from .models import Place, RailLine, Station, TrackSegment
 MODELS = {"station": Station, "segment": TrackSegment, "line": RailLine, "place": Place}
 
 
-def _resolver(model):  # type: ignore[no-untyped-def]
+def _resolver(model):
     def resolve(org: Organization, pk: uuid.UUID) -> owners.OwnerRecord | None:
         obj = model.objects.filter(organization=org, pk=pk).first()
         return owners.OwnerRecord(obj, None, public_to_viewers=True) if obj else None

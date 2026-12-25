@@ -249,9 +249,8 @@ class FormDraftView(_Base):
 
     @extend_schema(request=OpenApiTypes.OBJECT, responses={200: OpenApiTypes.OBJECT})
     def put(self, request: Request, key: str) -> Response:
-        return Response(
-            services_drafts.put(_actor(request), current_organization(request), key, request.data.get("data"))
-        )
+        data = request.data.get("data") if isinstance(request.data, dict) else None  # a list has no `data`: refused
+        return Response(services_drafts.put(_actor(request), current_organization(request), key, data))
 
     @extend_schema(responses={204: None})
     def delete(self, request: Request, key: str) -> Response:

@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 from apps.br_org import notifiers, services, services_hrm
 from apps.br_org.models import BrRoleProfile, Designation, Employee, Gang, Office, Section
 from apps.br_org.phone import local_form, normalise_mobile
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_scope import office, person
 from core.accounts.adapters.keycloak_admin import KeycloakAdminError, MockKeycloakAdmin
 from core.accounts.models import User
@@ -207,7 +208,7 @@ def test_the_cumilla_sections_and_gangs_are_seeded(org):
     assert set(sections) == {"Laksam – Cumilla", "Cumilla – Mainamati"}
     gangs = {g.number: g for g in Gang.objects.filter(office=cml)}
     assert sorted(gangs) == ["74", "75", "76", "77"]
-    assert (gangs["74"].section.name_en, float(gangs["74"].km_from), float(gangs["74"].km_to)) == (
+    assert (gangs["74"].section.name_en, float(found(gangs["74"].km_from)), float(found(gangs["74"].km_to))) == (
         "Laksam – Cumilla",
         298.1,
         301.9,
@@ -221,7 +222,7 @@ def test_section_and_gang_rules(org, boss):
     section = services_hrm.create_section(
         office=lkm, name_bn="সেকশন", name_en="Test section", km_from="10", km_to="20.5", actor=boss
     )
-    assert float(section.km_to) == 20.5
+    assert float(found(section.km_to)) == 20.5
     with pytest.raises(ValidationFailed):
         services_hrm.create_section(office=lkm, name_bn="x", name_en="Test section")  # duplicate name
     with pytest.raises(ValidationFailed):
@@ -253,7 +254,7 @@ def test_section_and_gang_rules(org, boss):
     with pytest.raises(ValidationFailed):
         services_hrm.update_gang(gang, number="99")
     renamed = services_hrm.update_section(section, name_en="Renamed", km_to="30", actor=boss)
-    assert (renamed.name_en, float(renamed.km_to)) == ("Renamed", 30.0)
+    assert (renamed.name_en, float(found(renamed.km_to))) == ("Renamed", 30.0)
     with pytest.raises(ValidationFailed):
         services_hrm.update_section(section, name_en="Second")
     with pytest.raises(ValidationFailed):
@@ -432,7 +433,7 @@ def test_the_import_creates_all_rows(org):
     report = services_hrm.import_employees(text)
     assert report.ok and report.created == 3
     belal = Employee.objects.get(employee_no="N2")
-    assert (belal.gang.number, belal.mobile, belal.designation.code) == ("75", "+8801750000002", "KEYMAN")
+    assert (found(belal.gang).number, belal.mobile, belal.designation.code) == ("75", "+8801750000002", "KEYMAN")
 
 
 def test_a_bad_row_saves_nothing_and_every_error_is_listed(org):
@@ -528,7 +529,11 @@ def test_the_demo_users_see_what_the_manual_says(org):
     assert selectors.user_dashboard_type(User.objects.get(username="br.admin"), org) == "ADMIN"
     assert selectors.user_dashboard_type(User.objects.get(username="sk.cml"), org) == "KEEPER"
     requester = Employee.objects.get(user__username="01730000228")
-    assert (requester.designation.code, requester.gang.number, requester.mobile) == ("MATE", "74", "+8801730000228")
+    assert (requester.designation.code, found(requester.gang).number, requester.mobile) == (
+        "MATE",
+        "74",
+        "+8801730000228",
+    )
 
 
 def test_the_demo_admin_holds_every_permission(org):

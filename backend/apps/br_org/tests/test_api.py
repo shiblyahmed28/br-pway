@@ -8,6 +8,7 @@ import pytest
 
 from apps.br_org import services
 from apps.br_org.models import BrRoleProfile, Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_scope import add_store, holder, office, person
 from core.organizations.tests.factories import make_member
 from core.organizations.tests.fixtures import client_for
@@ -251,7 +252,7 @@ def test_editing_an_office_mirrors_to_core(org, admin):
     )
     assert res.status_code == 200 and res.json()["name_en"] == "SSAE/WAY Comilla"
     cml = office(org, "SSAE/WAY-CML")
-    assert cml.org_unit.name_en == "SSAE/WAY Comilla" and cml.warehouse.name_en == "SSAE/WAY Comilla"
+    assert cml.org_unit.name_en == "SSAE/WAY Comilla" and found(cml.warehouse).name_en == "SSAE/WAY Comilla"
     assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "BOGUS"}).status_code == 400
     assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "PILOTED"}).json()["status"] == "PILOTED"
 

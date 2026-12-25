@@ -10,6 +10,7 @@ from apps.br_comms.models import Delivery, PushDevice
 from apps.br_items.models import ItemOfficeSetting, ReorderLevel
 from apps.br_items.tests.world import build_store
 from apps.br_org.models import Employee
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import give, holder, person
 from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
@@ -80,7 +81,7 @@ def test_a_requester_reads_a_level_and_never_a_quantity_unless_the_setting_allow
 
     row = read(w.rc, "/m/items/")["results"][0]
     assert row["code"] == w.store.item.code and row["level"] == "IN" and row["qty"] is None
-    pool = InventoryBalance.objects.filter(item=w.store.item, on_hand__gt=0).first().pool
+    pool = found(InventoryBalance.objects.filter(item=w.store.item, on_hand__gt=0).first()).pool
     ReorderLevel.objects.filter(item=w.store.item, pool=pool).delete()
     ReorderLevel.objects.create(organization=org, item=w.store.item, pool=pool, office=None, level=D(5000))
     assert read(w.rc, "/m/items/")["results"][0]["level"] == "LOW"
@@ -323,7 +324,7 @@ def test_the_message_to_the_requester_leads_to_the_request(org, w, django_captur
     with django_capture_on_commit_callbacks(execute=True):
         pk = sent(w)
         step(w.ic, pk, "send-back", comment="ভুল")
-    assert Delivery.objects.filter(event_code="br.req.sent_back").first().link == f"/br/requisitions?id={pk}"
+    assert found(Delivery.objects.filter(event_code="br.req.sent_back").first()).link == f"/br/requisitions?id={pk}"
 
 
 # ---------------------------------------------------------------- review of phase 9

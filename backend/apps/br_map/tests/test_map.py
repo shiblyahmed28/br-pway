@@ -15,6 +15,7 @@ from apps.br_map import services
 from apps.br_map.models import Jurisdiction, Place, RailLine, Station, TrackSegment
 from apps.br_map.sources import haversine_km, path_km
 from apps.br_org.models import Office, Section
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
 
@@ -95,7 +96,7 @@ def test_every_segment_goes_to_the_nearest_store_and_ranges_cover_the_line(org, 
     for line in RailLine.objects.all():
         ranges = list(line.jurisdictions.order_by("km_from"))
         assert ranges, line.code
-        assert ranges[0].km_from == 0 and ranges[-1].km_to == line.segments.order_by("-seq").first().km_to
+        assert ranges[0].km_from == 0 and ranges[-1].km_to == found(line.segments.order_by("-seq").first()).km_to
         for a, b in itertools.pairwise(ranges):
             assert a.km_to == b.km_from and a.office_id != b.office_id  # neighbours with one store are merged
     cml = Office.objects.get(key="SSAE/WAY-CML")
@@ -118,7 +119,7 @@ def test_a_hand_made_range_survives_a_new_import_and_an_auto_one_is_rebuilt(org,
 
 
 def test_a_section_that_overlaps_a_range_is_linked_to_its_line(org, demo):
-    j = Jurisdiction.objects.filter(auto=True).select_related("office").first()
+    j = found(Jurisdiction.objects.filter(auto=True).select_related("office").first())
     section = Section.objects.create(
         organization=org, office=j.office, name_bn="অংশ", name_en="Part", km_from=j.km_from, km_to=j.km_to
     )
@@ -278,7 +279,7 @@ def test_an_unknown_layer_is_404_and_a_person_without_the_map_right_is_refused(o
 
 def test_the_popups_name_the_line_the_stations_and_the_people_responsible(org, lab, demo):  # noqa: F811
     c = lab.c["sk_cml"]
-    seg = TrackSegment.objects.filter(line__code="L01").first()
+    seg = found(TrackSegment.objects.filter(line__code="L01").first())
     d = send(c, "get", f"/map/segments/{seg.pk}/").json()
     assert d["line"]["code"] == "L01" and d["gauge"] and d["length_km"] > 0 and d["stations"][0] == "DA"
     assert d["responsible"]["office"].startswith("SSAE/WAY-")

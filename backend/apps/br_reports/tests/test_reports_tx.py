@@ -8,6 +8,7 @@ from decimal import Decimal as D
 
 import pytest
 
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_reports import catalogue
 from apps.br_reports.catalogue import Params
@@ -32,7 +33,7 @@ REQUIRED = {
 
 
 def table(user, org, code, **kw):
-    return catalogue.get(code).run(user, org, Params(**kw))
+    return found(catalogue.get(code)).run(user, org, Params(**kw))
 
 
 def test_every_report_named_in_the_requirements_is_in_the_catalogue():

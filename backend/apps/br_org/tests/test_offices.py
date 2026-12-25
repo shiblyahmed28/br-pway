@@ -8,6 +8,7 @@ from apps.br_org import selectors, services
 from apps.br_org.models import Office, OfficeLevel, OfficeStatus
 from apps.br_org.seeding import SeedContext
 from apps.br_org.seeds import seed_levels
+from apps.br_org.tests.found import found
 from apps.inventory.models import StockDocument, StockTransfer
 from apps.warehouses import stock_presence
 from apps.warehouses.models import OperationalStatus, Warehouse
@@ -147,15 +148,15 @@ def test_update_mirrors_names_and_position_to_the_core_rows(chain):
     )
     store.refresh_from_db()
     assert store.org_unit.name_en == "SSAE/WAY Cumilla (new)" and store.org_unit.name_bn == "নতুন"
-    assert store.warehouse.name_en == "SSAE/WAY Cumilla (new)"
-    assert float(store.warehouse.latitude) == 23.5
+    assert found(store.warehouse).name_en == "SSAE/WAY Cumilla (new)"
+    assert float(found(found(store.warehouse).latitude)) == 23.5
     assert store.phone == "0123"
 
 
 def test_update_cannot_change_key_level_or_parent(chain):
     for field in ("key", "level", "parent", "display_code"):
         with pytest.raises(ValidationFailed):
-            services.update_office(chain["store"], **{field: "x"})
+            services.update_office(chain["store"], **{field: "x"})  # type: ignore[arg-type]
 
 
 def test_status_can_move_between_existing_proposed_and_piloted(chain):
@@ -166,12 +167,12 @@ def test_status_can_move_between_existing_proposed_and_piloted(chain):
 
 # ---- move + the trees stay identical
 def unit_parent_map():
-    return {u.code: (u.parent.code if u.parent_id else None) for u in OrgUnit.objects.select_related("parent")}
+    return {u.code: (u.parent.code if u.parent else None) for u in OrgUnit.objects.select_related("parent")}
 
 
 def office_parent_map():
     return {
-        services.unit_code(o.key): (services.unit_code(o.parent.key) if o.parent_id else None)
+        services.unit_code(o.key): (services.unit_code(o.parent.key) if o.parent else None)
         for o in Office.objects.select_related("parent")
     }
 
@@ -230,7 +231,7 @@ def test_deactivating_a_store_closes_the_unit_and_the_warehouse(chain):
     store.refresh_from_db()
     assert store.status == OfficeStatus.INACTIVE
     assert not store.org_unit.is_active
-    assert store.warehouse.status == OperationalStatus.INACTIVE
+    assert found(store.warehouse).status == OperationalStatus.INACTIVE
     assert services.deactivate_office(store).status == OfficeStatus.INACTIVE  # twice is fine
 
 
@@ -283,7 +284,7 @@ def test_reactivate_needs_an_active_parent_and_restores_everything(chain):
     store = services.reactivate_office(chain["store"])
     store.refresh_from_db()
     assert store.status == OfficeStatus.ACTIVE and store.org_unit.is_active
-    assert store.warehouse.status == OperationalStatus.ACTIVE
+    assert found(store.warehouse).status == OperationalStatus.ACTIVE
 
 
 def test_an_inactive_office_cannot_be_edited(chain):
@@ -308,7 +309,7 @@ def test_descendants_and_office_by_key(chain):
     assert {o.key for o in selectors.descendants(chain["den"])} == {"SUBDIV-CML", "SSAE/WAY-CML"}
     assert selectors.descendants(chain["store"]) == []
     org_id = chain["hq"].organization_id
-    assert selectors.office_by_key(org_id, "SSAE/WAY-CML").pk == chain["store"].pk
+    assert found(selectors.office_by_key(org_id, "SSAE/WAY-CML")).pk == chain["store"].pk
     assert selectors.office_by_key(org_id, "NOPE") is None
 
 

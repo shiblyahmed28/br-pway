@@ -8,10 +8,10 @@ from apps.br_dash import services
 class Command(BaseCommand):
     help = "Backfill the daily dashboard snapshots (receipts and issues every day, the full state at month ends)."
 
-    def add_arguments(self, parser):  # type: ignore[no-untyped-def]
+    def add_arguments(self, parser):
         parser.add_argument("--months", type=int, default=12)
         parser.add_argument("--rebuild", action="store_true", help="redo days that already have a row")
 
-    def handle(self, *args, **options):  # type: ignore[no-untyped-def]
+    def handle(self, *args, **options):
         written = services.backfill(options["months"], force=options["rebuild"])
         self.stdout.write(f"{written} snapshot rows written")

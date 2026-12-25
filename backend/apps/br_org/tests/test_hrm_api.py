@@ -10,6 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from apps.br_comms.models import Delivery
 from apps.br_org import services_hrm
 from apps.br_org.models import BrRoleProfile, Employee, Gang, Office, Section
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import as_, get, manager_of, send
 from apps.br_org.tests.test_scope import person
 from core.accounts.models import User
@@ -192,7 +193,7 @@ def test_section_and_gang_crud(org, admin):
     assert {g["number"] for g in results(get(admin, "/gangs/?office=SSAE/WAY-CML"))} == {"74", "75", "76", "77"}
     assert [g["number"] for g in results(get(admin, f"/gangs/?section={sid}"))] == ["55"]
     assert {s["office"] for s in results(get(admin, "/sections/?office=SSAE/WAY-CML"))} == {"SSAE/WAY-CML"}
-    other_section = Section.objects.filter(office__key="SSAE/WAY-CML").first()
+    other_section = found(Section.objects.filter(office__key="SSAE/WAY-CML").first())
     assert send(admin, "patch", f"/gangs/{gid}/", {"section": str(other_section.pk)}).status_code == 400
     assert send(admin, "post", "/gangs/", {"number": "1"}).status_code == 404
 
@@ -345,7 +346,7 @@ def picture(client, employee, kind="signature", name="s.png", data=PNG):
 
 
 def test_a_manager_sets_and_clears_a_photo_and_a_signature(org, admin):
-    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    man = found(Employee.objects.filter(office__key="SSAE/WAY-CML").first())
     for kind in ("photo", "signature"):
         res = picture(admin, man, kind)
         assert res.status_code == 200, res.json()
@@ -361,7 +362,7 @@ def test_a_manager_sets_and_clears_a_photo_and_a_signature(org, admin):
 
 
 def test_only_a_small_picture_is_accepted(org, admin):
-    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    man = found(Employee.objects.filter(office__key="SSAE/WAY-CML").first())
     assert picture(admin, man, name="s.pdf", data=b"%PDF-1.4 x").status_code == 400
     assert picture(admin, man, data=PNG + b"0" * 1024 * 1024).status_code == 400
     assert admin.post(f"/api/v1/br/employees/{man.pk}/photo/", {}, format="multipart").status_code == 400
@@ -370,7 +371,7 @@ def test_only_a_small_picture_is_accepted(org, admin):
 
 
 def test_a_signature_is_closed_to_people_who_do_not_manage_users(org, admin):
-    man = Employee.objects.filter(office__key="SSAE/WAY-CML").first()
+    man = found(Employee.objects.filter(office__key="SSAE/WAY-CML").first())
     made = picture(admin, man).json()["signature_id"]
     own = manager_of(org, "SSAE/WAY-CML", OWN, "files.attachment.view", "files.attachment.upload")
     assert picture(own, man).status_code == 403

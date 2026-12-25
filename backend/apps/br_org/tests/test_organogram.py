@@ -61,7 +61,7 @@ def test_keys_are_unique_and_codes_that_repeat_get_a_level_prefix(seeded):
 def test_the_hierarchy_is_right(seeded):
     cml = Office.objects.get(key="SSAE/WAY-CML")
     chain = []
-    cursor = cml
+    cursor: Office | None = cml
     while cursor is not None:
         chain.append(cursor.level.code)
         cursor = cursor.parent
@@ -74,10 +74,10 @@ def test_the_hierarchy_is_right(seeded):
 
 def test_the_org_unit_tree_matches(seeded):
     office_map = {
-        services.unit_code(o.key): (services.unit_code(o.parent.key) if o.parent_id else None)
+        services.unit_code(o.key): (services.unit_code(o.parent.key) if o.parent else None)
         for o in Office.objects.select_related("parent")
     }
-    unit_map = {u.code: (u.parent.code if u.parent_id else None) for u in OrgUnit.objects.select_related("parent")}
+    unit_map = {u.code: (u.parent.code if u.parent else None) for u in OrgUnit.objects.select_related("parent")}
     assert office_map == unit_map
 
 

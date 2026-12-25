@@ -52,7 +52,7 @@ def my_store(user: User, organization: Organization, key: str = "") -> Office:
         found = (stores.filter(pk=person.office_id).first() if person else None) or stores.order_by("key").first()
     if found is None:
         raise NotFoundError()
-    return cast(Office, found)
+    return found
 
 
 def own(user: User, organization: Organization) -> QuerySet[BrReqInfo]:

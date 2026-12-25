@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 
 from apps.br_org import services
 from apps.br_org.models import Office, OfficeStatus
+from apps.br_org.tests.found import found
 
 pytestmark = pytest.mark.django_db
 
@@ -75,15 +76,16 @@ def test_later_edits_update_and_move_existing_offices(levels_ready):
         "ZZ",
     )
     assert (
-        store_office.org_unit.name_en == "Store A (renamed)" and store_office.warehouse.name_en == "Store A (renamed)"
+        store_office.org_unit.name_en == "Store A (renamed)"
+        and found(store_office.warehouse).name_en == "Store A (renamed)"
     )
     # a store moved to the new sub-division in the file
     moved = copy.deepcopy(edited)
     subs = moved["zones"][0]["dens"][0]["subs"]
     subs[1]["ssae"] = [subs[0]["ssae"].pop()]
     services.import_organogram(moved)
-    assert Office.objects.get(key="SSAE/WAY-AA").parent.key == "SUBDIV-BB"
-    assert Office.objects.get(key="SSAE/WAY-AA").org_unit.parent.code == "SUBDIV-BB"  # the core unit moved too
+    assert found(Office.objects.get(key="SSAE/WAY-AA").parent).key == "SUBDIV-BB"
+    assert found(Office.objects.get(key="SSAE/WAY-AA").org_unit.parent).code == "SUBDIV-BB"  # the core unit moved too
 
 
 def test_import_offices_command_and_dry_run(levels_ready, tmp_path):

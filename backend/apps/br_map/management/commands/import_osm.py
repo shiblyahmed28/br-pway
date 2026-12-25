@@ -13,12 +13,12 @@ from apps.br_map import services
 class Command(BaseCommand):
     help = "Import railway ways and stations from an OSM GeoJSON export. Safe to run again."
 
-    def add_arguments(self, parser):  # type: ignore[no-untyped-def]
+    def add_arguments(self, parser):
         parser.add_argument("--file", required=True, help="GeoJSON with railway=rail ways (and stations)")
         parser.add_argument("--stations", help="a separate GeoJSON with railway=station points")
         parser.add_argument("--lines", default=str(services.LINES_FILE), help="line definitions (station sequences)")
 
-    def handle(self, *args, **options):  # type: ignore[no-untyped-def]
+    def handle(self, *args, **options):
         for key in ("file", "stations", "lines"):
             if options[key] and not Path(options[key]).is_file():
                 raise CommandError(f"{options[key]} is not a file")

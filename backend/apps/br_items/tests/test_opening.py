@@ -13,6 +13,7 @@ from openpyxl import Workbook, load_workbook
 from apps.br_items import services, services_opening
 from apps.br_items.models import OpeningSession
 from apps.br_org.models import Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
 from apps.masterdata import services as md
@@ -468,7 +469,7 @@ def test_the_audit_entry_of_a_save_keeps_each_line_before_and_after(org, who, st
     sk = who["SK-CML"]
     put(sk, [line(store.item, 5)])
     put(sk, [line(store.item, 8)])
-    entry = AuditLog.objects.filter(action="br_items.opening.lines_saved").order_by("-id").first()
+    entry = found(AuditLog.objects.filter(action="br_items.opening.lines_saved").order_by("-id").first())
     changes = entry.changes["after"]["changes"]
     assert changes[0]["before"]["qty"].startswith("5") and changes[0]["after"]["qty"].startswith("8")
 
@@ -481,7 +482,7 @@ def test_the_opening_posts_to_the_receiving_place_where_requisitions_can_take_it
     from apps.warehouses.models import Location
 
     places = Location.objects.filter(warehouse_id=store.office.warehouse_id)
-    oldest = places.order_by("created_at").first()
+    oldest = found(places.order_by("created_at").first())
     places.filter(system_type="DISPATCH").update(created_at=oldest.created_at - timedelta(days=1))
     put(who["SK-CML"], [line(store.item, 7, "IMP", "NEW", "100")])
     send(who["SK-CML"], "post", URL + "submit/")
@@ -508,7 +509,7 @@ def test_the_opening_posts_to_the_location_named_in_the_setting(org, who, store)
     send(who["SSAE-CML"], "post", URL + "approve/")
     send(who["AEN-CML"], "post", URL + "approve/")
     held = InventoryBalance.objects.filter(warehouse_id=store.office.warehouse_id, item=store.item, on_hand__gt=0)
-    assert {b.location_id for b in held} == {other.pk} and first.pk != other.pk
+    assert {b.location_id for b in held} == {other.pk} and found(first).pk != other.pk
 
 
 def test_cores_default_category_and_grade_are_not_offered(org, who, store):

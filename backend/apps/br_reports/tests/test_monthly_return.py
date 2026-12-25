@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.br_comms.models import Delivery
 from apps.br_org.models import Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_reports import lock, services
@@ -49,9 +50,8 @@ def run(w):  # noqa: F811
 
 
 def sent(code):
-    return {
-        d.recipient.username for d in Delivery.objects.filter(event_code=code, channel="EMAIL", recipient__isnull=False)
-    }
+    mails = Delivery.objects.filter(event_code=code, channel="EMAIL", recipient__isnull=False)
+    return {found(d.recipient).username for d in mails}
 
 
 def test_the_draft_is_made_for_last_month_on_the_draft_day_and_only_once(org, w):  # noqa: F811
@@ -99,7 +99,7 @@ def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, 
     people = {x["user"] for x in done["sent_to"]}
     assert {str(w.aen.pk), str(w.den.pk)} <= people
     assert {w.aen.username, w.den.username} <= sent("br.return.submitted")
-    row = Delivery.objects.filter(event_code="br.return.submitted", channel="EMAIL").first()
+    row = found(Delivery.objects.filter(event_code="br.return.submitted", channel="EMAIL").first())
     files = services.papers(row)
     assert [f[0].rsplit(".", 1)[1] for f in files] == ["pdf", "xlsx"] and files[0][2].startswith(b"%PDF")
     assert services.papers(Delivery(event_code="br.return.reminder", ref_id=str(ret.pk))) == []

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal as D
+from typing import Any
 
 import pytest
 
@@ -26,13 +27,20 @@ pytestmark = pytest.mark.django_db
 PR = "/purchase-requisitions/"
 
 
+class People(World):
+    """The store's people, with the browser sessions this file needs."""
+
+    def __init__(self, org, store) -> None:
+        super().__init__(org, store)
+        self.ssae = client_for(self.incharge, org)
+        self.aen_c, self.den_c = client_for(self.aen, org), client_for(self.den, org)
+
+
 @pytest.fixture
 def w(org):
-    world = World(org, build_store(org))
+    world = People(org, build_store(org))
     for kind in ("direct_in", "in_against_pr", "in_project", "in_contract", "in_section_rehab", "in_recovered"):
         store_services.save_override(world.admin, org, world.store.office, kind, incharge=False, inspection=None)
-    world.ssae = client_for(world.incharge, org)
-    world.aen_c, world.den_c = client_for(world.aen, org), client_for(world.den, org)
     return world
 
 
@@ -310,7 +318,9 @@ def test_a_receipt_row_that_no_pr_line_covers_is_refused_not_skipped(org, w):
 
     pr = approved(w)
     row = PurchaseRequisition.objects.get(pk=pr["id"])
-    info = SimpleNamespace(organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None, note="")
+    info: Any = SimpleNamespace(
+        organization=row.organization, office=row.office, pr_ref=row.no, updated_by=None, note=""
+    )
     with pytest.raises(ValidationFailed):
         purchase_services.on_receipt(info, [{"item": uuid.uuid4(), "pool": "IMP", "qty": "1"}])
 

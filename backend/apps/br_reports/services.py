@@ -162,14 +162,15 @@ def sweep_due(today: date | None = None, *, office: Office | None = None) -> int
     for ret in (due.filter(office=office) if office else due).select_related("office"):
         with transaction.atomic():
             # re-read under lock: a submit that landed while this loop ran must not be overwritten
-            ret = (
+            fresh = (
                 MonthlyReturn.objects.select_for_update(of=("self",))
                 .select_related("office")
                 .filter(pk=ret.pk, status__in=(ReturnStatus.DRAFT, ReturnStatus.CHECKED))
                 .first()
             )
-            if ret is None:
+            if fresh is None:
                 continue
+            ret = fresh
             ret.status, ret.was_late = ReturnStatus.NOT_SUBMITTED, True
             ret.save(update_fields=["status", "was_late", "updated_at"])
             _record(None, "not_submitted", ret, sent=send)

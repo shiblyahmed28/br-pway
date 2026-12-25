@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from django.core.management import call_command
 
+from apps.br_org.models import BrRoleProfile
 from apps.br_org.role_sync import sync_roles
 from apps.br_org.tests.test_scope import holder
 from core.rbac.models import Role, RolePermission
@@ -59,6 +60,6 @@ def test_the_map_flags_of_a_role_count_as_its_permissions(org, admin, seeded_out
     RolePermission.objects.filter(role=role, permission__code="br.map.view").delete()
     sync_roles()
     assert "br.map.view" in codes(role) and "br.map.edit" not in codes(role)
-    role.br_profile.__class__.objects.filter(role=role).update(map_view=False)
+    BrRoleProfile.objects.filter(role=role).update(map_view=False)
     sync_roles(prune=True)
     assert "br.map.view" not in codes(role)

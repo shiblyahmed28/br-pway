@@ -36,7 +36,7 @@ class BrCommsConfig(AppConfig):
         post_migrate.connect(_seed_defaults, sender=self, dispatch_uid="br_comms_default_matrix")
 
 
-def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:  # type: ignore[no-untyped-def]
+def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:
     """A person who is switched off loses every verified sign-in session at once (audit 2)."""
     if not created and not instance.is_active:
         from . import otp
@@ -44,7 +44,7 @@ def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:  # typ
         otp.revoke_sessions(instance)
 
 
-def _skip_placeholder_mail(sender, instance, **kwargs) -> None:  # type: ignore[no-untyped-def]
+def _skip_placeholder_mail(sender, instance, **kwargs) -> None:
     """Core mails the address of the login. A person with only a mobile number has a made-up one there (D-BR-018):
     such a mail can only bounce, so it is not sent. BR's own message reaches them by SMS or their real address."""
     from core.notifications.models import DeliveryStatus

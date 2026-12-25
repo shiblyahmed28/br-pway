@@ -2,10 +2,13 @@
 
 import os
 
+import environ
 from celery.schedules import crontab
 
 # base.py has defined all of these by the time it imports this module
-from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS, REST_FRAMEWORK, env
+from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS, REST_FRAMEWORK
+
+_env = environ.Env()  # base.py has put `.env` into the environment by now; `_` keeps it out of `import *`
 
 BR_APPS = [
     "apps.br_org",
@@ -22,12 +25,12 @@ BR_APPS = [
 INSTALLED_APPS.extend(BR_APPS)  # type: ignore[has-type]  # base.py is only half-run here, on purpose
 
 # Public BR UI configuration, served by GET /api/v1/br/config/ (apps.br_org). Infrastructure, so it lives in .env.
-BR_DEMO_MODE = env.bool("BR_DEMO_MODE", default=False)
+BR_DEMO_MODE = _env.bool("BR_DEMO_MODE", default=False)
 if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
     BR_DEMO_MODE = False  # tests must not depend on the developer's .env; a test that needs demo mode sets it itself
-BR_SEED_WORKERS = env.int("BR_SEED_WORKERS", default=0)  # stores the demo seed writes at once; 0: one per processor
+BR_SEED_WORKERS = _env.int("BR_SEED_WORKERS", default=0)  # stores the demo seed writes at once; 0: one per processor
 BR_SEED_HISTORY = not os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test")  # its own test turns it on
-BR_DEFAULT_LANG = env("BR_DEFAULT_LANG", default="bn")
+BR_DEFAULT_LANG = _env("BR_DEFAULT_LANG", default="bn")
 BR_LOGO_URL = "/br/br-logo.png"
 
 # Who delivers the set-password link of a new login (apps.br_org.notifiers). 2.2 replaces the logging stand-in with
@@ -36,14 +39,14 @@ BR_SET_PASSWORD_NOTIFIER = "apps.br_comms.notifier.OtpSetPasswordNotifier"
 
 # E-mail and SMS (apps.br_comms, D-BR-006/007). EMAIL_MODE picks the SMTP server; the Gmail values are the
 # EMAIL_HOST* settings of base.py. SMS_PROVIDER picks the SMS adapter; the real ones read these keys.
-EMAIL_MODE = env("EMAIL_MODE", default="mailpit")
-BR_MAILPIT_HOST = env("BR_MAILPIT_HOST", default="mailpit")
-BR_MAILPIT_PORT = env.int("BR_MAILPIT_PORT", default=1025)
-SMS_PROVIDER = env("SMS_PROVIDER", default="mock")
-SMS_API_KEY = env("SMS_API_KEY", default="")
-SMS_API_SECRET = env("SMS_API_SECRET", default="")  # CloudXino
-SMS_USERNAME = env("SMS_USERNAME", default="")
-SMS_SENDER_ID = env("SMS_SENDER_ID", default="")
+EMAIL_MODE = _env("EMAIL_MODE", default="mailpit")
+BR_MAILPIT_HOST = _env("BR_MAILPIT_HOST", default="mailpit")
+BR_MAILPIT_PORT = _env.int("BR_MAILPIT_PORT", default=1025)
+SMS_PROVIDER = _env("SMS_PROVIDER", default="mock")
+SMS_API_KEY = _env("SMS_API_KEY", default="")
+SMS_API_SECRET = _env("SMS_API_SECRET", default="")  # CloudXino
+SMS_USERNAME = _env("SMS_USERNAME", default="")
+SMS_SENDER_ID = _env("SMS_SENDER_ID", default="")
 
 CELERY_BEAT_SCHEDULE["br-send-queued-emails"] = {  # type: ignore[has-type]
     "task": "br_comms.send_queued_emails",
@@ -88,13 +91,13 @@ CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
 # The OTP gate (apps.br_comms.authentication): the API asks every signed-in session for a one-time code when the setting
 # `br.otp.login_enabled` is on. BR_OTP_GATE is the infrastructure switch behind it (tests turn it off unless they
 # test it).
-BR_OTP_GATE = env.bool("BR_OTP_GATE", default=True)
+BR_OTP_GATE = _env.bool("BR_OTP_GATE", default=True)
 if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
     BR_OTP_GATE = False
 # Admin events (new office, new user, a locked account...) are also e-mailed here when it is set (notify, 2.3).
-BR_ADMIN_COPY_EMAIL = env("BR_ADMIN_COPY_EMAIL", default="")
+BR_ADMIN_COPY_EMAIL = _env("BR_ADMIN_COPY_EMAIL", default="")
 # The address people open; used in e-mailed links.
-BR_PUBLIC_URL = env("BR_PUBLIC_URL", default="http://localhost:38080")
+BR_PUBLIC_URL = _env("BR_PUBLIC_URL", default="http://localhost:38080")
 
 REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] = [  # type: ignore[has-type]
     "apps.br_comms.authentication.OtpGatedAuthentication"

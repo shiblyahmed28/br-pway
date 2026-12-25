@@ -336,7 +336,7 @@ def value_by_level(rows: list[dict[str, Any]], organization: Organization, level
             {"code": everyone[k].key, "name_bn": everyone[k].name_bn, "name_en": everyone[k].name_en, "value": v}
             for k, v in per.items()
         ),
-        key=lambda x: x["code"],
+        key=lambda x: str(x["code"]),
     )
     if loose:  # the parts must add up to the whole
         out.append({"code": "", "name_bn": "অনির্ধারিত", "name_en": "Unassigned", "value": loose})
@@ -395,13 +395,13 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
     from core.rbac.selectors import has_permission
 
     can_see_log = has_permission(user, organization, "audit.log.view")  # the tail shows what the log screen shows
-    tail = []
+    tail: list[Any] = []
     if can_see_log:
         log = AuditLog.objects.filter(organization=organization)
         scope = org_selectors.user_scope(user, organization, "audit.log.view")
         if not scope.everything:  # narrowed by org unit, like the log screen (S2, D-BR-068)
             log = log.filter(actor_id__in=audit_selectors.visible_person_ids(user, organization, scope))
-        tail = log.order_by("-at")[:8]
+        tail = list(log.order_by("-at")[:8])
     return {
         "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
         "users": OrganizationMembership.objects.filter(organization=organization, user__is_active=True).count(),
@@ -459,7 +459,7 @@ WIDGETS: dict[str, tuple[str, ...]] = {
 def version(organization: Organization) -> int:
     """Changes whenever a posting, an approval or a return moves numbers, so a cached dashboard is dropped at once
     (D-BR-048 (17))."""
-    return int(cache.get_or_set(f"br-dash-ver:{organization.pk}", 1, None))
+    return int(cache.get_or_set(f"br-dash-ver:{organization.pk}", 1, None) or 1)
 
 
 def bump(organization_id: Any) -> None:
@@ -486,7 +486,7 @@ def dashboard(user: User, organization: Organization, kind: str, wanted: list[st
     key = f"br-dash:{organization.pk}:{version(organization)}:{user.pk}:{kind}:{scope}:{gates}:{today.isoformat()}"
     hit = cache.get(key)
     if hit is not None:
-        return hit  # type: ignore[no-any-return]
+        return hit
     rows = stock_view(user, organization, StockFilters(offices=[o.key for o in offices])) if offices else []
     pending = pending_tasks(user, organization)
     want = WIDGETS[kind]

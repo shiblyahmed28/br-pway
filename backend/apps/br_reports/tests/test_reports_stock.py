@@ -12,6 +12,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from apps.br_org.models import Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_reports import catalogue, export
 from apps.br_reports.catalogue import Params
@@ -25,7 +26,7 @@ CODES = ["current_stock", "stock_overview", "stock_register", "opening_stock", "
 
 
 def table(user, org, code, **kw):
-    return catalogue.get(code).run(user, org, Params(**kw))
+    return found(catalogue.get(code)).run(user, org, Params(**kw))
 
 
 def test_the_catalogue_lists_the_six_stock_reports_for_a_viewer(org, w):  # noqa: F811

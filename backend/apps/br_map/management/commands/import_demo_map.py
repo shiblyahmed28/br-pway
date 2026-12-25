@@ -8,6 +8,6 @@ from apps.br_map import services
 class Command(BaseCommand):
     help = "Import the demo stations and lines (straight segments). Safe to run again."
 
-    def handle(self, *args, **options):  # type: ignore[no-untyped-def]
+    def handle(self, *args, **options):
         report = services.import_demo_map()
         self.stdout.write(f"demo map imported: {report.as_dict()}")

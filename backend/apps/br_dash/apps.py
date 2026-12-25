@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from django.apps import AppConfig
 
 
@@ -15,7 +17,7 @@ class BrDashConfig(AppConfig):
 
         from . import selectors
 
-        def posted(*, transaction_id: object, **_: object) -> None:
+        def posted(*, transaction_id: UUID | str, **_: object) -> None:
             from apps.inventory.models import InventoryTransaction
 
             org = (

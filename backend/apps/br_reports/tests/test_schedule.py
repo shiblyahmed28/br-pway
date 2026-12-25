@@ -172,8 +172,13 @@ def test_the_daily_jobs_wake_every_hour_but_work_only_in_the_hour_of_the_setting
 
     from apps.br_reports import services_schedule, tasks
 
-    calls = []
-    monkeypatch.setattr(services_schedule, "dispatch_due", lambda: calls.append(1) or {"sent": 0})
+    calls: list[int] = []
+
+    def sending() -> dict[str, int]:
+        calls.append(1)
+        return {"sent": 0}
+
+    monkeypatch.setattr(services_schedule, "dispatch_due", sending)
     at = lambda h: monkeypatch.setattr(  # noqa: E731
         timezone, "localtime", lambda *a, **k: dt.datetime(2026, 12, 24, h, 5, tzinfo=ZoneInfo("Asia/Dhaka"))
     )

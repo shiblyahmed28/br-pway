@@ -7,6 +7,8 @@ organisation on the same database has stock of its own."""
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from django.db import connection, transaction
 
 from apps.br_comms.models import Delivery, EmailOutbox, SmsOutbox
@@ -45,7 +47,7 @@ def _tables() -> list[str]:
     return sorted(found)
 
 
-def _others(tables: list[str], organization_id: object) -> list[str]:
+def _others(tables: list[str], organization_id: UUID) -> list[str]:
     """The tables that hold rows of another organisation."""
     out = []
     with connection.cursor() as cursor:

@@ -439,7 +439,7 @@ def set_employee_active(employee: Employee, active: bool, *, actor: User | None 
     if employee.is_active == active:
         return employee
     before = _employee_state(employee)
-    if not active and employee.user_id is not None and employee.user.is_active:
+    if not active and employee.user is not None and employee.user.is_active:
         deactivate_login(employee, actor=actor)
     employee.is_active = active
     employee.updated_by = actor
@@ -627,7 +627,7 @@ def reset_login(user: User, *, actor: User | None = None) -> bool:
 
 def deactivate_login(employee: Employee, *, actor: User | None = None) -> User:
     """Close the login (Keycloak and locally); sessions end. The employee record stays."""
-    if employee.user_id is None:
+    if employee.user is None:
         raise ConflictError("The employee has no login.", message_bn="কর্মীর লগইন নেই।", code="no_login")
     actor = actor or system_actor()
     _not_own(employee, actor)
@@ -681,8 +681,11 @@ def change_roles(
         .select_related("role__br_profile", "organization", "user")
     )
     gone = [a for a in held if a.role_id not in wanted]
+    offices_of = dict(
+        BrRoleProfile.objects.filter(role__in=[a.role_id for a in gone]).values_list("role_id", "office_id")
+    )
     reachable = set(reach.values_list("pk", flat=True))
-    if any(a.role.br_profile.office_id not in reachable for a in gone):
+    if any(offices_of[a.role_id] not in reachable for a in gone):
         raise ConflictError(
             "The person holds a role in an office you do not manage. Ask the administrator.",
             message_bn="ব্যক্তির এমন অফিসে ভূমিকা আছে যা আপনার আওতায় নেই। অ্যাডমিনকে জানান।", code="role_out_of_reach",

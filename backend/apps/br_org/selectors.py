@@ -300,7 +300,7 @@ def roles_by_user(user_ids: Collection[Any]) -> dict[Any, list[dict[str, str]]]:
         .order_by("role__code")
     )
     for a in rows:
-        profile = a.role.br_profile
+        profile: BrRoleProfile = a.role.br_profile  # type: ignore[attr-defined]  # a reverse one-to-one
         out.setdefault(a.user_id, []).append(
             {"code": a.role.code, "role_type": profile.role_type, "office": profile.office.key}
         )
@@ -365,4 +365,5 @@ def gangs_qs(user: User, organization: Organization) -> QuerySet[Gang]:
 
 def user_person(user: User, organization: Organization) -> dict[str, str] | None:
     """The name of the person behind a login in both languages (None for a login without an employee record)."""
-    return Employee.objects.filter(organization=organization, user=user).values("name_bn", "name_en").first()
+    found = Employee.objects.filter(organization=organization, user=user).first()
+    return {"name_bn": found.name_bn, "name_en": found.name_en} if found else None

@@ -14,6 +14,7 @@ from apps.br_items.models import ReorderLevel
 from apps.br_items.tests.world import build_store
 from apps.br_map.models import Station
 from apps.br_org.models import Designation, Employee, Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import services as store_services
@@ -642,7 +643,7 @@ def test_the_person_whose_requisition_lacked_the_items_hears_that_they_arrived(o
     from apps.br_store.tests.test_requisitions import make, step
 
     office = lab.cml.office
-    section = Section.objects.filter(office=office).first()
+    section = found(Section.objects.filter(office=office).first())
     gang = Gang.objects.create(organization=org, section=section, office=office, number="7")
     man = Employee.objects.create(
         organization=org, name_bn="রহিম", name_en="Rahim", office=office, gang=gang, mobile="+8801711000001",

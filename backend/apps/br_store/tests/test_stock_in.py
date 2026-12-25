@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.br_comms.models import Delivery
 from apps.br_items.tests.world import build_store
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import hooks, services_in
@@ -209,7 +210,7 @@ def test_the_incharge_sees_the_challan_and_the_value_of_a_recovered_receipt(org,
 
     issue = _issue_expecting(w)
     doc = make(w, kind="RECOVERED", qty="60", rate="2.5", pool="SAR", grade="SH", header={"issue": issue})
-    facts, _ = _receipt(org, doc["id"])
+    facts, _ = found(_receipt(org, doc["id"]))
     said = {f["key"]: f for f in facts}
     assert said["challan"]["value_en"] == send(w.sk, "get", f"{OUT}{issue}/").json()["challan_no"] != ""
     assert said["value"]["value_en"] == "৳150.00" and said["value"]["value_bn"] == "৳১৫০.০০"

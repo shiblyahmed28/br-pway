@@ -19,6 +19,7 @@ from apps.br_dash.models import DailySnapshot
 from apps.br_org import seeding, seeding_clear
 from apps.br_org import services as org_services
 from apps.br_org.models import Office
+from apps.br_org.tests.found import found
 from apps.br_purchase.models import PurchaseRequisition
 from apps.br_reports.models import MonthlyReturn
 from apps.br_store import services_out
@@ -77,7 +78,7 @@ def test_history_lies_in_the_past_and_went_through_the_papers(told):
     assert InventoryMovement.objects.filter(posted_at__lt=now - timedelta(days=20)).exists()
     issues = BrIssueInfo.objects.filter(office__key=CML)
     assert issues.filter(stage="POSTED").exclude(challan_no="").count() >= 5
-    first = issues.order_by("created_at").first()
+    first = found(issues.order_by("created_at").first())
     assert first.created_at < now - timedelta(days=20)  # the lists and reports go by the creation time
     logged = AuditLog.objects.filter(object_id=first.document_id, action="br_store.direct_out.posted").first()
     assert logged is not None and logged.at < now - timedelta(days=20)

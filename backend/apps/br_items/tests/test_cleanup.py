@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 from apps.br_items import selectors, services
 from apps.br_items import services_cleanup as cleanup
 from apps.br_items.models import BatchStatus, BrItemProfile, CleanupGroup, CleanupRow, Decision
+from apps.br_org.tests.found import found
 from apps.inventory.models import ItemPool
 from apps.masterdata.models import Item
 from core.accounts.models import User
@@ -119,7 +120,7 @@ def test_an_imported_item_can_come_back_as_recovered_material(org, actor):
     """The clips were found in Petty stock only, so the old ones could not be received back (D-BR-100)."""
     batch = cleanup.build_batch(actor, org, rows_of(SMALL.splitlines(True)[1]), "one.tsv")
     cleanup.approve_batch(actor, org, batch.pk)
-    item = batch.groups.get().item
+    item = found(batch.groups.get().item)
 
     def pools() -> set[str]:
         return set(ItemPool.objects.filter(item=item).values_list("pool__code", flat=True))
@@ -243,7 +244,7 @@ def test_the_seed_step_runs_twice_and_the_second_run_creates_nothing(org, actor,
 def test_an_unapproved_item_list_is_refused_outside_the_demo_seed(org):
     from core.common.exceptions import ConflictError
 
-    actor = User.objects.filter(is_super_admin=True).first()
+    actor = found(User.objects.filter(is_super_admin=True).first())
     spec = {"approved": False, "items": []}
     with pytest.raises(ConflictError):
         cleanup.import_fixture(actor, org, spec)

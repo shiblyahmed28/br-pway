@@ -80,7 +80,7 @@ def scale_lookup(
     item_ids: set[uuid.UUID], office_ids: set[uuid.UUID]
 ) -> Callable[[uuid.UUID, uuid.UUID | None], Decimal | None]:
     """`sanction_scale` for many rows at the cost of two queries: the office's own value, else the item's default."""
-    own = {
+    own: dict[tuple[uuid.UUID, uuid.UUID | None], Decimal | None] = {
         (i, o): v
         for i, o, v in ItemOfficeSetting.objects.filter(item_id__in=item_ids, office_id__in=office_ids).values_list(
             "item_id", "office_id", "sanction_scale"

@@ -34,7 +34,7 @@ class LoggingSetPasswordNotifier(SetPasswordNotifier):
 
 
 def get_notifier() -> SetPasswordNotifier:
-    return import_string(settings.BR_SET_PASSWORD_NOTIFIER)()  # type: ignore[no-any-return]
+    return import_string(settings.BR_SET_PASSWORD_NOTIFIER)()
 
 
 def make_link(user: User) -> str:

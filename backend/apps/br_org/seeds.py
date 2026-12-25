@@ -74,9 +74,9 @@ def _record_office(ctx: SeedContext, office: Office) -> None:
     office points at its org unit and warehouse (which point at the locations), and each role profile points at the
     office and its core role."""
     ctx.record(office.org_unit)
-    if office.warehouse_id is not None:
+    if office.warehouse is not None:
         ctx.record(office.warehouse)
-        for location in Location.objects.filter(warehouse_id=office.warehouse_id):
+        for location in Location.objects.filter(warehouse=office.warehouse):
             ctx.record(location)
     ctx.record(office)
     _record_roles(ctx, office.role_profiles.select_related("role").order_by("created_at"))

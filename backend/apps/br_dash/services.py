@@ -7,7 +7,7 @@ import calendar
 import logging
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 from django.db.models import Q, Sum
@@ -67,7 +67,7 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
     from apps.br_store.selectors_stock import grade_factor, grade_factor_table
     from apps.inventory.models import StockGrade
 
-    movements = InventoryMovement.objects.filter(warehouse_id=office.warehouse_id)
+    movements = InventoryMovement.objects.filter(warehouse_id=cast(Any, office.warehouse_id))
     end = _end_of(day)
     value, items, below, out = ZERO, 0, 0, 0
     if with_stock:

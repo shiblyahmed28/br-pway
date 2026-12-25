@@ -249,9 +249,10 @@ def pool_move_stock(actor: User, organization: Organization, office: Office, dat
     to_grade = line.grade  # the grade may change too (S/H to U/S): `to_grade`, else it stays (D-BR-064)
     wanted = str(data.get("to_grade", "") or "").upper()
     if wanted and wanted != line.grade.code:
-        to_grade = StockGrade.objects.for_org(organization).filter(code=wanted, is_active=True).first()
-        if to_grade is None:
+        chosen = StockGrade.objects.for_org(organization).filter(code=wanted, is_active=True).first()
+        if chosen is None:
             raise _invalid("to_grade", "Choose a valid condition.", "সঠিক অবস্থা বেছে নিন।", "to_grade")
+        to_grade = chosen
     if to_pool is None or (to_pool.pk == line.pool.pk and to_grade.pk == line.grade.pk):
         raise _invalid("to_pool", "Choose a different category.", "ভিন্ন ক্যাটাগরি বেছে নিন।", "to_pool")
     _allowed_pool(organization, line.item, to_pool)

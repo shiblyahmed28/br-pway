@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.br_dash import selectors, services
 from apps.br_dash.models import DailySnapshot
 from apps.br_org.models import Office
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import client_for, send
 from apps.br_org.tests.test_scope import holder
 from apps.br_reports import catalogue
@@ -54,11 +55,11 @@ def test_the_incharge_and_keeper_open_their_own_dashboards_and_no_other(org, lab
 def test_the_stock_tiles_equal_the_current_stock_report_totals(org, lab):  # noqa: F811
     stocked(lab)
     data = send(lab.c["aen"], "get", "/dashboard/SUBDIV/").json()
-    report = catalogue.get("current_stock").run(lab.aen, org, Params())
+    report = found(catalogue.get("current_stock")).run(lab.aen, org, Params())
     rows = stock_view(lab.aen, org, StockFilters())
     assert D(str(tile(data, "stock_value")["value"])) == report.totals["value"] == totals(rows)["value"]
     assert tile(data, "lines")["value"] == len(report.rows) > 0
-    low = catalogue.get("reorder_out_of_stock").run(lab.aen, org, Params())
+    low = found(catalogue.get("reorder_out_of_stock")).run(lab.aen, org, Params())
     assert tile(data, "below_reorder")["value"] + tile(data, "out_of_stock")["value"] == len(low.rows)  # no overlap
 
 
@@ -66,7 +67,7 @@ def test_below_reorder_counts_the_lines_the_reorder_report_lists(org, lab):  # n
     stocked(lab)
     lab.reorder(10**6, "LKM")  # every line at Laksam is under its level now
     data = send(lab.c["aen"], "get", "/dashboard/SUBDIV/").json()
-    report = catalogue.get("reorder_out_of_stock").run(lab.aen, org, Params())
+    report = found(catalogue.get("reorder_out_of_stock")).run(lab.aen, org, Params())
     assert tile(data, "below_reorder")["value"] >= 1
     assert {r["item_code"] for r in data["reorder"]} <= {r["item_code"] for r in report.rows}
 
@@ -80,10 +81,10 @@ def test_each_stock_tile_opens_exactly_the_lines_it_counts(org, lab):  # noqa: F
     assert "state=below" in below["link"] and "state=out" in out["link"]
     assert "stage=IN_TRANSIT" in tile(data, "in_transit")["link"]
     for state, kpi in (("below", below), ("out", out)):
-        rows = catalogue.get("reorder_out_of_stock").run(lab.aen, org, Params(state=state)).rows
+        rows = found(catalogue.get("reorder_out_of_stock")).run(lab.aen, org, Params(state=state)).rows
         assert len(rows) == kpi["value"], state
     assert (
-        catalogue.get("transfer_report").run(lab.aen, org, Params(stage="IN_TRANSIT")).rows == []
+        found(catalogue.get("transfer_report")).run(lab.aen, org, Params(stage="IN_TRANSIT")).rows == []
     )  # none dispatched yet
 
 
@@ -155,7 +156,7 @@ def test_backfill_fills_the_past_months_and_the_trend_reads_them(org, lab):  # n
     today = timezone.localdate()
     series = selectors.trend(selectors.scope_offices(lab.aen, org, []), today)
     assert 1 <= len(series) <= 4 and all({"month", "receipts", "issues", "value"} <= set(m) for m in series)
-    assert today - timedelta(days=1) >= DailySnapshot.objects.order_by("-day").first().day
+    assert today - timedelta(days=1) >= found(DailySnapshot.objects.order_by("-day").first()).day
 
 
 def test_the_den_dashboard_lists_the_stores_of_its_own_division_only(org, lab):  # noqa: F811
@@ -462,7 +463,7 @@ def test_a_most_used_row_opens_the_item_report_for_the_same_twelve_months(org, l
     query = chain.filter.return_value.values.return_value.annotate.return_value.order_by.return_value
     query.__getitem__.return_value = rows
     monkeypatch.setattr(selectors, "InventoryMovement", mock.MagicMock(objects=chain))
-    office = Office.objects.filter(warehouse__isnull=False).first()
+    office = found(Office.objects.filter(warehouse__isnull=False).first())
     out = selectors.most_used([office], date(2026, 12, 24))
     assert out[0]["qty"] == D("5")
     assert "q=PW-1" in out[0]["link"] and "from=" in out[0]["link"] and "to=2026-12-24" in out[0]["link"]

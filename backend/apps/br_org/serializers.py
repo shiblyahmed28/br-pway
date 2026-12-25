@@ -12,7 +12,7 @@ from . import selectors
 from .models import BrRoleProfile, DashboardType, Office, OfficeStatus, RoleType, ScopeMode
 
 
-class BrConfigSerializer(serializers.Serializer[dict[str, object]]):
+class BrConfigSerializer(serializers.Serializer[selectors.BrConfig]):
     demo_mode = serializers.BooleanField()
     default_lang = serializers.ChoiceField(choices=["bn", "en"])
     logo_url = serializers.CharField()
@@ -20,7 +20,7 @@ class BrConfigSerializer(serializers.Serializer[dict[str, object]]):
 
 class OfficeSerializer(serializers.ModelSerializer[Office]):
     level = serializers.CharField(source="level.code")
-    parent = serializers.CharField(source="parent.key", default=None)
+    parent = serializers.CharField(source="parent.key", default=None)  # type: ignore[assignment]  # DRF names its own `parent`
     has_store = serializers.SerializerMethodField()
 
     class Meta:
@@ -36,7 +36,9 @@ class OfficeSerializer(serializers.ModelSerializer[Office]):
 
 class OfficeCreateSerializer(serializers.Serializer[dict[str, Any]]):
     level = serializers.CharField(max_length=20)
-    parent = serializers.CharField(max_length=40, allow_null=True, required=False, default=None)
+    parent = serializers.CharField(  # type: ignore[assignment]
+        max_length=40, allow_null=True, required=False, default=None
+    )
     display_code = serializers.CharField(max_length=12)
     name_bn = serializers.CharField(max_length=200)
     name_en = serializers.CharField(max_length=200)
@@ -55,7 +57,7 @@ class OfficeUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     name_bn = serializers.CharField(max_length=200, required=False)
     name_en = serializers.CharField(max_length=200, required=False)
     status = serializers.ChoiceField(choices=OfficeStatus.choices, required=False)
-    parent = serializers.CharField(max_length=40, required=False)
+    parent = serializers.CharField(max_length=40, required=False)  # type: ignore[assignment]
     station_code = serializers.CharField(max_length=20, required=False, allow_null=True, allow_blank=True)
     lat = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
     lon = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)

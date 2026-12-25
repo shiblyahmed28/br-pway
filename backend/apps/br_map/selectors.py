@@ -209,7 +209,9 @@ def responsible(office: Office | None, profile_ids: bool = False) -> dict[str, A
     """The store, its sub-division and division, each with the people who hold its roles; the store's gangs."""
     if office is None:
         return None
-    chain, node, seen = [], office, set()
+    chain: list[Office] = []
+    seen: set[Any] = set()
+    node: Office | None = office
     while node is not None and node.pk not in seen:
         seen.add(node.pk)
         chain.append(node)
@@ -370,7 +372,7 @@ def config(org: Organization) -> dict[str, Any]:
 
     from core.settings_registry import selectors as settings_selectors
 
-    zoom = dict(DEFAULT_LABEL_ZOOM)
+    zoom: dict[str, float] = dict(DEFAULT_LABEL_ZOOM)
     try:
         raw = json.loads(str(settings_selectors.get("br.map.label_min_zoom", org=org)))
         zoom.update({k: float(raw[k]) for k in zoom if isinstance(raw.get(k), int | float)})

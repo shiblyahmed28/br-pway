@@ -431,7 +431,7 @@ def update_office(office: Office, *, actor: User | None = None, **changes: objec
     office.save()
     if {"name_bn", "name_en"} & changes.keys():
         org_services.update_org_unit(None, office.org_unit, {"name_en": office.name_en, "name_bn": office.name_bn})  # type: ignore[arg-type]
-    if office.warehouse_id is not None and {"name_bn", "name_en", "address", "lat", "lon"} & changes.keys():
+    if office.warehouse is not None and {"name_bn", "name_en", "address", "lat", "lon"} & changes.keys():
         warehouse_services.update_warehouse(
             None, office.warehouse,
             {"name_en": office.name_en, "name_bn": office.name_bn, "address": office.address,
@@ -486,7 +486,7 @@ def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
             code="has_open_documents",
         )  # fmt: skip
     before = _office_snapshot(office)
-    if office.warehouse_id is not None:  # core refuses (409 has_stock) when any balance is not zero
+    if office.warehouse is not None:  # core refuses (409 has_stock) when any balance is not zero
         warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.INACTIVE)
     org_services.set_org_unit_active(None, office.org_unit, False)  # type: ignore[arg-type]
     office.status = OfficeStatus.INACTIVE
@@ -513,7 +513,7 @@ def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
         )
     before = _office_snapshot(office)
     org_services.set_org_unit_active(None, office.org_unit, True)  # type: ignore[arg-type]
-    if office.warehouse_id is not None:
+    if office.warehouse is not None:
         warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.ACTIVE)
     office.status = OfficeStatus.ACTIVE
     office.updated_by = actor
@@ -939,8 +939,8 @@ def refresh_role_scope(profile: BrRoleProfile, *, children: dict[Any, list[Offic
     )
     if same:
         return False
-    rbac_services.update_role(  # type: ignore[arg-type]
-        None,
+    rbac_services.update_role(
+        None,  # type: ignore[arg-type]  # the system does it, not a person
         role,
         {"default_scope_type": scope_type, "default_org_unit": unit_id, "default_warehouses": warehouse_ids},
     )

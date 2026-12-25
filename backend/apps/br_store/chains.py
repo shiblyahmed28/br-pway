@@ -6,6 +6,8 @@ submissions take turns), writes an audit entry when the chain changed, and write
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from apps.br_org.models import Office
 from apps.workflow.models import ApprovalWorkflow
 from apps.workflow.services import design
@@ -22,7 +24,7 @@ def ensure_workflow(
         document_type=document_type,
         name_en=f"BR {document_type}: {office.key}",
         name_bn=f"{title_bn}: {office.key}",
-        warehouse_id=office.warehouse_id,
+        warehouse_id=cast(Any, office.warehouse_id),  # a store always has one
         steps=[{"resolver": code} for code in chain],
         source="br_store.chains",
     )

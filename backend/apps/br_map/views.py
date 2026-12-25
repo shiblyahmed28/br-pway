@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -12,6 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.accounts.models import User
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 from core.rbac.selectors import has_permission
@@ -90,18 +91,18 @@ class DetailView(_Base):
     def patch(self, request: Request, kind: str, ident: str) -> Response:
         """Edit details (`br.map.edit`): a station or line by code, a segment or place by id. Geometry never changes."""
         org = current_organization(request)
-        actor = request.user
+        actor = cast(User, request.user)  # signed in: the permission check ran first
         if kind == "stations":
             obj = Station.objects.filter(organization=org, code=ident).first()
             if obj is None:
                 raise NotFound()
-            services_edit.update_station(actor, obj, **_data(serializers.StationUpdateSerializer, request))  # type: ignore[arg-type]
+            services_edit.update_station(actor, obj, **_data(serializers.StationUpdateSerializer, request))
             return Response(selectors.station_detail(org, obj.code, has_permission(actor, org, "br.hrm.manage")))
         if kind == "lines":
             line = RailLine.objects.filter(organization=org, code=ident).first()
             if line is None:
                 raise NotFound()
-            services_edit.update_line(actor, line, **_data(serializers.LineUpdateSerializer, request))  # type: ignore[arg-type]
+            services_edit.update_line(actor, line, **_data(serializers.LineUpdateSerializer, request))
             return Response(selectors.line_detail(org, line.code))
         try:
             pk = uuid.UUID(ident)
@@ -111,13 +112,13 @@ class DetailView(_Base):
             seg = TrackSegment.objects.filter(organization=org, pk=pk).select_related("line").first()
             if seg is None:
                 raise NotFound()
-            services_edit.save_segment(actor, seg, **_data(serializers.SegmentSaveSerializer, request))  # type: ignore[arg-type]
+            services_edit.save_segment(actor, seg, **_data(serializers.SegmentSaveSerializer, request))
             return Response(selectors.segment_detail(org, pk, has_permission(actor, org, "br.hrm.manage")))
         if kind == "places":
             place = Place.objects.filter(organization=org, pk=pk).first()
             if place is None:
                 raise NotFound()
-            services_edit.update_place(actor, place, **_data(serializers.PlaceUpdateSerializer, request))  # type: ignore[arg-type]
+            services_edit.update_place(actor, place, **_data(serializers.PlaceUpdateSerializer, request))
             return Response(selectors.place_detail(org, pk))
         raise NotFound()
 

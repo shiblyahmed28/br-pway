@@ -142,8 +142,8 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         from apps.br_purchase.models import PurchaseRequisition
 
         for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases):
-            total = f"৳{money(pr.est_total)}"
-            out[pr.pk] = (f"{pr.justification} · {bn_digits(total)}", f"{pr.justification} · {total}")
+            taka = f"৳{money(pr.est_total)}"
+            out[pr.pk] = (f"{pr.justification} · {bn_digits(taka)}", f"{pr.justification} · {taka}")
     issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
     for issue in (
         BrIssueInfo.objects.filter(organization=organization, document_id__in=issues)

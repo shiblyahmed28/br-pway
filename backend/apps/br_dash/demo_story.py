@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from functools import partial
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -263,12 +264,12 @@ class Story:
         for move in plan.moves:
             month = (move.at.year, move.at.month)
             for earlier in sorted(k for k in months if k < month and k not in done):
-                _again(lambda month=earlier: send_return(month))
+                _again(partial(send_return, earlier))
                 done.add(earlier)
-            _again(lambda move=move: self._post(office, plan, move))
+            _again(partial(self._post, office, plan, move))
             made += 1
         for earlier in sorted(k for k in months if k < (self.today.year, self.today.month) and k not in done):
-            _again(lambda month=earlier: send_return(month))
+            _again(partial(send_return, earlier))
         return made
 
     def _levels(self, office: Office, plan: Plan) -> None:
@@ -481,14 +482,14 @@ def fixed_default(name: str) -> tuple[int, int]:
     return monthly, level
 
 
-def _again(work: Callable[[], None]) -> None:
+def _again(work: Callable[[], object]) -> None:
     for attempt in range(6):
         try:
-            return work()
+            work()
+            return
         except OperationalError as error:
             if attempt == 5 or getattr(error.__cause__, "sqlstate", None) not in RETRY:
                 raise
-    return None
 
 
 def stores(organization: Organization) -> list[Office]:

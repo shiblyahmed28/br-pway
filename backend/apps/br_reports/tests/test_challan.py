@@ -7,6 +7,7 @@ from decimal import Decimal as D
 
 import pytest
 
+from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_reports import challan
 from apps.br_reports.numwords import bangla_number_words, bn_digits, quantity_text, quantity_words
@@ -152,7 +153,7 @@ def test_the_signers_are_the_people_who_acted_and_the_office_post_is_the_fallbac
     office = w.store.office
     mine = Employee.objects.filter(office=office, user=w.keeper, is_active=True).first()
     if mine is not None:
-        assert challan._keeper(office, w.keeper).pk == mine.pk  # D-BR-048 (11): the keeper who issued
+        assert found(challan._keeper(office, w.keeper)).pk == mine.pk  # D-BR-048 (11): the keeper who issued
     assert challan._keeper(office, None) == challan._staff(office, "OPERATOR")  # nobody known: the office's own
     assert challan._incharge(office, "00000000-0000-0000-0000-000000000000") == challan._staff(office, "SSAE/WAY")
 
@@ -210,7 +211,7 @@ def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  #
     w.finish(doc["id"])
     info = BrIssueInfo.objects.get(document_id=doc["id"])
     office = info.office
-    boss = Employee.objects.filter(office=office, designation__code="SSAE/WAY").order_by("employee_no").first()
+    boss = found(Employee.objects.filter(office=office, designation__code="SSAE/WAY").order_by("employee_no").first())
     Employee.objects.filter(user=w.incharge).exclude(pk=boss.pk).update(user=None)
     boss.user = w.incharge
     boss.save()

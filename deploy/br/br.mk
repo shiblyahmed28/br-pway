@@ -16,7 +16,10 @@ data-copies: ## The app's data copies equal docs/data (part of make lint)
 	done
 	@cmp -s docs/data/items-526-raw.tsv backend/apps/br_items/data/items-526-raw.tsv 2>/dev/null || true
 
-lint: data-copies
+lint: data-copies br-types
+
+br-types: ## Type check of the whole backend, as GitHub CI does (part of make lint)
+	cd backend && uv run mypy .
 
 # Two DB-backed pytest runs cannot share one test database. Give each agent its own: `make test-own DB=agent_a T="apps/br_store"`.
 # It makes an empty database `agent_a` once (only the backend container is given another DATABASE_URL, the postgres service is not touched) and tests run in `test_agent_a`.
@@ -57,10 +60,6 @@ sync-upstream-docs: ## Copy the current Smart Inventory docs into docs/upstream/
 .PHONY: br-setup
 br-setup: ## BR defaults on a fresh install (idempotent). `make br-setup a=--dry-run` shows the diff
 	$(COMPOSE) exec backend python manage.py br_setup $(a)
-
-# UPSTREAM-003: this core test asserts that the resolver registry holds only its own test resolver; BR registers four
-# real ones (br_org/approvals.py, D-BR-012). The assertion is replaced by `test_br_registers_its_four_resolvers`.
-PYTEST_ARGS += --deselect apps/inventory/tests/test_approval_rules.py::test_the_resolver_list_is_for_those_who_design_chains
 
 .PHONY: e2e-br
 e2e-br: ## The BR browser tests on the running demo stack (run make seed-br-reset first; needs Playwright's Chromium)
