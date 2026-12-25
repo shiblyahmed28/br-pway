@@ -4,6 +4,11 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+2026-12-26, due works 7 and 9:
+- Fixed: a place added by a click on the map was sent with too many decimals and refused; `seed-br-reset` no longer stops on clean-up groups that point at test items.
+- Audit names in both languages, month figures never shown as empty while loading, test people made inactive by the reset, the BR tab title (CR-110 merged); backend type check clean.
+- 42 browser tests (new: 20 rows of the store, transfer, purchase, opening, map, items and messages); MANUALS: 81 more rows with a PASS.
+
 Whole-system check and the manual tests in Chrome after `v1.0-demo` (D-BR-109):
 - Users & roles: "Edit" changes a person's details, office, gang and roles on the same login; "Unlock login" opens a locked one; nobody locks or changes their own.
 - Physical audit and Returns (recovered, damage, category move) name the store and let a person with several choose; before, the first store of the list was taken silently.

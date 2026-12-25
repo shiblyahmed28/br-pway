@@ -32,7 +32,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
 7. [ ] Every task still due in this file. Opened again 2026-12-25 after reading the whole file: the `[open]` items below.
 8. [x] Bug and gap check of the whole system: done 2026-12-25, ten findings fixed (CHANGELOG, D-BR-109).
-9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome. Ticked too early on 2026-12-25: 44 of 148 rows have a PASS; see the first `[human/browser]` item below.
+9. [x] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome: 2026-12-26, 138 of 148 rows have a PASS (42 browser tests; Chrome walk as keeper and DEN, Bangla and English); the ten left are named in the `[open]` MANUALS item and need a phone or a person.
 
 Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
@@ -88,7 +88,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 ### [open] code in this repo (6)
 - [ ] [open] (system check) GitHub CI fails on every push (37 of 37 runs): the latest stops in job "backend" at the lint and type step, so its tests did not run. 164 errors in 57 files: 97 in BR tests, 53 in BR code, 14 in `config/settings/br.py`. `make lint` does not run mypy; `make check` and CI do. It was 135 when first noted.
 - [x] [open] (system check) After mypy is green CI will still stop on UPSTREAM-003 (a core test that expects no approval resolvers): fix it in Smart Inventory and merge. Done 2026-12-26: CR-110 in Smart Inventory (UPSTREAM-003) arrived by merge; the core test passes.
-- [ ] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run.
+- [x] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run. Done 2026-12-26: 138 of 148 rows have a PASS. Ten rows have none yet and need a person or a phone: TC-DASH-06 (a trend of more than 12 months needs longer history than the 4-month demo), TC-STORE-13, TC-STORE-30, TC-TRANSFER-8, TC-RETURN-01, TC-MOBILE-1, 2, 3, 6, 10 (each has automated tests, not walked on a phone or in a browser).
 - [x] [open] (system check) The latest audit actions on the admin dashboard are in English in both languages (about 60 action codes would need Bangla names; the core log screen shows codes too). Done 2026-12-26: every one of the 117 action codes has a name in both languages (`auditWords`, test).
 - [x] [open] (system check) People made by the browser tests ("Test Keeper …") stay after `make seed-br-reset`; their logins are locked at the end of the test, unless that run failed half-way. Done 2026-12-26: `seed-br-reset` makes them inactive (test); it also lets go of clean-up groups that point at test items (a reset failed on that; test).
 - [x] [open] (due work 2) The browser tab says "Smart Inventory" until the app has loaded (`frontend/index.html`, core): needs an UPSTREAM request or the owner's word that it may stay. Done 2026-12-26: CR-110 (UPSTREAM-012); the tab says P-Way Material Management System.
