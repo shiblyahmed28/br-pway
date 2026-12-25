@@ -12,6 +12,7 @@ Whole-system check and the manual tests in Chrome after `v1.0-demo` (D-BR-109):
 - Message wording: the placeholders of every event are listed and previewed; "account created" and "role assigned" name the person.
 - Amounts are grouped in lakh and crore in approvals, stock in, current stock, issue limits and the report files.
 - The admin dashboard lists the latest audit actions without module and class names.
+- `TODO.md` read through: missing items added (CI, manual rows, UPSTREAM-003, questions for BR), due works 7 and 9 opened again.
 - `frontend/e2e/br-manual.spec.ts`: ORG-16, 19, 20 and COMMS-7, 8, 9, 15 as a browser test.
 
 ## v1.0-demo (2026-12-25)

@@ -9,15 +9,15 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 0 |
-| code in this repo | 0 |
-| a person or a browser check | 7 |
-| input from Bangladesh Railway | 4 |
+| code in this repo | 6 |
+| a person or a browser check | 4 |
+| input from Bangladesh Railway | 9 |
 | phase 9 (mobile) | 0 |
 | phase 10 (demo) | 0 |
-| known limits accepted (not open work) | 34 |
+| known limits accepted (not open work) | 39 |
 | later / not planned | 1 |
 
-Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch and are in the archive; 1 duplicate was merged.
+All phase tasks are done. 13 items were closed by the core batch and are in the archive; 1 duplicate was merged.
 
 ## Due works
 
@@ -30,9 +30,9 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 4. [x] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
 5. [x] Phase 9 (9.1, 9.2, 9.3), then `/audit-phase 9` and `/phase-done 9`: closed 2026-12-25 (`br-phase-9`, `v0.3-mobile`).
 6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
-7. [x] Every task still due in this file that can be done without BR (2026-12-25). What waits is under "Waiting for people".
+7. [ ] Every task still due in this file. Opened again 2026-12-25 after reading the whole file: the `[open]` items below.
 8. [x] Bug and gap check of the whole system: done 2026-12-25, ten findings fixed (CHANGELOG, D-BR-109).
-9. [x] (2026-12-25; the comparison with BR's paper forms needs BR) All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome.
+9. [ ] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome. Ticked too early on 2026-12-25: 44 of 148 rows have a PASS; see the first `[human/browser]` item below.
 
 Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
@@ -85,7 +85,13 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [core] (1.4) Employee photo and signature. Done 2026-12-25 (D-BR-093); printed on challans.
 - [x] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip **Done 2026-12-25: `make e2e-br` runs the BR specs; the inherited ones belong to Smart Inventory and its seed.**
 
-### [open] code in this repo (0)
+### [open] code in this repo (6)
+- [ ] [open] (system check) GitHub CI fails on every push (37 of 37 runs): the latest stops in job "backend" at the lint and type step, so its tests did not run. 164 errors in 57 files: 97 in BR tests, 53 in BR code, 14 in `config/settings/br.py`. `make lint` does not run mypy; `make check` and CI do. It was 135 when first noted.
+- [ ] [open] (system check) After mypy is green CI will still stop on UPSTREAM-003 (a core test that expects no approval resolvers): fix it in Smart Inventory and merge.
+- [ ] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run.
+- [ ] [open] (system check) The latest audit actions on the admin dashboard are in English in both languages (about 60 action codes would need Bangla names; the core log screen shows codes too).
+- [ ] [open] (system check) People made by the browser tests ("Test Keeper …") stay after `make seed-br-reset`; their logins are locked at the end of the test, unless that run failed half-way.
+- [ ] [open] (due work 2) The browser tab says "Smart Inventory" until the app has loaded (`frontend/index.html`, core): needs an UPSTREAM request or the owner's word that it may stay.
 - [x] [open] (4.5) Approvers outside the store (AEN/SAEN) see a forwarded requisition in core's inbox; the forward button only offers sub-division approvers. Forwarding a second time (to the division) is not offered. Done 2026-12-25 (D-BR-074): an AEN/SAEN can forward once more to the DEN (`test_the_sub_division_can_forward_a_second_time_to_the_division`).
 - [x] [open] (6.1) Challan layout differs from the mockup in two points still (recipient aligned right, remarks below the table). (Date is now `dd/mm/yyyy`; an outsider test and a PDF text test were added 2026-12-24.) Done 2026-12-25: the recipient is on the left and the remarks are a column of the table, as in the mockup (test).
 - [x] [open] (6.2) Tests: several items, pools and grades for ordering and the balance; a real feet-inches unit; one entry per receipt and issue source (batch, PR, recovered, requisition, pool move). Done 2026-12-25: several items, pools and grades with each balance against the ledger and one entry per receipt/issue (`test_several_items_pools_and_grades...`); the feet-inches test already existed.
@@ -115,7 +121,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning Done 2026-12-25 (D-BR-074): group any time, unit only before stock (`PATCH /br/items/{id}/classification/`, drawer).
 - [x] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen Done 2026-12-25 (D-BR-074): a search box in the review screen; another unit is refused.
 
-### [limit] known limits accepted for v1.0 (34)
+### [limit] known limits accepted for v1.0 (39)
 Each is a limit with a workable answer today (see D-BR-065). Reopen one only if BR asks. Not counted as open work.
 
 - [~] [limit] (10.1) The demo holds fewer items and less value per store than the mockup draws, and a reset takes a little over 3 minutes (D-BR-107).
@@ -126,7 +132,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (8.3) The page is tested with `MapView` and maplibre mocked (no WebGL in jsdom): layer paint, click hit-testing and flyTo are covered only through the fake map.
 - [~] [limit] (8.3) The profile link goes to `/br/users?q=<name>`; the users page now reads `q` (audit phase 8), there is still no per-user page.
 - [~] [limit] (8.1) Junction and terminal flags come from the demo file only (OSM `railway=halt` is now stored as a halt, 2026-12-24).
-- [~] [limit] (7.2) A requester (MOBILE) now sees "no dashboard"; the mobile home is Phase 9. Users with no BR role also see this text instead of core's home.
+- [~] [limit] (7.2) A requester (MOBILE) now sees "no dashboard"; the phone home exists since phase 9. Users with no BR role also see this text instead of core's home.
 - [~] [limit] (6.5) Only direct stock-out and requisition issues are "issues". Transfers out are in the transfer report and the ledgers.
 - [~] [limit] (6.5) Requisition list, by employee and entitlement read `BrReqInfo` (BR requisitions) and the entitlement JSON stored at submit; requisitions made outside BR have no row.
 - [~] [limit] (6.5) Entitlement report shows what the rules said at submit. A live "what is left now" per employee is not built.
@@ -141,10 +147,10 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (4.8) The view button of an approval opens the document link; the approver cannot yet open an audit sheet (`br.audit.run`) or other store screens they lack permission for, so the inbox row carries the detail line instead (a read-only detail page is TBD).
 - [~] [limit] (4.7) Lot and serial tracked items and non-free statuses (reserved, blocked, quality) are not counted; only free bulk stock.
 - [~] [limit] (4.7) Stock held back (reserved) by an open requisition cannot be written down: a shortage above free stock fails at approval. Quantities of ft-in items are shown as decimals on the sheet and PDF.
-- [~] [limit] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page waits for 4.8.
+- [~] [limit] (4.6) The pool move form is a tab of `/br/returns`; the row action on the current stock page exists since D-BR-097.
 - [~] [limit] (4.6) A damage report or pool move takes the quantity from the fullest places of one pool and grade; one item per report. Several items need several reports.
 - [~] [limit] (4.6) The Recovered tab receives one item per submit with rate 0; the full 4.4 form (rate, papers) is at `/br/in`. The recovered grade list is S/H and U/S only.
-- [~] [limit] (4.6) The damage approver link opens `/br/returns?tab=damage`; there is no BR approver inbox yet (4.8).
+- [~] [limit] (4.6) The damage approver link opens `/br/returns?tab=damage`; the BR Approvals inbox (4.8) lists it too.
 - [~] [limit] (8.1) `RailLine.km_start` is never applied, so a store with ranges on several lines links its sections to the lowest overlapping range; popups list all gangs of the store, ignoring `Gang.km_from/km_to`.
 - [~] [limit] (8.1) A demo re-import now leaves stations and lines that are OSM or hand-edited alone (edits set `source=MANUAL`); stations/lines edited before this fix still say DEMO and would be reset once.
 - [~] [limit] (8.3) The station popup for an AEN/DEN opening their own office shows "outside your scope" (fan-out, office legend and the fit button were added 2026-12-24).
@@ -153,7 +159,9 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (1.4) Section `line_id` (rail line) with the map prompt
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
-### [human/browser] a person or a browser check (7)
+### [human/browser] a person or a browser check (4)
+- [ ] [human/browser] (due work 9) 104 rows of `docs/MANUALS.md` have no PASS of a run by hand or in a browser: TC-STORE 29, TC-MAP 12, TC-TRANSFER 12, TC-MOBILE 10, TC-OPEN 9, TC-PR 7, COMMS 6, TC-ITEMS 6, ITEM 4, TC-DASH 3, TC-SCOPE 2, TC-RETURN 2, TC-SCHED 2 (counted by a script). Many are covered by an automated test or by `make e2e-br`; the row must say which.
+- [ ] [human/browser] (10.3) First start on the VM with `deploy/br/compose.prod.yml`: these files have never been started. The owner does it (D-BR-102, `docs/DEPLOY.md` B).
 - [~] [human/browser] (9.1) Install the phone app on a real Android phone (Chrome, Android 9 or later) and take a screenshot of the install prompt. The 360x740 screens are done: `docs/reports/screens/phase-9-phone-360x740.jpg`. **Skipped by the owner, 2026-12-25; the steps are in `docs/MANUALS.md` for later.**
 - [x] [human/browser] (8.1) Run `deploy/br/maps/fetch.sh` once on a clean `bin/`: its checksum check was never run **Done 2026-12-25 with an empty `bin/`: pmtiles 1.28.0 downloaded, checksum matched, Bangladesh cut from the build of that day (zoom 0 to 14, 188 MB).**
 - [~] [human/browser] (2.1) Put the CloudXino key and secret in `.env`, set `SMS_PROVIDER=cloudxino`, restart, run `manage.py sms_check`, then send one real SMS (D-BR-084) **Skipped for now by the owner, 2026-12-25; the mock provider stays on.**
@@ -173,7 +181,6 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [human/browser] (6.5) Report groups on the page are stock, transactions, issues, requisitions, ledger (the mockup's grouping was not followed exactly: human check against `theme.html#reports`). **Done 2026-12-25 (D-BR-105): the groups are those of `theme.html#reports`, with the BR prescribed forms.**
 - [ ] [human/browser] (6.4) Samples for Cumilla (6 reports × 3 formats) are in `docs/reports/samples/`; the PDF layout is not compared with the pilot PDFs: a human check.
 - [x] [human/browser] (6.3) Acceptance screenshot: Mailpit with the PDF + Excel mails to AEN-CML, SAEN-CML, DEN1-CTG, CE-E, ADG-INFRA. The recipients come from the notification matrix (`br.return.submitted`: AEN, SAEN, DEN in scope); CE and ADG get it only if the matrix names them. Check the matrix with the human, then walk TC-RETURN-01 in the browser. **Done 2026-12-25: step 9 of `make e2e-br` shows "Mailed to" AEN, SAEN, DEN, CE and ADG; the CE and ADG are in the default matrix (`test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default`).**
-- [ ] [human/browser] (6.2) Sanction (अनुमোদিত মজুদ) column is empty until `item_selectors.sanction_scale` has data from BR (check with the human: where the sanctioned stock comes from).
 - [ ] [human/browser] (6.2) Header text (district, branch line, signature titles) follows the module doc; a human must compare the printed page with the paper B.R.E/1730 and `theme.html#monthly` (screenshot).
 - [x] [human/browser] (all) Screenshots for the prompts' acceptance rows: a human takes them (the Chrome tool shows them in the session only). **Done 2026-12-25: `docs/reports/screens/`, the demo story in `screens/demo/`.**
 - [x] [human/browser] (5.3) Screenshots of the PR list and detail (the Chrome tool is not connected); no Playwright e2e (sign-in code gate). **Done 2026-12-25: step 8 of `e2e/br-demo.spec.ts`.**
@@ -194,7 +201,12 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser) **Done 2026-12-25: the 526 rows uploaded in the browser, `screens/demo/admin-clean-up.jpg`; the batch stays a draft for BR.**
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (4)
+### [BR input] input from Bangladesh Railway (9)
+- [ ] [BR input] (6.2) Sanctioned stock (অনুমোদিত মজুদ) of each item: the column of the B.R.E/1730 stays empty until BR gives the figures.
+- [ ] [BR input] (10.4) The ToR text itself, for the clause numbers of `docs/TOR-COMPLIANCE.md` (only §3.4 and §5 are known).
+- [ ] [BR input] (5.1) BR's own wording of the transfer order (`br.transfer.order_text_bn`); a built-in Bangla sentence is used. TBD (ask)
+- [ ] [BR input] (5.3) Whether the Store In-Charge approves a purchase requisition before the sub-division (built: AEN/SAEN first). TBD (ask)
+- [ ] [BR input] (1.4) Km notation `298/1`: whether the number after the slash is a kilometre post (stored as 298.100). TBD (ask)
 - [ ] [BR input] (10.1) Challan numbers: the mockup counts per office (`CH/CML/2026/0412`), so the demo does too (`CH/{store}/{year}/{0001}`, D-BR-099). A new install counts for the whole railway until the format is set in Settings, Number series. TBD (ask): the format Bangladesh Railway wants.
 - [ ] [BR input] (help page) Helpdesk name, phone and hours for `/br/help` (the mockup shows a helpdesk card). TBD (ask)
 - [x] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056). **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
@@ -253,8 +265,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 
 ## In progress
 
-- **Phase 10 closed 2026-12-25** (`br-phase-10`, `v1.0-demo`). Next: due works 4 and 7 to 9. The production files (`deploy/br/compose.prod.yml` with the two of core) have never been started: the owner's first VM start is their first run (D-BR-102).
-- 2026-12-25: D-BR-075 (dead stock) D-BR-076 (overview subtotals), D-BR-077 (reversals on the return) and D-BR-078 (no-cost items) are done; focused tests, frontend tests and lint green. Next: ask the remaining `[BR input]` questions one at a time, then the 11 `[open]` items, then a full Chrome workflow test, then phase 9.
+Nothing half done. All prompts 0.1 to 10.4 are in Done; `v1.0-demo` is tagged. Next: the six `[open]` items, mypy and CI first, then the manual rows.
 
 ## Next
 - [x] 8.2 Self-hosted base map (PMTiles + MapLibre) (`phase-08-02-basemap-pmtiles.md`)
@@ -266,8 +277,6 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [x] 10.4 ToR compliance note and v1.0-demo (`phase-10-04-tor-compliance-tag.md`)
 
 ## Backlog / later
-- [ ] (system check 2026-12-25) The latest audit actions on the admin dashboard are in English in both languages (about 60 action codes would need Bangla names; the core log screen shows codes too).
-- [ ] (system check 2026-12-25) People made by the browser tests ("Test Keeper …") stay after `make seed-br-reset`; their logins are locked at the end of the test, unless that run failed half-way.
 - [x] Focus later: whether a store keeper may raise a requisition on a requester's behalf in the office app (needs its own permission; decide with the requisition prompts) DONE (2026-12-24): D-BR-048 (10): `br.req.raise_for` (SK, SSAE) is needed for `via=OFFICE`; the requester gets `br.req.raised_for`.
 - [ ] [future] Real SMS gateway (BulkSMSBD / MiM SMS / SendMySMS): implement one adapter class
 - [ ] [future] Drawing new line geometry on the map
@@ -288,6 +297,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 | ID | Title | Status | Doc |
 |----|-------|--------|-----|
 | UPSTREAM-002 | Public edition routes and a Keycloak `set_password` | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-002.md |
+| UPSTREAM-003 | A core test expects an empty resolver registry | open: the one test that always fails here; also stops CI | docs/change-requests/UPSTREAM-003.md |
 | UPSTREAM-004 | Public service to write approval steps | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-004.md |
 | UPSTREAM-005 | Public call to collect one requisition issue | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-005.md |
 | UPSTREAM-006 | Print-template registry | done (CR-108, merged 2026-12-24) | docs/change-requests/UPSTREAM-006.md |
