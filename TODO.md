@@ -11,9 +11,9 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | core (Smart Inventory repo) | 3 |
 | code in this repo | 0 |
 | a person or a browser check | 27 |
-| input from Bangladesh Railway | 5 |
+| input from Bangladesh Railway | 6 |
 | phase 9 (mobile) | 7 |
-| phase 10 (demo) | 6 |
+| phase 10 (demo) | 7 |
 | known limits accepted (not open work) | 32 |
 | later / not planned | 1 |
 
@@ -23,8 +23,8 @@ Plus phase tasks 9.1 to 10.4 (see Next). 13 items were closed by the core batch 
 
 Order set by the user on 2026-12-25. Work through it from the top; tick a step when it is done.
 
-1. [ ] Finish and push the current batch (D-BR-083 to D-BR-091): backend tests, `make migrate-check`, lint, core diff.
-2. [ ] Full workflow test in Chrome on the rebuilt demo stack; bugs fixed with a failing test first. **Resume point:** `docs/reports/browser-walk-2026-12-25.md`, "Still open".
+1. [ ] Finish and push the current batch (D-BR-083 to D-BR-092): backend tests, `make migrate-check`, lint, core diff.
+2. [x] Full workflow test in Chrome on the rebuilt demo stack (done 2026-12-25, 31 findings fixed: `docs/reports/browser-walk-2026-12-25.md`). The mobile flows follow in phase 9.
    Small findings not fixed yet: sign-in page and browser tab say "Smart Inventory" (branding of Keycloak and `index.html`, core); native date inputs follow the browser language; the user's name in the header is English in the Bangla screens; leftover "E2E clip" items PW-00001 to PW-00009 in the demo data (10.1); the organogram opens zoomed to the left edge; `uv run mypy .` reports 135 errors (not in `make lint`, but in `make check`).
 3. [ ] The `[core]` items (now also UPSTREAM-010): made in the Smart Inventory repo (an UPSTREAM request each), then merged here. Core is never edited in this repo.
 4. [ ] The `[human/browser]` items: everything that can be done in Chrome or by a command. What only a person can do (real SMS keys, comparing with BR paper) stays listed.
@@ -191,7 +191,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [human/browser] (3.2) No manual eyes-on run of the clean-up screen (no browser)
 - [x] [done] (3.4) "Current stock shows the same quantities (test + screenshot)": proven by the ledger test; the current-stock screen is phase 4, so no screenshot yet DONE: screen walk5-current-stock (2026-12-24)
 
-### [BR input] input from Bangladesh Railway (5)
+### [BR input] input from Bangladesh Railway (6)
+- [ ] [BR input] (help page) Helpdesk name, phone and hours for `/br/help` (the mockup shows a helpdesk card). TBD (ask)
 - [x] [BR input] (4.4) Confirm or replace our proposed Bangla stock-in receipt (`/br/in/list`, "মাল প্রাপ্তির রসিদ"); no BR form is on file (D-BR-056). **No BR form exists (user, 2026-12-25): ours stays, D-BR-085.**
 - [x] [BR input] (4.5) Bangla return voucher: no BR paper form exists in `docs/`; ask BR for the form and whether it has its own number series. (Returns from a direct stock out are built, D-BR-054.) **No BR form exists (user, 2026-12-25): not printed, D-BR-085.**
 - [x] [BR input] (3.2) `docs/data/item-mapping.xlsx` is not produced yet (run `item_cleanup --export` or use the screen's export when BR reviews). **Done 2026-12-25: a review workbook in English and Bangla (duplicate pairs, 335 items with decision columns, the old list). When it comes back filled in, enter the answers in the clean-up screen or the rules.**
@@ -227,7 +228,8 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [ ] [phase 9] (2.3) SMS to a person with only a mobile number uses the mock provider; real SMS needs the provider calls (see 2.1 TBD)
 - [ ] [phase 9] (2.2) Mobile (PWA) OTP sign-in `MOBILE_SIGNIN`: service supports it, no endpoint yet (phase 8)
 
-### [phase 10] phase 10 (demo) (6)
+### [phase 10] phase 10 (demo) (7)
+- [ ] [phase 10] (10.1) Demo seed: give Cumilla its km range on Akhaura – Laksam – Chattogram (45.277 to 71.3; the automatic ranges give it none, though its gangs work Laksam – Cumilla; set by hand on the demo stack on 2026-12-25), and switch off the nine "E2E clip" items left by the e2e runs (PW-00001 to PW-00009). Remove the walk's test entries with a demo reset (needs the user's yes).
 - [ ] [phase 10] (6.4) (Scope on every report with real rows is tested since 2026-12-24. The filters bar stays global, D-BR-068.) Dead stock and opening stock samples hold no data rows. Moved 2026-12-25: 10.1 seeds the data, then the samples are made again.
 - [ ] [phase 10] Dashboard deferrals: six-variant screenshots, sparkline, HQ stores table (D-BR-048 (18)).
 - [ ] [phase 10] (7.2) The demo stock carries no rates, so every value tile and the category donut read 0. Seed priced receipts in `seed_br_demo`.

@@ -49,6 +49,18 @@ def _levels(organization: Organization, office: Office) -> dict[tuple[Any, Any],
     return levels
 
 
+def day_movement(offices: list[Office], day: date) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """Receipts and issues of one Dhaka day: quantity in, quantity out, value in, value out (all positive)."""
+    end = _end_of(day)
+    inside = ledger(offices, Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
+    live = inside.filter(txn__reversed_by__isnull=True)  # a reversed transaction is netted out with its reversal
+    got = live.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
+    gave = live.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
+    cent = Decimal("0.01")
+    into, out = (got["v"] or ZERO).quantize(cent), (-(gave["v"] or ZERO)).quantize(cent)
+    return got["q"] or ZERO, -(gave["q"] or ZERO), into, out
+
+
 def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> DailySnapshot:
     """The snapshot of one store for one day, computed from the ledger up to the end of that day. `with_stock=False`
     fills only the day's receipts and issues (the backfill does this for days that are not month ends)."""
@@ -86,17 +98,11 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
                 below += 1
             if free <= 0:
                 out += 1
-    inside = ledger([office], Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
-    live = inside.filter(txn__reversed_by__isnull=True)  # a reversed transaction is netted out with its reversal
-    got = live.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
-    gave = live.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
-    receipts, issues = got["q"] or ZERO, gave["q"] or ZERO
-    receipts_value = (got["v"] or ZERO).quantize(Decimal("0.01"))
-    issues_value = (-(gave["v"] or ZERO)).quantize(Decimal("0.01"))
+    receipts, issues, receipts_value, issues_value = day_movement([office], day)
     if not with_stock:
         kept = DailySnapshot.objects.filter(office=office, day=day, has_state=True).first()
         if kept is not None:  # a real state stays: only the day's movements are refreshed
-            kept.receipts_qty, kept.issues_qty = receipts, -issues
+            kept.receipts_qty, kept.issues_qty = receipts, issues
             kept.receipts_value, kept.issues_value = receipts_value, issues_value
             kept.save(update_fields=["receipts_qty", "issues_qty", "receipts_value", "issues_value", "updated_at"])
             return kept
@@ -110,7 +116,7 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
             "below_reorder": below,
             "out_of_stock": out,
             "receipts_qty": receipts,
-            "issues_qty": -issues,
+            "issues_qty": issues,
             "receipts_value": receipts_value,
             "issues_value": issues_value,
             "has_state": with_stock,

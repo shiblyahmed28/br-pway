@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal as D
 
@@ -531,3 +532,20 @@ def test_a_revoked_permission_does_not_stay_visible_in_the_cached_dashboard(org,
         with mock.patch("core.rbac.selectors.has_permission", return_value=True):
             run()
         assert spy.call_count == 1  # other permissions: built again, not the old person's cached page
+
+
+def test_the_trend_counts_today_before_the_nightly_run_and_only_once(org, lab):  # noqa: F811
+    """Chrome walk 6: what was issued today was missing until the snapshot of 01:00 the next day."""
+    store, today = lab.cml, timezone.localdate()
+    store.post("RECEIPT", replace(store.line(10), unit_cost=D(25)))
+    store.issue(4)
+    here = [store.office]
+
+    def month():
+        return next(m for m in selectors.trend(here, today) if m["month"] == f"{today:%Y-%m}")
+
+    before = month()
+    assert before["receipts"] == D(250) and before["issues"] == services.day_movement(here, today)[3] > 0
+    services.snapshot_office(store.office, today)  # a stored day is not added again
+    after = month()
+    assert (after["receipts"], after["issues"]) == (before["receipts"], before["issues"])

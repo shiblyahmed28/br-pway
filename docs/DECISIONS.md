@@ -450,3 +450,9 @@ Found by reading the messages of a real run. Almost no message had a link, sever
 - The Help entry led to "page not found". `/br/help` now shows the steps of each kind of work, only for what the person may do. The mockup's videos and helpdesk card are left out: TBD (ask), BR has not named a helpdesk.
 - Reports say Category and Condition like every other screen, not Pool and Grade. The English preview shows English store and item names. Printed papers stay in Bangla.
 - Core's default category (GENERAL) and grade (STANDARD) are not offered for opening stock.
+
+## D-BR-092: papers can be opened, today counts on the dashboard, the screen is English when English is chosen (Chrome walk 6, 2026-12-25)
+- An approver sees the purchase requisition number and the attached papers of a stock-in, and opens them there; the stock-in list opens them too. Before, a paper could be attached but no BR screen could open it. Core still checks the right (`files.attachment.view`) and the office scope.
+- The dashboard's month chart adds today's receipts and issues from the ledger. The nightly snapshot covers the days up to yesterday, and a day that has a snapshot is not added twice.
+- `/br/reports/{code}/` gives an English text (`<key>_en`) beside each Bangla cell it knows: offices, items, people, kinds, stages. Text typed by a person stays as typed. Items without an English name stay Bangla until BR fills in the list.
+- The word for a stock pool is "Category" (ক্যাটাগরি) on every BR screen and message; the code keeps `pool`.

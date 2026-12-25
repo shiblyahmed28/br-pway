@@ -17,7 +17,7 @@ from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from . import policy, selectors_inbox
+from . import policy, selectors, selectors_inbox
 from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
 
 LINE_LIMIT = 500  # an opening session may hold many lines; the full list is on its own page
@@ -118,7 +118,7 @@ def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
     lines = _document_lines(info.document)
     value = f"৳{sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)):,.2f}"
     facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
-             *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
+             *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
              *_fact("value", bn_digits(value), value), *_fact("note", info.note)]  # fmt: skip
     return facts, lines
 
@@ -222,7 +222,7 @@ _READERS = {
 
 
 def waiting(user: User, organization: Organization, pk: uuid.UUID) -> dict[str, Any]:
-    """The inbox row plus `facts` and `lines`. `pk` is the approval or its document (the links of messages carry the
+    """The inbox row plus `facts`, `lines` and the attached `papers`. `pk` is the approval or its document (the links of messages carry the
     document). 404 unless it waits for this person."""
     found = workflow_selectors.inbox(user, organization).filter(Q(pk=pk) | Q(document_id=pk)).first()
     if found is None:
@@ -230,4 +230,5 @@ def waiting(user: User, organization: Organization, pk: uuid.UUID) -> dict[str, 
     row = selectors_inbox.rows([found], organization)[0]
     read = _READERS.get(found.document_type)
     facts, lines = (read(organization, found.document_id) if read else None) or ([], [])
-    return {**row, "facts": facts, "lines": lines}
+    papers = selectors.papers_of(organization, found.document_id)
+    return {**row, "facts": facts, "lines": lines, "papers": papers}

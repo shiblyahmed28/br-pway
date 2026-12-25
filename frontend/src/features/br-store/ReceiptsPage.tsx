@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { printReceipt, useReceipt, useReceipts, type ReceiptRow } from '@/api/brStockIn';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
+import { PaperList } from '@/features/br-common/PaperList';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
@@ -108,15 +109,7 @@ export default function ReceiptsPage() {
               ]}
             />
             <h4>{t('in.list.papers')}</h4>
-            {one.data.attachments.length === 0 ? (
-              <p>—</p>
-            ) : (
-              <ul>
-                {one.data.attachments.map((a) => (
-                  <li key={a.id}>{a.name}</li>
-                ))}
-              </ul>
-            )}
+            <PaperList papers={one.data.attachments} />
           </>
         )}
       </Drawer>

@@ -96,7 +96,7 @@ export default function AuditPage() {
           <tbody>
             {list.data?.results.map((a) => (
               <tr key={a.id}>
-                <td>{localizeDigits(a.ref_no, i18n.language)}</td>
+                <td>{a.ref_no}</td>
                 <td>{a.pool ? t(`pool.${a.pool}`) : t('audit.start.all')}</td>
                 <td>{t(`audit.stage.${a.stage}`)}</td>
                 <td className="num">{localizeDigits(a.difference_count, i18n.language)}</td>
@@ -154,7 +154,7 @@ function Sheet({ id }: { id: string }) {
     setEdits((all) => ({ ...all, [row.id]: { ...shown(row), ...part } }));
   return (
     <section className="br-out-card">
-      <h2>{localizeDigits(doc.ref_no, i18n.language)}</h2>
+      <h2>{doc.ref_no}</h2>
       <p className="br-out-hint">
         {t(`audit.stage.${doc.stage}`)} · {t('audit.chain')}
       </p>

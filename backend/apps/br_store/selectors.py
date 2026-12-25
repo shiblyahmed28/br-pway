@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 from decimal import Decimal
 from typing import Any, cast
@@ -349,9 +350,16 @@ def receipt_row(info: Any) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def papers_of(organization: Organization, document_id: uuid.UUID) -> list[dict[str, Any]]:
+    """The papers attached to a document, newest first. Core checks the right to open one (`download-url`)."""
+    from core.files.models import Attachment
+
+    rows = Attachment.objects.filter(organization=organization, owner_id=document_id, is_active=True).order_by("-id")
+    return [{"id": str(a.pk), "name": a.original_name, "size": a.size} for a in rows]
+
+
 def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
     from core.audit.models import AuditLog
-    from core.files.models import Attachment
 
     from . import services_in
 
@@ -365,9 +373,6 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
             "item_name_en": x.item.name_en, "pool": x.pool.code, "grade": x.grade.code, "qty": x.qty,
             "uom": x.uom.code, "rate": x.unit_cost, "value": value,
         })  # fmt: skip
-    papers = Attachment.objects.filter(
-        organization=organization, owner_type=services_in.OWNER_TYPE, owner_id=info.document_id, is_active=True
-    ).order_by("-id")
     trail = (
         AuditLog.objects.for_org(organization)
         .filter(
@@ -381,7 +386,7 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
         "source": {"id": str(info.source_batch_id), "kind": info.source_batch.kind, "title_bn": info.source_batch.title_bn, "reference_no": info.source_batch.reference_no} if info.source_batch_id else None,
         "issue": {"id": str(info.issue.document_id), "challan_no": info.issue.challan_no} if info.issue_id else None,
         "lines": lines, "total": total,
-        "attachments": [{"id": str(a.pk), "name": a.original_name, "size": a.size} for a in papers],
+        "attachments": papers_of(organization, info.document_id),
         "papers_required": info.kind in services_in.PAPER_KINDS,
         "timeline": [{"at": x.at, "action": x.action.removeprefix("br_store.stock_in."), "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip

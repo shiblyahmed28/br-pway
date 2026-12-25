@@ -40,6 +40,13 @@ Signed in for real with Mailpit codes as `sk.cml`, `ssae.cml`, `aen.cml`, `sk.lk
 24. The opening stock page offered core's GENERAL category.
 25. No role except the administrator could open the rail map: `br_sync_roles --prune` had removed the permission.
 26. Dashboard: "2026-11" and "IMP/NEW" instead of words.
+27. Attached papers could not be opened anywhere, and the approver of a stock-in saw neither them nor the PR number.
+28. The dashboard chart left out everything done today.
+29. English report previews still held Bangla office paths, people and states; money had no grouping.
+30. Map: Enter did nothing in the search, a station and its store looked the same, the details covered the zoom-out button, and a refused save showed its reason out of sight.
+31. The administrator's header said "No role assigned"; a limit without steps showed a dash; the stock page's store filter was blank.
+
+Checked and right: stock in against PR-2026-000001 (refused without papers, 60 of 100 received, PR at 60 %, stock 215 to 275), store settings (limit added and removed), overlap of two km ranges refused and nothing saved, then saved; reports of two stores with subtotals; printed challan CH-2026-000007; CE dashboard and rail map; store screens in Bangla.
 
 ## Still open
-Stock in against PR-2026-000001, admin forms, map edit drawer, reports with several stores, HQ dashboard (ADG), the same in Bangla.
+HQ dashboard (ADG), and the mobile flows (phase 9).

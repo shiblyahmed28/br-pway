@@ -122,6 +122,7 @@ export interface WaitingLine {
 export interface Waiting extends InboxRow {
   facts: { key: string; value_bn: string; value_en: string }[];
   lines: WaitingLine[];
+  papers: { id: string; name: string; size: number }[];
 }
 
 /** One waiting document, by its approval or its own id (the messages carry the document). */

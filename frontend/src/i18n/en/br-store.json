@@ -765,7 +765,8 @@
       "limit": "Issue limit",
       "challan": "Issue challan",
       "value": "Total value",
-      "month": "Month"
+      "month": "Month",
+      "pr": "Purchase requisition"
     },
     "line": {
       "item": "Item",
@@ -776,6 +777,7 @@
       "qty": "Quantity",
       "to": "Moves to",
       "note": "Note"
-    }
+    },
+    "papers": "Papers"
   }
 }

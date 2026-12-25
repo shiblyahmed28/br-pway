@@ -55,6 +55,8 @@ export default function CurrentStockPage() {
             <Select
               mode="multiple"
               aria-label={t('stock.office')}
+              allowClear
+              placeholder={t('stock.all')}
               value={filters.office}
               onChange={(office) => set({ office })}
               options={stock.data?.offices.map((o) => ({

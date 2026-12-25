@@ -2,6 +2,7 @@ import { Alert, Button, Drawer, Input, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useWaiting, type InboxRow } from '@/api/brStock';
 import { PoolChip } from '@/features/br-items/PoolChip';
+import { PaperList } from '@/features/br-common/PaperList';
 import { formatQty } from '@/i18n/decimal';
 import { BR_STORE_NS } from './i18n';
 
@@ -87,6 +88,12 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
                 ))}
               </tbody>
             </table>
+          )}
+          {d.papers.length > 0 && (
+            <>
+              <h4>{t('approvals.papers')}</h4>
+              <PaperList papers={d.papers} />
+            </>
           )}
           <Input
             aria-label={t('approvals.comment')}

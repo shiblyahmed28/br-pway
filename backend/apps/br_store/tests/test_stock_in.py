@@ -15,7 +15,7 @@ from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import hooks, services_in
-from apps.br_store.models import BrIssueInfo, RecoveryLink, SourceBatch
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, RecoveryLink, SourceBatch
 from apps.br_store.tests.test_direct_out import CML, World
 from apps.br_store.tests.test_direct_out import URL as OUT
 from apps.inventory.models import InventoryBalance
@@ -461,3 +461,21 @@ def test_a_posted_receipt_prints_as_a_bangla_pdf_and_a_draft_or_outsider_gets_no
     assert b"".join(res.streaming_content).startswith(b"%PDF")
     outsider = client_for(holder(org, "SK-FNI"), org)
     assert outsider.get(url).status_code == 404
+
+
+def test_the_incharge_reads_the_source_and_the_papers_of_a_waiting_receipt(org, w):
+    """Chrome walk 6: the approver saw neither the purchase requisition nor the bill that was attached."""
+    from apps.br_store import services
+
+    services.save_override(w.admin, org, w.store.office, "in_project", incharge=True, inspection=None)
+    src = {"source": {"title_bn": "প্রকল্প", "reference_no": "C-1", "date": "2026-12-01"}}
+    doc = make(w, kind="PROJECT", pool="SAR", header=src)
+    papers(w, doc["id"])
+    assert go(w, doc["id"], "submit").json()["stage"] == "WAITING_INCHARGE"
+    BrReceiptInfo.objects.filter(document_id=doc["id"]).update(pr_ref="PR-2026-000009")
+    read = send(client_for(w.incharge, org), "get", f"/approvals/{doc['id']}/").json()
+    assert {f["key"]: f["value_en"] for f in read["facts"]}["pr"] == "PR-2026-000009"
+    [paper] = read["papers"]
+    assert paper["name"] and paper["id"]
+    link = client_for(w.incharge, org).get(f"/api/v1/attachments/{paper['id']}/download-url/")
+    assert link.status_code == 200 and link.json()["url"]

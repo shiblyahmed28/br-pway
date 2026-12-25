@@ -29,7 +29,7 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 
 from .models import DailySnapshot
-from .services import window_start
+from .services import day_movement, window_start
 
 ZERO = Decimal("0")
 TYPES = tuple(
@@ -238,6 +238,15 @@ def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str
         .distinct("office_id", "m")
         .values("m", "value")
     )
+    # Today has no snapshot before 01:00 tomorrow: its movements are read from the ledger.
+    stored = set(rows.filter(day=today).values_list("office_id", flat=True))
+    if fresh := [o for o in offices if o.pk not in stored]:
+        key = f"{today.year}-{today.month:02d}"
+        _, _, into, out = day_movement(fresh, today)
+        if key in per or into or out:
+            row = per.setdefault(key, {"month": key, "receipts": ZERO, "issues": ZERO, "value": ZERO})
+            row["receipts"] += into
+            row["issues"] += out
     for s in last_state:
         per[f"{s['m'].year}-{s['m'].month:02d}"]["value"] += s["value"]
     return [per[k] for k in sorted(per)]

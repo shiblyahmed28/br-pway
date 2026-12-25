@@ -65,7 +65,12 @@ export default function PurchaseRequisitionPage() {
                     <Tag>{t(`status.${r.status}`)}</Tag>
                   </td>
                   <td style={{ minWidth: 120 }}>
-                    <Progress percent={r.percent} size="small" aria-label={t('list.received')} />
+                    <Progress
+                      percent={r.percent}
+                      size="small"
+                      aria-label={t('list.received')}
+                      format={(p) => `${num(p ?? 0)}%`}
+                    />
                   </td>
                   <td>
                     <Link to={`/br/pr/${r.id}`}>{t('list.open')}</Link>

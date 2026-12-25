@@ -141,6 +141,7 @@ def test_me_scope_names_a_role_that_belongs_to_no_office(org):
     from core.rbac.models import Role, RoleAssignment
 
     user = person("title")
+    make_member(user, org)
     role = Role.objects.create(organization=org, code="X-ADMIN", name_en="System Admin", name_bn="সিস্টেম অ্যাডমিন")
     RoleAssignment.objects.create(organization=org, user=user, role=role)
     body = get(client_for(user, org), "/me/scope/").json()

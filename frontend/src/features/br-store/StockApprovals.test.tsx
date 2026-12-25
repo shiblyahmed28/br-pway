@@ -147,6 +147,7 @@ describe('ApprovalsPage', () => {
         HttpResponse.json({
           ...row,
           facts: [{ key: 'team', value_bn: 'করিম', value_en: 'Karim' }],
+          papers: [{ id: 'p1', name: 'bill.pdf', size: 10 }],
           lines: [
             {
               item_code: 'PW-1',
@@ -174,6 +175,7 @@ describe('ApprovalsPage', () => {
     expect(await within(drawer).findByText('Karim')).toBeInTheDocument();
     expect(within(drawer).getByText('PW-1 · Plate')).toBeInTheDocument();
     expect(within(drawer).getByText('-2 NOS')).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'bill.pdf' })).toBeInTheDocument();
     await user.click(within(drawer).getByRole('button', { name: 'Approve' }));
     await screen.findByText('Answered.');
     expect(posted).toHaveLength(1);
