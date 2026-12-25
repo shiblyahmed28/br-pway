@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from django.conf import settings
 from django.db.models import Q, QuerySet
@@ -300,7 +300,9 @@ def roles_by_user(user_ids: Collection[Any]) -> dict[Any, list[dict[str, str]]]:
         .order_by("role__code")
     )
     for a in rows:
-        profile: BrRoleProfile = a.role.br_profile  # type: ignore[attr-defined]  # a reverse one-to-one
+        profile: BrRoleProfile = cast(
+            Any, a.role
+        ).br_profile  # a reverse one-to-one, typed differently by two stub versions
         out.setdefault(a.user_id, []).append(
             {"code": a.role.code, "role_type": profile.role_type, "office": profile.office.key}
         )
