@@ -8,8 +8,9 @@
 }
 .br-map-wrap {
   position: relative;
-  height: calc(100vh - 230px);
-  min-height: 560px;
+  /* the whole map fits the screen: no page scroll, and "Fit Bangladesh" shows the whole country */
+  height: calc(100dvh - 265px);
+  min-height: 380px;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);

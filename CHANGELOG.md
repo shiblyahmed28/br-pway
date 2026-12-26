@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- Rail map: the map fits the screen height (no page scroll) and you can zoom out far enough to see all of Bangladesh; "Fit Bangladesh" shows Panchagarh to Cox's Bazar. The zoom-out limit was set by a narrow `maxBounds`; on a wide window the width set the limit and only about 4.5 degrees of latitude showed.
+- Monthly return: pressing Open scrolls to the paper. With a long list (the admin, HQ: 100+ stores) the paper sat below the list and Open seemed to do nothing.
 - Seed step `later_template_codes`: a permission added after the first seed (`br.items.view`) reaches existing templates and roles on re-seed.
 - The Store Keeper and Store In-Charge can open the item list read-only (`br.items.view`). The Playwright helper `frontend/e2e/br-helpers.ts` reads the demo password from the "Password for all" line of `docs/MANUALS.md` again (the MANUALS rewrite had broken it: every browser test signed in with a wrong password and Keycloak locked the user for a while).
 - Fresh-stack downloads recorded: challan, transfer challan, gate pass, B.R.E/1730 and all 27 reports in PDF, Excel and Word (81 files) checked.

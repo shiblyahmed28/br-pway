@@ -57,9 +57,11 @@ export default function MapView({ onReady, height = 520 }: Props) {
         style: present ? baseStyle() : plainStyle(),
         bounds: BD_BOUNDS,
         fitBoundsOptions: { padding: 8 },
+        // Room to zoom out past the country. MapLibre will not zoom out beyond the point where these bounds fill the
+        // window, and a wide window is limited by the width, so the margin is wider east-west than north-south.
         maxBounds: [
-          [BD_BOUNDS[0] - 1, BD_BOUNDS[1] - 1],
-          [BD_BOUNDS[2] + 1, BD_BOUNDS[3] + 1],
+          [BD_BOUNDS[0] - 8, BD_BOUNDS[1] - 5],
+          [BD_BOUNDS[2] + 8, BD_BOUNDS[3] + 5],
         ],
         attributionControl: { compact: false, customAttribution: t('attribution') },
       });
