@@ -7,6 +7,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 2026-12-26, due works 7 and 9:
 - Fixed: a place added by a click on the map was sent with too many decimals and refused; `seed-br-reset` no longer stops on clean-up groups that point at test items.
 - Audit names in both languages, month figures never shown as empty while loading, test people made inactive by the reset, the BR tab title (CR-110 merged); backend type check clean.
+- The last ten MANUALS rows walked in Chrome (DASH-06, STORE-13, STORE-30, TRANSFER-8, RETURN-01, MOBILE-1, 2, 3, 6, 10): all 148 rows have a PASS.
 - 42 browser tests (new: 20 rows of the store, transfer, purchase, opening, map, items and messages); MANUALS: 81 more rows with a PASS.
 
 Whole-system check and the manual tests in Chrome after `v1.0-demo` (D-BR-109):

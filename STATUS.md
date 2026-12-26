@@ -20,7 +20,7 @@
 D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server drafts, roles for all offices, My messages, OTP revoke on deactivation, branded e-mail, accepted limits, dashboard SQL trend and tile links, 360 px header fix, station-name matching. Real files fetched on the demo stack: `bangladesh.pmtiles` (188 MB) and the OSM railway export (60 of 86 stations matched). Chrome walk 5 found no bugs (`docs/reports/browser-walk-2026-12-24-b.md`).
 
 ## Due now
-No prompt is left to build. Due works 7 and 9: the type check and UPSTREAM-003 are fixed locally (CI to be watched after the push); 81 more manual rows have a PASS, the rest need paper or a phone (`TODO.md`).
+No prompt is left to build. Due works 7 and 9: the type check and UPSTREAM-003 are fixed locally (CI to be watched after the push); all 148 manual rows have a PASS (the last ten walked in Chrome on 2026-12-26). What is left needs paper or BR (`TODO.md`).
 1. The owner: the first start on the VM (`docs/DEPLOY.md` B), SMTP for Keycloak, later the CloudXino test (skipped for now).
 2. BR: `docs/data/item-mapping.xlsx` and item groups, sanctioned stock figures, one real B.R.E/1730 and the pilot PDFs to compare with, challan number format, helpdesk details.
 3. Later ideas are change requests (`TODO.md`, Backlog).

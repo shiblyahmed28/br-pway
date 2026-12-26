@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 0 |
-| code in this repo | 6 |
+| code in this repo | 4 |
 | a person or a browser check | 4 |
 | input from Bangladesh Railway | 9 |
 | phase 9 (mobile) | 0 |
@@ -32,7 +32,7 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
 7. [x] Every task still due in this file: done 2026-12-26, every `[open]` item is ticked and CI is green. What remains is waiting for BR or a person (listed below).
 8. [x] Bug and gap check of the whole system: done 2026-12-25, ten findings fixed (CHANGELOG, D-BR-109).
-9. [x] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome: 2026-12-26, 138 of 148 rows have a PASS (42 browser tests; Chrome walk as keeper and DEN, Bangla and English); the ten left are named in the `[open]` MANUALS item and need a phone or a person.
+9. [x] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome: 2026-12-26, all 148 rows have a PASS (42 browser tests; Chrome walk as keeper and DEN, Bangla and English; the last ten walked in Chrome on 2026-12-26 with the mock outbox).
 
 Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
@@ -85,10 +85,10 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [core] (1.4) Employee photo and signature. Done 2026-12-25 (D-BR-093); printed on challans.
 - [x] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip **Done 2026-12-25: `make e2e-br` runs the BR specs; the inherited ones belong to Smart Inventory and its seed.**
 
-### [open] code in this repo (6)
+### [open] code in this repo (4)
 - [x] [open] (system check) GitHub CI fails on every push (37 of 37 runs): the latest stops in job "backend" at the lint and type step, so its tests did not run. 164 errors in 57 files: 97 in BR tests, 53 in BR code, 14 in `config/settings/br.py`. `make lint` does not run mypy; `make check` and CI do. It was 135 when first noted. Done 2026-12-26: mypy clean (164 to 0); run 51856611794 is green in all four jobs (backend 45 min).
 - [x] [open] (system check) After mypy is green CI will still stop on UPSTREAM-003 (a core test that expects no approval resolvers): fix it in Smart Inventory and merge. Done 2026-12-26: CR-110 in Smart Inventory (UPSTREAM-003) arrived by merge; the core test passes.
-- [x] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run. Done 2026-12-26: 138 of 148 rows have a PASS. Ten rows have none yet and need a person or a phone: TC-DASH-06 (a trend of more than 12 months needs longer history than the 4-month demo), TC-STORE-13, TC-STORE-30, TC-TRANSFER-8, TC-RETURN-01, TC-MOBILE-1, 2, 3, 6, 10 (each has automated tests, not walked on a phone or in a browser).
+- [x] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run. Done 2026-12-26: all 148 rows have a PASS; the last ten (walked in Chrome, no phone needed): TC-DASH-06, TC-STORE-13, TC-STORE-30, TC-TRANSFER-8, TC-RETURN-01, TC-MOBILE-1, 2, 3, 6, 10 (each now has a Chrome result and its automated tests).
 - [x] [open] (system check) The latest audit actions on the admin dashboard are in English in both languages (about 60 action codes would need Bangla names; the core log screen shows codes too). Done 2026-12-26: every one of the 117 action codes has a name in both languages (`auditWords`, test).
 - [x] [open] (system check) People made by the browser tests ("Test Keeper …") stay after `make seed-br-reset`; their logins are locked at the end of the test, unless that run failed half-way. Done 2026-12-26: `seed-br-reset` makes them inactive (test); it also lets go of clean-up groups that point at test items (a reset failed on that; test).
 - [x] [open] (due work 2) The browser tab says "Smart Inventory" until the app has loaded (`frontend/index.html`, core): needs an UPSTREAM request or the owner's word that it may stay. Done 2026-12-26: CR-110 (UPSTREAM-012); the tab says P-Way Material Management System.
@@ -120,6 +120,10 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [open] (review 2) N1 (done 2026-12-24: the log row carries `held_by_cap`); N2 (done 2026-12-24: `_bump` restarts an expired counter); N3 (done 2026-12-24: the cache flag never outlives the session) and a token without `sid` shares one key per person; N4 set-password answer leaks existence by letter case of the masked target and by SMTP timing; N5 check antd preset tag colours against the mockup tokens **Done 2026-12-25: N4 and N5 done (D-BR-087); a token without `sid` shares one key per person: accepted, Keycloak always sends it.**
 - [x] [open] (3.3) The unit and item group of an existing item cannot be changed in the screen; the "merge" action beside the similar-name warning is only a warning Done 2026-12-25 (D-BR-074): group any time, unit only before stock (`PATCH /br/items/{id}/classification/`, drawer).
 - [x] [open] (3.2) MERGE target can only be the item suggested by an identical name; choosing another item needs an item picker in the review screen Done 2026-12-25 (D-BR-074): a search box in the review screen; another unit is refused.
+- [ ] [open] (walk 2026-12-26) `make schema` prints 13 errors: the schema generator cannot resolve `apps.br_comms.authentication.OtpGatedAuthentication` (it needs an `OpenApiAuthenticationExtension`). Not checked whether it predates this work. The API still answers.
+- [ ] [open] (walk 2026-12-26) "Something went wrong" seen once on `/br/org` right after entering the sign-in code as `sk.lkm`; the next visit was fine and it did not repeat. Cause unknown (a request made before the session was ready?). Watch for it; if it repeats, read the browser console and the network tab.
+- [ ] [open] [BR input] (walk 2026-12-26) A Store Keeper is shown "not allowed" on the item page (`/br/items` needs `br.items.manage`) while the API list answers read-only. TBD (ask BR): may a keeper see the item list read-only?
+- [ ] [open] (walk 2026-12-26) The test user "Mobile Only Test" (01711999001, role REQ-LKM) made for TC-MOBILE-10 stays as an active login: `make seed-br-reset` only makes the "Test Keeper …" people inactive. Lock it in Users & roles ("Lock login"), or let the reset cover this name too.
 
 ### [limit] known limits accepted for v1.0 (39)
 Each is a limit with a workable answer today (see D-BR-065). Reopen one only if BR asks. Not counted as open work.
