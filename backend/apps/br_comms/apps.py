@@ -20,6 +20,7 @@ class BrCommsConfig(AppConfig):
     def ready(self) -> None:
         from core.common import events
 
+        from . import schema  # noqa: F401  (registers the API schema extension)
         from .notify import bridge
         from .notify.events import register_all
 

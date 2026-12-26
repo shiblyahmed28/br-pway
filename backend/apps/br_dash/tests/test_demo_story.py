@@ -130,9 +130,21 @@ def test_told_once_only_and_the_same_every_time(told):
         mobile="+8801811234567", email="guest@example.test", staff_type=template.staff_type,
         designation=template.designation,
     )  # fmt: skip
+    walker = Employee.objects.create(
+        organization=told,
+        name_bn="পরীক্ষা",
+        name_en="Manual Test Mate",
+        office=template.office,
+        mobile="+8801811234568",
+        email="walker@example.test",
+        staff_type=template.staff_type,
+        designation=template.designation,
+    )  # fmt: skip  (made by a walk in the browser)
     before = {(b.warehouse_id, b.item_id): b.on_hand for b in InventoryBalance.objects.filter(status__code="AVAILABLE")}
     seeding_clear.clear_business_data()
     guest.refresh_from_db()
+    walker.refresh_from_db()
+    assert walker.is_active is False
     assert guest.is_active is False and template.pk != guest.pk  # a person is never deleted, only made inactive
     template.refresh_from_db()
     assert template.is_active  # the demo people are not touched

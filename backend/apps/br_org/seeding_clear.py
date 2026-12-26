@@ -100,8 +100,11 @@ def clear_business_data() -> dict[str, int]:
     CleanupGroup.objects.filter(organization=organization, item__in=left).update(item=None)
     CleanupGroup.objects.filter(organization=organization, merge_item__in=left).update(merge_item=None)
     left.delete()
-    # and the people it made ("Test Keeper 1234567"): never deleted, but no longer active
-    people = Employee.objects.filter(organization=organization, is_active=True, name_en__regex=r"^Test Keeper [0-9]+$")
+    # and the people the tests made ("Test Keeper 1234567", "Manual Test ..." from a walk in the browser):
+    # never deleted, but no longer active
+    people = Employee.objects.filter(
+        organization=organization, is_active=True, name_en__regex=r"^(Test Keeper [0-9]+|Manual Test .+)$"
+    )
     counts["test people"] = 0
     for person in people:
         services_hrm.set_employee_active(person, False)

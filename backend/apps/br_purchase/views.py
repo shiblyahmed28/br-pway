@@ -113,7 +113,14 @@ class _Step(_Base):
     def run(self, request: Request, organization: Any, pk: uuid.UUID, data: dict[str, Any]) -> Any:
         raise NotImplementedError
 
-    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        # each step shows its own body in the API schema (the shared `post` cannot know it)
+        super().__init_subclass__(**kwargs)
+        plain = _Step.__dict__["post"]
+        cls.post = extend_schema(request=cls.body, responses={200: OpenApiTypes.OBJECT})(  # type: ignore[method-assign]
+            lambda self, request, pk: plain(self, request, pk)
+        )
+
     def post(self, request: Request, pk: uuid.UUID) -> Response:
         data: dict[str, Any] = {}
         if self.body is not None:

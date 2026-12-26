@@ -251,7 +251,7 @@ def test_the_set_password_flow_end_to_end(org):
     assert res.status_code == 200 and set(res.json()) == {"challenge_id", "masked_target", "resend_after"}
     assert res.json()["masked_target"].endswith("@example.test") and len(mail.outbox) == 1
     done = confirm(res.json()["challenge_id"], last_code())
-    assert done.status_code == 200 and done.json() == {"ok": True, "username": "otp20"}
+    assert done.status_code == 200 and done.json() == {"ok": True, "username": user.username}
     assert ("set_password", (user.keycloak_sub,)) in MockKeycloakAdmin.calls
     again = confirm(res.json()["challenge_id"], last_code())  # a code works once
     assert (again.status_code, code_of(again)) == (400, "otp_invalid")
