@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- Fresh-stack downloads recorded: challan, transfer challan, gate pass, B.R.E/1730 and all 27 reports in PDF, Excel and Word (81 files) checked.
 - Handoff docs corrected: `STATUS.md`, `TODO.md` and the `docs/TEST-CASES.md` run log now list exactly what was walked on the fresh stack (two Chrome rounds) and what was not repeated (downloads, the 148 manual rows).
 - chore: handoff check on a fresh localhost deployment (project containers, volumes, images and build cache deleted, then `make up` and `make seed-br`); docs: DEPLOY log row, free-space and mail-subject notes, MANUALS fresh-start and problem rows.
 - fix: small findings of the walks: one "role assigned" notice for a new user (core rule off by seed step `one_role_notice`), sign-in code boxes cleared after a wrong code, one clear text on the set-password page, `seed-br-reset` removes the E2E work types.
