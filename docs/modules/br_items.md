@@ -9,6 +9,7 @@ Adds BR attributes to core items: gauge, rail section, allowed pools, sanction s
 | Permission / role | Can |
 |---|---|
 | `br.items.manage` | item master, clean-up, reorder, sanction (Admin / HQ store cell) |
+| `br.items.view` | the item list and item card, read only (Store Keeper and Store In-Charge; decided 2026-12-26) |
 | `br.opening.enter` | enter opening stock (SK, SSAE) |
 | `br.opening.approve` | approve / lock opening stock (SSAE when enforced, AEN/SAEN; DEN when the chain names the division) |
 

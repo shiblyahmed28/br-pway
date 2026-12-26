@@ -77,11 +77,12 @@ export const BR_ROUTES: RouteObject[] = [
     children: [{ path: '/br/gangs', element: <GangsPage /> }],
   },
   {
+    element: <RequirePermission anyOf={['br.items.manage', 'br.items.view']} />,
+    children: [{ path: '/br/items', element: <ItemMasterPage /> }],
+  },
+  {
     element: <RequirePermission anyOf={['br.items.manage']} />,
-    children: [
-      { path: '/br/items', element: <ItemMasterPage /> },
-      { path: '/br/items/cleanup', element: <CleanupPage /> },
-    ],
+    children: [{ path: '/br/items/cleanup', element: <CleanupPage /> }],
   },
   {
     element: <RequirePermission anyOf={['br.settings.manage']} />,

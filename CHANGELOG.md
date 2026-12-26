@@ -4,6 +4,8 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- Seed step `later_template_codes`: a permission added after the first seed (`br.items.view`) reaches existing templates and roles on re-seed.
+- The Store Keeper and Store In-Charge can open the item list read-only (`br.items.view`). The Playwright helper `frontend/e2e/br-helpers.ts` reads the demo password from the "Password for all" line of `docs/MANUALS.md` again (the MANUALS rewrite had broken it: every browser test signed in with a wrong password and Keycloak locked the user for a while).
 - Fresh-stack downloads recorded: challan, transfer challan, gate pass, B.R.E/1730 and all 27 reports in PDF, Excel and Word (81 files) checked.
 - Handoff docs corrected: `STATUS.md`, `TODO.md` and the `docs/TEST-CASES.md` run log now list exactly what was walked on the fresh stack (two Chrome rounds) and what was not repeated (downloads, the 148 manual rows).
 - chore: handoff check on a fresh localhost deployment (project containers, volumes, images and build cache deleted, then `make up` and `make seed-br`); docs: DEPLOY log row, free-space and mail-subject notes, MANUALS fresh-start and problem rows.

@@ -8,14 +8,22 @@ import type { Browser, Locator, Page } from '@playwright/test';
 // Shared by the BR specs: sign-in with the one-time code of the BR gate, on the seeded local stack only.
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:38025';
 
-/** The BR demo users are listed in docs/MANUALS.md with the user name in backticks. */
+/** The demo password is the one printed under "Demo users" in docs/MANUALS.md ("Password for all: `...`"); a user table with its own password column still wins. */
 function passwordOf(username: string): string {
   const manuals = readFileSync(resolve(process.cwd(), '../docs/MANUALS.md'), 'utf8');
   for (const line of manuals.split('\n')) {
     const cells = line.split('|').map((c) => c.trim().replace(/`/g, ''));
-    if (cells.length > 5 && cells[2]?.split(' / ').includes(username)) return cells[3] ?? '';
+    if (
+      cells.length > 6 &&
+      cells[2]?.split(' / ').includes(username) &&
+      /^\S+$/.test(cells[3] ?? '') &&
+      /\d/.test(cells[3] ?? '')
+    )
+      return cells[3] ?? '';
   }
-  throw new Error(`User ${username} is not listed in docs/MANUALS.md`);
+  const all = /Password for all:\s*`([^`]+)`/.exec(manuals);
+  if (all?.[1]) return all[1];
+  throw new Error(`No demo password found in docs/MANUALS.md for ${username}`);
 }
 
 /** Text of the newest message with a code to the person since `after`: Mailpit, or the mock SMS outbox for a mobile number. */

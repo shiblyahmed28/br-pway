@@ -94,6 +94,7 @@ _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
 _MONITOR = (*_VIEW, "br.reports.schedule", "br.transfer.view")  # read-only transfer list for the monitoring posts
 _STORE_WORK = (
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
+    "br.items.view",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue", "br.req.raise_for",
@@ -175,6 +176,30 @@ def seed_role_templates(ctx: SeedContext) -> None:
                       "own_records_only": t.own_records_only, "map_view": True, "map_edit": False,
                       "permissions": list(t.codes), "sort": sort},
         )  # fmt: skip
+
+
+# A permission added after the templates were first seeded: `role_templates` only creates what is missing, so this step
+# gives the new code to the templates of those posts and to their roles (not to a role the admin changed by hand).
+LATER_CODES = (("br.items.view", ("SK", "SSAE")),)
+
+
+@br_seed(order=31, name="later_template_codes")
+def seed_later_template_codes(ctx: SeedContext) -> None:
+    from core.rbac import selectors as rbac_selectors
+
+    for code, posts in LATER_CODES:
+        for template in OfficeRoleTemplate.objects.filter(post__in=posts):
+            if code not in template.permissions:
+                template.permissions = [*template.permissions, code]
+                template.save(update_fields=["permissions"])
+        profiles = BrRoleProfile.objects.filter(post__in=posts, role__is_customized=False).select_related("role")
+        for profile in profiles:
+            have = rbac_selectors.role_permission_codes(profile.role)
+            if code in have:
+                ctx.result.existing += 1
+                continue
+            services.update_role_profile(profile, actor=None, permissions=[*have, code])
+            ctx.result.created += 1
 
 
 @br_seed(order=30, name="office_roles")

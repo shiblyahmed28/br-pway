@@ -62,6 +62,14 @@ describe('organogram entries', () => {
     );
   });
 
+  it('shows the item list read-only to a keeper and the editing entry to the admin only', () => {
+    expect(keys((p) => p === 'br.items.view')).toContain('stock:item-list');
+    expect(keys((p) => p === 'br.items.view')).not.toContain('admin:item-master');
+    expect(keys((p) => ['br.items.manage', 'br.items.view'].includes(p))).not.toContain(
+      'stock:item-list',
+    );
+  });
+
   it('shows a read-only entry under Monitoring to a viewer', () => {
     expect(keys((p) => p === 'br.org.view')).toContain('monitoring:org-view');
     expect(keys((p) => p === 'br.org.view')).not.toContain('admin:org');

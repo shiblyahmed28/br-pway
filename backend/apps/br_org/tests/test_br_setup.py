@@ -177,3 +177,12 @@ def test_index_matches_the_module_docs():
     missing_codes = {k for k in doc_codes if not wildcard(k)} - set(settings_index.PERMISSION_CODES)
     assert not missing_settings, missing_settings
     assert not missing_codes, missing_codes
+
+
+def test_the_keeper_and_the_incharge_may_read_the_item_list_but_not_manage_it():
+    from apps.br_org.seeds import ROLE_TEMPLATES
+
+    for post in ("SK", "SSAE"):
+        codes = next(t.codes for t in ROLE_TEMPLATES if t.post == post)
+        assert "br.items.view" in codes, post
+        assert "br.items.manage" not in codes, post

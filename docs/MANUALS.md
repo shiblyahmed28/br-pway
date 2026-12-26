@@ -90,7 +90,7 @@ Password for all: `Demo@12345`.
 | AEN | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
 | SAEN | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
 | Store In-Charge (SSAE) | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
-| Store Keeper (SK) | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. |
+| Store Keeper (SK) | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. Can open the item list read only (Stock and reports > Item master). |
 | Store In-Charge / Keeper, Laksam | `ssae.lkm`, `sk.lkm` | SSAE/WAY Laksam | The other store of the transfer story: dispatch, challan, gate pass. |
 | Requester (Mate, Gang 74) | `01730000228` (mobile number) | Gang 74, Cumilla | Phone app only: makes requests, tracks them, sees own requests. Code arrives by SMS (mock outbox). |
 
@@ -290,7 +290,7 @@ flowchart TD
 | Organogram `/br/org` | Offices by level. **New office** (level, name, code, parent); the office card shows its roles (`SSAE-TST`, `SK-TST`) and **Assign user**. Offices are never deleted. |
 | Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a set-password link is sent. Row actions: lock login, unlock code entry, send the link again, roles. People are never deleted, only made inactive. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
-| Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. |
+| Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
 | Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. |
 | Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
 | Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
@@ -313,6 +313,8 @@ flowchart LR
 
 ## 7. Resetting and loading the demo
 
+- After a code update that adds a permission, `make seed-br` is enough: the step `later_template_codes` gives the new code to existing roles (today `br.items.view`). A role you edited by hand is left alone.
+- Browser tests (`make e2e`, Playwright) sign in with the password printed under "Demo users"; if a user is locked by Keycloak after wrong passwords, wait about 15 minutes before running them again.
 - `make seed-br` loads the demo data (safe to run again). On a fresh install run `make br-setup` first (the seed also runs it). `make seed-br` works on an empty database.
 - `make seed-br-reset` starts the demo over: it clears every business record of the BR organisation (stock movements, issues, receipts, requisitions, transfers, purchase requisitions, monthly returns, counts, messages, limits, the "E2E" test items) and makes the "Test Keeper …" and "Manual Test …" test people inactive. It keeps offices, people, roles, items, settings, the map and the audit log, then tells the demo story again. It refuses when `BR_DEMO_MODE` is not `true`.
 - One step only: `make seed-br a="--only NAME"`.
