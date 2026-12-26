@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- feat: the bell shows each message in the language of the screen (in-app messages keep both languages, migration `br_comms.0006`; the list is asked for again when the language is switched).
 - test: second Chrome walk of the remaining workflows (phone app, DEN step, monthly return submit, map, dashboards), recorded in TODO and `docs/TEST-CASES.md`; no code change needed.
 - docs: `docs/MANUALS.md` is now a user manual (credentials, what each role can do, mermaid flowcharts of every workflow); test cases and the test run log moved to `docs/TEST-CASES.md`; REQUIREMENTS §9 OTP lock wording corrected.
 - fix: `seed-br-reset` also makes the test login "Mobile Only Test" inactive. Second Chrome walk of the core story recorded in TODO.

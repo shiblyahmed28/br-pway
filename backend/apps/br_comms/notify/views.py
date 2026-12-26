@@ -11,6 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.common.api.exceptions import _request_language
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
@@ -129,7 +130,9 @@ class InboxView(APIView):
             queryset = queryset.filter(read_at__isnull=True)
         paginator = PagePagination()
         rows = paginator.paginate_queryset(queryset, request)
-        return paginator.get_paginated_response(InboxSerializer(rows, many=True).data)
+        return paginator.get_paginated_response(
+            InboxSerializer(rows, many=True, context={"lang": _request_language(request)}).data
+        )
 
 
 class MineView(APIView):
@@ -178,7 +181,7 @@ class InboxReadView(APIView):
         row = selectors.inbox(cast(Any, request.user)).filter(pk=pk).first()
         if row is None:
             raise NotFoundError()
-        return Response(InboxSerializer(services.mark_read(row)).data)
+        return Response(InboxSerializer(services.mark_read(row), context={"lang": _request_language(request)}).data)
 
 
 class InboxReadAllView(APIView):

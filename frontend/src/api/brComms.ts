@@ -287,9 +287,10 @@ export const useBellCount = () =>
     meta: { silent: true },
   });
 
-export const useInbox = (enabled: boolean) =>
+/** The messages come back in the language of the screen, so the language is part of the cache key. */
+export const useInbox = (enabled: boolean, language: string = i18n.language) =>
   useQuery({
-    queryKey: ['br-comms', 'inbox'],
+    queryKey: ['br-comms', 'inbox', language],
     queryFn: () =>
       apiFetch<{ count: number; results: InboxItem[] }>(`${NOTIFY}/inbox/`, {
         query: { page_size: 20 },

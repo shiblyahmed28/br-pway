@@ -20097,6 +20097,9 @@ components:
       - uom_code
     Inbox:
       type: object
+      description: |-
+        `subject` and `body` are in the language of the screen (context `lang`); older rows without the other
+        language keep the one they were written in.
       properties:
         id:
           type: string

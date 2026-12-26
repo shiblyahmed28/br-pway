@@ -51,7 +51,12 @@ class MineSerializer(serializers.ModelSerializer[Delivery]):
 
 
 class InboxSerializer(serializers.ModelSerializer[Delivery]):
+    """`subject` and `body` are in the language of the screen (context `lang`); older rows without the other
+    language keep the one they were written in."""
+
     office_key = serializers.CharField(source="office.key", read_only=True, default=None)
+    subject = serializers.SerializerMethodField()
+    body = serializers.SerializerMethodField()
 
     class Meta:
         model = Delivery
@@ -68,3 +73,15 @@ class InboxSerializer(serializers.ModelSerializer[Delivery]):
             "ref_id",
         ]
         read_only_fields = fields
+
+    def _pick(self, obj: Delivery, own: str, other: str) -> str:
+        wanted = self.context.get("lang")
+        if wanted and wanted != obj.lang and other:
+            return other
+        return own
+
+    def get_subject(self, obj: Delivery) -> str:
+        return self._pick(obj, obj.subject, obj.subject_alt)
+
+    def get_body(self, obj: Delivery) -> str:
+        return self._pick(obj, obj.body, obj.body_alt)

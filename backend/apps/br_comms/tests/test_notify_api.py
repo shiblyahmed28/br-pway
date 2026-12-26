@@ -245,3 +245,23 @@ def test_a_matrix_row_can_be_added_for_a_post_the_templates_know(org, manager):
     assert c.put(f"{API}/matrix/", {"cells": cells}, format="json").status_code == 200
     event = next(e for e in c.get(f"{API}/matrix/").json()["events"] if e["code"] == code)
     assert "OFFICE_POST:AEN" in [r["recipient_kind"] for r in event["rows"]]
+
+
+def test_the_inbox_speaks_the_language_of_the_screen(org):
+    emit("br.opening.locked", office=office(org))
+    ssae = User.objects.get(username="ssae.cml")
+    c = as_user(org, ssae)
+    row = Delivery.objects.get(recipient=ssae, channel="IN_APP", event_code="br.opening.locked")
+    assert row.subject and row.subject_alt and row.subject != row.subject_alt  # both languages are kept
+    by_header = {lang: c.get(f"{API}/inbox/", HTTP_ACCEPT_LANGUAGE=lang).json()["results"][0] for lang in ("bn", "en")}
+    assert by_header["bn"]["subject"] != by_header["en"]["subject"]
+    assert {by_header["bn"]["subject"], by_header["en"]["subject"]} == {row.subject, row.subject_alt}
+    assert row.subject == by_header[row.lang]["subject"] and row.body == by_header[row.lang]["body"]
+    # an older row, made before the other language was kept, still shows what it has in either language
+    Delivery.objects.filter(pk=row.pk).update(subject_alt="", body_alt="")
+    for lang in ("bn", "en"):
+        assert c.get(f"{API}/inbox/", HTTP_ACCEPT_LANGUAGE=lang).json()["results"][0]["subject"] == row.subject
+    # marking it read answers in the language of the screen too
+    Delivery.objects.filter(pk=row.pk).update(subject_alt="other")
+    other = "en" if row.lang == "bn" else "bn"
+    assert c.post(f"{API}/inbox/{row.pk}/read/", HTTP_ACCEPT_LANGUAGE=other).json()["subject"] == "other"

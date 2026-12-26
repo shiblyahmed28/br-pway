@@ -191,6 +191,9 @@ class Delivery(BaseModel):
     lang = models.CharField(max_length=2, default="bn")
     subject = models.CharField(max_length=300, blank=True, default="")
     body = models.TextField()
+    # IN_APP rows only: the same message in the other language, so the bell shows the language of the screen
+    subject_alt = models.CharField(max_length=300, blank=True, default="")
+    body_alt = models.TextField(blank=True, default="")
     link = models.CharField(max_length=300, blank=True, default="")
     status = models.CharField(max_length=14, choices=DeliveryStatus.choices, default=DeliveryStatus.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)

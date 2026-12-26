@@ -149,6 +149,23 @@ def _common(
     }
 
 
+def _other_language(
+    event: EventDef,
+    office: Office | None,
+    actor: User | None,
+    ref: tuple[str, str] | None,
+    lang: str,
+    data_base: Mapping[str, Any],
+    link: str,
+) -> tuple[str, str]:
+    """The in-app message in the language the reader did not choose, kept beside it. Empty when there is no wording."""
+    other = "en" if lang == "bn" else "bn"
+    text = render.wording(event.code, NotifyChannel.IN_APP, other)
+    if text is None:
+        return "", ""
+    return render.render(text, {**data_base, **_common(event, office, actor, ref, other, data_base), "link": link})
+
+
 def _fan_out(
     event: EventDef, office: Office | None, actor: User | None, ref: tuple[str, str] | None, context: dict[str, Any]
 ) -> uuid.UUID | None:
@@ -191,6 +208,7 @@ def _fan_out(
             row.subject, row.body = render.render(text, data)
             if channel == NotifyChannel.IN_APP:
                 row.status, row.sent_at = DeliveryStatus.SENT, timezone.now()
+                row.subject_alt, row.body_alt = _other_language(event, office, actor, ref, lang, data_base, link)
             elif channel == NotifyChannel.PUSH:
                 row.status = DeliveryStatus.PENDING_DEVICE
         if row.status == DeliveryStatus.SKIPPED and not row.address:

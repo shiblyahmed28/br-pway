@@ -344,6 +344,27 @@ describe('BellDrawer', () => {
     await waitFor(() => expect(read).toBe('m1'));
   });
 
+  it('asks for the messages in the language of the screen and again when the language changes', async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/v1/br/notify/inbox/unread-count/', () => HttpResponse.json({ unread: 1 })),
+      http.get('*/api/v1/notifications/unread-count/', () => HttpResponse.json({ count: 0 })),
+      http.get('*/api/v1/br/notify/inbox/', ({ request }) => {
+        asked.push(request.headers.get('Accept-Language') ?? '');
+        return HttpResponse.json({ count: 0, results: [] });
+      }),
+    );
+    await i18n.changeLanguage('en');
+    renderApp(<BellDrawer />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    await waitFor(() => expect(asked).toEqual(['en']));
+    await act(async () => {
+      await i18n.changeLanguage('bn');
+    });
+    await waitFor(() => expect(asked).toEqual(['en', 'bn']));
+    await i18n.changeLanguage('en');
+  });
+
   it('marks everything read and shows nothing on the bell without unread messages', async () => {
     let all = false;
     server.use(

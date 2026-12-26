@@ -25,7 +25,7 @@ export function BellDrawer() {
   const [open, setOpen] = useState(false);
   const bell = useBellCount();
   const core = useUnreadCount();
-  const inbox = useInbox(open);
+  const inbox = useInbox(open, i18n.language);
   const unread = (bell.data?.unread ?? 0) + (core.data?.count ?? 0);
 
   const refresh = () => {

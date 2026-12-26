@@ -33,7 +33,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/notify/deliveries/ | Delivery log, newest first, paged. Filters `event`, `channel`, `status`, `office` (key), `from`, `to` (YYYY-MM-DD), `q` (address, user name or reference) | `br.notify.log`; only offices in reach (rows without an office: whole-organisation scope only) | 2.3 | scope tested |
 | POST | /br/notify/deliveries/{id}/resend/ | Queue a FAILED or SKIPPED e-mail/SMS again; 400 `not_resendable` otherwise; out of reach 404 | `br.notify.manage` | 2.3 | |
 | GET | /br/notify/mine/ | Everything sent to me on every channel with its status (user menu "My messages", D-BR-061) | any member | 2.1 | |
-| GET | /br/notify/inbox/ | The signed-in person's in-app messages, paged; `?unread=1` | any member; own messages only | 2.3 | |
+| GET | /br/notify/inbox/ | The signed-in person's in-app messages, paged; `?unread=1`. `subject` and `body` come in the language of the `Accept-Language` header (the screen), when the other language was kept | any member; own messages only | 2.3 | |
 | GET | /br/notify/inbox/unread-count/ | `{unread}` for the bell | any member | 2.3 | |
 | POST | /br/notify/inbox/{id}/read/ , /br/notify/inbox/read-all/ | mark one (404 if not mine) or all read; `{marked}` | any member | 2.3 | |
 
