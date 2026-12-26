@@ -11,6 +11,7 @@ from uuid import UUID
 
 from django.apps import apps
 from django.db import connection, transaction
+from django.db.models import ProtectedError
 
 from apps.br_comms.models import Delivery, EmailOutbox, SmsOutbox
 from apps.masterdata.models import Category, Item, ItemType
@@ -100,6 +101,17 @@ def clear_business_data() -> dict[str, int]:
     CleanupGroup.objects.filter(organization=organization, item__in=left).update(item=None)
     CleanupGroup.objects.filter(organization=organization, merge_item__in=left).update(merge_item=None)
     left.delete()
+    # the work types the browser tests added ("E2E449758"): test records like the items; one that something still
+    # points at stays (it is switched off already)
+    WorkType = apps.get_model("br_store", "WorkType")
+    counts["test work types"] = 0
+    for work_type in WorkType.objects.filter(organization=organization, code__startswith="E2E"):
+        try:
+            with transaction.atomic():
+                work_type.delete()
+            counts["test work types"] += 1
+        except ProtectedError:
+            pass
     # and the people the tests made ("Test Keeper 1234567", "Manual Test ..." from a walk in the browser):
     # never deleted, but no longer active
     people = Employee.objects.filter(

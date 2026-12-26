@@ -24,7 +24,7 @@ from apps.br_org.tests.found import found
 from apps.br_purchase.models import PurchaseRequisition
 from apps.br_reports.models import MonthlyReturn
 from apps.br_store import services_out
-from apps.br_store.models import BrIssueInfo, BrReqInfo
+from apps.br_store.models import BrIssueInfo, BrReqInfo, WorkType
 from apps.br_transfer.models import TransferOrderInfo, TransferStage
 from apps.inventory.models import InventoryBalance, InventoryMovement, InventoryTransaction
 from apps.masterdata.models import Item
@@ -140,11 +140,16 @@ def test_told_once_only_and_the_same_every_time(told):
         staff_type=template.staff_type,
         designation=template.designation,
     )  # fmt: skip  (made by a walk in the browser)
+    test_type = WorkType.objects.create(
+        organization=told, code="E2E123456", name_bn="E2E", name_en="E2E", is_active=False
+    )
     before = {(b.warehouse_id, b.item_id): b.on_hand for b in InventoryBalance.objects.filter(status__code="AVAILABLE")}
     seeding_clear.clear_business_data()
     guest.refresh_from_db()
     walker.refresh_from_db()
     assert walker.is_active is False
+    assert not WorkType.objects.filter(pk=test_type.pk).exists()  # a work type of a browser test is removed
+    assert WorkType.objects.filter(organization=told, code="MISSING_FILL").exists()  # the real ones stay
     assert guest.is_active is False and template.pk != guest.pk  # a person is never deleted, only made inactive
     template.refresh_from_db()
     assert template.is_active  # the demo people are not touched

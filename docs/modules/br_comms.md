@@ -66,6 +66,11 @@ sequenceDiagram
 | `br.notify.body_retention_days` | 180 | days the text of a notification is kept; a nightly job (03:30) blanks older text and keeps the log row; 0 keeps it |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
 
+## One role notice, one code box, one set-password text (2026-12-26)
+- **One "role assigned" notice.** Core has its own rule `rbac.assignment.created` ("Role granted", e-mail and in-app to the person). BR sends `br.role.assigned` (matrix, Bangla and English wording, person and Admin). Both on meant two notices for one role, so the seed step `one_role_notice` (order 56, `br_comms/seeds.py`) switches core's rule off. It is rule data, core code is not touched. On an install made before, run `make seed-br a="--only one_role_notice"` once. A new user now gets three mails: account created, role assigned, set-password link.
+- **Sign-in code boxes** are cleared after a wrong code, so the next code can be typed at once (Continue stays disabled until six digits).
+- **Set-password page opened from a mailed link** says that a code goes to the address of the link; the one "Send the code" is the button.
+
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|

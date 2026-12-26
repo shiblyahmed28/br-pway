@@ -76,6 +76,25 @@ describe('OtpStep', () => {
     expect(await screen.findByText('Wrong code. 3 tries left.')).toBeInTheDocument();
   });
 
+  it('clears the boxes after a wrong code so the next one can be typed', async () => {
+    server.use(
+      http.post('*/api/v1/br/otp/send/', () => HttpResponse.json(SENT)),
+      http.post('*/api/v1/br/otp/verify/', () =>
+        error('otp_invalid', 400, [
+          { field: 'attempts_left', code: 'attempts_left', message: '3' },
+        ]),
+      ),
+    );
+    renderApp(<OtpStep onVerified={vi.fn()} onSignOut={vi.fn()} />);
+    await screen.findByText(/r\*\*\*@x\.com/);
+    await userEvent.type(firstBox(), '000000');
+    await screen.findByText('Wrong code. 3 tries left.');
+    await waitFor(() => {
+      for (const box of screen.getAllByRole('textbox')) expect(box).toHaveValue('');
+    });
+    expect(screen.getByRole('button', { name: /continue|verify/i })).toBeDisabled();
+  });
+
   it('writes the tries left and the wait in Bangla digits when the language is Bangla', async () => {
     await act(() => i18n.changeLanguage('bn'));
     server.use(
@@ -187,6 +206,8 @@ describe('SetPasswordPage', () => {
       }),
     );
     renderApp(<SetPasswordPage token="tok-1" onSignIn={vi.fn()} />);
+    // the button is the only "Send the code": the note above it says it in other words
+    expect(screen.getAllByText('Send the code')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Send the code' }));
     expect(await screen.findByText(/01911-xxx456/)).toBeInTheDocument();
     expect(body).toEqual({ token: 'tok-1' });

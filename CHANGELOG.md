@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- fix: small findings of the walks: one "role assigned" notice for a new user (core rule off by seed step `one_role_notice`), sign-in code boxes cleared after a wrong code, one clear text on the set-password page, `seed-br-reset` removes the E2E work types.
 - feat: the bell shows each message in the language of the screen (in-app messages keep both languages, migration `br_comms.0006`; the list is asked for again when the language is switched).
 - test: second Chrome walk of the remaining workflows (phone app, DEN step, monthly return submit, map, dashboards), recorded in TODO and `docs/TEST-CASES.md`; no code change needed.
 - docs: `docs/MANUALS.md` is now a user manual (credentials, what each role can do, mermaid flowcharts of every workflow); test cases and the test run log moved to `docs/TEST-CASES.md`; REQUIREMENTS §9 OTP lock wording corrected.

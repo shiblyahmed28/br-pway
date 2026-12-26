@@ -65,7 +65,7 @@ export function SetPasswordPage({
             }
           >
             <p className="br-otp-note">
-              {token ? t('setPassword.sendCode') : t('setPassword.intro')}
+              {token ? t('setPassword.introToken') : t('setPassword.intro')}
             </p>
             {token ? null : (
               <Form.Item

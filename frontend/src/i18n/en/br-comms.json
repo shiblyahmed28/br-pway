@@ -47,6 +47,7 @@
     "title": "Choose your password",
     "intro": "Enter your e-mail address or mobile number. We send you a code.",
     "identity": "E-mail address or mobile number",
+    "introToken": "We send a code to the address of this link. Enter it on the next step with your new password.",
     "sendCode": "Send the code",
     "codeSent": "We sent a code to {{target}}. Enter it with your new password.",
     "code": "Code",

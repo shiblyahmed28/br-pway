@@ -50,6 +50,8 @@ export function OtpStep({
   const verify = useMutation({
     mutationFn: (value: string) => verifyOtp(sent.data?.challenge_id ?? '', value),
     onSuccess: onVerified,
+    // a wrong code is cleared so the next one can be typed at once (the boxes were left full)
+    onError: () => setCode(''),
     meta: { silent: true },
   });
   const wait = useCountdown(sent.dataUpdatedAt, sent.data?.resend_after ?? 0);
