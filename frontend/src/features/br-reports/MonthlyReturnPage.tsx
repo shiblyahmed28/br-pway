@@ -1,5 +1,5 @@
 import { App as AntApp, Button, Input, Modal, Select, Steps, Tabs, Tag } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   downloadReturn,
@@ -230,6 +230,7 @@ export default function MonthlyReturnPage() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [office, setOffice] = useState('');
   const [month, setMonth] = useState('');
+  const detailRef = useRef<HTMLDivElement>(null);
   const list = useReturns({ status, office, month });
   const rows = list.data?.results ?? [];
   const everything = useReturns({}); // the unfiltered list gives the store choices
@@ -237,6 +238,10 @@ export default function MonthlyReturnPage() {
   const current = rows.find((r) => r.id === chosen) ?? rows[0];
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
+  // The paper sits under the list; with a long list (HQ, the admin) it is off screen, so bring it into view on Open.
+  useEffect(() => {
+    if (chosen) detailRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [chosen]);
   return (
     <div className="br-page br-out">
       <h1>{t('title')}</h1>
@@ -309,7 +314,7 @@ export default function MonthlyReturnPage() {
           </tbody>
         </table>
       )}
-      {current && <Detail key={current.id} row={current} />}
+      <div ref={detailRef}>{current && <Detail key={current.id} row={current} />}</div>
     </div>
   );
 }

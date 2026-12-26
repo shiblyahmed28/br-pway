@@ -106,6 +106,18 @@ describe('MonthlyReturnPage', () => {
     await waitFor(() => expect(seen.some((q) => q.includes('month=2026-11'))).toBe(true));
   });
 
+  it('brings the paper into view when Open is pressed (a long list pushes it off screen)', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    renderApp(<MonthlyReturnPage />);
+    await screen.findByText('AEN Cumilla');
+    expect(scroll).not.toHaveBeenCalled(); // not on the first load
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+  });
+
   it('lets the keeper mark it checked and the in-charge submit it', async () => {
     const user = userEvent.setup();
     const seen: string[] = [];
