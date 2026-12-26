@@ -9,13 +9,13 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 0 |
-| code in this repo | 4 |
-| a person or a browser check | 4 |
+| code in this repo | 6 (small UI and wording findings from the walks) |
+| a person or a browser check | 3 |
 | input from Bangladesh Railway | 9 |
 | phase 9 (mobile) | 0 |
 | phase 10 (demo) | 0 |
 | known limits accepted (not open work) | 39 |
-| later / not planned | 1 |
+| later / not planned | 7 |
 
 All phase tasks are done. 13 items were closed by the core batch and are in the archive; 1 duplicate was merged.
 
@@ -32,9 +32,18 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 6. [x] Phase 10 (10.1 to 10.4), then `/audit-phase 10` and `/phase-done 10`: closed 2026-12-25 (`br-phase-10`, `v1.0-demo`).
 7. [x] Every task still due in this file: done 2026-12-26, every `[open]` item is ticked and CI is green. What remains is waiting for BR or a person (listed below).
 8. [x] Bug and gap check of the whole system: done 2026-12-25, ten findings fixed (CHANGELOG, D-BR-109).
-9. [x] All manual tests of `docs/MANUALS.md` and a walk through every workflow in Chrome: 2026-12-26, all 148 rows have a PASS (42 browser tests; Chrome walk as keeper and DEN, Bangla and English; the last ten walked in Chrome on 2026-12-26 with the mock outbox).
+9. [x] All manual tests (now `docs/TEST-CASES.md`) and a walk through every workflow in Chrome: 2026-12-26, all 148 rows have a PASS (42 browser tests; Chrome walk as keeper and DEN, Bangla and English; the last ten walked in Chrome on 2026-12-26 with the mock outbox).
 
 Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
+
+## Done on 2026-12-26 (last batch, including manual testing)
+
+- [x] Left TBD that could be solved: `make schema` has 0 errors (step views name their bodies), reset covers "Manual Test …" and "Mobile Only Test", flaky set-password test fixed, REQUIREMENTS §9 OTP wording corrected. CI green for the earlier commits.
+- [x] `docs/MANUALS.md` rewritten as a user manual (credentials, what each role can do, 13 mermaid flowcharts, demo script, phone app, answers to problems); the test cases and the run log moved to `docs/TEST-CASES.md`; README and the audit and update-docs commands point to it.
+- [x] Bell shows each message in the language of the screen: in-app rows keep both languages (migration `br_comms.0006`), the inbox answers by `Accept-Language`, the bell asks again on a language switch. Tests: backend `test_the_inbox_speaks_the_language_of_the_screen`, frontend `NotifyPages.test.tsx`. DATABASE, API and `br_comms` module docs updated.
+- [x] Manual testing in Chrome, three walks on a freshly reset demo (details in the `walk`, `walk 2`, `walk 3` items above and in the run log of `docs/TEST-CASES.md`): every workflow was clicked through: new user and set-password, direct stock out with In-Charge send-back and approval, AEN over-limit approval, issue with OTP, recovered material, requisition partial issue with collection code, transfer with a shortage, physical count, purchase requisition (AEN then DEN), stock in against the requisition with a paper and a direct stock in, monthly return (check, submit, 5 mails with PDF and Excel), phone app as the requester, rail map, AEN/DEN/CE/HQ dashboards, access-denied page, user lock and unlock, Bangla/English, text size, the bell, every admin page.
+- [x] Downloads checked with the user's yes: all 27 reports as PDF and Excel (54 files), B.R.E/1730 PDF and Excel, challans, gate pass, count sheet: all valid. Word was not downloaded.
+- [x] Full test run on `0c6114c`: backend 4938 passed, 33 skipped; frontend 582 passed; `make lint` clean; `make migrate-check` OK; core diff empty. Pushed.
 
 ## Done since the rewrite (2026-12-24, batches 14 to 16)
 
@@ -123,7 +132,7 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [open] (walk 2026-12-26) FIXED 2026-12-26: `make schema` now prints 0 errors (the 13 were `unable to guess serializer` on the step views of purchase and transfer, not the OTP class; each step now shows its own body, and the OTP class has a schema extension). Was: `make schema` prints 13 errors: the schema generator cannot resolve `apps.br_comms.authentication.OtpGatedAuthentication` (it needs an `OpenApiAuthenticationExtension`). Not checked whether it predates this work. The API still answers.
 - [ ] [open] (walk 2026-12-26) "Something went wrong" seen once on `/br/org` right after entering the sign-in code as `sk.lkm`; the next visit was fine and it did not repeat. Cause unknown (a request made before the session was ready?). Watch for it; if it repeats, read the browser console and the network tab.
 - [ ] [open] [BR input] (walk 2026-12-26) A Store Keeper is shown "not allowed" on the item page (`/br/items` needs `br.items.manage`) while the API list answers read-only. TBD (ask BR): may a keeper see the item list read-only?
-- [ ] [open] (walk 2026-12-26) The test user "Mobile Only Test" (01711999001, role REQ-LKM) made for TC-MOBILE-10 stays as an active login: `make seed-br-reset` only makes the "Test Keeper …" people inactive. The reset now also makes people named "Manual Test …" inactive (test added); name walk-made people that way. Lock "Mobile Only Test" in Users & roles.
+- [x] [open] (walk 2026-12-26) The test user "Mobile Only Test" (01711999001, role REQ-LKM) made for TC-MOBILE-10 stays as an active login: `make seed-br-reset` only makes the "Test Keeper …" people inactive. The reset now also makes people named "Manual Test …" inactive (test added); name walk-made people that way. Lock "Mobile Only Test" in Users & roles. FIXED 2026-12-26: the reset also makes "Mobile Only Test" inactive; the Users page shows it Locked after a reset (checked in Chrome).
 
 - [ ] [open] (walk 2 2026-12-26) A new user gets four mails in the same second: "account created" (to the person), two "role assigned" notices for one assignment (core's "gave X a role" and BR's "X was given role") and the set-password mail. Noise for the person; decide which to keep (the matrix can switch one off).
 - [ ] [open] (walk 2 2026-12-26) After a wrong sign-in code the Continue button looks enabled with empty boxes; clearing the boxes needs BackSpace in the last box (ctrl+a does not clear). Cosmetic, Keycloak theme.
@@ -175,7 +184,7 @@ Each is a limit with a workable answer today (see D-BR-065). Reopen one only if 
 - [~] [limit] (3.4) The grid shows one row per item and pool (all pools for an item with no allowed-pool list); the unit rate is one per row, applied to its grades
 
 ### [human/browser] a person or a browser check (4)
-- [ ] [human/browser] (due work 9) 104 rows of `docs/MANUALS.md` have no PASS of a run by hand or in a browser: TC-STORE 29, TC-MAP 12, TC-TRANSFER 12, TC-MOBILE 10, TC-OPEN 9, TC-PR 7, COMMS 6, TC-ITEMS 6, ITEM 4, TC-DASH 3, TC-SCOPE 2, TC-RETURN 2, TC-SCHED 2 (counted by a script). Many are covered by an automated test or by `make e2e-br`; the row must say which.
+- [x] [human/browser] (due work 9) 104 rows of `docs/MANUALS.md` have no PASS of a run by hand or in a browser: TC-STORE 29, TC-MAP 12, TC-TRANSFER 12, TC-MOBILE 10, TC-OPEN 9, TC-PR 7, COMMS 6, TC-ITEMS 6, ITEM 4, TC-DASH 3, TC-SCOPE 2, TC-RETURN 2, TC-SCHED 2 (counted by a script). Many are covered by an automated test or by `make e2e-br`; the row must say which. DONE 2026-12-26: all 148 rows have a PASS (42 browser tests plus three walks in Chrome); the rows now live in `docs/TEST-CASES.md`.
 - [ ] [human/browser] (10.3) First start on the VM with `deploy/br/compose.prod.yml`: these files have never been started. The owner does it (D-BR-102, `docs/DEPLOY.md` B).
 - [~] [human/browser] (9.1) Install the phone app on a real Android phone (Chrome, Android 9 or later) and take a screenshot of the install prompt. The 360x740 screens are done: `docs/reports/screens/phase-9-phone-360x740.jpg`. **Skipped by the owner, 2026-12-25; the steps are in `docs/MANUALS.md` for later.**
 - [x] [human/browser] (8.1) Run `deploy/br/maps/fetch.sh` once on a clean `bin/`: its checksum check was never run **Done 2026-12-25 with an empty `bin/`: pmtiles 1.28.0 downloaded, checksum matched, Bangladesh cut from the build of that day (zoom 0 to 14, 188 MB).**

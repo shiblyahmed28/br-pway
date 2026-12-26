@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-26 · **Branch:** `master` · **Last:** whole-system check and manual tests after `v1.0-demo`
+**Updated:** 2026-12-26 · **Branch:** `master` · **Last:** bell in the screen language, three Chrome walks of every workflow, all PDF and Excel downloads checked (`0c6114c`, full tests green)
 
 | Phase | State |
 |---|---|
@@ -18,6 +18,9 @@
 
 ## Done since phase 8 closed (2026-12-24 to 25)
 D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server drafts, roles for all offices, My messages, OTP revoke on deactivation, branded e-mail, accepted limits, dashboard SQL trend and tile links, 360 px header fix, station-name matching. Real files fetched on the demo stack: `bangladesh.pmtiles` (188 MB) and the OSM railway export (60 of 86 stations matched). Chrome walk 5 found no bugs (`docs/reports/browser-walk-2026-12-24-b.md`).
+
+## Done on 2026-12-26
+User manual rewritten with flowcharts (`docs/MANUALS.md`; test rows now in `docs/TEST-CASES.md`); bell messages follow the screen language (`br_comms.0006`); every workflow walked in Chrome and logged in `TODO.md`; all reports, challans, gate pass, count sheet and B.R.E/1730 downloaded and checked. Backend 4938 passed, frontend 582 passed, lint and migrate-check clean.
 
 ## Due now
 No prompt is left to build. Due works 7 and 9: the type check and UPSTREAM-003 are fixed locally (CI to be watched after the push); all 148 manual rows have a PASS (the last ten walked in Chrome on 2026-12-26). What is left needs paper or BR (`TODO.md`).
