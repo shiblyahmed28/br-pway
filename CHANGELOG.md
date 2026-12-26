@@ -4,6 +4,9 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- docs: `docs/MANUALS.md` is now a user manual (credentials, what each role can do, mermaid flowcharts of every workflow); test cases and the test run log moved to `docs/TEST-CASES.md`; REQUIREMENTS §9 OTP lock wording corrected.
+- fix: `seed-br-reset` also makes the test login "Mobile Only Test" inactive. Second Chrome walk of the core story recorded in TODO.
+
 2026-12-26, due works 7 and 9:
 - Fixed: a place added by a click on the map was sent with too many decimals and refused; `seed-br-reset` no longer stops on clean-up groups that point at test items.
 - Audit names in both languages, month figures never shown as empty while loading, test people made inactive by the reset, the BR tab title (CR-110 merged); backend type check clean.
