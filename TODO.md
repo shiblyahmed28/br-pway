@@ -38,7 +38,7 @@ Waiting for people: BR's challan number format, helpdesk details, sanctioned sto
 
 ## Done on 2026-12-26 (last batch, including manual testing)
 
-- [x] Handoff check on a fresh deployment: project containers, volumes, images and build cache deleted after a tested backup (`backups/pre-fresh-deploy-2026-12-26.sql.gz`, kept local and ignored by git), `make up` and `make seed-br`, backend 4939 passed, frontend 583 passed, lint clean, all workflows walked again in Chrome (run log in `docs/TEST-CASES.md`).
+- [x] Handoff check on a fresh deployment: project containers, volumes, images and build cache deleted after a tested backup (`backups/pre-fresh-deploy-2026-12-26.sql.gz`, kept local and ignored by git), `make up` and `make seed-br`, backend 4939 passed, frontend 583 passed, lint clean, two Chrome rounds of the main workflows on the fresh stack (run log in `docs/TEST-CASES.md`). Not repeated on it: file downloads (need a new yes) and the 148 individual manual rows.
 
 - [x] Left TBD that could be solved: `make schema` has 0 errors (step views name their bodies), reset covers "Manual Test …" and "Mobile Only Test", flaky set-password test fixed, REQUIREMENTS §9 OTP wording corrected. CI green for the earlier commits.
 - [x] `docs/MANUALS.md` rewritten as a user manual (credentials, what each role can do, 13 mermaid flowcharts, demo script, phone app, answers to problems); the test cases and the run log moved to `docs/TEST-CASES.md`; README and the audit and update-docs commands point to it.
