@@ -103,7 +103,9 @@ def clear_business_data() -> dict[str, int]:
     # and the people the tests made ("Test Keeper 1234567", "Manual Test ..." from a walk in the browser):
     # never deleted, but no longer active
     people = Employee.objects.filter(
-        organization=organization, is_active=True, name_en__regex=r"^(Test Keeper [0-9]+|Manual Test .+)$"
+        organization=organization,
+        is_active=True,
+        name_en__regex=r"^(Test Keeper [0-9]+|Manual Test .+|Mobile Only Test)$",
     )
     counts["test people"] = 0
     for person in people:

@@ -36,7 +36,8 @@ App http://localhost:8080 · Mobile http://localhost:8080/m/ · Mailpit (OTP ema
 | Continue the build | `docs/prompts/README.md` |
 | Core (Smart Inventory) changes BR needs | `docs/upstream-cr/README.md` |
 | See the database / API | `docs/DATABASE.md`, `docs/API.md` |
-| Test the demo by hand | `docs/MANUALS.md` |
+| Use the system, demo logins, flowcharts | `docs/MANUALS.md` |
+| Test cases and test run log | `docs/TEST-CASES.md` |
 | Handle a client change | `docs/change-requests/_TEMPLATE.md` |
 | Know why something was done | `docs/DECISIONS.md` |
 | Smart Inventory's own docs | `docs/upstream/` |

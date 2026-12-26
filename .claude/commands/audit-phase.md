@@ -13,7 +13,7 @@ with two digits), and fix what does not.
 2. For each prompt of the phase, in order, run the **subphase-auditor** agent with the prompt path. Append its checklist
    (DONE / PARTIAL / MISSING / BROKEN / DEFERRED / DEVIATION-RECORDED with file:line evidence) to the report immediately.
 3. Phase-wide checks: isolation harness and authorization matrix cover all new URLs; i18n parity; no secrets or `print`;
-   migrations reversible; DATABASE.md / API.md / module docs match the code; manual test cases exist in MANUALS.md.
+   migrations reversible; DATABASE.md / API.md / module docs match the code; manual test cases exist in docs/TEST-CASES.md.
 4. Fix every MISSING / PARTIAL / BROKEN item with a test that fails before the fix. Never weaken or delete a test.
    DEFERRED only if a later prompt covers it (cite the id); DEVIATION-RECORDED only with a D-entry.
    Commit per prompt audited: `fix(<module>): audit phase $ARGUMENTS — <id> gaps` with footer `Refs: Phase $ARGUMENTS`.

@@ -90,7 +90,7 @@ Roles are created **per office** with the name `{POST}-{OFFICE_CODE}`. Each role
 ## 9. Non-functional
 - Bangla first, English available; Bangla digits; Asia/Dhaka; BDT with lakh/crore display.
 - Users are not very tech-savvy: big buttons, numbered steps, tap choices, inline warnings, A-/A/A+ text size.
-- Security: Keycloak login + OTP gate; RBAC with office scope on every query; immutable audit log; login history; account lock after 3 wrong OTPs.
+- Security: Keycloak login + OTP gate; RBAC with office scope on every query; immutable audit log; login history; each code allows 5 tries and the account locks after 3 unused codes in a row.
 - Scale target: 49+ offices, ~600–1,000 items, ~300 office users + ~2,000 requesters, one VM.
 - Deployment: developer desktop (Docker) → demo VM behind Nginx. NDC/Meghna cloud later.
 
