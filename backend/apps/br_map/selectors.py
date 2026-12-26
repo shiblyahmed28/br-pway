@@ -155,13 +155,27 @@ def offices_layer(user: User, org: Organization) -> dict[str, Any]:
     points = office_points(org)
     kpis = office_kpis(user, org)
     out = []
-    for o in Office.objects.filter(organization=org).select_related("level"):
+    offices = list(Office.objects.filter(organization=org).select_related("level"))
+    by_pk = {o.pk: o for o in offices}
+
+    def zone_of(office: Office) -> str:
+        """The key of the zone office above this one (CE-E, CE-W), or empty for HQ."""
+        node: Office | None = office
+        for _ in range(8):  # the tree is five levels deep; the bound only guards a bad loop
+            if node is None:
+                return ""
+            if node.level.code == "ZONE":
+                return node.key
+            node = by_pk.get(node.parent_id) if node.parent_id else None
+        return ""
+
+    for o in offices:
         if o.pk not in points:
             continue
         props: dict[str, Any] = {
             "id": str(o.pk), "key": o.key, "code": o.display_code, "name_bn": o.name_bn, "name_en": o.name_en,
             "level": o.level.code, "status": o.status, "phone": o.phone, "email": o.email,
-            "in_scope": o.key in kpis,
+            "in_scope": o.key in kpis, "zone": zone_of(o),
         }  # fmt: skip
         if o.key in kpis:
             props["kpi"] = kpis[o.key]

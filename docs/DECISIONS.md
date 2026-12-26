@@ -555,3 +555,9 @@ Asked by the project owner: "P-Way Material Management System for Bangladesh Rai
 - A clicked map position is sent with six decimals, the most the server keeps.
 - `br_org.selectors` reads the reverse one-to-one `br_profile` through `cast(Any, ...)`: two stub versions disagree on whether an ignore comment is needed, and CI failed on the unused one.
 - The 42 browser tests start from `make seed-br-reset`; a full run can hit the sign-in code limit (three codes), so a failed row is repeated alone.
+
+## D-BR-111: East and West zone colours and a green Bangladesh on the map (2026-12-26)
+- **Why:** the user asked to tell the East Zone and West Zone stores apart on `/br/map`, and to see the border of Bangladesh at a glance.
+- **Zone colours:** an SSAE/WAY pin takes the colour of its zone: East keeps the existing green (`g700`), West uses the existing violet (`violet600`). No new colour value is added; the legend shows both. The office layer now carries `zone` (`CE-E`, `CE-W`, empty for HQ) from the office tree.
+- **Green country:** a light green fill (`g100`) and a green outline (`g700`) of Bangladesh. The base map file covers the whole box including India and Myanmar and has the border as a line only, so the country shape comes from **Natural Earth** (1:10m admin-0 countries, public domain). Only Bangladesh was kept (22 polygons, about 80 KB formatted) in `frontend/public/br/bangladesh-border.geojson`, served by the app on the same origin. The 13 MB source file was downloaded once with the owner's yes and is not kept. No library was added.
+- **Layer order:** land, green country, water (so rivers and the sea stay on top), roads, boundaries, green outline.

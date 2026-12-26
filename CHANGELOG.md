@@ -4,6 +4,7 @@ Newest first. Each milestone is a git tag. Agents add entries under **Unreleased
 
 ## Unreleased
 
+- Rail map: SSAE/WAY pins are green in the East zone and violet in the West zone (legend shows both), and Bangladesh has a light green fill with a green outline so the border is easy to see. Border shape from Natural Earth (public domain), D-BR-111.
 - Rail map: the map fits the screen height (no page scroll) and you can zoom out far enough to see all of Bangladesh; "Fit Bangladesh" shows Panchagarh to Cox's Bazar. The zoom-out limit was set by a narrow `maxBounds`; on a wide window the width set the limit and only about 4.5 degrees of latitude showed.
 - Monthly return: pressing Open scrolls to the paper. With a long list (the admin, HQ: 100+ stores) the paper sat below the list and Open seemed to do nothing.
 - Seed step `later_template_codes`: a permission added after the first seed (`br.items.view`) reaches existing templates and roles on re-seed.

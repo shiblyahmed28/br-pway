@@ -250,6 +250,18 @@ def test_a_layer_has_the_counts_of_the_import(org, lab, demo):  # noqa: F811
     assert all(f["properties"]["office"] for f in segs)  # every segment has its store
 
 
+def test_every_office_says_which_zone_it_belongs_to(org, lab, demo):  # noqa: F811
+    feats = {
+        f["properties"]["key"]: f["properties"]
+        for f in send(lab.c["sk_lkm"], "get", "/map/layers/offices.geojson").json()["features"]
+    }
+    assert feats["SSAE/WAY-CML"]["zone"] == "CE-E" and feats["SSAE/WAY-LKM"]["zone"] == "CE-E"
+    assert all(p["zone"] == "" for p in feats.values() if p["level"] == "HQ")  # HQ is above the zones
+    west = [p for p in feats.values() if p["level"] == "SSAEWAY" and p["zone"] == "CE-W"]
+    assert west, "some stores sit under the West zone"
+    assert all(p["zone"] in ("CE-E", "CE-W") for p in feats.values() if p["level"] == "SSAEWAY")
+
+
 def test_the_office_numbers_are_shown_only_for_offices_in_scope(org, lab, demo):  # noqa: F811
     lab.made(200)  # Laksam holds stock
     feats = {

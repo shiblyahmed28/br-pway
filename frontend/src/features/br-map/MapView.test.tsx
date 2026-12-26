@@ -36,16 +36,24 @@ describe('base map style', () => {
   it('reads the tiles from the same-origin pmtiles file and uses the BR colours', () => {
     const s = baseStyle();
     expect(s.sources.basemap).toMatchObject({ url: `pmtiles://${BASEMAP_PATH}` });
-    expect(JSON.stringify(s)).not.toMatch(/https?:/);
+    // only same-origin addresses: the border file is served with the app
+    const urls = JSON.stringify(s).match(/https?:\/\/[^"]+/g) ?? [];
+    expect(urls.every((u) => u.startsWith(window.location.origin))).toBe(true);
+    expect(s.sources.bangladesh).toMatchObject({ type: 'geojson' });
     const fills = Object.fromEntries(
       s.layers.map((l) => [l.id, (l as { paint?: Record<string, unknown> }).paint]),
     );
     expect(fills.earth?.['fill-color']).toBe(MAP_COLORS.land);
     expect(fills.water?.['fill-color']).toBe(MAP_COLORS.water);
     expect(fills.background?.['background-color']).toBe(MAP_COLORS.neighbours);
+    expect(fills['bangladesh-fill']?.['fill-color']).toBe(MAP_COLORS.bangladesh);
+    // the green country sits above the land and under the water, so rivers and sea stay on top
+    const order = s.layers.map((l) => l.id);
+    expect(order.indexOf('earth')).toBeLessThan(order.indexOf('bangladesh-fill'));
+    expect(order.indexOf('bangladesh-fill')).toBeLessThan(order.indexOf('water'));
   });
   it('has a plain style with no source for when the file is missing', () => {
-    expect(plainStyle().sources).toEqual({});
+    expect(Object.keys(plainStyle().sources)).toEqual(['bangladesh']); // no tile source, only the country outline
   });
 });
 
@@ -72,7 +80,7 @@ describe('MapView', () => {
     server.use(http.get(BASEMAP_PATH, () => new HttpResponse(null, { status: 404 })));
     renderApp(<MapView />);
     await screen.findByText(/bangladesh.pmtiles/);
-    expect((made.styles[0] as { sources: object }).sources).toEqual({});
+    expect(Object.keys((made.styles[0] as { sources: object }).sources)).toEqual(['bangladesh']);
     server.use(
       http.get(
         BASEMAP_PATH,

@@ -6,6 +6,26 @@ export const BASEMAP_PATH = '/maps/bangladesh.pmtiles';
 
 export const MAP_COLORS = BR_MAP_COLORS;
 
+/** The country outline (Natural Earth, public domain; D-BR-111), served with the app, same origin. */
+export const BORDER_PATH = '/br/bangladesh-border.geojson';
+
+const borderSource = () =>
+  ({ type: 'geojson', data: `${window.location.origin}${BORDER_PATH}` }) as const;
+
+/** The light green country and its outline: the fill goes under the water, the outline on top. */
+const countryFill = {
+  id: 'bangladesh-fill',
+  type: 'fill',
+  source: 'bangladesh',
+  paint: { 'fill-color': MAP_COLORS.bangladesh },
+} as const;
+const countryEdge = {
+  id: 'bangladesh-edge',
+  type: 'line',
+  source: 'bangladesh',
+  paint: { 'line-color': MAP_COLORS.bangladeshEdge, 'line-width': 1.4, 'line-opacity': 0.85 },
+} as const;
+
 /** Bangladesh: [west, south, east, north]. */
 export const BD_BOUNDS: [number, number, number, number] = [88.0, 20.5, 92.8, 26.7];
 
@@ -13,9 +33,11 @@ export const BD_BOUNDS: [number, number, number, number] = [88.0, 20.5, 92.8, 26
 export function plainStyle(): StyleSpecification {
   return {
     version: 8,
-    sources: {},
+    sources: { bangladesh: borderSource() },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': MAP_COLORS.land } },
+      countryFill,
+      countryEdge,
     ],
   };
 }
@@ -30,6 +52,7 @@ export function baseStyle(url: string = BASEMAP_PATH): StyleSpecification {
         type: 'vector',
         url: `pmtiles://${url}`,
       },
+      bangladesh: borderSource(),
     },
     layers: [
       {
@@ -44,6 +67,7 @@ export function baseStyle(url: string = BASEMAP_PATH): StyleSpecification {
         'source-layer': 'earth',
         paint: { 'fill-color': MAP_COLORS.land },
       },
+      countryFill,
       {
         id: 'water',
         type: 'fill',
@@ -69,6 +93,7 @@ export function baseStyle(url: string = BASEMAP_PATH): StyleSpecification {
         'source-layer': 'boundaries',
         paint: { 'line-color': MAP_COLORS.boundary, 'line-width': 0.8, 'line-dasharray': [3, 2] },
       },
+      countryEdge,
     ],
   };
 }

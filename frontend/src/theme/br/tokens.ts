@@ -140,4 +140,7 @@ export const BR_MAP_COLORS = {
   road: BR_TOKENS.line,
   roadCase: '#D3D9D5',
   boundary: BR_TOKENS.muted,
+  /** Bangladesh itself: a light green fill and a green outline, so the border is easy to see (D-BR-111). */
+  bangladesh: BR_TOKENS.g100,
+  bangladeshEdge: BR_TOKENS.g700,
 } as const;

@@ -33,6 +33,10 @@
     "place": "Place",
     "office": "Office"
   },
+  "zone": {
+    "CE-E": "East Zone",
+    "CE-W": "West Zone"
+  },
   "level": {
     "HQ": "Headquarters",
     "ZONE": "Zone",

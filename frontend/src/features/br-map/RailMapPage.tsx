@@ -16,6 +16,8 @@ import { BR_MAP_NS, registerBrMapStrings } from './i18n';
 import {
   GAUGE_COLOR,
   OFFICE_COLOR,
+  officeColor,
+  ZONE_COLOR,
   OFFICE_SHAPE,
   labelVisible,
   name,
@@ -251,7 +253,7 @@ export default function RailMapPage() {
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `br-map-office ${f.properties.in_scope ? 'in' : 'out'}`;
-      el.style.color = OFFICE_COLOR[level] ?? BR_TOKENS.muted;
+      el.style.color = officeColor(level, text(f.properties.zone));
       el.innerHTML = SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '';
       el.title = name(f.properties, lang);
       el.addEventListener('click', (ev) => {
@@ -439,19 +441,25 @@ export default function RailMapPage() {
             <i className="dash" />
             {t('legend.double')}
           </span>
-          {Object.keys(OFFICE_SHAPE).map((level) => (
-            <span
-              key={level}
-              className="br-map-legend-office"
-              style={{ color: OFFICE_COLOR[level] }}
-            >
-              <b
-                aria-hidden
-                dangerouslySetInnerHTML={{ __html: SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '' }}
-              />
-              <em>{t(`level.${level}`)}</em>
-            </span>
-          ))}
+          {Object.keys(OFFICE_SHAPE).flatMap((level) =>
+            (level === 'SSAEWAY' ? Object.keys(ZONE_COLOR) : ['']).map((zone) => (
+              <span
+                key={`${level}${zone}`}
+                className="br-map-legend-office"
+                style={{ color: officeColor(level, zone) || OFFICE_COLOR[level] }}
+              >
+                <b
+                  aria-hidden
+                  dangerouslySetInnerHTML={{
+                    __html: SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '',
+                  }}
+                />
+                <em>
+                  {zone ? `${t(`level.${level}`)} · ${t(`zone.${zone}`)}` : t(`level.${level}`)}
+                </em>
+              </span>
+            )),
+          )}
           <Button size="small" onClick={() => map?.fitBounds(BD_BOUNDS, { padding: 8 })}>
             {t('fit')}
           </Button>

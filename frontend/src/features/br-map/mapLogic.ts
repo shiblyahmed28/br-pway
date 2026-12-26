@@ -24,6 +24,15 @@ export const OFFICE_COLOR: Record<string, string> = {
   SUBDIV: BR_TOKENS.blue600,
   SSAEWAY: BR_TOKENS.g700,
 };
+/** An SSAE/WAY shows the colour of its zone: East keeps the green, West is violet (D-BR-111). Other levels keep theirs. */
+export const ZONE_COLOR: Record<string, string> = {
+  'CE-E': BR_TOKENS.g700,
+  'CE-W': BR_TOKENS.violet600,
+};
+export function officeColor(level: string, zone: string): string {
+  return (level === 'SSAEWAY' && ZONE_COLOR[zone]) || OFFICE_COLOR[level] || BR_TOKENS.muted;
+}
+
 /** Marker shape of an office level (mockup): star HQ, square division, diamond sub-division, pin SSAE/WAY. */
 export const OFFICE_SHAPE: Record<string, 'star' | 'square' | 'diamond' | 'pin'> = {
   HQ: 'star',

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { MapCollection, MapFeature } from '@/api/brMap';
-import { JURIS_PALETTE, labelVisible, searchFeatures, withJurisdictionColors } from './mapLogic';
+import {
+  JURIS_PALETTE,
+  OFFICE_COLOR,
+  ZONE_COLOR,
+  labelVisible,
+  officeColor,
+  searchFeatures,
+  withJurisdictionColors,
+} from './mapLogic';
 
 const pt = (props: Record<string, unknown>, lon = 91, lat = 23): MapFeature => ({
   type: 'Feature',
@@ -74,5 +82,15 @@ describe('jurisdiction colours', () => {
     };
     const last = withJurisdictionColors(many).features.at(-1);
     expect(last?.properties.jcolor).toBe(JURIS_PALETTE[0]);
+  });
+});
+
+describe('office colours by zone', () => {
+  it('colours an SSAE/WAY by its zone and keeps the other levels as they were', () => {
+    expect(officeColor('SSAEWAY', 'CE-E')).toBe(ZONE_COLOR['CE-E']);
+    expect(officeColor('SSAEWAY', 'CE-W')).toBe(ZONE_COLOR['CE-W']);
+    expect(ZONE_COLOR['CE-E']).not.toBe(ZONE_COLOR['CE-W']);
+    expect(officeColor('SSAEWAY', '')).toBe(OFFICE_COLOR.SSAEWAY); // a store with no zone keeps the green
+    expect(officeColor('DIV', 'CE-W')).toBe(OFFICE_COLOR.DIV);
   });
 });

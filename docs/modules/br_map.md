@@ -77,3 +77,7 @@ Attachments (CR-108): the map owner types are `public_to_viewers` (every holder 
 ## Open points
 - Office coordinates to be confirmed by BR (Q6).
 - The real OSM file (HDX or Geofabrik) has not been imported; the demo positions are approximate. Line definitions (`lines-define.json`) are the demo's station sequences and need BR's review.
+
+
+## Zone colours and the green country (D-BR-111)
+The offices layer (`/map/layers/offices.geojson`) carries `zone` on every office: the key of the zone above it (`CE-E`, `CE-W`), empty for HQ. An SSAE/WAY pin is green in the East zone and violet in the West zone; other levels keep their colour; the legend lists both. Bangladesh is drawn with a light green fill and a green outline from `frontend/public/br/bangladesh-border.geojson` (Natural Earth, public domain), under the water layer. Tests: `test_every_office_says_which_zone_it_belongs_to`, `mapLogic.test.ts` (zone colours), `MapView.test.tsx` (layer order, same-origin).
