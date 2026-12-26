@@ -146,6 +146,7 @@ The owner fills in the VM.
 | Date | Where | Version | Steps | Smoke script | Restore test |
 |---|---|---|---|---|---|
 | 2026-12-25 | localhost, section A | `master`, 10.3 | [x] all containers, volumes and images of this project deleted (a tested backup first) · [x] `make up` 1 min · [x] `make migrate` 1 min · [x] `make seed-br` 4 min: 83 offices, 45 stores, 14,774 movements | [x] passed, 8 checks | [x] passed, ledger verified |
+| 2026-12-26 | localhost, section A (handoff check) | `master`, `4bbd95a` | [x] backup (`pg_dumpall`, 13 MB) restored into a throw-away Postgres and checked first · [x] this project's 9 containers, 2 volumes, network and 5 images deleted, build cache cleared · [x] `make up` 2 min, all 9 services healthy · [x] migrations applied by the backend on start · [x] `make seed-br` 9 min (the history step is the slow part) | [x] passed (walks in Chrome, see `docs/TEST-CASES.md` run log) | [x] restore of the dump into an empty Postgres: 79 messages, 84 offices read back |
 | | VM, section B | | | | |
 
 ## Environment variables added by BR
@@ -184,6 +185,9 @@ After a merge from `upstream/master`, run `make sync-upstream-docs` to refresh t
 |---|---|
 | OTP email not arriving (Gmail) | Check the app password and that 2-Step Verification is on. Check the Gmail daily limit. Check the Delivery log page. |
 | Map grey / no base map | The `.pmtiles` file is missing or Nginx range requests are blocked; check `curl -I -H "Range: bytes=0-100" /maps/bangladesh.pmtiles` |
+| `make up` fails or builds stop with "no space left on device" | The images for this project are about 3.5 GB (3 x 1.1 GB for backend, worker and beat that share layers, plus the front end) and the database volume about 1 GB after the demo seed. Keep at least 10 GB free. Free space for this project only: `docker compose --profile dev down -v --rmi local`; the build cache of the machine is `docker builder prune -f` (it only slows the next build). Never `docker system prune` / `docker volume prune` on a machine with other projects. |
+| The sign-in mail subject is in Bangla ("আপনার কোড 123456") | The default language of a new install is Bangla. The six digits are in the subject and in the body. |
+| A new user gets two "role assigned" mails | Core's "Role granted" rule is still on: `make seed-br a="--only one_role_notice"` once (BR sends its own notice). |
 | Upstream merge conflict in AGENTS.md / README.md | `.gitattributes` keeps ours; run `git config merge.ours.driver true` once |
 
 ## First run on a fresh install: `br_setup` (0.3)

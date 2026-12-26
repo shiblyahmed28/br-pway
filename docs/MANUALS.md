@@ -316,6 +316,7 @@ flowchart LR
 - `make seed-br` loads the demo data (safe to run again). On a fresh install run `make br-setup` first (the seed also runs it). `make seed-br` works on an empty database.
 - `make seed-br-reset` starts the demo over: it clears every business record of the BR organisation (stock movements, issues, receipts, requisitions, transfers, purchase requisitions, monthly returns, counts, messages, limits, the "E2E" test items) and makes the "Test Keeper …" and "Manual Test …" test people inactive. It keeps offices, people, roles, items, settings, the map and the audit log, then tells the demo story again. It refuses when `BR_DEMO_MODE` is not `true`.
 - One step only: `make seed-br a="--only NAME"`.
+- Fresh start of this project only (database, volumes, images; take a backup first): `docker compose --profile dev down -v --rmi local`, then `make up` and `make seed-br` (about 2 + 9 minutes). Needs about 10 GB free disk. Never `docker system prune`.
 - Staff and offices from a file: `python manage.py import_employees --file staff.csv [--dry-run]` (columns `employee_no,name_bn,name_en,designation,office,gang,staff_type,mobile,email`) and `python manage.py import_offices --file x.json [--dry-run]`.
 
 **What the story holds:** opening stock three months ago, then receipts and issues on every working day, for 45 stores (4 proposed stores stay empty). The numbers are the same after every reset.
@@ -383,6 +384,10 @@ On a server with HTTPS only steps 3 to 5 are needed, with the server's address.
 | "Issue limit exceeded" | The line goes up the approval chain; the other lines go on. |
 | "Not found" on a document of another office | Office scope: you only see your own office and the offices below it. |
 | "Not allowed" page | Your role does not have that permission. Ask the admin. |
+| "This item cannot be held in that stock category" when you save a stock in, a purchase requisition or a stock-out line | The item is not kept in the category chosen (the form starts with Imprest). Choose one of the categories the message lists, for example Petty Stock. |
+| The sign-in mail is in Bangla | The default language is Bangla; the six digits are in the subject and the body. |
+| A new person added to a store office asks for a Gang | Gang members have no login: leave the role empty and the person is listed as "No login". |
+| A new user got two role mails | Run `make seed-br a="--only one_role_notice"` once on an install made before 2026-12-26. |
 | Month is locked | The month was submitted. Re-opening needs DEN approval. |
 | Rails quantity | Type feet-inches, for example `712'-0"`. |
 | Printed form shows Bangla while the screen is English | By design: printed BR forms are always in Bangla. |

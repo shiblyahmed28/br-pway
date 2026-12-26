@@ -9,7 +9,7 @@ Rewritten 2026-12-24: one list of open items, grouped by what is needed to close
 | Needs | Open |
 |---|---|
 | core (Smart Inventory repo) | 0 |
-| code in this repo | 2 (one watch item, one BR question) |
+| code in this repo | 4 (one watch item, one BR question, one small form default, one load-sensitive core test) |
 | a person or a browser check | 3 |
 | input from Bangladesh Railway | 9 |
 | phase 9 (mobile) | 0 |
@@ -37,6 +37,8 @@ Order set by the user on 2026-12-25. Work through it from the top; tick a step w
 Waiting for people: BR's challan number format, helpdesk details, sanctioned stock figures, a real B.R.E/1730 and the pilot PDFs to compare with, `docs/data/item-mapping.xlsx` (BR), the CloudXino keys (the user, later).
 
 ## Done on 2026-12-26 (last batch, including manual testing)
+
+- [x] Handoff check on a fresh deployment: project containers, volumes, images and build cache deleted after a tested backup (`backups/pre-fresh-deploy-2026-12-26.sql.gz`, kept local and ignored by git), `make up` and `make seed-br`, backend 4939 passed, frontend 583 passed, lint clean, all workflows walked again in Chrome (run log in `docs/TEST-CASES.md`).
 
 - [x] Left TBD that could be solved: `make schema` has 0 errors (step views name their bodies), reset covers "Manual Test …" and "Mobile Only Test", flaky set-password test fixed, REQUIREMENTS §9 OTP wording corrected. CI green for the earlier commits.
 - [x] `docs/MANUALS.md` rewritten as a user manual (credentials, what each role can do, 13 mermaid flowcharts, demo script, phone app, answers to problems); the test cases and the run log moved to `docs/TEST-CASES.md`; README and the audit and update-docs commands point to it.
@@ -95,6 +97,8 @@ Decisions taken with the owner: D-BR-049 to D-BR-058 (`docs/DECISIONS.md`).
 - [x] [phase 10] (10.2 builds the BR e2e specs) `make e2e` cannot run on BR data: the inherited Smart Inventory Playwright specs sign in with SI demo users (`orgadmin`...) that the BR seed does not create (`frontend/e2e/demo-users.ts` reads MANUALS.md). Needs BR e2e specs (a later phase) or an upstream-compatible skip **Done 2026-12-25: `make e2e-br` runs the BR specs; the inherited ones belong to Smart Inventory and its seed.**
 
 ### [open] code in this repo (4)
+- [ ] [open] (handoff walk 2026-12-26) The stock-in, purchase-requisition and stock-out forms start with the category Imprest even when the chosen item cannot be held there; the server then refuses with a clear message ("Choose: S A Return Stock, Petty Stock"). Small UX point: preselect the first category the item allows. Not blocking.
+- [ ] [open] (handoff test 2026-12-26) `identification/test_sessions.py::test_500_units_are_issued_in_under_three_seconds` (core test, 3 s limit) took 3.1 to 3.7 s on a laptop loaded by other projects; run `make test` on a quiet machine before the VM. If it still misses, raise the limit in Smart Inventory (core, UPSTREAM request).
 - [x] [open] (system check) GitHub CI fails on every push (37 of 37 runs): the latest stops in job "backend" at the lint and type step, so its tests did not run. 164 errors in 57 files: 97 in BR tests, 53 in BR code, 14 in `config/settings/br.py`. `make lint` does not run mypy; `make check` and CI do. It was 135 when first noted. Done 2026-12-26: mypy clean (164 to 0); run 51856611794 is green in all four jobs (backend 45 min).
 - [x] [open] (system check) After mypy is green CI will still stop on UPSTREAM-003 (a core test that expects no approval resolvers): fix it in Smart Inventory and merge. Done 2026-12-26: CR-110 in Smart Inventory (UPSTREAM-003) arrived by merge; the core test passes.
 - [x] [open] (system check) `docs/MANUALS.md`: results of about 100 rows are out of date ("DEFERRED: arrives in phase 4", "not yet walked", "no browser"); fill them in as the rows are run. Done 2026-12-26: all 148 rows have a PASS; the last ten (walked in Chrome, no phone needed): TC-DASH-06, TC-STORE-13, TC-STORE-30, TC-TRANSFER-8, TC-RETURN-01, TC-MOBILE-1, 2, 3, 6, 10 (each now has a Chrome result and its automated tests).

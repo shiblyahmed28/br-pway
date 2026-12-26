@@ -1,6 +1,6 @@
 # STATUS: BR P-Way MMS
 
-**Updated:** 2026-12-26 · **Branch:** `master` · **Last:** bell in the screen language, three Chrome walks of every workflow, all PDF and Excel downloads checked (`0c6114c`, full tests green)
+**Updated:** 2026-12-26 · **Branch:** `master` · **Last:** handoff check on a fresh localhost deployment: backend 4939 passed, frontend 583 passed, every workflow walked again in Chrome (`4bbd95a` plus docs)
 
 | Phase | State |
 |---|---|
@@ -21,6 +21,9 @@ D-BR-058 to D-BR-071: item Excel import (now with a sanction column), server dra
 
 ## Done on 2026-12-26
 User manual rewritten with flowcharts (`docs/MANUALS.md`; test rows now in `docs/TEST-CASES.md`); bell messages follow the screen language (`br_comms.0006`); every workflow walked in Chrome and logged in `TODO.md`; all reports, challans, gate pass, count sheet and B.R.E/1730 downloaded and checked. Backend 4938 passed, frontend 582 passed, lint and migrate-check clean.
+
+## Handoff check (2026-12-26, last before the VM)
+All containers, volumes, images and the build cache of this project were deleted after a tested backup, then `make up` (2 min) and `make seed-br` (9 min) rebuilt everything from `master`. Backend 4939 passed / 33 skipped, frontend 583 passed, lint and i18n clean. One core timing test (`test_500_units_are_issued_in_under_three_seconds`, 3 s limit) took 3.1 to 3.7 s while another project's tests loaded the machine; run it on a quiet machine. Chrome: all 28 pages open; direct out, requisition, transfer with shortage, return, stock in, monthly return, purchase requisition (2 steps), physical count (2 steps), map, DEN dashboard, phone app and adding a person were walked on the fresh stack (`docs/TEST-CASES.md` run log). The demo database on this laptop now holds that walk's records; `make seed-br-reset` clears them.
 
 ## Due now
 No prompt is left to build. Due works 7 and 9: the type check and UPSTREAM-003 are fixed locally (CI to be watched after the push); all 148 manual rows have a PASS (the last ten walked in Chrome on 2026-12-26). What is left needs paper or BR (`TODO.md`).
