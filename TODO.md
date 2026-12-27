@@ -92,6 +92,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-204 | gap | first build | 15.4 | Forms start with the category Imprest even when the item cannot be held there | the category follows the chosen item | open |
 | CO-205 | gap | first build | 15.9 | "Something went wrong" was seen once on the office page right after sign-in | cause fixed, or a test shows it cannot happen | open |
 | CO-206 | manual-test | first build | 19.3 | The production files were never started | a clean machine reaches the login page | open |
+| CO-207 | gap | review | 11.1 | 18 old markers in the code have no row here, so the status check fails | each one is solved, reworded or has its own row, and the status check passes without weakening the script | open |
+| CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
