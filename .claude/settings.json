@@ -1,10 +1,49 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(make ci)",
+      "Bash(make e2e)",
+      "Bash(make up)",
+      "Bash(make migrate)",
+      "Bash(make seed)",
+      "Bash(make lint)",
+      "Bash(make test)",
+      "Bash(make status)",
+      "Bash(make status-check)",
+      "Bash(make due:*)",
+      "Bash(git merge:*)",
+      "Bash(git tag:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(git push origin:*)",
+      "Bash(docker compose ps)",
+      "Bash(docker compose logs:*)",
+      "Bash(docker compose exec -T backend pytest:*)"
+    ],
     "deny": [
-      "Read(.env)",
-      "Read(**/.env)",
-      "Bash(git push --force*)",
-      "Bash(rm -rf /*)"
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.dev)",
+      "Read(./.env.development)",
+      "Read(./.env.test)",
+      "Read(./.env.staging)",
+      "Read(./.env.prod)",
+      "Read(./.env.production)",
+      "Read(./.env.bak)",
+      "Read(./.env.backup)",
+      "Bash(docker compose down -v:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin --force:*)",
+      "Bash(git push origin -f:*)",
+      "Bash(git push origin +:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git remote:*)"
     ]
   }
 }
