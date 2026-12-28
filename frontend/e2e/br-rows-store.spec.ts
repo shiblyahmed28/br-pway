@@ -1064,6 +1064,7 @@ print("E2E " + json.dumps(BrIssueInfo.objects.get(challan_no="${challan}").real_
 async function fillReceipt(keeper: Page, item: string, qty: string, day?: string) {
   await keeper.goto('/br/in');
   await pickItem(keeper, item);
+  await choose(keeper, 'Category', /Petty/); // the chair may only be held there
   await keeper.getByLabel('Qty').fill(qty);
   await keeper.getByLabel(/Unit rate/).fill('25');
   await keeper.getByLabel('Challan / voucher').setInputFiles(PDF);
@@ -1076,7 +1077,7 @@ test('TC-IN-9 to 11: a late receipt asks why; the SSAE and the AEN read it and a
   browser,
 }) => {
   const keeper = await people.keeper(browser);
-  const before = held(CHAIR, 'IMP');
+  const before = held(CHAIR, 'PET');
   const why = `Challan came late ${Date.now()}`;
   await fillReceipt(keeper, CHAIR, '7', daysAgo(5));
   const send = keeper.getByRole('button', { name: 'Submit', exact: true });
@@ -1088,7 +1089,7 @@ test('TC-IN-9 to 11: a late receipt asks why; the SSAE and the AEN read it and a
   await expect(keeper.getByText('Sent for approval')).toBeVisible();
   await keeper.getByRole('button', { name: 'Done' }).click();
   for (const officer of [await people.incharge(browser), await people.aen(browser)]) {
-    expect(held(CHAIR, 'IMP')).toBe(before); // it waits, so it is not stock
+    expect(held(CHAIR, 'PET')).toBe(before); // it waits, so it is not stock
     await officer.goto('/br/approvals');
     const row = officer.getByRole('row', { name: /Direct/ }).first();
     await row.getByRole('button', { name: 'View' }).click();
@@ -1097,7 +1098,7 @@ test('TC-IN-9 to 11: a late receipt asks why; the SSAE and the AEN read it and a
     await drawer.getByRole('button', { name: 'Approve' }).click();
     await expect(officer.getByText('Answered.').first()).toBeVisible();
   }
-  await expect.poll(() => held(CHAIR, 'IMP')).toBe(before + 7);
+  await expect.poll(() => held(CHAIR, 'PET')).toBe(before + 7);
   const days = facts<string[]>(`
 import json
 from apps.br_store.models import BrReceiptInfo
@@ -1112,7 +1113,7 @@ test('TC-IN-12: with the AEN step off for this kind the SSAE is the last one', a
 }) => {
   const keeper = await people.keeper(browser);
   const incharge = await people.incharge(browser);
-  const before = held(CHAIR, 'IMP');
+  const before = held(CHAIR, 'PET');
   rule('br.approval.direct_in', false);
   try {
     await fillReceipt(keeper, CHAIR, '3');
@@ -1128,7 +1129,7 @@ test('TC-IN-12: with the AEN step off for this kind the SSAE is the last one', a
       .getByRole('button', { name: 'Approve' })
       .click();
     await expect(incharge.getByText('Answered.').first()).toBeVisible();
-    await expect.poll(() => held(CHAIR, 'IMP')).toBe(before + 3);
+    await expect.poll(() => held(CHAIR, 'PET')).toBe(before + 3);
   } finally {
     rule('br.approval.direct_in', null);
   }
@@ -1146,7 +1147,7 @@ from apps.br_org.models import Office
 from apps.br_store.services_dates import counting_day
 from apps.inventory.selectors import balances_on, store_ledger
 office, day = Office.objects.get(key="${RB}"), date.fromisoformat("${daysAgo(1)}")
-rows = store_ledger([office.warehouse_id]).filter(item__name_bn="${CHAIR}", pool__code="IMP", grade__code="NEW")
+rows = store_ledger([office.warehouse_id]).filter(item__name_bn="${CHAIR}", pool__code="PET", grade__code="NEW")
 print("E2E " + json.dumps([float(sum(balances_on(rows, day).values())), counting_day(office, day).isoformat()]))`);
   const more = Math.ceil(had) + 1;
   const goods = ok(
@@ -1155,7 +1156,7 @@ print("E2E " + json.dumps([float(sum(balances_on(rows, day).values())), counting
       kind: 'DIRECT',
       header: { received_on: daysAgo(0), from_whom: 'Rows', voucher_no: 'V-13' },
       lines: [
-        { item: f.items[CHAIR], pool: 'IMP', grade: 'NEW', qty: String(more + 10), rate: '25' },
+        { item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: String(more + 10), rate: '25' },
       ],
     }),
   );
