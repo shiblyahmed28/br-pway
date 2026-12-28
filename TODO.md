@@ -16,7 +16,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 12.1 Login by mobile number, password and OTP: backend {opus} (ci ok e2e ok manual ok model:opus 50d84e9)
 - [x] 12.2 Remove Keycloak and connect the web app {opus} (ci ok e2e ok manual ok model:opus 333f6e3)
 - [x] 12.3 Store names, acting persons and stores going live {opus} (ci ok e2e ok manual ok model:opus 64172bf)
-- [ ] 12.99 Phase audit {opus}
+- [x] 12.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7476941)
 
 ### Phase 13: Store workflows as decided
 - [ ] 13.1 One approval rule book {opus}
