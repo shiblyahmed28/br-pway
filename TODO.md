@@ -137,6 +137,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-206 | A link to a requisition that does not exist keeps loading | open `/requisitions/<unknown id>` / "Not found" / loading lines that never end | 11.2 | done |
 | BUG-207 | A role that holds a permission the code no longer has cannot be saved | open such a role, change its name, save / saved / refused as an unknown permission | 11.2 | done |
 | BUG-208 | Store settings keep loading for a person the server refuses | open `/br/settings/store` when the answer is 403 / a message with "Try again" / loading lines that never end | 11.3 | done |
+| BUG-209 | On an install that already ran, a DEN still sees "Store settings" and only gets an error there | sign in as a DEN after the update / no such menu entry / the entry opens an error | 11.99 | done |
 
 ## Blocked (waiting for a decision)
 - none

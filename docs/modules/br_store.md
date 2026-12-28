@@ -18,7 +18,7 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | `br.stock.view` | current stock (all roles, scoped) |
 
 ## Entities
-OfficeEnforcement, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
+IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid

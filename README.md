@@ -36,13 +36,13 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 11.3 Master settings: every rule in one place, proven by tests: run `/model opus`**
+**Next: 11.99 Phase audit: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
 | 11.1 | Rules, tracking and quality gates | opus | opus | yes |
 | 11.2 | Remove the old product name, link and unused parts | sonnet | opus | yes |
-| 11.3 | Master settings: every rule in one place, proven by tests | opus | - | no |
+| 11.3 | Master settings: every rule in one place, proven by tests | opus | opus | yes |
 | 11.99 | Phase audit | opus | - | no |
 | 12.1 | Login by mobile number, password and OTP: backend | opus | - | no |
 | 12.2 | Remove Keycloak and connect the web app | opus | - | no |

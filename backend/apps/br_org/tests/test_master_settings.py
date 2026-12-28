@@ -286,3 +286,28 @@ def test_the_rules_that_never_bend_are_no_settings(org):
         assert not registry.is_registered(key)
     with pytest.raises(ValidationFailed):
         settings_services.need_reason("")
+
+
+def test_an_install_that_ran_takes_the_settings_right_away_from_the_den(org):
+    """BUG-209: the DEN roles of an older install kept the right, so the menu showed a page that refuses them."""
+    from importlib import import_module
+
+    from django.apps import apps
+
+    from apps.br_org.models import OfficeRoleTemplate
+    from core.rbac.models import Permission, Role, RolePermission
+
+    right = Permission.objects.get(code="br.settings.manage")
+    den, admin_role = Role.objects.get(organization=org, code="DEN1-CTG"), Role.objects.get(code="BR-ADMIN")
+    RolePermission.objects.create(role=den, permission=right)
+    template = OfficeRoleTemplate.objects.get(post="DEN")
+    others = list(template.permissions)
+    OfficeRoleTemplate.objects.filter(pk=template.pk).update(permissions=[*others, right.code])
+    before = set(den.permissions.values_list("code", flat=True)) - {right.code}
+    take_away = import_module("apps.br_org.migrations.0008_den_without_settings").take_away
+    take_away(apps, None)
+    take_away(apps, None)  # again: nothing more
+    assert set(den.permissions.values_list("code", flat=True)) == before and before
+    template.refresh_from_db()
+    assert template.permissions == others
+    assert admin_role.permissions.filter(code=right.code).exists()

@@ -62,7 +62,7 @@ Why: nothing is lost if the copy ever has to be checked; dropping a table with d
 ### D-BR-121: Rules that never bend are not settings, and only the Admin changes the rest  (2026-12-28) · Status: accepted
 Context: docs/WORKFLOW.md lists what can never change, but three of these had a switch.
 Decision: removed `workflow.allow_self_approval`, `inventory.allow_negative_stock` and `br.return.lock_on_submit`; the code always refuses. Removed `br.ui.default_theme`, which nothing read. The DEN template no longer holds `br.settings.manage`, and the server refuses a right that covers only some offices.
-Consequences: a stored value of a removed setting is ignored. An install that runs may still have the right on its DEN roles; it opens nothing any more.
+Consequences: a stored value of a removed setting is ignored. Migration `br_org.0008` takes the right out of the DEN roles and their template on an install that runs.
 
 ### D-BR-122: Two defaults wait for the step that builds them  (2026-12-28) · Status: accepted
 Context: docs/WORKFLOW.md sends codes by SMS, and the stock-out code to the SSAE.

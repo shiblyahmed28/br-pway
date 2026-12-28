@@ -4,6 +4,9 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 11.99 Audit of phase 11
+- Fixed BUG-209: DEN roles of an install that already ran lose the right to change settings (migration `br_org.0008`), so the menu no longer shows a page that refuses them.
+
 ### 11.3 Master settings
 - Every row of the table "Master settings" in `docs/WORKFLOW.md` is a registered setting with one sentence in Bangla and English. A test compares the API with the table.
 - `setting(key, office, at)` reads every rule: the store's own value, the general value, the default. The answers of single stores moved into the settings; nothing was lost.
