@@ -346,6 +346,29 @@ def test_a_rejection_releases_the_hold_and_cancels(org, w):
     assert w.go(doc["id"], "otp").status_code == 409
 
 
+def test_a_paper_sent_back_is_corrected_and_sent_again(org, w):
+    """BUG-210: the issuer hears it, finds the paper with the reason, changes the same paper and sends it again."""
+    from apps.br_comms.models import Delivery
+
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.aen, "RETURN", "check the quantity")
+    told = Delivery.objects.get(event_code="br.direct_out.sent_back", channel="IN_APP")
+    assert (
+        told.recipient == BrIssueInfo.objects.get(document_id=doc["id"]).created_by
+        and "check the quantity" in told.body
+        and told.link == "/br/out"
+    )
+    row = send(w.sk, "get", f"{URL}?stage=DRAFT").json()["results"][0]
+    assert (row["id"], row["note"]) == (doc["id"], "check the quantity")
+    changed = send(w.sk, "patch", f"{URL}{doc['id']}/", {"lines": w.body(100)["lines"]})
+    assert changed.status_code == 200, changed.json()
+    assert [h.qty for h in holds(doc["id"])] == [D(100)]
+    assert w.go(doc["id"], "submit").json()["stage"] == "READY"
+
+
 # ---------------------------------------------------------------- the code
 def test_a_wrong_code_posts_nothing(org, w):
     w.incharge_off()

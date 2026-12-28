@@ -107,6 +107,13 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
           {store}
           <OpenIssues
             office={office}
+            editing=""
+            typed={false}
+            onCorrect={(id) => {
+              // the full form holds every field of the paper
+              const query = new URLSearchParams({ office, paper: id });
+              void navigate(`/br/out?${query.toString()}`);
+            }}
             onPosted={(x) => setDone({ id: x.id, challan: x.challan, waiting: null, split: false })}
           />
           {done && <DoneModal {...done} onDone={() => void navigate('/m')} />}
@@ -221,7 +228,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         sent = null;
       }
       if (!sent) {
-        sent = await send.mutateAsync(input);
+        sent = await send.mutateAsync({ input });
         setDoc(sent);
         setSentAs(text);
       }

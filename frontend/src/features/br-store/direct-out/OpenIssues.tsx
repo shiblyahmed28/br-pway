@@ -17,11 +17,16 @@ import { OtpModal } from './OtpModal';
 
 interface Props {
   office: string;
+  /** The paper that is in the form now: it is changed there, not from the list. */
+  editing: string;
+  /** Something is typed in the form that a correction would replace. */
+  typed: boolean;
+  onCorrect: (id: string) => void;
   onPosted: (doc: { id: string; challan: string }) => void;
 }
 
 /** The issues of the store that are not finished. One that was approved is handed over from here, with the code. */
-export function OpenIssues({ office, onPosted }: Props) {
+export function OpenIssues({ office, editing, typed, onCorrect, onPosted }: Props) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
   const open = useOpenIssues(office);
@@ -70,6 +75,9 @@ export function OpenIssues({ office, onPosted }: Props) {
               </td>
               <td>
                 <Tag color={r.stage === 'READY' ? 'green' : 'gold'}>{t(`out.open.${r.stage}`)}</Tag>
+                {r.stage === 'DRAFT' && r.note && (
+                  <div>{t('out.open.reason', { reason: r.note })}</div>
+                )}
               </td>
               <td className="br-out-actions">
                 {r.stage === 'READY' && (
@@ -82,8 +90,25 @@ export function OpenIssues({ office, onPosted }: Props) {
                     {t('out.open.issue')}
                   </Button>
                 )}
+                {r.stage === 'DRAFT' &&
+                  (typed && editing !== r.id ? (
+                    <Popconfirm title={t('out.open.replace')} onConfirm={() => onCorrect(r.id)}>
+                      <Button size="small" type="primary">
+                        {t('out.open.correct')}
+                      </Button>
+                    </Popconfirm>
+                  ) : (
+                    <Button
+                      size="small"
+                      type="primary"
+                      disabled={editing === r.id}
+                      onClick={() => onCorrect(r.id)}
+                    >
+                      {t('out.open.correct')}
+                    </Button>
+                  ))}
                 <Popconfirm title={t('out.open.sure')} onConfirm={() => cancel.mutate(r.id)}>
-                  <Button size="small" danger disabled={cancel.isPending}>
+                  <Button size="small" danger disabled={cancel.isPending || editing === r.id}>
                     {t('out.open.cancel')}
                   </Button>
                 </Popconfirm>

@@ -668,6 +668,10 @@ def _on_returned(actor: Any, organization: Organization, document_id: uuid.UUID,
     if info.stage in (IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER):
         _stage(info, actor, IssueStage.DRAFT, comment)
         _record(actor, "sent_back", info.document, organization, comment=comment)
+        emit(
+            "br.direct_out.sent_back", office=info.office, actor=actor, ref=("br_store.directout", str(document_id)),
+            context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment},
+        )  # fmt: skip
 
 
 def _load(organization: Organization, document_id: uuid.UUID, *, tier: bool) -> workflow_registry.DocumentInfo | None:

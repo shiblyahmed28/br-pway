@@ -73,6 +73,7 @@ describe('ReceiptsPage', () => {
               received_on: '2026-12-18',
               from_whom: 'Other',
               voucher_no: '',
+              note: 'wrong rate',
             },
           ],
         }),
@@ -104,6 +105,11 @@ describe('ReceiptsPage', () => {
     renderApp(<ReceiptsPage />);
     expect(await screen.findByText('SI/1')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Print receipt' })).toHaveLength(1);
+    expect(screen.getByText('Reason: wrong rate')).toBeInTheDocument(); // BUG-210
+    expect(screen.getByRole('link', { name: 'Correct and send again' })).toHaveAttribute(
+      'href',
+      '/br/in?paper=r2',
+    );
     await user.click(screen.getAllByRole('button', { name: 'Open' })[0] as HTMLElement);
     expect(await screen.findByText('PW-1 · Fish plate')).toBeInTheDocument();
     expect(screen.getByText('challan.pdf')).toBeInTheDocument();

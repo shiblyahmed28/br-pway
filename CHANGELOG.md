@@ -6,6 +6,8 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ### 11.99 Audit of phase 11
 - Fixed BUG-209: DEN roles of an install that already ran lose the right to change settings (migration `br_org.0008`), so the menu no longer shows a page that refuses them.
+- Fixed BUG-210: a direct stock out or a receipt that was sent back is listed with its reason, opens in the form with "Correct and send again" and goes out as the same paper. The keeper gets a message (`br.direct_out.sent_back`, `br.stock_in.sent_back`, `br.stock_in.rejected`). Receipts not sent yet can be cancelled from the list.
+- Fixed BUG-211: the dashboard names a removed store value in Bangla, and the messages about a stock out waiting for approval no longer have a gap for a challan number that does not exist yet.
 
 ### 11.3 Master settings
 - Every row of the table "Master settings" in `docs/WORKFLOW.md` is a registered setting with one sentence in Bangla and English. A test compares the API with the table.

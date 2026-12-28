@@ -1,0 +1,3 @@
+Subject: Stock in rejected
+
+A stock in at {{ office_name }} was rejected. Reason: {{ reason }}

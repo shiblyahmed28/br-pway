@@ -127,22 +127,40 @@ export function useCloseRecovery() {
   });
 }
 
+async function attach(id: string, files: File[]) {
+  for (const file of files) {
+    const form = new FormData();
+    form.append('owner_type', 'br_store.stockin');
+    form.append('owner_id', id);
+    form.append('file', file);
+    await apiUpload('/api/v1/attachments/', form);
+  }
+}
+
+export function useCancelReceipt() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`${BASE}/${id}/cancel/`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['br-in'] }),
+  });
+}
+
 /** Make the draft, attach the papers (the server checks they are there), then send it on. A failed send leaves
  *  the draft so the keeper can fix it and send again. */
 export function useSendReceipt() {
   const client = useQueryClient();
   return useMutation({
     meta: { silent: true }, // the page shows the reason itself
-    mutationFn: async (v: { input: ReceiptInput; files: File[] }) => {
+    mutationFn: async (v: { input: ReceiptInput; files: File[]; paper?: string }) => {
+      if (v.paper) {
+        // a receipt that was sent back: the same one is changed, and stays when the send fails
+        await apiFetch(`${BASE}/${v.paper}/`, { method: 'PATCH', body: v.input });
+        await attach(v.paper, v.files);
+        return apiFetch<ReceiptDoc>(`${BASE}/${v.paper}/submit/`, { method: 'POST' });
+      }
       const made = await apiFetch<ReceiptDoc>(`${BASE}/`, { method: 'POST', body: v.input });
       try {
-        for (const file of v.files) {
-          const form = new FormData();
-          form.append('owner_type', 'br_store.stockin');
-          form.append('owner_id', made.id);
-          form.append('file', file);
-          await apiUpload('/api/v1/attachments/', form);
-        }
+        await attach(made.id, v.files);
         return await apiFetch<ReceiptDoc>(`${BASE}/${made.id}/submit/`, { method: 'POST' });
       } catch (error) {
         await apiFetch(`${BASE}/${made.id}/cancel/`, { method: 'POST' }).catch(() => undefined);
@@ -162,13 +180,17 @@ export interface ReceiptRow {
   received_on: string;
   from_whom: string;
   voucher_no: string;
+  note: string;
 }
 
 export interface ReceiptFull extends ReceiptRow {
   pr_ref: string;
+  source: { id: string; title_bn: string } | null;
+  issue: { id: string; challan_no: string } | null;
   total: string;
   lines: {
     line_no: number;
+    item: string;
     item_code: string;
     item_name_bn: string;
     item_name_en: string;

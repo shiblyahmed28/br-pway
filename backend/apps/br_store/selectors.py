@@ -365,7 +365,7 @@ def receipt_row(info: Any) -> dict[str, Any]:
     return {
         "id": str(info.document_id), "stage": info.stage, "kind": info.kind, "office": info.office.key,
         "number": info.document.number, "received_on": info.received_on, "from_whom": info.from_whom,
-        "voucher_no": info.voucher_no, "created_at": info.created_at,
+        "voucher_no": info.voucher_no, "created_at": info.created_at, "note": info.note,
     }  # fmt: skip
 
 
@@ -401,7 +401,7 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
     )
     return {
         **receipt_row(info),
-        "pr_ref": info.pr_ref, "note": info.note, "version": info.document.version,
+        "pr_ref": info.pr_ref, "version": info.document.version,
         "source": {"id": str(info.source_batch_id), "kind": info.source_batch.kind, "title_bn": info.source_batch.title_bn, "reference_no": info.source_batch.reference_no} if info.source_batch_id else None,
         "issue": {"id": str(info.issue.document_id), "challan_no": info.issue.challan_no} if info.issue_id else None,
         "lines": lines, "total": total,

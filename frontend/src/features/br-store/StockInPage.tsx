@@ -1,12 +1,12 @@
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useReceiveStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { useOpenPrLines } from '@/api/brPurchase';
-import { useInLookup, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
-import type { ReceivableItem, ReceiptDoc, ReceiptKind } from '@/api/brStockIn';
+import { useInLookup, useReceipt, useReceivableItems, useSendReceipt } from '@/api/brStockIn';
+import type { ReceivableItem, ReceiptDoc, ReceiptFull, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
 import { formatNumber } from '@/features/br-common/format';
 import { localizeDigits } from '@/i18n/digits';
@@ -50,6 +50,27 @@ const newLine = (pool = 'IMP', grade = 'NEW'): Line => ({
   rate: '',
 });
 
+const plain = (v: string | null) => (v === null ? '' : String(Number(v)));
+
+const linesOf = (paper: ReceiptFull): Line[] =>
+  paper.lines.map((l) => ({
+    ...newLine(l.pool, l.grade),
+    item: {
+      id: l.item,
+      code: l.item_code,
+      name_bn: l.item_name_bn,
+      name_en: l.item_name_en,
+      uom: l.uom,
+      ft_in: false,
+    },
+    qty: plain(l.qty),
+    rate: plain(l.rate),
+  }));
+
+/** The choices, and the paper's own one when it is no longer among them. */
+const withOwn = <T extends { id: string }>(all: T[], own: T | null | undefined): T[] =>
+  own && !all.some((x) => x.id === own.id) ? [own, ...all] : all;
+
 const value = (l: Line) => {
   const qty = Number(l.qty);
   const rate = Number(l.rate);
@@ -61,8 +82,12 @@ export default function StockInPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const stores = useReceiveStores();
   const [picked, setPicked] = useState<string | undefined>();
-  const office = picked ?? stores.data?.[0]?.key;
-  if (stores.isLoading) return <LoadingState />;
+  const [params] = useSearchParams();
+  const paper = useReceipt(params.get('paper') ?? undefined);
+  // only a paper that waits for its correction can be changed
+  const start = paper.data?.stage === 'DRAFT' ? paper.data : undefined;
+  const office = start?.office ?? picked ?? stores.data?.[0]?.key;
+  if (stores.isLoading || paper.isLoading) return <LoadingState />;
   if (!office) return <p className="br-cleanup-empty">{t('in.noStore')}</p>;
   const bn = i18n.language === 'bn';
   return (
@@ -72,7 +97,7 @@ export default function StockInPage() {
       <p>
         <Link to="/br/in/list">{t('in.list.link')}</Link>
       </p>
-      {(stores.data?.length ?? 0) > 1 && (
+      {!start && (stores.data?.length ?? 0) > 1 && (
         <label className="br-out-field" style={{ maxWidth: 360 }}>
           <span>{t('in.store')}</span>
           <Select
@@ -83,29 +108,40 @@ export default function StockInPage() {
           />
         </label>
       )}
-      <Form key={office} office={office} />
+      {start && (
+        <div className="br-out-alert info" role="status">
+          <div>
+            <b>{t('out.correcting.title')}</b>{' '}
+            {start.note && t('out.open.reason', { reason: start.note })}
+          </div>
+          <Link to="/br/in">{t('out.correcting.stop')}</Link>
+        </div>
+      )}
+      <Form key={start?.id ?? office} office={office} {...(start ? { start } : {})} />
     </div>
   );
 }
 
-function Form({ office }: { office: string }) {
+/** `start`: the receipt that was sent back and is corrected here. Its kind stays, its papers stay attached. */
+function Form({ office, start }: { office: string; start?: ReceiptFull }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
   const bn = i18n.language === 'bn';
   const lookup = useInLookup(office);
   const send = useSendReceipt();
+  const navigate = useNavigate();
   const openPr = useOpenPrLines(office);
-  const [kind, setKind] = useState<ReceiptKind>('DIRECT');
-  const [receivedOn, setReceivedOn] = useState(todayInDhaka());
-  const [fromWhom, setFromWhom] = useState('');
-  const [voucher, setVoucher] = useState('');
-  const [prRef, setPrRef] = useState('');
+  const [kind, setKind] = useState<ReceiptKind>(start?.kind ?? 'DIRECT');
+  const [receivedOn, setReceivedOn] = useState(start?.received_on ?? todayInDhaka());
+  const [fromWhom, setFromWhom] = useState(start?.from_whom ?? '');
+  const [voucher, setVoucher] = useState(start?.voucher_no ?? '');
+  const [prRef, setPrRef] = useState(start?.pr_ref ?? '');
   const [poolReason, setPoolReason] = useState('');
-  const [batch, setBatch] = useState('');
+  const [batch, setBatch] = useState(start?.source?.id ?? '');
   const [title, setTitle] = useState('');
   const [reference, setReference] = useState('');
-  const [issue, setIssue] = useState('');
-  const [lines, setLines] = useState<Line[]>(() => [newLine()]);
+  const [issue, setIssue] = useState(start?.issue?.id ?? '');
+  const [lines, setLines] = useState<Line[]>(() => (start ? linesOf(start) : [newLine()]));
   const [files, setFiles] = useState<Record<string, File | undefined>>({});
   const [q, setQ] = useState('');
   const found = useReceivableItems(office, q);
@@ -159,7 +195,8 @@ function Form({ office }: { office: string }) {
     if (kind === 'AGAINST_PR' && !prRef.trim()) return t('in.errors.pr');
     if (SOURCED.includes(kind) && !batch && !title.trim()) return t('in.errors.source');
     if (kind === 'RECOVERED' && !issue) return t('in.errors.issue');
-    if (papersNeeded && attached.length === 0) return t('in.errors.papers');
+    if (papersNeeded && attached.length + (start?.attachments.length ?? 0) === 0)
+      return t('in.errors.papers');
     return '';
   };
   const run = async () => {
@@ -168,6 +205,7 @@ function Form({ office }: { office: string }) {
     try {
       const sent = await send.mutateAsync({
         files: attached,
+        ...(start ? { paper: start.id } : {}),
         input: {
           office,
           kind,
@@ -197,6 +235,7 @@ function Form({ office }: { office: string }) {
   };
   const reset = () => {
     setDone(null);
+    if (start) return void navigate('/br/in/list');
     setLines([newLine()]);
     setFiles({});
     setFromWhom('');
@@ -221,6 +260,7 @@ function Form({ office }: { office: string }) {
               type="button"
               role="radio"
               aria-checked={kind === k}
+              disabled={Boolean(start) && kind !== k}
               className={`br-out-radio${kind === k ? ' on' : ''}`}
               onClick={() => choose(k)}
             >
@@ -263,7 +303,10 @@ function Form({ office }: { office: string }) {
                   allowClear
                   value={batch || undefined}
                   onChange={(v) => setBatch(v ?? '')}
-                  options={data.batches.map((b) => ({ value: b.id, label: b.title_bn }))}
+                  options={withOwn(data.batches, start?.source).map((b) => ({
+                    value: b.id,
+                    label: b.title_bn,
+                  }))}
                 />
               </label>
               {!batch && (

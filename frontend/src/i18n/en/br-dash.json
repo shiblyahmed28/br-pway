@@ -214,6 +214,7 @@
     "saved": "saved",
     "set": "set",
     "removed": "removed",
+    "cleared": "own value taken away",
     "reset": "back to default",
     "deactivated": "switched off",
     "reactivated": "switched on again",

@@ -640,3 +640,25 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   await shot(keeper, 'rows-quick-out-done');
   expect(held(CHAIR, 'PET')).toBe(before - 2);
 });
+
+test('TC-STORE-31: a paper that was sent back is corrected on the page and sent again (BUG-210)', async ({
+  browser,
+}) => {
+  const officer = await people.aen(browser);
+  const keeper = await as(browser, 'sk.rb', '/br/dashboard');
+  const made = ok(await call<Doc>(keeper, 'post', '/direct-out/', issue([[CLIP, 'PET', 700]])));
+  ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`));
+  await answer(officer, made.id, 'RETURN');
+  await keeper.goto('/br/out');
+  const row = keeper.getByRole('row', { name: /Sent back or not sent yet/ });
+  await expect(row).toContainText('Reason: ok');
+  await row.getByRole('button', { name: 'Correct and send again' }).click();
+  await expect(keeper.getByLabel('Quantity')).toHaveValue('700');
+  await keeper.getByLabel('Quantity').fill('20');
+  await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
+  await expect(keeper.getByLabel("Issuer's code")).toBeVisible();
+  const now = (await call<Doc>(keeper, 'get', `/direct-out/${made.id}/`)).body;
+  expect(now.stage).toBe('READY'); // the same paper, within the limit now
+  expect(Number(now.lines[0]!.qty)).toBe(20);
+  await call(keeper, 'post', `/direct-out/${made.id}/cancel/`);
+});

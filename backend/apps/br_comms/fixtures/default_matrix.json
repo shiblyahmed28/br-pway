@@ -43,6 +43,11 @@
    "IN_APP"
   ]
  },
+ "br.direct_out.sent_back": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
  "br.direct_out.submitted": {
   "APPROVER": [
    "IN_APP"
@@ -266,6 +271,16 @@
    "IN_APP"
   ],
   "SCOPE_POST:SAEN": [
+   "IN_APP"
+  ]
+ },
+ "br.stock_in.rejected": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.stock_in.sent_back": {
+  "SUBJECT": [
    "IN_APP"
   ]
  },

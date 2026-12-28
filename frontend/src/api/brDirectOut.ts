@@ -159,7 +159,12 @@ export function useSendDirectOut() {
   return useMutation({
     onSettled: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
     meta: { silent: true }, // the page shows the reason itself
-    mutationFn: async (input: DirectOutInput) => {
+    mutationFn: async ({ input, paper }: { input: DirectOutInput; paper?: string }) => {
+      if (paper) {
+        // a paper that was sent back: the same one is changed, and stays when the send fails
+        await apiFetch(`${BASE}/${paper}/`, { method: 'PATCH', body: input });
+        return apiFetch<DirectOutDoc>(`${BASE}/${paper}/submit/`, { method: 'POST' });
+      }
       const made = await apiFetch<DirectOutDoc>(`${BASE}/`, { method: 'POST', body: input });
       try {
         return await apiFetch<DirectOutDoc>(`${BASE}/${made.id}/submit/`, { method: 'POST' });
@@ -177,16 +182,41 @@ export interface OpenIssue {
   receiver_name_bn: string;
   receiver_name_en: string;
   created_at: string;
+  note: string;
   items: { code: string; name_bn: string; name_en: string; qty: string; uom: string }[];
 }
 
-/** Issues that are not finished: waiting for an answer, or approved and ready to hand over. */
+/** One paper with everything the form asks, to correct it. */
+export interface DirectOutFull extends DirectOutDoc {
+  receiver_kind: 'GANG_MEMBER' | 'EMPLOYEE' | 'OFFICE_USE';
+  request_via: 'PHONE' | 'IN_PERSON' | 'APP';
+  employee: string | null;
+  gang: string | null;
+  work_type: string; // the code
+  line_side: string[];
+  km_from: string | null;
+  km_to: string | null;
+  work_desc_bn: string;
+  expects_recovery: boolean;
+  expected_recovery_qty: string | null;
+  lines: (DirectOutDoc['lines'][number] & {
+    item_name_bn: string;
+    item_name_en: string;
+    uom: string;
+  })[];
+}
+
+export const fetchDirectOut = (id: string) => apiFetch<DirectOutFull>(`${BASE}/${id}/`);
+export const fetchStock = (office: string, q: string) =>
+  apiFetch<StockItem[]>(`${BASE}/stock/`, { query: { office, q } });
+
+/** Issues that are not finished: sent back, waiting for an answer, or approved and ready to hand over. */
 export const useOpenIssues = (office: string) =>
   useQuery({
     queryKey: ['br-out', 'open', office],
     queryFn: () =>
       apiFetch<{ results: OpenIssue[] }>(`${BASE}/`, {
-        query: { office, stage: 'READY,WAITING_INCHARGE,WAITING_TIER', page_size: 50 },
+        query: { office, stage: 'DRAFT,READY,WAITING_INCHARGE,WAITING_TIER', page_size: 50 },
       }),
   });
 

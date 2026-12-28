@@ -362,6 +362,14 @@ def _on_approved(actor: Any, organization: Organization, document_id: uuid.UUID,
         _post(actor, organization, info)
 
 
+def _tell_keeper(code: str, actor: Any, info: BrReceiptInfo, comment: str) -> None:
+    """The person who wrote the receipt hears the In-Charge's answer, with the reason."""
+    emit(
+        code, office=info.office, actor=actor, ref=("br_store.stockin", str(info.document_id)),
+        context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment},
+    )  # fmt: skip
+
+
 def _on_rejected(actor: Any, organization: Organization, document_id: uuid.UUID, comment: str) -> None:
     info = _info(organization, document_id, lock=True)
     if info.stage == ReceiptStage.WAITING_INCHARGE:
@@ -369,6 +377,7 @@ def _on_rejected(actor: Any, organization: Organization, document_id: uuid.UUID,
         info.stage, info.note, info.updated_by = ReceiptStage.REJECTED, comment[:500], actor
         info.save()
         _record(actor, "rejected", info.document, organization, comment=comment)
+        _tell_keeper("br.stock_in.rejected", actor, info, comment)
 
 
 def _on_returned(actor: Any, organization: Organization, document_id: uuid.UUID, comment: str) -> None:
@@ -377,6 +386,7 @@ def _on_returned(actor: Any, organization: Organization, document_id: uuid.UUID,
         info.stage, info.note, info.updated_by = ReceiptStage.DRAFT, comment[:500], actor
         info.save()
         _record(actor, "sent_back", info.document, organization, comment=comment)
+        _tell_keeper("br.stock_in.sent_back", actor, info, comment)
 
 
 def _load(organization: Organization, document_id: uuid.UUID) -> workflow_registry.DocumentInfo | None:

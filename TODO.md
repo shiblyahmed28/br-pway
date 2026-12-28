@@ -110,7 +110,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-222 | gap | first build | 16.1 | Junction marks come from the demo file only, `km_start` of a line is never applied, and a track lists all gangs of the store | real data marks the junctions, kilometres start where the line says, and a track shows the gangs of its own kilometres | open |
 | CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
-| CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | open |
+| CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
 | CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
 | CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | open |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | open |
@@ -125,6 +125,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
+| CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved receipt, damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -138,6 +139,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-207 | A role that holds a permission the code no longer has cannot be saved | open such a role, change its name, save / saved / refused as an unknown permission | 11.2 | done |
 | BUG-208 | Store settings keep loading for a person the server refuses | open `/br/settings/store` when the answer is 403 / a message with "Try again" / loading lines that never end | 11.3 | done |
 | BUG-209 | On an install that already ran, a DEN still sees "Store settings" and only gets an error there | sign in as a DEN after the update / no such menu entry / the entry opens an error | 11.99 | done |
+| BUG-210 | A stock out or receipt that the In-Charge or AEN sent back cannot be corrected, nobody is told, and its stock stays held | send a stock out back with a reason / the keeper is told, corrects it and sends it again / it is on no page | 11.99 | done |
+| BUG-211 | Two wording faults: "Value cleared" in English on the Bangla dashboard; a gap where a challan number should be in two messages | clear a store value; send a stock out for approval / Bangla words, no gap / English words, a double space | 11.99 | done |
 
 ## Blocked (waiting for a decision)
 - none

@@ -298,6 +298,12 @@ def test_with_the_incharge_step_on_the_receipt_waits_and_posts_on_approval(org, 
     assert done["stage"] == "POSTED" and on_hand(w) == D(10)
 
 
+def b_lines(doc, qty):
+    return [
+        {"item": x["item"], "pool": x["pool"], "grade": x["grade"], "qty": qty, "rate": x["rate"]} for x in doc["lines"]
+    ]
+
+
 def test_a_rejection_or_send_back_leaves_no_stock(org, w):
     from apps.br_store import services
 
@@ -322,6 +328,18 @@ def test_a_rejection_or_send_back_leaves_no_stock(org, w):
     a, b = (send(w.sk, "get", f"{IN}{x['id']}/").json() for x in (first, second))
     assert (a["stage"], a["note"]) == ("REJECTED", "no") and (b["stage"], b["note"]) == ("DRAFT", "fix")
     assert on_hand(w) == 0
+    # BUG-210: the keeper hears both answers, and corrects the same receipt
+    for code, reason in (("rejected", "no"), ("sent_back", "fix")):
+        told = Delivery.objects.get(event_code=f"br.stock_in.{code}", channel="IN_APP")
+        assert (
+            told.recipient == BrReceiptInfo.objects.get(document_id=second["id"]).created_by
+            and reason in told.body
+            and told.link == "/br/in/list"
+        )
+    row = next(x for x in send(w.sk, "get", IN).json()["results"] if x["id"] == second["id"])
+    assert row["note"] == "fix"
+    assert send(w.sk, "patch", f"{IN}{second['id']}/", {"lines": b_lines(b, "7")}).status_code == 200
+    assert go(w, second["id"], "submit").json()["stage"] == "WAITING_INCHARGE"
 
 
 def test_the_incharge_posting_their_own_receipt_needs_no_approval(org, w):
