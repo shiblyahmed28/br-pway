@@ -1,3 +1,4 @@
+import { Tag } from 'antd';
 import type { TFunction } from 'i18next';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -294,7 +295,10 @@ export function StoresCard({ data, lang }: { data: Dashboard; lang: string }) {
           <tbody>
             {(data.stores ?? []).map((s) => (
               <tr key={s.office}>
-                <td>{bn ? s.name_bn : s.name_en}</td>
+                <td>
+                  {bn ? s.name_bn : s.name_en}{' '}
+                  {s.live === false && <Tag>{t('stores.notStarted')}</Tag>}
+                </td>
                 <td className="num">{formatTaka(num(s.value), lang)}</td>
                 <td className="num">{formatNumber(s.lines, lang)}</td>
                 <td className="num">{formatNumber(s.below, lang)}</td>

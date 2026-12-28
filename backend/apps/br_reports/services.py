@@ -19,6 +19,7 @@ from django.utils import timezone
 from apps.br_comms.models import Delivery, DeliveryStatus, NotifyChannel
 from apps.br_comms.notify import services as notify
 from apps.br_comms.notify.services import emit
+from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Office, OfficeStatus
@@ -28,7 +29,7 @@ from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, ValidationFailed
+from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 
@@ -97,7 +98,7 @@ def _stores(organization: Organization) -> Any:
     return Office.objects.filter(
         organization=organization,
         warehouse__isnull=False,
-        status__in=(OfficeStatus.ACTIVE, OfficeStatus.PILOTED),  # D-BR-048 (15)
+        status=OfficeStatus.LIVE,  # D-BR-048 (15)
     )
 
 
@@ -234,11 +235,21 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
         )
 
 
+def keeper_work(actor: User, office: Office) -> bool:
+    """The In-Charge does the keeper's part of the return only in a store without a keeper (docs/WORKFLOW.md)."""
+    return not holders.has_keeper(office) or actor.pk not in holders.holder_ids(office, ["SSAE"])
+
+
 @transaction.atomic
 def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyReturn:
     """The Store Keeper's check: the figures must be sound (no closing balance below nothing). DRAFT, NOT_SUBMITTED or
     REOPENED become CHECKED."""
     ret = _own(actor, organization, pk, CHECK)
+    if not keeper_work(actor, ret.office):
+        raise PermissionDeniedError(
+            "The Store Keeper checks the return of this store.",
+            message_bn="এই স্টোরের রিটার্ন স্টোর কিপার যাচাই করবেন।",
+        )
     if ret.status not in EDITABLE:
         raise InvalidState()
     data = bre1730.build_return(ret.office, ret.year, ret.month)

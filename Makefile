@@ -54,9 +54,6 @@ check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks,
 	@$(MAKE) -j3 -O check-lint check-backend check-frontend
 	@echo "== compose =="
 	@docker compose config -q && echo "docker-compose.yml valid"
-	@for v in $$(grep -o 'DEV_ORIGIN_[A-Z]*' deploy/keycloak/realm-export.json | sort -u); do \
-		grep -q "^ *$$v:" docker-compose.prod.yml || { echo "docker-compose.prod.yml does not set $$v"; exit 1; }; \
-	done; echo "production realm origins set"
 	@echo "check: OK"
 
 check-lint:

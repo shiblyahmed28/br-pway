@@ -5,6 +5,17 @@ Each BR prompt that adds an endpoint adds its rows here. BR's own permission and
 
 # route -> status for a signed-in user with NO permissions (200 = authentication only)
 EXPECTED: dict[str, int] = {
+    # 12.1: the steps before the login is complete are public and POST only; the rest needs a member
+    "api/v1/auth/login/": 405,
+    "api/v1/auth/code/": 405,
+    "api/v1/auth/code/resend/": 405,
+    "api/v1/auth/code/confirm/": 405,
+    "api/v1/auth/password/": 405,
+    "api/v1/auth/refresh/": 405,
+    "api/v1/auth/password/change/": 403,
+    "api/v1/auth/logout/": 403,
+    "api/v1/auth/devices/": 403,
+    "api/v1/auth/devices/<uuid:pk>/": 403,
     "api/v1/br/config/": 200,
     "api/v1/br/me/scope/": 403,
     "api/v1/br/dashboard/<str:kind>/": 403,
@@ -17,6 +28,10 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/offices/": 403,
     "api/v1/br/offices/<path:key>/": 403,
     "api/v1/br/offices/<path:key>/roles/": 403,
+    "api/v1/br/offices/<path:key>/live/": 403,
+    "api/v1/br/acting/": 403,
+    "api/v1/br/acting/options/": 403,
+    "api/v1/br/acting/<uuid:pk>/end/": 403,
     "api/v1/br/offices/<path:key>/roles/<str:role_code>/": 403,
     "api/v1/br/designations/": 403,
     "api/v1/br/designations/<uuid:pk>/": 403,
@@ -37,7 +52,6 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/otp/verify/": 403,
     "api/v1/br/otp/preference/": 403,
     "api/v1/br/m/devices/": 403,
-    "api/v1/br/otp/end-session/": 403,
     "api/v1/br/users/<uuid:pk>/unlock-otp/": 403,
     "api/v1/br/notify/matrix/": 403,
     "api/v1/br/notify/templates/": 403,
@@ -171,8 +185,6 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/item-cleanup/<uuid:batch_id>/approve/": 403,
     "api/v1/br/item-cleanup/<uuid:batch_id>/export/": 403,
     # public flow, POST only (listed in PUBLIC below); a GET answers 405
-    "api/v1/br/auth/set-password/request/": 405,
-    "api/v1/br/auth/set-password/confirm/": 405,
     # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
     "api/v1/br/docs/issue/<uuid:pk>/challan.pdf": 403,
     "api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf": 403,
@@ -209,6 +221,12 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/offices/", "post"): "br.org.manage",
     ("api/v1/br/offices/<path:key>/", "get"): "br.org.view",
     ("api/v1/br/offices/<path:key>/", "patch"): "br.org.manage",
+    ("api/v1/br/offices/<path:key>/live/", "get"): "br.org.manage",
+    ("api/v1/br/offices/<path:key>/live/", "post"): "br.org.manage",
+    ("api/v1/br/acting/", "get"): "br.org.view",
+    ("api/v1/br/acting/", "post"): "br.acting.manage",
+    ("api/v1/br/acting/options/", "get"): "br.acting.manage",
+    ("api/v1/br/acting/<uuid:pk>/end/", "post"): "br.acting.manage",
     ("api/v1/br/offices/<path:key>/roles/", "get"): "br.roles.manage",
     ("api/v1/br/offices/<path:key>/roles/", "post"): "br.roles.manage",
     ("api/v1/br/offices/<path:key>/roles/<str:role_code>/", "get"): "br.roles.manage",
@@ -239,7 +257,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/dev/sms-outbox/", "get"): "br.notify.log",
     ("api/v1/br/otp/send/", "post"): "member",
     ("api/v1/br/otp/verify/", "post"): "member",
-    ("api/v1/br/otp/end-session/", "post"): "member",
     ("api/v1/br/otp/preference/", "get"): "member",
     ("api/v1/br/m/devices/", "post"): "member",
     ("api/v1/br/m/devices/", "delete"): "member",
@@ -390,8 +407,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/item-cleanup/<uuid:batch_id>/groups/<uuid:group_id>/", "patch"): "br.items.manage",
     ("api/v1/br/item-cleanup/<uuid:batch_id>/approve/", "post"): "br.items.manage",
     ("api/v1/br/item-cleanup/<uuid:batch_id>/export/", "get"): "br.items.manage",
-    ("api/v1/br/auth/set-password/request/", "post"): "auth",
-    ("api/v1/br/auth/set-password/confirm/", "post"): "auth",
     ("api/v1/br/docs/issue/<uuid:pk>/challan.pdf", "get"): "br.reports.view",
     ("api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf", "get"): "br.reports.view",
     ("api/v1/br/reports/bre1730/", "get"): "br.reports.view",
@@ -421,6 +436,16 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/notify/templates/preview/", "post"): "br.notify.manage",
     ("api/v1/br/notify/deliveries/", "get"): "br.notify.log",
     ("api/v1/br/notify/deliveries/<uuid:pk>/resend/", "post"): "br.notify.manage",
+    ("api/v1/auth/login/", "post"): "auth",
+    ("api/v1/auth/code/", "post"): "auth",
+    ("api/v1/auth/code/resend/", "post"): "auth",
+    ("api/v1/auth/code/confirm/", "post"): "auth",
+    ("api/v1/auth/password/", "post"): "auth",
+    ("api/v1/auth/refresh/", "post"): "auth",
+    ("api/v1/auth/password/change/", "post"): "member",
+    ("api/v1/auth/logout/", "post"): "member",
+    ("api/v1/auth/devices/", "get"): "member",
+    ("api/v1/auth/devices/<uuid:pk>/", "delete"): "member",
     ("api/v1/br/notify/inbox/", "get"): "member",
     ("api/v1/br/notify/mine/", "get"): "member",
     ("api/v1/br/notify/inbox/unread-count/", "get"): "member",
@@ -430,4 +455,13 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
 
 
 # CR-108 (UPSTREAM-002): routes that are public on purpose; core's anonymous-401 test skips them.
-PUBLIC = frozenset({"api/v1/br/auth/set-password/request/", "api/v1/br/auth/set-password/confirm/"})
+PUBLIC = frozenset(
+    {
+        "api/v1/auth/login/",
+        "api/v1/auth/code/",
+        "api/v1/auth/code/resend/",
+        "api/v1/auth/code/confirm/",
+        "api/v1/auth/password/",
+        "api/v1/auth/refresh/",
+    }
+)

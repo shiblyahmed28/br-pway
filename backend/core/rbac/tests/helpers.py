@@ -27,7 +27,7 @@ def give(user: User, org: Organization, a_role: Role, **data: Any) -> RoleAssign
     """Assign directly as a super admin (the granter is not the point of the test)."""
     make_member_once(user, org)
     boss = User.objects.filter(is_super_admin=True).first() or User.objects.create(
-        keycloak_sub="boss-sub", username="boss", is_super_admin=True
+        external_id="boss-sub", username="boss", is_super_admin=True
     )
     return services.assign_role(boss, org, {"user": user.pk, "role": a_role.pk, **data})
 

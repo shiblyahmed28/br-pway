@@ -4,7 +4,6 @@
 set -uo pipefail
 base=${1:?usage: smoke.sh <public URL, e.g. http://localhost:8088>}
 base=${base%/}
-realm=${KEYCLOAK_REALM:-br-pway}  # an older install: the value in its .env
 failed=0
 check() { # name, expected status, path
     got=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$base$3")
@@ -17,10 +16,9 @@ check "nginx" 200 /nginx-health
 check "backend is alive" 200 /api/health/live
 check "database and redis" 200 /api/health/ready
 check "the app" 200 /
-check "identity server" 200 /auth/realms/$realm/.well-known/openid-configuration
+check "the login page" 200 /login
 check "the API needs a sign-in" 401 /api/v1/me/
 check "no API documentation" 404 /api/schema/
-has "issuer is the public address" /auth/realms/$realm/.well-known/openid-configuration "\"issuer\":\"$base/auth/realms/$realm\""
 has "content security policy" / '^content-security-policy:'
 has "transport security" / '^strict-transport-security:'
 has "no sniffing" / '^x-content-type-options: nosniff'

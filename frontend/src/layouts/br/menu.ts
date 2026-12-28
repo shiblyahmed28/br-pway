@@ -63,6 +63,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'admin',
   },
   {
+    key: 'acting',
+    route: '/br/acting',
+    icon: 'users',
+    label_key: 'menu.acting',
+    permission: 'br.acting.manage',
+    group: 'admin',
+  },
+  {
     key: 'gangs',
     route: '/br/gangs',
     icon: 'item',

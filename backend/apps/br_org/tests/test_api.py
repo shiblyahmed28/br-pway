@@ -73,7 +73,7 @@ def test_the_admin_sees_the_whole_tree(org, admin):
     assert [n["key"] for n in body] == ["HQ"]
     assert len(list(flat(body))) == 83
     store = next(n for n in flat(body) if n["key"] == "SSAE/WAY-CML")
-    assert (store["level"], store["status"], store["roles_count"], store["has_store"]) == ("SSAEWAY", "ACTIVE", 3, True)
+    assert (store["level"], store["status"], store["roles_count"], store["has_store"]) == ("SSAEWAY", "LIVE", 3, True)
     assert store["children"] == [] and store["name_en"] and store["name_bn"] and store["level_name_bn"]
 
 
@@ -248,22 +248,24 @@ def test_editing_an_office_mirrors_to_core(org, admin):
         admin,
         "patch",
         "/offices/SSAE/WAY-CML/",
-        {"name_en": "SSAE/WAY Comilla", "phone": "01700", "station_code": "CML"},
+        {"name_en": "Comilla", "phone": "01700", "station_code": "CML"},
     )
-    assert res.status_code == 200 and res.json()["name_en"] == "SSAE/WAY Comilla"
+    assert res.status_code == 200 and res.json()["name_en"] == "SSAE/WAY-Comilla"
+    assert res.json()["place_en"] == "Comilla"
     cml = office(org, "SSAE/WAY-CML")
-    assert cml.org_unit.name_en == "SSAE/WAY Comilla" and found(cml.warehouse).name_en == "SSAE/WAY Comilla"
+    assert cml.org_unit.name_en == "SSAE/WAY-Comilla" and found(cml.warehouse).name_en == "SSAE/WAY-Comilla"
     assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "BOGUS"}).status_code == 400
-    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "PILOTED"}).json()["status"] == "PILOTED"
+    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "CLOSED"}).json()["status"] == "CLOSED"
+    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "PREPARING"}).json()["status"] == "PREPARING"
 
 
 def test_moving_and_closing_an_office_through_the_api(org, admin):
     res = send(admin, "patch", "/offices/SSAE/WAY-CML/", {"parent": "SUBDIV-DA"})
     assert res.status_code == 200 and res.json()["parent"] == "SUBDIV-DA"
     assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"parent": "DEN1-CTG"}).status_code == 400  # wrong level
-    assert send(admin, "patch", "/offices/SUBDIV-DA/", {"status": "INACTIVE"}).status_code == 409  # still has stores
-    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "INACTIVE"}).json()["status"] == "INACTIVE"
-    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "ACTIVE"}).json()["status"] == "ACTIVE"
+    assert send(admin, "patch", "/offices/SUBDIV-DA/", {"status": "CLOSED"}).status_code == 409  # still has stores
+    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "CLOSED"}).json()["status"] == "CLOSED"
+    assert send(admin, "patch", "/offices/SSAE/WAY-CML/", {"status": "PREPARING"}).json()["status"] == "PREPARING"
 
 
 # ---- roles
@@ -396,7 +398,7 @@ def test_a_role_lists_the_people_who_hold_it(org, admin):
     [rafiq] = roles["SSAE-CML"]["holders"]
     assert (rafiq["name_en"], rafiq["mobile"], rafiq["designation_en"]) == (
         "Md. Rafiqul Islam",
-        "+8801711000121",
+        "01711000121",
         "SSAE/Way",
     )
     assert roles["SSAE-DA"]["holders"] if "SSAE-DA" in roles else True

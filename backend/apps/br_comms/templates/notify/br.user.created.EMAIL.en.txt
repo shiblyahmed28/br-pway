@@ -1,5 +1,5 @@
 Subject: P-Way account created: {{ person }}
 
-An account was created for {{ person }} at {{ office_name }}. Sign in with the details given, or choose a password with the set-password link.
+An account was created for {{ person }} at {{ office_name }}. Log in with the mobile number; the first time, press First login and choose a password.
 
 — BR P-Way MMS

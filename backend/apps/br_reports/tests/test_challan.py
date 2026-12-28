@@ -155,7 +155,7 @@ def test_the_signers_are_the_people_who_acted_and_the_office_post_is_the_fallbac
     if mine is not None:
         assert found(challan._keeper(office, w.keeper)).pk == mine.pk  # D-BR-048 (11): the keeper who issued
     assert challan._keeper(office, None) == challan._staff(office, "OPERATOR")  # nobody known: the office's own
-    assert challan._incharge(office, "00000000-0000-0000-0000-000000000000") == challan._staff(office, "SSAE/WAY")
+    assert challan._incharge(office, None) == challan._staff(office, "SSAE/WAY")
 
 
 def test_an_outsider_cannot_print_another_stores_issue_challan(org, w):  # noqa: F811
@@ -221,6 +221,41 @@ def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  #
     page = challan.html(challan.challan_for_issue(info), "http://x/verify")
     assert page.count('<i><img src="data:image/png') == 1
     assert "sign" not in challan._signed(boss, None) and "sign" not in challan._signed(boss, w.admin)
+
+
+def test_the_paper_names_who_acted_for_the_in_charge_and_for_whom(org, w):  # noqa: F811
+    """12.3: somebody of another store acted for the In-Charge; the paper shows both names, also after the leave."""
+    from django.utils import timezone
+
+    from apps.br_org import services_acting
+    from apps.br_org.models import Designation, Employee
+    from apps.br_org.tests.test_scope import holder
+    from core.rbac.models import RoleAssignment
+
+    office = w.store.office
+    RoleAssignment.objects.filter(role__code="SSAE-CML").exclude(user=w.incharge).update(is_active=False)
+    stand_in = holder(org, "SSAE-FNI")
+    for n, (user, name) in enumerate(((w.incharge, "করিম"), (stand_in, "সেলিম"))):
+        Employee.objects.create(
+            organization=org, user=user, office=office, name_bn=name, name_en=name, mobile=f"0171180010{n}",
+            staff_type="OFFICER", designation=Designation.objects.get(organization=org, code="SSAE/WAY"),
+        )  # fmt: skip
+    today = timezone.localdate()
+    acting = services_acting.name_acting(
+        w.admin, office, "SSAE", stand_in, starts_on=today, ends_on=today, reason="ছুটি"
+    )  # fmt: skip
+    w.limit()
+    doc = w.create(10)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], stand_in)
+    w.finish(doc["id"])
+    services_acting.end_acting(w.admin, org, acting.pk)
+    data = challan.challan_for_issue(BrIssueInfo.objects.get(document_id=doc["id"]))
+    signer = data["signers"][-1][1]
+    assert (signer["name"], signer["acting"]) == ("সেলিম", "ভারপ্রাপ্ত, করিম এর পক্ষে")
+    page = challan.html(data, "http://x/verify")
+    assert "(ভারপ্রাপ্ত, করিম এর পক্ষে)" in page and f", {office.name_bn}</h2>" in page
+    assert office.name_bn == "SSAE/WAY-কুমিল্লা"
 
 
 @pytest.mark.parametrize(

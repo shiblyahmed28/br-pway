@@ -33,6 +33,8 @@ export interface DashStore extends DashOffice {
   below: number;
   out: number;
   spark?: number[];
+  /** False: the store has not gone live, so its empty figures say nothing. */
+  live?: boolean;
 }
 export interface DashReturnStatus {
   month: string;

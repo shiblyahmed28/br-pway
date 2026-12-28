@@ -122,7 +122,7 @@ class StateProperties(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        owner = User.objects.create(keycloak_sub="states", username="states", is_super_admin=True)
+        owner = User.objects.create(external_id="states", username="states", is_super_admin=True)
         organization = make_org("ORG-S")
         make_member(owner, organization)
         cls.world = build_world(owner, organization)

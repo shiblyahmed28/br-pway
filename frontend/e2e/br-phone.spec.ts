@@ -101,9 +101,9 @@ test('the front door and the sign-in page fit a phone', async ({ browser }) => {
   await fits(page);
   await shot(page, '10-start');
   await page.goto('/m');
-  await page.locator('#kc-login').waitFor();
+  await page.locator('.br-login-page').waitFor();
   await fits(page);
-  for (const id of ['#username', '#password', '#kc-login'])
+  for (const id of ['#mobile', '#password', 'button[type=submit]'])
     expect((await page.locator(id).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(47);
   await shot(page, '11-sign-in');
 });

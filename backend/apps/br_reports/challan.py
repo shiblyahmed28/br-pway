@@ -20,6 +20,7 @@ from django.conf import settings
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from apps.br_org import holders
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
 from apps.br_transfer.models import TransferOrderInfo
@@ -105,29 +106,43 @@ def _keeper(office: Office, issued_by: Any) -> Employee | None:
     return _employee_of(office, issued_by) or _staff(office, "OPERATOR")
 
 
-def _approver(document_id: Any) -> Any:
-    """The user whose approval was the first on this document."""
+def _approval(document_id: Any) -> Any:
+    """The first approval of this document: who and when."""
     from apps.workflow.models import ActionKind, ApprovalAction
 
-    action = (
+    return (
         ApprovalAction.objects.filter(instance__document_id=document_id, action=ActionKind.APPROVE)
         .select_related("actor")
         .order_by("created_at")
         .first()
     )
-    return action.actor if action else None
 
 
-def _incharge(office: Office, document_id: Any) -> Employee | None:
+def _acted_for(office: Office, user: Any, at: Any) -> dict[str, str] | None:
+    """For whom the person stood in at the store at that moment."""
+    if user is None or office.warehouse_id is None:
+        return None
+    return holders.note(office.organization, office.warehouse_id, user.pk, at)
+
+
+def _incharge(office: Office, approver_user: Any) -> Employee | None:
     """The Store In-Charge who approved this document, else the office's In-Charge."""
-    approver = _employee_of(office, _approver(document_id))
+    approver = _employee_of(office, approver_user)
     if approver is not None and approver.designation.code == "SSAE/WAY":
         return approver
     return _staff(office, "SSAE/WAY")
 
 
 def _incharge_signed(office: Office, document_id: Any) -> dict[str, str]:
-    return _signed(_incharge(office, document_id), _approver(document_id))
+    """The In-Charge's place on the paper. Who acted for the In-Charge signs, and the paper shows both names."""
+    action = _approval(document_id)
+    user = action.actor if action else None
+    stood_in = _acted_for(office, user, action.created_at) if action else None
+    if stood_in is not None and stood_in["post"] == "SSAE":
+        person = _signed(Employee.objects.filter(user=user).select_related("designation").first(), user)
+        person["acting"] = f"ভারপ্রাপ্ত, {stood_in['name_bn']} এর পক্ষে" if stood_in["name_bn"] else "ভারপ্রাপ্ত"
+        return person
+    return _signed(_incharge(office, user), user)
 
 
 def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[str]) -> dict[str, str]:
@@ -327,9 +342,15 @@ def html(data: dict[str, Any], verify_url: str) -> str:
     )  # fmt: skip
     signs = format_html_join(
         "",
-        "<span class=sign><i>{}</i><div>{}<br>{}<br>{}</div></span>",
+        "<span class=sign><i>{}</i><div>{}<br>{}<br>{}{}</div></span>",
         (
-            (format_html('<img src="{}">', p["sign"]) if p.get("sign") else "", role, p["name"], p["post"])
+            (
+                format_html('<img src="{}">', p["sign"]) if p.get("sign") else "",
+                role,
+                p["name"],
+                p["post"],
+                format_html("<br>({})", p["acting"]) if p.get("acting") else "",
+            )
             for role, p in data["signers"]
         ),
     )

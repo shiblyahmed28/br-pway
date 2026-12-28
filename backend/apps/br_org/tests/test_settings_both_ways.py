@@ -9,11 +9,9 @@ from typing import Any
 import pytest
 from django.utils import timezone
 
-from apps.br_comms import otp
 from apps.br_comms import services as comms_services
-from apps.br_comms.models import Delivery, OtpChallenge, SmsOutbox
+from apps.br_comms.models import Delivery, SmsOutbox
 from apps.br_comms.notify import services as notify_services
-from apps.br_comms.tests.helpers import make_person
 from apps.br_items.tests.world import build_store
 from apps.br_map import selectors as map_selectors
 from apps.br_org.tests.test_scope import office
@@ -30,7 +28,6 @@ from apps.inventory.tests.test_reorder import road, watched  # noqa: F401
 from apps.inventory.tests.test_requisition_fulfilment import SLOTS, store  # noqa: F401
 from apps.workflow.models import ApprovalInstance, Requisition
 from apps.workflow.services import fulfilment
-from core.common.exceptions import ValidationFailed
 from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
@@ -124,16 +121,6 @@ def test_where_the_map_opens(org):
 
 
 # ---------------------------------------------------------------- messages
-@pytest.mark.setting("br.otp.mobile_signin_enabled")
-def test_the_code_of_the_app_sign_in(org):
-    person = make_person(org)
-    otp.OtpService().send("MOBILE_SIGNIN", user=person)
-    assert OtpChallenge.objects.filter(purpose="MOBILE_SIGNIN").count() == 1
-    put(org, "br.otp.mobile_signin_enabled", False)
-    with pytest.raises(ValidationFailed):
-        otp.OtpService().send("MOBILE_SIGNIN", user=make_person(org))
-
-
 @pytest.mark.setting("br.sms.sender")
 def test_the_sender_of_an_sms(org):
     comms_services.send_sms("01911000456", "one")

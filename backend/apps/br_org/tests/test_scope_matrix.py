@@ -42,9 +42,7 @@ def reach(code: str) -> set[str]:
 
 def stores(keys: set[str]) -> set[str]:
     return set(
-        Office.objects.filter(key__in=keys, level__is_store=True)
-        .exclude(status="INACTIVE")
-        .values_list("key", flat=True)
+        Office.objects.filter(key__in=keys, level__is_store=True).exclude(status="CLOSED").values_list("key", flat=True)
     )
 
 

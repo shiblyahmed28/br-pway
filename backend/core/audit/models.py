@@ -105,7 +105,7 @@ class AuditLog(models.Model):
 
 
 class LoginEvent(models.Model):
-    """One Keycloak user event, copied by `audit.sync_login_events`. `keycloak_event_id` makes the copy idempotent."""
+    """One login, failed login or logout (`services.login_events.add`)."""
 
     id = models.UUIDField(primary_key=True, db_default=UUIDv7(), editable=False)
     user = models.ForeignKey(
@@ -113,8 +113,8 @@ class LoginEvent(models.Model):
     )
     username_attempted = models.CharField(max_length=255, blank=True, default="")
     event_type = models.CharField(max_length=64)
-    keycloak_event_id = models.CharField(max_length=128, unique=True)
-    keycloak_session_id = models.CharField(max_length=128, blank=True, default="", db_index=True)
+    event_id = models.CharField(max_length=128, unique=True)
+    session_key = models.CharField(max_length=128, blank=True, default="", db_index=True)
     ip = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.CharField(max_length=500, blank=True, default="")
     browser = models.CharField(max_length=60, blank=True, default="")
@@ -139,11 +139,11 @@ class EndReason(models.TextChoices):
 
 
 class ApiSession(models.Model):
-    """A Keycloak session (`sid` claim) that has called this API."""
+    """A session of a browser or a phone that has called this API; `session_key` is the id `br_login` gave it."""
 
     id = models.UUIDField(primary_key=True, db_default=UUIDv7(), editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    keycloak_session_id = models.CharField(max_length=128, unique=True)
+    session_key = models.CharField(max_length=128, unique=True)
     started_at = models.DateTimeField()
     last_seen_at = models.DateTimeField()
     ip = models.GenericIPAddressField(null=True, blank=True)
@@ -156,4 +156,4 @@ class ApiSession(models.Model):
         indexes = [models.Index(fields=["user", "last_seen_at"], name="api_session_user_seen_idx")]
 
     def __str__(self) -> str:
-        return f"session {self.keycloak_session_id} of {self.user_id}"
+        return f"session {self.session_key} of {self.user_id}"

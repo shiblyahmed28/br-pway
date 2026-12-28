@@ -6,13 +6,14 @@ import environ
 from celery.schedules import crontab
 
 # base.py has defined all of these by the time it imports this module
-from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS, REST_FRAMEWORK
+from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS
 
 _env = environ.Env()  # base.py has put `.env` into the environment by now; `_` keeps it out of `import *`
 
 BR_APPS = [
     "apps.br_org",
     "apps.br_comms",
+    "apps.br_login",
     "apps.br_items",
     "apps.br_store",
     "apps.br_transfer",
@@ -33,9 +34,8 @@ BR_SEED_HISTORY = not os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".te
 BR_DEFAULT_LANG = _env("BR_DEFAULT_LANG", default="bn")
 BR_LOGO_URL = "/br/br-logo.png"
 
-# Who delivers the set-password link of a new login (apps.br_org.notifiers). 2.2 replaces the logging stand-in with
-# the OTP service of br_comms.
-BR_SET_PASSWORD_NOTIFIER = "apps.br_comms.notifier.OtpSetPasswordNotifier"
+# Who tells a person that a login is ready, or where to choose a new password (apps.br_org.notifiers).
+BR_LOGIN_NOTIFIER = "apps.br_comms.notifier.MessageLoginNotifier"
 
 # E-mail and SMS (apps.br_comms, D-BR-006/007). EMAIL_MODE picks the SMTP server; the Gmail values are the
 # EMAIL_HOST* settings of base.py. SMS_PROVIDER picks the SMS adapter; the real ones read these keys.
@@ -51,6 +51,11 @@ SMS_SENDER_ID = _env("SMS_SENDER_ID", default="")
 CELERY_BEAT_SCHEDULE["br-send-queued-emails"] = {  # type: ignore[has-type]
     "task": "br_comms.send_queued_emails",
     "schedule": crontab(hour=0, minute=5),  # just after midnight Asia/Dhaka, when the cap resets
+}
+
+CELERY_BEAT_SCHEDULE["br-follow-acting"] = {  # type: ignore[has-type]
+    "task": "br_org.follow_acting",
+    "schedule": crontab(hour=0, minute=1),  # who acts from today, or is back, gets the open approvals
 }
 
 CELERY_BEAT_SCHEDULE["br-remind-recovery"] = {  # type: ignore[has-type]
@@ -88,17 +93,14 @@ CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
     "schedule": crontab(minute="*/5"),  # notifications left PENDING by a restart or a lost queue
 }
 
-# The OTP gate (apps.br_comms.authentication): the API asks every signed-in session for a one-time code when the setting
-# `br.otp.login_enabled` is on. BR_OTP_GATE is the infrastructure switch behind it (tests turn it off unless they
-# test it).
-BR_OTP_GATE = _env.bool("BR_OTP_GATE", default=True)
-if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
-    BR_OTP_GATE = False
+# One code that always works, for the demo and the browser tests. It counts only with DJANGO_DEBUG and BR_DEMO_MODE on
+# (`apps.br_login.services`), and production refuses to start with it.
+OTP_FIXED_CODE = _env("OTP_FIXED_CODE", default="")
+CELERY_BEAT_SCHEDULE["br-login-purge"] = {  # type: ignore[has-type]
+    "task": "br_login.purge",
+    "schedule": crontab(hour=3, minute=45),  # old login tickets and counters
+}
 # Admin events (new office, new user, a locked account...) are also e-mailed here when it is set (notify, 2.3).
 BR_ADMIN_COPY_EMAIL = _env("BR_ADMIN_COPY_EMAIL", default="")
 # The address people open; used in e-mailed links.
 BR_PUBLIC_URL = _env("BR_PUBLIC_URL", default="http://localhost:38080")
-
-REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] = [  # type: ignore[has-type]
-    "apps.br_comms.authentication.OtpGatedAuthentication"
-]

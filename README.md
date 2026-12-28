@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 12.1 Login by mobile number, password and OTP: backend: run `/model opus`**
+**Next: 13.1 One approval rule book: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -44,10 +44,10 @@ make help    # everything else
 | 11.2 | Remove the old product name, link and unused parts | sonnet | opus | yes |
 | 11.3 | Master settings: every rule in one place, proven by tests | opus | opus | yes |
 | 11.99 | Phase audit | opus | opus | yes |
-| 12.1 | Login by mobile number, password and OTP: backend | opus | - | no |
-| 12.2 | Remove Keycloak and connect the web app | opus | - | no |
-| 12.3 | Store names, acting persons and stores going live | opus | - | no |
-| 12.99 | Phase audit | opus | - | no |
+| 12.1 | Login by mobile number, password and OTP: backend | opus | opus | yes |
+| 12.2 | Remove Keycloak and connect the web app | opus | opus | yes |
+| 12.3 | Store names, acting persons and stores going live | opus | opus | yes |
+| 12.99 | Phase audit | opus | opus | yes |
 | 13.1 | One approval rule book | opus | - | no |
 | 13.2 | Limits per post and item, per issue and per month | opus | - | no |
 | 13.3 | Direct stock out | opus | - | no |

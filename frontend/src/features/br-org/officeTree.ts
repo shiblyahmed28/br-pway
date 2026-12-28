@@ -39,16 +39,13 @@ export function levelsOf(roots: OfficeNode[]): LevelInfo[] {
   return [...seen.values()].sort((a, b) => a.rank - b.rank);
 }
 
-/** Counts of SSAE/WAY stores by status (the legend). */
-export function storeCounts(
-  roots: OfficeNode[],
-): Record<'ACTIVE' | 'PROPOSED' | 'PILOTED', number> {
-  const counts = { ACTIVE: 0, PROPOSED: 0, PILOTED: 0 };
+type StoreState = 'LIVE' | 'PREPARING' | 'PROPOSED';
+
+/** Counts of SSAE/WAY stores by state (the legend). A closed store is not counted. */
+export function storeCounts(roots: OfficeNode[]): Record<StoreState, number> {
+  const counts = { LIVE: 0, PREPARING: 0, PROPOSED: 0 };
   for (const o of flattenOffices(roots)) {
-    if (!o.has_store) continue;
-    if (o.status === 'PROPOSED') counts.PROPOSED += 1;
-    else if (o.status === 'PILOTED') counts.PILOTED += 1;
-    else if (o.status === 'ACTIVE') counts.ACTIVE += 1;
+    if (o.has_store && o.status !== 'CLOSED') counts[o.status] += 1;
   }
   return counts;
 }

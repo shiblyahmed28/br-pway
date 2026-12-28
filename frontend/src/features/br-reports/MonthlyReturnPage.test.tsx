@@ -32,6 +32,7 @@ const detail = {
   ...row,
   pools: [{ code: 'IMP', name_bn: 'ইমপ্রেস্ট', rows: 3 }],
   will_send_to: [{ user: 'u1', name: 'AEN Cumilla' }],
+  may_check: true,
 };
 
 beforeEach(async () => {
@@ -132,6 +133,18 @@ describe('MonthlyReturnPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Mark as checked' }));
     await screen.findByText('Done.');
     expect(seen).toEqual(['check']);
+  });
+
+  it('hides the check from an in-charge whose store has a keeper', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view'), perm('br.return.check')] }));
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', () =>
+        HttpResponse.json({ ...detail, may_check: false }),
+      ),
+    );
+    renderApp(<MonthlyReturnPage />);
+    await screen.findByText('AEN Cumilla');
+    expect(screen.queryByRole('button', { name: 'Mark as checked' })).toBeNull();
   });
 
   it('asks the in-charge for a reason before a re-open request', async () => {

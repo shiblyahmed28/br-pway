@@ -1,7 +1,5 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
-  readonly VITE_OIDC_REALM?: string;
-  readonly VITE_OIDC_CLIENT_ID?: string;
   readonly VITE_API_BASE?: string;
   readonly VITE_DEFAULT_LANG?: string;
 }

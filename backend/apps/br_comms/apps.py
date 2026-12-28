@@ -20,29 +20,19 @@ class BrCommsConfig(AppConfig):
     def ready(self) -> None:
         from core.common import events
 
-        from . import schema  # noqa: F401  (registers the API schema extension)
         from .notify import bridge
         from .notify.events import register_all
 
         register_all()
         bridge.connect(events)
-        from django.db.models.signals import post_save, pre_save
+        from django.db.models.signals import pre_save
 
-        post_save.connect(_revoke_on_deactivation, sender="accounts.User", dispatch_uid="br_comms_revoke_on_off")
         pre_save.connect(
             _skip_placeholder_mail,
             sender="notifications.NotificationDelivery",
             dispatch_uid="br_comms_skip_placeholder",
         )
         post_migrate.connect(_seed_defaults, sender=self, dispatch_uid="br_comms_default_matrix")
-
-
-def _revoke_on_deactivation(sender, instance, created, **kwargs) -> None:
-    """A person who is switched off loses every verified sign-in session at once (audit 2)."""
-    if not created and not instance.is_active:
-        from . import otp
-
-        otp.revoke_sessions(instance)
 
 
 def _skip_placeholder_mail(sender, instance, **kwargs) -> None:

@@ -515,13 +515,15 @@ test('TC-STORE-28, 29, TC-SCOPE-01, 02: each sees the stock of the own stores on
   const text = async (who: Who, path: string) => (await call<Rows>(who, 'get', path)).text;
   const mine = await text(keeper, '/stock/');
   expect(mine).toContain('RB');
-  expect(mine).not.toMatch(/SSAE\/WAY-(?!RB)/);
+  expect(mine).not.toMatch(/SSAE\/WAY-(?!RB|রাজবাড়ী|Rajbari)/);
   const officer = await as(browser, 'aen.rb', '/br/stock');
   await officer.getByRole('combobox', { name: 'Store' }).first().click();
   await expect(officer.locator('.ant-select-dropdown:visible')).toContainText('Kushtia');
   await expect(officer.locator('.ant-select-dropdown:visible')).not.toContainText('Jashore');
   await officer.keyboard.press('Escape');
-  expect(await text(officer, '/stock/')).not.toMatch(/SSAE\/WAY-(?!RB|KST|KSNI|TST)/);
+  expect(await text(officer, '/stock/')).not.toMatch(
+    /SSAE\/WAY-(?!RB|KST|KSNI|TST|রাজবাড়ী|Rajbari|কুষ্টিয়া|Kushtia|কাশিয়ানী|Kashiani|পরীক্ষা|Test)/,
+  );
   const outside = await call<Rows>(officer, 'get', '/stock/?office=SSAE/WAY-JS');
   expect(outside.status === 404 || !outside.text.includes('SSAE/WAY-JS')).toBe(true);
   await officer.goto('/br/stock/?office=JS');

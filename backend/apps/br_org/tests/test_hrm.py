@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import logging
+from itertools import count
 
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from apps.br_org import notifiers, services, services_hrm
+from apps.br_login import services_password
+from apps.br_login.models import LoginAccount
+from apps.br_org import services, services_hrm
 from apps.br_org.models import BrRoleProfile, Designation, Employee, Gang, Office, Section
-from apps.br_org.phone import local_form, normalise_mobile
+from apps.br_org.phone import international, normalise_mobile
 from apps.br_org.tests.found import found
 from apps.br_org.tests.test_scope import office, person
-from core.accounts.adapters.keycloak_admin import KeycloakAdminError, MockKeycloakAdmin
 from core.accounts.models import User
 from core.common.exceptions import ConflictError, ValidationFailed
 from core.rbac import selectors as rbac_selectors
@@ -34,8 +36,12 @@ def designation(org, code="MATE") -> Designation:
     return Designation.objects.get(organization=org, code=code)
 
 
+_n = count(1_000)
+
+
 def new_employee(org, boss, key="SSAE/WAY-LKM", name="Test Person", **kw) -> Employee:
     kw.setdefault("designation", designation(org))
+    kw.setdefault("mobile", f"0176555{next(_n)}")  # everybody who may get a login has one
     return services_hrm.create_employee(name_bn="পরীক্ষা", name_en=name, office=office(org, key), actor=boss, **kw)
 
 
@@ -45,8 +51,8 @@ def new_employee(org, boss, key="SSAE/WAY-LKM", name="Test Person", **kw) -> Emp
     ["01730000228", "+8801730000228", "8801730000228", "+880 1730-000228", " 01730 000228 ", "০১৭৩০০০০২২৮"],
 )
 def test_every_way_of_writing_a_mobile_gives_one_form(raw):
-    assert normalise_mobile(raw) == "+8801730000228"
-    assert local_form("+8801730000228") == "01730000228"
+    assert normalise_mobile(raw) == "01730000228"
+    assert international("01730000228") == "+8801730000228"
 
 
 @pytest.mark.parametrize(
@@ -102,11 +108,11 @@ def test_designation_create_and_update(org, boss):
 def test_an_employee_gets_a_normalised_mobile_and_defaults(org, boss):
     e = new_employee(org, boss, mobile="০১৭৪০০০০৯৯১", email="  Some.One@Example.COM ")
     assert (e.mobile, e.email, e.staff_type, e.otp_channel_pref, e.is_active) == (
-        "+8801740000991", "some.one@example.com", "MATE", "email", True,
+        "01740000991", "some.one@example.com", "MATE", "email", True,
     )  # fmt: skip
     only_mobile = new_employee(org, boss, name="B", mobile="01740000992")
     assert only_mobile.otp_channel_pref == "sms"
-    nothing = new_employee(org, boss, name="C")
+    nothing = new_employee(org, boss, name="C", mobile="")
     assert nothing.otp_channel_pref == "none" and nothing.mobile is None and nothing.employee_no is None
 
 
@@ -116,7 +122,7 @@ def test_a_duplicate_mobile_is_refused_whatever_the_format(org, boss):
         with pytest.raises(ValidationFailed) as error:
             new_employee(org, boss, name="Other", mobile=raw)
         assert error.value.details[0] == {"field": "mobile", "code": "duplicate", "message": error.value.message}
-    assert Employee.objects.filter(mobile="+8801740000993").count() == 1
+    assert Employee.objects.filter(mobile="01740000993").count() == 1
 
 
 def test_a_duplicate_email_is_refused_ignoring_case(org, boss):
@@ -133,7 +139,7 @@ def test_the_database_also_refuses_duplicates(org, boss):
     with pytest.raises(IntegrityError), transaction.atomic():
         Employee.objects.create(
             organization=org, name_bn="x", name_en="x", designation=first.designation, office=first.office,
-            mobile="+8801740000994",
+            mobile="01740000994",
         )  # fmt: skip
     with pytest.raises(IntegrityError), transaction.atomic():
         Employee.objects.create(
@@ -188,11 +194,11 @@ def test_update_employee_moves_offices_and_clears_the_gang(org, boss):
     back = services_hrm.update_employee(moved, office=office(org, "SSAE/WAY-CML"), gang=gang)
     assert back.gang_id == gang.pk
     changed = services_hrm.update_employee(back, mobile="01740000996", email="new@example.com", staff_type="KEYMAN")
-    assert (changed.mobile, changed.email, changed.staff_type) == ("+8801740000996", "new@example.com", "KEYMAN")
+    assert (changed.mobile, changed.email, changed.staff_type) == ("01740000996", "new@example.com", "KEYMAN")
     other = new_employee(org, boss, name="Other", mobile="01740000997")
     with pytest.raises(ValidationFailed):
         services_hrm.update_employee(other, mobile="01740000996")  # taken by the first one
-    assert services_hrm.update_employee(other, mobile="01740000997").mobile == "+8801740000997"  # own number is fine
+    assert services_hrm.update_employee(other, mobile="01740000997").mobile == "01740000997"  # own number is fine
     with pytest.raises(ValidationFailed):
         services_hrm.update_employee(other, name_en="")
     with pytest.raises(ValidationFailed):
@@ -280,13 +286,8 @@ def test_a_login_creates_the_user_assigns_roles_and_sends_the_link(org, boss, re
     assert {a.role.code for a in RoleAssignment.objects.filter(user=user, is_active=True)} == {"SSAE-LKM", "SK-LKM"}
     assert {o.key for o in services_stores(user, org)} == {"SSAE/WAY-LKM"}
     [(who, link)] = recorder.sent
-    assert who == user.username and link.startswith("/br/set-password/")
-    assert notifiers.read_token(link.rsplit("/", 1)[1]) == str(user.pk)
-    assert notifiers.read_token("forged") is None
-    kc = [c for c in MockKeycloakAdmin.calls if c[0] == "create_user"]
-    assert kc and kc[-1][1] == ("login.person",)
-    account = next(a for a in MockKeycloakAdmin.accounts.values() if a["username"] == "login.person")
-    assert account["email"] == "login.person@example.com"
+    assert (who, link) == (user.username, "/login/first") and user.email == "login.person@example.com"
+    assert not LoginAccount.objects.filter(user=user).exists()  # no password until the person chooses one
 
 
 def services_stores(user, org):
@@ -306,10 +307,10 @@ def test_a_person_with_only_a_mobile_signs_in_with_it(org, boss, recorder):
 def test_a_login_needs_a_contact_roles_and_an_active_unlinked_employee(org, boss, recorder, settings):
     settings.BR_DEMO_MODE = False
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
-    nobody = new_employee(org, boss, name="No Contact")
+    nobody = new_employee(org, boss, name="No Contact", mobile="")
     with pytest.raises(ValidationFailed) as error:
         services_hrm.create_login(nobody, [profile], actor=boss)
-    assert error.value.details[0]["code"] == "contact_required"
+    assert error.value.details[0] | {"message": ""} == {"field": "mobile", "code": "required", "message": ""}
     e = new_employee(org, boss, name="Has Mail", email="has.mail@example.com")
     with pytest.raises(ValidationFailed):
         services_hrm.create_login(e, [], actor=boss)
@@ -332,6 +333,39 @@ def test_a_login_needs_a_contact_roles_and_an_active_unlinked_employee(org, boss
         services_hrm.create_login(clash, [profile], actor=boss, demo_password="x")  # demo mode is off
 
 
+def test_a_person_with_a_login_keeps_a_number(org, boss, recorder):
+    profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
+    mail_only = new_employee(org, boss, name="Mail Only", mobile="", email="mail.only@example.com")
+    with pytest.raises(ValidationFailed) as error:
+        services_hrm.create_login(mail_only, [profile], actor=boss)
+    assert error.value.details[0]["field"] == "mobile" and recorder.sent == []
+    e = new_employee(org, boss, name="Has Login", mobile="01740000801", email="has.login@example.com")
+    services_hrm.create_login(e, [profile], actor=boss)
+    with pytest.raises(ValidationFailed) as error:
+        services_hrm.update_employee(e, mobile="")
+    assert error.value.details[0]["code"] == "required"
+    assert services_hrm.update_employee(e, mobile="01740000802").mobile == "01740000802"
+
+
+def test_the_number_another_person_signs_in_with_is_refused(org, boss):
+    """CO-243: the first Admin has no staff record; the number lives in the login account."""
+    services_password.store(boss, "a-long-password-1")
+    LoginAccount.objects.filter(user=boss).update(mobile="01740000803")
+    with pytest.raises(ValidationFailed) as error:
+        new_employee(org, boss, name="Same Number", mobile="+88 01740-000803")
+    assert error.value.details[0]["field"] == "mobile"
+    e = new_employee(org, boss, name="Other Number", mobile="01740000804")
+    with pytest.raises(ValidationFailed):
+        services_hrm.update_employee(e, mobile="01740000803")
+
+
+def test_the_demo_password_is_for_the_demo_only(org, boss, settings):
+    settings.BR_DEMO_MODE = False
+    with pytest.raises(ValidationFailed):
+        services_hrm.set_demo_password(boss, "Demo@BR-12345")
+    assert not LoginAccount.objects.filter(user=boss).exists()
+
+
 def test_a_role_of_another_organization_is_refused(org, boss, recorder):
     from core.organizations.models import Organization
     from core.rbac import services as rbac_services
@@ -343,18 +377,7 @@ def test_a_role_of_another_organization_is_refused(org, boss, recorder):
         services_hrm.create_login(e, [], extra_roles=[foreign], actor=boss)
 
 
-def test_a_keycloak_failure_changes_nothing(org, boss, recorder):
-    e = new_employee(org, boss, name="KC Down", email="kc.down@example.com")
-    profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
-    MockKeycloakAdmin.fail_next["create_user"] = KeycloakAdminError("down")
-    with pytest.raises(Exception, match="identity provider"):
-        services_hrm.create_login(e, [profile], actor=boss)
-    e.refresh_from_db()
-    assert e.user_id is None and not User.objects.filter(username="kc.down").exists()
-    assert recorder.sent == []
-
-
-def test_a_local_failure_removes_the_keycloak_user_again(org, boss, recorder, monkeypatch):
+def test_a_failure_halfway_leaves_nothing_behind(org, boss, recorder, monkeypatch):
     e = new_employee(org, boss, name="Half Done", email="half.done@example.com")
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
 
@@ -364,31 +387,27 @@ def test_a_local_failure_removes_the_keycloak_user_again(org, boss, recorder, mo
     monkeypatch.setattr("core.rbac.services.assign_role", boom)
     with pytest.raises(RuntimeError):
         services_hrm.create_login(e, [profile], actor=boss)
-    assert tuple(c[0] for c in MockKeycloakAdmin.calls[-1:]) == ("delete_user_by_id",)
-    assert not MockKeycloakAdmin.accounts
     e.refresh_from_db()
     assert e.user_id is None and not User.objects.filter(username="half.done").exists()
 
 
 def test_a_failed_link_keeps_the_account_and_says_so(org, boss, settings, caplog):
-    settings.BR_SET_PASSWORD_NOTIFIER = "apps.br_org.tests.conftest.Failing"
+    settings.BR_LOGIN_NOTIFIER = "apps.br_org.tests.conftest.Failing"
     e = new_employee(org, boss, name="No Link", email="no.link@example.com")
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
     with caplog.at_level(logging.WARNING):
         result = services_hrm.create_login(e, [profile], actor=boss)
     assert result.link_sent is False and User.objects.filter(username="no.link").exists()
-    assert "set-password link not sent" in caplog.text
+    assert "login message not sent" in caplog.text
 
 
 def test_the_stand_in_notifier_logs_the_link(org, boss, caplog, settings):
-    settings.BR_SET_PASSWORD_NOTIFIER = (
-        "apps.br_org.notifiers.LoggingSetPasswordNotifier"  # 2.2 made the OTP one default
-    )
+    settings.BR_LOGIN_NOTIFIER = "apps.br_org.notifiers.LoggingLoginNotifier"  # 2.2 made the OTP one default
     e = new_employee(org, boss, name="Logged", email="logged@example.com")
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
     with caplog.at_level(logging.INFO, logger="apps.br_org.notifiers"):
         services_hrm.create_login(e, [profile], actor=boss)
-    assert "set-password link for logged: /br/set-password/" in caplog.text
+    assert "login page for logged: /login/first" in caplog.text
 
 
 def test_reset_and_deactivate_a_login(org, boss, recorder):
@@ -397,7 +416,7 @@ def test_reset_and_deactivate_a_login(org, boss, recorder):
     user = services_hrm.create_login(e, [profile], actor=boss).user
     recorder.sent.clear()
     assert services_hrm.reset_login(user, actor=boss) is True
-    assert len(recorder.sent) == 1
+    assert recorder.sent == [(user.username, "/login/forgot")]
     closed = services_hrm.deactivate_login(e, actor=boss)
     assert closed.is_active is False
     with pytest.raises(ConflictError):
@@ -433,7 +452,7 @@ def test_the_import_creates_all_rows(org):
     report = services_hrm.import_employees(text)
     assert report.ok and report.created == 3
     belal = Employee.objects.get(employee_no="N2")
-    assert (found(belal.gang).number, belal.mobile, belal.designation.code) == ("75", "+8801750000002", "KEYMAN")
+    assert (found(belal.gang).number, belal.mobile, belal.designation.code) == ("75", "01750000002", "KEYMAN")
 
 
 def test_a_bad_row_saves_nothing_and_every_error_is_listed(org):
@@ -480,9 +499,9 @@ def test_the_import_command(org, tmp_path):
     good.write_text(HEADER + ",আলী,Ali,MATE,SSAE/WAY-CML,74,,01750000010,\n", encoding="utf-8")
     out = __import__("io").StringIO()
     call_command("import_employees", "--file", str(good), "--dry-run", stdout=out)
-    assert "1 would be created" in out.getvalue() and not Employee.objects.filter(mobile="+8801750000010").exists()
+    assert "1 would be created" in out.getvalue() and not Employee.objects.filter(mobile="01750000010").exists()
     call_command("import_employees", "--file", str(good), stdout=out)
-    assert Employee.objects.filter(mobile="+8801750000010").exists()
+    assert Employee.objects.filter(mobile="01750000010").exists()
     bad = tmp_path / "bad.csv"
     bad.write_text(HEADER + ",আলী,Ali,MATE,SSAE/WAY-CML,74,,01750000010,\n", encoding="utf-8")  # the mobile now exists
     err = __import__("io").StringIO()
@@ -532,7 +551,7 @@ def test_the_demo_users_see_what_the_manual_says(org):
     assert (requester.designation.code, found(requester.gang).number, requester.mobile) == (
         "MATE",
         "74",
-        "+8801730000228",
+        "01730000228",
     )
 
 
@@ -573,7 +592,7 @@ def test_choosing_english_is_saved_and_reaches_the_messages(org, boss):
     from core.accounts import services as account_services
 
     employee = new_employee(org, boss, name="English Reader", email="english.reader@example.com")
-    user = User.objects.create(username="lang", keycloak_sub="kc-lang", is_active=True)
+    user = User.objects.create(username="lang", external_id="kc-lang", is_active=True)
     employee.user = user
     employee.save()
     user = User.objects.get(pk=user.pk)

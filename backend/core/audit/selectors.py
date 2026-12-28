@@ -56,7 +56,7 @@ def sessions(actor: User, organization: Organization, scope: Scope) -> QuerySet[
 
 
 def open_only(queryset: QuerySet[ApiSession]) -> QuerySet[ApiSession]:
-    """Sessions not ended and seen within the realm's idle timeout. A session that Keycloak let time out never calls
+    """Sessions not ended and seen within the idle timeout. A session that timed out may never call
     us again, so nothing ends its row; it is hidden here instead. The row is left alone on purpose: `admit()` refuses
     any token whose row has `ended_at`, so ending it by a guess would sign a live person out. A later request of the
     same session updates `last_seen_at` and it is listed again."""

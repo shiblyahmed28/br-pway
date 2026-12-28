@@ -90,13 +90,13 @@ def _section(ret: Return, section: Section, number: int, code: str) -> str:
     return str(
         format_html(
             "<section class=sec><table class=head><tr><td>জেলা: {}</td><td>B.R.E/1730</td></tr>"
-            "<tr><td>শাখা: SSAE/WAY/{} · {}</td><td>রিটার্ন {} থেকে {} পর্যন্ত</td></tr></table>"
+            "<tr><td>শাখা: {} ({})</td><td>রিটার্ন {} থেকে {} পর্যন্ত</td></tr></table>"
             "<h2>{} (বিভাগ {})</h2><table class=r><thead><tr>{}</tr></thead><tbody>{}</tbody></table>"
             "<div class=signs><div>স্টোর কিপার</div><div>স্টোর ইনচার্জ</div><div>সহকারী প্রকৌশলী</div></div>"
             "<div class=code>যাচাই কোড: {}</div></section>",
             division_code(ret.office),
-            ret.office.display_code,
             ret.office.name_bn,
+            ret.office.display_code,
             bn_digits(first.strftime("%d/%m/%Y")),
             bn_digits(last.strftime("%d/%m/%Y")),
             section.pool_name_bn,
@@ -145,7 +145,7 @@ def xlsx(ret: Return) -> bytes:
     bold = Font(name="Nirmala UI", size=10, bold=True)
     for number, section in enumerate(ret.sections or [Section("-", "—")], start=1):
         sheet = book.create_sheet(f"{number}-{section.pool_code}"[:31])
-        sheet.append([f"বাংলাদেশ রেলওয়ে — B.R.E/1730 — SSAE/WAY/{ret.office.display_code} {ret.office.name_bn}"])
+        sheet.append([f"বাংলাদেশ রেলওয়ে — B.R.E/1730 — {ret.office.name_bn} ({ret.office.display_code})"])
         sheet.append(
             [
                 f"রিটার্ন {bn_digits(ret.start.strftime('%d/%m/%Y'))} থেকে {bn_digits(ret.end.strftime('%d/%m/%Y'))} · {section.pool_name_bn}"

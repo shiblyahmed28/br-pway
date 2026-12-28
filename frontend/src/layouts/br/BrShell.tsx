@@ -3,21 +3,17 @@ import { useInbox } from '@/api/brStock';
 import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import bnBD from 'antd/locale/bn_BD';
 import enGB from 'antd/locale/en_GB';
-import { useQueryClient } from '@tanstack/react-query';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { endOtpSession } from '@/api/brComms';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
-import { ApiError } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
 import { BellDrawer } from './BellDrawer';
-import { OtpStep } from '@/features/br-comms/OtpStep';
 import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
 import { setLanguage } from '@/i18n';
 import { brAntdTheme } from '@/theme/br/antdTheme';
@@ -62,7 +58,7 @@ export function BrShell() {
   const navigate = useNavigate();
   const phone = isPhonePath(useLocation().pathname);
   const { notification } = AntApp.useApp();
-  const { signOut, user } = useAuth();
+  const { signOut } = useAuth();
   const me = useMe();
   const can = useCan();
   const config = useBrConfig();
@@ -70,7 +66,6 @@ export function BrShell() {
   const [fs, setFs] = useState(loadTextSize);
   const lang = i18n.language === 'bn' ? 'bn' : 'en';
   const antdTheme = useMemo(() => brAntdTheme(), []);
-  const queryClient = useQueryClient();
 
   // Core pages and portals (drawers, modals) read SI's --color-* variables: point them at BR values on <body>,
   // which sits below ThemeProvider's values on <html>.
@@ -84,9 +79,7 @@ export function BrShell() {
 
   useEffect(() => {
     setErrorNotifier((error) =>
-      error instanceof ApiError && error.code === 'otp_required'
-        ? undefined // the one-time code step is on screen
-        : notification.error({ message: i18n.t('errors:title'), description: errorText(error) }),
+      notification.error({ message: i18n.t('errors:title'), description: errorText(error) }),
     );
   }, [notification, i18n]);
 
@@ -103,7 +96,6 @@ export function BrShell() {
     (person && (lang === 'bn' ? person.name_bn : person.name_en)) ||
     me.data?.display_name ||
     me.data?.username ||
-    (user?.profile.name as string | undefined) ||
     '';
   const inbox = useInbox('');
   const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
@@ -117,23 +109,6 @@ export function BrShell() {
   const logo = config.data?.logo_url || DEFAULT_LOGO;
 
   const setSize = (n: number) => setFs(saveTextSize(n));
-
-  // Keycloak has checked the password; the API wants the one-time code too (br.otp.login_enabled).
-  if (me.error instanceof ApiError && me.error.code === 'otp_required') {
-    return (
-      <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
-        <div className="br-shell" style={rootStyle} data-theme="br-gov">
-          <OtpStep
-            // everything but the code itself: asking that again would send (and count) another code
-            onVerified={() =>
-              void queryClient.resetQueries({ predicate: (q) => q.queryKey[1] !== 'otp-login' })
-            }
-            onSignOut={() => void signOut()}
-          />
-        </div>
-      </ConfigProvider>
-    );
-  }
 
   if (phone)
     return (
@@ -221,7 +196,7 @@ export function BrShell() {
               ],
               onClick: ({ key }) => {
                 if (key === 'messages') navigate('/br/messages');
-                if (key === 'signout') void endOtpSession().then(() => signOut());
+                if (key === 'signout') void signOut();
               },
             }}
           >

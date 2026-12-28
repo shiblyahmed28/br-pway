@@ -21,6 +21,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
+from apps.br_org import holders
 from apps.br_org.models import Office
 from apps.inventory.models import DocumentState, StockDocument, StockGrade, StockPool
 from apps.inventory.services.documents import drafts, stock_in
@@ -293,9 +294,7 @@ def txn_of(kind: str) -> str:
 
 
 def waits_for_incharge(actor: User, organization: Organization, office: Office, kind: str = "") -> bool:
-    from .services_out import _is_incharge
-
-    return policy.incharge_required(office, txn_of(kind)) and not _is_incharge(actor, organization, office)
+    return policy.incharge_required(office, txn_of(kind)) and not holders.is_in_charge(actor, organization, office)
 
 
 @transaction.atomic

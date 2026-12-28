@@ -25,7 +25,7 @@ const node = (
   parent: null,
   name_bn: `${key} বাংলা`,
   name_en: `${key} English`,
-  status: 'ACTIVE',
+  status: 'LIVE',
   station_code: null,
   lat: null,
   lon: null,
@@ -177,7 +177,7 @@ describe('OrganogramPage', () => {
     for (const key of ['HQ', 'CE-E', 'CE-W', 'DEN1', 'SUBDIV-CML', 'SSAE/WAY-NEW']) {
       expect(screen.getByTestId(`org-node-${key}`)).toBeInTheDocument();
     }
-    expect(screen.getByText('Existing SSAE/WAY: 1')).toBeInTheDocument();
+    expect(screen.getByText('Live store: 1')).toBeInTheDocument();
     expect(screen.getByText('Proposed: 1')).toBeInTheDocument();
     expect(screen.getByText('2 users')).toBeInTheDocument();
     const user = userEvent.setup();
@@ -197,7 +197,7 @@ describe('OrganogramPage', () => {
       'New role',
       'Edit office',
       'Child office',
-      'Deactivate',
+      'Close office',
       'Assign user',
     ]) {
       expect(screen.queryByRole('button', { name: new RegExp(label) })).toBeNull();
@@ -215,7 +215,7 @@ describe('OrganogramPage', () => {
     const sk = screen.getByTestId('role-SK-CML');
     expect(within(sk).getByText('Vacant: nobody holds this role')).toBeInTheDocument();
     expect(within(sk).getByRole('button', { name: 'Assign user' })).toBeInTheDocument();
-    for (const label of ['New office', 'New role', 'Edit office', 'Child office', 'Deactivate']) {
+    for (const label of ['New office', 'New role', 'Edit office', 'Child office', 'Close office']) {
       expect(screen.getAllByRole('button', { name: new RegExp(label) }).length).toBeGreaterThan(0);
     }
   });

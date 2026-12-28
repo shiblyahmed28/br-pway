@@ -27,7 +27,7 @@ from django.utils import timezone
 
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee
-from apps.br_org.phone import local_form
+from apps.br_org.phone import normalise_mobile
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common import events
@@ -42,7 +42,6 @@ from .models import (
     OtpChallenge,
     OtpLock,
     OtpPurpose,
-    OtpSession,
     SmsStatus,
 )
 
@@ -54,15 +53,12 @@ MAX_ATTEMPTS = 5
 COOLDOWN_SECONDS = 60  # before the next code may be asked for
 MAX_SENDS = 3  # per person or address ...
 WINDOW_SECONDS = 600  # ... in 10 minutes
-IP_MAX_SENDS = 20  # per client address in the same window
 LOCK_AFTER = 3  # failed challenges in a row
 LOCKED_EVENT = "br.otp.locked"
 PLACEHOLDER_DOMAIN = "@mobile.invalid"  # the e-mail of a person who has only a mobile number (1.4)
 ENABLED_SETTING = {
-    OtpPurpose.LOGIN: "br.otp.login_enabled",
     OtpPurpose.DIRECT_OUT: "br.otp.direct_out_enabled",
     OtpPurpose.REQ_COLLECT: "br.otp.req_collect_enabled",
-    OtpPurpose.MOBILE_SIGNIN: "br.otp.mobile_signin_enabled",
 }
 
 
@@ -78,16 +74,9 @@ def mask_email(address: str) -> str:
 
 
 def mask_mobile(mobile: str) -> str:
-    """`+8801819000456` -> `01819-xxx456`."""
-    local = local_form(mobile) if mobile.startswith("+880") else mobile
+    """`01819000456` -> `01819-xxx456`."""
+    local = normalise_mobile(mobile) or mobile
     return f"{local[:5]}-xxx{local[-3:]}"
-
-
-def mask_identity(identity: str) -> str:
-    """The mask of whatever a person typed, for an answer that must look the same whether or not they exist."""
-    if "@" in identity:
-        return mask_email(identity)
-    return mask_mobile(identity if identity.startswith("+") else "+88" + identity.lstrip("+"))
 
 
 def enabled(purpose: str) -> bool:
@@ -96,8 +85,13 @@ def enabled(purpose: str) -> bool:
 
 
 def channel_mode() -> str:
+    """SMS, unless the Admin chose otherwise. Without an SMS provider the untouched default means e-mail: codes that
+    nobody receives would lock everybody out, the Admin too (D-BR-124)."""
     try:
-        return str(settings_selectors.get("br.otp.channel", org=org_services.br_organization()))
+        found = settings_selectors.resolve("br.otp.channel", org=org_services.br_organization())
+        if found.source == settings_selectors.DEFAULT and settings.SMS_PROVIDER == "mock":
+            return "email"
+        return str(found.value)
     except ImproperlyConfigured:  # no BR organization (`br_setup` has not run): the default
         return "email"
 
@@ -106,9 +100,6 @@ def language_of(user: User | None) -> str:
     prefs = getattr(user, "preferences", None) if user is not None else None
     language = getattr(prefs, "language", "")
     return language if language in ("bn", "en") else str(getattr(settings, "BR_DEFAULT_LANG", "bn"))
-
-
-SESSION_REF = "session"  # `ref_type` of a LOGIN challenge: `ref_id` is the Keycloak sid that asked
 
 
 def _bump(key: str) -> int:
@@ -125,7 +116,7 @@ def _bump(key: str) -> int:
 @dataclass(frozen=True)
 class Contacts:
     email: str = ""
-    mobile: str = ""  # +8801XXXXXXXXX
+    mobile: str = ""  # 01XXXXXXXXX
 
 
 def _employee_of(user: User) -> Employee | None:
@@ -223,53 +214,9 @@ def is_locked(user: User) -> bool:
     return active_lock(user) is not None
 
 
-def _session_cache_key(user_id: Any, key: str) -> str:
-    return f"br-otp-ok:{user_id}:{key}"
-
-
-def session_valid(user: User, key: str) -> bool:
-    """Has this sign-in session passed the login code? Cached for a short while; `revoke_sessions` clears it."""
-    ck = _session_cache_key(user.pk, key)
-    if cache.get(ck):
-        return True
-    left = (
-        OtpSession.objects.filter(user=user, session_key=key, expires_at__gt=timezone.now())
-        .values_list("expires_at", flat=True)
-        .first()
-    )
-    if left is None:
-        return False
-    cache.set(ck, 1, max(1, min(300, int((left - timezone.now()).total_seconds()))))  # never outlives the session
-    return True
-
-
-def grant_session(user: User, key: str) -> OtpSession:
-    now = timezone.now()
-    row, _ = OtpSession.objects.update_or_create(
-        user=user, session_key=key,
-        defaults={"verified_at": now, "expires_at": now + timedelta(seconds=settings.SESSION_DENY_SECONDS)},
-    )  # fmt: skip
-    cache.set(_session_cache_key(user.pk, key), 1, max(1, min(300, int(settings.SESSION_DENY_SECONDS))))
-    return row
-
-
-def end_session(user: User, key: str) -> int:
-    """The person signed out: this sign-in's verified session ends at once (D-BR-048 (3))."""
-    cache.delete(_session_cache_key(user.pk, key))
-    return OtpSession.objects.filter(user=user, session_key=key).delete()[0]
-
-
-def revoke_sessions(user: User) -> int:
-    """End every verified session of the person: their next request asks for a code again."""
-    keys = list(OtpSession.objects.filter(user=user).values_list("session_key", flat=True))
-    cache.delete_many([_session_cache_key(user.pk, k) for k in keys])
-    return OtpSession.objects.filter(user=user).delete()[0]
-
-
 def _lock_if_failed_in_a_row(user: User) -> None:
     """Lock the account when its latest `LOCK_AFTER` challenges (since the last unlock) all ran out of attempts.
-    Only sign-in style codes count: a set-password code is asked for by someone who is not signed in, so a stranger
-    could otherwise lock a person out. Already locked: nothing more happens (no second lock, no second alert)."""
+    Already locked: nothing more happens (no second lock, no second alert)."""
     if is_locked(user):
         return
     since = (
@@ -278,7 +225,7 @@ def _lock_if_failed_in_a_row(user: User) -> None:
         .values_list("unlocked_at", flat=True)
         .first()
     )
-    challenges = OtpChallenge.objects.filter(user=user).exclude(purpose=OtpPurpose.SET_PASSWORD)
+    challenges = OtpChallenge.objects.filter(user=user)
     if since:
         challenges = challenges.filter(created_at__gt=since)
     last = list(challenges.order_by("-created_at")[:LOCK_AFTER])
@@ -289,7 +236,6 @@ def _lock_if_failed_in_a_row(user: User) -> None:
     ):
         return
     OtpLock.objects.create(user=user, locked_at=timezone.now())
-    revoke_sessions(user)
     logger.warning("otp: account %s locked after %s failed codes in a row", user.username, LOCK_AFTER)
     audit.record(None, "br_comms.otp.locked", user, {"after": LOCK_AFTER}, organization=org_services.br_organization())
     events.publish(LOCKED_EVENT, user_id=str(user.pk), username=user.username)
@@ -331,7 +277,7 @@ class OtpService:
             _lock_if_failed_in_a_row(user)
         if user is not None and is_locked(user):
             raise OtpLocked()
-        if purpose != OtpPurpose.SET_PASSWORD and not enabled(purpose):
+        if not enabled(purpose):
             raise ValidationFailed(
                 "This kind of code is switched off.", message_bn="এই ধরনের কোড বন্ধ আছে।", code="otp_disabled"
             )
@@ -389,7 +335,9 @@ class OtpService:
         now = time.time()
         if ip:
             ip_key = f"br-otp:ip:{ip}"
-            if _bump(ip_key) > IP_MAX_SENDS:
+            if _bump(ip_key) > int(
+                settings_selectors.get("br.login.tries_per_address", org=org_services.br_organization())
+            ):
                 raise OtpRateLimited()
         cool = f"br-otp:cool:{key}"
         if not cache.add(cool, now + COOLDOWN_SECONDS, COOLDOWN_SECONDS):
@@ -428,10 +376,9 @@ class OtpService:
         *,
         user: User | None = None,
         purpose: str | None = None,
-        session_key: str | None = None,
     ) -> VerifyResult:
-        """Check a code. `user` (a signed-in caller) must be the person the code was made for. A right LOGIN code
-        opens the gate for `session_key`. Never raises for a wrong code: see the module note."""
+        """Check a code. `user` (a signed-in caller) must be the person the code was made for.
+        Never raises for a wrong code: see the module note."""
         try:
             cid = uuid.UUID(str(challenge_id))
         except ValueError:
@@ -445,13 +392,6 @@ class OtpService:
             if challenge.user is not None and is_locked(challenge.user):
                 return VerifyResult(False, "locked")
             if challenge.consumed_at or challenge.failed_at:
-                return VerifyResult(False, "invalid")
-            if (  # a LOGIN code made for one sign-in cannot open another one of the same person
-                challenge.purpose == OtpPurpose.LOGIN
-                and challenge.ref_type == SESSION_REF
-                and session_key
-                and challenge.ref_id != session_key[:64]
-            ):
                 return VerifyResult(False, "invalid")
             if challenge.expires_at <= timezone.now():
                 return VerifyResult(False, "expired")
@@ -468,6 +408,4 @@ class OtpService:
                 return VerifyResult(False, "invalid", attempts_left=max(0, MAX_ATTEMPTS - challenge.attempts))
             challenge.consumed_at = timezone.now()
             challenge.save(update_fields=["consumed_at"])
-            if challenge.purpose == OtpPurpose.LOGIN and challenge.user is not None and session_key:
-                grant_session(challenge.user, session_key)
             return VerifyResult(True, purpose=challenge.purpose, user_id=challenge.user_id)

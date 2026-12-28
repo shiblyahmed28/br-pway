@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.inventory.models import ReorderEvent, ReorderState
 from apps.inventory.services import reorder, reservations, units
 from apps.warehouses.models import ItemWarehousePolicy
+from core.accounts.models import User
 from core.notifications import handlers
 from core.notifications.adapters.email import MockEmailAdapter
 from core.notifications.models import NotificationDelivery, NotificationRule
@@ -162,9 +163,10 @@ def test_the_list_and_acknowledge(two_orgs, watched, django_capture_on_commit_ca
     hidden = away.post(one, **key)
     assert hidden.status_code == 404
     assert two_orgs.b.client.post(one, **key).status_code == 404
+    User.objects.update(display_name="Rahim")
     done = here.post(one, **key)
     assert done.status_code == 200 and done.json()["state"] == "ACKNOWLEDGED"
-    assert done.json()["acknowledged_by_name"]
+    assert done.json()["acknowledged_by_name"] == "Rahim"
     assert here.post(one, HTTP_IDEMPOTENCY_KEY="0199a000-0000-7000-8000-000000000002").status_code == 409
 
 

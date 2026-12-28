@@ -14,15 +14,24 @@ from django.core.management.base import CommandError
 
 from apps.warehouses.models import Location
 from core.accounts import services as accounts
-from core.accounts.management.commands.create_super_admin import temporary_password
 from core.accounts.models import User
 from core.rbac import registry as rbac_registry
 from core.rbac import services as rbac_services
 from core.rbac.models import Role, RoleAssignment
 
-from . import services, services_hrm
+from . import golive, services, services_hrm
 from .demo_cast import MATE, Cast, cast
-from .models import BrRoleProfile, Designation, Employee, Gang, Office, OfficeLevel, OfficeRoleTemplate, Section
+from .models import (
+    BrRoleProfile,
+    Designation,
+    Employee,
+    Gang,
+    Office,
+    OfficeLevel,
+    OfficeRoleTemplate,
+    OfficeStatus,
+    Section,
+)
 from .phone import normalise_mobile
 from .seeding import SeedContext, br_seed
 
@@ -42,11 +51,11 @@ SYSTEM_ADMIN = "br.system"
 @br_seed(order=5, name="system_admin")
 def seed_system_admin(ctx: SeedContext) -> None:
     """The super admin the later steps act as, when the installation has none yet (D-BR-103). Nobody signs in as this
-    person: the password is random and is not kept. `create_super_admin` makes a real one."""
+    person: it has no number and no password. `create_super_admin` makes a real one."""
     if User.objects.filter(is_super_admin=True, is_active=True).exists():
         ctx.result.existing += 1
         return
-    accounts.create_super_admin(SYSTEM_ADMIN, f"{SYSTEM_ADMIN}@pway.example", "BR P-Way MMS", temporary_password())
+    accounts.create_super_admin(SYSTEM_ADMIN, f"{SYSTEM_ADMIN}@pway.example", "BR P-Way MMS")
     ctx.result.created += 1
 
 
@@ -124,32 +133,34 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed("DG", "HQ", "Director General", "মহাপরিচালক", "HQ", _MONITOR),
     RoleTemplateSeed("ADG-INFRA", "HQ", "ADG (Infrastructure)", "অতিরিক্ত মহাপরিচালক (অবকাঠামো)", "HQ", _MONITOR),
     RoleTemplateSeed(
-        "CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ", (*_MONITOR, "br.pr.approve", "br.issue.approve")
+        "CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ",
+        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "ACE", "ZONE", "Additional Chief Engineer", "অতিরিক্ত প্রধান প্রকৌশলী", "HQ",
-        (*_MONITOR, "br.pr.approve", "br.issue.approve"),
+        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, *_READ_PAPERS,
          "br.return.reopen_approve",
          "br.opening.approve",  # used when `br.chain.opening` names the division (D-BR-080)
-         "br.issue.approve", "br.reports.schedule_others"),
+         "br.issue.approve", "br.reports.schedule_others", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, *_READ_PAPERS, "br.opening.approve",
-         "br.issue.approve"),
+         "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "SAEN", "SUBDIV", "Senior Assistant Engineer", "জ্যেষ্ঠ সহকারী প্রকৌশলী", "SUBDIV",
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", *_TRANSFER_ORDER, *_READ_PAPERS, "br.opening.approve",
-         "br.issue.approve"),
+         "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "SSAE", "SSAEWAY", "Store In-Charge", "স্টোর ইনচার্জ", "INCHARGE",
         (*_VIEW, *_STORE_WORK, *_REQ_APPROVE, "br.store.approve", "br.opening.approve", "br.return.submit",
+         "br.return.check",  # only in a store without a keeper (`br_reports/services.py`)
          "br.transfer.inspect"),
         role_type="END_USER", scope="SELF",
     ),
@@ -181,7 +192,11 @@ def seed_role_templates(ctx: SeedContext) -> None:
 
 # A permission added after the templates were first seeded: `role_templates` only creates what is missing, so this step
 # gives the new code to the templates of those posts and to their roles (not to a role the admin changed by hand).
-LATER_CODES = (("br.items.view", ("SK", "SSAE")),)
+LATER_CODES = (
+    ("br.items.view", ("SK", "SSAE")),
+    ("br.acting.manage", ("DEN", "AEN", "SAEN", "CE", "ACE")),
+    ("br.return.check", ("SSAE",)),
+)
 
 
 @br_seed(order=31, name="later_template_codes")
@@ -217,6 +232,17 @@ def seed_organogram(ctx: SeedContext) -> None:
     report = services.import_organogram(load_organogram_file(), on_created=lambda office: _record_office(ctx, office))
     ctx.result.created += report.created
     ctx.result.existing += report.unchanged + report.updated
+
+
+@br_seed(order=25, name="live_stores")
+def seed_live_stores(ctx: SeedContext) -> None:
+    """The stores of the demo are live: they have three months of history. On a real install the Admin turns each one
+    live, after the checks (`golive.go_live`)."""
+    if not settings.BR_DEMO_MODE:
+        return
+    for office in Office.objects.filter(level__is_store=True, status=OfficeStatus.PREPARING):
+        golive.go_live(office, actor=None, checked=False)
+        ctx.result.created += 1
 
 
 # ---------------------------------------------------------------- mini HRM demo data (1.4)
@@ -348,7 +374,7 @@ def demo_gangs(who: Cast) -> dict[str, tuple[Any, Any]]:
     }
 
 
-_DEV_DEMO_PASSWORD = "Demo@12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
+_DEV_DEMO_PASSWORD = "Demo@BR-12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
 
 
 def demo_password() -> str:
@@ -406,7 +432,7 @@ def seed_admin_role(ctx: SeedContext) -> None:
 @br_seed(order=60, name="demo_users")
 def seed_demo_users(ctx: SeedContext) -> None:
     """The demo people of docs/MANUALS.md with their logins and roles. Each gets the demo password directly (demo only);
-    real logins always get a set-password link. Needs a super admin to act as (core's `make seed` makes one)."""
+    real people choose their own. Needs a super admin to act as (core's `make seed` makes one)."""
     organization = services.br_organization()
     password = demo_password()
     admin_role = _ensure_admin_role(ctx, organization)
@@ -423,7 +449,8 @@ def seed_demo_users(ctx: SeedContext) -> None:
                 "otp_channel_pref": "sms" if username.isdigit() else "email",
             },
         )  # fmt: skip
-        if employee.user_id is not None:
+        if employee.user is not None:  # an earlier seed: the demo password works again, whatever was tried
+            services_hrm.set_demo_password(employee.user, password)
             continue
         profiles = list(BrRoleProfile.objects.filter(role__code__in=role_codes).select_related("role", "office"))
         extra = [admin_role] if "BR-ADMIN" in role_codes else []

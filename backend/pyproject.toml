@@ -14,13 +14,13 @@ dependencies = [
     "cryptography>=44",
     "gunicorn>=23",
     "drf-spectacular-sidecar>=2026.10.1",
-    "pyjwt[crypto]>=2.15.1",
     "maxminddb>=2.6",
     "openpyxl>=3.1.5",
     "weasyprint>=66",
     "segno>=1.6",
     "python-barcode>=0.16",
     "packaging>=26.4",
+    "argon2-cffi>=25.1",
 ]
 
 [dependency-groups]

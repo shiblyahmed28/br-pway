@@ -4,6 +4,37 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 12.99 Audit of phase 12
+- Fixed BUG-214: a paper that an absent In-Charge writes waits for the person who acts for them.
+- New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office. A real receipt, issue and reversal in a store that is not live are refused and change nothing.
+
+### 12.3 Store names, acting persons and stores going live
+- A store is shown as `SSAE/WAY-রাজবাড়ী` everywhere: screens, papers, messages, exports. The Admin types only the place; the form of the name is a setting that works now (CO-235).
+- New page "Acting persons": the Admin or the officer one level up names who acts for an SSAE, AEN, SAEN or DEN, from one day to another. Codes, approvals and messages go to that person, the absent one cannot approve, and the challan shows both names.
+- One function answers who holds a post now; approvals, messages, transfers, returns and papers use it. In a store without a keeper the SSAE has the keeper's rights.
+- Store states: proposed, in preparation, live, closed. Only a live store moves stock. The office card lists what is missing and the Admin turns the store live. The dashboard marks a store that has not started.
+- `br_sync_roles` now registers rights that came with an update and completes the System Admin role; before, both were missed on an install that already ran.
+- After the update: `br_sync_roles` (`docs/DEPLOY.md`, "Updating an install made before 12.3").
+
+### 12.2 Our login is the only one
+- The website logs in with mobile number, password and code: pages for login, first login and forgotten password, in Bangla and English. After the login the page that was asked for opens; an ended session says so.
+- Keycloak is removed: container, realm, themes, settings, adapters, its event reader and the old set-password pages. Its database on an install that runs stays, unused. How to update: `docs/DEPLOY.md`, "Updating an install made before 12.2".
+- Everybody does the first login once. No old password was copied.
+- The system starts in 28 seconds instead of 67 (images built, same computer).
+- Mobile numbers are stored as `01XXXXXXXXX` and accepted with +88 and in Bangla digits. A login needs a number, and nobody can get the number somebody else logs in with (CO-243). New command `list_login_numbers`.
+- Requests the page makes on its own no longer keep a session open (CO-242).
+- The demo people have the password in `docs/MANUALS.md`; it is refused outside demo mode.
+- `create_super_admin` makes the person only; `set_login_password` gives the number and the password.
+- The message about a new account says how to do the first login. The message "password reset requested" of the base is gone, nothing sent it any more.
+- Removed: `/br/otp/end-session/`, `/br/auth/set-password/…`, `/users/{id}/reset-password/`, the switch for the code at login, `BR_OTP_GATE`, `KEYCLOAK_*`, `KC_*`.
+
+### 12.1 Login by mobile number, password and code: backend
+- New app `br_login` with the API `/api/v1/auth/`: website login (number and password, then a code), first login, forgotten password, phone app login, change password, log out, list and end own devices. The web app moves to it in 12.2.
+- Five wrong passwords or codes lock a number for 15 minutes (CO-212). No answer shows whether a number exists.
+- The settings `br.login.phone_days`, `web_otp` and `browser_days` are read now; new: `codes_per_number` and `tries_per_address` (CO-213, CO-227). 50 people of one office can log in within ten minutes.
+- `br.otp.channel` is `sms` by default; without an SMS provider codes still go by e-mail (D-BR-124).
+- New message `br.login.password_changed`, command `set_login_password`, and `OTP_FIXED_CODE` for a demo on the own computer.
+
 ### 11.99 Audit of phase 11
 - Fixed BUG-209: DEN roles of an install that already ran lose the right to change settings (migration `br_org.0008`), so the menu no longer shows a page that refuses them.
 - Fixed BUG-210: a direct stock out or a receipt that was sent back is listed with its reason, opens in the form with "Correct and send again" and goes out as the same paper. The keeper gets a message (`br.direct_out.sent_back`, `br.stock_in.sent_back`, `br.stock_in.rejected`). Receipts not sent yet can be cancelled from the list.

@@ -17,8 +17,9 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
+from apps.br_org import holders as org_holders
 from apps.br_org import selectors as org_selectors
-from apps.br_org.models import Office
+from apps.br_org.models import BrRoleProfile, Office
 from core.accounts.models import User
 from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
@@ -49,31 +50,29 @@ def _offices(office: Office | None, context: dict[str, Any]) -> list[Office]:
 
 
 def _office_post(organization: Organization, post: str, offices: list[Office]) -> list[User]:
-    ids = _holders(
-        organization, {"role__br_profile__post": post, "role__br_profile__office__in": offices}
-    )  # an active assignment of the post's role in that office
+    """Who holds the post in these offices now (`br_org/holders.py`: an acting person instead of the absent one)."""
+    ids = {pk for office in offices for pk in org_holders.holder_ids(office, [post])}
     return [u for u in _users(ids) if _is_member(u, organization)]
 
 
 def _scope_post(organization: Organization, post: str, offices: list[Office]) -> list[User]:
     """Holders of `post` (any office) whose scope, counting only the roles of that post, includes one of `offices`."""
-    candidates = _users(_holders(organization, {"role__br_profile__post": post}))
     wanted = {office.pk for office in offices}
-    found: list[User] = []
-    for user in candidates:
-        scope = None
-        for role, role_scope in rbac_selectors.role_scopes(user, organization):
-            profile = getattr(role, "br_profile", None)
-            if profile is not None and profile.post == post:
-                scope = role_scope if scope is None else scope.union(role_scope)
-        if scope is None:
-            continue
-        reached = set(
-            org_selectors.offices_in_scope(organization, scope).filter(pk__in=wanted).values_list("pk", flat=True)
-        )
-        if reached:
-            found.append(user)
-    return found
+    found: dict[uuid.UUID, User] = {}
+    for profile in BrRoleProfile.objects.filter(post=post, office__organization=organization).select_related("office"):
+        for user in org_holders.holders(profile.office, post):
+            if user.pk not in found and _reaches(user, organization, post, wanted):
+                found[user.pk] = user
+    return list(found.values())
+
+
+def _reaches(user: User, organization: Organization, post: str, wanted: set[uuid.UUID]) -> bool:
+    scope = None
+    for role, role_scope in rbac_selectors.role_scopes(user, organization):
+        profile = getattr(role, "br_profile", None)
+        if profile is not None and profile.post == post:
+            scope = role_scope if scope is None else scope.union(role_scope)
+    return scope is not None and org_selectors.offices_in_scope(organization, scope).filter(pk__in=wanted).exists()
 
 
 def _is_member(user: User, organization: Organization) -> bool:

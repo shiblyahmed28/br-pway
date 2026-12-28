@@ -48,7 +48,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -118,7 +119,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -140,7 +142,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -164,7 +167,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -192,7 +196,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -215,7 +220,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -235,7 +241,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -287,7 +294,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -309,7 +317,8 @@ paths:
               $ref: '#/components/schemas/WorkflowInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -333,7 +342,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -361,7 +371,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedWorkflowInputRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -384,7 +395,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -404,7 +416,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -427,7 +440,8 @@ paths:
               $ref: '#/components/schemas/PreviewRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -479,7 +493,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -502,7 +517,8 @@ paths:
               $ref: '#/components/schemas/SubmitRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -526,7 +542,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -556,7 +573,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -580,7 +598,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -617,7 +636,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -659,7 +679,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -700,7 +721,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -720,7 +742,8 @@ paths:
               $ref: '#/components/schemas/AttachmentUploadRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -742,7 +765,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -764,7 +788,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -813,7 +838,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -836,13 +862,288 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuditLog'
+          description: ''
+  /api/v1/auth/code/:
+    post:
+      operationId: v1_auth_code_create
+      description: 'First login, forgotten password and phone app: ask for a code.
+        The answer is the same for every number.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/auth/code/confirm/:
+    post:
+      operationId: v1_auth_code_confirm_create
+      description: |-
+        No token, no permission: listed in `PUBLIC` of `tests/authz/br_matrix.py`. JSON only, so another website
+        cannot send these requests from a visitor's browser.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/auth/code/resend/:
+    post:
+      operationId: v1_auth_code_resend_create
+      description: |-
+        No token, no permission: listed in `PUBLIC` of `tests/authz/br_matrix.py`. JSON only, so another website
+        cannot send these requests from a visitor's browser.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/auth/devices/:
+    get:
+      operationId: v1_auth_devices_list
+      description: The browsers and phones the person is signed in with.
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/auth/devices/{id}/:
+    delete:
+      operationId: v1_auth_devices_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      description: 'Website: mobile number and password. The code is sent only when
+        both are right.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/password/:
+    post:
+      operationId: v1_auth_password_create
+      description: The last step of the first login and of a forgotten password; the
+        person is signed in afterwards.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPasswordRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/auth/password/change/:
+    post:
+      operationId: v1_auth_password_change_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/refresh/:
+    post:
+      operationId: v1_auth_refresh_create
+      description: 'Phone app: new tokens for an old refresh token, which works once.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Next'
+          description: ''
+  /api/v1/br/acting/:
+    get:
+      operationId: v1_br_acting_list
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Acting'
+          description: ''
+    post:
+      operationId: v1_br_acting_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActingWriteRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acting'
+          description: ''
+  /api/v1/br/acting/{id}/end/:
+    post:
+      operationId: v1_br_acting_end_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acting'
+          description: ''
+  /api/v1/br/acting/options/:
+    get:
+      operationId: v1_br_acting_options_retrieve
+      description: 'What the form offers: the posts the caller may name somebody for,
+        and the people they may name.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/v1/br/approvals/{id}/:
     get:
@@ -857,7 +1158,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -885,7 +1187,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -900,7 +1203,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -915,7 +1219,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -935,7 +1240,8 @@ paths:
               $ref: '#/components/schemas/StartRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -957,7 +1263,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -979,7 +1286,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1007,7 +1315,8 @@ paths:
               $ref: '#/components/schemas/CountsRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1029,7 +1338,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1051,54 +1361,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/br/auth/set-password/confirm/:
-    post:
-      operationId: v1_br_auth_set_password_confirm_create
-      description: |-
-        A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
-        `tests/authz/br_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
-        rate limits are the guard.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SetPasswordConfirmRequest'
-        required: true
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/br/auth/set-password/request/:
-    post:
-      operationId: v1_br_auth_set_password_request_create
-      description: Public. Asks for the code that lets a person choose a password;
-        the answer never says whether they exist.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SetPasswordRequestRequest'
-      security:
-      - {}
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1113,7 +1377,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1130,7 +1395,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1144,7 +1410,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1164,7 +1431,8 @@ paths:
               $ref: '#/components/schemas/DamageRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -1186,7 +1454,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1208,7 +1477,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1237,7 +1507,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1252,7 +1523,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1272,7 +1544,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DesignationWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1293,7 +1566,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1318,7 +1592,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDesignationWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1334,7 +1609,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1350,7 +1626,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1369,7 +1646,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DirectOutWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -1391,7 +1669,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1417,7 +1696,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDirectOutWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1439,7 +1719,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1468,7 +1749,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CloseRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1494,8 +1776,10 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ConfirmRequest'
+        required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1517,7 +1801,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1546,7 +1831,8 @@ paths:
               $ref: '#/components/schemas/IssueReturnRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -1568,7 +1854,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1585,7 +1872,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1602,7 +1890,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1618,7 +1907,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1642,7 +1932,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1672,7 +1963,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1687,7 +1979,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1707,7 +2000,8 @@ paths:
             schema:
               $ref: '#/components/schemas/EmployeeWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1728,7 +2022,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1753,7 +2048,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedEmployeeWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1785,7 +2081,8 @@ paths:
             schema:
               type: object
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1811,7 +2108,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -1828,7 +2126,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1855,7 +2154,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1876,7 +2176,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -1886,7 +2187,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1906,7 +2208,8 @@ paths:
             schema:
               $ref: '#/components/schemas/GangWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1927,7 +2230,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1952,7 +2256,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedGangWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1966,7 +2271,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -1983,7 +2289,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2004,7 +2311,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2025,7 +2333,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2046,7 +2355,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2079,7 +2389,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCleanupGroupWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2093,7 +2404,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2112,7 +2424,8 @@ paths:
               $ref: '#/components/schemas/MasterCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2138,7 +2451,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedClassificationWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2159,7 +2473,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2187,7 +2502,8 @@ paths:
               $ref: '#/components/schemas/OfficeSettingWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2208,7 +2524,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2233,7 +2550,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ProfileWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2254,7 +2572,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2282,7 +2601,8 @@ paths:
               $ref: '#/components/schemas/ReorderWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2304,7 +2624,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2319,7 +2640,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2334,7 +2656,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2358,7 +2681,8 @@ paths:
               $ref: '#/components/schemas/PushDeviceRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2374,7 +2698,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -2384,7 +2709,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2399,7 +2725,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2414,7 +2741,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2429,7 +2757,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2455,7 +2784,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2488,7 +2818,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2505,7 +2836,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2528,7 +2860,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2557,7 +2890,8 @@ paths:
               $ref: '#/components/schemas/JurisdictionRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2579,7 +2913,8 @@ paths:
               $ref: '#/components/schemas/PlaceCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -2597,7 +2932,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2612,7 +2948,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2634,7 +2971,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2665,7 +3003,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2693,7 +3032,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2716,7 +3056,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2744,7 +3085,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2772,7 +3114,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2800,7 +3143,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2817,7 +3161,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2840,7 +3185,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2856,7 +3202,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2879,7 +3226,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2893,7 +3241,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2909,7 +3258,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2924,7 +3274,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2944,7 +3295,8 @@ paths:
               $ref: '#/components/schemas/MatrixUpdateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2961,7 +3313,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2979,7 +3332,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -2996,7 +3350,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3018,7 +3373,8 @@ paths:
               $ref: '#/components/schemas/TemplateSaveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3034,7 +3390,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -3050,7 +3407,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3071,7 +3429,8 @@ paths:
               $ref: '#/components/schemas/OfficeCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3091,7 +3450,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3115,13 +3475,59 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedOfficeUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Office'
+          description: ''
+  /api/v1/br/offices/{key}/live/:
+    get:
+      operationId: v1_br_offices_live_retrieve
+      description: '`GET`: what is ready and what is missing. `POST`: turn the store
+        live (Admin).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+          description: ''
+    post:
+      operationId: v1_br_offices_live_create
+      description: '`GET`: what is ready and what is missing. `POST`: turn the store
+        live (Admin).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
           description: ''
   /api/v1/br/offices/{key}/roles/:
     get:
@@ -3135,7 +3541,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3161,7 +3568,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RoleWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3186,7 +3594,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3215,7 +3624,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRoleWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3231,7 +3641,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3247,7 +3658,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3268,7 +3680,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3289,7 +3702,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3310,7 +3724,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3337,7 +3752,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3364,7 +3780,8 @@ paths:
               $ref: '#/components/schemas/OpeningLinesWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3390,7 +3807,8 @@ paths:
             schema:
               $ref: '#/components/schemas/OpeningSendBackRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3411,7 +3829,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3432,7 +3851,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3440,23 +3860,6 @@ paths:
               schema:
                 type: string
                 format: binary
-          description: ''
-  /api/v1/br/otp/end-session/:
-    post:
-      operationId: v1_br_otp_end_session_create
-      description: 'Called by the shell just before it signs out of Keycloak: the
-        verified session of this sign-in ends.'
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
           description: ''
   /api/v1/br/otp/preference/:
     get:
@@ -3466,7 +3869,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3487,7 +3891,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPreferenceRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3499,8 +3904,7 @@ paths:
   /api/v1/br/otp/send/:
     post:
       operationId: v1_br_otp_send_create
-      description: Ask for a code for the signed-in person. Exempt from the OTP gate
-        (it is how the gate is opened).
+      description: Ask for a code for the signed-in person.
       tags:
       - v1
       requestBody:
@@ -3510,7 +3914,8 @@ paths:
               $ref: '#/components/schemas/SendRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3531,7 +3936,8 @@ paths:
               $ref: '#/components/schemas/VerifyRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3546,7 +3952,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3566,7 +3973,8 @@ paths:
               $ref: '#/components/schemas/MoveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -3588,7 +3996,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3610,7 +4019,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3625,7 +4035,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3644,7 +4055,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PrWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -3666,7 +4078,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3692,7 +4105,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPrWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3719,7 +4133,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ApproveWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3741,7 +4156,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3768,7 +4184,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ReasonWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3795,7 +4212,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CommentWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3822,7 +4240,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CommentWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3844,7 +4263,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3859,7 +4279,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3874,7 +4295,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3894,7 +4316,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -3916,7 +4339,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3943,7 +4367,8 @@ paths:
               type: object
               additionalProperties: {}
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3964,7 +4389,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -3981,7 +4407,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -3998,7 +4425,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4022,7 +4450,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4044,7 +4473,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4064,7 +4494,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4079,7 +4510,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4098,7 +4530,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ReqWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -4120,7 +4553,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4146,7 +4580,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedReqWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4176,7 +4611,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4206,7 +4642,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4236,7 +4673,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4266,7 +4704,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4296,7 +4735,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4318,7 +4758,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4348,7 +4789,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4378,7 +4820,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4408,7 +4851,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4436,7 +4880,8 @@ paths:
               $ref: '#/components/schemas/ReturnRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -4464,7 +4909,8 @@ paths:
               $ref: '#/components/schemas/AskReturnRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -4494,7 +4940,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4524,7 +4971,8 @@ paths:
               $ref: '#/components/schemas/ActRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4539,7 +4987,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4566,7 +5015,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AnswerReturnRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4593,7 +5043,8 @@ paths:
             schema:
               $ref: '#/components/schemas/AnswerReturnRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4610,7 +5061,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4627,7 +5079,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4643,7 +5096,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4663,7 +5117,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SectionWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4684,7 +5139,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4709,7 +5165,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedSectionWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4723,7 +5180,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4745,7 +5203,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4771,7 +5230,8 @@ paths:
               $ref: '#/components/schemas/MasterChangeRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4786,7 +5246,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4801,7 +5262,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4820,7 +5282,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ReceiptWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -4842,7 +5305,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4868,7 +5332,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedReceiptWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4890,7 +5355,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4912,7 +5378,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4929,7 +5396,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4956,7 +5424,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedBatchRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4971,7 +5440,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -4986,7 +5456,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5003,7 +5474,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5018,7 +5490,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5033,7 +5506,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5054,7 +5528,8 @@ paths:
               $ref: '#/components/schemas/SubdivWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5075,7 +5550,8 @@ paths:
               $ref: '#/components/schemas/ChainWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5095,7 +5571,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DefaultsWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5110,7 +5587,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5129,7 +5607,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LimitWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -5156,7 +5635,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedLimitWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5177,7 +5657,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -5193,7 +5674,8 @@ paths:
               $ref: '#/components/schemas/LimitCopyRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5214,7 +5696,8 @@ paths:
               $ref: '#/components/schemas/OverrideWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5229,7 +5712,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5248,7 +5732,8 @@ paths:
             schema:
               $ref: '#/components/schemas/WorkTypeWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -5275,7 +5760,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedWorkTypeWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5290,7 +5776,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5305,7 +5792,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5325,7 +5813,8 @@ paths:
               $ref: '#/components/schemas/OrderWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -5347,7 +5836,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5371,7 +5861,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5400,7 +5891,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DispatchWriteRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5424,7 +5916,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5454,7 +5947,8 @@ paths:
               $ref: '#/components/schemas/ReportWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5484,7 +5978,8 @@ paths:
               $ref: '#/components/schemas/TeamWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5514,7 +6009,8 @@ paths:
               $ref: '#/components/schemas/ReceiveWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5544,7 +6040,8 @@ paths:
               $ref: '#/components/schemas/ShortageWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5559,7 +6056,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5574,7 +6072,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5594,7 +6093,8 @@ paths:
               $ref: '#/components/schemas/RequestWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -5616,7 +6116,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5644,7 +6145,8 @@ paths:
               $ref: '#/components/schemas/RejectWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5665,7 +6167,8 @@ paths:
               $ref: '#/components/schemas/LoginCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5687,7 +6190,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5709,7 +6213,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5731,7 +6236,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5761,7 +6267,8 @@ paths:
               $ref: '#/components/schemas/LoginRolesRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5785,7 +6292,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5859,7 +6367,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5881,7 +6390,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -5905,7 +6415,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5933,7 +6444,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPartnerUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -5954,7 +6466,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -5974,7 +6487,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6031,7 +6545,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6053,7 +6568,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -6077,7 +6593,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6105,7 +6622,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCategoryUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6126,7 +6644,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -6152,7 +6671,8 @@ paths:
               $ref: '#/components/schemas/CategoryMoveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6176,7 +6696,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6204,7 +6725,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6253,7 +6775,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6275,7 +6798,8 @@ paths:
               $ref: '#/components/schemas/SlotInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -6299,7 +6823,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -6349,7 +6874,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6368,7 +6894,8 @@ paths:
               $ref: '#/components/schemas/CostCentreRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -6389,7 +6916,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6414,7 +6942,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCostCentreUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6434,7 +6963,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -6451,7 +6981,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6518,7 +7049,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6540,7 +7072,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -6564,7 +7097,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6592,7 +7126,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCustomFieldUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6613,7 +7148,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -6633,7 +7169,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6650,7 +7187,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6685,7 +7223,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6701,7 +7240,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6721,7 +7261,8 @@ paths:
               $ref: '#/components/schemas/EmailConfigWriteRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6741,7 +7282,8 @@ paths:
             schema:
               $ref: '#/components/schemas/TestEmailRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6800,7 +7342,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6819,7 +7362,8 @@ paths:
               $ref: '#/components/schemas/EmployeeRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -6840,7 +7384,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6865,7 +7410,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedEmployeeUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6886,7 +7432,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -6903,7 +7450,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6970,7 +7518,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -6992,7 +7541,8 @@ paths:
               $ref: '#/components/schemas/EntitlementInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7016,7 +7566,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7044,7 +7595,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedEntitlementInputRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7067,7 +7619,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -7087,7 +7640,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7104,7 +7658,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7122,7 +7677,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7152,7 +7708,8 @@ paths:
               $ref: '#/components/schemas/FeatureFlagChangeRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7201,7 +7758,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7220,7 +7778,8 @@ paths:
               $ref: '#/components/schemas/FiscalYearRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7241,7 +7800,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7310,7 +7870,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7329,7 +7890,8 @@ paths:
               $ref: '#/components/schemas/IdentifierCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7350,7 +7912,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7371,7 +7934,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7400,7 +7964,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7422,7 +7987,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7477,7 +8043,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7498,7 +8065,8 @@ paths:
               $ref: '#/components/schemas/ImportUploadRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7519,7 +8087,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7542,7 +8111,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '202':
           content:
@@ -7563,7 +8133,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7584,7 +8155,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7662,7 +8234,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7682,7 +8255,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7713,7 +8287,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7769,7 +8344,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7790,7 +8366,8 @@ paths:
               $ref: '#/components/schemas/TypeRuleInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7813,7 +8390,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7840,7 +8418,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTypeRuleUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7862,7 +8441,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -7915,7 +8495,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7937,7 +8518,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -7961,7 +8543,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -7989,7 +8572,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedItemTypeUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8010,7 +8594,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -8030,7 +8615,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8084,7 +8670,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8105,7 +8692,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8168,7 +8756,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8191,7 +8780,8 @@ paths:
               $ref: '#/components/schemas/ItemPolicyInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -8216,7 +8806,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8245,7 +8836,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedItemPolicyUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8269,7 +8861,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -8342,7 +8935,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8364,7 +8958,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -8388,7 +8983,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8416,7 +9012,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedItemUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8437,7 +9034,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -8473,7 +9071,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8497,7 +9096,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8526,7 +9126,8 @@ paths:
               $ref: '#/components/schemas/ItemPoolsRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8550,7 +9151,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8581,7 +9183,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8619,7 +9222,8 @@ paths:
               $ref: '#/components/schemas/LevelsInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8656,7 +9260,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8730,7 +9335,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8749,7 +9355,8 @@ paths:
               $ref: '#/components/schemas/LocationInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -8770,7 +9377,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8795,7 +9403,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedLocationUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8817,7 +9426,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -8840,7 +9450,8 @@ paths:
               $ref: '#/components/schemas/LocationMoveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8861,7 +9472,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8883,7 +9495,8 @@ paths:
               $ref: '#/components/schemas/BulkLocationRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -8922,7 +9535,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -8986,7 +9600,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9005,7 +9620,8 @@ paths:
               $ref: '#/components/schemas/LotCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -9026,7 +9642,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9051,7 +9668,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedLotUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9103,7 +9721,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9125,7 +9744,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -9149,7 +9769,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9177,7 +9798,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPartnerUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9198,7 +9820,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -9218,7 +9841,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9234,7 +9858,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9267,7 +9892,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9283,7 +9909,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9303,7 +9930,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPreferencesRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9332,7 +9960,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9355,7 +9984,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -9406,7 +10036,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9426,7 +10057,8 @@ paths:
               $ref: '#/components/schemas/MembershipRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -9448,7 +10080,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9474,7 +10107,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedMembershipUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9495,7 +10129,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -9513,7 +10148,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9629,7 +10265,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9683,7 +10320,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9704,7 +10342,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9753,7 +10392,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9772,7 +10412,8 @@ paths:
               $ref: '#/components/schemas/RuleRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -9793,7 +10434,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9818,7 +10460,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRuleUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9839,7 +10482,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -9856,7 +10500,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9910,7 +10555,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9929,7 +10575,8 @@ paths:
               $ref: '#/components/schemas/TemplateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -9950,7 +10597,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9975,7 +10623,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTemplateUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -9996,7 +10645,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10012,7 +10662,8 @@ paths:
               $ref: '#/components/schemas/TemplatePreviewRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10058,7 +10709,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10081,7 +10733,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10097,7 +10750,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10109,7 +10763,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10153,7 +10808,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10172,7 +10828,8 @@ paths:
               $ref: '#/components/schemas/NumberSeriesRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -10193,7 +10850,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10218,7 +10876,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedNumberSeriesUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10240,7 +10899,8 @@ paths:
               $ref: '#/components/schemas/OpeningStockRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -10299,7 +10959,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10318,7 +10979,8 @@ paths:
               $ref: '#/components/schemas/OrgUnitRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -10339,7 +11001,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10364,7 +11027,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedOrgUnitUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10384,7 +11048,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10407,7 +11072,8 @@ paths:
               $ref: '#/components/schemas/OrgUnitMoveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10428,7 +11094,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10456,7 +11123,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10474,7 +11142,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10498,7 +11167,8 @@ paths:
               $ref: '#/components/schemas/LogoRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10509,7 +11179,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10556,7 +11227,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10577,7 +11249,8 @@ paths:
               $ref: '#/components/schemas/OrganizationRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -10600,7 +11273,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10627,7 +11301,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedOrganizationUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10648,7 +11323,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10667,7 +11343,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10729,7 +11406,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10751,7 +11429,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -10775,7 +11454,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10803,7 +11483,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPartyUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10824,7 +11505,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -10844,7 +11526,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10888,7 +11571,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10960,7 +11644,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -10982,7 +11667,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -11006,7 +11692,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11034,7 +11721,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11057,7 +11745,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -11077,7 +11766,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11130,7 +11820,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11154,7 +11845,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11211,7 +11903,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11233,7 +11926,8 @@ paths:
               $ref: '#/components/schemas/RequisitionInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -11257,7 +11951,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11285,7 +11980,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRequisitionInputRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11309,7 +12005,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11338,7 +12035,8 @@ paths:
             schema:
               $ref: '#/components/schemas/HandoverInputRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11362,7 +12060,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11392,7 +12091,8 @@ paths:
             schema:
               $ref: '#/components/schemas/IssueInputRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11423,7 +12123,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11454,7 +12155,8 @@ paths:
               $ref: '#/components/schemas/QuantitiesRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11478,7 +12180,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11508,7 +12211,8 @@ paths:
               $ref: '#/components/schemas/SlotChoiceRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11532,7 +12236,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11589,7 +12294,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11644,7 +12350,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11666,7 +12373,8 @@ paths:
               $ref: '#/components/schemas/ReservationInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -11690,7 +12398,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11760,7 +12469,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11782,7 +12492,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -11806,7 +12517,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11834,7 +12546,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11857,7 +12570,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -11883,7 +12597,8 @@ paths:
               $ref: '#/components/schemas/InspectionRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11907,7 +12622,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11966,7 +12682,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -11985,7 +12702,8 @@ paths:
               $ref: '#/components/schemas/RoleAssignmentRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -12006,7 +12724,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12031,7 +12750,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRoleAssignmentUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12052,7 +12772,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -12107,7 +12828,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12126,7 +12848,8 @@ paths:
               $ref: '#/components/schemas/RoleRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -12147,7 +12870,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12172,7 +12896,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRoleUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12193,7 +12918,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -12210,7 +12936,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12236,7 +12963,8 @@ paths:
               $ref: '#/components/schemas/RolePermissionsRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12257,7 +12985,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12291,7 +13020,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12314,7 +13044,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -12326,7 +13057,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12350,7 +13082,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12377,7 +13110,8 @@ paths:
               $ref: '#/components/schemas/SettingChangeRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12447,7 +13181,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12469,7 +13204,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -12493,7 +13229,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12521,7 +13258,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12544,7 +13282,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -12564,7 +13303,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12661,7 +13401,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12712,7 +13453,8 @@ paths:
       tags:
       - stock-grades
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12733,7 +13475,8 @@ paths:
               $ref: '#/components/schemas/GradeRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -12756,7 +13499,8 @@ paths:
       tags:
       - stock-grades
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12783,7 +13527,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedGradeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12804,7 +13549,8 @@ paths:
       tags:
       - stock-grades
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -12823,7 +13569,8 @@ paths:
       tags:
       - stock-grades
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12893,7 +13640,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12915,7 +13663,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -12939,7 +13688,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12967,7 +13717,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -12990,7 +13741,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -13010,7 +13762,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13080,7 +13833,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13102,7 +13856,8 @@ paths:
               $ref: '#/components/schemas/DocumentSerializerInRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -13126,7 +13881,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13154,7 +13910,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedDocumentChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13177,7 +13934,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -13197,7 +13955,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13248,7 +14007,8 @@ paths:
       tags:
       - stock-pools
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13269,7 +14029,8 @@ paths:
               $ref: '#/components/schemas/PoolRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -13292,7 +14053,8 @@ paths:
       tags:
       - stock-pools
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13319,7 +14081,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPoolRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13340,7 +14103,8 @@ paths:
       tags:
       - stock-pools
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -13359,7 +14123,8 @@ paths:
       tags:
       - stock-pools
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13426,7 +14191,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13448,7 +14214,8 @@ paths:
               $ref: '#/components/schemas/TransferInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -13472,7 +14239,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13500,7 +14268,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTransferChangeRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13524,7 +14293,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13548,7 +14318,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13572,7 +14343,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13601,7 +14373,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ReceiveRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13631,7 +14404,8 @@ paths:
               $ref: '#/components/schemas/ResolveRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13660,7 +14434,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13690,7 +14465,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13787,7 +14563,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13843,7 +14620,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13864,7 +14642,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -13887,7 +14666,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13914,7 +14694,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedSupplierUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13935,7 +14716,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -13954,7 +14736,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -13988,7 +14771,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14011,7 +14795,8 @@ paths:
               $ref: '#/components/schemas/TerminologyRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -14034,7 +14819,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14061,7 +14847,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTerminologyUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14083,7 +14870,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -14187,7 +14975,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14211,7 +15000,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14241,7 +15031,8 @@ paths:
               $ref: '#/components/schemas/ReverseRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14315,7 +15106,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14336,7 +15128,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14363,7 +15156,8 @@ paths:
               $ref: '#/components/schemas/AttachRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14443,7 +15237,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14464,7 +15259,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14544,7 +15340,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14606,7 +15403,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14628,7 +15426,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -14652,7 +15451,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14680,7 +15480,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedConversionUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14701,7 +15502,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -14721,7 +15523,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14778,7 +15581,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14800,7 +15604,8 @@ paths:
               $ref: '#/components/schemas/UOMInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -14824,7 +15629,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14852,7 +15658,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUOMUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14873,7 +15680,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -14893,7 +15701,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14949,7 +15758,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -14970,13 +15780,14 @@ paths:
               $ref: '#/components/schemas/UserCreateRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserCreateResult'
+                $ref: '#/components/schemas/User'
           description: ''
   /api/v1/users/{id}/:
     get:
@@ -14993,7 +15804,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15020,7 +15832,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUserUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15043,7 +15856,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15066,7 +15880,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15088,7 +15903,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -15107,7 +15923,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15115,25 +15932,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
           description: ''
-  /api/v1/users/{id}/reset-password/:
-    post:
-      operationId: v1_users_reset_password_create
-      description: 'Users of the active organization. There is no DELETE: users are
-        deactivated, never deleted (invariant 14).'
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - v1
-      security:
-      - bearerAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/v1/warehouses/:
     get:
       operationId: v1_warehouses_list
@@ -15190,7 +15988,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15209,7 +16008,8 @@ paths:
               $ref: '#/components/schemas/WarehouseInputRequest'
         required: true
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '201':
           content:
@@ -15230,7 +16030,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15255,7 +16056,8 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedWarehouseUpdateRequest'
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15276,7 +16078,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '204':
           description: No response body
@@ -15344,7 +16147,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15365,7 +16169,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15443,7 +16248,8 @@ paths:
       tags:
       - v1
       security:
-      - bearerAuth: []
+      - webSession: []
+        appToken: []
       responses:
         '200':
           content:
@@ -15478,6 +16284,98 @@ components:
           nullable: true
       required:
       - action
+    Acting:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        office:
+          type: string
+        office_name_bn:
+          type: string
+        office_name_en:
+          type: string
+        post:
+          type: string
+          maxLength: 20
+        person_bn:
+          type: string
+          readOnly: true
+        person_en:
+          type: string
+          readOnly: true
+        absent_bn:
+          type: string
+          readOnly: true
+        absent_en:
+          type: string
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+          readOnly: true
+        may_end:
+          type: boolean
+          readOnly: true
+      required:
+      - absent_bn
+      - absent_en
+      - ends_on
+      - id
+      - may_end
+      - office
+      - office_name_bn
+      - office_name_en
+      - person_bn
+      - person_en
+      - post
+      - reason
+      - starts_on
+      - state
+    ActingWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 40
+        post:
+          type: string
+          minLength: 1
+          maxLength: 20
+        person:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - ends_on
+      - office
+      - person
+      - post
+      - reason
+      - starts_on
     Action:
       type: object
       properties:
@@ -15494,6 +16392,12 @@ components:
           format: uuid
         actor_name:
           type: string
+        acting_for:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
         action:
           $ref: '#/components/schemas/ActionBf8Enum'
         comment:
@@ -15505,6 +16409,7 @@ components:
           type: string
           format: date-time
       required:
+      - acting_for
       - action
       - actor
       - actor_name
@@ -16143,6 +17048,22 @@ components:
       required:
       - chain
       - doc_type
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 200
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 200
+      required:
+      - current_password
+      - new_password
     ChannelA8dEnum:
       enum:
       - IN_APP
@@ -16171,6 +17092,22 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    Check:
+      type: object
+      properties:
+        code:
+          type: string
+        name_bn:
+          type: string
+        name_en:
+          type: string
+        ok:
+          type: boolean
+      required:
+      - code
+      - name_bn
+      - name_en
+      - ok
     CleanupBatch:
       type: object
       properties:
@@ -16271,6 +17208,18 @@ components:
         reason:
           type: string
           maxLength: 200
+    CodeRequestRequest:
+      type: object
+      properties:
+        mobile:
+          type: string
+          minLength: 1
+          maxLength: 30
+        flow:
+          $ref: '#/components/schemas/FlowEnum'
+      required:
+      - flow
+      - mobile
     CommentWriteRequest:
       type: object
       properties:
@@ -16281,11 +17230,28 @@ components:
     ConfirmRequest:
       type: object
       properties:
-        codes:
-          type: object
-          additionalProperties:
-            type: object
-            additionalProperties: {}
+        ticket:
+          type: string
+          minLength: 1
+          maxLength: 100
+        code:
+          type: string
+          minLength: 1
+          maxLength: 10
+        remember:
+          type: boolean
+          default: false
+        device_id:
+          type: string
+          default: ''
+          maxLength: 200
+        device_name:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - code
+      - ticket
     Conversion:
       type: object
       properties:
@@ -16817,6 +17783,35 @@ components:
       - id
       - name_bn
       - name_en
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        name:
+          type: string
+        ip:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+      required:
+      - current
+      - id
+      - ip
+      - kind
+      - last_seen_at
+      - name
+      - started_at
     DigitsEnum:
       enum:
       - latin
@@ -17872,6 +18867,16 @@ components:
       - code
       - end_date
       - start_date
+    FlowEnum:
+      enum:
+      - FIRST_LOGIN
+      - RESET
+      - APP
+      type: string
+      description: |-
+        * `FIRST_LOGIN` - FIRST_LOGIN
+        * `RESET` - RESET
+        * `APP` - APP
     Gang:
       type: object
       properties:
@@ -19509,6 +20514,21 @@ components:
       - user
       - user_agent
       - username_attempted
+    LoginRequest:
+      type: object
+      properties:
+        mobile:
+          type: string
+          minLength: 1
+          maxLength: 30
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 200
+      required:
+      - mobile
+      - password
     LoginRolesRequest:
       type: object
       properties:
@@ -20154,6 +21174,55 @@ components:
       - value_delta
       - warehouse
       - warehouse_code
+    NewPasswordRequest:
+      type: object
+      properties:
+        ticket:
+          type: string
+          minLength: 1
+          maxLength: 100
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 200
+      required:
+      - new_password
+      - ticket
+    Next:
+      type: object
+      description: The answer of every login step.
+      properties:
+        next:
+          $ref: '#/components/schemas/NextEnum'
+        ticket:
+          type: string
+        masked_target:
+          type: string
+        resend_after:
+          type: integer
+        sent:
+          type: boolean
+        can_remember:
+          type: boolean
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - next
+    NextEnum:
+      enum:
+      - code
+      - password
+      - done
+      type: string
+      description: |-
+        * `code` - code
+        * `password` - password
+        * `done` - done
     Notification:
       type: object
       properties:
@@ -20267,12 +21336,18 @@ components:
           type: string
         name_bn:
           type: string
-          maxLength: 120
+          maxLength: 200
         name_en:
+          type: string
+          maxLength: 200
+        place_bn:
+          type: string
+          maxLength: 120
+        place_en:
           type: string
           maxLength: 120
         status:
-          $ref: '#/components/schemas/Status484Enum'
+          $ref: '#/components/schemas/StatusC7bEnum'
         station_code:
           type: string
           nullable: true
@@ -20302,6 +21377,10 @@ components:
         has_store:
           type: boolean
           readOnly: true
+        live_since:
+          type: string
+          format: date-time
+          nullable: true
       required:
       - display_code
       - has_store
@@ -20309,6 +21388,8 @@ components:
       - level
       - name_bn
       - name_en
+      - place_bn
+      - place_en
     OfficeCreateRequest:
       type: object
       properties:
@@ -20334,9 +21415,7 @@ components:
           minLength: 1
           maxLength: 200
         status:
-          allOf:
-          - $ref: '#/components/schemas/Status484Enum'
-          default: ACTIVE
+          $ref: '#/components/schemas/StatusC7bEnum'
         den_number:
           type: integer
           nullable: true
@@ -23033,7 +24112,7 @@ components:
           minLength: 1
           maxLength: 200
         status:
-          $ref: '#/components/schemas/Status484Enum'
+          $ref: '#/components/schemas/StatusC7bEnum'
         parent:
           type: string
           minLength: 1
@@ -24057,12 +25136,10 @@ components:
             format: uuid
     PurposeEnum:
       enum:
-      - LOGIN
       - DIRECT_OUT
       - REQ_COLLECT
       type: string
       description: |-
-        * `LOGIN` - LOGIN
         * `DIRECT_OUT` - DIRECT_OUT
         * `REQ_COLLECT` - REQ_COLLECT
     PushDeviceRequest:
@@ -24099,6 +25176,23 @@ components:
       required:
       - line
       - qty
+    Readiness:
+      type: object
+      properties:
+        status:
+          type: string
+        live_since:
+          type: string
+          format: date-time
+          nullable: true
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+      required:
+      - checks
+      - live_since
+      - status
     Reason:
       type: object
       properties:
@@ -24174,6 +25268,20 @@ components:
         * `CATEGORY` - Category
         * `BRAND` - Brand
         * `MANUFACTURER` - Manufacturer
+    RefreshRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          minLength: 1
+          maxLength: 200
+        device_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - device_id
+      - refresh_token
     RejectWriteRequest:
       type: object
       properties:
@@ -24672,6 +25780,22 @@ components:
       required:
       - item
       - qty
+    ResendChannelEnum:
+      enum:
+      - email
+      type: string
+      description: '* `email` - email'
+    ResendRequest:
+      type: object
+      properties:
+        ticket:
+          type: string
+          minLength: 1
+          maxLength: 100
+        channel:
+          $ref: '#/components/schemas/ResendChannelEnum'
+      required:
+      - ticket
     Reservation:
       type: object
       description: '`qty` and `used` are in the item''s base unit.'
@@ -25459,34 +26583,6 @@ components:
           maxLength: 64
       required:
       - purpose
-    SetPasswordConfirmRequest:
-      type: object
-      properties:
-        challenge_id:
-          type: string
-          minLength: 1
-          maxLength: 64
-        code:
-          type: string
-          minLength: 1
-          maxLength: 12
-        new_password:
-          type: string
-          minLength: 1
-          maxLength: 128
-      required:
-      - challenge_id
-      - code
-      - new_password
-    SetPasswordRequestRequest:
-      type: object
-      properties:
-        identity:
-          type: string
-          maxLength: 254
-        token:
-          type: string
-          maxLength: 400
     Setting:
       type: object
       properties:
@@ -25834,18 +26930,6 @@ components:
         * `FAILED` - Failed
         * `PENDING_DEVICE` - Pending Device
         * `SKIPPED` - Skipped
-    Status484Enum:
-      enum:
-      - ACTIVE
-      - PROPOSED
-      - PILOTED
-      - INACTIVE
-      type: string
-      description: |-
-        * `ACTIVE` - Existing
-        * `PROPOSED` - Proposed
-        * `PILOTED` - Piloted
-        * `INACTIVE` - Inactive
     Status604Enum:
       enum:
       - PENDING
@@ -25872,6 +26956,18 @@ components:
         * `INACTIVE` - Inactive
         * `MAINTENANCE` - Under maintenance
         * `BLOCKED` - Blocked
+    StatusC7bEnum:
+      enum:
+      - PROPOSED
+      - PREPARING
+      - LIVE
+      - CLOSED
+      type: string
+      description: |-
+        * `PROPOSED` - Proposed
+        * `PREPARING` - Preparing
+        * `LIVE` - Live
+        * `CLOSED` - Closed
     Step:
       type: object
       properties:
@@ -27561,67 +28657,9 @@ components:
           type: string
           format: uuid
           nullable: true
-        send_invite:
-          type: boolean
-          default: true
-          description: E-mail a link to set the first password.
       required:
       - display_name
       - email
-      - username
-    UserCreateResult:
-      type: object
-      description: A user as an administrator sees them (read only; see the input
-        serializers below).
-      properties:
-        id:
-          type: string
-          format: uuid
-        username:
-          type: string
-        email:
-          type: string
-        display_name:
-          type: string
-        is_active:
-          type: boolean
-        is_super_admin:
-          type: boolean
-        last_login_at:
-          type: string
-          format: date-time
-          nullable: true
-        designation:
-          type: string
-        phone:
-          type: string
-        photo_path:
-          type: string
-        org_unit:
-          type: string
-          format: uuid
-          nullable: true
-        employee:
-          type: string
-          format: uuid
-          nullable: true
-          description: The user's employee record in the active organization.
-        invite_sent:
-          type: boolean
-          description: 'False: the account exists but the e-mail could not be sent.'
-      required:
-      - designation
-      - display_name
-      - email
-      - employee
-      - id
-      - invite_sent
-      - is_active
-      - is_super_admin
-      - last_login_at
-      - org_unit
-      - phone
-      - photo_path
       - username
     ValuationMethodEnum:
       enum:
@@ -27886,7 +28924,10 @@ components:
       - name_en
       - steps
   securitySchemes:
-    bearerAuth:
+    appToken:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+    webSession:
+      type: apiKey
+      in: cookie
+      name: br_session

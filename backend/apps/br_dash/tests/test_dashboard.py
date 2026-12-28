@@ -176,6 +176,12 @@ def test_the_hq_dashboard_adds_the_value_by_zone_and_division_and_the_returns_by
     assert {"by_zone", "by_den", "returns_by_den", "trend", "top_used", "stores"} <= set(hq)
     assert "DEN1-CTG" in {d["den"] for d in hq["returns_by_den"]}
     assert len(hq["offices"]) >= 44 and len(hq["stores"]) == len(hq["offices"])  # the stores table (7.2)
+    # a store that did not start yet is marked, so its zeros are not read as an empty store (12.3)
+    states = dict(Office.objects.filter(level__is_store=True).values_list("key", "status"))
+    assert {r["office"]: r["live"] for r in hq["stores"]} == {
+        r["office"]: states[r["office"]] == "LIVE" for r in hq["stores"]
+    }
+    assert {r["live"] for r in hq["stores"]} == {True, False}
 
 
 def test_an_aen_may_not_open_the_admin_dashboard_but_the_admin_has_its_widgets(org, lab):  # noqa: F811
@@ -320,18 +326,16 @@ def test_the_pending_card_names_what_waits_and_links_to_it(org, lab):  # noqa: F
     assert item["title_bn"] and item["detail_bn"]
 
 
-def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F811
+def test_failed_sign_ins_count_the_login_errors(org, lab):  # noqa: F811
     from core.audit.models import LoginEvent
 
     now = timezone.now()
     before = selectors.admin_widgets(lab.admin, org)["failed_logins"]
     mine = {"user": lab.aen, "username_attempted": "aen", "at": now}
-    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-1", **mine)
-    LoginEvent.objects.create(event_type="LOGIN", keycloak_event_id="e-2", **mine)  # not an error
-    LoginEvent.objects.create(
-        event_type="LOGIN_ERROR", keycloak_event_id="e-3", user=lab.aen, at=now - timedelta(days=2)
-    )
-    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-4", username_attempted="x", at=now)
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-1", **mine)
+    LoginEvent.objects.create(event_type="LOGIN", event_id="e-2", **mine)  # not an error
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-3", user=lab.aen, at=now - timedelta(days=2))
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-4", username_attempted="x", at=now)
     assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1  # last 24 hours, known people only
     assert selectors.admin_widgets(lab.admin, org)["failed_logins_unknown"] >= 1  # the unknown name is counted apart
     assert selectors.admin_widgets(lab.aen, org)["failed_logins"] is None  # no right to the login history

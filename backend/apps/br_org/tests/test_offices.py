@@ -127,7 +127,7 @@ def test_parent_rules(chain, levels):
 
 def test_status_and_geo_are_checked(chain, levels):
     with pytest.raises(ValidationFailed):
-        make(levels, "SUBDIV", chain["den"], "ZZ", "X", status="INACTIVE")
+        make(levels, "SUBDIV", chain["den"], "ZZ", "X", status="CLOSED")
     with pytest.raises(ValidationFailed):
         make(levels, "SUBDIV", chain["den"], "ZZ", "X", lat=91)
     proposed = make(levels, "SUBDIV", chain["den"], "ZZ", "X", status=OfficeStatus.PROPOSED)
@@ -144,11 +144,11 @@ def test_a_failed_create_leaves_no_core_rows_behind(chain, levels):
 # ---- update
 def test_update_mirrors_names_and_position_to_the_core_rows(chain):
     store = services.update_office(
-        chain["store"], name_en="SSAE/WAY Cumilla (new)", name_bn="নতুন", lat=23.5, lon=91.2, phone="0123"
+        chain["store"], name_en="Cumilla (new)", name_bn="নতুন", lat=23.5, lon=91.2, phone="0123"
     )
     store.refresh_from_db()
-    assert store.org_unit.name_en == "SSAE/WAY Cumilla (new)" and store.org_unit.name_bn == "নতুন"
-    assert found(store.warehouse).name_en == "SSAE/WAY Cumilla (new)"
+    assert store.org_unit.name_en == "SSAE/WAY-Cumilla (new)" and store.org_unit.name_bn == "SSAE/WAY-নতুন"
+    assert found(store.warehouse).name_en == "SSAE/WAY-Cumilla (new)"
     assert float(found(found(store.warehouse).latitude)) == 23.5
     assert store.phone == "0123"
 
@@ -159,10 +159,13 @@ def test_update_cannot_change_key_level_or_parent(chain):
             services.update_office(chain["store"], **{field: "x"})  # type: ignore[arg-type]
 
 
-def test_status_can_move_between_existing_proposed_and_piloted(chain):
-    assert services.update_office(chain["store"], status=OfficeStatus.PILOTED).status == OfficeStatus.PILOTED
-    with pytest.raises(ValidationFailed):
-        services.update_office(chain["store"], status="INACTIVE")
+def test_an_edit_moves_a_store_between_proposed_and_preparing_only(chain):
+    assert chain["store"].status == OfficeStatus.PREPARING  # a new store is prepared first
+    assert services.update_office(chain["store"], status=OfficeStatus.PROPOSED).status == OfficeStatus.PROPOSED
+    assert services.update_office(chain["store"], status=OfficeStatus.PREPARING).status == OfficeStatus.PREPARING
+    for status in (OfficeStatus.LIVE, OfficeStatus.CLOSED):  # these have steps of their own
+        with pytest.raises(ValidationFailed):
+            services.update_office(chain["store"], status=status)
 
 
 # ---- move + the trees stay identical
@@ -229,10 +232,10 @@ def test_deactivate_is_refused_while_sub_offices_are_active(chain):
 def test_deactivating_a_store_closes_the_unit_and_the_warehouse(chain):
     store = services.deactivate_office(chain["store"])
     store.refresh_from_db()
-    assert store.status == OfficeStatus.INACTIVE
+    assert store.status == OfficeStatus.CLOSED
     assert not store.org_unit.is_active
     assert found(store.warehouse).status == OperationalStatus.INACTIVE
-    assert services.deactivate_office(store).status == OfficeStatus.INACTIVE  # twice is fine
+    assert services.deactivate_office(store).status == OfficeStatus.CLOSED  # twice is fine
 
 
 def test_deactivate_is_refused_when_the_store_holds_stock(chain, monkeypatch):
@@ -250,7 +253,7 @@ def test_deactivate_is_refused_when_the_store_holds_stock(chain, monkeypatch):
         services.deactivate_office(chain["store"])
     assert error.value.code == "has_stock"
     chain["store"].refresh_from_db()
-    assert chain["store"].status != OfficeStatus.INACTIVE
+    assert chain["store"].status != OfficeStatus.CLOSED
     assert chain["store"].org_unit.is_active  # nothing was half-done
 
 
@@ -283,7 +286,7 @@ def test_reactivate_needs_an_active_parent_and_restores_everything(chain):
     services.reactivate_office(chain["sub"])
     store = services.reactivate_office(chain["store"])
     store.refresh_from_db()
-    assert store.status == OfficeStatus.ACTIVE and store.org_unit.is_active
+    assert store.status == OfficeStatus.PREPARING and store.org_unit.is_active
     assert found(store.warehouse).status == OperationalStatus.ACTIVE
 
 

@@ -1,4 +1,4 @@
-import type { User } from 'oidc-client-ts';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -9,104 +9,78 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { setTokenProvider, setUnauthorizedHandler } from '@/api/client';
-import { getUserManager } from './oidc';
+import { setUnauthorizedHandler } from '@/api/client';
+import { ApiError } from '@/api/errors';
+import { logout } from '@/api/login';
+import { fetchMe } from '@/api/me';
 
-export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'signing-out' | 'error';
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
 
 interface AuthContextValue {
   status: AuthStatus;
-  user: User | null;
-  signIn: (returnTo?: string) => Promise<void>;
+  /** True after the server ended a session that was open here; the login page says so. */
+  ended: boolean;
+  /** Ask the server who is signed in: at the start, after a login, and for "try again". */
+  check: () => Promise<void>;
   signOut: () => Promise<void>;
-  completeSignIn: () => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const REJECTED_KEY = 'br-token-rejected-at';
-// A second rejection this soon after signing in again is not an ended session; redirecting again would loop.
-const REJECTED_LOOP_MS = 15_000;
-
+/** The session is a cookie no script can read, so the server is asked who is signed in (`/api/v1/me/`). */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
-  const [user, setUser] = useState<User | null>(null);
-  const userRef = useRef<User | null>(null);
+  const [ended, setEnded] = useState(false);
+  const queryClient = useQueryClient();
+  const open = useRef(false);
 
-  const signingOut = useRef(false);
-
-  const apply = useCallback((next: User | null) => {
-    if (signingOut.current) return; // leaving through Keycloak: do not let the guard start a new sign-in meanwhile
-    userRef.current = next;
-    setUser(next);
-    setStatus(next && !next.expired ? 'authenticated' : 'unauthenticated');
-  }, []);
+  const check = useCallback(
+    () =>
+      fetchMe().then(
+        () => {
+          queryClient.clear(); // nothing of the person before stays on the screen
+          open.current = true;
+          setEnded(false);
+          setStatus('authenticated');
+        },
+        (error: unknown) => {
+          open.current = false;
+          setStatus(
+            error instanceof ApiError && error.status === 401 ? 'unauthenticated' : 'error',
+          );
+        },
+      ),
+    [queryClient],
+  );
 
   useEffect(() => {
-    const manager = getUserManager();
-    setTokenProvider(() => userRef.current?.access_token ?? null);
     setUnauthorizedHandler(() => {
-      if (!userRef.current || signingOut.current) return;
-      const last = Number(window.sessionStorage.getItem(REJECTED_KEY) ?? 0);
-      window.sessionStorage.setItem(REJECTED_KEY, String(Date.now()));
-      userRef.current = null;
-      if (Date.now() - last < REJECTED_LOOP_MS) {
-        setUser(null);
+      if (!open.current) return;
+      open.current = false;
+      setEnded(true);
+      setStatus('unauthenticated');
+    });
+    void check();
+    return () => setUnauthorizedHandler(() => undefined);
+  }, [check]);
+
+  const signOut = useCallback(async () => {
+    open.current = false;
+    try {
+      await logout();
+    } catch (error) {
+      // an ended session is signed out already; anything else leaves the session open, and the person must know
+      if (!(error instanceof ApiError && error.status === 401)) {
         setStatus('error');
         return;
       }
-      apply(null);
-      void manager.removeUser();
-    });
-    const onLoaded = (u: User) => apply(u);
-    const onUnloaded = () => apply(null);
-    manager.events.addUserLoaded(onLoaded);
-    manager.events.addUserUnloaded(onUnloaded);
-    manager.events.addAccessTokenExpired(onUnloaded);
-    manager.events.addSilentRenewError(onUnloaded);
-    // Tokens are in memory only, so after a reload there is no user until the sign-in redirect completes.
-    manager
-      .getUser()
-      .then(apply)
-      .catch(() => setStatus('error'));
-    return () => {
-      manager.events.removeUserLoaded(onLoaded);
-      manager.events.removeUserUnloaded(onUnloaded);
-      manager.events.removeAccessTokenExpired(onUnloaded);
-      manager.events.removeSilentRenewError(onUnloaded);
-    };
-  }, [apply]);
-
-  const signIn = useCallback(async (returnTo = '/') => {
-    await getUserManager().signinRedirect({ state: { returnTo } });
-  }, []);
-
-  const signOut = useCallback(async () => {
-    const manager = getUserManager();
-    const idToken = userRef.current?.id_token;
-    signingOut.current = true;
-    setStatus('signing-out');
-    try {
-      await manager.signoutRedirect(idToken ? { id_token_hint: idToken } : {});
-    } catch {
-      signingOut.current = false;
-      setStatus('error');
     }
-  }, []);
+    queryClient.clear();
+    setEnded(false);
+    setStatus('unauthenticated');
+  }, [queryClient]);
 
-  const completeSignIn = useCallback(async () => {
-    const signedIn = await getUserManager().signinCallback();
-    apply(signedIn ?? null);
-    const state = signedIn?.state as { returnTo?: string } | undefined;
-    const target = state?.returnTo;
-    // Same-site paths only: `//host` would be read by the browser as another origin.
-    return target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
-  }, [apply]);
-
-  const value = useMemo(
-    () => ({ status, user, signIn, signOut, completeSignIn }),
-    [status, user, signIn, signOut, completeSignIn],
-  );
+  const value = useMemo(() => ({ status, ended, check, signOut }), [status, ended, check, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -26,7 +26,6 @@ CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, l
 FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
 SEEDED = {
     "accounts.user.created",
-    "accounts.user.password_reset_sent",
     "rbac.assignment.created",
     "audit.login.new_device",
 }
@@ -94,14 +93,6 @@ def test_creating_a_user_tells_the_organization_admins(two_orgs, organization, o
         "accounts.user.created", uuid.uuid4(), {"organization_id": str(organization.pk), "user_id": str(newcomer.pk)}
     )
     assert [n.user_id for n in Notification.objects.all()] == [admin.pk]
-
-
-def test_a_password_reset_tells_the_person(organization, person, django_capture_on_commit_callbacks):
-    with django_capture_on_commit_callbacks(execute=True):
-        account_services._event(
-            "accounts.user.password_reset_sent", None, user_id=person.pk, organization_id=organization.pk
-        )
-    assert Notification.objects.get().user_id == person.pk
 
 
 def test_an_event_without_an_organization_notifies_nobody(person, django_capture_on_commit_callbacks):
@@ -197,9 +188,7 @@ class TestNewDevice:
     @pytest.fixture
     def signed_in_before(self, person):
         now = timezone.now()
-        ApiSession.objects.create(
-            user=person, keycloak_session_id="old", started_at=now, last_seen_at=now, user_agent=CHROME
-        )
+        ApiSession.objects.create(user=person, session_key="old", started_at=now, last_seen_at=now, user_agent=CHROME)
         cache.clear()
         return person
 
@@ -228,9 +217,7 @@ class TestNewDevice:
     ):
         loner = two_orgs.new_user()
         now = timezone.now()
-        ApiSession.objects.create(
-            user=loner, keycloak_session_id="lone", started_at=now, last_seen_at=now, user_agent=CHROME
-        )
+        ApiSession.objects.create(user=loner, session_key="lone", started_at=now, last_seen_at=now, user_agent=CHROME)
         with django_capture_on_commit_callbacks(execute=True):
             self.admit(loner, FIREFOX, rf)
         assert not Notification.objects.exists()

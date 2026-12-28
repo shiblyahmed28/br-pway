@@ -13,6 +13,7 @@ const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturn
 const ReportsPage = lazy(() => import('@/features/br-reports/ReportsPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
+const ActingPage = lazy(() => import('@/features/br-org/ActingPage'));
 const GangsPage = lazy(() => import('@/features/br-org/GangsPage'));
 const ItemMasterPage = lazy(() => import('@/features/br-items/ItemMasterPage'));
 const CleanupPage = lazy(() => import('@/features/br-items/CleanupPage'));
@@ -84,6 +85,10 @@ const DESKTOP_ROUTES: RouteObject[] = [
   {
     element: <RequirePermission anyOf={['br.hrm.manage']} />,
     children: [{ path: '/br/users', element: <UsersPage /> }],
+  },
+  {
+    element: <RequirePermission anyOf={['br.acting.manage']} />,
+    children: [{ path: '/br/acting', element: <ActingPage /> }],
   },
   {
     element: <RequirePermission anyOf={['br.hrm.manage', 'br.hrm.manage_own']} />,

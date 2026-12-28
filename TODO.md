@@ -13,10 +13,10 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 11.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7545d79)
 
 ### Phase 12: Login by mobile number, people and offices
-- [ ] 12.1 Login by mobile number, password and OTP: backend {opus}
-- [ ] 12.2 Remove Keycloak and connect the web app {opus}
-- [ ] 12.3 Store names, acting persons and stores going live {opus}
-- [ ] 12.99 Phase audit {opus}
+- [x] 12.1 Login by mobile number, password and OTP: backend {opus} (ci ok e2e ok manual ok model:opus 50d84e9)
+- [x] 12.2 Remove Keycloak and connect the web app {opus} (ci ok e2e ok manual ok model:opus 333f6e3)
+- [x] 12.3 Store names, acting persons and stores going live {opus} (ci ok e2e ok manual ok model:opus 64172bf)
+- [x] 12.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7476941)
 
 ### Phase 13: Store workflows as decided
 - [ ] 13.1 One approval rule book {opus}
@@ -97,8 +97,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
 | CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | done |
 | CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
-| CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | open |
-| CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | open |
+| CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | done |
+| CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | done |
 | CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | open |
 | CO-215 | gap | first build | 13.6 | Ordering a transfer does not take the lock that an issue takes at the same store, so both may promise the same stock | a test orders and issues the last piece at the same moment and only one succeeds | open |
 | CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | open |
@@ -112,7 +112,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
 | CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
 | CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
-| CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | open |
+| CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | open |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | open |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | open |
@@ -120,13 +120,19 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | open |
 | CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
 | CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
-| CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | open |
+| CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
 | CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | open |
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
 | CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
 | CO-241 | gap | 11.99 | 15.8 | The page beside the approval list shows the sender's English name on the Bangla screen | the name follows the language there and in the list | open |
+| CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
+| CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
+| CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
+| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
+| CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | open |
+| CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -144,6 +150,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-211 | Two wording faults: "Value cleared" in English on the Bangla dashboard; a gap where a challan number should be in two messages | clear a store value; send a stock out for approval / Bangla words, no gap / English words, a double space | 11.99 | done |
 | BUG-212 | A transfer, purchase requisition or count sheet of another office leaves an empty page | as the AEN open the address of a transfer of another sub-division / "Not found" on the page / an empty page and a short pop-up | 11.99 | done |
 | BUG-213 | Steps of the same moment are listed in the wrong order | open a demo requisition / "written", then "sent for approval" / the other way round | 11.99 | done |
+| BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
 
 ## Blocked (waiting for a decision)
 - none
@@ -163,6 +170,21 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 11.3 (D-BR-121): three switches are gone, because docs/WORKFLOW.md says they can never change: approve your own paper, stock below zero, no lock after submit.
 - 11.3 (D-BR-121): a DEN could change limits and settings of the own stores in the first build. Now only the Admin can, as docs/WORKFLOW.md says.
 - 11.3 (D-BR-122): two values still differ from docs/WORKFLOW.md until their step: codes go by e-mail (12.1), and the stock-out code goes to the person who issues (13.3). With SMS as the default nobody could sign in, because there is no real SMS key yet.
+- 12.1 (D-BR-124): codes go by SMS as decided. As long as no SMS provider is set up and nobody chose a channel, they still go by e-mail, or nobody could sign in.
+- 12.1 (D-BR-123): wrong passwords and wrong codes are counted together: five in all lock the login for 15 minutes. A person who is already signed in is not thrown out by the lock.
+- 12.1 (D-BR-123): the website logs out after 30 minutes without use, and after 10 hours in any case, as until now.
+- 12.1: two new master settings: codes one number may ask for in 10 minutes (5), and logins from one network address in 10 minutes (200).
+- 12.2 (D-BR-125): the old login accounts are not deleted. They stay in a database of their own that nothing reads. You can drop it by hand once you are sure.
+- 12.2 (D-BR-125): everybody opens "First login" once and chooses a password. No old password was copied.
+- 12.2 (D-BR-125): a person with a login must have a mobile number of their own. A gang member without a login may have none.
+- 12.2 (D-BR-125): the demo password changed to `Demo@BR-12345`, because the Admin needs 12 characters.
+- 12.2: the word Keycloak is still in the plan, the changelog, the decisions, the update guide and two restore scripts (so that a backup of before 12.2 can be restored). No code that runs uses it.
+- 12.2 (D-BR-125): there is no switch any more that turns the login code off. The setting "code only in a new browser" stays.
+- 12.3 (D-BR-126): when an existing system is updated, a store that already has stock papers is live, and every other store waits as "in preparation" until the Admin turns it live. The demo stores are live from the start.
+- 12.3 (D-BR-126): a store in preparation can enter its opening stock and nothing else.
+- 12.3 (D-BR-126): the DEN names who acts for an AEN, the AEN or SAEN who acts for an SSAE, the CE who acts for a DEN. The Admin can name anybody. A person who acts for the AEN may name like the AEN.
+- 12.3 (D-BR-126): somebody who is away can still log in, read and write papers, but approvals of the post are refused until they are back, and their own papers wait for the acting person. Nobody can approve their own paper, also not while acting for the approver.
+- 12.3 (D-BR-126): in a store without a keeper the SSAE also checks the monthly return before sending it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

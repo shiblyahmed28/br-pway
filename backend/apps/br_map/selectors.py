@@ -211,7 +211,7 @@ def holders_of(office: Office, *, personal: bool = True, profile_ids: bool = Fal
                     "role": profile.role.code,
                     **{
                         k: h[k]
-                        for k in ("name_bn", "name_en", "mobile", "email", "user_id")
+                        for k in ("name_bn", "name_en", "mobile", "email", "user_id", "acting")
                         if (personal or k not in ("mobile", "email")) and (profile_ids or k != "user_id")
                     },
                 }

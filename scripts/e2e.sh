@@ -31,7 +31,7 @@ migrate() {
 up() {
   mkdir -p backend/var  # else Docker makes the mount point, as root
   dc down --remove-orphans >/dev/null 2>&1 || true  # an earlier run that was stopped half-way
-  dc build -q backend worker frontend keycloak
+  dc build -q backend worker frontend
   dc up -d --wait --wait-timeout 300 nginx worker mailpit shell
   migrate
   local started=$SECONDS

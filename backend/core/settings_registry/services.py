@@ -86,6 +86,12 @@ def _changed() -> None:
     transaction.on_commit(selectors.bump_version)
 
 
+def _tell_follower(key: str, organization: Organization | None) -> None:
+    follower = registry.follower_of(key)
+    if follower is not None and organization is not None:
+        follower(organization.pk)
+
+
 # ---------------------------------------------------------------- setting values
 @transaction.atomic
 def set_value(
@@ -153,6 +159,7 @@ def set_value(
         remember(before, None)
         SettingValue.objects.filter(pk=row.pk).delete()
         _changed()
+        _tell_follower(key, organization)
         return
 
     try:
@@ -188,6 +195,7 @@ def set_value(
     )  # fmt: skip
     remember(before, visible(value))
     _changed()
+    _tell_follower(key, organization)
 
 
 def change_setting(actor: User, organization: Organization, key: str, level: str, value: Any, reason: str = "") -> None:

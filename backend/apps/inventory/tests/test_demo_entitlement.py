@@ -14,10 +14,8 @@ pytestmark = pytest.mark.django_db
 
 
 def test_the_demo_entitlement_is_part_of_the_story_only_and_made_once(monkeypatch):
-    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
     call_command("seed_demo", stdout=StringIO())
     assert not EntitlementRule.objects.exists()
     (seeder,) = seeders("entitlements")

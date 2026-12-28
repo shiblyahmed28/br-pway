@@ -154,7 +154,7 @@ def test_invalid_input(people, org):
     r = role(org, "R", [VIEW])
     other = make_org("ORG-B")
     foreign_role = role(other, "R", [VIEW])
-    outsider = people["abul"].__class__.objects.create(keycloak_sub="x", username="outsider")
+    outsider = people["abul"].__class__.objects.create(external_id="x", username="outsider")
     a = unit(org, "A")
     root, abul = people["root"], people["abul"]
     cases = [

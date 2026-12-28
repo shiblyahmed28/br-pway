@@ -2,7 +2,7 @@
 
 A test checks that each one is registered with English and Bangla labels, and (when the docs are available) that this
 index matches the docs. Setting keys have at most three parts, so three doc names were adjusted: `br.otp.*.*` and
-`br.enforce.*.*` use an underscore (`br.otp.login_enabled`, `br.enforce.incharge_<txn>`).
+`br.enforce.*.*` use an underscore (`br.otp.direct_out_enabled`, `br.enforce.incharge_<txn>`).
 """
 
 TXN_TYPES = (
@@ -37,6 +37,8 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.login.phone_days",
     "br.login.web_otp",
     "br.login.browser_days",
+    "br.login.codes_per_number",
+    "br.login.tries_per_address",
     "br.entry.late_reason_days",
     "br.return.recipients",
     "br.store.name_format",
@@ -45,12 +47,10 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.summary.enabled",
     "br.summary.day",
     # br_comms
-    "br.otp.login_enabled",
     "br.otp.channel",
     "br.otp.direct_out_enabled",
     "br.otp.direct_out_recipient",
     "br.otp.req_collect_enabled",
-    "br.otp.mobile_signin_enabled",
     "br.email.daily_cap",
     "br.notify.body_retention_days",
     "br.sms.sender",
@@ -96,6 +96,7 @@ SETTING_KEYS: tuple[str, ...] = (
 PERMISSION_CODES: tuple[str, ...] = (
     "br.org.view",
     "br.org.manage",
+    "br.acting.manage",
     "br.roles.manage",
     "br.hrm.manage",
     "br.hrm.manage_own",

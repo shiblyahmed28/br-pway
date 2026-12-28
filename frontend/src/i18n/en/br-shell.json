@@ -59,7 +59,8 @@
     "transfer": "Store-to-Store Transfer",
     "purchase": "Purchase requisition",
     "monthly": "Monthly return",
-    "reports": "Reports"
+    "reports": "Reports",
+    "acting": "Acting persons"
   },
   "waitingBadge": "{{n}} waiting for you",
   "myMessages": "My messages",

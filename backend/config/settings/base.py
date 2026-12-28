@@ -56,11 +56,13 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",  # sets the cookie; `br_login.authentication` checks it for API calls
     "core.rbac.middleware.RbacRequestCacheMiddleware",
     "core.audit.middleware.AuditContextMiddleware",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -116,10 +118,6 @@ CELERY_BEAT_SCHEDULE = {
     "purge-idempotency-keys": {
         "task": "common.purge_idempotency_keys",
         "schedule": crontab(hour=3, minute=15),  # every night at 03:15 Asia/Dhaka
-    },
-    "sync-login-events": {
-        "task": "audit.sync_login_events",
-        "schedule": crontab(minute="*/5"),
     },
     "expire-reservations": {
         "task": "inventory.expire_reservations",
@@ -183,8 +181,6 @@ SMTP_FALLBACK = {
 ADAPTERS = {
     "email": env_str("EMAIL_ADAPTER", "smtp"),  # `mock` keeps messages in memory (tests)
     "sms": env_str("SMS_ADAPTER", "mock"),
-    "keycloak_admin": env_str("KEYCLOAK_ADMIN_ADAPTER", "mock"),  # `http` in the dev stack (compose) so seed_demo works
-    "keycloak_events": env_str("KEYCLOAK_EVENTS_ADAPTER", env_str("KEYCLOAK_ADMIN_ADAPTER", "mock")),
     "file_storage": env_str("FILE_STORAGE_ADAPTER", "local"),
     "label_printer": env_str("LABEL_PRINTER_ADAPTER", "file"),
 }
@@ -192,7 +188,7 @@ ADAPTERS = {
 # Sessions (2.1): how long a force-logged-out session stays on the deny list. Not shorter than the realm's
 # `ssoSessionMaxLifespan`, or a token of the ended session could come back.
 SESSION_DENY_SECONDS = 36000
-# Keycloak's `ssoSessionIdleTimeout` (realm): a session unseen for this long is no longer listed as open.
+# A website session ends after this long without use; a session unseen for this long is no longer listed as open.
 SESSION_IDLE_SECONDS = 1800
 # Login history: a GeoLite2 City/Country .mmdb file. Country and city stay empty when the file is not there.
 GEOIP_DB_PATH = env_str("GEOIP_DB_PATH", str(BASE_DIR / "var" / "geoip" / "GeoLite2-City.mmdb"))
@@ -201,18 +197,6 @@ GEOIP_DB_PATH = env_str("GEOIP_DB_PATH", str(BASE_DIR / "var" / "geoip" / "GeoLi
 ATTACHMENTS_ROOT = env_str("ATTACHMENTS_ROOT", str(BASE_DIR / "var" / "attachments"))
 ATTACHMENT_URL_SECONDS = 300
 
-# Keycloak (identity only; roles/permissions/scope live in our database). KEYCLOAK_URL is how the backend reaches
-# Keycloak (JWKS); KEYCLOAK_PUBLIC_URL is the browser-facing URL that appears as `iss` in tokens.
-KEYCLOAK_URL = env_str("KEYCLOAK_URL", "http://keycloak:8080/auth").rstrip("/")
-KEYCLOAK_PUBLIC_URL = env_str("KEYCLOAK_PUBLIC_URL", "http://localhost:8080/auth").rstrip("/")
-KEYCLOAK_REALM = env_str("KEYCLOAK_REALM", "br-pway")
-KEYCLOAK_API_AUDIENCE = env_str("KEYCLOAK_API_AUDIENCE", "br-api")
-KEYCLOAK_ISSUER = f"{KEYCLOAK_PUBLIC_URL}/realms/{KEYCLOAK_REALM}"
-KEYCLOAK_JWKS_URL = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
-KEYCLOAK_ADMIN_CLIENT_ID = env_str("KEYCLOAK_ADMIN_CLIENT_ID", "br-admin")
-KEYCLOAK_ADMIN_CLIENT_SECRET = env_str("KEYCLOAK_ADMIN_CLIENT_SECRET")  # write-only: never logged or returned
-JWT_LEEWAY_SECONDS = 30
-JWKS_CACHE_SECONDS = 600
 
 IDEMPOTENCY_TTL = timedelta(days=7)
 IDEMPOTENCY_STALE_AFTER = timedelta(minutes=5)  # an unfinished claim older than this is taken over (killed worker)
@@ -221,7 +205,7 @@ API_DOCS_ENABLED = False
 REST_FRAMEWORK = {
     # Deny by default; every view must opt in with explicit permission classes (AGENTS.md invariant 12/13).
     "DEFAULT_PERMISSION_CLASSES": ["core.common.api.permissions.DenyAll"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["core.accounts.authentication.KeycloakJWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.br_login.authentication.LoginAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "core.common.api.pagination.PagePagination",

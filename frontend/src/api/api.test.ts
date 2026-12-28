@@ -1,18 +1,19 @@
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
 import i18n from '@/i18n';
-import { apiFetch, setOrganizationProvider, setTokenProvider } from './client';
+import { apiFetch, setOrganizationProvider } from './client';
 import { ApiError, errorText } from './errors';
+import { createQueryClient, setErrorNotifier } from './queryClient';
 import { newIdempotencyKey, useIdempotencyKey } from './idempotency';
 import { renderHook } from '@testing-library/react';
 
 afterEach(() => {
-  setTokenProvider(() => null);
   setOrganizationProvider(() => null);
+  document.cookie = 'csrftoken=; max-age=0';
 });
 
 describe('apiFetch', () => {
-  it('sends bearer token, language, organization and idempotency headers', async () => {
+  it('sends the CSRF token, language, organization and idempotency headers', async () => {
     let seen: Headers | null = null;
     server.use(
       http.post('*/api/v1/things/', ({ request }) => {
@@ -20,12 +21,14 @@ describe('apiFetch', () => {
         return HttpResponse.json({ ok: true }, { status: 201 });
       }),
     );
-    setTokenProvider(() => 'tok-123');
+    document.cookie = 'csrftoken=tok-123';
     setOrganizationProvider(() => 'org-1');
     await i18n.changeLanguage('bn');
     await apiFetch('/api/v1/things/', { method: 'POST', body: { a: 1 }, idempotencyKey: 'key-1' });
     const h = seen as unknown as Headers;
-    expect(h.get('authorization')).toBe('Bearer tok-123');
+    expect(h.get('x-csrftoken')).toBe('tok-123');
+    expect(h.has('authorization')).toBe(false);
+    expect(h.has('x-background')).toBe(false);
     expect(h.get('accept-language')).toBe('bn');
     expect(h.get('x-organization-id')).toBe('org-1');
     expect(h.get('idempotency-key')).toBe('key-1');
@@ -89,6 +92,30 @@ describe('apiFetch', () => {
     const error = (await apiFetch('/api/v1/z/').catch((e: unknown) => e)) as ApiError;
     expect(error.code).toBe('network');
     expect(errorText(error)).toBe(i18n.t('errors:network'));
+  });
+});
+
+describe('the pop-up of a failed request', () => {
+  afterEach(() => setErrorNotifier(() => undefined));
+
+  it.each([
+    [401, 0], // the login page says that the session ended
+    [500, 1],
+  ])('answer %i: %i pop-ups', async (status, count) => {
+    const shown = vi.fn();
+    setErrorNotifier(shown);
+    server.use(
+      http.get('*/api/v1/x/', () =>
+        HttpResponse.json(
+          { error: { code: 'c', message: 'm', message_en: 'm', message_bn: 'm' } },
+          { status },
+        ),
+      ),
+    );
+    await createQueryClient()
+      .fetchQuery({ queryKey: ['x'], queryFn: () => apiFetch('/api/v1/x/'), retry: false })
+      .catch(() => undefined);
+    expect(shown).toHaveBeenCalledTimes(count);
   });
 });
 

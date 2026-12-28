@@ -1,7 +1,7 @@
 import pytest
 
 from apps.br_org.tests.conftest import (
-    _mock_keycloak,  # noqa: F401
+    _demo_password,  # noqa: F401
     admin,  # noqa: F401
     org,  # noqa: F401
     seeded_output,  # noqa: F401

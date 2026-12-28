@@ -97,7 +97,7 @@ function Detail({ row }: { row: ReturnRow }) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const num = (v: number) => localizeDigits(v, i18n.language);
-  const d = detail.data ?? { ...row, pools: [], will_send_to: [] };
+  const d = detail.data ?? { ...row, pools: [], will_send_to: [], may_check: false };
   const left = daysLeft(d.due_on);
   const closed = d.status === 'SUBMITTED' || d.status === 'LOCKED';
   const run = async (work: Promise<unknown>) => {
@@ -136,7 +136,7 @@ function Detail({ row }: { row: ReturnRow }) {
         <p role="status">{t('reopen.pending', { reason: d.reopen_reason })}</p>
       )}
       <div className="br-actions">
-        {can('br.return.check') && OPEN.includes(d.status) && (
+        {can('br.return.check') && d.may_check && OPEN.includes(d.status) && (
           <Button type="primary" onClick={() => run(check.mutateAsync({ id: d.id }))}>
             {t('actions.check')}
           </Button>

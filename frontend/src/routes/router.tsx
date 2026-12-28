@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import type { RouteObject } from 'react-router';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { BrShell } from '@/layouts/br/BrShell';
@@ -7,13 +7,15 @@ import { PAGE_ROUTES } from './pageRoutes';
 
 /** Pages that open without signing in. */
 export const PUBLIC_ROUTES: RouteObject[] = [
+  { path: '/login', lazy: () => import('@/features/br-login/LoginRoute') },
+  { path: '/login/first', lazy: () => import('@/features/br-login/FirstLoginRoute') },
+  { path: '/login/forgot', lazy: () => import('@/features/br-login/ForgotRoute') },
   { path: '/m/start', lazy: () => import('@/features/br-mobile/StartRoute') },
-  { path: '/br/set-password', lazy: () => import('@/features/br-comms/SetPasswordRoute') },
-  { path: '/br/set-password/:token', lazy: () => import('@/features/br-comms/SetPasswordRoute') },
+  // links in e-mails of before step 12.2
+  { path: '/br/set-password/:token?', element: <Navigate to="/login/first" replace /> },
 ];
 
 export const routes: RouteObject[] = [
-  { path: '/signin-callback', lazy: () => import('./SignInCallback'), errorElement: <ErrorPage /> },
   ...PUBLIC_ROUTES,
   {
     path: '/',

@@ -168,6 +168,7 @@ def ssae_table(rows: list[dict[str, Any]], offices: list[Office], today: date | 
             "office": o.key,
             "name_bn": o.name_bn,
             "name_en": o.name_en,
+            "live": o.status == OfficeStatus.LIVE,
             "value": ZERO,
             "lines": 0,
             "below": 0,
@@ -252,7 +253,7 @@ def trend(offices: list[Office], today: date, months: int = 12) -> list[dict[str
     return [per[k] for k in sorted(per)]
 
 
-OWES_RETURN = (OfficeStatus.ACTIVE, OfficeStatus.PILOTED)  # D-BR-048 (15)
+OWES_RETURN = (OfficeStatus.LIVE,)  # D-BR-048 (15); a store that is not live has nothing to report
 
 
 def returns_status(offices: list[Office], organization: Organization, today: date) -> dict[str, Any]:
@@ -403,7 +404,7 @@ def admin_widgets(user: User, organization: Organization) -> dict[str, Any]:
             log = log.filter(actor_id__in=audit_selectors.visible_person_ids(user, organization, scope))
         tail = list(log.order_by("-at")[:8])
     return {
-        "offices": Office.objects.filter(organization=organization, status=OfficeStatus.ACTIVE).count(),
+        "offices": Office.objects.filter(organization=organization, status=OfficeStatus.LIVE).count(),
         "users": OrganizationMembership.objects.filter(organization=organization, user__is_active=True).count(),
         "roles": Role.objects.filter(organization=organization).count(),
         "items": Item.objects.filter(organization=organization).count(),

@@ -9,17 +9,22 @@ export function setErrorNotifier(fn: Notifier): void {
   notifier = fn;
 }
 
+/** An ended session needs no message of its own: the login page opens and says so. */
+function notify(error: unknown): void {
+  if (!(error instanceof ApiError && error.status === 401)) notifier(error);
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         // Queries can opt out of the global toast (their page shows its own error state).
-        if (query.meta?.silent !== true) notifier(error);
+        if (query.meta?.silent !== true) notify(error);
       },
     }),
     mutationCache: new MutationCache({
       onError: (error, _vars, _ctx, mutation) => {
-        if (mutation.meta?.silent !== true) notifier(error);
+        if (mutation.meta?.silent !== true) notify(error);
       },
     }),
     defaultOptions: {

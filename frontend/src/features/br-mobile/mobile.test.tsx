@@ -10,7 +10,7 @@ import { server } from '@/test/server';
 import { phoneLink, statusOf } from './words';
 
 vi.mock('@/auth/AuthProvider', () => ({
-  useAuth: () => ({ signOut: vi.fn(), user: null, status: 'authenticated' }),
+  useAuth: () => ({ signOut: vi.fn(), status: 'authenticated' }),
 }));
 
 const ITEM = {

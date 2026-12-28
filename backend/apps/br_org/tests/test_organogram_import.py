@@ -71,13 +71,13 @@ def test_later_edits_update_and_move_existing_offices(levels_ready):
     assert (report.created, report.updated) == (1, 1)  # the new sub-division; the renamed store
     store_office = Office.objects.get(key="SSAE/WAY-AA")
     assert (store_office.name_en, store_office.status, store_office.station_code) == (
-        "Store A (renamed)",
-        OfficeStatus.PILOTED,
+        "SSAE/WAY-Store A (renamed)",
+        OfficeStatus.PREPARING,  # a file never changes the state: that is the Admin's work
         "ZZ",
     )
     assert (
-        store_office.org_unit.name_en == "Store A (renamed)"
-        and found(store_office.warehouse).name_en == "Store A (renamed)"
+        store_office.org_unit.name_en == "SSAE/WAY-Store A (renamed)"
+        and found(store_office.warehouse).name_en == "SSAE/WAY-Store A (renamed)"
     )
     # a store moved to the new sub-division in the file
     moved = copy.deepcopy(edited)

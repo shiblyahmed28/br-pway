@@ -7,7 +7,8 @@ export const GAP = 12;
 export const X0 = 86; // room for the vertical band labels
 export const NODE_W = 128;
 export const NODE_H = 50;
-export const STACK_STEP = 64;
+/** Room for a box with a name on two lines, its code and the number of people. */
+export const STACK_STEP = 88;
 export const BAND_PAD_TOP = 22;
 const STORE_PAD = 18;
 

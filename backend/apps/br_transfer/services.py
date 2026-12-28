@@ -12,7 +12,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
-from types import SimpleNamespace
 from typing import Any
 
 from django.db import transaction
@@ -22,12 +21,13 @@ from django.utils import timezone
 from apps.br_comms.notify.services import emit
 from apps.br_items import selectors as item_selectors
 from apps.br_org import approvals as org_approvals
+from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
 from apps.br_store import chains, policy
 from apps.br_store import services_req as store_requisitions
-from apps.br_store.services_out import Line, _allocate, _invalid, _is_incharge, _quantity, _uuid, engine_challan
+from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid, engine_challan
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool, StockTransfer, TransferState
 from apps.inventory.services import transfers as core
 from apps.masterdata import selectors as masterdata_selectors
@@ -256,8 +256,7 @@ def create_request(actor: User, organization: Organization, office: Office, data
         ]
     )
     _record(actor, "requested", request, organization, no=number)
-    ctx = SimpleNamespace(organization=organization)
-    approvers = org_approvals.holders(ctx, org_approvals.ancestor(office, "SUBDIV"), ("AEN", "SAEN"))  # type: ignore[arg-type]
+    approvers = holders.holder_ids(org_approvals.ancestor(office, "SUBDIV"), ("AEN", "SAEN"))
     emit("br.transfer.requested", office=office, actor=actor, ref=("br_transfer.request", str(request.pk)),
          context={"approver_user_ids": [str(u) for u in approvers], "office": office.display_code, "no": number})  # fmt: skip
     return request
@@ -329,15 +328,7 @@ def _order_text(organization: Organization, dest: Office, source: Office, item: 
 
 
 def _poster(actor: User, organization: Organization) -> str:
-    from apps.br_org.models import BrRoleProfile
-    from core.rbac.models import RoleAssignment
-
-    role_ids = RoleAssignment.objects.filter(user=actor, role__organization=organization).values_list(
-        "role_id", flat=True
-    )
-    posts = BrRoleProfile.objects.filter(role_id__in=list(role_ids), post__in=["DEN", "AEN", "SAEN"]).values_list(
-        "post", flat=True
-    )
+    posts = {p.post for p in holders.posts_now(actor, organization)} & {"DEN", "AEN", "SAEN"}
     return next(iter(sorted(posts, key={"DEN": 0, "AEN": 1, "SAEN": 2}.get)), "")  # type: ignore[arg-type]
 
 
@@ -494,7 +485,9 @@ def _closed(actor: User, info: TransferOrderInfo, stage: str) -> None:
 
 # ---------------------------------------------------------------- dispatch
 def dispatch_needs_incharge(actor: User, organization: Organization, source: Office) -> bool:
-    return policy.incharge_required(source, "transfer_dispatch") and not _is_incharge(actor, organization, source)
+    return policy.incharge_required(source, "transfer_dispatch") and not holders.is_in_charge(
+        actor, organization, source
+    )
 
 
 @transaction.atomic
@@ -628,14 +621,14 @@ def _approver_posts(organization: Organization) -> set[str]:
 
 def holds_approver_post(actor: User, organization: Organization) -> bool:
     posts = _approver_posts(organization)
-    return any(p.post.upper() in posts for p in org_selectors.user_profiles(actor, organization))
+    return any(p.post.upper() in posts for p in holders.posts_now(actor, organization))
 
 
 def report_approvers(organization: Organization, info: TransferOrderInfo) -> list[uuid.UUID]:
     """The holders of the approver posts in the nearest office above the receiving store that has any."""
-    ctx, office = SimpleNamespace(organization=organization), info.destination.parent
+    office = info.destination.parent
     while office is not None:
-        if found := org_approvals.holders(ctx, office, _approver_posts(organization)):  # type: ignore[arg-type]
+        if found := holders.holder_ids(office, _approver_posts(organization)):
             return found
         office = office.parent
     return []

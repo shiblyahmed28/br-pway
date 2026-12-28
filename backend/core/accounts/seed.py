@@ -1,23 +1,13 @@
-"""Demo users in Keycloak (docs/MANUALS.md "Demo credentials"). Passwords are demo-only and live in Keycloak, not here.
-
-The local `accounts_user` rows are created here too (with the real Keycloak id), so membership, role and employee
-seeders can point at them; first sign-in then finds the row (D-029 still covers every other user: just-in-time).
-"""
+"""Demo users of the base organizations. They have no login number and no password, so they cannot sign in; the demo
+people of BR (`apps.br_org.seeds`) can."""
 
 from __future__ import annotations
 
-import os
-from typing import cast
-
-from django.conf import settings
 from django.core.management.base import CommandError
 
-from core.common.adapters import registry
 from core.common.seeding import SeedContext, SeedResult, seeder
 
-from .adapters.keycloak_admin import KeycloakAdminAdapter, KeycloakUserSpec
-
-# Same list as docs/MANUALS.md. (username, role label)
+# (username, role label)
 DEMO_USERS = (
     ("superadmin", "Super Admin"),
     ("orgadmin", "Organization Admin"),
@@ -33,69 +23,24 @@ DEMO_USERS = (
     ("demo2admin", "Second Org Admin"),
 )
 
-# Demo-only credential published in docs/MANUALS.md. On a server that is not in development mode (DEBUG off) the
-# password must come from SEED_DEMO_PASSWORD so a public demo never ships with the published one by accident.
-_DEV_DEMO_PASSWORD = "Demo@12345"  # noqa: S105
 
-
-def demo_password() -> str:
-    from_env = os.environ.get("SEED_DEMO_PASSWORD", "")
-    if from_env:
-        return from_env
-    if settings.DEBUG:
-        return _DEV_DEMO_PASSWORD
-    raise CommandError("DEBUG is off: set SEED_DEMO_PASSWORD in .env to choose the password of the demo users.")
-
-
-def _adapter() -> KeycloakAdminAdapter:
-    return cast(KeycloakAdminAdapter, registry.get("keycloak_admin"))
-
-
-def _spec(username: str, role: str, password: str) -> KeycloakUserSpec:
-    return KeycloakUserSpec(
-        username=username,
-        email=f"{username}@demo.invalid",
-        first_name=username.title(),
-        last_name=role,
-        password=password,
-    )
-
-
-# No reset: the demo users are identities, and deleting them in Keycloak would give them new ids, so the local rows
-# created at their first sign-in (D-029) would no longer match and they could not sign in again. `--reset` therefore
-# leaves them alone; `make down v=-v` starts from nothing. Note (1.1 done): reset clears the seeded business data.
 @seeder("accounts", order=10)
 def seed_users(ctx: SeedContext) -> SeedResult:
-    adapter = _adapter()
-    password = demo_password()
-    created = sum(1 for username, role in DEMO_USERS if adapter.ensure_user(_spec(username, role, password)))
-    for username, _role in DEMO_USERS:
-        _ensure_local_user(adapter, username)
-    return SeedResult(created=created, existing=len(DEMO_USERS) - created)
-
-
-def _ensure_local_user(adapter: KeycloakAdminAdapter, username: str) -> None:
-    """The local row with the real Keycloak id, so the roles and memberships of the other seeders can point at it and
-    the first sign-in finds it (`provision_user` looks up by `sub`). If Keycloak was recreated, the id is refreshed."""
     from .models import User, UserPreferences, UserProfile
 
-    sub = adapter.find_user_id(username)
-    if sub is None:
-        return
-    user = User.objects.filter(username=username).first()
-    if user is None:
-        user = User.objects.create(
-            keycloak_sub=sub,
+    created = 0
+    for username, _role in DEMO_USERS:
+        user, new = User.objects.get_or_create(
             username=username,
-            email=f"{username}@demo.invalid",
-            display_name=username.title(),
-            is_super_admin=username == "superadmin",
-        )
-    elif user.keycloak_sub != sub:
-        user.keycloak_sub = sub
-        user.save(update_fields=["keycloak_sub"])
-    UserProfile.objects.get_or_create(user=user)
-    UserPreferences.objects.get_or_create(user=user)
+            defaults={
+                "email": f"{username}@demo.invalid", "display_name": username.title(),
+                "is_super_admin": username == "superadmin",
+            },
+        )  # fmt: skip
+        UserProfile.objects.get_or_create(user=user)
+        UserPreferences.objects.get_or_create(user=user)
+        created += new
+    return SeedResult(created=created, existing=len(DEMO_USERS) - created)
 
 
 # ---------------------------------------------------------------- employees

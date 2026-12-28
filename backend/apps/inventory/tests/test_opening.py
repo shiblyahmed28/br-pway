@@ -16,7 +16,6 @@ from apps.inventory.models import InventoryLot, InventoryTransaction, InventoryU
 from apps.inventory.services.documents import opening
 from apps.inventory.services.posting import reverse_transaction
 from apps.warehouses import services as wh
-from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 from core.common.exceptions import ApiError
 from core.organizations.tests.fixtures import client_for, grant
 from core.settings_registry import services as settings_services
@@ -219,7 +218,6 @@ def test_another_organizations_things_are_404(two_orgs, world):
 
 def test_demo_opening_stock_is_posted_only_on_request_and_once(monkeypatch):
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
     out = StringIO()
     call_command("seed_demo", stdout=out)
     assert not InventoryTransaction.objects.exists()

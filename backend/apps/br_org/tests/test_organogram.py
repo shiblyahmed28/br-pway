@@ -10,6 +10,7 @@ from django.core.management import call_command
 from apps.br_org import seeding, selectors, services
 from apps.br_org.models import Office, OfficeLevel, OfficeStatus
 from apps.br_org.seeds import load_organogram_file
+from apps.br_org.selectors import descendants
 from apps.warehouses.models import Warehouse
 from core.organizations.models import Organization, OrgUnit
 
@@ -35,11 +36,18 @@ def test_counts_per_level(seeded):
 
 def test_statuses(seeded):
     assert count("SSAEWAY", status=OfficeStatus.PROPOSED) == 4
-    assert count("SSAEWAY", status=OfficeStatus.PILOTED) == 1
-    assert count("SSAEWAY", status=OfficeStatus.ACTIVE) == 44
+    assert count("SSAEWAY", status=OfficeStatus.LIVE) == 45  # the demo tells a history, so its stores are live
     assert count("DIV", status=OfficeStatus.PROPOSED) == 1
-    piloted = Office.objects.get(status=OfficeStatus.PILOTED)
-    assert piloted.key == "SSAE/WAY-DA" and piloted.name_en == "Kamalapur"
+    kamalapur = Office.objects.get(key="SSAE/WAY-DA")
+    assert (kamalapur.place_en, kamalapur.name_en) == ("Kamalapur", "SSAE/WAY-Kamalapur")
+
+
+def test_26_stores_in_the_west_and_23_in_the_east(seeded):
+    under = {
+        zone.key: sum(1 for o in descendants(zone) if o.level.is_store)
+        for zone in Office.objects.filter(level__code="ZONE")
+    }
+    assert under == {"CE-W": 26, "CE-E": 23}
 
 
 def test_every_store_has_a_warehouse_and_nothing_else_does(seeded):

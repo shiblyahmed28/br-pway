@@ -252,7 +252,7 @@ def test_a_requester_writes_only_for_themselves_and_their_own_store(org, w):  # 
     away = build_store(org, key="SSAE/WAY-LKM", name="Away").office
     man = w.man
     stranger = Employee.objects.create(
-        organization=org, name_bn="পর", name_en="Stranger", office=away, mobile="+8801711000099",
+        organization=org, name_bn="পর", name_en="Stranger", office=away, mobile="01711000099",
         email="stranger@example.test", staff_type=man.staff_type, designation=man.designation,
     )  # fmt: skip
     assert send(w.rc, "post", R, phone(w, requester=str(stranger.pk))).status_code == 403
@@ -335,7 +335,7 @@ def stranger_collects(org, w):  # noqa: F811
     office = build_store(org, key="SSAE/WAY-LKM", name="Away").office
     man = w.man
     theirs = Employee.objects.create(
-        organization=org, name_bn="লাকসাম", name_en="Keeper LKM", office=office, mobile="+8801711000088", user=away,
+        organization=org, name_bn="লাকসাম", name_en="Keeper LKM", office=office, mobile="01711000088", user=away,
         email="sk.lkm@example.test", staff_type=man.staff_type, designation=man.designation,
     )  # fmt: skip
     doc = make(w, w.sk, via="OFFICE", requester=str(man.pk), collector=str(theirs.pk))

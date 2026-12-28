@@ -37,7 +37,7 @@ def to(code: str) -> set[str]:
 
 @pytest.fixture
 def boss(org):
-    return User.objects.create(keycloak_sub="sub-notify-boss", username="notify-boss", is_super_admin=True)
+    return User.objects.create(external_id="sub-notify-boss", username="notify-boss", is_super_admin=True)
 
 
 @pytest.fixture
@@ -470,7 +470,7 @@ def test_an_own_wording_replaces_the_default_until_reset(org, boss):
     row = Delivery.objects.get(event_code="br.opening.locked", recipient__username="ssae.cml")
     assert (row.subject, row.body) == (
         "Locked!",
-        "Cumilla Store is locked." if "Cumilla Store" in row.body else row.body,
+        "SSAE/WAY-Cumilla is locked.",
     )
     again = services.save_template(
         boss, {"event_code": "br.opening.locked", "channel": "IN_APP", "lang": "en", "subject": "Locked!!", "body": "x"}
@@ -506,7 +506,7 @@ def test_preview_shows_the_text_and_the_sms_size():
     out = services.preview(
         {"event_code": "br.req.ready", "channel": "SMS", "body": "অপেক্ষা {{ ref }} {{ office_name }}"}
     )
-    assert out["body"] == "অপেক্ষা 000123 Cumilla Store" and out["encoding"] == "UCS2" and out["parts"] == 1
+    assert out["body"] == "অপেক্ষা 000123 SSAE/WAY-Cumilla" and out["encoding"] == "UCS2" and out["parts"] == 1
     with pytest.raises(ValidationFailed):
         services.preview({"event_code": "br.req.ready", "channel": "SMS", "body": "{% if %}"})
 
@@ -539,7 +539,9 @@ def test_a_demo_login_made_with_a_password_notifies_nobody(org, boss, settings, 
     )  # fmt: skip
     profile = BrRoleProfile.objects.filter(role__code="SK-LKM").select_related("role", "office").get()
     with django_capture_on_commit_callbacks(execute=True):
-        services_hrm.create_login(employee, [profile], actor=boss, demo_password="Demo@12345", username="demo.person")
+        services_hrm.create_login(
+            employee, [profile], actor=boss, demo_password="Demo@BR-12345", username="demo.person"
+        )
     assert not Delivery.objects.filter(event_code="br.user.created").exists()
 
 

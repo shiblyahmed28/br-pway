@@ -5,25 +5,33 @@ import { join, resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import type { Browser, Locator, Page } from '@playwright/test';
 
-// Shared by the BR specs: sign-in with the one-time code of the BR gate, on the seeded local stack only.
+// Shared by the BR specs: login with number, password and code, on the seeded local stack only.
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
-/** The demo password is the one printed under "Demo users" in docs/MANUALS.md ("Password for all: `...`"); a user table with its own password column still wins. */
-function passwordOf(username: string): string {
+/** The code that always works on this stack: OTP_FIXED_CODE in deploy/e2e/e2e.env. */
+const FIXED_CODE = '246810';
+
+/** The demo password is the one printed under "Demo users" in docs/MANUALS.md ("Password for all: `...`"). */
+export function demoPassword(): string {
   const manuals = readFileSync(resolve(process.cwd(), '../docs/MANUALS.md'), 'utf8');
-  for (const line of manuals.split('\n')) {
-    const cells = line.split('|').map((c) => c.trim().replace(/`/g, ''));
-    if (
-      cells.length > 6 &&
-      cells[2]?.split(' / ').includes(username) &&
-      /^\S+$/.test(cells[3] ?? '') &&
-      /\d/.test(cells[3] ?? '')
-    )
-      return cells[3] ?? '';
+  const found = /Password for all:\s*`([^`]+)`/.exec(manuals)?.[1];
+  if (!found) throw new Error('No demo password found in docs/MANUALS.md');
+  return found;
+}
+
+/** People log in with their mobile number; the specs name them by the short user name of the demo. */
+const numbers = new Map<string, string>();
+export function numberOf(username: string): string {
+  if (numbers.size === 0) {
+    const all = facts<Record<string, string>>(`
+import json
+from apps.br_org.models import Employee
+print("E2E " + json.dumps(dict(Employee.objects.exclude(user=None).exclude(mobile=None).values_list("user__username", "mobile"))))`);
+    for (const [name, mobile] of Object.entries(all)) numbers.set(name, mobile);
   }
-  const all = /Password for all:\s*`([^`]+)`/.exec(manuals);
-  if (all?.[1]) return all[1];
-  throw new Error(`No demo password found in docs/MANUALS.md for ${username}`);
+  const mobile = numbers.get(username) ?? (/^\d+$/.test(username) ? username : undefined);
+  if (!mobile) throw new Error(`${username} has no mobile number`);
+  return mobile;
 }
 
 /** Text of the newest message with a code to the person since `after`: Mailpit, or the mock SMS outbox for a mobile number. */
@@ -75,30 +83,33 @@ async function inEnglish(page: Page, path: string) {
   await page.goto(path);
 }
 
+/** Turn the login page to English when it is not. */
+export async function loginInEnglish(page: Page) {
+  const english = page.getByRole('button', { name: 'English', exact: true });
+  await english.or(page.getByRole('button', { name: 'বাংলা', exact: true })).waitFor();
+  if (await english.isVisible()) await english.click();
+}
+
+/** The login page up to the step after the password. */
+export async function enterPassword(page: Page, username: string, password = demoPassword()) {
+  await page.locator('#mobile').fill(numberOf(username));
+  await page.locator('#password').fill(password);
+  await page.locator('button[type=submit]').click();
+}
+
+export async function enterCode(page: Page, code = FIXED_CODE) {
+  const boxes = page.locator('.ant-otp input');
+  await boxes.first().click();
+  await page.keyboard.type(code); // typed like a person: the boxes hand the focus on, the last one sends it
+}
+
 /** Open `path` as the demo user, in English. */
 export async function signInAs(page: Page, username: string, path = '/') {
   freshCodeLimit();
   await page.goto(path);
-  await page.locator('#username').fill(username);
-  await page.locator('#password').fill(passwordOf(username));
-  let asked = Date.now() - 1000;
-  await page.locator('#kc-login').click();
-  const boxes = page.locator('.ant-otp input');
-  const again = page.getByRole('button', { name: /নতুন কোড পাঠান|Send a new code/ });
-  await boxes.first().or(again).first().waitFor();
-  // a code was asked for this person a moment ago (an earlier test): wait and ask again, as the page says
-  for (let i = 0; i < 9 && (await boxes.count()) === 0; i += 1) {
-    await page.waitForTimeout(10_000);
-    if ((await boxes.count()) > 0 || !(await again.isEnabled())) continue;
-    asked = Date.now() - 1000;
-    await again.click();
-    await page.waitForTimeout(1500);
-  }
-  await boxes.first().waitFor();
-  const code = await codeFor(page, username, asked);
-  await boxes.first().click();
-  await page.keyboard.type(code); // typed like a person: the boxes hand the focus on, the last one sends it
-  await boxes.first().waitFor({ state: 'detached' });
+  await enterPassword(page, username);
+  await enterCode(page);
+  await page.locator('.ant-otp').waitFor({ state: 'detached' });
   await inEnglish(page, path);
 }
 
@@ -161,7 +172,7 @@ export async function pickItem(scope: Page | Locator, name: string) {
 export const closed = (page: Page) =>
   expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
 
-/** One signed-in page per person. A person gets only three codes in ten minutes, so the session is kept for a while. */
+/** One signed-in page per person. The session is kept for a while. */
 const pages = new Map<string, Page>();
 const kept = (user: string) => join(tmpdir(), `br-e2e-${user}.json`);
 export async function as(
@@ -174,7 +185,7 @@ export async function as(
   if (page) {
     await page.setViewportSize(viewport);
     await page.goto(path);
-    await page.getByRole('navigation').first().waitFor(); // else the silent sign-in brings the next page back here
+    await page.getByRole('navigation').first().waitFor(); // the page is there before the next step looks at it
     return page;
   }
   const file = kept(user);
@@ -185,7 +196,7 @@ export async function as(
   let inside = false;
   if (fresh) {
     await page.goto(path);
-    const gate = page.locator('#username').or(page.locator('.ant-otp')).first();
+    const gate = page.locator('.br-login-page');
     await gate.or(page.getByRole('navigation').first()).first().waitFor();
     inside = !(await gate.isVisible());
   }
@@ -202,13 +213,14 @@ export async function leave() {
 }
 
 /** The specs sign in the same few people far more often than happens in life: forget how many codes were sent. Wrong
- * codes and locks are kept. The limits themselves are tested in backend/apps/br_comms/tests. */
+ * codes and locks are kept. The limits themselves are tested in backend/apps/br_comms and br_login. */
 export function freshCodeLimit() {
   inBackend(`
 from django.core.cache import cache
 client = cache._cache.get_client(None, write=True)
-for key in client.scan_iter("*br-otp:*"):
-    client.delete(key)`);
+for pattern in ("*br-otp:*", "*br-login:*"):
+    for key in client.scan_iter(pattern):
+        client.delete(key)`);
 }
 
 /** A picture for the documents. A page behind another one is sometimes not drawn, so it comes to the front first. */
@@ -219,25 +231,19 @@ export async function shot(page: Page, name: string) {
 }
 
 /** Ask the server as the signed-in person: the row is about what the server allows, not about a screen. */
-const tokens = new Map<Page, { at: number; authorization: string }>();
+async function csrf(page: Page): Promise<string> {
+  const cookies = await page.context().cookies();
+  return cookies.find((c) => c.name === 'csrftoken')?.value ?? '';
+}
 export async function call<T = Record<string, unknown>>(
   page: Page,
   method: 'get' | 'post' | 'put' | 'patch' | 'delete',
   path: string,
   data?: unknown,
 ): Promise<{ status: number; body: T; code: string; text: string }> {
-  let known = tokens.get(page);
-  if (!known || Date.now() - known.at > 240_000) {
-    const [request] = await Promise.all([
-      page.waitForRequest((r) => Boolean(r.headers().authorization), { timeout: 30_000 }),
-      page.reload(),
-    ]);
-    known = { at: Date.now(), authorization: request.headers().authorization ?? '' };
-    tokens.set(page, known);
-  }
   const answer = await page.request.fetch(`/api/v1/br${path}`, {
     method: method.toUpperCase(),
-    headers: { authorization: known.authorization, 'accept-language': 'en' },
+    headers: { 'x-csrftoken': await csrf(page), 'accept-language': 'en' },
     ...(data === undefined ? {} : { data }),
   });
   const text = await answer.text();
@@ -262,9 +268,8 @@ export async function upload(
   file: { name: string; mimeType: string; buffer: Buffer },
   fields: Record<string, string> = {},
 ) {
-  await call(page, 'get', '/notify/inbox/unread-count/'); // a fresh token
   const answer = await page.request.post(`/api/v1${path}`, {
-    headers: { authorization: tokens.get(page)!.authorization },
+    headers: { 'x-csrftoken': await csrf(page) },
     multipart: { ...fields, file },
   });
   return { status: answer.status(), body: (await answer.json()) as Record<string, unknown> };

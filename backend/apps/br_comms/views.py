@@ -7,29 +7,24 @@ from typing import Any, cast
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
-from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
 from core.audit.context import client_info
-from core.audit.services import sessions
 from core.common.api.pagination import PagePagination
-from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError, ValidationFailed
+from core.common.exceptions import ConflictError, NotFoundError, PermissionDeniedError
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER, RequiresPermission
 
-from . import devices, otp, selectors, set_password
+from . import devices, otp, selectors
 from .api_permissions import DemoOrNotifyLog
 from .api_serializers import (
     PreferenceSerializer,
     SendSerializer,
-    SetPasswordConfirmSerializer,
-    SetPasswordRequestSerializer,
     VerifySerializer,
 )
-from .authentication import session_key
 from .errors import OtpExpired, OtpInvalid, OtpLocked, answer, with_details
 from .serializers import SmsOutboxSerializer
 
@@ -72,7 +67,7 @@ def _failure(request: Request, result: otp.VerifyResult) -> Response:
 
 
 class OtpSendView(APIView):
-    """Ask for a code for the signed-in person. Exempt from the OTP gate (it is how the gate is opened)."""
+    """Ask for a code for the signed-in person."""
 
     permission_classes = [RequiresPermission]
     required_permission = {"post": ANY_MEMBER}
@@ -83,10 +78,6 @@ class OtpSendView(APIView):
         data.is_valid(raise_exception=True)
         body = data.validated_data
         ref = (body["ref_type"], body.get("ref_id", "")) if body.get("ref_type") else None
-        if body["purpose"] == "LOGIN":  # a sign-in code belongs to the sign-in that asked for it
-            sid = sessions.session_id_of(request.auth) if isinstance(request.auth, dict) else ""
-            if sid:
-                ref = (otp.SESSION_REF, sid[:64])
         sent = otp.OtpService().send(body["purpose"], user=cast(Any, request.user), ref=ref, ip=_client_ip(request))
         return Response(
             {
@@ -106,29 +97,14 @@ class OtpVerifyView(APIView):
     def post(self, request: Request) -> Response:
         data = VerifySerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        claims = request.auth if isinstance(request.auth, dict) else {}
         result = otp.OtpService().verify(
             data.validated_data["challenge_id"],
             data.validated_data["code"],
             user=cast(Any, request.user),
-            session_key=session_key(claims) if claims else None,
         )
         if not result.ok:
             return _failure(request, result)
         return Response({"verified": True, "purpose": result.purpose})
-
-
-class OtpEndSessionView(APIView):
-    """Called by the shell just before it signs out of Keycloak: the verified session of this sign-in ends."""
-
-    permission_classes = [RequiresPermission]
-    required_permission = {"post": ANY_MEMBER}
-
-    @extend_schema(request=None, responses=dict)
-    def post(self, request: Request) -> Response:
-        claims = request.auth if isinstance(request.auth, dict) else {}
-        ended = otp.end_session(cast(Any, request.user), session_key(claims)) if claims else 0
-        return Response({"ended": ended})
 
 
 class OtpPreferenceView(APIView):
@@ -159,47 +135,6 @@ class OtpPreferenceView(APIView):
         data.is_valid(raise_exception=True)
         otp.set_preference(cast(Any, request.user), data.validated_data["channel"])
         return Response(self._body(request))
-
-
-class PublicFlowView(APIView):
-    """A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
-    `tests/authz/br_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
-    rate limits are the guard."""
-
-    authentication_classes: list[Any] = []
-    permission_classes = [AllowAny]
-
-
-class SetPasswordRequestView(PublicFlowView):
-    """Public. Asks for the code that lets a person choose a password; the answer never says whether they exist."""
-
-    @extend_schema(request=SetPasswordRequestSerializer, responses=dict)
-    def post(self, request: Request) -> Response:
-        data = SetPasswordRequestSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        body = data.validated_data
-        if not (body.get("identity") or body.get("token")):
-            raise ValidationFailed(
-                "Enter your e-mail address or mobile number.", message_bn="ইমেইল ঠিকানা বা মোবাইল নম্বর দিন।",
-                details=[{"field": "identity", "code": "required", "message": "Required."}],
-            )  # fmt: skip
-        return Response(
-            set_password.request_code(
-                identity=body.get("identity", ""), token=body.get("token", ""), ip=_client_ip(request)
-            )
-        )
-
-
-class SetPasswordConfirmView(PublicFlowView):
-    @extend_schema(request=SetPasswordConfirmSerializer, responses=dict)
-    def post(self, request: Request) -> Response:
-        data = SetPasswordConfirmSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        body = data.validated_data
-        result = set_password.confirm(body["challenge_id"], body["code"], body["new_password"])
-        if not result.ok:
-            return _failure(request, result)
-        return Response({"ok": True, "username": set_password.username_of(result)})
 
 
 class PushDeviceSerializer(serializers.Serializer[Any]):

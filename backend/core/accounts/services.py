@@ -1,5 +1,5 @@
-"""Writes for the accounts module: just-in-time provisioning, user administration through the Keycloak admin adapter,
-employees and preferences.
+"""Writes for the accounts module: user administration, employees and preferences. How people sign in, and their
+passwords, is `apps.br_login`.
 
 Audit: every write calls `core.audit` in the same transaction as the change, and publishes a domain event
 (`accounts.*`) after commit.
@@ -10,25 +10,19 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
-from datetime import timedelta
-from typing import Any, cast
+from collections.abc import Mapping
+from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
-from django.db import IntegrityError, transaction
-from django.utils import timezone
+from django.db import transaction
 
 from core.audit import services as audit
 from core.common import events
-from core.common.adapters import registry
 from core.common.colors import contrast_ratio, normalize_hex
 from core.common.exceptions import (
-    ApiError,
     ConflictError,
     PermissionDeniedError,
-    ServiceUnavailable,
     ValidationFailed,
 )
 from core.organizations import selectors as org_selectors
@@ -36,74 +30,11 @@ from core.organizations import services as org_services
 from core.organizations.models import Organization
 
 from . import selectors
-from .adapters.keycloak_admin import KeycloakAdminAdapter, KeycloakAdminError, KeycloakNewUser
 from .models import Employee, User, UserPreferences, UserProfile
 
 logger = logging.getLogger(__name__)
 
-LAST_LOGIN_REFRESH = timedelta(minutes=5)
 IDENTITY_FIELDS = ("username", "email", "display_name")
-
-
-class ProvisioningError(ApiError):
-    status_code = 401
-    code = "not_authenticated"
-    default_message = "This account cannot be provisioned."
-
-
-def _profile_from_claims(claims: Mapping[str, Any]) -> dict[str, str]:
-    sub = str(claims["sub"])
-    return {
-        "username": str(claims.get("preferred_username") or sub)[:150],
-        "email": str(claims.get("email") or "")[:254],
-        "display_name": str(claims.get("name") or claims.get("preferred_username") or "")[:200],
-    }
-
-
-def provision_user(claims: Mapping[str, Any]) -> User:
-    """Return the local user for `claims["sub"]`, creating it on the first request.
-
-    Exactly one row per `sub` even under concurrency: the unique constraint decides and the loser re-reads.
-    Profile fields follow Keycloak; `is_active` and `is_super_admin` never come from a token.
-    """
-    sub = str(claims["sub"])
-    profile = _profile_from_claims(claims)
-    now = timezone.now()
-
-    user = User.objects.filter(keycloak_sub=sub).first()
-    if user is None:
-        try:
-            with transaction.atomic():
-                user = User.objects.create(keycloak_sub=sub, last_login_at=now, **profile)
-                audit.record(None, "accounts.user.provisioned", user, audit.diff({}, profile))
-            return user
-        except IntegrityError:
-            user = User.objects.filter(keycloak_sub=sub).first()
-            if user is None:  # the sub is new but the username belongs to another identity
-                logger.warning(
-                    "username already used by another Keycloak identity", extra={"username": profile["username"]}
-                )
-                raise ProvisioningError() from None
-
-    if not user.is_active:
-        return user  # authentication rejects it; a deactivated account is not touched by sign-in attempts
-
-    changed = [name for name, value in profile.items() if getattr(user, name) != value]
-    stale = user.last_login_at is None or now - user.last_login_at > LAST_LOGIN_REFRESH
-    if changed or stale:
-        before = audit.snapshot(user, changed)
-        for name in changed:
-            setattr(user, name, profile[name])
-        user.last_login_at = now if stale else user.last_login_at
-        try:
-            with transaction.atomic():
-                user.save(update_fields=[*changed, "last_login_at"])
-                if changed:
-                    audit.record(None, "accounts.user.synced", user, audit.diff(before, audit.snapshot(user, changed)))
-        except IntegrityError:  # renamed to a username another user holds: keep the old one, do not fail the request
-            logger.warning("profile update skipped (username conflict)", extra={"user_id": str(user.pk)})
-            user.refresh_from_db()
-    return user
 
 
 # ---------------------------------------------------------------- helpers
@@ -113,35 +44,6 @@ MIN_TEXT_CONTRAST = 4.5
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
-
-
-def keycloak() -> KeycloakAdminAdapter:
-    return cast(KeycloakAdminAdapter, registry.get("keycloak_admin"))
-
-
-@contextmanager
-def keycloak_errors() -> Iterator[None]:
-    """Turn an adapter failure into an API error: 409 for "already exists", 503 for everything else."""
-    try:
-        yield
-    except KeycloakAdminError as exc:
-        logger.warning("keycloak admin call failed: %s", exc)  # the message never carries a secret
-        if exc.status == 409:
-            raise ConflictError(
-                "The identity provider already has a user with this username or e-mail.",
-                message_bn="পরিচয় সেবায় এই ইউজারনেম বা ইমেইলে ইতিমধ্যে একজন ব্যবহারকারী আছে।",
-                code="identity_conflict",
-            ) from None
-        raise ServiceUnavailable(
-            "The identity provider could not complete the request. Nothing was changed.",
-            message_bn="পরিচয় সেবা অনুরোধটি সম্পন্ন করতে পারেনি। কিছুই পরিবর্তন হয়নি।",
-        ) from None
-
-
-def split_name(display_name: str) -> tuple[str, str]:
-    """Keycloak keeps first and last name; `name` in the token is "first last", so the join round-trips."""
-    first, _, last = display_name.strip().rpartition(" ")
-    return (first, last) if first else (last, "")
 
 
 def _check_email(value: str, *, required: bool) -> str:
@@ -220,12 +122,9 @@ def _link_employee(actor: User, organization: Organization, user: User, employee
     employee.save()
 
 
-def create_user(actor: User, organization: Organization, data: dict[str, Any]) -> tuple[User, bool]:
-    """Create the identity in Keycloak first, then the local rows; if the local part fails, remove the Keycloak user.
-
-    Returns (user, invite_sent). The person sets their own password through the e-mailed Keycloak link
-    (`UPDATE_PASSWORD`); a failure to send it does not undo the account (an admin can send it again).
-    """
+@transaction.atomic
+def create_user(actor: User, organization: Organization, data: dict[str, Any]) -> User:
+    """A user of the organization, with profile and membership. How the person signs in is not decided here."""
     username = str(data.get("username", "")).strip().lower()
     if not USERNAME_RE.match(username):
         raise _invalid(
@@ -246,57 +145,20 @@ def create_user(actor: User, organization: Organization, data: dict[str, Any]) -
     ):
         raise _invalid("employee", "Employee not found.", "কর্মী পাওয়া যায়নি।", "not_found")
 
-    first, last = split_name(display_name)
-    adapter = keycloak()
-    with keycloak_errors():
-        keycloak_id = adapter.create_user(KeycloakNewUser(username, email, first, last))
-    try:
-        with transaction.atomic():
-            user = User.objects.create(
-                keycloak_sub=keycloak_id,
-                username=username,
-                email=email,
-                display_name=display_name,
-                created_by=actor,
-                updated_by=actor,
-            )
-            UserProfile.objects.create(
-                user=user,
-                org_unit=unit,
-                created_by=actor,
-                updated_by=actor,
-                **{name: str(data.get(name, "")).strip() for name in PROFILE_FIELDS},
-            )
-            UserPreferences.objects.create(user=user, created_by=actor, updated_by=actor)
-            org_services.add_membership(actor, organization, user.pk, None)
-            if data.get("employee") is not None:
-                _link_employee(actor, organization, user, data["employee"])
-            _audit_user(actor, "created", user, organization, audit.diff({}, _user_state(user, organization)))
-            _event("accounts.user.created", actor, user_id=user.pk, organization_id=organization.pk)
-    except BaseException:
-        _compensate(adapter, keycloak_id)
-        raise
-    invite_sent = True
-    if data.get("send_invite", True):
-        try:
-            adapter.send_actions_email(keycloak_id, ["UPDATE_PASSWORD"])
-        except KeycloakAdminError as exc:
-            logger.warning("invitation e-mail not sent: %s", exc)
-            invite_sent = False
-    else:
-        invite_sent = False
-    return user, invite_sent
-
-
-def _compensate(adapter: KeycloakAdminAdapter, keycloak_id: str) -> None:
-    """The local insert failed after Keycloak accepted the user: take the Keycloak user out again."""
-    try:
-        adapter.delete_user_by_id(keycloak_id)
-    except KeycloakAdminError:
-        logger.error(
-            "could not remove the Keycloak user after a failed create; remove it by hand",
-            extra={"keycloak_id": keycloak_id},
-        )
+    user = User.objects.create(
+        username=username, email=email, display_name=display_name, created_by=actor, updated_by=actor
+    )
+    UserProfile.objects.create(
+        user=user, org_unit=unit, created_by=actor, updated_by=actor,
+        **{name: str(data.get(name, "")).strip() for name in PROFILE_FIELDS},
+    )  # fmt: skip
+    UserPreferences.objects.create(user=user, created_by=actor, updated_by=actor)
+    org_services.add_membership(actor, organization, user.pk, None)
+    if data.get("employee") is not None:
+        _link_employee(actor, organization, user, data["employee"])
+    _audit_user(actor, "created", user, organization, audit.diff({}, _user_state(user, organization)))
+    _event("accounts.user.created", actor, user_id=user.pk, organization_id=organization.pk)
+    return user
 
 
 def unit_of(user: User) -> uuid.UUID | None:
@@ -333,16 +195,12 @@ def update_user(actor: User, organization: Organization, user: User, data: dict[
         raise PermissionDeniedError()
     _guard_identity_write(actor, organization, user)
     before = _user_state(user, organization)
-    changed_identity = False
     if "email" in data:
-        email = _check_email(str(data["email"]), required=True)
-        changed_identity |= email != user.email
-        user.email = email
+        user.email = _check_email(str(data["email"]), required=True)
     if "display_name" in data:
         name = str(data["display_name"]).strip()
         if not name:
             raise _invalid("display_name", "Name is required.", "নাম আবশ্যক।", "required")
-        changed_identity |= name != user.display_name
         user.display_name = name
     user.updated_by = actor
     user.save()
@@ -356,10 +214,6 @@ def update_user(actor: User, organization: Organization, user: User, data: dict[
     profile.save()
     if "employee" in data:
         _link_employee(actor, organization, user, data["employee"])
-    if changed_identity:  # inside the transaction: if Keycloak refuses, the local edit is rolled back
-        first, last = split_name(user.display_name)
-        with keycloak_errors():
-            keycloak().update_user(user.keycloak_sub, email=user.email, first_name=first, last_name=last)
     _audit_user(actor, "updated", user, organization, audit.diff(before, _user_state(user, organization)))
     _event("accounts.user.updated", actor, user_id=user.pk, organization_id=organization.pk)
     return user
@@ -367,7 +221,7 @@ def update_user(actor: User, organization: Organization, user: User, data: dict[
 
 @transaction.atomic
 def deactivate_user(actor: User, user: User, *, organization: Organization | None = None) -> User:
-    """Disable in Keycloak, end every session, then mark inactive locally. Users are never deleted."""
+    """Mark the user inactive and end every session. Users are never deleted."""
     if user.pk == actor.pk:
         raise ConflictError(
             "You cannot deactivate your own account.",
@@ -382,10 +236,9 @@ def deactivate_user(actor: User, user: User, *, organization: Organization | Non
     user.is_active = False
     user.updated_by = actor
     user.save()
-    adapter = keycloak()
-    with keycloak_errors():
-        adapter.set_enabled(user.keycloak_sub, False)
-        adapter.logout_user(user.keycloak_sub)
+    from core.audit.services import sessions  # lazy: the audit app imports the accounts models
+
+    sessions.end_sessions(user)
     _audit_user(actor, "deactivated", user, organization, audit.diff({"is_active": True}, {"is_active": False}))
     _event("accounts.user.deactivated", actor, user_id=user.pk)
     return user
@@ -399,29 +252,27 @@ def reactivate_user(actor: User, user: User, *, organization: Organization | Non
     user.is_active = True
     user.updated_by = actor
     user.save()
-    with keycloak_errors():
-        keycloak().set_enabled(user.keycloak_sub, True)
     _audit_user(actor, "reactivated", user, organization, audit.diff({"is_active": False}, {"is_active": True}))
     _event("accounts.user.reactivated", actor, user_id=user.pk)
     return user
 
 
-def send_reset_password(actor: User, user: User, *, organization: Organization | None = None) -> None:
-    """Keycloak e-mails the user a link to choose a new password. An administrator never sees or sets one."""
-    _guard_identity_write(actor, organization, user)
-    if not user.is_active:
-        raise ConflictError("The user is deactivated.", message_bn="ব্যবহারকারী নিষ্ক্রিয়।", code="user_inactive")
-    if not user.email:
-        raise _invalid("email", "The user has no e-mail address.", "ব্যবহারকারীর ইমেইল ঠিকানা নেই।", "required")
-    with keycloak_errors():
-        keycloak().send_actions_email(user.keycloak_sub, ["UPDATE_PASSWORD"])
-    _audit_user(actor, "password_reset_sent", user, organization, {})
-    organization_id = organization.pk if organization else None
-    _event("accounts.user.password_reset_sent", actor, user_id=user.pk, organization_id=organization_id)
+@transaction.atomic
+def ensure_user(username: str, email: str, display_name: str, *, is_super_admin: bool = False) -> User:
+    """The user with this name, made when missing. The caller has checked who may do this."""
+    user, created = User.objects.get_or_create(
+        username=username, defaults={"email": email, "display_name": display_name, "is_super_admin": is_super_admin}
+    )
+    if created:
+        _audit_user(
+            None, "created", user, None, audit.diff({}, {**_user_state(user, None), "is_super_admin": is_super_admin})
+        )
+    return user
 
 
-def create_super_admin(username: str, email: str, display_name: str, temporary_password: str) -> User:
-    """Bootstrap (management command): Keycloak user with a temporary password, local row, `is_super_admin`.
+@transaction.atomic
+def create_super_admin(username: str, email: str, display_name: str) -> User:
+    """Bootstrap (management command). `set_login_password` gives this person a number and a password.
 
     No organization membership: a super admin names the organization in `X-Organization-Id`.
     """
@@ -431,29 +282,9 @@ def create_super_admin(username: str, email: str, display_name: str, temporary_p
     email = _check_email(email, required=True)
     if User.objects.filter(username=username).exists():
         raise _invalid("username", "This username is already used.", "এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত।", "duplicate")
-    first, last = split_name(display_name or username)
-    adapter = keycloak()
-    with keycloak_errors():
-        keycloak_id = adapter.create_user(
-            KeycloakNewUser(username, email, first, last, temporary_password=temporary_password)
-        )
-    try:
-        with transaction.atomic():
-            user = User.objects.create(
-                keycloak_sub=keycloak_id,
-                username=username,
-                email=email,
-                display_name=display_name or username,
-                is_super_admin=True,
-            )
-            UserProfile.objects.create(user=user)
-            UserPreferences.objects.create(user=user)
-            _audit_user(
-                None, "created", user, None, audit.diff({}, {**_user_state(user, None), "is_super_admin": True})
-            )
-    except BaseException:
-        _compensate(adapter, keycloak_id)
-        raise
+    user = ensure_user(username, email, display_name or username, is_super_admin=True)
+    UserProfile.objects.create(user=user)
+    UserPreferences.objects.create(user=user)
     events.publish("accounts.user.created", actor_id=None, user_id=user.pk, organization_id=None)
     return user
 

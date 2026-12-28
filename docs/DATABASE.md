@@ -51,8 +51,10 @@ erDiagram
 | display_code | varchar(12) | `CML`, `DA` |
 | level_id | FK officelevel | |
 | parent_id | FK office null | tree |
-| name_bn / name_en | varchar(120) | display name, typed on the office |
-| status | varchar(10) | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` (INACTIVE only through `deactivate_office`) |
+| place_bn / place_en | varchar(120) | what the Admin types: `রাজবাড়ী` (12.3) |
+| name_bn / name_en | varchar(200) | the shown name, `SSAE/WAY-রাজবাড়ী`; written only by `naming.write_names` from the place and `br.store.name_format` |
+| status | varchar(10) | `PROPOSED`, `PREPARING`, `LIVE`, `CLOSED` (12.3). Only a LIVE store moves stock; CLOSED only through `deactivate_office` |
+| live_since | timestamptz null | when the store went live |
 | org_unit_id | FK core org unit, unique | sync (D-BR-003). The unit code is the key without `/` |
 | warehouse_id | FK core warehouse, unique null | only when `level.is_store` |
 | station_code | varchar(12) null | link to `br_map_station.code` |
@@ -61,6 +63,23 @@ erDiagram
 | sort | int | order inside parent |
 
 Constraints: unique (organization, key); org_unit and warehouse one-to-one; latitude and longitude range checks. Index (organization, parent). Migration `0002_offices`.
+
+Migrations `0010_names_states_acting` and `0011_names_and_states_data`: the old name became the place; `ACTIVE`/`PILOTED` became `LIVE` for a store with any stock paper and for every other office, else `PREPARING`; `INACTIVE` became `CLOSED`.
+
+### br_org_actingassignment (12.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by, organization_id | base columns | |
+| office_id | FK office | PROTECT |
+| post | varchar(20) | `SSAE`, `AEN`, `SAEN`, `DEN` |
+| person_id | FK user | who acts |
+| absent_id | FK user null | who is away; empty when the post is vacant |
+| starts_on, ends_on | date | both included, Dhaka days; check `br_acting_dates` |
+| reason | varchar(300) | |
+| assignment_id | FK core role assignment, unique | the right itself, valid for the same days |
+| ended_at, ended_by_id | null | ended before the last day |
+
+Never deleted. No two rows of one post share a day (`services_acting.name_acting`, under a lock). Index (office, post, starts_on).
 
 ### br_org_officeroletemplate (1.3)
 | Column | Type | Notes |
@@ -111,9 +130,9 @@ Unique (content_type, object_id); index (seed_tag, step). Not a business record.
 |---|---|
 | organization_id, employee_no (null), name_bn, name_en, designation_id, office_id, gang_id (null) | office is any office level; a gang must belong to the same office |
 | staff_type | defaults from the designation |
-| mobile (varchar, null) | stored as `+8801XXXXXXXXX`; `01…`, `+880…`, `880…` and Bangla digits are all accepted and normalised |
+| mobile (varchar, null) | stored as `01XXXXXXXXX` since 12.2 (migration `br_org.0009`); it is the login number, so a person with an open login must have one; `01…`, `+880…`, `880…` and Bangla digits are all accepted and normalised |
 | email (null) | stored in lower case |
-| user_id (one-to-one core user, null) | the login; the password is never stored here (Keycloak owns it) |
+| user_id (one-to-one core user, null) | the login; the password is in `br_login_loginaccount`, as a hash |
 | otp_channel_pref (`email`,`sms`,`none`), is_active | |
 | photo_id, signature_id (`br_org.0006`) | FK `files.Attachment`, nullable, PROTECT; owner type `br_org.employee` (D-BR-093) |
 Unique per organization: employee_no, mobile, `lower(email)` (each only where not null). BR keeps its own employee table; core's `accounts.Employee` is not used (D-BR-018).
@@ -125,12 +144,24 @@ Unique per organization: employee_no, mobile, `lower(email)` (each only where no
 | gang | organization_id, section_id, office_id (copied from the section so scope is one join), number (varchar 8, Bangla digits stored as ASCII; unique per office), km_from, km_to, mate_count, keyman_count, wayman_count (seeded from the Daily Note; real membership is employees with `gang_id`), is_active |
 Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whether the post number after the slash is a kilometre post.
 
+## br_login
+Our own login (12.1). Hashes only: no password, code or token can be read from these tables.
+
+| Table | Columns |
+|---|---|
+| br_login_loginaccount (12.1) | user_id (unique), mobile null (unique; only for a person without a staff record), password_hash (Argon2), password_set_at |
+| br_login_loginguard (12.1) | key (HMAC of the number, unique, also for unknown numbers), failures, last_try_at, locked_until. Deleted a day after the last try |
+| br_login_loginticket (12.1) | token_hash (unique), flow (`LOGIN`,`FIRST_LOGIN`,`RESET`,`APP`), step (`CODE`,`PASSWORD`), user_id null (unknown number), number_key, code_hash, code_expires_at, expires_at, used_at. Deleted after a day |
+| br_login_loginsession (12.1) | user_id, kind (`WEB`,`APP`), token_hash (unique), token_expires_at null (phone), device_hash, device_name, ip, user_agent, started_at, last_seen_at, ended_at, end_reason (`LOGOUT`,`IDLE`,`EXPIRED`,`DEVICE_ENDED`,`PASSWORD`,`STOLEN`). Its id is the session id in the base table of sessions |
+| br_login_refreshtoken (12.1) | session_id, token_hash (unique), used_at. Deleted 7 days after the session ended |
+| br_login_rememberedbrowser (12.1) | user_id, remembered_at, ended_at |
+
 ## br_comms
 | Table | Columns |
 |---|---|
-| br_comms_otpchallenge (2.2) | id, purpose (`LOGIN`,`DIRECT_OUT`,`REQ_COLLECT`,`SET_PASSWORD`,`MOBILE_SIGNIN`), user_id null, channel (`email`,`sms`,`email+sms`), target_mask (`r***@x.com`), target_key (HMAC of the person or address, rate limits), code_hash (HMAC of id and code), expires_at, attempts, consumed_at (verified), failed_at (attempts used up), ref_type, ref_id, ip |
-| br_comms_otpsession (2.2) | user_id, session_key (Keycloak `sid`), verified_at, expires_at; unique (user, session_key). The gate lets a request through when its session has a live row |
-| br_comms_otplock (2.2) | user_id, locked_at, unlocked_at null, unlocked_by. An open row (unlocked_at null) is a locked account; failures are counted from the last unlock; set-password codes are not counted. One open row per user (unique constraint, 0004) |
+| br_comms_otpchallenge (2.2) | id, purpose (`DIRECT_OUT`,`REQ_COLLECT`; `LOGIN`,`SET_PASSWORD`,`MOBILE_SIGNIN` only in rows of before 12.2), user_id null, channel (`email`,`sms`,`email+sms`), target_mask (`r***@x.com`), target_key (HMAC of the person or address, rate limits), code_hash (HMAC of id and code), expires_at, attempts, consumed_at (verified), failed_at (attempts used up), ref_type, ref_id, ip |
+| br_comms_otpsession (2.2) | user_id, session_key, verified_at, expires_at; unique (user, session_key). Not used since 12.2; the rows of before are kept |
+| br_comms_otplock (2.2) | user_id, locked_at, unlocked_at null, unlocked_by. An open row (unlocked_at null) is a locked account; failures are counted from the last unlock. One open row per user (unique constraint, 0004) |
 | br_comms_smsoutbox (2.1) | to (`+8801…`), sender (≤11), text, encoding (`GSM7`,`UCS2`), parts, status (`MOCKED`,`SENT`,`FAILED`), provider (`mock`,`bulksmsbd`,`mimsms`,`sendmysms`); index on created_at and to. Only the mock adapter writes it now; the delivery log (2.3) records real sends |
 | br_comms_emailoutbox (2.1) | to, subject, text, html, attachments (jsonb, base64, only while queued), status (`SENT`,`QUEUED`,`FAILED`), mode (`mailpit`,`gmail`), send_on (date, queued mails), sent_at, message_id, error (reason code only). The daily cap guard counts today's `SENT` rows; a sent row clears text, html and attachments |
 | (no table) event catalogue | The events are declared in code (`notify/catalogue.py::register_event`, `notify/events.py`), like permissions and settings; a table would only repeat them. `test_catalogue_complete` fails when code emits an unregistered event |
@@ -286,7 +317,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | org_units (**built in 1.1**) | org, parent_id (tree), code, name, type (HQ/DIVISION/DEPARTMENT/ZONE/WORKSHOP/DEPOT/OFFICE), head_user_id | 1.1 |
 | cost_centres (**built in 1.1**) | org, code, name, org_unit_id | 1.1 |
 | fiscal_years (**built in 1.1**) | org, code ("2026-27"), start_date, end_date, is_closed | 1.1 |
-| users (**built in 0.3**, table `accounts_user`) | id UUIDv7, keycloak_sub UNIQUE (varchar 64), username UNIQUE, email, display_name, is_active, is_super_admin, last_login_at, created_at/updated_at, created_by/updated_by (self FK, PROTECT). No password column (Keycloak owns passwords). `deactivated_at` is not stored: users are deactivated with `is_active`; the audit log (2.1) records when. | 0.3/1.2 |
+| users (**built in 0.3**, table `accounts_user`) | id UUIDv7, external_id UNIQUE (varchar 64; a new uuid; the old name was changed by `accounts.0003`), username UNIQUE, email, display_name, is_active, is_super_admin, last_login_at, created_at/updated_at, created_by/updated_by (self FK, PROTECT). No password column (see `br_login_loginaccount`). `deactivated_at` is not stored: users are deactivated with `is_active`; the audit log (2.1) records when. | 0.3/1.2 |
 | user_profiles (**built in 1.2**) | user (1:1, CASCADE), designation, phone, photo_path (plain path until the files app, 2.1), org_unit_id. The employee link lives on `employees.user_id` (a user may be an employee of several organizations), so the profile has no `employee_id`. | 1.2 |
 | employees (**built in 1.2**) | org, employee_no, name_en/bn, designation, org_unit (PROTECT), phone, email, user_id NULL (FK PROTECT), is_active + soft-delete columns. UNIQUE(org, employee_no); UNIQUE(org, user) where user is not null. `external_ref` comes with the HR sync (13.2). | 1.2 |
 | organization_memberships (**built in 1.1**) | user, org, is_default, joined_at, is_active. UNIQUE(user, org); **partial unique index** one `is_default` per user | 1.1 |
@@ -299,8 +330,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | role_assignments (**built in 1.3**, `rbac_roleassignment`) | org, user, role, scope_mode (INHERIT/ORGANIZATION/ORG_UNIT/WAREHOUSES), org_unit_id NULL, valid_from/valid_to (inclusive dates), granted_by, reason, is_active (False = revoked), revoked_at/by. CHECK ORG_UNIT needs a unit; CHECK valid_to ≥ valid_from. Index (org, user, is_active). Revoked, never deleted. UNIQUE (org, user, role, scope_mode, org_unit, valid_from, valid_to) where `is_active` (NULLs equal; migration `rbac.0002`). | 1.3 |
 | role_assignment_warehouses (**built in 4.2**, `rbac_roleassignmentwarehouse`) | assignment (CASCADE), warehouse (PROTECT). UNIQUE(assignment, warehouse) — the list of an assignment with scope_mode WAREHOUSES, replaced as a whole when it changes (the audit entry keeps the earlier list as codes). CR-104: `excluded` (bool); with scope_mode ORG_UNIT the rows are warehouses added to the unit, or left out of it | 4.2, CR-104 |
 | audit_logs (**built in 2.1**, table `audit_auditlog`) | org NULL, org_unit_id NULL (unit of the object when written; unit-scoped reads), actor_id NULL, actor_type (USER/SYSTEM/API_CLIENT), action, object_type, object_id, object_repr, changes JSONB (before/after, secrets masked), ip, user_agent, request_id, at. **Append-only trigger.** `org` and `actor` have no DB constraint (the rows can never be updated to follow them). Indexes (org, object_type, object_id, at), (org, id), (actor, at). | 2.1 |
-| login_events (**built in 2.1**, `audit_loginevent`) | user NULL (PROTECT), username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), keycloak_event_id UNIQUE, keycloak_session_id, ip, user_agent, browser, os, device, geo_country/city NULL, at. Belongs to a person, so no `organization_id`: read through memberships. Index (user, at). | 2.1 |
-| api_sessions (**built in 2.1**, `audit_apisession`) | user (PROTECT), keycloak_session_id UNIQUE (token `sid`), started_at, last_seen_at (written at most once a minute), ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED). No `organization_id`, as above. Index (user, last_seen_at). | 2.1 |
+| login_events (**built in 2.1**, `audit_loginevent`) | user NULL (PROTECT), username_attempted, event_type (LOGIN/LOGIN_ERROR/LOGOUT/…), event_id UNIQUE, session_key (names of `audit.0004`), ip, user_agent, browser, os, device, geo_country/city NULL, at. Belongs to a person, so no `organization_id`: read through memberships. Index (user, at). | 2.1 |
+| api_sessions (**built in 2.1**, `audit_apisession`) | user (PROTECT), session_key UNIQUE (the id of the `br_login` session), started_at, last_seen_at (written at most once a minute), ip, user_agent, ended_at, end_reason (LOGOUT/FORCED/EXPIRED). No `organization_id`, as above. Index (user, last_seen_at). | 2.1 |
 | attachments (**built in 2.1**, `files_attachment`) | org, owner_type, owner_id, file UNIQUE (storage key), original_name, content_type (sniffed), size, sha256, uploaded_by (PROTECT), is_active + soft-delete columns. Index (org, owner_type, owner_id). | 2.1 |
 | setting_definitions | **No table** (D-040): definitions are code, in each app's `settings_defs.py`. | 2.2 |
 | setting_values (**built in 2.2**, `settings_registry_settingvalue`) | key, level (SYSTEM/ORGANIZATION/WAREHOUSE/ITEM), org NULL (PROTECT), warehouse_id NULL and item_id NULL (plain ids on purpose: `core` never depends on an app migration, D-050), value JSONB, secret_value (Fernet ciphertext, only for secret definitions). UNIQUE(key, level, org, warehouse_id, item_id) NULLS NOT DISTINCT; CHECK the target columns match the level. | 2.2 |

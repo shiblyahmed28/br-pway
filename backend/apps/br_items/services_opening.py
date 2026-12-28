@@ -18,7 +18,7 @@ from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 
 from apps.br_comms.notify.services import emit
-from apps.br_org import selectors as org_selectors
+from apps.br_org import holders
 from apps.br_org.models import Office
 from apps.br_store import policy
 from apps.inventory import selectors as inventory_selectors
@@ -326,7 +326,7 @@ def submit(actor: User, organization: Organization, office: Office) -> OpeningSe
         raise _locked_error()
     if not session.lines.exists():
         raise _invalid("lines", "Enter at least one quantity first.", "আগে অন্তত একটি পরিমাণ লিখুন।", "no_lines")
-    own = org_selectors.office_qs(actor, organization, policy.INCHARGE_APPROVE).filter(pk=office.pk).exists()
+    own = holders.is_in_charge(actor, organization, office)
     chain = chain_for(organization, office, by_incharge=own)
     if not chain:
         raise _invalid("chain", "The approval chain is empty.", "অনুমোদনের ধারা ফাঁকা।", "no_chain")
@@ -581,3 +581,8 @@ def import_xlsx(
         save_lines(actor, organization, office, rows)
         report["saved"] = True
     return report
+
+
+def is_approved(office: Office) -> bool:
+    """The opening stock of the store is approved and posted: one of the checks before it goes live."""
+    return OpeningSession.objects.filter(office=office, status=OpeningStatus.LOCKED).exists()

@@ -23,7 +23,7 @@ function office(
     parent: null,
     name_bn: key,
     name_en: key,
-    status: 'ACTIVE',
+    status: 'LIVE',
     station_code: null,
     lat: null,
     lon: null,

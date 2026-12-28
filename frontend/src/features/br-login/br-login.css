@@ -1,0 +1,57 @@
+.br-login-page {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  grid-template-columns: min(440px, 100%);
+  gap: 16px;
+  background: var(--g-50);
+  padding: 24px;
+}
+.br-login-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.br-login-head img {
+  height: 56px;
+}
+.br-login-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 28px 24px;
+  color: var(--ink);
+}
+.br-login-card h1 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+  color: var(--g-800);
+}
+.br-login-card p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.br-login-card .br-login-error {
+  color: var(--red-600);
+}
+.br-login-boxes {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.br-login-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+/* 48 px, for a thumb: this page is also the login of the phone site */
+.br-login-card .ant-form-item .ant-input,
+.br-login-card .ant-btn-primary {
+  min-height: 48px;
+}
+.br-login-card .ant-input-affix-wrapper {
+  padding-block: 0;
+}

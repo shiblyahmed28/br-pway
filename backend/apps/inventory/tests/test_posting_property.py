@@ -33,7 +33,7 @@ class LedgerProperties(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        owner = User.objects.create(keycloak_sub="prop", username="prop", is_super_admin=True)
+        owner = User.objects.create(external_id="prop", username="prop", is_super_admin=True)
         organization = make_org("ORG-P")
         make_member(owner, organization)
         cls.world = build_world(owner, organization)

@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { endOtpSession } from '@/api/brComms';
 import { useMe } from '@/api/me';
 import { useMyScope } from '@/api/brScope';
 import { useAuth } from '@/auth/AuthProvider';
@@ -24,9 +23,7 @@ export default function ProfilePage() {
           <small>
             {[
               pick(s?.title?.name_bn, s?.title?.name_en),
-              s?.offices.length === 1
-                ? `SSAE/WAY ${pick(s.offices[0]?.name_bn, s.offices[0]?.name_en)}`
-                : '',
+              s?.offices.length === 1 ? pick(s.offices[0]?.name_bn, s.offices[0]?.name_en) : '',
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -50,11 +47,7 @@ export default function ProfilePage() {
             {t('fullSite')}
           </Link>
         )}
-        <button
-          type="button"
-          className="br-m-btn red"
-          onClick={() => void endOtpSession().then(() => signOut())}
-        >
+        <button type="button" className="br-m-btn red" onClick={() => void signOut()}>
           {t('signOut')}
         </button>
       </div>

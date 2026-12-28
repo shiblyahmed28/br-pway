@@ -9,6 +9,7 @@ from typing import Any, TypedDict, cast
 
 from django.conf import settings
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 
 from apps.inventory.models import StockDocument, StockTransfer
 from apps.inventory.models.document import DocumentState
@@ -19,7 +20,17 @@ from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
 from core.rbac.scope import EVERYTHING, Scope
 
-from .models import BrRoleProfile, DashboardType, Employee, Gang, Office, OfficeRoleTemplate, Section
+from .models import (
+    ActingAssignment,
+    BrRoleProfile,
+    DashboardType,
+    Employee,
+    Gang,
+    Office,
+    OfficeRoleTemplate,
+    OfficeStatus,
+    Section,
+)
 
 
 class BrConfig(TypedDict):
@@ -117,10 +128,12 @@ def has_open_documents(office: Office) -> bool:
 
 
 def children_map(organization_id: Any) -> dict[Any, list[Office]]:
-    """Offices that are not inactive, grouped by parent id (one query). The base of every subtree walk."""
+    """Offices that are not closed, grouped by parent id (one query). The base of every subtree walk."""
     out: dict[Any, list[Office]] = defaultdict(list)
     for row in (
-        Office.objects.filter(organization_id=organization_id).exclude(status="INACTIVE").order_by("sort", "key")
+        Office.objects.filter(organization_id=organization_id)
+        .exclude(status=OfficeStatus.CLOSED)
+        .order_by("sort", "key")
     ):
         out[row.parent_id].append(row)
     return out
@@ -173,7 +186,7 @@ def user_offices(user: User, organization: Organization, permission: str | None 
     return (
         office_qs(user, organization, permission)
         .filter(level__is_store=True)
-        .exclude(status="INACTIVE")
+        .exclude(status=OfficeStatus.CLOSED)
         .order_by("key")
     )
 
@@ -211,13 +224,19 @@ DASHBOARD_PRIORITY = (
 
 
 def user_profiles(user: User, organization: Organization) -> list[BrRoleProfile]:
-    """BR role profiles of the person's current role assignments, in role-code order."""
+    """BR role profiles of the person's current role assignments, in role-code order: their own posts first, then
+    those they act for."""
     role_ids = [role.pk for role, _scope in rbac_selectors.role_scopes(user, organization)]
-    return list(
+    profiles = (
         BrRoleProfile.objects.filter(role_id__in=role_ids, office__organization=organization)
         .select_related("office", "role", "office__level")
         .order_by("role__code")
     )
+    acting = set(
+        ActingAssignment.objects.filter(person=user, ended_at__isnull=True, ends_on__gte=timezone.localdate())
+        .values_list("assignment__role_id", flat=True)
+    )  # fmt: skip
+    return sorted(profiles, key=lambda p: p.role_id in acting)
 
 
 def user_title(user: User, organization: Organization) -> dict[str, str]:
@@ -281,7 +300,9 @@ def holder_counts(organization_id: Any) -> dict[Any, int]:
     from core.rbac.models import RoleAssignment
 
     rows = (
-        RoleAssignment.objects.filter(is_active=True, role__br_profile__office__organization_id=organization_id)
+        RoleAssignment.objects.filter(
+            is_active=True, br_acting__isnull=True, role__br_profile__office__organization_id=organization_id
+        )
         .values("role__br_profile__office_id")
         .annotate(n=Count("user", distinct=True))
         .values_list("role__br_profile__office_id", "n")
@@ -290,12 +311,14 @@ def holder_counts(organization_id: Any) -> dict[Any, int]:
 
 
 def roles_by_user(user_ids: Collection[Any]) -> dict[Any, list[dict[str, str]]]:
-    """Active roles of each user: `{code, role_type, office}` (one query)."""
+    """Active roles of each user, without the posts they only act for: `{code, role_type, office}` (one query)."""
     from core.rbac.models import RoleAssignment
 
     out: dict[Any, list[dict[str, str]]] = {}
     rows = (
-        RoleAssignment.objects.filter(user_id__in=list(user_ids), is_active=True, role__br_profile__isnull=False)
+        RoleAssignment.objects.filter(
+            user_id__in=list(user_ids), is_active=True, br_acting__isnull=True, role__br_profile__isnull=False
+        )
         .select_related("role__br_profile__office")
         .order_by("role__code")
     )
@@ -310,18 +333,21 @@ def roles_by_user(user_ids: Collection[Any]) -> dict[Any, list[dict[str, str]]]:
 
 
 def role_holders(role: Any) -> list[dict[str, Any]]:
-    """The people who hold `role` now: name, designation, mobile and e-mail from their employee record."""
+    """The people who hold `role`, and whoever acts for them now (`acting`): name, designation, mobile and e-mail from
+    their employee record."""
     from core.rbac.models import RoleAssignment
 
-    users = RoleAssignment.objects.filter(role=role, is_active=True, user__is_active=True).values_list(
-        "user", flat=True
-    )
+    from . import holders
+
+    given = RoleAssignment.objects.filter(role=role, is_active=True, br_acting__isnull=True, user__is_active=True)
+    acting = set(holders.running().filter(assignment__role=role).values_list("person_id", flat=True))
+    users = set(given.values_list("user_id", flat=True)) | acting
     rows = Employee.objects.filter(user__in=list(users)).select_related("designation").order_by("name_en")
     return [
         {
             "user_id": e.user_id, "employee_id": e.pk, "name_bn": e.name_bn, "name_en": e.name_en,
             "designation_bn": e.designation.name_bn, "designation_en": e.designation.name_en,
-            "mobile": e.mobile, "email": e.email,
+            "mobile": e.mobile, "email": e.email, "acting": e.user_id in acting,
         }
         for e in rows
     ]  # fmt: skip

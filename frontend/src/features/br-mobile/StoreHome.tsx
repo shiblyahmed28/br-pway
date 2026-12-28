@@ -27,7 +27,7 @@ export default function StoreHome() {
     <>
       <Head
         title={pick(scope.data?.person?.name_bn, scope.data?.person?.name_en) || t('appName')}
-        sub={office ? `SSAE/WAY ${pick(office.name_bn, office.name_en)}` : undefined}
+        sub={office ? pick(office.name_bn, office.name_en) : undefined}
       />
       <div className="br-m-body">
         <ListState query={dash} empty={false} text="" />

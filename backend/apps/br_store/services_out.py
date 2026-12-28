@@ -22,6 +22,7 @@ from django.utils import timezone
 
 from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
+from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.br_org.rules import setting
@@ -441,10 +442,6 @@ def _requester_id(info: BrIssueInfo) -> str | None:
     return str(info.employee.user_id) if info.employee and info.employee.user_id else None
 
 
-def _is_incharge(actor: User, organization: Organization, office: Office) -> bool:
-    return org_selectors.office_qs(actor, organization, INCHARGE_APPROVE).filter(pk=office.pk).exists()
-
-
 # ---------------------------------------------------------------- create and change a draft
 @transaction.atomic
 def create_direct_out(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
@@ -556,7 +553,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
 
 def waits_for_incharge(actor: User, organization: Organization, office: Office) -> bool:
     """Will a document this person sends wait for the Store In-Charge first?"""
-    return policy.incharge_required(office, "direct_out") and not _is_incharge(actor, organization, office)
+    return policy.incharge_required(office, "direct_out") and not holders.is_in_charge(actor, organization, office)
 
 
 def _stage(info: BrIssueInfo, actor: User | None, stage: str, note: str = "") -> None:

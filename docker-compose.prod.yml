@@ -11,8 +11,6 @@ x-backend-env: &backend-env
   FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY in .env (see .env.example)}
   ALLOWED_HOSTS: ${APP_HOSTNAME:?set APP_HOSTNAME, the public host name}
   CSRF_TRUSTED_ORIGINS: ${APP_PUBLIC_URL:?set APP_PUBLIC_URL, e.g. https://pway.example.org}
-  KEYCLOAK_PUBLIC_URL: ${APP_PUBLIC_URL}/auth
-  KEYCLOAK_ADMIN_ADAPTER: http
   EMAIL_HOST: ${EMAIL_HOST:?set EMAIL_HOST}
   EMAIL_PORT: ${EMAIL_PORT:-587}
   ATTACHMENTS_ROOT: /app/var/attachments
@@ -36,20 +34,6 @@ services:
 
   redis:
     deploy: *small
-
-  keycloak:
-    command: ["start", "--optimized", "--import-realm"]
-    ports: !reset []
-    environment:
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL}
-      # the developers' localhost addresses of the realm file collapse into the public one
-      DEV_ORIGIN_A: ${APP_PUBLIC_URL}
-      DEV_ORIGIN_B: ${APP_PUBLIC_URL}
-      DEV_ORIGIN_C: ${APP_PUBLIC_URL}
-      KC_HOSTNAME: ${APP_PUBLIC_URL}/auth
-      KC_HOSTNAME_STRICT: "true"
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"  # the backend keeps talking to http://keycloak:8080
-    deploy: *medium
 
   backend:
     <<: *backend-prod

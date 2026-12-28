@@ -32,9 +32,7 @@ def scoped_client(organization, user_factory, codes, unit):
 
 
 def login_event(user, event_type="LOGIN") -> LoginEvent:
-    return LoginEvent.objects.create(
-        user=user, event_type=event_type, keycloak_event_id=uuid.uuid4().hex, at=timezone.now()
-    )
+    return LoginEvent.objects.create(user=user, event_type=event_type, event_id=uuid.uuid4().hex, at=timezone.now())
 
 
 # ---------------------------------------------------------------- audit log

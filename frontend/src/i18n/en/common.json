@@ -7,12 +7,9 @@
   "save": "Save",
   "reset": "Reset",
   "auth": {
-    "redirecting": "Taking you to sign in…",
-    "completing": "Completing sign in…",
     "failedTitle": "Sign in did not complete",
     "failedText": "Something went wrong while signing you in. Please try again.",
-    "signInAgain": "Sign in again",
-    "sessionEnded": "Your session ended. Please sign in again."
+    "signInAgain": "Sign in again"
   },
   "notFound": {
     "title": "Page not found",

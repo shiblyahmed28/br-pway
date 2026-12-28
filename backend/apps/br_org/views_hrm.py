@@ -145,7 +145,7 @@ class EmployeeListView(APIView):
             )  # fmt: skip
         if params.get("role_type"):
             holders = RoleAssignment.objects.filter(
-                is_active=True, role__br_profile__role_type=params["role_type"].upper()
+                is_active=True, br_acting__isnull=True, role__br_profile__role_type=params["role_type"].upper()
             ).values("user_id")
             queryset = queryset.filter(user_id__in=holders)
         if params.get("login") in ("0", "1"):

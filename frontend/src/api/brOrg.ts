@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiUpload } from './client';
 
 /** Typed client for the BR office, role and HRM endpoints (docs/API.md, prompts 1.3 and 1.4). */
-export type OfficeStatus = 'ACTIVE' | 'PROPOSED' | 'PILOTED' | 'INACTIVE';
+export type OfficeStatus = 'PROPOSED' | 'PREPARING' | 'LIVE' | 'CLOSED';
 
 export interface OfficeNode {
   key: string;
@@ -14,8 +14,12 @@ export interface OfficeNode {
   band_color: string;
   node_color: string;
   parent: string | null;
+  /** What everybody reads: SSAE/WAY-রাজবাড়ী. The server makes it from the place. */
   name_bn: string;
   name_en: string;
+  /** What the Admin types: রাজবাড়ী. */
+  place_bn?: string;
+  place_en?: string;
   status: OfficeStatus;
   station_code: string | null;
   lat: string | null;
@@ -45,6 +49,8 @@ export interface RoleHolder {
   designation_en: string;
   mobile: string | null;
   email: string | null;
+  /** Stands in for the holder of the post now. */
+  acting?: boolean;
 }
 
 export interface OfficeRole {
@@ -186,7 +192,7 @@ export const useUpdateOffice = () =>
 
 export const useDeactivateOffice = () =>
   useRefreshing((key: string) =>
-    apiFetch<OfficeDetail>(officePath(key), { method: 'PATCH', body: { status: 'INACTIVE' } }),
+    apiFetch<OfficeDetail>(officePath(key), { method: 'PATCH', body: { status: 'CLOSED' } }),
   );
 
 export const useCreateRole = () =>

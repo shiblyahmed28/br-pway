@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_hrm, views_settings
+from . import views, views_acting, views_hrm, views_settings
 
 # Office keys can hold a `/` (`SSAE/WAY-CML`), so they are matched with the path converter. Longer patterns first.
 urlpatterns: list[URLPattern | URLResolver] = [
@@ -14,6 +14,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("offices/", views.OfficeListView.as_view(), name="br-office-list"),
     path("offices/<path:key>/roles/<str:role_code>/", views.OfficeRoleDetailView.as_view(), name="br-office-role"),
     path("offices/<path:key>/roles/", views.OfficeRolesView.as_view(), name="br-office-roles"),
+    path("offices/<path:key>/live/", views_acting.OfficeLiveView.as_view(), name="br-office-live"),
+    path("acting/", views_acting.ActingListView.as_view(), name="br-acting"),
+    path("acting/options/", views_acting.ActingOptionsView.as_view(), name="br-acting-options"),
+    path("acting/<uuid:pk>/end/", views_acting.ActingEndView.as_view(), name="br-acting-end"),
     path("offices/<path:key>/", views.OfficeDetailView.as_view(), name="br-office-detail"),
     path("designations/", views_hrm.DesignationListView.as_view(), name="br-designations"),
     path("designations/<uuid:pk>/", views_hrm.DesignationDetailView.as_view(), name="br-designation"),

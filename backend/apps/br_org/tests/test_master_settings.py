@@ -81,6 +81,7 @@ def test_a_default_that_the_table_names_is_the_default_of_the_setting():
         "br.approval.den_large_excess": False, AMOUNT: 2_000_000, "br.enforce.inspection_transfer": False,
         "br.approval.reminder_days": 1, "br.approval.den_after_days": 3, "br.sanction.new": 65, "br.sanction.sh": 60,
         "br.sanction.us": 50, "br.otp.direct_out_enabled": True, "br.otp.req_collect_enabled": True,
+        "br.otp.channel": "sms",
         "br.login.phone_days": 30, "br.login.web_otp": "every_login", "br.login.browser_days": 30,
         "br.entry.late_reason_days": 3, "br.return.draft_day": 1, "br.return.due_day": 20,
         "br.return.reminder_days_before": 5, "br.return.recipients": ["division", "hq", "sub_division", "zone"],
@@ -90,10 +91,9 @@ def test_a_default_that_the_table_names_is_the_default_of_the_setting():
     }  # fmt: skip
     said |= {k: True for row in registry.master_rows() if row.code == "stock_in_approval" for k in row.keys}
     assert {key: registry.definition(key).default for key in said} == said
-    # "As in this plan" names no value; the two below change with the step that builds them
+    # "As in this plan" names no value; the one below changes with the step that builds it
     plan = {k for row in registry.master_rows() if row.code == "approval_steps" for k in row.keys}
     waiting = {
-        "br.otp.channel",  # e-mail until codes can really go by SMS: TODO(CO-227)
         "br.otp.direct_out_recipient",  # the issuer until the stock-out code goes to the SSAE: TODO(CO-228)
     }
     assert {k for row in registry.master_rows() for k in row.keys} == set(said) | plan | waiting
@@ -245,8 +245,6 @@ WAITING = {
     "br.enforce.incharge_req_issue": "13.4",  # TODO(CO-232)
     "br.sanction.*": "14.3",  # TODO(CO-233)
     "br.return.recipients": "14.4",  # TODO(CO-234)
-    "br.login.*": "12.1",  # TODO(CO-227)
-    "br.store.name_format": "12.3",  # TODO(CO-235)
     "br.challan.qr": "14.2",  # TODO(CO-236)
     "br.app.oldest_version": "18.8",  # TODO(CO-237)
     "br.summary.*": "17.4",  # TODO(CO-238)

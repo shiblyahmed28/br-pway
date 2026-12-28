@@ -31,6 +31,8 @@ export interface ReturnRow {
 export interface ReturnDetail extends ReturnRow {
   pools: { code: string; name_bn: string; rows: number }[];
   will_send_to: { user: string; name: string }[];
+  /** The keeper checks; the In-Charge only in a store without a keeper. */
+  may_check: boolean;
 }
 
 const BASE = '/api/v1/br/monthly-returns';

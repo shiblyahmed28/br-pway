@@ -529,7 +529,7 @@ def stores(organization: Organization) -> list[Office]:
         keys = [cast().store(code) for code in cast().stores]
     return list(
         Office.objects.filter(
-            organization=organization, key__in=keys, warehouse__isnull=False, status__in=(OfficeStatus.ACTIVE, OfficeStatus.PILOTED)
+            organization=organization, key__in=keys, warehouse__isnull=False, status=OfficeStatus.LIVE
         ).select_related("organization", "org_unit", "level", "parent").order_by("key")
     )  # fmt: skip
 

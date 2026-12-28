@@ -1,7 +1,7 @@
 # ruff: noqa: RUF001  # Bangla digits in the messages look like Latin letters to the linter
 """Mini HRM (1.4): designations, employees, sections, gangs, logins and the CSV import. Business rules live here;
-views stay thin. Passwords are never stored by BR: Keycloak owns them (a set-password link is how a person chooses
-theirs; only the demo seed sets one directly)."""
+views stay thin. A person chooses the password at the first login (`apps.br_login`);
+only the demo seed sets one directly."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from django.conf import settings
 from django.db import transaction
 
 from core.accounts import services as accounts_services
-from core.accounts.adapters.keycloak_admin import KeycloakNewUser, KeycloakUserSpec
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import ConflictError, ValidationFailed
@@ -38,7 +37,7 @@ from .models import (
     Section,
     StaffType,
 )
-from .phone import local_form, normalise_mobile
+from .phone import normalise_mobile
 from .services import _invalid, br_organization
 
 logger = logging.getLogger(__name__)
@@ -125,7 +124,7 @@ def _check_store_office(office: Office) -> None:
         raise _invalid(
             "office", "Sections and gangs belong to an SSAE/WAY office.", "শাখা ও গ্যাং SSAE/WAY অফিসের।", "wrong_level"
         )
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
 
 
@@ -269,10 +268,20 @@ def update_gang(gang: Gang, *, actor: User | None = None, **changes: Any) -> Gan
 
 
 # ---------------------------------------------------------------- employees
+def _number_taken(mobile: str, employee: Employee | None) -> bool:
+    """Does somebody without a staff record (the first Admin) sign in with this number? (CO-243)"""
+    from apps.br_login.models import LoginAccount  # br_login builds on this app
+
+    accounts = LoginAccount.objects.filter(mobile=mobile)
+    if employee is not None and employee.user_id is not None:
+        accounts = accounts.exclude(user_id=employee.user_id)
+    return accounts.exists()
+
+
 def _clean_contact(
     organization: Any, mobile: object, email: object, exclude: Employee | None
 ) -> tuple[str | None, str | None]:
-    """Normalise and check the mobile (`+8801XXXXXXXXX`, unique) and the e-mail (lower-case, unique ignoring case)."""
+    """Normalise and check the mobile (`01XXXXXXXXX`, unique) and the e-mail (lower-case, unique ignoring case)."""
     clean_mobile: str | None = None
     if _text(mobile):
         clean_mobile = normalise_mobile(_text(mobile))
@@ -288,7 +297,7 @@ def _clean_contact(
     others = Employee.objects.for_org(organization)
     if exclude is not None:
         others = others.exclude(pk=exclude.pk)
-    if clean_mobile and others.filter(mobile=clean_mobile).exists():
+    if clean_mobile and (others.filter(mobile=clean_mobile).exists() or _number_taken(clean_mobile, exclude)):
         raise _invalid(
             "mobile", "This mobile number belongs to another employee.", "মোবাইল নম্বরটি অন্য কর্মীর।", "duplicate"
         )
@@ -339,7 +348,7 @@ def create_employee(
         raise _invalid("name_en", "Enter the name in Bangla and English.", "বাংলা ও ইংরেজি নাম দিন।", "required")
     if not designation.is_active or designation.organization_id != organization.pk:
         raise _invalid("designation", "Designation not found.", "পদবি পাওয়া যায়নি।", "not_found")
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
     _check_gang(office, gang)
     staff_type = staff_type or designation.staff_type
@@ -381,7 +390,7 @@ def update_employee(employee: Employee, *, actor: User | None = None, **changes:
     before = _employee_state(employee)
     if "office" in changes:
         office = changes["office"]
-        if office.status == OfficeStatus.INACTIVE:
+        if office.status == OfficeStatus.CLOSED:
             raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
         if office.pk != employee.office_id and "gang" not in changes:
             employee.gang = None
@@ -420,6 +429,8 @@ def update_employee(employee: Employee, *, actor: User | None = None, **changes:
             changes.get("email", employee.email),
             employee,
         )
+        if employee.user_id is not None:
+            _login_number_required(employee)
     if "otp_channel_pref" in changes:
         if changes["otp_channel_pref"] not in OtpChannelPref.values:
             raise _invalid("otp_channel_pref", "Unknown channel.", "অজানা মাধ্যম।")
@@ -476,7 +487,7 @@ def username_for(employee: Employee) -> str:
     if employee.email:
         return re.sub(r"[^a-z0-9._-]", "", employee.email.lower().split("@", 1)[0])
     if employee.mobile:
-        return local_form(employee.mobile)
+        return employee.mobile
     raise _invalid(
         "employee",
         "The employee needs an e-mail or a mobile number to get a login.",
@@ -485,19 +496,44 @@ def username_for(employee: Employee) -> str:
     )
 
 
-def _keycloak_email(employee: Employee, username: str) -> str:
-    """Keycloak and core want an e-mail on every user. A person with only a mobile gets a reserved-domain address that
-    can never receive mail (`.invalid`); they are reached by SMS (D-BR-018)."""
+def _user_email(employee: Employee, username: str) -> str:
+    """Core wants an e-mail on every user. A person with only a mobile gets a reserved-domain address that can never
+    receive mail (`.invalid`); they are reached by SMS (D-BR-018)."""
     return employee.email or f"{username}@mobile.invalid"
 
 
-def _send_link(user: User, employee: Employee) -> bool:
+def _login_number_required(employee: Employee) -> None:
+    if not employee.mobile:
+        raise _invalid(
+            "mobile", "A person who logs in needs a mobile number: it is the login.",
+            "যিনি লগইন করবেন তাঁর মোবাইল নম্বর লাগবে: এটিই লগইন।", "required",
+        )  # fmt: skip
+
+
+def _send_link(user: User, employee: Employee, page: str = notifiers.FIRST_LOGIN) -> bool:
     try:
-        notifiers.get_notifier().send(user=user, employee=employee, link=notifiers.make_link(user))
+        notifiers.get_notifier().send(user=user, employee=employee, link=page)
     except Exception:  # the account stays; an admin sends the link again
-        logger.warning("set-password link not sent for %s", user.username, exc_info=True)
+        logger.warning("login message not sent for %s", user.username, exc_info=True)
         return False
     return True
+
+
+def _demo_only() -> None:
+    if not getattr(settings, "BR_DEMO_MODE", False):
+        raise _invalid(
+            "password",
+            "A password can only be set directly in demo mode.",
+            "শুধু ডেমো মোডে পাসওয়ার্ড সরাসরি দেওয়া যায়।",
+        )
+
+
+def set_demo_password(user: User, password: str) -> None:
+    """The password of a demo person. Real people choose their own; nobody else ever sets or sees it."""
+    from apps.br_login import services_password  # br_login builds on this app
+
+    _demo_only()
+    services_password.store(user, password)
 
 
 def create_login(
@@ -509,8 +545,8 @@ def create_login(
     demo_password: str | None = None,
     username: str | None = None,
 ) -> LoginResult:
-    """Give an employee a login: the Keycloak identity, the local user, membership, the roles, and a set-password
-    link through the notifier. `demo_password` (demo mode only) sets the password directly instead of sending a link."""
+    """Give an employee a login: the user, membership, the roles, and a message with the page of the first login.
+    `demo_password` (demo mode only) sets the password directly instead."""
     organization = employee.organization
     actor = actor or system_actor()
     core_actor = (
@@ -526,12 +562,9 @@ def create_login(
     for role in roles:
         if role.organization_id != organization.pk or not role.is_active:
             raise _invalid("roles", "Role not found.", "ভূমিকা পাওয়া যায়নি।", "not_found")
-    if demo_password is not None and not getattr(settings, "BR_DEMO_MODE", False):
-        raise _invalid(
-            "password",
-            "A password can only be set directly in demo mode.",
-            "শুধু ডেমো মোডে পাসওয়ার্ড সরাসরি দেওয়া যায়।",
-        )
+    _login_number_required(employee)
+    if demo_password is not None:
+        _demo_only()
     if username is not None and demo_password is None:
         raise _invalid(
             "username",
@@ -544,41 +577,23 @@ def create_login(
     if User.objects.filter(username=username).exists() and demo_password is None:
         raise _invalid("username", "This sign-in name is already used.", "সাইন-ইন নামটি ব্যবহৃত।", "duplicate")
 
-    adapter = accounts_services.keycloak()
-    first, last = accounts_services.split_name(employee.name_en)
-    email = _keycloak_email(employee, username)
-    created_in_keycloak = True
-    with accounts_services.keycloak_errors():
+    with transaction.atomic():
+        user = accounts_services.ensure_user(username, _user_email(employee, username), employee.name_en)
+        if not OrganizationMembership.objects.filter(user=user, organization=organization, is_active=True).exists():
+            org_services.add_membership(core_actor, organization, user.pk, None)
+        employee.user = user
+        employee.updated_by = actor
+        employee.save()
+        for role in roles:
+            if not RoleAssignment.objects.filter(user=user, role=role, is_active=True, br_acting__isnull=True).exists():
+                rbac_services.assign_role(core_actor, organization, {"user": user.pk, "role": role.pk})
         if demo_password is not None:
-            created_in_keycloak = adapter.ensure_user(KeycloakUserSpec(username, email, first, last, demo_password))
-            keycloak_id = adapter.find_user_id(username) or ""
-        else:
-            keycloak_id = adapter.create_user(KeycloakNewUser(username, email, first, last))
-    try:
-        with transaction.atomic():
-            user = accounts_services.provision_user(
-                {"sub": keycloak_id, "preferred_username": username, "email": email, "name": employee.name_en}
-            )
-            if not OrganizationMembership.objects.filter(user=user, organization=organization, is_active=True).exists():
-                org_services.add_membership(core_actor, organization, user.pk, None)
-            employee.user = user
-            employee.updated_by = actor
-            employee.save()
-            for role in roles:
-                if not RoleAssignment.objects.filter(user=user, role=role, is_active=True).exists():
-                    rbac_services.assign_role(core_actor, organization, {"user": user.pk, "role": role.pk})
-            audit.record(
-                actor, "br_org.login.created", employee,
-                {"username": [None, username], "roles": [None, [r.code for r in roles]]},
-                organization=organization, org_unit_id=employee.office.org_unit_id,
-            )  # fmt: skip
-    except BaseException:
-        if created_in_keycloak:
-            try:
-                adapter.delete_user_by_id(keycloak_id)
-            except Exception:
-                logger.error("could not remove the Keycloak user after a failed login; remove it by hand: %s", username)
-        raise
+            set_demo_password(user, demo_password)
+        audit.record(
+            actor, "br_org.login.created", employee,
+            {"username": [None, username], "roles": [None, [r.code for r in roles]]},
+            organization=organization, org_unit_id=employee.office.org_unit_id,
+        )  # fmt: skip
     if demo_password is None:  # a demo seed tells nobody (and leaves no log rows to block `--reset`)
         _announce_login(employee, user, actor)
     sent = _send_link(user, employee) if demo_password is None else False
@@ -613,11 +628,11 @@ def _employee_of(user: User) -> Employee:
 
 
 def reset_login(user: User, *, actor: User | None = None) -> bool:
-    """Send the person a new set-password link. True when the notifier took it."""
+    """Send the person the page for a new password. True when the message went out."""
     employee = _employee_of(user)
     if not user.is_active or not employee.is_active:
         raise ConflictError("The login is closed.", message_bn="লগইন বন্ধ।", code="inactive")
-    sent = _send_link(user, employee)
+    sent = _send_link(user, employee, notifiers.FORGOTTEN)
     audit.record(
         actor, "br_org.login.reset", employee, {"link_sent": [None, sent]},
         organization=employee.organization, org_unit_id=employee.office.org_unit_id,
@@ -626,7 +641,7 @@ def reset_login(user: User, *, actor: User | None = None) -> bool:
 
 
 def deactivate_login(employee: Employee, *, actor: User | None = None) -> User:
-    """Close the login (Keycloak and locally); sessions end. The employee record stays."""
+    """Close the login; sessions end. The employee record stays."""
     if employee.user is None:
         raise ConflictError("The employee has no login.", message_bn="কর্মীর লগইন নেই।", code="no_login")
     actor = actor or system_actor()
@@ -677,7 +692,13 @@ def change_roles(
     wanted = {p.role_id: p.role for p in role_profiles}
     held = list(
         RoleAssignment.objects.select_for_update(of=("self",))
-        .filter(organization=employee.organization, user=user, is_active=True, role__br_profile__isnull=False)
+        .filter(
+            organization=employee.organization,
+            user=user,
+            is_active=True,
+            br_acting__isnull=True,
+            role__br_profile__isnull=False,
+        )
         .select_related("role__br_profile", "organization", "user")
     )
     gone = [a for a in held if a.role_id not in wanted]
