@@ -4,6 +4,10 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 12.99 Audit of phase 12
+- Fixed BUG-214: a paper that an absent In-Charge writes waits for the person who acts for them.
+- New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office.
+
 ### 12.3 Store names, acting persons and stores going live
 - A store is shown as `SSAE/WAY-রাজবাড়ী` everywhere: screens, papers, messages, exports. The Admin types only the place; the form of the name is a setting that works now (CO-235).
 - New page "Acting persons": the Admin or the officer one level up names who acts for an SSAE, AEN, SAEN or DEN, from one day to another. Codes, approvals and messages go to that person, the absent one cannot approve, and the challan shows both names.

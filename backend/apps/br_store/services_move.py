@@ -19,6 +19,7 @@ from typing import Any
 from django.db import transaction
 
 from apps.br_comms.notify.services import emit
+from apps.br_org import holders
 from apps.br_org.models import Office
 from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.inventory.services import reservations
@@ -37,7 +38,6 @@ from .services_out import (
     Line,
     _allocate,
     _invalid,
-    _is_incharge,
     _quantity,
     _read_lines,
     _uuid,
@@ -109,7 +109,7 @@ def propose_damage(actor: User, organization: Organization, office: Office, data
         created_by=actor,
         updated_by=actor,
     )
-    own = _is_incharge(actor, organization, office)
+    own = holders.is_in_charge(actor, organization, office)
     chain = policy.chain_for("damage", office, by_incharge=own)
     if own:
         _record(actor, "damage.incharge_step_skipped", document, organization)
@@ -222,7 +222,7 @@ def _allowed_pool(organization: Organization, item: Any, pool: StockPool) -> Non
 
 
 def move_needs_incharge(actor: User, organization: Organization, office: Office) -> bool:
-    return policy.incharge_required(office, "pool_move") and not _is_incharge(actor, organization, office)
+    return policy.incharge_required(office, "pool_move") and not holders.is_in_charge(actor, organization, office)
 
 
 @transaction.atomic

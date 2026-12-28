@@ -22,6 +22,7 @@ from .models import ActingAssignment, BrRoleProfile, Employee, Office
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 KEEPER, IN_CHARGE = "SK", "SSAE"
+IN_CHARGE_RIGHT = "br.store.approve"  # who holds it at a store is its In-Charge
 ACTING_POSTS = ("SSAE", "AEN", "SAEN", "DEN")  # the posts somebody can act for (docs/WORKFLOW.md)
 
 
@@ -84,6 +85,14 @@ def chain(office: Office | None) -> list[Office]:
         out.append(office)
         office = office.parent
     return out
+
+
+def is_in_charge(user: User, organization: Organization, office: Office) -> bool:
+    """Whether the person decides as the In-Charge of this store now, so their own paper needs no In-Charge step.
+    Not while somebody acts for them."""
+    if not selectors.office_qs(user, organization, IN_CHARGE_RIGHT).filter(pk=office.pk).exists():
+        return False
+    return office.warehouse_id is None or user.pk not in absent_ids(organization, office.warehouse_id)
 
 
 # ---------------------------------------------------------------- for the approval engine

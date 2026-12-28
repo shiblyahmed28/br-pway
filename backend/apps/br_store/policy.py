@@ -30,7 +30,6 @@ CHAINS: dict[str, tuple[str, str | None]] = {
     "over_limit": (OVER_LIMIT_CHAIN, None),
 }
 INCHARGE = "office_in_charge"
-INCHARGE_APPROVE = "br.store.approve"  # who holds it at a store acts as its In-Charge
 ZERO = Decimal(0)
 COST_UNKNOWN = "cost_unknown"
 

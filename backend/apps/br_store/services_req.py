@@ -24,6 +24,7 @@ from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import approvals as org_approvals
+from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.inventory import selectors as inventory_selectors
@@ -53,7 +54,7 @@ from .models import (
     ReturnRequestState,
     WorkType,
 )
-from .services_out import _invalid, _is_incharge, _quantity, _uuid, _work, engine_challan
+from .services_out import _invalid, _quantity, _uuid, _work, engine_challan
 
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
@@ -274,7 +275,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> Requisitio
     if info.requisition.requester_id != actor.pk:
         raise PermissionDeniedError()
     _ensure_pickable(organization, info.office)
-    if _is_incharge(actor, organization, info.office):
+    if holders.is_in_charge(actor, organization, info.office):
         requisition = requisitions.submit(actor, organization, pk, _version(pk), pre_approved=True)
         _record(actor, "submitted", requisition, organization)
         _record(actor, "incharge_step_skipped", requisition, organization)

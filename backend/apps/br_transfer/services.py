@@ -27,7 +27,7 @@ from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
 from apps.br_store import chains, policy
 from apps.br_store import services_req as store_requisitions
-from apps.br_store.services_out import Line, _allocate, _invalid, _is_incharge, _quantity, _uuid, engine_challan
+from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid, engine_challan
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool, StockTransfer, TransferState
 from apps.inventory.services import transfers as core
 from apps.masterdata import selectors as masterdata_selectors
@@ -485,7 +485,9 @@ def _closed(actor: User, info: TransferOrderInfo, stage: str) -> None:
 
 # ---------------------------------------------------------------- dispatch
 def dispatch_needs_incharge(actor: User, organization: Organization, source: Office) -> bool:
-    return policy.incharge_required(source, "transfer_dispatch") and not _is_incharge(actor, organization, source)
+    return policy.incharge_required(source, "transfer_dispatch") and not holders.is_in_charge(
+        actor, organization, source
+    )
 
 
 @transaction.atomic

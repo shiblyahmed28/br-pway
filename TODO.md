@@ -148,6 +148,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-211 | Two wording faults: "Value cleared" in English on the Bangla dashboard; a gap where a challan number should be in two messages | clear a store value; send a stock out for approval / Bangla words, no gap / English words, a double space | 11.99 | done |
 | BUG-212 | A transfer, purchase requisition or count sheet of another office leaves an empty page | as the AEN open the address of a transfer of another sub-division / "Not found" on the page / an empty page and a short pop-up | 11.99 | done |
 | BUG-213 | Steps of the same moment are listed in the wrong order | open a demo requisition / "written", then "sent for approval" / the other way round | 11.99 | done |
+| BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
 
 ## Blocked (waiting for a decision)
 - none
@@ -180,7 +181,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 12.3 (D-BR-126): when an existing system is updated, a store that already has stock papers is live, and every other store waits as "in preparation" until the Admin turns it live. The demo stores are live from the start.
 - 12.3 (D-BR-126): a store in preparation can enter its opening stock and nothing else.
 - 12.3 (D-BR-126): the DEN names who acts for an AEN, the AEN or SAEN who acts for an SSAE, the CE who acts for a DEN. The Admin can name anybody. A person who acts for the AEN may name like the AEN.
-- 12.3 (D-BR-126): somebody who is away can still log in and read, but approvals of the post are refused until they are back. Nobody can approve their own paper, also not while acting for the approver.
+- 12.3 (D-BR-126): somebody who is away can still log in, read and write papers, but approvals of the post are refused until they are back, and their own papers wait for the acting person. Nobody can approve their own paper, also not while acting for the approver.
 - 12.3 (D-BR-126): in a store without a keeper the SSAE also checks the monthly return before sending it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 

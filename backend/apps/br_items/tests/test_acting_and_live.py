@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.br_comms.notify import recipients
 from apps.br_items.models import OpeningSession
-from apps.br_org import golive, services, services_acting
+from apps.br_org import golive, holders, services, services_acting
 from apps.br_org.models import Designation, Employee, Office, OfficeStatus
 from apps.br_org.tests.test_api import error_code, get, send
 from apps.br_org.tests.test_scope import holder
@@ -175,3 +175,16 @@ def test_the_admin_turns_a_store_live_through_the_api_and_others_do_not(w):
     # an edit cannot do it the short way
     services.update_office(Office.objects.get(key=CML), phone="1")
     assert send(admin, "patch", f"/offices/{CML}/", {"status": "PROPOSED"}).status_code == 400
+
+
+def test_a_paper_the_absent_in_charge_writes_still_waits_for_the_acting_person(w):
+    """BUG-214: they counted as the In-Charge, so their own paper skipped the In-Charge step."""
+    absent = client_for(w.ssae, w.org)
+    w.on_leave()
+    assert put(absent, [line(w.store.item, 10)]).status_code == 200
+    assert send(absent, "post", URL + "submit/").status_code == 200
+    waiting = ApprovalInstance.objects.get(document_id=OpeningSession.objects.get(office=w.office).pk)
+    assert waiting.waiting_on == [w.other.pk]
+    assert not holders.is_in_charge(w.ssae, w.org, w.office)
+    assert holders.is_in_charge(w.other, w.org, w.office)
+    assert not holders.is_in_charge(w.keeper, w.org, w.office)

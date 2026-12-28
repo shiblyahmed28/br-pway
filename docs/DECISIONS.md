@@ -99,7 +99,7 @@ Decision:
 - Migration: a store with any stock paper is live, a store without one is in preparation. An import of the organogram never changes a state. A closed store that opens again is in preparation. A store in preparation takes its opening stock and nothing else.
 - The demo seed turns its stores live itself, in demo mode only.
 - Acting posts are SSAE, AEN, SAEN and DEN. The Admin or whoever holds or acts for the post one level up names the person, for whole Dhaka days. A row that was ended early frees the days after it. Rows are never deleted.
-- The absent person can log in and read, but not answer approvals of that post. Nobody answers their own paper, also not while acting.
+- The absent person can log in, read and write papers, but not answer approvals of that post; a paper they write waits for the acting person. Nobody answers their own paper, also not while acting.
 - In a store without a keeper the SSAE does the keeper's work, also the check of the monthly return; with a keeper the SSAE does not check it.
 - The panel "Going live" sits in the office card, not on a page of its own.
 Why: one place decides each question, and nothing starts to move stock by accident.
