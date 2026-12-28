@@ -7,7 +7,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 ## Plan
 
 ### Phase 11: Own project, clean rules and gates
-- [ ] 11.1 Rules, tracking and quality gates {opus}
+- [x] 11.1 Rules, tracking and quality gates {opus} (ci ok e2e ok manual ok model:opus 2fd0793)
 - [ ] 11.2 Remove the Smart Inventory name, link and unused parts {sonnet}
 - [ ] 11.3 Master settings: every rule in one place, proven by tests {opus}
 - [ ] 11.99 Phase audit {opus}

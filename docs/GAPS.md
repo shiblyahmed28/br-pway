@@ -27,7 +27,7 @@ Ledger and posting service, six stock states, categories and conditions, office 
 | MapLibre page with loose segments | Station-to-station map with panels | Phase 16 |
 | HQ dashboard | DG, ADG and CE dashboards | Phase 17 |
 | Mobile web pages `/m/` | Flutter app | Phase 18 |
-| Smart Inventory rules, remote and upstream requests | Own project, all code editable | Phase 11 |
+| Smart Inventory rules, remote and change requests | Own project, all code editable | Phase 11 |
 
 ## Not checked in the review
 The full Docker stack was not started, and not every line of code was read. Step 11.1 runs all gates first and logs anything that fails.

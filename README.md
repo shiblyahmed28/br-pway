@@ -36,4 +36,66 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
+**Next: 11.2 Remove the Smart Inventory name, link and unused parts: run `/model sonnet`**
+
+| Sub-phase | Task | Recommended | Built with | Done |
+|---|---|---|---|---|
+| 11.1 | Rules, tracking and quality gates | opus | opus | yes |
+| 11.2 | Remove the Smart Inventory name, link and unused parts | sonnet | - | no |
+| 11.3 | Master settings: every rule in one place, proven by tests | opus | - | no |
+| 11.99 | Phase audit | opus | - | no |
+| 12.1 | Login by mobile number and OTP: backend | opus | - | no |
+| 12.2 | Remove Keycloak and connect the web app | opus | - | no |
+| 12.3 | Store names, acting persons and stores going live | opus | - | no |
+| 12.99 | Phase audit | opus | - | no |
+| 13.1 | One approval rule book | opus | - | no |
+| 13.2 | Limits per post and item, per issue and per month | opus | - | no |
+| 13.3 | Direct stock out | opus | - | no |
+| 13.4 | Requisition from request to stock out | opus | - | no |
+| 13.5 | Stock in, real date and late entry | opus | - | no |
+| 13.6 | Store-to-store transfer with several items | opus | - | no |
+| 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | - | no |
+| 13.8 | Purchase requisition with CE step | sonnet | - | no |
+| 13.99 | Phase audit | opus | - | no |
+| 14.1 | Memo number management | opus | - | no |
+| 14.2 | Challan, gate pass and genuineness check | sonnet | - | no |
+| 14.3 | B.R.E/1730 as BR prints it | opus | - | no |
+| 14.4 | Draft, check, submit, lock, re-open | sonnet | - | no |
+| 14.5 | SMS, push, bell and e-mail | sonnet | - | no |
+| 14.99 | Phase audit | opus | - | no |
+| 15.1 | Theme, shell and shared parts | opus | - | no |
+| 15.2 | Public home page and login | sonnet | - | no |
+| 15.3 | Home of SSAE and Store Keeper | opus | - | no |
+| 15.4 | Stock out and requisition screens | sonnet | - | no |
+| 15.5 | Stock in and transfer screens | sonnet | - | no |
+| 15.6 | Stock, returns, damage, count, purchase | sonnet | - | no |
+| 15.7 | Monthly return and reports | sonnet | - | no |
+| 15.8 | Home of AEN/SAEN and DEN, approvals | sonnet | - | no |
+| 15.9 | Admin: settings, limits, memo numbers, people, offices, items | sonnet | - | no |
+| 15.10 | Remove the old web app parts | sonnet | - | no |
+| 15.99 | Phase audit | opus | - | no |
+| 16.1 | Real track, stations and sections | opus | - | no |
+| 16.2 | Interactive map screen | opus | - | no |
+| 16.3 | Station pages and corrections by the Admin | sonnet | - | no |
+| 16.99 | Phase audit | opus | - | no |
+| 17.1 | KPI data per store and month | opus | - | no |
+| 17.2 | API for the management pages | opus | - | no |
+| 17.3 | DG, ADG and CE pages | sonnet | - | no |
+| 17.4 | Monthly summary by e-mail | sonnet | - | no |
+| 17.99 | Phase audit | opus | - | no |
+| 18.1 | Flutter project, gates and theme | opus | - | no |
+| 18.2 | Login, PIN and push | opus | - | no |
+| 18.3 | Work without internet and safe sending | opus | - | no |
+| 18.4 | Screens for mate, keyman and wayman | sonnet | - | no |
+| 18.5 | Screens for Store Keeper and SSAE | sonnet | - | no |
+| 18.6 | Screens for AEN/SAEN and DEN | sonnet | - | no |
+| 18.7 | DG, ADG, CE pages and the map | sonnet | - | no |
+| 18.8 | APK, versions and end of the mobile web pages | opus | - | no |
+| 18.99 | Phase audit | opus | - | no |
+| 19.1 | Demo data for the new flows | sonnet | - | no |
+| 19.2 | Whole workflow and every setting | opus | - | no |
+| 19.3 | Production server, backup and watch | sonnet | - | no |
+| 19.4 | User guides in Bangla | sonnet | - | no |
+| 19.5 | Real offices, people and items | sonnet | - | no |
+| 19.99 | Phase audit | opus | - | no |
 <!-- models:end -->

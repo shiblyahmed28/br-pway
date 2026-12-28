@@ -339,7 +339,7 @@ Open work at Cumilla after a reset: a requisition of the mate waiting for the In
 
 ## 8. Demo script (12 steps)
 
-Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (`http://localhost:38080`) and Mailpit (`http://localhost:38025`); give each person of the story a private window. A person gets at most three codes in ten minutes. These steps are also a browser test: `cd frontend && E2E_BASE_URL=http://localhost:38080 npx playwright test e2e/br-demo.spec.ts`.
+Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (`http://localhost:38080`) and Mailpit (`http://localhost:38025`); give each person of the story a private window. A person gets at most three codes in ten minutes. `make e2e` clicks the same steps on its own small demo.
 
 | Step | Who | Clicks | Expected |
 |---|---|---|---|

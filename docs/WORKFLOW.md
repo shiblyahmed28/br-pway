@@ -377,7 +377,7 @@ The whole system is built once for all 49 stores. Only the start date differs.
 ## Rules for the build
 
 - The look and the wording of every screen follow `docs/mockup/theme.html`.
-- BR P-Way becomes its own project. The Smart Inventory link, name, wording and upstream requests are removed, and all code can be edited directly.
+- BR P-Way becomes its own project. The Smart Inventory link, name, wording and change requests to it are removed, and all code can be edited directly.
 - All current features stay.
 - ◆ Login by OTP replaces Keycloak, because there are no user passwords left to manage.
 - ◆ No “Left TBD”. A step is finished only when nothing in it is open.
