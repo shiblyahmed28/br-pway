@@ -169,6 +169,8 @@ def test_the_code_goes_to_the_ssae_and_the_keeper_types_it(org, w):
     assert OtpChallenge.objects.get(pk=challenges["incharge"]["challenge_id"]).user_id == w.incharge.pk
     told = Delivery.objects.get(event_code="br.direct_out.code_sent", channel="IN_APP", recipient=w.incharge)
     assert "রহিম" in told.body and "২৫" in told.body
+    letter = str(mail.outbox[0].body)
+    assert "Do not share" not in letter and "only if you agree" in letter and "রাজি থাকলে" in letter
     done = give(w, pk, challenges, code)
     assert done.status_code == 200 and done.json()["stage"] == "POSTED" and done.json()["challan_no"]
     assert on_hand(w) == 1975

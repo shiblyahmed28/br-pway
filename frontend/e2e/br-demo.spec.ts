@@ -95,14 +95,16 @@ test('1. the admin adds an office; its roles come with it', async ({ browser }) 
   await shot(admin, '1-roles');
 });
 
-test('2. the admin turns the In-Charge step on; the ERC limit is 500', async ({ browser }) => {
+test('2. the admin turns the In-Charge step of stock in on; the ERC limit is 500', async ({
+  browser,
+}) => {
   const admin = await as(browser, 'br.admin', '/br/settings/store');
   await expect(admin.getByRole('heading', { name: 'Store settings' })).toBeVisible();
   const bar = admin
     .locator('.br-set-bar')
     .filter({ has: admin.getByRole('button', { name: 'Save override' }) });
   await choose(bar, 'SSAE/WAY', /Rajbari/, 'Rajbari');
-  await choose(bar, 'Transaction', /Direct stock out/i);
+  await choose(bar, 'Transaction', /Direct stock in/i);
   await choose(bar, 'Answer', /^On$/);
   await bar.getByLabel('Reason').fill('two people work here');
   await bar.getByRole('button', { name: 'Save override' }).click();
@@ -147,13 +149,14 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
   await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
   await shot(keeper, '5-code');
+  const code = await codeFor(keeper, 'ssae.rb', asked); // before the SSAE signs in, which sends a code too
 
   const incharge = await as(browser, 'ssae.rb', '/m/out', PHONE);
   await expect(incharge.getByRole('row', { name: /350/ }).first()).toBeVisible();
   await expect(incharge.getByRole('button', { name: 'Not my instruction' }).first()).toBeVisible();
   await shot(incharge, '5-phone');
 
-  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
   await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
   await expect(keeper.getByText(/were separated and wait for approval/)).toBeVisible();

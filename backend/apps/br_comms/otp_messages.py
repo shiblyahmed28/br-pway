@@ -20,12 +20,20 @@ SMS_LABEL = {  # shorter, for the 70-character limit
 }
 
 
+CONFIRM = {
+    "Do not share it.": "Tell it to the storekeeper only if you agree to this stock out.",
+    "কাউকে জানাবেন না।": "এই মাল দিতে রাজি থাকলে তবেই কোডটি স্টোর কিপারকে বলুন।",
+}
+
+
 def email_text(purpose: str, code: str, minutes: int, language: str, about: str = "") -> tuple[str, str]:
     """(subject, body)."""
     en, bn = LABEL[purpose]
     if about:
         subject, body = email_text(purpose, code, minutes, language)
         first, _, rest = body.partition("\n")
+        for keep, tell in CONFIRM.items():  # this code is there to be told, unlike all the others
+            rest = rest.replace(keep, tell)
         return subject, f"{first}\n{about}\n{rest}"
     if language == "bn":
         return (

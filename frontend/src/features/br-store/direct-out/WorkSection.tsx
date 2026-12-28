@@ -82,17 +82,17 @@ export function WorkSection({ form, lookup, onChange }: Props) {
             onChange={(e) => onChange({ kmTo: e.target.value })}
           />
         </label>
+        <label className="br-out-field">
+          <span>{t('out.work.realDate')}</span>
+          <Input
+            type="date"
+            aria-label={t('out.work.realDate')}
+            max={todayInDhaka()}
+            value={form.realDate || todayInDhaka()}
+            onChange={(e) => onChange({ realDate: e.target.value })}
+          />
+        </label>
       </div>
-      <label className="br-out-field" style={{ maxWidth: 220 }}>
-        <span>{t('out.work.realDate')}</span>
-        <Input
-          type="date"
-          aria-label={t('out.work.realDate')}
-          max={todayInDhaka()}
-          value={form.realDate || todayInDhaka()}
-          onChange={(e) => onChange({ realDate: e.target.value })}
-        />
-      </label>
       <label className="br-out-field">
         <span>{t('out.work.description')}</span>
         <Input.TextArea
