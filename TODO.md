@@ -10,7 +10,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 11.1 Rules, tracking and quality gates {opus} (ci ok e2e ok manual ok model:opus 2fd0793)
 - [x] 11.2 Remove the old product name, link and unused parts {sonnet} (ci ok e2e ok manual ok model:opus 0d44d57)
 - [x] 11.3 Master settings: every rule in one place, proven by tests {opus} (ci ok e2e ok manual ok model:opus 6bed4f4)
-- [ ] 11.99 Phase audit {opus}
+- [x] 11.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7545d79)
 
 ### Phase 12: Login by mobile number, people and offices
 - [ ] 12.1 Login by mobile number, password and OTP: backend {opus}
