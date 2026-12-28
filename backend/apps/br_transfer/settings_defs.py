@@ -12,8 +12,8 @@ register(
         "",
         "Transfer order wording (Bangla)",
         "স্থানান্তর আদেশের ভাষ্য (বাংলা)",
-        help_en="TBD (ask): the sample wording is supplied with 5.1. Empty until then.",
-        help_bn="৫.১-এ নমুনা ভাষ্য দেওয়া হবে।",
+        help_en="Empty: the built-in Bangla sentence is printed.",
+        help_bn="খালি রাখলে তৈরি বাংলা বাক্যটি ছাপা হবে।",
     ),
     SettingDef(
         "br.transfer.inspect_approver_posts",

@@ -95,7 +95,7 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 
 ## Built in 2.2 (OTP service and gate)
 - `otp.py` `OtpService.send / verify`, channel resolution, masks, limits (cache), lock and unlock, `OtpSession` bookkeeping; `authentication.py` the gate; `set_password.py` and `notifier.py`; endpoints in docs/API.md.
-- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted (UPSTREAM-002).
+- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted.
 - Wording of the code messages lives in `otp_messages.py` until 2.3 moves it to the template editor.
 - A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
 - Decisions: D-BR-019.

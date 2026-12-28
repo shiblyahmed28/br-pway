@@ -23,7 +23,7 @@ class SettingValue(BaseModel):
     warehouse_id = models.UUIDField(null=True, blank=True)  # a plain id on purpose (D-050)
     # Plain ids (D-050): the registry stays free of app tables, and warehouses and items are never deleted, so no value
     # can point at a missing row. (The warehouse lists of roles and assignments are real FKs: D-051.)
-    # TBD: the API that sets warehouse and item overrides (the tables exist since 3.2 and 4.1; no prompt owns it yet).
+    # TODO(CO-210): no API sets a value per store or per item yet.
     item_id = models.UUIDField(null=True, blank=True)
     value = models.JSONField(null=True, blank=True)
     secret_value = EncryptedTextField(null=True, blank=True)  # only for definitions with secret=True

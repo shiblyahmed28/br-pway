@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import {
   as,
+  call,
   choose,
   codeFor,
   freshCodeLimit,
@@ -12,7 +13,7 @@ import {
 } from './br-helpers';
 
 // Prompt 10.2: steps 1 to 12 of the demo script (docs/MANUALS.md), clicked as the people of the story.
-// Run `make seed-br-reset` first: the quantities are those of the story, and the test leaves its papers behind.
+// The people play at Rajbari and Kushtia (`--profile e2e`); the quantities are those of the story.
 // Codes come from the local Mailpit and, for the mate, from the mock SMS outbox.
 test.use({ actionTimeout: 15_000 });
 test.setTimeout(240_000);
@@ -34,19 +35,19 @@ const ask = (python: string) => {
   if (line === undefined) throw new Error('the backend gave no answer');
   return line.slice(4).trim();
 };
-/** Pieces of an item at Cumilla, all categories; `more` narrows by category and condition. */
-const atCumilla = (item: string, more = '') =>
+/** Pieces of an item at Rajbari, all categories; `more` narrows by category and condition. */
+const atMain = (item: string, more = '') =>
   Number(
     ask(`
 from django.db.models import Sum
 from apps.inventory.models import InventoryBalance
-rows = InventoryBalance.objects.filter(warehouse__code__endswith="CML", item__name_bn="${item}"${more})
+rows = InventoryBalance.objects.filter(warehouse__code__endswith="RB", item__name_bn="${item}"${more})
 print("E2E", rows.aggregate(t=Sum("on_hand"))["t"] or 0)`),
   );
 
 /** The kinds of the files on the newest mail to the person that has any. */
 async function filesMailedTo(page: Page, user: string): Promise<string[]> {
-  const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:38025';
+  const mailpit = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
   const found = await page.request.get(`${mailpit}/api/v1/search?query=to:${user}@&limit=20`);
   const { messages } = (await found.json()) as { messages: { ID: string; Attachments: number }[] };
   const mail = messages.find((m) => m.Attachments > 0);
@@ -58,7 +59,7 @@ async function filesMailedTo(page: Page, user: string): Promise<string[]> {
 
 /** The In-Charge says yes to the newest paper of the kind, on the approvals page. */
 async function inChargeApproves(browser: Browser, row: RegExp): Promise<Page> {
-  const page = await as(browser, 'ssae.cml', '/br/approvals', WIDE);
+  const page = await as(browser, 'ssae.rb', '/br/approvals', WIDE);
   await page
     .getByRole('row', { name: row })
     .first()
@@ -82,7 +83,7 @@ test('1. the admin adds an office; its roles come with it', async ({ browser }) 
     await form.getByLabel('Name (Bangla)').fill('পরীক্ষা');
     await form.getByLabel('Name (English)').fill('Test');
     await form.getByLabel('Code', { exact: true }).fill('TST');
-    await choose(form, 'Parent office', /Cumilla/, 'Cumilla');
+    await choose(form, 'Parent office', /Rajbari/, 'Rajbari');
     await shot(admin, '1-office');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(admin.getByText('Office saved')).toBeVisible();
@@ -100,12 +101,12 @@ test('2. the admin turns the In-Charge step on; the ERC limit is 500', async ({ 
   const bar = admin
     .locator('.br-set-bar')
     .filter({ has: admin.getByRole('button', { name: 'Save override' }) });
-  await choose(bar, 'SSAE/WAY', /Cumilla/, 'Cumilla');
+  await choose(bar, 'SSAE/WAY', /Rajbari/, 'Rajbari');
   await choose(bar, 'Transaction', /Direct stock out/i);
   await choose(bar, 'Answer', /^On$/);
   await bar.getByRole('button', { name: 'Save override' }).click();
   await expect(admin.getByText('Saved').first()).toBeVisible();
-  await choose(admin, 'SSAE/WAY', /Cumilla/, 'Cumilla'); // the issue limits, further down the page
+  await choose(admin, 'SSAE/WAY', /Rajbari/, 'Rajbari'); // the issue limits, further down the page
   await expect(admin.getByRole('row', { name: /500/ }).first()).toBeVisible();
   await shot(admin, '2-limit');
 });
@@ -113,7 +114,7 @@ test('2. the admin turns the In-Charge step on; the ERC limit is 500', async ({ 
 test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for the AEN', async ({
   browser,
 }) => {
-  const keeper = await as(browser, 'sk.cml', '/br/out');
+  const keeper = await as(browser, 'sk.rb', '/br/out');
   await keeper.goto('/br/dashboard');
   await expect(
     keeper.locator('strong', { hasText: /^Submit the .* monthly return$/ }),
@@ -144,7 +145,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await expect(keeper.getByText(/Waiting for the Store In-Charge/).first()).toBeVisible();
   await keeper.getByRole('button', { name: 'Done' }).click();
 
-  const incharge = await as(browser, 'ssae.cml', '/m/approvals', PHONE);
+  const incharge = await as(browser, 'ssae.rb', '/m/approvals', PHONE);
   const paper = incharge.getByRole('link', { name: /800/ }).first();
   await expect(paper).toBeVisible();
   await shot(incharge, '5-phone');
@@ -167,7 +168,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
       .getByRole('button', { name: 'Issue with OTP' }),
   ).toHaveCount(0);
 
-  const officer = await as(browser, 'aen.cml', '/br/approvals');
+  const officer = await as(browser, 'aen.rb', '/br/approvals');
   await officer
     .getByRole('row', { name: /· 800 ·/ })
     .first()
@@ -184,7 +185,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
     const row = keeper.getByRole('row', { name: new RegExp(part) }).first();
     const asked = Date.now() - 1000;
     await row.getByRole('button', { name: 'Issue with OTP' }).click();
-    await keeper.getByLabel("Issuer's code").fill(await codeFor(keeper, 'sk.cml', asked));
+    await keeper.getByLabel("Issuer's code").fill(await codeFor(keeper, 'sk.rb', asked));
     await keeper.getByRole('button', { name: 'Confirm' }).click();
     await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
     await shot(keeper, `5-challan-${part}`);
@@ -195,9 +196,9 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
 test('6. old clips come back against the issue; in stock once the In-Charge agrees', async ({
   browser,
 }) => {
-  const old = () => atCumilla(ERC, ', pool__code="SAR", grade__code="US"');
+  const old = () => atMain(ERC, ', pool__code="SAR", grade__code="US"');
   const before = old();
-  const keeper = await as(browser, 'sk.cml', '/br/returns');
+  const keeper = await as(browser, 'sk.rb', '/br/returns');
   await keeper.getByRole('tab', { name: 'Recovered' }).click();
   await choose(keeper, 'Issue (challan)', /\/300/);
   await pickItem(keeper, ERC);
@@ -214,10 +215,10 @@ test('6. old clips come back against the issue; in stock once the In-Charge agre
   await shot(keeper, '6-recovered');
 });
 
-test('7. a mate asks for fish plates and bolts; Laksam sends what Cumilla lacks', async ({
+test('7. a mate asks for fish plates and bolts; Kushtia sends what Rajbari lacks', async ({
   browser,
 }) => {
-  const plates = atCumilla(PLATE);
+  const plates = atMain(PLATE);
   const mate = await as(browser, '01730000228', '/m/new', PHONE);
   await mate.getByLabel('Item name or code').fill(PLATE);
   await mate.getByRole('button', { name: `Add ${PLATE}`, exact: true }).click();
@@ -232,7 +233,7 @@ test('7. a mate asks for fish plates and bolts; Laksam sends what Cumilla lacks'
   await expect(mate.getByText('Request sent').first()).toBeVisible();
   const id = new URL(mate.url()).pathname.split('/').at(-1) ?? '';
 
-  const store = await as(browser, 'ssae.cml', `/br/requisitions?id=${id}`);
+  const store = await as(browser, 'ssae.rb', `/br/requisitions?id=${id}`);
   await expect(store.getByText(/8 short/)).toBeVisible();
   await shot(store, '7-short');
   const transfer = (await store
@@ -248,16 +249,16 @@ test('7. a mate asks for fish plates and bolts; Laksam sends what Cumilla lacks'
   await store.getByRole('button', { name: 'Send request' }).click();
   await expect(store.getByText('Request sent to the AEN/SAEN.')).toBeVisible();
 
-  const officer = await as(browser, 'aen.cml', '/br/transfer');
+  const officer = await as(browser, 'aen.rb', '/br/transfer');
   await officer.getByRole('button', { name: 'Find stock' }).first().click();
-  const laksam = officer.getByRole('row', { name: /Laksam/ });
-  await expect(laksam).toContainText('184');
+  const helper = officer.getByRole('row', { name: /Kushtia/ });
+  await expect(helper).toContainText('184');
   await shot(officer, '7-where');
-  await laksam.getByRole('button', { name: 'Order' }).click();
+  await helper.getByRole('button', { name: 'Order' }).click();
   await officer.getByRole('button', { name: 'Place order' }).click();
   await expect(officer.getByText('Transfer ordered.')).toBeVisible();
 
-  const sender = await as(browser, 'ssae.lkm', '/br/transfer');
+  const sender = await as(browser, 'ssae.kst', '/br/transfer');
   await sender
     .locator('.br-out-hint', { hasText: 'To dispatch' })
     .first()
@@ -273,7 +274,7 @@ test('7. a mate asks for fish plates and bolts; Laksam sends what Cumilla lacks'
   await store.getByRole('button', { name: 'Receive', exact: true }).click();
   await expect(store.getByText('Received.').first()).toBeVisible();
   await shot(store, '7-received');
-  expect(atCumilla(PLATE)).toBe(plates + 8);
+  expect(atMain(PLATE)).toBe(plates + 8);
   await mate.goto('/m/alerts');
   await expect(mate.getByText(/reached the store/).first()).toBeVisible();
   await shot(mate, '7-mate-told');
@@ -283,7 +284,7 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   browser,
 }) => {
   const why = `Clips for the winter work ${Date.now().toString().slice(-6)}`;
-  const store = await as(browser, 'ssae.cml', '/br/pr');
+  const store = await as(browser, 'ssae.rb', '/br/pr');
   await store.getByRole('button', { name: 'New requisition' }).click();
   const form = store.getByRole('dialog');
   await form.getByLabel('Why is it needed').fill(why);
@@ -302,7 +303,7 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   await store.getByRole('button', { name: 'Send for approval' }).click();
   await expect(store.getByText('In approval').first()).toBeVisible();
   const link = new URL(store.url()).pathname;
-  for (const user of ['aen.cml', 'den1.ctg']) {
+  for (const user of ['aen.rb', 'den1.pey']) {
     const officer = await as(browser, user, link);
     await officer.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(officer.getByRole('button', { name: 'Approve', exact: true })).toBeHidden();
@@ -310,7 +311,7 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   await store.goto(link);
   await expect(store.getByText('Awaiting supply').first()).toBeVisible();
   await shot(store, '8-awaiting');
-  const keeper = await as(browser, 'sk.cml', '/br/in');
+  const keeper = await as(browser, 'sk.rb', '/br/in');
   await keeper.getByText('Against purchase requisition', { exact: true }).click();
   await choose(keeper, 'Purchase requisition no.', new RegExp(why));
   await expect(keeper.getByLabel('Qty')).toHaveValue('2000'); // the items come with the requisition
@@ -327,12 +328,12 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   await shot(store, '8-closed');
 });
 
-test("9. Cumilla's monthly return is checked, submitted and locked", async ({ browser }) => {
-  const keeper = await as(browser, 'sk.cml', '/br/monthly');
+test("9. Rajbari's monthly return is checked, submitted and locked", async ({ browser }) => {
+  const keeper = await as(browser, 'sk.rb', '/br/monthly');
   await keeper.getByRole('row', { name: /Draft/ }).first().getByText('Open').click();
   await keeper.getByRole('button', { name: 'Mark as checked' }).click();
   await expect(keeper.getByText('Done.').first()).toBeVisible();
-  const store = await as(browser, 'ssae.cml', '/br/monthly');
+  const store = await as(browser, 'ssae.rb', '/br/monthly');
   await store
     .getByRole('row', { name: /Checked/ })
     .first()
@@ -342,7 +343,7 @@ test("9. Cumilla's monthly return is checked, submitted and locked", async ({ br
   await expect(store.getByText('Locked').first()).toBeVisible();
   await expect(store.getByText(/Mailed to/)).toBeVisible({ timeout: 60_000 }); // both files are made first
   // the AEN and SAEN, the DEN, the Chief Engineer and headquarters, each with the PDF and the Excel file
-  for (const who of ['aen.cml', 'saen.cml', 'den1.ctg', 'ce.east', 'adg.infra']) {
+  for (const who of ['aen.rb', 'saen.rb', 'den1.pey', 'ce.west', 'adg.infra']) {
     await expect
       .poll(() => filesMailedTo(store, who), { timeout: 60_000 })
       .toEqual(['pdf', 'xlsx']);
@@ -353,13 +354,13 @@ test("9. Cumilla's monthly return is checked, submitted and locked", async ({ br
 test('10. every level has its dashboard, and a store of another sub-division is not found', async ({
   browser,
 }) => {
-  // the stores of each: the DEN's six and the office added in step 1, the railway's 49 and that one
+  // the stores of each: the DEN's nine and the office added in step 1, the railway's 49 and that one
   const SEES: Record<string, RegExp> = {
-    'den1.ctg': /Showing data of 7 stores/,
+    'den1.pey': /Showing data of 10 stores/,
     'adg.infra': /Showing data of (46|50) stores/,
   };
-  const seen = { 'sk.cml': 'keeper', 'ssae.cml': 'incharge', 'aen.cml': 'aen', 'ce.east': 'ce' };
-  for (const [user, name] of Object.entries({ ...seen, 'den1.ctg': 'den', 'adg.infra': 'hq' })) {
+  const seen = { 'sk.rb': 'keeper', 'ssae.rb': 'incharge', 'aen.rb': 'aen', 'ce.west': 'ce' };
+  for (const [user, name] of Object.entries({ ...seen, 'den1.pey': 'den', 'adg.infra': 'hq' })) {
     const page = await as(browser, user, '/br/dashboard');
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
     const stores = SEES[user];
@@ -369,25 +370,27 @@ test('10. every level has its dashboard, and a store of another sub-division is 
     await page.waitForTimeout(800); // the charts draw themselves
     await shot(page, `10-${name}`);
   }
-  // the DEN opens Feni's return; the AEN of Cumilla asks for the same one
-  const den = await as(browser, 'den1.ctg', '/br/monthly');
-  await den.waitForLoadState('networkidle'); // the page opens the first return, Cumilla's, by itself
-  const [opened] = await Promise.all([
-    den.waitForResponse(/monthly-returns\/[0-9a-f-]{36}\/$/),
-    den.getByRole('row', { name: /Feni/ }).first().getByText('Open').click(),
-  ]);
-  expect(await opened.text()).toContain('SSAE/WAY-FNI');
-  const feni = opened.url();
-  const aen = await as(browser, 'aen.cml', '/br/dashboard');
-  const [own] = await Promise.all([
-    aen.waitForRequest(/monthly-returns\//),
-    aen.goto('/br/monthly'),
-  ]);
-  const { authorization = '' } = own.headers();
-  expect((await aen.request.get(own.url(), { headers: { authorization } })).status()).toBe(200);
-  expect((await aen.request.get(feni, { headers: { authorization } })).status()).toBe(404);
-  await expect(aen.getByRole('row', { name: /Cumilla/ }).first()).toBeVisible();
-  await expect(aen.getByRole('row', { name: /Feni/ })).toHaveCount(0);
+  // the DEN opens Jashore's return; the AEN of Rajbari asks for the same one
+  const den = await as(browser, 'den1.pey', '/br/monthly');
+  await den
+    .getByRole('row', { name: /Jashore/ })
+    .first()
+    .getByText('Open')
+    .click();
+  const listed = await call<{ results: { id: string; office: string }[] }>(
+    den,
+    'get',
+    '/monthly-returns/?page_size=100',
+  );
+  const theirs = listed.body.results.find((r) => r.office === 'SSAE/WAY-JS');
+  const opened = await call(den, 'get', `/monthly-returns/${theirs?.id}/`);
+  expect(opened.text).toContain('SSAE/WAY-JS');
+  const aen = await as(browser, 'aen.rb', '/br/dashboard');
+  expect((await call(aen, 'get', '/monthly-returns/')).status).toBe(200);
+  expect((await call(aen, 'get', `/monthly-returns/${theirs?.id}/`)).status).toBe(404);
+  await aen.goto('/br/monthly');
+  await expect(aen.getByRole('row', { name: /Rajbari/ }).first()).toBeVisible();
+  await expect(aen.getByRole('row', { name: /Jashore/ })).toHaveCount(0);
 });
 
 test('11 and 12. the rail map tells who is responsible, in both languages', async ({ browser }) => {
@@ -395,7 +398,7 @@ test('11 and 12. the rail map tells who is responsible, in both languages', asyn
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(2500); // the map draws itself
   const details = page.getByRole('complementary', { name: 'Details' });
-  await page.getByPlaceholder(/^Search station or office/).fill('Laksam');
+  await page.getByPlaceholder(/^Search station or office/).fill('Kushtia');
   await page.getByRole('list', { name: 'Search results' }).getByRole('button').first().click();
   await expect(details).toBeVisible();
   await page.waitForTimeout(2500); // the map flies there
@@ -418,7 +421,7 @@ test('11 and 12. the rail map tells who is responsible, in both languages', asyn
   await expect(details.getByText('Responsible offices and people')).toBeVisible();
   await expect(details.getByRole('link', { name: /^Call/ }).first()).toBeVisible();
   await shot(page, '11-map');
-  await page.getByPlaceholder(/^Search station or office/).fill('CML');
+  await page.getByPlaceholder(/^Search station or office/).fill('RB');
   await page
     .getByRole('list', { name: 'Search results' })
     .getByRole('button', { name: /SSAE.WAY/ })

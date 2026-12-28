@@ -179,13 +179,21 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MOBILE-9 | Quick stock out with the SMS or mail server stopped, start it again, press "Send code and issue" again | One open issue, not two; the code arrives | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. Auto: `mobile.test.tsx` "a code that could not be sent does not hold the stock twice" |
 | TC-MOBILE-10 | Create a user with only a mobile number; open the link of the SMS (mock outbox), set a password | The page shows the user name; sign-in works with it | PASS 2026-12-26 in Chrome: a user with only a mobile number: the link in the mock outbox opens the set-password page, which asks for the number and the code, then shows the user name; sign-in with it worked |
 
+### Gates and tools (11.1)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-GATE-1 | On a fresh clone: `cp .env.example .env`, then `make ci` | Ends with `ci: OK` | see the run log |
+| TC-GATE-2 | With the normal stack running and seeded, count its rows, run `make e2e`, count again | All browser tests pass, the counts are the same, no container of `br-pway-e2e` is left | see the run log |
+| TC-GATE-3 | `make due PHASE=11.2` | The rows of `TODO.md` that 11.2 must close | see the run log |
+| TC-GATE-4 | `make status`, open `STATUS.md` | Progress, next step with its model, open rows | see the run log |
+
 (other modules: added by the prompts)
 
 ## Test run log
 | Date | Version/tag | Tester | Passed / Failed | Notes / bugs raised |
 |---|---|---|---|---|
 | 2026-12-22 | master `f00f039` (candidate for `v0.1-store`) | Claude Code (automated) | pytest 4248 passed / 30 skipped; Playwright smoke 2 passed; vitest 460 passed; lint, migrate-check clean | Every TC-STORE row marked with a test name is covered by that test. Rows marked Manual (TC-STORE-1, 13 and the screen steps of the demo script) were NOT clicked through in a browser: the Chrome tool was not connected and the e2e sign-in code gate is still open (TODO, Left TBD 4.3). A human must walk steps 2-6 of the demo script before the demo. |
-| 2026-12-25 | fresh localhost deployment, candidate for `v1.0-demo` | Claude Code (automated browser) | Playwright `make e2e-br`: 16 passed | Demo steps 1 to 12, phone, direct issue, administration; screenshots in `docs/reports/screens/demo/` |
+| 2026-12-25 | fresh localhost deployment, candidate for `v1.0-demo` | Claude Code (automated browser) | Playwright `make e2e-br`: 16 passed | Demo steps 1 to 12, phone, direct issue, administration; screenshots in the first build's screenshots |
 | 2026-12-26 | master after `2950d3d` | Claude Code (automated browser + walk in Chrome) | Playwright `make e2e-br`: 42 of 42 passed (40 in the full run; TC-OPEN and TC-MAP repeated alone because the sign-in code limit stopped them in the full run, then passed); backend 6,295 passed; vitest 581 passed | 81 rows got a PASS from the new row specs. Found and fixed: a place added by a click on the map was sent with 15 decimals and refused (400); `seed-br-reset` stopped on clean-up groups that point at test items. Chrome walk as `sk.lkm` (all 15 pages open, Bangla digits and wording, monthly return PDF) and as `den1.ctg` (dashboard, approvals, map): no fault. One thing seen once: "Something went wrong" on `/br/org` directly after entering the sign-in code; the page opened normally on the next load (not repeated). Rows still without a PASS are the ones that need paper or a phone: see TODO |
 | 2026-12-26 | master after `b182769` | Claude Code (walk in Chrome) | The last ten rows: TC-DASH-06, STORE-13, STORE-30, TRANSFER-8, RETURN-01, MOBILE-1, 2, 3, 6, 10: all PASS | Done with a phone-size window and the mock outbox for the codes (nothing sent to a real phone). The install prompt of MOBILE-1 is skipped by decision. Nothing new found. The test records were cleared with `make seed-br-reset`. |
 | 2026-12-26 | master after `5acb895` | Claude Code (two walks in Chrome) | Core story and the remaining workflows walked: all steps PASS | Direct out, partial requisition issue and collection code, transfer with shortage, count, recovered, purchase requisition (AEN, DEN), phone app, monthly return check and submit with 5 mails with PDF and Excel, map, AEN/DEN/HQ dashboards, language and text size. One new minor finding (notification texts keep their language). Demo reset afterwards. |

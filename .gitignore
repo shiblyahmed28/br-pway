@@ -48,3 +48,6 @@ frontend/tsconfig.tsbuildinfo
 # BR edition
 deploy/br/maps/*.pmtiles
 deploy/br/maps/bin/
+
+# files a script may make again
+.cache/

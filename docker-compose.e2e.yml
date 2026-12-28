@@ -1,0 +1,106 @@
+# The browser-test stack: `make e2e`. Laid over docker-compose.yml, with its own project name, network, settings
+# (deploy/e2e/e2e.env, never .env) and a database in memory. It opens no port and shares no volume, so the normal stack
+# on this machine is never touched, and every run starts empty.
+name: br-pway-e2e
+
+x-app: &app
+  env_file: !override [deploy/e2e/e2e.env]
+  restart: "no"
+
+services:
+  postgres:
+    ports: !reset []
+    restart: "no"
+    # nothing here outlives the run, so the disk is not waited for
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
+    volumes: !override
+      - ./deploy/postgres:/init:ro
+      - ./deploy/postgres/00-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+    tmpfs: [/var/lib/postgresql]
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  redis:
+    restart: "no"
+    volumes: !reset []
+    tmpfs: [/data]
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  keycloak:
+    ports: !reset []
+    restart: "no"
+    environment:
+      APP_PUBLIC_URL: http://localhost
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  backend:
+    <<: *app
+    environment: &urls
+      KEYCLOAK_PUBLIC_URL: http://localhost/auth
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4"]
+    volumes: [files:/app/var]
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  worker:
+    <<: *app
+    environment: *urls
+    volumes: [files:/app/var]
+
+  beat:  # not started: nothing should happen by the clock while a test looks
+    <<: *app
+
+  frontend:
+    restart: "no"
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  nginx:
+    ports: !reset []
+    restart: "no"
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  mailpit:
+    ports: !reset []
+    restart: "no"
+    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
+
+  # runs the small Python scripts of the tests
+  shell:
+    extends: {file: docker-compose.yml, service: backend}
+    <<: *app
+    image: br-pway-e2e-backend
+    build: !reset null
+    environment: *urls
+    command: ["python", "/e2e/shell.py"]
+    volumes:
+      - files:/app/var
+      - ./deploy/e2e/shell.py:/e2e/shell.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/', timeout=3)"]
+      interval: 60s
+      start_period: 300s
+      start_interval: 1s
+
+  # Playwright, in the network of nginx: the browser sees the app at http://localhost, as a person does
+  e2e:
+    profiles: [e2e]
+    image: mcr.microsoft.com/playwright:v1.66.1-noble  # the version of @playwright/test in frontend/pnpm-lock.yaml
+    network_mode: service:nginx
+    init: true
+    shm_size: 1gb
+    working_dir: /work/frontend
+    user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
+    environment:
+      HOME: /tmp
+      CI: "1"
+      E2E_BASE_URL: http://localhost
+      E2E_CHANNEL: ""
+      E2E_SHELL_URL: http://shell:8001/
+      MAILPIT_URL: http://mailpit:8025
+    volumes:
+      - .:/work
+    entrypoint: ["node", "node_modules/@playwright/test/cli.js", "test"]
+
+volumes:
+  # uploaded and printed files, in memory as well: gone when the stack stops
+  files:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "uid=1000,gid=1000"}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal as D
 from io import StringIO
@@ -14,10 +15,10 @@ from django.utils import timezone
 
 from apps.br_comms.models import Delivery, DeliveryStatus, NotifyChannel
 from apps.br_dash import demo_story
-from apps.br_dash.demo_story import CML, ERC, FIXED, FNI, LKM, PLATE
+from apps.br_dash.demo_story import ERC, FIXED, HELPER, MAIN, PLATE
 from apps.br_dash.models import DailySnapshot
 from apps.br_items.models import CleanupBatch, CleanupGroup
-from apps.br_org import seeding, seeding_clear
+from apps.br_org import demo_cast, seeding, seeding_clear
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
 from apps.br_org.tests.found import found
@@ -33,6 +34,7 @@ from core.common.exceptions import PermissionDeniedError
 from core.organizations.models import Organization
 
 pytestmark = pytest.mark.django_db
+CML, LKM, FNI = demo_cast.DEMO.main_key, demo_cast.DEMO.helper_key, demo_cast.DEMO.outsider_key
 
 
 @pytest.fixture
@@ -50,10 +52,9 @@ def told(items, monkeypatch):
     every = demo_story.stores
     keys = {CML, LKM, FNI, every(items)[0].key}
     monkeypatch.setattr(demo_story, "stores", lambda organization: [o for o in every(organization) if o.key in keys])
-    monkeypatch.setattr(demo_story, "MONTHS", 1)
-    monkeypatch.setitem(demo_story.VOLUME, CML, 40)
-    monkeypatch.setitem(demo_story.VOLUME, LKM, 40)
-    monkeypatch.setitem(demo_story.VOLUME, FNI, 40)
+    small = replace(demo_cast.DEMO, months=1, lines_a_month=40)
+    monkeypatch.setitem(demo_cast.PROFILES, "demo", small)
+    monkeypatch.setattr(demo_cast, "_active", small)  # put back at the end
     call_command("seed_br_demo", "--only", "history", stdout=StringIO())
     return items
 
@@ -65,8 +66,8 @@ def on_hand(key, name):
 
 
 def test_the_story_ends_on_the_quantities_of_the_demo(told):
-    for key in (CML, LKM):
-        for name, (today, _, _) in FIXED[key].items():
+    for key, part in ((CML, MAIN), (LKM, HELPER)):
+        for name, (today, _, _) in FIXED[part].items():
             assert on_hand(key, name) == D(today), (key, name)
     assert on_hand(CML, PLATE) == 12 and on_hand(LKM, PLATE) == 184  # requirements, section 2, step 7
     assert not InventoryBalance.objects.filter(on_hand__lt=0).exists()
@@ -206,3 +207,8 @@ def test_challans_are_numbered_per_store_in_the_demo(org, settings):
     for _ in range(2):  # the second run changes nothing
         seeding.run("numbers_per_store")
     assert NumberSeries.objects.get(organization=org, doc_type="br.challan").pattern == "{PREFIX}/{WH}/{YYYY}/{SEQ:4}"
+
+
+def test_an_unknown_profile_is_refused(org):
+    with pytest.raises(CommandError, match="invalid choice"):
+        call_command("seed_br_demo", "--profile", "nobody", stdout=StringIO())

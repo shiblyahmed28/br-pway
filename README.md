@@ -1,45 +1,39 @@
-# BR P-Way MMS — Permanent Way Material Management System
+# BR P-Way MMS: Permanent Way Material Management System
 
-> Proof of concept for **Bangladesh Railway (Infrastructure)** by Shibly Ahmed. Built as an edition of **Smart Inventory**. Current version: see `CHANGELOG.md`.
+The material system of **Bangladesh Railway** for its 49 permanent way stores (SSAE/WAY), made by Shibly Ahmed for a real pilot.
 
-## What it is
-SSAE/WAY store offices (49 now, more later) record P-Way materials: opening stock, direct stock out to gangs, stock in, requisitions from a mobile app, returns, recovered material, damage, store-to-store transfers, purchase requisitions and physical audits. The system prints Bangla challans and the official **B.R.E/1730** monthly return, which it sends automatically. Every monitoring office (AEN/SAEN, DEN, CE, HQ) sees live dashboards, reports and an interactive rail map for exactly the stores it supervises. The UI is Bangla first, with OTP login and configurable approvals, limits and notifications.
+## What it does
+Stores record what they receive, issue, transfer, count and send back. Gangs ask for material on the phone. The AEN/SAEN, DEN, CE and headquarters approve, and see stock, reports and a rail map for the stores under their own office. The system prints Bangla challans, gate passes and the monthly return **B.R.E/1730**. Every screen is in Bangla and English, Bangla first.
 
-## Modules
-| Module | Purpose | Status |
-|--------|---------|--------|
-| br_org | Offices, organogram, office roles and scope, mini HRM, gangs | see TODO.md |
-| br_comms | Email/SMS adapters, OTP, notification matrix | see TODO.md |
-| br_items | Item attributes, pools/grades, clean-up, opening stock | see TODO.md |
-| br_store | Direct out/in, requisitions, returns, recovered, damage, audit, store settings | see TODO.md |
-| br_transfer | Store-to-store transfer | see TODO.md |
-| br_purchase | Purchase requisition | see TODO.md |
-| br_reports | Challan, gate pass, B.R.E/1730, monthly return, 20+ reports | see TODO.md |
-| br_dash | 8 dashboards | see TODO.md |
-| br_map | Interactive rail map | see TODO.md |
-| br_mobile | Mobile PWA | see TODO.md |
-
-## Quick start (localhost, after prompt 0.4)
+## Quick start on a local machine
+Needs Docker with Compose, `uv`, Node 26 and pnpm.
 ```bash
-cp .env.example .env
+cp .env.example .env        # works as it is
 make up && make migrate && make seed-br
 ```
-App http://localhost:8080 · Mobile http://localhost:8080/m/ · Mailpit (OTP emails) http://localhost:8025 · Demo logins: `docs/MANUALS.md`
+App: http://localhost:8080 · mail inbox for sign-in codes: http://localhost:8025 · demo logins: `docs/MANUALS.md`
 
-## Where to start
-| You want to… | Read |
+```bash
+make ci      # gate 1: lint, types, tests, migrations, build
+make e2e     # gate 2: browser tests on a stack of their own
+make help    # everything else
+```
+
+## Start here
+| You want to | Read |
 |---|---|
-| Understand the system | `docs/REQUIREMENTS.md`, then `docs/STRUCTURE.md` |
-| See the UI | `docs/mockup/theme.html`, `docs/mockup/mobile.html` |
-| Know what's done and what's next | `TODO.md` |
-| Work on it with an AI agent | `AGENTS.md` (all agents) / `CLAUDE.md` (Claude Code) |
-| Continue the build | `docs/prompts/README.md` |
-| Core (Smart Inventory) changes BR needs | `docs/upstream-cr/README.md` |
-| See the database / API | `docs/DATABASE.md`, `docs/API.md` |
-| Use the system, demo logins, flowcharts | `docs/MANUALS.md` |
-| Test cases and test run log | `docs/TEST-CASES.md` |
-| Handle a client change | `docs/change-requests/_TEMPLATE.md` |
+| Know the rules of the system | `docs/WORKFLOW.md` (it wins over everything else) |
+| See what is done and what is next | `STATUS.md`, `TODO.md` |
+| Work on it, as a person or an AI agent | `AGENTS.md` |
+| Build the next step | `docs/prompts/README.md` |
+| See how a screen must look | `docs/mockup/theme.html` |
+| Understand the code | `docs/STRUCTURE.md`, `docs/modules/`, `docs/DATABASE.md`, `docs/API.md` |
+| Use the system or show the demo | `docs/MANUALS.md` |
+| Test it by hand | `docs/TEST-CASES.md` |
+| Install it | `docs/DEPLOY.md` |
+| Know what it does not do | `docs/KNOWN-LIMITS.md` |
 | Know why something was done | `docs/DECISIONS.md` |
-| Smart Inventory's own docs | `docs/upstream/` |
 
-Created: 2026-12-17
+## Which model to use
+<!-- models:start -->
+<!-- models:end -->

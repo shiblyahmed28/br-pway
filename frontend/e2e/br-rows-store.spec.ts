@@ -13,14 +13,14 @@ import {
 } from './br-helpers';
 
 // The rows of docs/MANUALS.md on issues, receipts, requisitions, damage, moves, counts, scope and returns, walked by the
-// signed-in demo people on the running stack. After `make seed-br-reset` and the story of br-demo.spec.ts.
+// signed-in demo people on the running stack. On the stack of `make e2e`, after the story of br-demo.spec.ts.
 test.use({ actionTimeout: 15_000 });
 const expect = check.configure({ timeout: 20_000 });
 test.setTimeout(240_000);
 test.beforeEach(freshCodeLimit);
 test.afterAll(leave);
 
-const CML = 'SSAE/WAY-CML';
+const RB = 'SSAE/WAY-RB';
 const PDF = {
   name: 'c.pdf',
   mimeType: 'application/pdf',
@@ -59,7 +59,7 @@ from apps.masterdata.models import Item
 from core.accounts.models import User
 org = org_services.br_organization()
 boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
-office = Office.objects.get(organization=org, key="${CML}")
+office = Office.objects.get(organization=org, key="${RB}")
 services.save_override(boss, org, office, "direct_out", incharge=False, inspection=None)
 man = Employee.objects.get(organization=org, user__username="01730000228")
 print("E2E " + json.dumps({
@@ -67,12 +67,12 @@ print("E2E " + json.dumps({
   "man": str(man.pk), "gang": str(man.gang_id), "work": str(WorkType.objects.filter(organization=org, is_active=True).first().pk)}))`);
 });
 
-/** On hand at Cumilla of an item, by category, condition and state. */
+/** On hand at Rajbari of an item, by category, condition and state. */
 const held = (item: string, pool: string, grade = 'NEW', status = 'AVAILABLE') =>
   facts<number>(`
 from django.db.models import Sum
 from apps.inventory.models import InventoryBalance
-print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="CML", item__name_bn="${item}", pool__code="${pool}", grade__code="${grade}", status__code="${status}").aggregate(t=Sum("on_hand"))["t"] or 0))`);
+print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="RB", item__name_bn="${item}", pool__code="${pool}", grade__code="${grade}", status__code="${status}").aggregate(t=Sum("on_hand"))["t"] or 0))`);
 
 const work = () => ({
   work_type: f.work,
@@ -82,7 +82,7 @@ const work = () => ({
   description: 'Rows of the manual tests',
 });
 const issue = (lines: [string, string, number][], recovery?: object) => ({
-  office: CML,
+  office: RB,
   receiver: { kind: 'GANG_MEMBER', employee: f.man },
   request_via: 'PHONE',
   lines: lines.map(([item, pool, qty]) => ({
@@ -95,9 +95,9 @@ const issue = (lines: [string, string, number][], recovery?: object) => ({
   ...(recovery ?? {}),
 });
 const people = {
-  keeper: (b: Browser) => as(b, 'sk.cml', '/br/dashboard'),
-  incharge: (b: Browser) => as(b, 'ssae.cml', '/br/dashboard'),
-  aen: (b: Browser) => as(b, 'aen.cml', '/br/dashboard'),
+  keeper: (b: Browser) => as(b, 'sk.rb', '/br/dashboard'),
+  incharge: (b: Browser) => as(b, 'ssae.rb', '/br/dashboard'),
+  aen: (b: Browser) => as(b, 'aen.rb', '/br/dashboard'),
 };
 type Who = Awaited<ReturnType<typeof as>>;
 const answer = async (who: Who, document: string, action = 'APPROVE') => {
@@ -126,7 +126,7 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
       `/direct-out/${id}/otp/`,
     );
     expect(sent.status, sent.text).toBe(200);
-    const real = await codeFor(keeper, 'sk.cml', asked);
+    const real = await codeFor(keeper, 'sk.rb', asked);
     const codes = (code: string) =>
       Object.fromEntries(
         Object.entries(sent.body.challenges).map(([role, c]) => [
@@ -180,19 +180,19 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.cml").update(created_at=F("created_at") - timedelta(minutes=15))`);
+OtpChallenge.objects.filter(user__username="sk.rb").update(created_at=F("created_at") - timedelta(minutes=15))`);
   const sent = await call<{ challenges: Record<string, { challenge_id: string }> }>(
     keeper,
     'post',
     `/direct-out/${late.id}/otp/`,
   );
   expect(sent.status, sent.text).toBe(200);
-  const code = await codeFor(keeper, 'sk.cml', asked);
+  const code = await codeFor(keeper, 'sk.rb', asked);
   inBackend(`
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.cml").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
+OtpChallenge.objects.filter(user__username="sk.rb").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
   const codes = Object.fromEntries(
     Object.entries(sent.body.challenges).map(([r, c]) => [
       r,
@@ -212,7 +212,7 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   const incharge = await people.incharge(browser);
   const before = held(CHAIR, 'PET');
   const receive = (kind: string, pool: string, header = {}) => ({
-    office: CML,
+    office: RB,
     kind,
     header: {
       received_on: new Date().toISOString().slice(0, 10),
@@ -289,7 +289,7 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   const keeper = await people.keeper(browser);
   const incharge = await people.incharge(browser);
   const made = await call<Doc>(asker, 'post', '/requisitions/', {
-    office: CML,
+    office: RB,
     via: 'APP',
     collector: f.man,
     gang: f.gang,
@@ -368,7 +368,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const start = held(PAD, 'PET');
   const report = async () => {
     const res = await call<Doc>(keeper, 'post', '/damage/', {
-      office: CML,
+      office: RB,
       item: f.items[PAD],
       pool: 'PET',
       grade: 'NEW',
@@ -393,7 +393,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const sar = held(CHAIR, 'SAR');
   const imp = held(CHAIR, 'PET');
   const moved = await call<Doc>(keeper, 'post', '/pool-moves/', {
-    office: CML,
+    office: RB,
     item: f.items[CHAIR],
     grade: 'NEW',
     from_pool: 'PET',
@@ -425,7 +425,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
   for (const open of stale.body.results.filter((a) => a.stage === 'COUNTING'))
     await call(keeper, 'post', `/audits/${open.id}/cancel/`); // a count left open by an earlier run
   const start = await call<Doc>(keeper, 'post', '/audits/', {
-    office: CML,
+    office: RB,
     team: 'SSAE, SK',
     pool: 'CON',
   });
@@ -434,7 +434,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
   const line = start.body.lines[0]!;
   const system = Number(line.system);
   const consumable = await call<Doc>(keeper, 'post', '/stock-in/', {
-    office: CML,
+    office: RB,
     kind: 'DIRECT',
     header: {
       received_on: new Date().toISOString().slice(0, 10),
@@ -466,7 +466,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
   expect(refused.text).toContain('recount');
   ok(await call(keeper, 'post', `${path}cancel/`));
   const again = ok(
-    await call<Doc>(keeper, 'post', '/audits/', { office: CML, team: 'SSAE, SK', pool: 'CON' }),
+    await call<Doc>(keeper, 'post', '/audits/', { office: RB, team: 'SSAE, SK', pool: 'CON' }),
   );
   const sheetNow = again.lines[0]!;
   const startedAt = Number(sheetNow.system);
@@ -487,7 +487,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
     facts<number>(`
 from django.db.models import Sum
 from apps.inventory.models import InventoryBalance
-print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="CML", item_id="${line.item}", pool__code="CON", status__code="AVAILABLE").aggregate(t=Sum("on_hand"))["t"] or 0))`);
+print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="RB", item_id="${line.item}", pool__code="CON", status__code="AVAILABLE").aggregate(t=Sum("on_hand"))["t"] or 0))`);
   const before = now();
   await answer(incharge, again.id);
   expect(now()).toBe(before);
@@ -500,7 +500,7 @@ test('TC-STORE-28, 29, TC-SCOPE-01, 02: each sees the stock of the own stores on
   browser,
 }) => {
   type Rows = { results: { office: string }[]; count: number };
-  const keeper = await as(browser, 'sk.cml', '/br/stock');
+  const keeper = await as(browser, 'sk.rb', '/br/stock');
   for (const name of [
     'Unrestricted',
     'Reserved',
@@ -514,31 +514,31 @@ test('TC-STORE-28, 29, TC-SCOPE-01, 02: each sees the stock of the own stores on
   await shot(keeper, 'rows-stock-keeper');
   const text = async (who: Who, path: string) => (await call<Rows>(who, 'get', path)).text;
   const mine = await text(keeper, '/stock/');
-  expect(mine).toContain('CML');
-  expect(mine).not.toMatch(/SSAE\/WAY-(?!CML)/);
-  const officer = await as(browser, 'aen.cml', '/br/stock');
+  expect(mine).toContain('RB');
+  expect(mine).not.toMatch(/SSAE\/WAY-(?!RB)/);
+  const officer = await as(browser, 'aen.rb', '/br/stock');
   await officer.getByRole('combobox', { name: 'Store' }).first().click();
-  await expect(officer.locator('.ant-select-dropdown:visible')).toContainText('Laksam');
-  await expect(officer.locator('.ant-select-dropdown:visible')).not.toContainText('Feni');
+  await expect(officer.locator('.ant-select-dropdown:visible')).toContainText('Kushtia');
+  await expect(officer.locator('.ant-select-dropdown:visible')).not.toContainText('Jashore');
   await officer.keyboard.press('Escape');
-  expect(await text(officer, '/stock/')).not.toMatch(/SSAE\/WAY-(?!CML|LKM|TST)/);
-  const feni = await call<Rows>(officer, 'get', '/stock/?office=SSAE/WAY-FNI');
-  expect(feni.status === 404 || !feni.text.includes('SSAE/WAY-FNI')).toBe(true);
-  await officer.goto('/br/stock/?office=FNI');
+  expect(await text(officer, '/stock/')).not.toMatch(/SSAE\/WAY-(?!RB|KST|KSNI|TST)/);
+  const outside = await call<Rows>(officer, 'get', '/stock/?office=SSAE/WAY-JS');
+  expect(outside.status === 404 || !outside.text.includes('SSAE/WAY-JS')).toBe(true);
+  await officer.goto('/br/stock/?office=JS');
   await officer.waitForLoadState('networkidle');
-  await expect(officer.locator('main')).not.toContainText('Feni');
+  await expect(officer.locator('main')).not.toContainText('Jashore');
   const away = facts<string>(`
 from apps.br_org import services
 from apps.br_org.models import Employee, Office
 from apps.br_store import services_out
 import inspect, json
 from apps.br_store.models import BrIssueInfo
-row = BrIssueInfo.objects.filter(document__warehouse__code__endswith="FNI").first()
+row = BrIssueInfo.objects.filter(document__warehouse__code__endswith="JS").first()
 print("E2E " + json.dumps(str(row.document_id) if row else ""))`);
   // the posts of a sub-division do not open issue papers at all; a keeper of another store gets a 404 (below)
   if (away)
     expect([403, 404]).toContain((await call(officer, 'get', `/direct-out/${away}/`)).status);
-  const lkm = await as(browser, 'sk.lkm', '/br/dashboard');
+  const lkm = await as(browser, 'sk.kst', '/br/dashboard');
   const own = (await call<{ results: Doc[] }>(keeper, 'get', '/direct-out/')).body.results[0]!;
   expect((await call(lkm, 'get', `/direct-out/${own.id}/`)).status).toBe(404);
 });
@@ -546,8 +546,8 @@ print("E2E " + json.dumps(str(row.document_id) if row else ""))`);
 test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by the DEN', async ({
   browser,
 }) => {
-  const incharge = await as(browser, 'ssae.cml', '/br/monthly');
-  const den = await as(browser, 'den1.ctg', '/br/approvals');
+  const incharge = await as(browser, 'ssae.rb', '/br/monthly');
+  const den = await as(browser, 'den1.pey', '/br/approvals');
   const ask = async () => {
     await incharge.goto('/br/monthly');
     await incharge
@@ -579,14 +579,14 @@ test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by th
   await shot(incharge, 'rows-reopened');
 });
 
-test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Laksam; a keeper has no schedules', async ({
+test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Kushtia; a keeper has no schedules', async ({
   browser,
 }) => {
   const hq = await as(browser, 'adg.infra', '/br/dashboard');
   await hq.getByRole('button', { name: /Showing data of/ }).click();
   const drawer = hq.locator('.ant-drawer, .ant-modal, .ant-popover').last();
   await drawer
-    .getByText(/Laksam/)
+    .getByText(/Kushtia/)
     .last()
     .click();
   await drawer
@@ -595,11 +595,11 @@ test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Laksam; a keeper has n
     .first()
     .click();
   await expect(hq.getByText(/Showing data of 1 store/)).toBeVisible();
-  await shot(hq, 'rows-hq-laksam');
+  await shot(hq, 'rows-hq-helper');
   await expect(
-    hq.locator('a[href*="SSAE%2FWAY-LKM"], a[href*="SSAE/WAY-LKM"]').first(),
+    hq.locator('a[href*="SSAE%2FWAY-KST"], a[href*="SSAE/WAY-KST"]').first(),
   ).toBeVisible();
-  const keeper = await as(browser, 'sk.cml', '/br/reports');
+  const keeper = await as(browser, 'sk.rb', '/br/reports');
   await expect(keeper.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible();
   await keeper.waitForLoadState('networkidle');
   await expect(keeper.getByText('Reports by e-mail')).toHaveCount(0);
@@ -608,7 +608,7 @@ test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Laksam; a keeper has n
 test('TC-MOBILE-5 and 9: quick stock out with a code; a failed code does not hold stock twice', async ({
   browser,
 }) => {
-  const keeper = await as(browser, 'sk.cml', '/m/out', { width: 360, height: 740 });
+  const keeper = await as(browser, 'sk.rb', '/m/out', { width: 360, height: 740 });
   const before = held(CHAIR, 'PET');
   await keeper.getByLabel('Receiver').selectOption({ index: 1 });
   await keeper.getByRole('group', { name: 'What is it for' }).getByRole('button').first().click();
@@ -632,7 +632,7 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   expect(open()).toBe(holds + 1);
   const asked = Date.now() - 1000;
   await send.click();
-  const code = await codeFor(keeper, 'sk.cml', asked);
+  const code = await codeFor(keeper, 'sk.rb', asked);
   expect(open()).toBe(holds + 1); // still one open issue
   await keeper.getByLabel("Issuer's code").fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();

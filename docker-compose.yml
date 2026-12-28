@@ -19,6 +19,7 @@ x-backend: &backend
     MAILPIT_API_URL: http://mailpit:8025
   volumes:
     - ./backend:/app
+    - ./docs:/docs:ro  # tests compare the code with docs/ (never in production)
   restart: unless-stopped
   networks: [internal]
 

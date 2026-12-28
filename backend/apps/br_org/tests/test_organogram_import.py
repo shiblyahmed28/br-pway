@@ -109,3 +109,13 @@ def test_import_offices_reports_bad_input(levels_ready, tmp_path):
     bad.write_text('{"hq": {}}', encoding="utf-8")
     with pytest.raises(CommandError, match="Not loaded"):
         call_command("import_offices", "--file", str(bad), stdout=StringIO())
+
+
+def test_the_import_refreshes_the_scopes_once_and_leaves_nothing_to_refresh(levels_ready, monkeypatch):
+    call_command("seed_br_demo", "--only", "role_templates", stdout=StringIO())
+    calls = []
+    refresh = services.on_office_tree_changed
+    monkeypatch.setattr(services, "on_office_tree_changed", lambda org: calls.append(refresh(org)))
+    services.import_organogram(tiny())
+    assert len(calls) == 1
+    assert refresh(services.br_organization()) == 0  # every scope already follows the finished tree

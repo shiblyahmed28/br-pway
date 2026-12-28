@@ -8,5 +8,5 @@ class BulkSmsBdAdapter(KeyedSmsAdapter):
     label = "BulkSMSBD"
     required = ("SMS_API_KEY", "SMS_SENDER_ID")
 
-    # TODO(real call): GET/POST the gateway's SMS API with api_key, senderid, number and message.
+    # TODO(CO-209): GET/POST the gateway's SMS API with api_key, senderid, number and message.
     # Vendor documentation: https://bulksmsbd.net (API section of the account panel). Confirm the endpoint there.

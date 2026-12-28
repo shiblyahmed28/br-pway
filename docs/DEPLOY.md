@@ -1,17 +1,16 @@
 # Deployment: BR P-Way MMS
 
-The base deployment (services, ports, Keycloak, backups) is the same as Smart Inventory. See `docs/upstream/SI-DEPLOY.md`. This file lists only what BR adds.
+How to run the system on a developer's machine (A) and on the server (B). The base services (Keycloak, backups, ledger protection) are described under "Base services" at the end.
 
 ## A. Localhost
 ```bash
 git clone <br-repo-url> br-pway-mms && cd br-pway-mms
-git remote add upstream <smart-inventory-repo-url>     # once
-cp .env.example .env                                      # fill the empty secrets (openssl rand -hex 32); never commit .env
+cp .env.example .env                                      # works as it is on a local machine; never commit .env
 deploy/br/maps/fetch.sh                                   # the base map, about 190 MB; or copy the file from another machine
 make up && make migrate && make seed-br                    # about 6 minutes from nothing
 deploy/br/smoke.sh http://localhost:8080                  # must end with "smoke test passed"
 ```
-`make seed-br` works on the empty database; `FIELD_ENCRYPTION_KEY` needs the special form of section B, step 2. The ports below are the defaults; `NGINX_HOST_PORT` and `KEYCLOAK_HOST_PORT` in `.env` change them, and `BR_PUBLIC_URL` must follow. The project's own machine uses 38080 (the address in `MANUALS.md` and the default of `smoke.sh`). Smart Inventory's own `make seed` is not needed and would add its demo company.
+`make seed-br` works on the empty database; `FIELD_ENCRYPTION_KEY` needs the special form of section B, step 2. The ports below are the defaults; `NGINX_HOST_PORT` and `KEYCLOAK_HOST_PORT` in `.env` change them, and `BR_PUBLIC_URL` must follow. The project's own machine uses 38080 (the address in `MANUALS.md` and the default of `smoke.sh`). `make seed` is not needed and would add a demo company that is not BR's.
 
 **Start again from nothing** (deletes the database, the sign-in users and the images built for this project; take `COMPOSE="docker compose" deploy/scripts/backup.sh` first if anything in it matters):
 ```bash
@@ -37,7 +36,7 @@ If the machine has no internet, copy the file from another machine. Nginx serves
 Without the file the map still opens, with a note and a plain background.
 
 ## B. VM, step by step
-The owner deploys by hand (D-BR-102). These steps are written to stand alone. They were checked against the compose files, settings and scripts, **but the production files have never been started for BR** (section A was), nor have the host Nginx, TLS and real e-mail been tried. Expect to adjust something on the first run; `docs/upstream/SI-DEPLOY.md` explains the background (sizing, database roles, roll back). Needs Ubuntu 24.04 or similar with 4 processors, 8 GB memory and 40 GB disk (an estimate, not measured), a domain name that points to it, and:
+The owner deploys by hand (D-BR-102). These steps are written to stand alone. They were checked against the compose files, settings and scripts, **but the production files have never been started for BR** (section A was), nor have the host Nginx, TLS and real e-mail been tried. Expect to adjust something on the first run; "Base services" at the end explains the background (sizing, database roles, roll back). Needs Ubuntu 24.04 or similar with 4 processors, 8 GB memory and 40 GB disk (an estimate, not measured), a domain name that points to it, and:
 ```bash
 sudo apt install -y docker.io docker-compose-v2 git nginx certbot python3-certbot-nginx
 sudo usermod -aG docker $USER     # then sign in again
@@ -96,7 +95,7 @@ If `seed_br_demo` is interrupted, do not run it again as it is: it takes the hal
 
 Do not use `make up` on the VM: it takes the development file alone and would replace the production containers.
 
-**6. Host Nginx and TLS.** Proxy the domain to `http://127.0.0.1:<APP_PORT>` with the block in `docs/upstream/SI-DEPLOY.md` ("Host Nginx"), then `sudo certbot --nginx -d <domain>`. Add this block before `location /`: it keeps Keycloak's administration away from the internet.
+**6. Host Nginx and TLS.** Proxy the domain to `http://127.0.0.1:<APP_PORT>` with the block under "Host Nginx" at the end of this file, then `sudo certbot --nginx -d <domain>`. Add this block before `location /`: it keeps Keycloak's administration away from the internet.
 ```nginx
     location ~ ^/auth/(admin|realms/master)(/|$) {
         allow <your own address>;      # the office or home address you administer from
@@ -127,7 +126,7 @@ Copy the newest folder to another machine as well (for example `rsync` from ther
 deploy/scripts/restore.sh backups/<time> --yes
 ```
 
-**The ledger against TRUNCATE (real install).** The database refuses to change or delete stock movements and audit rows, but the application connects as the owner of the tables, who could still empty them. To close that, give the application a second database role and run `harden_privileges` after every `migrate`, as described in `docs/upstream/SI-DEPLOY.md` ("Database roles and the ledger"). The steps above do not do it.
+**The ledger against TRUNCATE (real install).** The database refuses to change or delete stock movements and audit rows, but the application connects as the owner of the tables, who could still empty them. To close that, give the application a second database role and run `harden_privileges` after every `migrate`, as described under "Database roles and the ledger" at the end. The steps above do not do it.
 
 **Updating later** (in a new terminal set `COMPOSE` as in step 5 first):
 ```bash
@@ -170,15 +169,13 @@ The owner fills in the VM.
 | `VITE_DEFAULT_LANG` | Build-time default UI language of the frontend (CR-107). Rebuild the `frontend` image after changing it | `bn` |
 | `KC_LOGIN_THEME` | Keycloak login theme applied when the realm is first imported (CR-107): `br-gov` (BR) or `spectrum` | `br-gov` |
 
-## One-time setup per clone: the `ours` merge driver
-`.gitattributes` marks the files BR owns (`AGENTS.md`, `README.md`, `TODO.md`, `CHANGELOG.md`, `docs/prompts/**`, `docs/modules/**`, `docs/mockup/**` and the main docs) with `merge=ours`, so `git merge upstream/master` keeps the BR version. Git only honours this after the driver is defined. Run it once in every new clone:
-
+## Quality gates
 ```bash
-git config merge.ours.driver true
-git check-attr merge AGENTS.md      # must print: AGENTS.md: merge: ours
+make ci      # gate 1: status check, lint, types, all tests, missing migrations, production build
+make e2e     # gate 2: the browser tests
 ```
-
-After a merge from `upstream/master`, run `make sync-upstream-docs` to refresh the Smart Inventory copies in `docs/upstream/`.
+`make e2e` starts its own stack (`br-pway-e2e`, `docker-compose.e2e.yml`): no open port, database in memory, settings from `deploy/e2e/e2e.env`. It does not read `.env` and does not touch the normal stack. To look for a failing test, keep the stack up: `scripts/e2e.sh up`, then `scripts/e2e.sh run br-phone` as often as needed, then `scripts/e2e.sh down`. Traces and pictures of failed tests are in `frontend/test-results/`.
+When `@playwright/test` changes, change the image tag in `docker-compose.e2e.yml` to the same version.
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -188,7 +185,6 @@ After a merge from `upstream/master`, run `make sync-upstream-docs` to refresh t
 | `make up` fails or builds stop with "no space left on device" | The images for this project are about 3.5 GB (3 x 1.1 GB for backend, worker and beat that share layers, plus the front end) and the database volume about 1 GB after the demo seed. Keep at least 10 GB free. Free space for this project only: `docker compose --profile dev down -v --rmi local`; the build cache of the machine is `docker builder prune -f` (it only slows the next build). Never `docker system prune` / `docker volume prune` on a machine with other projects. |
 | The sign-in mail subject is in Bangla ("আপনার কোড 123456") | The default language of a new install is Bangla. The six digits are in the subject and in the body. |
 | A new user gets two "role assigned" mails | Core's "Role granted" rule is still on: `make seed-br a="--only one_role_notice"` once (BR sends its own notice). |
-| Upstream merge conflict in AGENTS.md / README.md | `.gitattributes` keeps ours; run `git config merge.ours.driver true` once |
 
 ## First run on a fresh install: `br_setup` (0.3)
 After every update that changes role templates, run `docker compose exec backend python manage.py br_sync_roles` (`--dry-run` first; `--prune` also removes permissions a template dropped; customized roles are left alone). After `make migrate`, once: `make br-setup` (= `python manage.py br_setup`). It creates the Bangladesh Railway organisation, the BR terminology, switches off the SI modules BR does not use and syncs the BR permission codes. Running it again changes nothing; `--dry-run` (`make br-setup a=--dry-run`) shows what it would do. `--structure` adds the offices, roles and master data of a real install (section B, step 5). `seed_br_demo` (0.4) calls it too.
@@ -216,3 +212,112 @@ After `make migrate` on a new or upgraded database run `python manage.py br_dash
 
 ## Sign-in codes (2.2)
 After Keycloak accepts the password the app asks for a 6-digit code (setting `br.otp.login_enabled`; channel `br.otp.channel`). A deployment without working e-mail or SMS must not leave the gate on: first set `br.otp.login_enabled` off in Master Settings (or `BR_OTP_GATE=false` in `.env` and restart) or nobody gets past the code step. Check `make mail-test TO=...` before turning it on. A locked account is opened by an administrator (`docs/MANUALS.md` COMMS-9).
+
+## Base services
+The parts that are the same on every machine.
+
+### Background jobs
+`worker` runs `celery -A config worker`; `beat` runs `celery -A config beat` with the schedule in `config/settings/base.py`
+(times in Asia/Dhaka: nightly 03:15 purge of expired idempotency keys). Health: worker = `celery inspect ping`, beat = its pid file.
+Code changes need `docker compose restart worker beat` (they do not auto-reload). Logs: `make logs s=worker`.
+Try a task: `docker compose exec backend celery -A config call common.purge_idempotency_keys`.
+
+### Compose services
+`postgres` (18, volume `pgdata`) · `redis` (7) · `keycloak` (26.x, own database `keycloak` on the same server,
+realm imported on first start; prod `start --optimized`) · `backend` (gunicorn) · `worker` (celery) · `beat` ·
+`frontend` (build stage → static files) · `nginx` · `mailpit` (profile `dev`). Image tags are pinned; no `latest`.
+
+### Host Nginx (reverse proxy to the app's own nginx)
+```nginx
+server {
+    listen 80;
+    server_name <domain>;
+    client_max_body_size 25m;
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+`sudo nginx -t && sudo systemctl reload nginx`, then `sudo certbot --nginx -d <domain>`. Keycloak is served under
+`/auth/` on the same host name (no CORS, cookies same-site).
+
+### Checking the ledger
+`make ledger-verify` (or `python manage.py ledger_verify`) compares every balance, valuation pool and FIFO layer with the movements and exits
+with code 1 and one line per difference. It only reads. Run it after a restore and after an upgrade.
+
+### Database roles and the ledger
+Triggers refuse UPDATE and DELETE on the ledger and the audit log, but not `TRUNCATE` (Django's own test flush needs it),
+so production withholds that privilege from the role the application connects as:
+1. Run migrations as the **owner** role; let the app (`backend`, `worker`, `beat`) connect as a second, non-owner role with
+   `SELECT, INSERT, UPDATE, DELETE` on the tables and `USAGE` on the sequences (`DATABASE_URL`).
+2. After every `migrate`, run `python manage.py harden_privileges --role <app role>` as the owner. It revokes `TRUNCATE`
+   on `audit_auditlog`, `inventory_inventorymovement`, `inventory_inventorytransaction`, `inventory_transactionline`,
+   and `UPDATE`, `DELETE` on the first two. Running it again is harmless.
+The dev and CI stacks connect as the superuser, so the privilege check is covered by `test_harden_privileges.py` (a
+throwaway role), not by the dev database.
+
+### Roll back
+Check out the previous tag and rebuild. If a migration broke data, restore the latest backup with
+`./deploy/scripts/restore.sh <file>`.
+
+### Backup and restore
+```bash
+./deploy/scripts/backup.sh                       # backups/<time>/: both databases, attachments, checksums
+./deploy/scripts/restore.sh backups/<time> --yes # REPLACES all data; same FIELD_ENCRYPTION_KEY needed
+LEDGER=1 ./deploy/scripts/smoke.sh <public URL>
+```
+`.env` is not in the backup: keep a copy of it (above all `FIELD_ENCRYPTION_KEY`) somewhere safe. Restored into a
+second, empty stack on 2026-12-19: smoke test and ledger check passed.
+
+### Environment variables
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| DJANGO_SETTINGS_MODULE | settings module | `config.settings.dev` / `config.settings.prod` |
+| DJANGO_SECRET_KEY | Django secret | random 50+ chars |
+| DJANGO_DEBUG | debug flag | `false` in prod |
+| ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS | host names | `inventory.example.com` |
+| TIME_ZONE | display/business time zone | `Asia/Dhaka` |
+| FIELD_ENCRYPTION_KEY | Fernet key(s) for DB secrets | generated; comma list for rotation |
+| POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD, DATABASE_URL | database | see `.env.example` |
+| REDIS_URL | broker + cache (the RBAC scope cache and its version live here since 1.3: if Redis is flushed the scopes are simply recomputed) | `redis://redis:6379/0` |
+| APP_HOSTNAME, APP_PUBLIC_URL, APP_PORT | production: public host name, public URL, local port of the app nginx (8088) | `inventory.example.com`, `https://inventory.example.com`, `8088` |
+| KEYCLOAK_URL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_REALM | identity server | `http://keycloak:8080`, `https://<domain>/auth`, `smart-inventory` |
+| KEYCLOAK_FRONTEND_CLIENT_ID / KEYCLOAK_API_AUDIENCE | SPA client / token audience | `si-web` / `si-api` |
+| KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `si-admin` / generated |
+| KC_BOOTSTRAP_ADMIN_USERNAME / _PASSWORD, KC_DB_PASSWORD | Keycloak bootstrap | generated |
+| EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL | SMTP fallback (Master Settings value wins) | Mailpit in dev; app password only in `.env` |
+| NGINX_HOST_PORT, KEYCLOAK_HOST_PORT, MAILPIT_HOST_PORT, POSTGRES_HOST_PORT | optional host port overrides (dev) | `8080`, `8081`, `8025`, `5432` |
+| SENTRY_DSN | optional error tracking | empty for air-gapped |
+| SMS_ADAPTER | `mock` or a gateway adapter | `mock` (production refuses it: set `http`) |
+| KEYCLOAK_ADMIN_ADAPTER | `mock` or `http` (Admin API; compose sets `http` in dev) | `mock` |
+| SEED_DEMO_PASSWORD | password of demo users when `DEBUG` is off (required then) | unset |
+| EMAIL_ADAPTER | `smtp` or `mock` (in memory, tests): how notification e-mails leave (2.3) | `smtp` |
+| ADMIN_NOTIFICATION_EMAIL | address added as BCC to system notification e-mails; empty = no copy (2.3, D-014) | empty |
+| KEYCLOAK_EVENTS_ADAPTER | `mock` or `http`: where login history is read from (2.1) | value of `KEYCLOAK_ADMIN_ADAPTER` |
+| FILE_STORAGE_ADAPTER | `local` or `mock` (in memory, tests): where attachment bytes live (2.1) | `local` |
+| ATTACHMENTS_ROOT | directory of the `local` attachment storage; must be on a persistent volume in production (2.1) | `backend/var/attachments` |
+| GEOIP_DB_PATH | optional GeoLite2 City `.mmdb` file for country/city in the login history (2.1) | `backend/var/geoip/GeoLite2-City.mmdb` |
+| EMAIL_BACKEND, MAILPIT_API_URL | optional: other mail backend; Mailpit API for the email test | SMTP; `http://mailpit:8025` |
+
+### Keycloak
+- Image: `deploy/keycloak/Dockerfile` (Keycloak 26.8.2 + the pinned email-OTP jar, SHA-256 verified at build + the `spectrum` login theme). Served under `/auth/` through nginx.
+- Realm `smart-inventory` is imported from `deploy/keycloak/realm-export.json` on the **first start of an empty Keycloak database** (`--import-realm`, strategy IGNORE_EXISTING). Changing the file later does nothing for an existing realm: edit it in the console and re-export, or `make down v=-v` in dev.
+- `${...}` placeholders in the export are filled from the container environment: `KEYCLOAK_ADMIN_CLIENT_SECRET` (secret of the `si-admin` service account) and `APP_PUBLIC_URL` (the public base URL of the app; default `http://localhost:8080`, compose sets it from `NGINX_HOST_PORT`). Redirect URIs and web origins are explicit; add the production host before 8.7.
+- Clients: `si-web` (public, Authorization Code + PKCE S256, direct access grants off), `si-api` (audience only), `si-admin` (service account for the Admin API: manage-users, view-users, query-users, view-events, manage-events).
+- Links in Keycloak e-mails (set password, reset) use `KEYCLOAK_PUBLIC_URL`: the backend sends it as `X-Forwarded-Proto/Host/Port` on every Admin API call (Keycloak runs with `KC_PROXY_HEADERS=xforwarded`). Set it to the address users open in the browser.
+- The backend reaches Keycloak at `KEYCLOAK_URL` (container network) and expects tokens whose `iss` is `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`. Compose sets both for the backend, from `NGINX_HOST_PORT`.
+- Dev login user: `KC_DEV_PASSWORD='<password>' deploy/scripts/kc-dev-user.sh <username> <email>` (dev only; the password never goes into a file).
+- Email OTP: the extension is installed and its `email-otp-form` authenticator is available; it is not wired into the browser flow yet (D-029). MFA through TOTP, WebAuthn and recovery codes (feature `recovery-codes`) can be enabled per user.
+
+### Troubleshooting
+| Symptom | Fix |
+|---------|-----|
+| `/api/v1/me/` returns 401 with a fresh token | `iss` of the token differs from `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`: open the app through the same URL the backend was configured with (`NGINX_HOST_PORT`) |
+| Login loops back to Keycloak | `KEYCLOAK_PUBLIC_URL` must match the browser URL; check redirect URIs in the realm |
+| 401 on every API call | clock skew between containers, or wrong `KEYCLOAK_API_AUDIENCE` |
+| Bangla shows as boxes in PDFs | fonts missing from the backend image (`fonts-noto-core` / bundled Noto Sans Bengali) |
+| Emails not arriving in dev | open Mailpit at :8025; check worker logs (`make logs s=worker`) |
+| "No space left on device" | prune old images: `docker image prune -a` (never delete volumes) |

@@ -164,8 +164,7 @@ def _normalize(key: str) -> str:
 
 
 def test_index_matches_the_module_docs():
-    if not DOCS.is_dir():
-        pytest.skip("docs are not mounted in this environment")
+    assert DOCS.is_dir(), "mount docs/ beside the backend (docker-compose.yml does)"
     doc_settings, doc_codes = set(), set()
     for path in DOCS.glob("br_*.md"):
         text = path.read_text(encoding="utf-8")
@@ -176,6 +175,11 @@ def test_index_matches_the_module_docs():
     missing_settings = {_normalize(k) for k in doc_settings} - set(settings_index.SETTING_KEYS)
     missing_codes = {k for k in doc_codes if not wildcard(k)} - set(settings_index.PERMISSION_CODES)
     assert not missing_settings, missing_settings
+    registered = {d.key for d in registry.definitions() if d.module == "br"}
+    assert registered == set(settings_index.SETTING_KEYS)
+    undocumented = set(settings_index.SETTING_KEYS) - {_normalize(k) for k in doc_settings}
+    undocumented -= {f"br.enforce.incharge_{t}" for t in settings_index.TXN_TYPES}  # one row for all of them
+    assert not undocumented, undocumented
     assert not missing_codes, missing_codes
 
 

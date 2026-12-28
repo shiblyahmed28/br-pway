@@ -1,13 +1,14 @@
-# Smart Inventory: developer commands. `make help` lists them.
+# BR P-Way MMS: developer commands. `make help` lists them.
 SHELL := /bin/bash
 COMPOSE ?= docker compose --profile dev
 s ?=
 # Use every core: pytest workers (one database each), vitest threads and the independent checks side by side.
 JOBS ?= $(shell nproc)
-PYTEST_ARGS ?= -n $(JOBS)
+# One file stays on one worker: most files share one seeded organogram, which would else be made again on every worker.
+PYTEST_ARGS ?= -n $(JOBS) --dist loadfile
 
 .DEFAULT_GOAL := help
-.PHONY: ledger-verify check-lint check-backend check-frontend help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
+.PHONY: ci status status-check due build-frontend ledger-verify check-lint check-backend check-frontend help up down ps logs build migrate makemigrations migrate-check seed shell dbshell check test e2e fmt lint schema backup
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -78,8 +79,29 @@ test: ## Backend + frontend unit tests only
 	$(COMPOSE) run --rm -T backend pytest -m timing
 	cd frontend && pnpm test
 
-e2e: ## Playwright against the seeded, running stack (make seed first). E2E_BASE_URL defaults to :8080; E2E_USER+E2E_PASSWORD override the demo users
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright test
+# Gate 1. The timing tests are part of `check`, so nothing else runs beside it; the last two steps share the machine.
+ci: ## Gate 1: status check, lint, types, tests, missing migrations, production build
+	@$(MAKE) status-check
+	@$(MAKE) check
+	@$(MAKE) -j2 -O migrate-check build-frontend
+	@echo "ci: OK"
+
+build-frontend: ## Production build of the web app
+	cd frontend && pnpm install --frozen-lockfile && pnpm build
+
+e2e: ## Gate 2: the browser tests on a small stack of their own (br-pway-e2e); the demo on this machine is not touched
+	cd frontend && pnpm install --frozen-lockfile
+	scripts/e2e.sh $(a)
+
+status: ## Write STATUS.md from TODO.md
+	@python3 scripts/status.py
+
+status-check: ## Fail on open work that was skipped, unreadable rows and untracked markers in the code
+	@python3 scripts/status.py check
+
+due: ## What a step must close: make due PHASE=13.3
+	@test -n "$(PHASE)" || { echo "usage: make due PHASE=13.3"; exit 2; }
+	@python3 scripts/status.py due $(PHASE)
 
 fmt: ## Format code
 	cd backend && uv run ruff check --fix . && uv run black .

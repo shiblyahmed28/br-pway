@@ -327,9 +327,11 @@ def create_office(
     email: str = "",
     sort: int = 0,
     actor: User | None = None,
+    refresh_scopes: bool = True,
 ) -> Office:
     """Create the office, its core org unit under the parent's org unit and, for a store level, a core warehouse.
-    Everything goes through core services (D-BR-003); nothing here writes those tables directly."""
+    Everything goes through core services (D-BR-003); nothing here writes those tables directly.
+    `refresh_scopes=False`: the caller adds many offices and calls `on_office_tree_changed` once, after the last."""
     organization = br_organization()
     display_code = display_code.strip().upper()
     if not CODE_RE.match(display_code):
@@ -388,7 +390,8 @@ def create_office(
         organization=organization, org_unit_id=unit.pk,
     )  # fmt: skip
     create_office_roles(office)  # from the level's templates; system work, allowed by br.org.manage
-    on_office_tree_changed(organization)
+    if refresh_scopes:
+        on_office_tree_changed(organization)
     return office
 
 
@@ -633,7 +636,7 @@ def import_organogram(
             office = create_office(
                 level=levels[spec.level], parent=parent, display_code=spec.display_code, name_bn=spec.name_bn,
                 name_en=spec.name_en, status=spec.status, station_code=spec.station_code, lat=spec.lat,
-                lon=spec.lon, den_number=spec.den_number, sort=spec.sort, actor=actor,
+                lon=spec.lon, den_number=spec.den_number, sort=spec.sort, actor=actor, refresh_scopes=False,
             )  # fmt: skip
             report.created += 1
             if on_created is not None:
@@ -659,6 +662,8 @@ def import_organogram(
                 report.unchanged += 1
         offices[spec.key] = office
         report.by_level[spec.level] = report.by_level.get(spec.level, 0) + 1
+    if report.created:
+        on_office_tree_changed(organization)
     return report
 
 
@@ -729,6 +734,9 @@ def _build_profile(
     _check_choice("scope_mode", scope_mode, ScopeMode)
     if BrRoleProfile.objects.filter(office=office, post=post).exists():
         raise _invalid("post", f"{post} already exists in this office.", f"{post} এই অফিসে ইতিমধ্যে আছে।", "duplicate")
+    # The system itself (seed, import) writes the usual scope at once; `refresh_role_scope` then finds nothing to do.
+    # For a person the role starts with no reach, and the rule below gives it, as before.
+    own_unit = actor is None and auto_include and (scope_mode == ScopeMode.SUBTREE or office.warehouse_id is not None)
     role = rbac_services.create_role(
         actor,
         office.organization,
@@ -737,7 +745,8 @@ def _build_profile(
             "name_en": f"{name_en} {office.name_en}".strip(),
             "name_bn": f"{name_bn} {office.name_bn}".strip(),
             "permissions": _permission_codes(permissions, map_view, map_edit),
-            "default_scope_type": ScopeType.NONE,
+            "default_scope_type": ScopeType.ORG_UNIT if own_unit else ScopeType.NONE,
+            "default_org_unit": office.org_unit_id if own_unit else None,
         },
     )
     profile = BrRoleProfile.objects.create(

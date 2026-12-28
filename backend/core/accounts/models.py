@@ -44,7 +44,7 @@ class UserProfile(BaseModel):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     designation = models.CharField(max_length=150, blank=True, default="")
     phone = models.CharField(max_length=30, blank=True, default="")
-    # TBD: profile photo upload (TODO.md open gaps); not used yet.
+    # Not used: the photo of a person is kept with the employee (br_org.Employee).
     photo_path = models.CharField(max_length=300, blank=True, default="")
     # FUTURE(13.2): one global unit per person; a person in several organizations needs it on the membership (D-038).
     org_unit = models.ForeignKey(

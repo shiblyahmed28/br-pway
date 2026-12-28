@@ -107,7 +107,7 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Open points**: Km notation `298/1` (TBD ask); whether a store keeper may raise a requisition for a requester (TODO backlog).
 
 ## Organogram screen (built in 1.5)
-**Route** `/br/org`, served by `BrShell` itself through `layouts/br/BrOutlet.tsx` because core's router has no edition route hook (backlog: ask upstream for one). Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.
+**Route** `/br/org`, served by `BrShell` itself through `layouts/br/BrOutlet.tsx` because the router of the base app has no place for BR routes (CO-211). Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.
 **Layout** (`orgLayout.ts`, pure and unit-tested): bands from the offices' levels (colours from the API), a parent centred over its children, an office with no children takes a column, stores stacked under their sub-division with an elbow link. AEN and SAEN are one office, drawn as one box in one band (the mockup draws two).
 **Viewport** (`useViewport.ts`): wheel zoom at the cursor, drag to pan, +/−/fit, opening view fits the height. Zone filter lists the top office's children. Legend counts come from the data. PDF/PNG uses the browser print dialog (print stylesheet shows only the chart).
 **Drawer**: information for everyone with `br.org.view`; roles with holders need `br.roles.manage`; New office, Child office, Edit and Deactivate need `br.org.manage`; New role needs `br.roles.manage`; Assign user (makes the login) needs `br.hrm.manage`.

@@ -1,4 +1,4 @@
-// The outline icons of docs/mockup/mobile.html (24 x 24), as plain paths.
+// The outline icons (24 x 24), as plain paths.
 const PATHS = {
   home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
   req: 'M5 3h14v18h-14zM9 8h6M9 12h6M9 16h3',

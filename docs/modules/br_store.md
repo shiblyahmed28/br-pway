@@ -66,6 +66,7 @@ flowchart LR
 | `br.chain.damage` | `[office_in_charge, sub_division]` |  |
 | `br.chain.audit_adj` | `[office_in_charge, sub_division]` |  |
 | `br.stock_in.rate_required` | true | unit rate mandatory |
+| `br.recovery.remind_days` | 3 | remind the keeper about expected recovered material after this many days |
 
 ## Built in 4.1 (store settings)
 - **Tables** (`docs/DATABASE.md`): `OfficeEnforcement`, `IssueLimit`, `WorkType`.

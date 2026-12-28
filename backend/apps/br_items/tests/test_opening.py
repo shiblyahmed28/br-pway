@@ -98,7 +98,7 @@ def test_a_line_is_checked_and_nothing_is_saved_when_one_is_wrong(org, who, stor
     assert res.status_code == 400
     assert send(sk, "get", URL).json()["lines"] == []
     assert put(sk, [line(store.item, "abc")]).status_code == 400
-    assert put(sk, [line(store.item, 1, pool="XXX")]).status_code == 400
+    assert put(sk, [line(store.item, 1, pool="ZZZ")]).status_code == 400
     assert put(sk, [line(store.item, 1, grade="XX")]).status_code == 400
     assert put(sk, [{**line(store.item, 1), "item": str(uuid.uuid4())}]).status_code == 400
     assert put(sk, [line(store.item, 1), line(store.item, 2)]).status_code == 400  # the same line twice

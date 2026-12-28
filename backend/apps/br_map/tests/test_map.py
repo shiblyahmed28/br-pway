@@ -85,8 +85,7 @@ def test_a_second_import_changes_nothing(org, demo):
 
 
 def test_the_app_data_copies_equal_the_docs(org):
-    if not DOCS.exists():
-        pytest.skip("docs/data is not mounted")
+    assert DOCS.exists(), "mount docs/ beside the backend (docker-compose.yml does)"
     for name in ("stations-demo.json", "lines-define.json"):
         assert (services.DATA / name).read_bytes() == (DOCS / name).read_bytes()
 

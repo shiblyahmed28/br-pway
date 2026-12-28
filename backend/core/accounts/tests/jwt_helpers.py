@@ -96,5 +96,7 @@ def make_token(
     for claim in drop:
         payload.pop(claim, None)
     headers = {"kid": kid} if kid else {}
-    signing = private_pem(key or SIGNING_KEY)
+    signing: Any = key or SIGNING_KEY  # the key itself: reading it from PEM costs 0.1 s, and every client has a token
+    if not algorithm.startswith("RS"):
+        signing = private_pem(signing)
     return jwt.encode(payload, signing, algorithm=algorithm, headers=headers)

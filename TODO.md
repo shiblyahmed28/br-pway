@@ -1,7 +1,7 @@
 # TODO: BR P-Way MMS
 
 The single list of all work. `STATUS.md` is made from this file, so keep the formats exactly.
-Phases 0 to 10 were the first build. Their list is in `docs/archive/v1/` after step 11.1.
+Phases 0 to 10 were the first build. Their documents are kept, see `docs/STRUCTURE.md`.
 Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for example `(ci ok e2e ok manual ok model:sonnet a1b2c3d)`.
 
 ## Plan
@@ -92,8 +92,24 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-204 | gap | first build | 15.4 | Forms start with the category Imprest even when the item cannot be held there | the category follows the chosen item | open |
 | CO-205 | gap | first build | 15.9 | "Something went wrong" was seen once on the office page right after sign-in | cause fixed, or a test shows it cannot happen | open |
 | CO-206 | manual-test | first build | 19.3 | The production files were never started | a clean machine reaches the login page | open |
-| CO-207 | gap | review | 11.1 | 18 old markers in the code have no row here, so the status check fails | each one is solved, reworded or has its own row, and the status check passes without weakening the script | open |
-| CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | open |
+| CO-207 | gap | review | 11.1 | 18 old markers in the code have no row here, so the status check fails | each one is solved, reworded or has its own row, and the status check passes without weakening the script | done |
+| CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | done |
+| CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
+| CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | open |
+| CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | open |
+| CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | open |
+| CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | open |
+| CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | open |
+| CO-215 | gap | first build | 13.6 | Ordering a transfer does not take the lock that an issue takes at the same store, so both may promise the same stock | a test orders and issues the last piece at the same moment and only one succeeds | open |
+| CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | open |
+| CO-217 | gap | first build | 15.8 | The approval list has no box for a comment or a smaller quantity, though a reason is always needed to send back or reject | send back and reject ask for the reason in the list for every kind of paper | open |
+| CO-218 | gap | first build | 15.8 | An approver cannot open some papers they approve, for example a count sheet | every row of the approval list opens its paper, read only | open |
+| CO-219 | gap | first build | 15.6 | The stock list is put together in memory and leaves out items that were never received | a query for all 49 stores answers within 2 seconds on full demo data, and out of stock includes items with a reorder level and no receipt | open |
+| CO-220 | gap | first build | 15.7 | Reports filter by store, category, condition, text and dates only; the mockup also draws other filters | the filters equal those of the mockup | open |
+| CO-221 | gap | first build | 15.1 | Date fields follow the language of the browser, not of the screen | a date field shows Bangla digits and months in Bangla on an English browser | open |
+| CO-222 | gap | first build | 16.1 | Junction marks come from the demo file only, `km_start` of a line is never applied, and a track lists all gangs of the store | real data marks the junctions, kilometres start where the line says, and a track shows the gangs of its own kilometres | open |
+| CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
+| CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -102,7 +118,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-202 | In-Charge approval switch does nothing for requisitions | switch it off / goes straight to the store / still waits | 13.4 | open |
 | BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | open |
 | BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | open |
-| BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails | 11.1 | open |
+| BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails (the docs had them, the list in the code did not; two others were the other way round) | 11.1 | done |
 
 ## Blocked (waiting for a decision)
 - none
@@ -111,7 +127,10 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - Memo number format and each store's number; meaning of the sanction scale; name of store DA; real limits; map speeds and store areas; item list; permission to use the emblem; who registers the Android app
 
 ## Decisions to review (taken by the builder)
-- none
+- 11.1 (D-BR-113): the small demo for the browser tests also gives a little stock to a fourth store, Jashore. The three named stores are under one AEN/SAEN, so without a neighbour no browser test could show that a person does not see other stores.
+- 11.1 (D-BR-112): the browser tests run in memory and open no port on the computer.
+- 11.1 (D-BR-114): tests copy one prepared database, already with its permission table, instead of building it again. `make ci` still builds it once from zero, and takes 21 minutes instead of 42.
+- 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

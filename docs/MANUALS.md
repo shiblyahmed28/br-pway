@@ -314,7 +314,7 @@ flowchart LR
 ## 7. Resetting and loading the demo
 
 - After a code update that adds a permission, `make seed-br` is enough: the step `later_template_codes` gives the new code to existing roles (today `br.items.view`). A role you edited by hand is left alone.
-- Browser tests (`make e2e`, Playwright) sign in with the password printed under "Demo users"; if a user is locked by Keycloak after wrong passwords, wait about 15 minutes before running them again.
+- The browser tests (`make e2e`) have a stack and a small demo of their own (Rajbari, Kushtia, Kashiani). They never change the demo described here.
 - `make seed-br` loads the demo data (safe to run again). On a fresh install run `make br-setup` first (the seed also runs it). `make seed-br` works on an empty database.
 - `make seed-br-reset` starts the demo over: it clears every business record of the BR organisation (stock movements, issues, receipts, requisitions, transfers, purchase requisitions, monthly returns, counts, messages, limits, the "E2E" test items) and makes the "Test Keeper …" and "Manual Test …" test people inactive. It keeps offices, people, roles, items, settings, the map and the audit log, then tells the demo story again. It refuses when `BR_DEMO_MODE` is not `true`.
 - One step only: `make seed-br a="--only NAME"`.

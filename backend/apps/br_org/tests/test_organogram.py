@@ -117,8 +117,7 @@ def test_reset_removes_the_whole_organogram_and_a_second_seed_restores_it(seeded
 
 
 def test_the_packaged_data_equals_docs_data():
-    if not DOCS_FILE.is_file():
-        pytest.skip("docs are not mounted in this environment")
+    assert DOCS_FILE.exists(), "mount docs/ beside the backend (docker-compose.yml does)"
     assert json.loads(DOCS_FILE.read_text(encoding="utf-8")) == load_organogram_file()
 
 

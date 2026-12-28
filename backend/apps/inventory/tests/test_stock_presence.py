@@ -1,4 +1,4 @@
-"""A warehouse or location that still holds stock cannot be deactivated (the TBD `FUTURE(5.1)` of 4.1)."""
+"""A warehouse or location that still holds stock cannot be deactivated (any of the six stock states)."""
 
 from __future__ import annotations
 

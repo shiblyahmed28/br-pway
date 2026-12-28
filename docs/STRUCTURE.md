@@ -1,13 +1,13 @@
 # Structure and architecture: BR P-Way MMS
 
-## How BR sits on Smart Inventory
+## How the parts fit
 ```mermaid
 flowchart TB
-  subgraph SI[Smart Inventory core — do not edit here]
-    C1[core: orgs, org units, accounts, rbac + scope, audit, settings registry, notifications, files]
-    C2[apps: masterdata, warehouses, inventory ledger + posting, identification, analytics, workflow approvals + requisitions]
+  subgraph BASE[Base apps]
+    C1[core: organisation, offices, accounts, roles and scope, audit, settings, notifications, files]
+    C2[apps: masterdata, warehouses, inventory ledger + posting, identification, analytics, workflow]
   end
-  subgraph BR[BR edition — this repo adds]
+  subgraph BR[BR apps]
     B1[br_org] --> C1
     B2[br_comms] --> C1
     B3[br_items] --> C2
@@ -20,7 +20,7 @@ flowchart TB
     B10[br_mobile UI only] --> B4
   end
 ```
-BR apps call core **services and selectors**, register **hooks** (settings, permissions, events, approver resolvers, report templates, menu items) and add **one-to-one profile models**. They never change core tables or code. Core changes go through `docs/change-requests/UPSTREAM-NNN.md`.
+BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`.
 
 ## Runtime
 ```mermaid
@@ -36,7 +36,7 @@ flowchart LR
 ```
 Login: Keycloak (password) → the API checks the **BR OTP gate** (D-BR-006) → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
 
-## Folder map (BR parts only; core folders as in `docs/upstream/SI-STRUCTURE.md`)
+## Folder map (BR parts)
 ```
 backend/apps/
   br_org/        models (OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang)
@@ -60,8 +60,10 @@ frontend/src/
   layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell
   api/br*.ts     typed clients
   i18n/{bn,en}/br-*.json
-deploy/br/       br.mk (make targets seed-br, seed-br-reset, sync-upstream-docs), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
-docs/            this documentation set; docs/data/ seed data; docs/upstream/ copied SI docs
+deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
+deploy/e2e/      settings and the helper service of the browser-test stack
+scripts/         status.py (plan and status), e2e.sh (gate 2)
+docs/            this documentation set; docs/data/ seed data
 ```
 
 ## Modules
@@ -86,7 +88,6 @@ docs/            this documentation set; docs/data/ seed data; docs/upstream/ co
 - Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
 - Native mobile app: the same `/api/br/m/` endpoints.
-- AI forecasting: core phase 15 (upstream) reads the same ledger.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.
 
 ## Cross-cutting
@@ -94,3 +95,14 @@ docs/            this documentation set; docs/data/ seed data; docs/upstream/ co
 - **Audit:** core audit log on every change (settings changes included).
 - **Settings:** core settings registry, keys `br.*` (listed in each module doc).
 - **Numbers:** core number series; BR series keys `br.challan`, `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
+
+## Tests and gates
+| Gate | Command | What runs |
+|---|---|---|
+| 1 | `make ci` | status check, lint, types, import rules, backend and frontend tests, missing migrations, production build |
+| 2 | `make e2e` | `frontend/e2e/br-*.spec.ts` on the stack `br-pway-e2e` (`docker-compose.e2e.yml`), seeded with `seed_br_demo --profile e2e` |
+
+Who plays the demo story, and how large it is, is in `backend/apps/br_org/demo_cast.py`. Backend tests copy a migrated template database (`backend/core/common/testing_db.py`).
+
+## First build
+The documents of phases 0 to 10 are in `docs/archive/v1/`. They are history; never take a rule from them. `OPEN-NOTES.md` there says what became of each open note.

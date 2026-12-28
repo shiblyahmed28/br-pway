@@ -1,1 +1,1 @@
-Follow AGENTS.md (all project rules) and docs/upstream/SI-AGENTS.md.
+Follow `AGENTS.md` in the root of this repository. All project rules are there.

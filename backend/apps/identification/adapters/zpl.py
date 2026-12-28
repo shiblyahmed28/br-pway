@@ -1,5 +1,5 @@
 """Labels as ZPL II for 203 dpi printers. Text is sent as UTF-8 (^CI28); Bangla prints only on a printer that has a
-Bangla font loaded (TBD until a device is chosen), so a PDF is the safe choice for Bangla."""
+Bangla font loaded (no device is chosen), so a PDF is the safe choice for Bangla."""
 
 from __future__ import annotations
 

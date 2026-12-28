@@ -6,7 +6,7 @@ import { expect } from '@playwright/test';
 import type { Browser, Locator, Page } from '@playwright/test';
 
 // Shared by the BR specs: sign-in with the one-time code of the BR gate, on the seeded local stack only.
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:38025';
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
 /** The demo password is the one printed under "Demo users" in docs/MANUALS.md ("Password for all: `...`"); a user table with its own password column still wins. */
 function passwordOf(username: string): string {
@@ -77,6 +77,7 @@ async function inEnglish(page: Page, path: string) {
 
 /** Open `path` as the demo user, in English. */
 export async function signInAs(page: Page, username: string, path = '/') {
+  freshCodeLimit();
   await page.goto(path);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(passwordOf(username));
@@ -129,13 +130,20 @@ export async function choose(
   await closed(page);
 }
 
-/** Run Python in the backend of the local stack; returns what the script prints. */
-export const inBackend = (script: string) =>
-  execFileSync(
-    'docker',
-    ['compose', 'exec', '-T', 'backend', 'python', 'manage.py', 'shell', '-c', script],
-    { cwd: resolve(process.cwd(), '..'), encoding: 'utf8' },
-  );
+/** Run Python in the backend of the browser-test stack (deploy/e2e/shell.py); returns what the script prints. */
+export function inBackend(script: string): string {
+  const url = process.env.E2E_SHELL_URL;
+  if (!url) throw new Error('The browser tests run on their own stack: make e2e (scripts/e2e.sh)');
+  // synchronous on purpose: the specs use it between two steps of a page
+  const code = `fetch(process.argv[1], { method: 'POST', body: require('fs').readFileSync(0) }).then(async (r) => { process.stdout.write(await r.text()); process.exitCode = r.ok ? 0 : 1; })`;
+  try {
+    return execFileSync(process.execPath, ['-e', code, url], { input: script, encoding: 'utf8' });
+  } catch (error) {
+    throw new Error(`the backend script failed:\n${(error as { stdout?: string }).stdout ?? ''}`, {
+      cause: error,
+    });
+  }
+}
 
 /** An item by its Bangla name; the list shows the English one where there is one. */
 export async function pickItem(scope: Page | Locator, name: string) {
@@ -193,14 +201,15 @@ export async function leave() {
   pages.clear();
 }
 
-/** The specs sign in more people from one address than the limit on codes allows (20 in ten minutes); start afresh. */
-export const freshCodeLimit = () => {
+/** The specs sign in the same few people far more often than happens in life: forget how many codes were sent. Wrong
+ * codes and locks are kept. The limits themselves are tested in backend/apps/br_comms/tests. */
+export function freshCodeLimit() {
   inBackend(`
 from django.core.cache import cache
-from apps.br_comms.models import OtpChallenge
-for ip in set(OtpChallenge.objects.exclude(ip=None).values_list("ip", flat=True)):
-    cache.delete(f"br-otp:ip:{ip}")`);
-};
+client = cache._cache.get_client(None, write=True)
+for key in client.scan_iter("*br-otp:*"):
+    client.delete(key)`);
+}
 
 /** A picture for the documents. A page behind another one is sometimes not drawn, so it comes to the front first. */
 export async function shot(page: Page, name: string) {

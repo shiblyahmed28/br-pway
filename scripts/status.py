@@ -242,7 +242,7 @@ def write_status():
         opened = [r for r in rows if is_open(r)]
         out += ["", f"## {title} ({len(opened)})", ""]
         out += [f"- {' | '.join(r)}" for r in opened] or ["none"]
-    tracked = [f for f in files() if f != "STATUS.md"]
+    tracked = [f for f in files() if f != "STATUS.md" and not f.startswith("docs/archive/")]
     out += ["", f"## Files ({len(tracked)})", "", "| File | Lines | Last changed by |", "|---|---|---|"]
     changed = set(git("diff", "--name-only", "HEAD").splitlines())
     for f in tracked:

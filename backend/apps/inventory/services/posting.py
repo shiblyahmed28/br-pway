@@ -633,12 +633,15 @@ def _lock_balances(organization: Organization, keys: list[Key], actor: User | No
         ],
         ignore_conflicts=True,
     )  # fmt: skip
-    match = Q()
-    for w, loc, i, lot, unit, status, pool, grade in keys:
-        match |= Q(
+    # one OR of all keys: joining them one by one compares every pair, which a mass issue of 500 units feels
+    wanted = [
+        Q(
             warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit, status_id=status, pool_id=pool,
             grade_id=grade,
-        )  # fmt: skip
+        )
+        for w, loc, i, lot, unit, status, pool, grade in keys
+    ]  # fmt: skip
+    match = Q(*wanted, _connector=Q.OR) if wanted else Q()
     rows = (
         InventoryBalance.objects.select_for_update()
         .filter(match, organization=organization)

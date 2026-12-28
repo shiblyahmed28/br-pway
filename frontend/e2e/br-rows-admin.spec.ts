@@ -14,16 +14,16 @@ import {
 } from './br-helpers';
 
 // The rows of docs/MANUALS.md on the item master, the clean-up, store settings, opening stock, the map and messages.
-// After `make seed-br-reset` and br-demo.spec.ts (its step 1 makes the office TST that opens its stock here).
-// Settings and rights that a test changes are put back; items made here start with "E2E " and go with the next reset.
+// On the stack of `make e2e`, after br-demo.spec.ts (its step 1 makes the office TST that opens its stock here).
+// Settings and rights that a test changes are put back; items made here start with "E2E " and go with the stack.
 test.use({ actionTimeout: 15_000 });
 const expect = check.configure({ timeout: 20_000 });
 test.setTimeout(240_000);
 test.beforeEach(freshCodeLimit);
 test.afterAll(leave);
 
-const CML = 'SSAE/WAY-CML';
-const LKM = 'SSAE/WAY-LKM';
+const RB = 'SSAE/WAY-RB';
+const KST = 'SSAE/WAY-KST';
 const TST = '/opening/SSAE/WAY-TST/';
 const CLIP = 'ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -137,7 +137,7 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
     .click();
   await choose(drawer, 'Gauge', /MG|Metre/);
   await drawer.getByLabel('Sanction scale (max holding)', { exact: true }).fill('300');
-  await choose(drawer, 'Add a store', /Laksam/, 'Laksam');
+  await choose(drawer, 'Add a store', /Kushtia/, 'Kushtia');
   await drawer.getByLabel(/^Sanction scale \(max holding\) SSAE/).fill('40');
   await drawer.getByLabel('Default IMP').fill('25');
   await drawer.getByRole('button', { name: 'Save' }).click();
@@ -156,10 +156,9 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
   await expect(drawer.getByLabel('Default IMP')).toHaveValue(/^25/);
   await shot(admin, 'rows-item-edit');
 
-  const keeper = await as(browser, 'sk.cml', '/br/items');
-  // the page is for those who manage items: a keeper is shown nothing of it, and the server refuses writes
-  await keeper.waitForLoadState('networkidle');
-  await expect(keeper.locator('.ant-table-row')).toHaveCount(0);
+  const keeper = await as(browser, 'sk.rb', '/br/items');
+  // a keeper reads the list (br.items.view) but changes nothing, and the server refuses writes
+  await expect(keeper.locator('.ant-table-row').first()).toBeVisible();
   for (const name of ['New item', 'Excel import', 'Save'])
     await expect(keeper.getByRole('button', { name })).toHaveCount(0);
   expect((await call(keeper, 'get', '/items/')).status).toBe(200);
@@ -257,7 +256,7 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
     expect(change).toHaveProperty('before');
 
     const own = {
-      office: LKM,
+      office: KST,
       txn_type: 'opening',
       incharge_required: false,
       reason: 'one person',
@@ -268,7 +267,7 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
     await shot(admin, 'rows-store-settings');
     const chains = facts<string[][]>(`${BOSS}
 from apps.br_store import policy
-print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(key=k))) for k in ("${LKM}", "${CML}")]))`);
+print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(key=k))) for k in ("${KST}", "${RB}")]))`);
     expect(chains[0]![0]).toBe('sub_division');
     expect(chains[1]![0]).toBe('office_in_charge');
 
@@ -281,7 +280,7 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
     };
     const limits = async (o: string) =>
       ok(await call<Limit[]>(admin, 'get', `${S}limits/?office=${o}`));
-    const clip = (await limits(CML)).find((l) => Number(l.per_issue_qty) === 500)!;
+    const clip = (await limits(RB)).find((l) => Number(l.per_issue_qty) === 500)!;
     expect(Number(clip.per_month_qty)).toBe(4000);
     expect(clip.tiers.map((t) => [Number(t.over_factor), t.resolver])).toEqual([
       [1, 'sub_division'],
@@ -290,14 +289,14 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
     const copy = async () =>
       ok(
         await call<{ created: number; skipped: number }>(admin, 'post', `${S}limits/copy/`, {
-          from_office: CML,
-          to_offices: [LKM],
+          from_office: RB,
+          to_offices: [KST],
         }),
       );
-    const count = (await limits(CML)).length;
+    const count = (await limits(RB)).length;
     expect((await copy()).created).toBe(count);
     expect(await copy()).toMatchObject({ created: 0, skipped: count });
-    for (const l of await limits(LKM))
+    for (const l of await limits(KST))
       expect((await call(admin, 'delete', `${S}limits/${l.id}/`)).status).toBe(204);
 
     ok(
@@ -328,7 +327,7 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
     );
     expect(types.find((w) => w.code === code)?.is_active).toBe(false);
   } finally {
-    await call(admin, 'put', `${S}overrides/`, { office: LKM, txn_type: 'opening' });
+    await call(admin, 'put', `${S}overrides/`, { office: KST, txn_type: 'opening' });
     await call(admin, 'put', `${S}defaults/`, {
       incharge: { direct_out: start.enforcement.defaults.incharge.direct_out!.on },
     });
@@ -340,18 +339,18 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
     );
     await call(admin, 'put', `${S}approver/`, { mode: start.approver_subdiv });
   }
-  // TC-STORE-8: with the right to manage settings for Laksam only
+  // TC-STORE-8: with the right to manage settings for Kushtia only
   const grant = (on: boolean) =>
     inBackend(`${BOSS}
 from core.rbac import services as rbac
-role = BrRoleProfile.objects.get(role__code="SSAE-LKM").role
+role = BrRoleProfile.objects.get(role__code="SSAE-KST").role
 codes = {p.code for p in role.permissions.all()} ${on ? '|' : '-'} {"br.settings.manage"}
 rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   grant(true);
   try {
-    const narrow = await as(browser, 'ssae.lkm', '/br/dashboard');
-    expect((await call(narrow, 'get', `${S}limits/?office=${LKM}`)).status).toBe(200);
-    expect((await call(narrow, 'get', `${S}limits/?office=${CML}`)).status).toBe(404);
+    const narrow = await as(browser, 'ssae.kst', '/br/dashboard');
+    expect((await call(narrow, 'get', `${S}limits/?office=${KST}`)).status).toBe(200);
+    expect((await call(narrow, 'get', `${S}limits/?office=${RB}`)).status).toBe(404);
     expect(
       (await call(narrow, 'put', `${S}defaults/`, { incharge: { direct_out: true } })).status,
     ).toBe(403);
@@ -360,15 +359,15 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   }
 });
 
-/** The keeper and the In-Charge of Laksam hold the same posts at the new office TST for one test. */
+/** The keeper and the In-Charge of Kushtia hold the same posts at the new office TST for one test. */
 const posts = (on: boolean) =>
   inBackend(`${BOSS}
 from apps.br_org import services_hrm
 from apps.br_org.models import Employee, Office
 reach = Office.objects.filter(organization=org)
-for name, code in (("sk.lkm", "SK"), ("ssae.lkm", "SSAE")):
+for name, code in (("sk.kst", "SK"), ("ssae.kst", "SSAE")):
     employee = Employee.objects.get(user__username=name)
-    keys = [f"{code}-LKM"] + ([f"{code}-TST"] if ${on ? 'True' : 'False'} else [])
+    keys = [f"{code}-KST"] + ([f"{code}-TST"] if ${on ? 'True' : 'False'} else [])
     services_hrm.change_roles(employee, list(BrRoleProfile.objects.filter(role__code__in=keys)), reach=reach, actor=boss)`);
 
 test('TC-OPEN-1 to 9: the opening stock of a new store, from the first figure to the lock', async ({
@@ -380,9 +379,9 @@ test('TC-OPEN-1 to 9: the opening stock of a new store, from the first figure to
 from apps.br_items.models import OpeningLine, OpeningSession
 if OpeningSession.objects.filter(office__key="SSAE/WAY-TST", status="DRAFT").exists():
     OpeningLine.objects.filter(session__office__key="SSAE/WAY-TST").delete()  # test lines of an earlier run`);
-    const keeper = await as(browser, 'sk.lkm', '/br/opening');
-    const incharge = await as(browser, 'ssae.lkm', '/br/dashboard');
-    const officer = await as(browser, 'aen.cml', '/br/dashboard');
+    const keeper = await as(browser, 'sk.kst', '/br/opening');
+    const incharge = await as(browser, 'ssae.kst', '/br/dashboard');
+    const officer = await as(browser, 'aen.rb', '/br/dashboard');
     type Opening = {
       status: string;
       lines: { item: string; qty: string }[];
@@ -496,7 +495,7 @@ print("E2E " + json.dumps([float(b.on_hand) for b in InventoryBalance.objects.fi
     ])
       expect([r.status, r.code]).toEqual([409, 'session_locked']);
     await keeper.goto('/br/opening');
-    expect((await call(keeper, 'get', `/opening/${CML}/`)).status).toBe(404);
+    expect((await call(keeper, 'get', `/opening/${RB}/`)).status).toBe(404);
   } finally {
     posts(false);
   }
@@ -512,44 +511,44 @@ from apps.br_map.models import RailLine, Station, TrackSegment
 n = lambda: [Station.objects.count(), RailLine.objects.count(), TrackSegment.objects.count()]
 before = n(); services.import_demo_map(); print("E2E " + json.dumps([before, n()]))`);
   expect(second).toEqual(first);
-  const keeper = await as(browser, 'sk.cml', '/br/map');
+  const keeper = await as(browser, 'sk.rb', '/br/map');
   type Layer = { type: string; features: { properties: Record<string, unknown> }[] };
   for (const kind of ['stations', 'lines', 'segments', 'offices', 'places']) {
     const layer = ok(await call<Layer>(keeper, 'get', `/map/layers/${kind}.geojson`));
     expect([layer.type, Array.isArray(layer.features)]).toEqual(['FeatureCollection', true]);
   }
-  const laksam = await as(browser, 'sk.lkm', '/br/map');
-  const offices = ok(await call<Layer>(laksam, 'get', '/map/layers/offices.geojson')).features.map(
+  const helper = await as(browser, 'sk.kst', '/br/map');
+  const offices = ok(await call<Layer>(helper, 'get', '/map/layers/offices.geojson')).features.map(
     (x) => x.properties,
   );
   const office = (key: string) => offices.find((o) => Object.values(o).includes(key))!;
-  expect(office(LKM).kpi).toBeTruthy();
-  expect(office(CML).kpi ?? null).toBeNull();
-  await laksam.waitForLoadState('networkidle');
-  await laksam.getByPlaceholder(/^Search station or office/).fill('CML');
-  await laksam
+  expect(office(KST).kpi).toBeTruthy();
+  expect(office(RB).kpi ?? null).toBeNull();
+  await helper.waitForLoadState('networkidle');
+  await helper.getByPlaceholder(/^Search station or office/).fill('RB');
+  await helper
     .getByRole('list', { name: 'Search results' })
     .getByRole('button', { name: /SSAE.WAY/ })
     .first()
     .click();
   const details = (p: Page) => p.getByRole('complementary', { name: 'Details' });
-  await expect(details(laksam).getByText(/outside your scope/)).toBeVisible();
-  await expect(details(laksam).getByText('Stock value')).toHaveCount(0);
+  await expect(details(helper).getByText(/outside your scope/)).toBeVisible();
+  await expect(details(helper).getByText('Stock value')).toHaveCount(0);
 
   const open = async (p: Page) => {
     await p.goto('/br/map');
     await p.waitForLoadState('networkidle');
-    await p.getByPlaceholder(/^Search station or office/).fill('Laksam');
+    await p.getByPlaceholder(/^Search station or office/).fill('Kushtia');
     await p
       .getByRole('list', { name: 'Search results' })
-      .getByRole('button', { name: /Laksam.*Station/ })
+      .getByRole('button', { name: /Kushtia.*Station/ })
       .first()
       .click();
     await expect(details(p)).toBeVisible();
   };
   const admin = await as(browser, 'br.admin', '/br/map');
   const station = async () =>
-    ok(await call<{ platforms: number | null; code: string }>(admin, 'get', '/map/stations/LKM/'));
+    ok(await call<{ platforms: number | null; code: string }>(admin, 'get', '/map/stations/KST/'));
   const was = (await station()).platforms; // asks first: the call reloads the page once, for the token
   await open(admin);
   await details(admin).getByRole('button', { name: 'Edit' }).click();
@@ -559,14 +558,14 @@ before = n(); services.import_demo_map(); print("E2E " + json.dumps([before, n()
   await expect(drawer).toBeHidden();
   expect((await station()).platforms).toBe(4);
   expect(lastAudit('br_map.station.updated')).toBeTruthy();
-  ok(await call(admin, 'patch', '/map/stations/LKM/', { platforms: was }));
+  ok(await call(admin, 'patch', '/map/stations/KST/', { platforms: was }));
 
   await admin.goto('/br/map');
   await admin.waitForLoadState('networkidle');
   await admin.waitForTimeout(2500);
   await admin.getByRole('button', { name: 'Add place' }).click();
   const box = (await admin.locator('canvas.maplibregl-canvas').boundingBox())!;
-  await admin.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await admin.mouse.click(box.x + box.width / 2, box.y + box.height * 0.73); // the delta: no pin there
   const name = `E2E gate ${Date.now().toString().slice(-6)}`;
   await drawer.getByLabel('Name (Bangla)').fill('পরীক্ষা গেট');
   await drawer.getByLabel('Name (English)').fill(name);
@@ -579,8 +578,8 @@ before = n(); services.import_demo_map(); print("E2E " + json.dumps([before, n()
   ok(await call(admin, 'patch', `/map/places/${String(place.properties.id)}/`, { active: false }));
 
   const ranges = [
-    { km_from: 0, km_to: 20, office: LKM },
-    { km_from: 10, km_to: 25, office: CML },
+    { km_from: 0, km_to: 20, office: KST },
+    { km_from: 10, km_to: 25, office: RB },
   ];
   const overlap = await call(admin, 'put', '/map/lines/L01/jurisdiction/', { ranges });
   expect(overlap.status).toBe(400);
@@ -588,7 +587,7 @@ before = n(); services.import_demo_map(); print("E2E " + json.dumps([before, n()
 
   await open(keeper);
   await expect(details(keeper).getByRole('button', { name: 'Edit' })).toHaveCount(0);
-  expect((await call(keeper, 'patch', '/map/stations/LKM/', { platforms: 9 })).status).toBe(403);
+  expect((await call(keeper, 'patch', '/map/stations/KST/', { platforms: 9 })).status).toBe(403);
 });
 
 test('COMMS-3 to 5, 11 to 13: the cap, the provider without keys, the matrix, the bell, the log', async ({
@@ -634,9 +633,9 @@ print("E2E", SmsOutbox.objects.filter(to__endswith="${n.slice(-10)}", text__cont
     inBackend(`${BOSS}
 from apps.br_org import services_hrm
 from apps.br_org.models import Designation
-o = Office.objects.get(key="${LKM}")
+o = Office.objects.get(key="${KST}")
 e = services_hrm.create_employee(office=o, name_bn="পরীক্ষা মোবাইল", name_en="Test Keeper ${mobile}", mobile="${mobile}", designation=Designation.objects.filter(organization=org, is_active=True).first(), actor=boss)
-services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-LKM")], actor=boss)`);
+services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-KST")], actor=boss)`);
     await expect.poll(() => told(mobile)).toBeGreaterThanOrEqual(1);
   } finally {
     ok(await call(admin, 'put', '/notify/matrix/', { cells: [cell(false)] }));
@@ -659,20 +658,20 @@ services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-LKM")], a
 from apps.br_org import services_hrm
 services_hrm.set_employee_active(Employee.objects.get(name_en="Test Keeper ${mobile}"), False, actor=boss)`);
 
-  const store = await as(browser, 'ssae.cml', '/br/dashboard');
+  const store = await as(browser, 'ssae.rb', '/br/dashboard');
   const count = async () =>
     ok(await call<{ unread: number }>(store, 'get', '/notify/inbox/unread-count/')).unread;
   ok(await call(store, 'post', '/notify/inbox/read-all/'));
   expect(await count()).toBe(0);
   inBackend(`${BOSS}
 from apps.br_comms.notify.services import emit
-emit("br.opening.locked", office=Office.objects.get(key="${CML}"))`);
+emit("br.opening.locked", office=Office.objects.get(key="${RB}"))`);
   await expect.poll(count).toBe(1);
 
   const reader = (on: boolean) =>
     inBackend(`${BOSS}
 from core.rbac import services as rbac
-role = BrRoleProfile.objects.get(role__code="SSAE-CML").role
+role = BrRoleProfile.objects.get(role__code="SSAE-RB").role
 codes = {p.code for p in role.permissions.all()} ${on ? '|' : '-'} {"br.notify.log"}
 rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   reader(true);
@@ -680,7 +679,7 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
     const log = ok(
       await call<{ results: { office_key: string }[] }>(store, 'get', '/notify/deliveries/'),
     );
-    expect(new Set(log.results.map((r) => r.office_key))).toEqual(new Set([CML]));
+    expect(new Set(log.results.map((r) => r.office_key))).toEqual(new Set([RB]));
   } finally {
     reader(false);
   }

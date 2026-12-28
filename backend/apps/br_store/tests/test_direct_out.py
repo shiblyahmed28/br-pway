@@ -504,8 +504,8 @@ def test_a_changed_draft_holds_the_new_quantity_only(org, w):
         ({"qty": "0"}, "qty_positive"),
         ({"qty": "abc"}, "number"),
         ({"qty": "1" + "0" * 12}, "too_big"),
-        ({"pool": "XXX"}, "pool"),
-        ({"grade": "XXX"}, "grade"),
+        ({"pool": "ZZZ"}, "pool"),
+        ({"grade": "ZZZ"}, "grade"),
         ({"item": "00000000-0000-0000-0000-000000000000"}, "no_item"),
     ],
 )

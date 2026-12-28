@@ -54,7 +54,7 @@ function HomeRedirect() {
 }
 
 /**
- * BR pages. Core's router has no edition route hook (TODO: UPSTREAM request), so BrShell, which is BR's own slot,
+ * BR pages. Core's router has no edition route hook (TODO(CO-211)), so BrShell, which is BR's own slot,
  * serves these paths itself and leaves every other path to core's router through `<Outlet />`.
  */
 export const BR_ROUTES: RouteObject[] = [

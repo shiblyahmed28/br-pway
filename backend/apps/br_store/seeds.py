@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.conf import settings
 
 from apps.br_org import services as org_services
+from apps.br_org.demo_cast import cast
 from apps.br_org.models import Office
 from apps.br_org.seeding import SeedContext, br_seed
 from apps.masterdata.models import Item
@@ -23,7 +24,6 @@ WORK_TYPES = (
     ("ACCIDENT_RELIEF", "দুর্ঘটনা/রিলিফ", "Accident / relief"),
     ("OFFICE_USE", "দাপ্তরিক ব্যবহার", "Office use"),
 )
-CML_STORE = "SSAE/WAY-CML"
 ERC_NAME = (
     "ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ"  # the demo limit: 500 per issue, 4000 per month, then AEN/SAEN, then DEN above x3
 )
@@ -60,7 +60,7 @@ def seed_requisition_delegation(ctx: SeedContext) -> None:
 
 
 # Numbered per store in the demo, as the mockup prints them (CH/<store>/2026/0412). An install chooses its own in
-# Settings, Number series (TBD (ask): the format Bangladesh Railway wants).
+# Settings, Number series.
 PER_STORE = (("br.challan", "CH"), ("inventory.issue", "ISS"), ("inventory.receipt", "RCV"))
 PER_STORE_PATTERN = "{PREFIX}/{WH}/{YYYY}/{SEQ:4}"
 
@@ -88,7 +88,7 @@ def seed_numbers_per_store(ctx: SeedContext) -> None:
 @br_seed(order=70, name="cumilla_limit")
 def seed_cumilla_limit(ctx: SeedContext) -> None:
     organization = org_services.br_organization()
-    office = Office.objects.filter(organization=organization, key=CML_STORE, warehouse__isnull=False).first()
+    office = Office.objects.filter(organization=organization, key=cast().main_key, warehouse__isnull=False).first()
     item = Item.objects.filter(organization=organization, name_bn=ERC_NAME).order_by("code").first()
     if office is None or item is None:
         return  # the organogram or the item list is not seeded (the tests seed the organogram only)
