@@ -157,11 +157,10 @@ export function OrganogramPage() {
               const status =
                 o.status === 'PROPOSED'
                   ? BR_OFFICE_STATUS_COLORS.proposed
-                  : o.status === 'PILOTED'
-                    ? BR_OFFICE_STATUS_COLORS.piloted
+                  : o.status === 'PREPARING'
+                    ? BR_OFFICE_STATUS_COLORS.preparing
                     : null;
-              const bg =
-                o.status === 'INACTIVE' ? BR_ORG_COLORS.inactive : (status ?? o.node_color);
+              const bg = o.status === 'CLOSED' ? BR_ORG_COLORS.inactive : (status ?? o.node_color);
               return (
                 <button
                   type="button"
@@ -205,16 +204,16 @@ export function OrganogramPage() {
           </div>
           <div className="br-org-legend" data-no-pan>
             <span>
-              <i style={{ background: BR_OFFICE_STATUS_COLORS.existing }} />
-              {t('legend.existing')}: {n(counts.ACTIVE)}
+              <i style={{ background: BR_OFFICE_STATUS_COLORS.live }} />
+              {t('legend.live')}: {n(counts.LIVE)}
             </span>
             <span>
               <i style={{ background: BR_OFFICE_STATUS_COLORS.proposed }} />
               {t('legend.proposed')}: {n(counts.PROPOSED)}
             </span>
             <span>
-              <i style={{ background: BR_OFFICE_STATUS_COLORS.piloted }} />
-              {t('legend.piloted')}: {n(counts.PILOTED)}
+              <i style={{ background: BR_OFFICE_STATUS_COLORS.preparing }} />
+              {t('legend.preparing')}: {n(counts.PREPARING)}
             </span>
             <span className="br-org-sub">{t('hint')}</span>
           </div>

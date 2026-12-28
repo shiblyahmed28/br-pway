@@ -26,10 +26,13 @@ class SeedRecord(BaseModel):
 
 
 class OfficeStatus(models.TextChoices):
-    ACTIVE = "ACTIVE", "Existing"
+    """A store goes PROPOSED, PREPARING, LIVE, CLOSED; only a live store moves stock (`golive.py`). An office that is
+    not a store is LIVE while it works."""
+
     PROPOSED = "PROPOSED", "Proposed"
-    PILOTED = "PILOTED", "Piloted"
-    INACTIVE = "INACTIVE", "Inactive"
+    PREPARING = "PREPARING", "Preparing"
+    LIVE = "LIVE", "Live"
+    CLOSED = "CLOSED", "Closed"
 
 
 class OfficeLevel(BaseModel):
@@ -59,9 +62,12 @@ class Office(BaseModel, OrgOwnedModel):
     display_code = models.CharField(max_length=12)  # BR's own code: `CML`, `DA`
     level = models.ForeignKey(OfficeLevel, on_delete=models.PROTECT, related_name="offices")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
-    name_bn = models.CharField(max_length=120)
-    name_en = models.CharField(max_length=120)
-    status = models.CharField(max_length=10, choices=OfficeStatus.choices, default=OfficeStatus.ACTIVE)
+    place_bn = models.CharField(max_length=120)  # what the Admin types: রাজবাড়ী
+    place_en = models.CharField(max_length=120)
+    name_bn = models.CharField(max_length=200)  # what everybody reads: SSAE/WAY-রাজবাড়ী (`naming.py` writes it)
+    name_en = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=OfficeStatus.choices, default=OfficeStatus.LIVE)
+    live_since = models.DateTimeField(null=True, blank=True)  # when the Admin turned the store live
     org_unit = models.OneToOneField("organizations.OrgUnit", on_delete=models.PROTECT, related_name="br_office")
     warehouse = models.OneToOneField(
         "warehouses.Warehouse", null=True, blank=True, on_delete=models.PROTECT, related_name="br_office"
@@ -300,3 +306,31 @@ class Employee(BaseModel, OrgOwnedModel):
 
     def __str__(self) -> str:
         return f"{self.name_en} ({self.office_id})"
+
+
+class ActingAssignment(BaseModel, OrgOwnedModel):
+    """Somebody stands in for the holder of a post, from one date to another (both included, Dhaka days). While it runs,
+    codes and approvals of the post go to `person` (`holders.py`). Never deleted: papers of that time show both.
+    """
+
+    office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="acting")
+    post = models.CharField(max_length=20)  # SSAE, AEN, SAEN or DEN
+    person = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
+    absent = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    reason = models.CharField(max_length=300)
+    # the right itself: the role of the post, valid for the same days
+    assignment = models.OneToOneField("rbac.RoleAssignment", on_delete=models.PROTECT, related_name="br_acting")
+    ended_at = models.DateTimeField(null=True, blank=True)  # taken back before its last day (or before it began)
+    ended_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-starts_on", "office__key", "post"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(starts_on__lte=models.F("ends_on")), name="br_acting_dates")
+        ]
+        indexes = [models.Index(fields=["office", "post", "starts_on"], name="br_acting_post_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.post} {self.office_id} {self.starts_on}..{self.ends_on}"

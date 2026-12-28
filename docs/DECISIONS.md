@@ -91,3 +91,16 @@ Decision:
 - The demo password is `Demo@BR-12345`: the Admin needs 12 characters. The seed sets it again at every run, and only in demo mode.
 Why: one way in is easier to check than two, and nothing that could still be wanted is lost.
 Consequences: everybody does the first login once. Until then nobody can log in, so SMS or e-mail must work before the update.
+
+### D-BR-126: Shown names, store states and acting persons  (2026-12-28) · Status: accepted
+Context: 12.3 builds the parts of docs/WORKFLOW.md on names, going live and acting persons. These details were not written there.
+Decision:
+- The shown name is stored beside the place, not made at every read: search, sorting, exports and the base tables need it. `naming.py` writes it, and a change of `br.store.name_format` rewrites every store. A role is called "Store Keeper, SSAE/WAY-Rajbari".
+- Migration: a store with any stock paper is live, a store without one is in preparation. An import of the organogram never changes a state. A closed store that opens again is in preparation. A store in preparation takes its opening stock and nothing else.
+- The demo seed turns its stores live itself, in demo mode only.
+- Acting posts are SSAE, AEN, SAEN and DEN. The Admin or whoever holds or acts for the post one level up names the person, for whole Dhaka days. A row that was ended early frees the days after it. Rows are never deleted.
+- The absent person can log in and read, but not answer approvals of that post. Nobody answers their own paper, also not while acting.
+- In a store without a keeper the SSAE does the keeper's work, also the check of the monthly return; with a keeper the SSAE does not check it.
+- The panel "Going live" sits in the office card, not on a page of its own.
+Why: one place decides each question, and nothing starts to move stock by accident.
+Consequences: after the update `br_sync_roles` must run, and the Admin turns the waiting stores live.

@@ -21,7 +21,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 ### br_org
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed + 1 piloted store | PASS live 2026-12-21: 1 HQ, 2 ZONE, 10 DIV, 21 SUBDIV, 49 SSAEWAY; 49 warehouses; ACTIVE 44, PROPOSED 4, PILOTED 1 |
+| ORG-1 | `make seed-br-reset`, then Django admin or shell: count offices by level | 1 HQ, 2 zones, 10 DEN, 21 sub-division, 49 SSAE/WAY; 49 warehouses; 4 proposed stores | PASS live 2026-12-21: 1 HQ, 2 ZONE, 10 DIV, 21 SUBDIV, 49 SSAEWAY; 49 warehouses; ACTIVE 44, PROPOSED 4, PILOTED 1 |
 | ORG-2 | `make seed-br` again | `organogram: created 0, already there 83` | PASS live 2026-12-21: `organogram: created 0, already there 83` |
 | ORG-3 | After `make seed-br`, open Django admin or `GET /api/v1/br/offices/SSAE/WAY-CML/roles/` as the admin | Three roles: `SSAE-CML` (END_USER, INCHARGE, SELF), `SK-CML` (KEEPER), `REQ-CML` (MOBILE, own records only) | PASS auto 2026-12-21: `test_every_office_got_its_roles`, `test_role_type_dashboard_and_scope_rule_come_from_the_template` |
 | ORG-4 | Roles of `SUBDIV-CML`, `DEN1-CTG`, `CE-E`, `HQ` | `AEN-CML`, `SAEN-CML`; `DEN1-CTG`; `CE-E`, `ACE-E`; `DG-HQ`, `ADG-INFRA-HQ` (205 roles in all) | PASS live 2026-12-21: 206 roles (205 plus `BR-ADMIN`); auto `test_every_office_got_its_roles` |
@@ -31,7 +31,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | ORG-8 | Give `SSAE-LKM`'s office the permission `br.hrm.manage_own` (a role for the test) and, as that user, `GET /api/v1/br/gangs/` and open a Cumilla gang id | Empty list; the Cumilla gang is 404 | PASS auto 2026-12-21: `test_scope_an_ssae_of_another_office_cannot_edit_cumilla_gangs` |
 | ORG-9 | As the admin `POST /api/v1/br/users/` `{employee, roles: ["SK-LKM"]}` for an employee with an e-mail | 201; the login message goes by e-mail (Mailpit) or SMS (mock outbox); the new user has only `SK-LKM` | PASS auto 2026-12-21: `test_create_a_login_assign_roles_and_send_the_link` |
 | ORG-10 | `import_employees --file bad.csv` where line 3 has an unknown designation | Error naming line 3; no employee from the file exists afterwards | PASS auto 2026-12-21: `test_a_bad_row_saves_nothing_and_every_error_is_listed` |
-| ORG-11 | Sign in as `br.admin`, open Administration > Organogram | Chart of HQ, 2 zones, 10 DEN, 21 sub-divisions, 49 stores; legend 45 / 4 / 1 | PASS 2026-12-25 in the browser: `e2e/br-admin.spec.ts` (offices, legend) |
+| ORG-11 | Sign in as `br.admin`, open Administration > Organogram | Chart of HQ, 2 zones, 10 DEN, 21 sub-divisions, 49 stores; legend: 45 live, 0 in preparation, 4 proposed | PASS 2026-12-25 in the browser: `e2e/br-admin.spec.ts` (offices, legend) |
 | ORG-12 | Click zone East, then All; wheel zoom, drag, + / − / fit | Only east offices in East; zoom keeps the cursor point; fit shows the whole chart | PASS 2026-12-25 in Chrome (opens centred on HQ since then) |
 | ORG-13 | Click SSAE/WAY Cumilla | Drawer: info, roles SSAE-CML (Md. Rafiqul Islam) and SK-CML (Shahana Parvin), actions | PASS 2026-12-25 in the browser: `e2e/br-admin.spec.ts`, `screens/demo/admin-office.jpg` |
 | ORG-14 | Child office under AEN/SAEN Cumilla, level SSAE/WAY, code TST | Box appears at once; roles SSAE-TST and SK-TST (and REQ-TST) listed, vacant | PASS 2026-12-25 in the browser: step 1 of `e2e/br-demo.spec.ts` |
@@ -43,6 +43,10 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | ORG-20 | Sign in as `ssae.cml` (needs `br.hrm.manage_own`; give it through a test role) and open Gangs | Only Cumilla's two sections and gangs 74 to 77 | PASS 2026-12-25: `e2e/br-manual.spec.ts`, `screens/demo/manual-gangs.jpg` |
 | ORG-21 | Lock login on a user, then sign in as them | Sign-in is refused; the row shows Locked | PASS 2026-12-28 in the browser tests: `e2e/br-admin.spec.ts` |
 | ORG-22 | Users & roles > Edit on a keeper: choose another office and its role, Save. Then Lock login, Unlock login | The role chip shows the new office's role, the old one is gone; the bell says who was given a role; a locked person's roles cannot be changed | PASS 2026-12-25 in Chrome; `test_a_person_who_changes_post_gets_the_new_roles_and_loses_the_old` |
+| ORG-23 | As `br.admin` open Administration > Acting persons, name `ssae.kst` for SSAE of Rajbari, today to today, with a reason. Then as `ssae.kst` open the approvals and the stock of Rajbari | The row says "Acting now"; the person reaches Rajbari and answers its approvals; the In-Charge of Rajbari cannot answer them now | |
+| ORG-24 | End it. Name somebody for days that another row of the post covers | The person no longer reaches Rajbari; the second row is refused. Without the right the page and the API refuse | |
+| ORG-25 | Organogram > a store in preparation: read "Going live"; approve its opening stock; turn it live | The missing points are named and the button stays shut; afterwards the store is live and moves stock; before that every movement is refused | |
+| ORG-26 | Look at the names of stores on the dashboard, in lists, on a challan and in a message, in both languages | Always `SSAE/WAY-রাজবাড়ী` or `SSAE/WAY-Rajbari` | |
 
 ### br_comms
 | ID | Steps | Expected | Result |

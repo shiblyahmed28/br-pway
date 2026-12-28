@@ -12,6 +12,7 @@ import {
 import { errorText } from '@/api/errors';
 import { formatNumber } from '@/features/br-common/format';
 import { AssignUserModal } from './AssignUserModal';
+import { GoLivePanel } from './GoLivePanel';
 import { BR_ORG_NS } from './i18n';
 
 export interface DrawerActions {
@@ -90,7 +91,10 @@ function RoleCard({
               {initial(bn ? h.name_bn : h.name_en)}
             </span>
             <div>
-              <div className="br-org-pn">{bn ? h.name_bn : h.name_en}</div>
+              <div className="br-org-pn">
+                {bn ? h.name_bn : h.name_en}{' '}
+                {h.acting && <Tag color="orange">{t('drawer.acting')}</Tag>}
+              </div>
               <div className="br-org-sub">
                 {bn ? h.designation_bn : h.designation_en}
                 {h.mobile ? ` · ${h.mobile}` : ''}
@@ -193,7 +197,7 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
               <dd>
                 <Tag
                   color={
-                    o.status === 'ACTIVE' ? 'green' : o.status === 'PROPOSED' ? 'orange' : 'red'
+                    { LIVE: 'blue', PREPARING: 'gold', PROPOSED: 'orange', CLOSED: 'red' }[o.status]
                   }
                 >
                   {t(`status.${o.status}`)}
@@ -230,6 +234,9 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
                 </>
               )}
             </dl>
+            {showActions && o.has_store && o.status === 'PREPARING' && (
+              <GoLivePanel officeKey={o.key} />
+            )}
             <div className="br-org-sep" />
             <div className="br-org-roles-head">
               <h4>{t('drawer.rolesAndUsers')}</h4>

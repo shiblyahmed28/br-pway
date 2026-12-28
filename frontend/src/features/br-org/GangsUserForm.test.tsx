@@ -21,7 +21,7 @@ const store = (key: string): OfficeNode =>
     parent: null,
     name_bn: `${key} bn`,
     name_en: `${key} en`,
-    status: 'ACTIVE',
+    status: 'LIVE',
     station_code: null,
     lat: null,
     lon: null,

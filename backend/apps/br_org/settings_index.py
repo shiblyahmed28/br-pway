@@ -96,6 +96,7 @@ SETTING_KEYS: tuple[str, ...] = (
 PERMISSION_CODES: tuple[str, ...] = (
     "br.org.view",
     "br.org.manage",
+    "br.acting.manage",
     "br.roles.manage",
     "br.hrm.manage",
     "br.hrm.manage_own",

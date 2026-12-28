@@ -11,23 +11,25 @@ Holds BR's office hierarchy (HQ → Zone/CE → Division/DEN → Sub-division AE
 | `br.org.view` | see the organogram and office cards (everyone) |
 | `br.org.manage` | add, edit, move or deactivate offices (Admin) |
 | `br.roles.manage` | create/edit office roles, scope, permissions; assign users (Admin) |
+| `br.acting.manage` | name and end acting persons for the posts one level down (CE, ACE, DEN, AEN, SAEN; the Admin for every post) |
 | `br.hrm.manage` | employees, designations, sections, gangs, create logins and reset them, import employees (Admin) |
 | `br.hrm.manage_own` | employees, sections and gangs of the offices in the holder's own scope, no logins and no designations (SSAE, if the admin grants it) |
 
 ## Entities
-OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang (see DATABASE.md §br_org). Full columns: `docs/DATABASE.md`.
+OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang, ActingAssignment (see DATABASE.md §br_org). Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
 stateDiagram-v2
   [*] --> PROPOSED
-  [*] --> ACTIVE
-  PROPOSED --> ACTIVE
-  ACTIVE --> PILOTED
-  PILOTED --> ACTIVE
-  ACTIVE --> INACTIVE: only when no stock and no open documents
-  INACTIVE --> ACTIVE
+  [*] --> PREPARING
+  PROPOSED --> PREPARING
+  PREPARING --> LIVE: every check says yes, the Admin turns it live
+  LIVE --> CLOSED: no stock and no open documents
+  PREPARING --> CLOSED
+  CLOSED --> PREPARING: opened again
 ```
+Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLOSED.
 
 ## Business rules
 1. `create_office()` creates the core org unit (and a warehouse for store levels), then creates roles from the level's role templates (`services.create_office`).
@@ -36,8 +38,12 @@ stateDiagram-v2
 4. Moving an office (new parent) recomputes the scope of every role that is affected, in one transaction, and audits it.
 5. An office can be deactivated only if it has zero stock and no open documents (`services.deactivate_office`).
 6. One office can hold several posts, e.g. AEN and SAEN in one sub-division office. Who approves is a store setting (see br_store).
-7. Creating a login for an employee sends a message (SMS or e-mail) that names the page of the first login. It holds no secret, so it does not expire. A login needs a mobile number.
-8. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and stored as `01XXXXXXXXX`.
+7. **Shown name** (`naming.py`): the Admin types the place, the server writes `SSAE/WAY-<place>` by `br.store.name_format` into office, org unit, warehouse and role names. A change of the setting renames every store. No other code builds the name; two tests watch it (`test_naming.py`, `storeName.test.ts`).
+8. **Who holds a post** (`holders.holders(office, post, at)`): the acting person in place of the holder, else the holder; the SSAE for SK in a store without a keeper. Approvals, messages, transfers, returns, papers and the map ask here.
+9. **Acting person** (`services_acting.py`): named by the Admin or the officer one level up, for whole days, never two for one post on one day. The rights are a core role assignment for these days. Open approvals move when it begins and ends (at once, and by the job `br_org.follow_acting` at 00:01). The absent person still logs in but cannot answer approvals of that post. Papers show "ভারপ্রাপ্ত" and both names.
+10. **Going live** (`golive.py`): a store that is not LIVE refuses every movement (`store_not_live`); a PREPARING store takes only its opening stock. Checks are registered with `register_check`: an SSAE with a valid number, opening stock approved; the memo number joins in 14.1 (CO-245). An import of the organogram never changes a state.
+11. Creating a login for an employee sends a message (SMS or e-mail) that names the page of the first login. It holds no secret, so it does not expire. A login needs a mobile number.
+12. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and stored as `01XXXXXXXXX`.
 
 ## Screens
 | Screen | Route | Mockup | API used |
@@ -71,7 +77,7 @@ stateDiagram-v2
 | `br.login.tries_per_address` | 200 | logins from one network address in 10 minutes |
 | `br.entry.late_reason_days` | 3 | an older paper date needs a reason (used from 13.5) |
 | `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
-| `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written (used from 12.3) |
+| `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written in both languages; every store is renamed when it changes |
 | `br.challan.qr` | true | QR code on the challan (used from 14.2) |
 | `br.app.oldest_version` | empty | oldest app version that still works (used from 18.8) |
 | `br.summary.enabled` | true | the monthly summary by e-mail (used from 17.4) |
@@ -112,7 +118,7 @@ Step order guide: 10 identity and offices, 20 roles and users, 30 masters and it
 Models `OfficeLevel` (5 seeded levels, step `levels`) and `Office` (a profile of a core org unit, plus a core warehouse for the store level). All writes go through `services.py`, which calls **core services** for the org unit and warehouse: `create_office(level, parent, display_code, name_bn, name_en, status, station_code, lat, lon, den_number, actor)`, `update_office(office, **changes)` (names, contact, position, order, status; mirrored to the org unit and warehouse), `move_office(office, new_parent)` (re-parents the org unit too; refuses cycles and wrong levels), `deactivate_office` (refused with active sub-offices, with stock in the store (core's answer), or with a draft document or open transfer; closes the unit and the warehouse) and `reactivate_office`. Reads in `selectors.py`: `office_tree(organization_id)` (one query), `descendants`, `is_descendant`, `office_by_key`, `has_open_documents`. Key rules: D-BR-004 and D-BR-016. Scope filtering comes with 1.3; until then the selectors take an organization id and the API does not exist yet.
 
 ## Organogram seed and import (built in 1.2)
-Seed step `organogram` (order 20) and `python manage.py import_offices --file x.json [--dry-run]` share one loader, `services.import_organogram(data)`, which reads the v7 format (`hq`, `zones[].dens[].subs[].ssae[]`) and uses `create_office`, so each SSAE/WAY gets its warehouse. The seed reads the packaged copy `backend/apps/br_org/data/organogram-v7.json` (a test keeps it equal to `docs/data/`). Mapping: `CE-E` to zone code `E`, `DEN1-DA` to a DEN with number 1 and code `DA`, `DEN-LMH` to a DEN without a number (key `DEN-LMH`), SSAE status `E`/`P`/`L` to ACTIVE/PROPOSED/PILOTED, a `proposed` flag on DEN or sub-division to PROPOSED. A key that would appear twice stops the load before anything is written (`OrganogramError`). Re-running updates names, status and station, and moves an office whose parent changed. `aen_code_override` is only a note in the parsed spec; it is not stored.
+Seed step `organogram` (order 20) and `python manage.py import_offices --file x.json [--dry-run]` share one loader, `services.import_organogram(data)`, which reads the v7 format (`hq`, `zones[].dens[].subs[].ssae[]`) and uses `create_office`, so each SSAE/WAY gets its warehouse. The seed reads the packaged copy `backend/apps/br_org/data/organogram-v7.json` (a test keeps it equal to `docs/data/`). Mapping: `CE-E` to zone code `E`, `DEN1-DA` to a DEN with number 1 and code `DA`, `DEN-LMH` to a DEN without a number (key `DEN-LMH`), SSAE status `E`/`L` to PREPARING and `P` to PROPOSED (the demo seed step `live_stores` then turns the preparing stores live, in demo mode only), a `proposed` flag on DEN or sub-division to PROPOSED. A key that would appear twice stops the load before anything is written (`OrganogramError`). Re-running updates names and station, never a state, and moves an office whose parent changed. `aen_code_override` is only a note in the parsed spec; it is not stored.
 
 ## Office roles and scope (built in 1.3)
 **Templates** (`OfficeRoleTemplate`, seeded by step `role_templates`): HQ: DG, ADG-INFRA; Zone: CE, ACE; Division: DEN; Sub-division: AEN, SAEN (monitoring, scope = the subtree); SSAE/WAY: SSAE (In-Charge), SK (Keeper), REQ (requester, own records only) (end user, scope = the store). Each lists its permission codes (see `seeds.py`). `create_office` makes the roles of the new office's level (`create_office_roles`); step `office_roles` gives older offices theirs.
@@ -136,8 +142,8 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Route** `/br/org`, in the page table `frontend/src/routes/pageRoutes.tsx`. Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.
 **Layout** (`orgLayout.ts`, pure and unit-tested): bands from the offices' levels (colours from the API), a parent centred over its children, an office with no children takes a column, stores stacked under their sub-division with an elbow link. AEN and SAEN are one office, drawn as one box in one band (the mockup draws two).
 **Viewport** (`useViewport.ts`): wheel zoom at the cursor, drag to pan, +/−/fit, opening view fits the height. Zone filter lists the top office's children. Legend counts come from the data. PDF/PNG uses the browser print dialog (print stylesheet shows only the chart).
-**Drawer**: information for everyone with `br.org.view`; roles with holders need `br.roles.manage`; New office, Child office, Edit and Deactivate need `br.org.manage`; New role needs `br.roles.manage`; Assign user (makes the login) needs `br.hrm.manage`.
-**Open points**: a role-template list endpoint (New role takes the post code as text); display-name template setting for the form preview.
+**Drawer**: information for everyone with `br.org.view`; roles with holders need `br.roles.manage`; New office, Child office, Edit, Close and "Turn the store live" need `br.org.manage`; New role needs `br.roles.manage`; Assign user (makes the login) needs `br.hrm.manage`.
+**Open points**: a role-template list endpoint (New role takes the post code as text).
 
 ## Users, roles and gangs screens (built in 1.6)
 **Routes** (in `pageRoutes.tsx`): `/br/users` (`br.hrm.manage`; Users tab, Roles tab when `br.roles.manage`) and `/br/gangs` (either HRM permission). Menu: Administration > Users & roles; Daily work > Gangs for `br.hrm.manage_own`, an Administration entry for `br.hrm.manage` without it.
@@ -145,6 +151,12 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
 **Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
 **Photo and signature** (`PicturesDrawer.tsx`, `services_pictures.py`, D-BR-093): chosen in the new-user form or added later with the row's button; `br.hrm.manage` only.
+
+## Acting persons screen (built in 12.3)
+**Route** `/br/acting` (`br.acting.manage`), menu Administration. A table of who acts for whom, and one form: post, person, first and last day, reason. Going live is a part of the office drawer of the organogram (`GoLivePanel.tsx`).
+
+## Role changes in 12.3
+CE, ACE, DEN, AEN and SAEN get `br.acting.manage`. SSAE gets `br.return.check`, which counts only in a store without a keeper. Run `br_sync_roles` on an installed system.
 
 ## Role changes in phase 9
 REQ no longer holds `br.stock.view` (D-BR-095). AEN, SAEN and DEN hold `files.attachment.view` (D-BR-097). Run `br_sync_roles --prune` on an installed system.

@@ -128,7 +128,13 @@ def test_preview_renders_with_sample_values(org, manager):
         format="json",
     )
     assert res.status_code == 200
-    assert res.json() == {"subject": "", "body": "000123 @ Cumilla Store", "encoding": "GSM7", "length": 22, "parts": 1}
+    assert res.json() == {
+        "subject": "",
+        "body": "000123 @ SSAE/WAY-Cumilla",
+        "encoding": "GSM7",
+        "length": 25,
+        "parts": 1,
+    }
 
 
 # ---------------------------------------------------------------- delivery log

@@ -86,6 +86,17 @@ def test_the_keeper_checks_the_in_charge_submits_and_the_month_locks(org, w):  #
     assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409
 
 
+def test_the_in_charge_checks_the_return_only_in_a_store_without_a_keeper(org, w):  # noqa: F811
+    from core.rbac.models import RoleAssignment
+
+    ret, ssae = make(w), client_for(w.incharge, org)
+    assert send(ssae, "get", f"{BASE}{ret.pk}/").json()["may_check"] is False
+    assert send(w.sk, "get", f"{BASE}{ret.pk}/").json()["may_check"] is True
+    RoleAssignment.objects.filter(role__code="SK-CML").update(is_active=False)
+    assert send(ssae, "get", f"{BASE}{ret.pk}/").json()["may_check"] is True
+    assert send(ssae, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"
+
+
 def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, w):  # noqa: F811
     with_mail(w.aen, w.den)
     ret = run(w)

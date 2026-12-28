@@ -120,7 +120,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | open |
 | CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
 | CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
-| CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | open |
+| CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
 | CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | open |
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
@@ -130,6 +130,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
 | CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
+| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -176,6 +177,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 12.2 (D-BR-125): the demo password changed to `Demo@BR-12345`, because the Admin needs 12 characters.
 - 12.2: the word Keycloak is still in the plan, the changelog, the decisions, the update guide and two restore scripts (so that a backup of before 12.2 can be restored). No code that runs uses it.
 - 12.2 (D-BR-125): there is no switch any more that turns the login code off. The setting "code only in a new browser" stays.
+- 12.3 (D-BR-126): when an existing system is updated, a store that already has stock papers is live, and every other store waits as "in preparation" until the Admin turns it live. The demo stores are live from the start.
+- 12.3 (D-BR-126): a store in preparation can enter its opening stock and nothing else.
+- 12.3 (D-BR-126): the DEN names who acts for an AEN, the AEN or SAEN who acts for an SSAE, the CE who acts for a DEN. The Admin can name anybody. A person who acts for the AEN may name like the AEN.
+- 12.3 (D-BR-126): somebody who is away can still log in and read, but approvals of the post are refused until they are back. Nobody can approve their own paper, also not while acting for the approver.
+- 12.3 (D-BR-126): in a store without a keeper the SSAE also checks the monthly return before sending it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

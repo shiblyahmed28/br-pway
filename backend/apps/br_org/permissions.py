@@ -18,6 +18,11 @@ register(
         sensitive=True,
     ),
     PermissionDef(
+        "br.acting.manage",
+        "Name an acting person for a post of the office below",
+        "নিচের অফিসের পদে ভারপ্রাপ্ত ব্যক্তি নির্ধারণ",
+    ),
+    PermissionDef(
         "br.hrm.manage", "Manage employees, sections, gangs and logins", "কর্মচারী, শাখা, গ্যাং ও লগইন ব্যবস্থাপনা"
     ),
     PermissionDef(

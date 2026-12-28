@@ -15,7 +15,7 @@ from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from . import bre1730
+from . import bre1730, services
 from .models import MonthlyReturn
 
 VIEW = "br.reports.view"
@@ -63,13 +63,14 @@ def row(ret: MonthlyReturn) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def detail(ret: MonthlyReturn) -> dict[str, Any]:
+def detail(ret: MonthlyReturn, actor: User) -> dict[str, Any]:
     """The row plus what the screen shows: pool tabs with their row counts, and who will receive it."""
     data = bre1730.build_return(ret.office, ret.year, ret.month)
     return {
         **row(ret),
         "pools": [{"code": s.pool_code, "name_bn": s.pool_name_bn, "rows": len(s.rows)} for s in data.sections],
         "will_send_to": will_send_to(ret),
+        "may_check": services.keeper_work(actor, ret.office),
     }
 
 

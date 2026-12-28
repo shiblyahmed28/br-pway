@@ -6,6 +6,7 @@ and an edit of the draft cannot slip between."""
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
@@ -155,12 +156,18 @@ def _resolve(
             organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id, rules or {}
         )
         found.update(named.resolve(context))
-    members = selectors.active_members(organization, found - excluded)
+    members = selectors.active_members(organization, found - excluded - _away(organization, warehouse_id))
     return sorted(
         str(u.pk)
         for u in User.objects.filter(pk__in=members)
         if _may_act(u, organization, kind, warehouse_id, org_unit_id)
     )
+
+
+def _away(organization: Organization, warehouse_id: uuid.UUID) -> set[uuid.UUID]:
+    """People somebody else stands in for now: they do not answer in that time."""
+    roster = registry.roster()
+    return roster.away(organization, warehouse_id) if roster is not None else set()
 
 
 def _excluded(requester_id: uuid.UUID | None, authors: Any) -> set[uuid.UUID]:
@@ -193,8 +200,13 @@ def _waiting(instance: ApprovalInstance) -> list[uuid.UUID]:
 
 
 def _reresolve(instance: ApprovalInstance, organization: Organization, kind: registry.DocumentType) -> None:
-    """Follow the roles as they are now, when the organization says so."""
-    if not _setting(organization, "workflow.reresolve_approvers", instance) or instance.warehouse_id is None:
+    """Follow the roles as they are now, when the organization says so. A person who stands in for another always
+    counts, and so does the return of the other one."""
+    if instance.warehouse_id is None:
+        return
+    roster = registry.roster()
+    stood_in = roster is not None and roster.changed_since(organization, instance.warehouse_id, instance.created_at)
+    if not stood_in and not _setting(organization, "workflow.reresolve_approvers", instance):
         return
     excluded = _excluded(instance.requester_id, instance.authors)
     for index in range(instance.current_step, len(instance.steps)):
@@ -211,9 +223,39 @@ def _reresolve(instance: ApprovalInstance, organization: Organization, kind: reg
             instance.document_id,
             instance.rules,
         )
+        if index == instance.current_step:
+            found = _with_delegates(instance, index, found)
         step["approvers"] = found
     instance.waiting_on = _waiting(instance)
     instance.save()
+
+
+def _with_delegates(instance: ApprovalInstance, index: int, found: list[str]) -> list[str]:
+    """An answer handed to a colleague stays handed over when the people of the step are worked out again."""
+    people = set(found)
+    rows = ApprovalAction.objects.filter(instance=instance, step=index, action=ActionKind.DELEGATE)
+    for giver, taker in rows.order_by("created_at").values_list("actor_id", "delegated_to_id"):
+        people.discard(str(giver))
+        people.add(str(taker))
+    return sorted(people)
+
+
+@transaction.atomic
+def follow_roster(organization: Organization, warehouse_ids: Collection[uuid.UUID]) -> int:
+    """Somebody starts or stops standing in for another: the open approvals of these warehouses go to the right people
+    now, and whoever is new to one is told. Returns how many changed hands."""
+    rows = ApprovalInstance.objects.for_org(organization).select_for_update()
+    moved = 0
+    for instance in rows.filter(status=InstanceStatus.PENDING, warehouse_id__in=warehouse_ids).order_by("pk"):
+        kind = registry.get(instance.document_type)
+        if kind is None:
+            continue
+        before = set(instance.waiting_on)
+        _reresolve(instance, organization, kind)
+        if set(instance.waiting_on) != before:
+            moved += 1
+            _announce(instance, set(instance.waiting_on) - before)
+    return moved
 
 
 # ---------------------------------------------------------------- start
@@ -239,8 +281,8 @@ def match(organization: Organization, document_type: str, info: registry.Documen
     return next((w for w in rows.order_by("priority", "id") if _matches(w, organization, info)), None)
 
 
-def _announce(instance: ApprovalInstance) -> None:
-    for user_id in instance.waiting_on:
+def _announce(instance: ApprovalInstance, only: Collection[uuid.UUID] | None = None) -> None:
+    for user_id in instance.waiting_on if only is None else only:
         events.publish(
             "approval.requested", organization_id=instance.organization_id, instance_id=instance.pk, user_id=user_id
         )

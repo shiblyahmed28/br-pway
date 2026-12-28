@@ -43,9 +43,9 @@ export const BR_POOL_COLORS = {
 } as const;
 
 export const BR_OFFICE_STATUS_COLORS = {
-  existing: '#BFE3FA',
+  live: '#BFE3FA',
   proposed: '#F59E0B',
-  piloted: '#D7263D',
+  preparing: '#FFF6DB',
 } as const;
 
 /** Organogram drawing colours that are not office-level data (the level and status colours come from the API and above). */

@@ -199,7 +199,7 @@ register_master(
         "`SSAE/WAY-{name}`", "`SSAE/WAY-{name}`", False,
         "How the name of a store is written on screens, papers and messages.",
         "স্ক্রিন, কাগজ ও বার্তায় স্টোরের নাম কীভাবে লেখা হবে তা ঠিক করে।",
-        ("br.store.name_format",), built_in="12.3",
+        ("br.store.name_format",),
     ),
     MasterRow(
         "challan_remarks", PAPERS, "Challan remarks wording", "চালানের মন্তব্যের ভাষা",

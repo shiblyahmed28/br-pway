@@ -85,7 +85,8 @@
     "lines": "Lines",
     "below": "Below reorder",
     "out": "Out",
-    "trend": "Last 6 months"
+    "trend": "Last 6 months",
+    "notStarted": "Not started"
   },
   "returns": {
     "title": "Monthly return, {{month}}",

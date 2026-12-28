@@ -23,9 +23,7 @@ export default function ProfilePage() {
           <small>
             {[
               pick(s?.title?.name_bn, s?.title?.name_en),
-              s?.offices.length === 1
-                ? `SSAE/WAY ${pick(s.offices[0]?.name_bn, s.offices[0]?.name_en)}`
-                : '',
+              s?.offices.length === 1 ? pick(s.offices[0]?.name_bn, s.offices[0]?.name_en) : '',
             ]
               .filter(Boolean)
               .join(' · ')}

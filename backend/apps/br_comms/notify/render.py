@@ -68,7 +68,7 @@ def check(source: str) -> str | None:
 def sample_context(event: EventDef) -> dict[str, Any]:
     """Made-up values for the preview and for the completeness check."""
     values: dict[str, Any] = {name: f"<{name}>" for name in (*COMMON_VARIABLES, *event.variables)}
-    values.update(office_name="Cumilla Store", office_key="SSAE/WAY-CML", actor_name="Shahana Parvin", ref="000123")
+    values.update(office_name="SSAE/WAY-Cumilla", office_key="SSAE/WAY-CML", actor_name="Shahana Parvin", ref="000123")
     return values
 
 

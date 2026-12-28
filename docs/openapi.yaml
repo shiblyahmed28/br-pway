@@ -1068,6 +1068,83 @@ paths:
               schema:
                 $ref: '#/components/schemas/Next'
           description: ''
+  /api/v1/br/acting/:
+    get:
+      operationId: v1_br_acting_list
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Acting'
+          description: ''
+    post:
+      operationId: v1_br_acting_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActingWriteRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acting'
+          description: ''
+  /api/v1/br/acting/{id}/end/:
+    post:
+      operationId: v1_br_acting_end_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acting'
+          description: ''
+  /api/v1/br/acting/options/:
+    get:
+      operationId: v1_br_acting_options_retrieve
+      description: 'What the form offers: the posts the caller may name somebody for,
+        and the people they may name.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/approvals/{id}/:
     get:
       operationId: v1_br_approvals_retrieve
@@ -3406,6 +3483,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Office'
+          description: ''
+  /api/v1/br/offices/{key}/live/:
+    get:
+      operationId: v1_br_offices_live_retrieve
+      description: '`GET`: what is ready and what is missing. `POST`: turn the store
+        live (Admin).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+          description: ''
+    post:
+      operationId: v1_br_offices_live_create
+      description: '`GET`: what is ready and what is missing. `POST`: turn the store
+        live (Admin).'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
           description: ''
   /api/v1/br/offices/{key}/roles/:
     get:
@@ -16162,6 +16284,98 @@ components:
           nullable: true
       required:
       - action
+    Acting:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        office:
+          type: string
+        office_name_bn:
+          type: string
+        office_name_en:
+          type: string
+        post:
+          type: string
+          maxLength: 20
+        person_bn:
+          type: string
+          readOnly: true
+        person_en:
+          type: string
+          readOnly: true
+        absent_bn:
+          type: string
+          readOnly: true
+        absent_en:
+          type: string
+          readOnly: true
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+          readOnly: true
+        may_end:
+          type: boolean
+          readOnly: true
+      required:
+      - absent_bn
+      - absent_en
+      - ends_on
+      - id
+      - may_end
+      - office
+      - office_name_bn
+      - office_name_en
+      - person_bn
+      - person_en
+      - post
+      - reason
+      - starts_on
+      - state
+    ActingWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 40
+        post:
+          type: string
+          minLength: 1
+          maxLength: 20
+        person:
+          type: string
+          format: uuid
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - ends_on
+      - office
+      - person
+      - post
+      - reason
+      - starts_on
     Action:
       type: object
       properties:
@@ -16178,6 +16392,12 @@ components:
           format: uuid
         actor_name:
           type: string
+        acting_for:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          readOnly: true
         action:
           $ref: '#/components/schemas/ActionBf8Enum'
         comment:
@@ -16189,6 +16409,7 @@ components:
           type: string
           format: date-time
       required:
+      - acting_for
       - action
       - actor
       - actor_name
@@ -16871,6 +17092,22 @@ components:
       description: |-
         * `IN_APP` - In App
         * `EMAIL` - Email
+    Check:
+      type: object
+      properties:
+        code:
+          type: string
+        name_bn:
+          type: string
+        name_en:
+          type: string
+        ok:
+          type: boolean
+      required:
+      - code
+      - name_bn
+      - name_en
+      - ok
     CleanupBatch:
       type: object
       properties:
@@ -21099,12 +21336,18 @@ components:
           type: string
         name_bn:
           type: string
-          maxLength: 120
+          maxLength: 200
         name_en:
+          type: string
+          maxLength: 200
+        place_bn:
+          type: string
+          maxLength: 120
+        place_en:
           type: string
           maxLength: 120
         status:
-          $ref: '#/components/schemas/Status484Enum'
+          $ref: '#/components/schemas/StatusC7bEnum'
         station_code:
           type: string
           nullable: true
@@ -21134,6 +21377,10 @@ components:
         has_store:
           type: boolean
           readOnly: true
+        live_since:
+          type: string
+          format: date-time
+          nullable: true
       required:
       - display_code
       - has_store
@@ -21141,6 +21388,8 @@ components:
       - level
       - name_bn
       - name_en
+      - place_bn
+      - place_en
     OfficeCreateRequest:
       type: object
       properties:
@@ -21166,9 +21415,7 @@ components:
           minLength: 1
           maxLength: 200
         status:
-          allOf:
-          - $ref: '#/components/schemas/Status484Enum'
-          default: ACTIVE
+          $ref: '#/components/schemas/StatusC7bEnum'
         den_number:
           type: integer
           nullable: true
@@ -23865,7 +24112,7 @@ components:
           minLength: 1
           maxLength: 200
         status:
-          $ref: '#/components/schemas/Status484Enum'
+          $ref: '#/components/schemas/StatusC7bEnum'
         parent:
           type: string
           minLength: 1
@@ -24929,6 +25176,23 @@ components:
       required:
       - line
       - qty
+    Readiness:
+      type: object
+      properties:
+        status:
+          type: string
+        live_since:
+          type: string
+          format: date-time
+          nullable: true
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+      required:
+      - checks
+      - live_since
+      - status
     Reason:
       type: object
       properties:
@@ -26666,18 +26930,6 @@ components:
         * `FAILED` - Failed
         * `PENDING_DEVICE` - Pending Device
         * `SKIPPED` - Skipped
-    Status484Enum:
-      enum:
-      - ACTIVE
-      - PROPOSED
-      - PILOTED
-      - INACTIVE
-      type: string
-      description: |-
-        * `ACTIVE` - Existing
-        * `PROPOSED` - Proposed
-        * `PILOTED` - Piloted
-        * `INACTIVE` - Inactive
     Status604Enum:
       enum:
       - PENDING
@@ -26704,6 +26956,18 @@ components:
         * `INACTIVE` - Inactive
         * `MAINTENANCE` - Under maintenance
         * `BLOCKED` - Blocked
+    StatusC7bEnum:
+      enum:
+      - PROPOSED
+      - PREPARING
+      - LIVE
+      - CLOSED
+      type: string
+      description: |-
+        * `PROPOSED` - Proposed
+        * `PREPARING` - Preparing
+        * `LIVE` - Live
+        * `CLOSED` - Closed
     Step:
       type: object
       properties:

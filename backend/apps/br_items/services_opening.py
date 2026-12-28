@@ -581,3 +581,8 @@ def import_xlsx(
         save_lines(actor, organization, office, rows)
         report["saved"] = True
     return report
+
+
+def is_approved(office: Office) -> bool:
+    """The opening stock of the store is approved and posted: one of the checks before it goes live."""
+    return OpeningSession.objects.filter(office=office, status=OpeningStatus.LOCKED).exists()

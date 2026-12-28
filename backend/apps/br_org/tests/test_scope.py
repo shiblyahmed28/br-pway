@@ -391,4 +391,4 @@ def test_the_reset_removes_roles_too(org, settings):
     assert OfficeRoleTemplate.objects.count() == 0
     call_command("seed_br_demo", stdout=StringIO())
     assert BrRoleProfile.objects.count() == 205
-    assert OfficeStatus.PILOTED in Office.objects.values_list("status", flat=True)
+    assert OfficeStatus.LIVE in Office.objects.values_list("status", flat=True)

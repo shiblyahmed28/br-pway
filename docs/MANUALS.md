@@ -298,6 +298,8 @@ flowchart TD
 |---|---|
 | Organogram `/br/org` | Offices by level. **New office** (level, name, code, parent); the office card shows its roles (`SSAE-TST`, `SK-TST`) and **Assign user**. Offices are never deleted. |
 | Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a message about the first login is sent. A login needs a mobile number of the person's own. Row actions: lock login, unlock code entry (codes for a stock out), send the message again, roles. People are never deleted, only made inactive. |
+| Acting persons `/br/acting` | Who acts for the SSAE, AEN, SAEN or DEN while they are away: post, person, first and last day, reason. Codes and approvals go to the acting person on these days, papers show both names. The officer one level up can do the same for the posts below. **End now** gives the post back. |
+| Going live (in the office card of the organogram) | A new store is "In preparation" and moves no stock. The card lists what is missing: an SSAE with a valid mobile number, approved opening stock. When nothing is missing, **Turn the store live**. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
 | Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
@@ -342,7 +344,7 @@ flowchart LR
 
 Open work at Cumilla after a reset: a requisition of the mate waiting for the In-Charge, one waiting to be handed out, a transfer on the road from Laksam, a purchase requisition with the AEN/SAEN and one awaiting supply, a recovery expected. Last month's return of Cumilla is not yet submitted. Nothing of the story is sent by e-mail or SMS.
 
-**Offices:** 1 HQ (Rail Bhaban), 2 Chief Engineer zones, 10 DEN, 21 AEN/SAEN offices and 49 SSAE/WAY stores (44 existing, 4 proposed, Kamalapur piloted); each store has a core warehouse and 205 roles are made from the level templates. Demo users have the e-mail `{username}@pway.example`; the requester has only a mobile number.
+**Offices:** 1 HQ (Rail Bhaban), 2 Chief Engineer zones, 10 DEN, 21 AEN/SAEN offices and 49 SSAE/WAY stores (45 live, 4 proposed); each store has a core warehouse and 205 roles are made from the level templates. Demo users have the e-mail `{username}@pway.example`; the requester has only a mobile number.
 
 ---
 

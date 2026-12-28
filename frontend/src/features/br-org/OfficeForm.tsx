@@ -31,8 +31,6 @@ interface Values {
   email: string;
 }
 
-const STATUSES: OfficeStatus[] = ['ACTIVE', 'PROPOSED', 'PILOTED'];
-
 /** Add or edit an office (docs/mockup/theme.html `officeForm`). The server decides the key and the roles. */
 export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: OfficeFormProps) {
   const { t, i18n } = useTranslation(BR_ORG_NS);
@@ -58,9 +56,9 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
         level: office.level,
         parent: office.parent ?? undefined,
         display_code: office.display_code,
-        name_bn: office.name_bn,
-        name_en: office.name_en,
-        status: office.status === 'INACTIVE' ? 'ACTIVE' : office.status,
+        name_bn: office.place_bn ?? office.name_bn,
+        name_en: office.place_en ?? office.name_en,
+        status: office.status,
         station_code: office.station_code ?? '',
         address: office.address,
         phone: office.phone,
@@ -69,7 +67,7 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
     } else {
       const p = offices.find((o) => o.key === parentKey);
       const below = p ? levels.find((l) => l.rank === p.level_rank + 1) : undefined;
-      form.setFieldsValue({ status: 'ACTIVE', parent: p?.key, level: below?.code });
+      form.setFieldsValue({ parent: p?.key, level: below?.code });
     }
   }, [open, office, parentKey, offices, levels, form]);
 
@@ -78,6 +76,12 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
   const parents = offices.filter((o) => !chosen || o.level_rank === chosen.rank - 1);
   const parentOffice = offices.find((o) => o.key === parent);
   const shown = chosen && code ? `${bn ? chosen.name_bn : chosen.name_en} ${code}` : '';
+
+  // Live and closed have buttons of their own; an edit only moves between proposed and the first working state.
+  const isStore = office ? office.has_store : offices.some((o) => o.level === level && o.has_store);
+  const first: OfficeStatus = isStore ? 'PREPARING' : 'LIVE';
+  const states: OfficeStatus[] =
+    office && ['LIVE', 'CLOSED'].includes(office.status) ? [office.status] : ['PROPOSED', first];
 
   const submit = async () => {
     const v = await form.validateFields();
@@ -167,7 +171,10 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
             <Input disabled={editing} maxLength={12} />
           </Form.Item>
           <Form.Item name="status" label={t('form.status')}>
-            <Select options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))} />
+            <Select
+              placeholder={t(`status.${first}`)}
+              options={states.map((s) => ({ value: s, label: t(`status.${s}`) }))}
+            />
           </Form.Item>
         </div>
         <Form.Item

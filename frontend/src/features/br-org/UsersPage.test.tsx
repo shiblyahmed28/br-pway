@@ -20,7 +20,7 @@ const node = (key: string, rank: number, children: OfficeNode[] = [], store = fa
     parent: null,
     name_bn: `${key} bn`,
     name_en: `${key} en`,
-    status: 'ACTIVE',
+    status: 'LIVE',
     station_code: null,
     lat: null,
     lon: null,

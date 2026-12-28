@@ -408,6 +408,41 @@ for name, code in (("sk.kst", "SK"), ("ssae.kst", "SSAE")):
     keys = [f"{code}-KST"] + ([f"{code}-TST"] if ${on ? 'True' : 'False'} else [])
     services_hrm.change_roles(employee, list(BrRoleProfile.objects.filter(role__code__in=keys)), reach=reach, actor=boss)`);
 
+test('ORG-23 and ORG-24: a person acts for the In-Charge of another store and it is ended', async ({
+  browser,
+}) => {
+  const admin = await as(browser, 'br.admin', '/br/acting');
+  const stand = await as(browser, 'ssae.kst', '/br/dashboard');
+  const reads = async () => (await call(stand, 'get', `/opening/${RB}/`)).status;
+  expect(await reads()).toBe(404);
+  await admin.getByRole('button', { name: 'Name an acting person' }).click();
+  const form = admin.getByRole('dialog');
+  await choose(form, 'Post', 'SSAE, SSAE/WAY-Rajbari', 'Rajbari');
+  const name = facts<string>(`${BOSS}
+print("E2E " + json.dumps(Employee.objects.get(user__username="ssae.kst").name_en))`);
+  await choose(form, 'Acting person', new RegExp(`^${name} `), name);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  await form.getByLabel('First day').fill(today);
+  await form.getByLabel('Last day').fill(today);
+  await form.getByLabel('Reason').fill('E2E leave');
+  await shot(admin, 'rows-acting-form');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(admin.getByText('Acting person named')).toBeVisible();
+  const row = admin.getByRole('row', { name: /E2E leave/ });
+  await expect(row).toContainText('Acting now');
+  await expect(row).toContainText('SSAE/WAY-Rajbari');
+  await shot(admin, 'rows-acting');
+  expect(await reads()).toBe(200);
+  await row.getByRole('button', { name: 'End now' }).click();
+  await admin.getByRole('tooltip').getByRole('button', { name: 'End now' }).click();
+  await expect(row).toContainText('Over');
+  expect(await reads()).toBe(404);
+  // somebody without the right has no page and no answer
+  await stand.goto('/br/acting');
+  await expect(stand.getByRole('button', { name: 'Name an acting person' })).toHaveCount(0);
+  expect((await call(stand, 'get', '/acting/')).status).toBe(403);
+});
+
 test('TC-OPEN-1 to 9: the opening stock of a new store, from the first figure to the lock', async ({
   browser,
 }) => {
@@ -534,6 +569,19 @@ print("E2E " + json.dumps([float(b.on_hand) for b in InventoryBalance.objects.fi
       expect([r.status, r.code]).toEqual([409, 'session_locked']);
     await keeper.goto('/br/opening');
     expect((await call(keeper, 'get', `/opening/${RB}/`)).status).toBe(404);
+
+    // ORG-25: the opening stock is approved and the In-Charge has a number, so the Admin can turn the store live
+    const live = '/offices/SSAE/WAY-TST/live/';
+    expect((await call(officer, 'post', live)).status).toBe(403);
+    const admin = await as(browser, 'br.admin', '/br/org');
+    await admin.getByRole('button', { name: /\(TST\)/ }).dispatchEvent('click');
+    const going = admin.getByRole('region', { name: 'Going live' });
+    await expect(going.getByText('Ready', { exact: true })).toHaveCount(2);
+    await shot(admin, 'rows-go-live');
+    await going.getByRole('button', { name: 'Turn the store live' }).click();
+    await admin.getByRole('tooltip').getByRole('button', { name: 'Turn the store live' }).click();
+    await expect(admin.getByText('The store is live')).toBeVisible();
+    expect(ok(await call(admin, 'get', live)).status).toBe('LIVE');
   } finally {
     posts(false);
   }

@@ -54,7 +54,7 @@ export default function RequesterHome() {
         sub={[
           pick(d.person?.designation_bn, d.person?.designation_en),
           d.gang && t('gang', { n: digits(d.gang.number) }),
-          `SSAE/WAY ${pick(d.office.name_bn, d.office.name_en)}`,
+          pick(d.office.name_bn, d.office.name_en),
         ]
           .filter(Boolean)
           .join(' · ')}

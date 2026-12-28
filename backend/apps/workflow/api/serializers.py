@@ -93,11 +93,20 @@ class WorkflowInputSerializer(serializers.Serializer[dict[str, Any]]):
 class ActionSerializer(serializers.ModelSerializer[ApprovalAction]):
     at = UTCDateTimeField(source="created_at")
     actor_name = serializers.CharField(source="actor.display_name")
+    acting_for = serializers.SerializerMethodField()
     delegated_to_name = serializers.CharField(source="delegated_to.display_name", default=None)
 
     class Meta:
         model = ApprovalAction
-        fields = ("id", "step", "actor", "actor_name", "action", "comment", "delegated_to_name", "at")
+        fields = ("id", "step", "actor", "actor_name", "acting_for", "action", "comment", "delegated_to_name", "at")
+
+    @extend_schema_field(serializers.DictField(child=serializers.CharField(), allow_null=True))
+    def get_acting_for(self, obj: ApprovalAction) -> dict[str, str] | None:
+        """The post and the person the answer was given for, when somebody else stood in."""
+        roster, warehouse_id = registry.roster(), obj.instance.warehouse_id
+        if roster is None or warehouse_id is None:
+            return None
+        return roster.note(obj.organization, warehouse_id, obj.actor_id, obj.created_at)
 
 
 class InstanceSerializer(serializers.ModelSerializer[ApprovalInstance]):

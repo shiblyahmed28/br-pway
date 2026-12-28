@@ -6,6 +6,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -78,6 +79,28 @@ def resolver(code: str) -> Resolver | None:
 
 def resolvers() -> list[Resolver]:
     return [_resolvers[code] for code in sorted(_resolvers)]
+
+
+@dataclass(frozen=True)
+class Roster:
+    """Who stands in for whom, known by the app that keeps the posts. The engine asks it at the start of an approval,
+    at every answer and whenever the app calls `engine.follow_roster`."""
+
+    away: Callable[[Organization, uuid.UUID], set[uuid.UUID]]  # may not answer for this warehouse now
+    changed_since: Callable[[Organization, uuid.UUID, datetime], bool]  # anybody stood in since that moment
+    note: Callable[[Organization, uuid.UUID, uuid.UUID, datetime], dict[str, str] | None]  # an answer given for another
+
+
+_roster: Roster | None = None
+
+
+def register_roster(roster: Roster | None) -> None:
+    global _roster
+    _roster = roster
+
+
+def roster() -> Roster | None:
+    return _roster
 
 
 Callback = Callable[[Any, Organization, uuid.UUID, str], None]  # actor, organization, document id, comment

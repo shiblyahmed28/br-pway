@@ -425,6 +425,32 @@ def test_who_approves_an_inspection_report_comes_from_master_settings(org, lab):
     assert lab.go(order["id"], "inspection/approve", "aen").status_code == 200
 
 
+def test_the_report_waits_for_who_acts_for_the_officer_not_for_the_absent_one(org, lab):
+    from django.utils import timezone
+
+    from apps.br_org import services_acting
+    from apps.br_org.models import Designation, Employee, Office
+    from apps.br_org.tests.test_scope import holder
+
+    lab.incharge_off()
+    lab.set("br.enforce.inspection_transfer", True)
+    lab.set("br.inspection.min_value", 0)
+    order = lab.made(40)
+    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
+    lab.go(order["id"], "inspection/team", "ssae_cml", {"team": [str(lab.checker.pk)]})
+    lab.go(order["id"], "inspection/report", "ssae_cml", {"result": "OK", "report": "ঠিক"})
+    stand_in, sub = holder(org, "AEN-FNI"), Office.objects.get(key="SUBDIV-CML")
+    Employee.objects.create(
+        organization=org, user=stand_in, office=sub, name_bn="সেলিম", name_en="Selim", mobile="01711800200",
+        staff_type="OFFICER", designation=Designation.objects.get(organization=org, code="AEN"),
+    )  # fmt: skip
+    today, boss = timezone.localdate(), holder(org, "BR-ADMIN")
+    services_acting.name_acting(boss, sub, "AEN", stand_in, starts_on=today, ends_on=today, reason="ছুটি")
+    assert lab.go(order["id"], "inspection/approve", "aen").status_code == 403
+    path = f"{ORD}{order['id']}/inspection/approve/"
+    assert send(client_for(stand_in, org), "post", path).status_code == 200
+
+
 def test_the_writer_of_a_report_cannot_approve_it_even_with_both_rights(org, lab):
     from core.rbac.models import Permission, Role, RolePermission
 

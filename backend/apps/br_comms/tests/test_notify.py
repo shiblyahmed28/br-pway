@@ -470,7 +470,7 @@ def test_an_own_wording_replaces_the_default_until_reset(org, boss):
     row = Delivery.objects.get(event_code="br.opening.locked", recipient__username="ssae.cml")
     assert (row.subject, row.body) == (
         "Locked!",
-        "Cumilla Store is locked." if "Cumilla Store" in row.body else row.body,
+        "SSAE/WAY-Cumilla is locked.",
     )
     again = services.save_template(
         boss, {"event_code": "br.opening.locked", "channel": "IN_APP", "lang": "en", "subject": "Locked!!", "body": "x"}
@@ -506,7 +506,7 @@ def test_preview_shows_the_text_and_the_sms_size():
     out = services.preview(
         {"event_code": "br.req.ready", "channel": "SMS", "body": "অপেক্ষা {{ ref }} {{ office_name }}"}
     )
-    assert out["body"] == "অপেক্ষা 000123 Cumilla Store" and out["encoding"] == "UCS2" and out["parts"] == 1
+    assert out["body"] == "অপেক্ষা 000123 SSAE/WAY-Cumilla" and out["encoding"] == "UCS2" and out["parts"] == 1
     with pytest.raises(ValidationFailed):
         services.preview({"event_code": "br.req.ready", "channel": "SMS", "body": "{% if %}"})
 

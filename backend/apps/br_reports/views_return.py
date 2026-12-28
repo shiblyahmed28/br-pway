@@ -54,7 +54,7 @@ class ReturnDetailView(APIView):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, pk: uuid.UUID) -> Response:
         ret = selectors.one(request.user, current_organization(request), VIEW, pk)  # type: ignore[arg-type]
-        return Response(selectors.detail(ret))
+        return Response(selectors.detail(ret, request.user))  # type: ignore[arg-type]
 
 
 class ReturnFileView(APIView):
@@ -89,7 +89,8 @@ class _Step(APIView):
     @extend_schema(request=OpenApiTypes.OBJECT, responses={200: OpenApiTypes.OBJECT})
     def post(self, request: Request, pk: uuid.UUID) -> Response:
         ret = self.run(request, pk)
-        return Response(selectors.detail(selectors.one(request.user, current_organization(request), VIEW, ret.pk)))  # type: ignore[arg-type]
+        ret = selectors.one(request.user, current_organization(request), VIEW, ret.pk)  # type: ignore[arg-type]
+        return Response(selectors.detail(ret, request.user))  # type: ignore[arg-type]
 
 
 class ReturnCheckView(_Step):

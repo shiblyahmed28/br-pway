@@ -24,7 +24,7 @@ from .settings_defs import TXN_TYPES
 
 def stores(offices: QuerySet[Office]) -> list[Office]:
     """The store offices (SSAE/WAY) of a scope, in key order."""
-    return list(offices.filter(warehouse__isnull=False).exclude(status="INACTIVE").order_by("key"))
+    return list(offices.filter(warehouse__isnull=False).exclude(status="CLOSED").order_by("key"))
 
 
 def defaults(organization: Organization) -> dict[str, Any]:

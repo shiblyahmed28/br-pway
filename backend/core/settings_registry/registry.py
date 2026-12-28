@@ -131,6 +131,7 @@ _settings: dict[str, SettingDef] = {}
 _modules: dict[str, ModuleDef] = {}
 _master: dict[str, MasterRow] = {}
 _guards: dict[str, Callable[[uuid.UUID], None]] = {}
+_followers: dict[str, Callable[[uuid.UUID], None]] = {}
 
 
 def register_guard(key: str, guard: Callable[[uuid.UUID], None]) -> None:
@@ -141,6 +142,15 @@ def register_guard(key: str, guard: Callable[[uuid.UUID], None]) -> None:
 
 def guard_of(key: str) -> Callable[[uuid.UUID], None] | None:
     return _guards.get(key)
+
+
+def register_follower(key: str, follower: Callable[[uuid.UUID], None]) -> None:
+    """`follower(organization_id)` runs after the value of `key` changed in an organization, inside the transaction."""
+    _followers[key] = follower
+
+
+def follower_of(key: str) -> Callable[[uuid.UUID], None] | None:
+    return _followers.get(key)
 
 
 def register(*definitions: SettingDef) -> None:

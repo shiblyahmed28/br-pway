@@ -13,9 +13,9 @@
   "fit": "Fit to screen",
   "hint": "Wheel to zoom, drag to move",
   "legend": {
-    "existing": "Existing SSAE/WAY",
     "proposed": "Proposed",
-    "piloted": "Piloted"
+    "live": "Live store",
+    "preparing": "In preparation"
   },
   "proposedTag": "Proposed",
   "empty": "No offices to show.",
@@ -42,17 +42,18 @@
     "thisOfficeOnly": "This office only",
     "childOffice": "Child office",
     "editOffice": "Edit office",
-    "deactivate": "Deactivate",
-    "deactivateAsk": "Deactivate this office? It is refused while it holds stock or open documents.",
-    "deactivated": "Office deactivated",
+    "deactivate": "Close office",
+    "deactivateAsk": "Close this office? It is refused while it holds stock or open documents.",
+    "deactivated": "Office closed",
     "close": "Close",
-    "roleNaming": "Role names include the office code (for example SSAE-CML, AEN-CML) so the same post in different offices stays distinct."
+    "roleNaming": "Role names include the office code (for example SSAE-CML, AEN-CML) so the same post in different offices stays distinct.",
+    "acting": "Acting"
   },
   "status": {
-    "ACTIVE": "Active",
     "PROPOSED": "Proposed",
-    "PILOTED": "Piloted",
-    "INACTIVE": "Inactive"
+    "PREPARING": "In preparation",
+    "LIVE": "Live",
+    "CLOSED": "Closed"
   },
   "roleType": {
     "MONITORING": "Monitoring",
@@ -191,7 +192,8 @@
     "mate": "Mates",
     "keyman": "Keymen",
     "wayman": "Waymen",
-    "saved": "Saved"
+    "saved": "Saved",
+    "inactive": "Inactive"
   },
   "pictures": {
     "title": "Photo and signature (for challans)",
@@ -232,5 +234,48 @@
     "settings_registry": "Settings",
     "warehouses": "Warehouses and places",
     "workflow": "Requisitions and approvals"
+  },
+  "live": {
+    "title": "Going live",
+    "ok": "Ready",
+    "missing": "Missing",
+    "go": "Turn the store live",
+    "ask": "Turn this store live? Stock can move from then on.",
+    "hint": "The store can go live when nothing is missing.",
+    "done": "The store is live"
+  },
+  "post": {
+    "SSAE": "SSAE",
+    "AEN": "AEN",
+    "SAEN": "SAEN",
+    "DEN": "DEN"
+  },
+  "acting": {
+    "breadcrumb": "Administration / Acting persons",
+    "title": "Acting persons",
+    "subtitle": "While somebody is away, codes and approvals go to the acting person.",
+    "new": "Name an acting person",
+    "post": "Post",
+    "person": "Acting person",
+    "absent": "Acts for",
+    "vacant": "Post is vacant",
+    "days": "From and to",
+    "reason": "Reason",
+    "state": "State",
+    "states": {
+      "NOW": "Acting now",
+      "PLANNED": "Planned",
+      "OVER": "Over"
+    },
+    "end": "End now",
+    "endAsk": "End this acting time? Codes and approvals go back to the holder of the post.",
+    "ended": "The acting time is over",
+    "saved": "Acting person named",
+    "empty": "Nobody is acting for anybody.",
+    "noPosts": "There is no post you can name somebody for.",
+    "note": "Both days are included. The person has the rights of the post only on these days, and the absent person cannot approve in that time.",
+    "from": "First day",
+    "to": "Last day",
+    "endBeforeStart": "The last day is before the first day"
   }
 }

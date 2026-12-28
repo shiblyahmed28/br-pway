@@ -1,17 +1,18 @@
 """BR approver resolvers for core's approval engine (D-BR-012). A chain is a list of these codes (settings such as
-`br.chain.opening`); each names the holders of the posts of one office above or at the store. The engine still keeps
-only those who hold the document's approve permission for the store, so naming someone gives no right by itself."""
+`br.chain.opening`); each names the holders (`holders.py`) of the posts of one office above or at the store. The engine
+still keeps only those who hold the document's approve permission for the store, so naming someone gives no right by
+itself."""
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
 
 from apps.workflow import registry
-from core.rbac import selectors as rbac
 from core.settings_registry import selectors as settings_selectors
 
-from .models import BrRoleProfile, Office
+from . import holders
+from .holders import holder_ids
+from .models import Office
 
 INCHARGE_POSTS = ("SSAE",)
 DIVISION_POSTS = ("DEN",)
@@ -37,18 +38,8 @@ def ancestor(office: Office | None, level_code: str) -> Office | None:
     return None
 
 
-def holders(ctx: registry.ResolveContext, office: Office | None, posts: Iterable[str]) -> list[uuid.UUID]:
-    if office is None:
-        return []
-    role_ids = BrRoleProfile.objects.filter(office=office, post__in=list(posts)).values_list("role_id", flat=True)
-    users: set[uuid.UUID] = set()
-    for role_id in role_ids:
-        users.update(rbac.user_ids_with_role(ctx.organization, role_id))
-    return sorted(users)
-
-
 def office_in_charge(ctx: registry.ResolveContext) -> list[uuid.UUID]:
-    return holders(ctx, store_office(ctx), INCHARGE_POSTS)
+    return holder_ids(store_office(ctx), INCHARGE_POSTS)
 
 
 def sub_division(ctx: registry.ResolveContext) -> list[uuid.UUID]:
@@ -56,15 +47,15 @@ def sub_division(ctx: registry.ResolveContext) -> list[uuid.UUID]:
         ctx.rules.get(SUBDIV_RULE)
         or settings_selectors.get(SUBDIV_RULE, org=ctx.organization, warehouse=ctx.warehouse_id)
     )
-    return holders(ctx, ancestor(store_office(ctx), "SUBDIV"), SUBDIV_POSTS.get(mode, SUBDIV_POSTS["either"]))
+    return holder_ids(ancestor(store_office(ctx), "SUBDIV"), SUBDIV_POSTS.get(mode, SUBDIV_POSTS["either"]))
 
 
 def division(ctx: registry.ResolveContext) -> list[uuid.UUID]:
-    return holders(ctx, ancestor(store_office(ctx), "DIV"), DIVISION_POSTS)
+    return holder_ids(ancestor(store_office(ctx), "DIV"), DIVISION_POSTS)
 
 
 def zone(ctx: registry.ResolveContext) -> list[uuid.UUID]:
-    return holders(ctx, ancestor(store_office(ctx), "ZONE"), ZONE_POSTS)
+    return holder_ids(ancestor(store_office(ctx), "ZONE"), ZONE_POSTS)
 
 
 RESOLVERS = (
@@ -77,5 +68,6 @@ RESOLVERS = (
 
 def register() -> None:
     registry.keep_rules(SUBDIV_RULE)
+    registry.register_roster(registry.Roster(holders.absent_ids, holders.changed_since, holders.note))
     for resolver in RESOLVERS:
         registry.register_resolver(resolver)

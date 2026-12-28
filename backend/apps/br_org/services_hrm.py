@@ -124,7 +124,7 @@ def _check_store_office(office: Office) -> None:
         raise _invalid(
             "office", "Sections and gangs belong to an SSAE/WAY office.", "শাখা ও গ্যাং SSAE/WAY অফিসের।", "wrong_level"
         )
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
 
 
@@ -348,7 +348,7 @@ def create_employee(
         raise _invalid("name_en", "Enter the name in Bangla and English.", "বাংলা ও ইংরেজি নাম দিন।", "required")
     if not designation.is_active or designation.organization_id != organization.pk:
         raise _invalid("designation", "Designation not found.", "পদবি পাওয়া যায়নি।", "not_found")
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
     _check_gang(office, gang)
     staff_type = staff_type or designation.staff_type
@@ -390,7 +390,7 @@ def update_employee(employee: Employee, *, actor: User | None = None, **changes:
     before = _employee_state(employee)
     if "office" in changes:
         office = changes["office"]
-        if office.status == OfficeStatus.INACTIVE:
+        if office.status == OfficeStatus.CLOSED:
             raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
         if office.pk != employee.office_id and "gang" not in changes:
             employee.gang = None
@@ -585,7 +585,7 @@ def create_login(
         employee.updated_by = actor
         employee.save()
         for role in roles:
-            if not RoleAssignment.objects.filter(user=user, role=role, is_active=True).exists():
+            if not RoleAssignment.objects.filter(user=user, role=role, is_active=True, br_acting__isnull=True).exists():
                 rbac_services.assign_role(core_actor, organization, {"user": user.pk, "role": role.pk})
         if demo_password is not None:
             set_demo_password(user, demo_password)
@@ -692,7 +692,13 @@ def change_roles(
     wanted = {p.role_id: p.role for p in role_profiles}
     held = list(
         RoleAssignment.objects.select_for_update(of=("self",))
-        .filter(organization=employee.organization, user=user, is_active=True, role__br_profile__isnull=False)
+        .filter(
+            organization=employee.organization,
+            user=user,
+            is_active=True,
+            br_acting__isnull=True,
+            role__br_profile__isnull=False,
+        )
         .select_related("role__br_profile", "organization", "user")
     )
     gone = [a for a in held if a.role_id not in wanted]

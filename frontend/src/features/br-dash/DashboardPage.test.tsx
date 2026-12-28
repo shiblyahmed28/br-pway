@@ -92,14 +92,27 @@ beforeEach(async () => {
   serveMe(meFixture({ permissions: [perm('br.reports.view'), perm('br.store.issue')] }));
 });
 
+const store = (code: string, name: string, live: boolean) => ({
+  office: `SSAE/WAY-${code}`,
+  name_bn: name,
+  name_en: name,
+  value: 0,
+  lines: 0,
+  below: 0,
+  out: 0,
+  live,
+});
+
 describe('DashboardPage', () => {
   it('shows the KPI tiles linked to their reports, the reorder list and the pending tasks', async () => {
     serve('SUBDIV', {
-      stores: [],
+      stores: [store('RB', 'SSAE/WAY-Rajbari', true), store('TST', 'SSAE/WAY-Test', false)],
       returns: { month: '2026-11', submitted: 1, of: 2, late: 0, link: '/br/monthly' },
     });
     renderApp(<DashboardPage />);
     const tile = await screen.findByRole('link', { name: /Below reorder level/ });
+    expect(screen.getByRole('cell', { name: 'SSAE/WAY-Rajbari' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'SSAE/WAY-Test Not started' })).toBeInTheDocument();
     expect(tile).toHaveAttribute('href', '/br/reports?open=reorder_out_of_stock');
     expect(screen.getByRole('link', { name: /Total stock value/ })).toHaveTextContent(
       'BDT 1.25 Cr',

@@ -9,13 +9,14 @@ class BrOrgConfig(AppConfig):
     def ready(self) -> None:
         from django.db.models.signals import post_save
 
-        from . import approvals, services_hrm, services_pictures
+        from core.settings_registry import registry as settings_registry
+
+        from . import approvals, golive, naming, services_hrm, services_pictures
 
         approvals.register()
         services_pictures.register()
         post_save.connect(services_hrm.on_employee_saved, sender="br_org.Employee", dispatch_uid="br_org_language")
         from apps.inventory.services import posting
 
-        from . import stock_gate
-
-        posting.on_posted(stock_gate.on_posted)
+        posting.on_posted(golive.on_posted)
+        settings_registry.register_follower(naming.FORMAT, naming.on_format_changed)

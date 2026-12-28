@@ -432,23 +432,34 @@ def test_each_receipt_kind_has_its_own_incharge_switch(org, w):
     assert txn_of("DIRECT") == "direct_in" and txn_of("RECOVERED") == "in_recovered"
 
 
-def test_a_proposed_store_takes_no_stock_until_it_is_piloted(org, w):
+def test_only_a_live_store_moves_stock(org, w):
     from types import SimpleNamespace
 
-    from apps.br_org import stock_gate
+    from apps.br_org import golive
     from apps.br_org.models import OfficeStatus
     from core.common.exceptions import ValidationFailed
 
     office = w.store.office
-    txn = SimpleNamespace(warehouse_id=office.warehouse_id)
-    stock_gate.on_posted(txn, None, None)  # an ACTIVE store posts
-    office.status = OfficeStatus.PROPOSED
-    office.save(update_fields=["status"])
-    with pytest.raises(ValidationFailed):
-        stock_gate.on_posted(txn, None, None)
-    office.status = OfficeStatus.PILOTED
-    office.save(update_fields=["status"])
-    stock_gate.on_posted(txn, None, None)  # D-BR-048 (1)
+    kinds = ("RECEIPT", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN", "OPENING")
+
+    def moves(kind: str) -> bool:
+        txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind)
+        try:
+            golive.on_posted(txn, None, None)
+        except ValidationFailed:
+            return False
+        return True
+
+    allowed = {
+        OfficeStatus.LIVE: set(kinds),
+        OfficeStatus.PREPARING: {"OPENING"},
+        OfficeStatus.PROPOSED: set(),
+        OfficeStatus.CLOSED: set(),
+    }
+    for status, wanted in allowed.items():
+        office.status = status
+        office.save(update_fields=["status"])
+        assert {k for k in kinds if moves(k)} == wanted, status
 
 
 def test_a_priced_receipt_moves_the_dashboard_value_the_pool_split_and_the_trend_by_quantity_times_rate(org, w):

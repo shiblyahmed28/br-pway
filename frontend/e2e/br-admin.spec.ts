@@ -139,7 +139,7 @@ test('the organogram shows the railway and a DEN reads only their own part', asy
   const all = await offices.count();
   expect(all).toBeGreaterThanOrEqual(83);
   await expect(admin.getByText(/Proposed: 4/)).toBeVisible();
-  await expect(admin.getByText(/Piloted: 1/)).toBeVisible();
+  await expect(admin.getByText(/Live store: \d+/)).toBeVisible();
   await admin.getByRole('button', { name: 'Fit to screen' }).click();
   await shot(admin, 'admin-organogram');
   await admin.locator('.ant-segmented-item', { hasText: 'West' }).click();

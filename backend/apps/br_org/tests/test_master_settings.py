@@ -245,7 +245,6 @@ WAITING = {
     "br.enforce.incharge_req_issue": "13.4",  # TODO(CO-232)
     "br.sanction.*": "14.3",  # TODO(CO-233)
     "br.return.recipients": "14.4",  # TODO(CO-234)
-    "br.store.name_format": "12.3",  # TODO(CO-235)
     "br.challan.qr": "14.2",  # TODO(CO-236)
     "br.app.oldest_version": "18.8",  # TODO(CO-237)
     "br.summary.*": "17.4",  # TODO(CO-238)

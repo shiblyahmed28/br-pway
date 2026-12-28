@@ -26,8 +26,8 @@ class OfficeSerializer(serializers.ModelSerializer[Office]):
     class Meta:
         model = Office
         fields = (
-            "key", "display_code", "level", "parent", "name_bn", "name_en", "status", "station_code",
-            "lat", "lon", "address", "phone", "email", "sort", "has_store",
+            "key", "display_code", "level", "parent", "name_bn", "name_en", "place_bn", "place_en", "status",
+            "station_code", "lat", "lon", "address", "phone", "email", "sort", "has_store", "live_since",
         )  # fmt: skip
 
     def get_has_store(self, obj: Office) -> bool:
@@ -42,7 +42,7 @@ class OfficeCreateSerializer(serializers.Serializer[dict[str, Any]]):
     display_code = serializers.CharField(max_length=12)
     name_bn = serializers.CharField(max_length=200)
     name_en = serializers.CharField(max_length=200)
-    status = serializers.ChoiceField(choices=OfficeStatus.choices, required=False, default=OfficeStatus.ACTIVE)
+    status = serializers.ChoiceField(choices=OfficeStatus.choices, required=False)
     den_number = serializers.IntegerField(required=False, allow_null=True, default=None)
     station_code = serializers.CharField(max_length=20, required=False, allow_null=True, allow_blank=True)
     lat = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)

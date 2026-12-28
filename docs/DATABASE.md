@@ -51,8 +51,10 @@ erDiagram
 | display_code | varchar(12) | `CML`, `DA` |
 | level_id | FK officelevel | |
 | parent_id | FK office null | tree |
-| name_bn / name_en | varchar(120) | display name, typed on the office |
-| status | varchar(10) | `ACTIVE`, `PROPOSED`, `PILOTED`, `INACTIVE` (INACTIVE only through `deactivate_office`) |
+| place_bn / place_en | varchar(120) | what the Admin types: `রাজবাড়ী` (12.3) |
+| name_bn / name_en | varchar(200) | the shown name, `SSAE/WAY-রাজবাড়ী`; written only by `naming.write_names` from the place and `br.store.name_format` |
+| status | varchar(10) | `PROPOSED`, `PREPARING`, `LIVE`, `CLOSED` (12.3). Only a LIVE store moves stock; CLOSED only through `deactivate_office` |
+| live_since | timestamptz null | when the store went live |
 | org_unit_id | FK core org unit, unique | sync (D-BR-003). The unit code is the key without `/` |
 | warehouse_id | FK core warehouse, unique null | only when `level.is_store` |
 | station_code | varchar(12) null | link to `br_map_station.code` |
@@ -61,6 +63,23 @@ erDiagram
 | sort | int | order inside parent |
 
 Constraints: unique (organization, key); org_unit and warehouse one-to-one; latitude and longitude range checks. Index (organization, parent). Migration `0002_offices`.
+
+Migrations `0010_names_states_acting` and `0011_names_and_states_data`: the old name became the place; `ACTIVE`/`PILOTED` became `LIVE` for a store with any stock paper and for every other office, else `PREPARING`; `INACTIVE` became `CLOSED`.
+
+### br_org_actingassignment (12.3)
+| Column | Type | Notes |
+|---|---|---|
+| id, created_at, updated_at, created_by, updated_by, organization_id | base columns | |
+| office_id | FK office | PROTECT |
+| post | varchar(20) | `SSAE`, `AEN`, `SAEN`, `DEN` |
+| person_id | FK user | who acts |
+| absent_id | FK user null | who is away; empty when the post is vacant |
+| starts_on, ends_on | date | both included, Dhaka days; check `br_acting_dates` |
+| reason | varchar(300) | |
+| assignment_id | FK core role assignment, unique | the right itself, valid for the same days |
+| ended_at, ended_by_id | null | ended before the last day |
+
+Never deleted. No two rows of one post share a day (`services_acting.name_acting`, under a lock). Index (office, post, starts_on).
 
 ### br_org_officeroletemplate (1.3)
 | Column | Type | Notes |

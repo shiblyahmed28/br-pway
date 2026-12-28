@@ -25,7 +25,7 @@ from core.rbac.models import ScopeType
 from core.settings_registry import registry as settings_registry
 from core.settings_registry.models import FeatureFlag, TerminologyOverride
 
-from . import br_profile, selectors, settings_index
+from . import br_profile, golive, naming, selectors, settings_index
 from .models import (
     BrRoleProfile,
     DashboardType,
@@ -179,7 +179,20 @@ def describe(report: SetupReport) -> list[str]:
 
 
 # ---------------------------------------------------------------- offices (1.1, D-BR-003, D-BR-004)
-OFFICE_FIELDS = ("key", "display_code", "level", "parent", "name_bn", "name_en", "status", "station_code", "lat", "lon")
+OFFICE_FIELDS = (
+    "key",
+    "display_code",
+    "level",
+    "parent",
+    "place_bn",
+    "place_en",
+    "name_bn",
+    "name_en",
+    "status",
+    "station_code",
+    "lat",
+    "lon",
+)
 CODE_RE = re.compile(r"^[A-Z0-9]{1,12}$")
 
 # office level -> core org unit type. A level the admin adds later maps to a plain OFFICE.
@@ -251,14 +264,16 @@ def _check_names(name_bn: str, name_en: str) -> None:
         raise _invalid("name_bn", "Enter the Bangla name.", "বাংলা নামটি দিন।", "required")
 
 
-def _check_status(status: str) -> str:
-    if status not in OfficeStatus.values or status == OfficeStatus.INACTIVE:
+def _first_status(level: OfficeLevel, status: str | None) -> str:
+    """A new store is prepared first and turned live by `golive.go_live`; any other office works at once."""
+    first = OfficeStatus.PREPARING if level.is_store else OfficeStatus.LIVE
+    if status not in (None, OfficeStatus.PROPOSED, first):
         raise _invalid(
             "status",
-            "Choose Existing, Proposed or Piloted. Use deactivate to make an office inactive.",
-            "বিদ্যমান, প্রস্তাবিত বা পাইলট বেছে নিন। নিষ্ক্রিয় করতে নিষ্ক্রিয় করুন বাটন ব্যবহার করুন।",
+            "A new store is proposed or in preparation; any other office works at once.",
+            "নতুন স্টোর প্রস্তাবিত বা প্রস্তুতিতে থাকবে।",
         )
-    return status
+    return str(status or first)
 
 
 def _check_geo(lat: Decimal | float | None, lon: Decimal | float | None) -> None:
@@ -286,7 +301,7 @@ def _check_parent(level: OfficeLevel, parent: Office | None) -> None:
             "মূল অফিস অবশ্যই ঠিক উপরের স্তরের হতে হবে।",
             "wrong_level",
         )
-    if parent.status == OfficeStatus.INACTIVE:
+    if parent.status == OfficeStatus.CLOSED:
         raise _invalid("parent", "The parent office is inactive.", "মূল অফিসটি নিষ্ক্রিয়।", "inactive")
 
 
@@ -302,7 +317,7 @@ def create_office(
     display_code: str,
     name_bn: str,
     name_en: str,
-    status: str = OfficeStatus.ACTIVE,
+    status: str | None = None,
     station_code: str | None = None,
     lat: Decimal | float | None = None,
     lon: Decimal | float | None = None,
@@ -326,7 +341,7 @@ def create_office(
             "কোডে বড় হাতের অক্ষর ও সংখ্যা থাকবে (সর্বোচ্চ ১২)।",
         )
     _check_names(name_bn, name_en)
-    status = _check_status(status)
+    status = _first_status(level, status)
     _check_geo(lat, lon)
     _check_parent(level, parent)
     key = make_key(level, display_code, den_number)
@@ -337,13 +352,16 @@ def create_office(
             f"{key} কীটি ইতিমধ্যে ব্যবহৃত। অন্য কোড বেছে নিন।",
             "duplicate",
         )
+    name_bn, name_en = name_bn.strip(), name_en.strip()
+    shown_bn = naming.shown_name(level, name_bn, organization)
+    shown_en = naming.shown_name(level, name_en, organization)
     unit = org_services.create_org_unit(
         None,  # system: br.org.manage (checked by the caller) authorizes the core rows (D-BR-017)
         organization,
         {
             "code": unit_code(key),
-            "name_en": name_en.strip(),
-            "name_bn": name_bn.strip(),
+            "name_en": shown_en,
+            "name_bn": shown_bn,
             "type": UNIT_TYPES.get(level.code, OrgUnitType.OFFICE),
             "parent": parent.org_unit_id if parent else None,
         },
@@ -355,8 +373,8 @@ def create_office(
             organization,
             {
                 "code": unit_code(key),
-                "name_en": name_en.strip(),
-                "name_bn": name_bn.strip(),
+                "name_en": shown_en,
+                "name_bn": shown_bn,
                 "warehouse_type": WarehouseType.DEPOT,
                 "org_unit": unit.pk,
                 "address": address,
@@ -366,7 +384,8 @@ def create_office(
         )
     office = Office.objects.create(
         organization=organization, key=key, display_code=display_code, level=level, parent=parent,
-        name_bn=name_bn.strip(), name_en=name_en.strip(), status=status, org_unit=unit, warehouse=warehouse,
+        place_bn=name_bn, place_en=name_en, name_bn=shown_bn, name_en=shown_en, status=status,
+        org_unit=unit, warehouse=warehouse,
         station_code=station_code, lat=lat, lon=lon, address=address, phone=phone, email=email, sort=sort,
         created_by=actor, updated_by=actor,
     )  # fmt: skip
@@ -392,7 +411,7 @@ UPDATABLE = ("name_bn", "name_en", "address", "phone", "email", "station_code", 
 
 @transaction.atomic
 def update_office(office: Office, *, actor: User | None = None, **changes: object) -> Office:
-    """Names, contact details, position, order and status (Existing / Proposed / Piloted). The key, code, level and
+    """Names, contact details, position, order and state (proposed or preparing). The key, code, level and
     parent never change here (`move_office` re-parents); names and position are mirrored to the org unit and the
     warehouse."""
     unknown = set(changes) - set(UPDATABLE)
@@ -401,30 +420,27 @@ def update_office(office: Office, *, actor: User | None = None, **changes: objec
             "fields", f"These fields cannot be changed here: {', '.join(sorted(unknown))}.",
             "এই ঘরগুলো এখানে পরিবর্তন করা যায় না।", "read_only",
         )  # fmt: skip
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError(
             "The office is inactive. Reactivate it first.", message_bn="অফিসটি নিষ্ক্রিয়। আগে সক্রিয় করুন।"
         )
     before = _office_snapshot(office)
-    name_bn = str(changes.get("name_bn", office.name_bn))
-    name_en = str(changes.get("name_en", office.name_en))
+    name_bn = str(changes.pop("name_bn", office.place_bn))  # the place; the shown name is made from it
+    name_en = str(changes.pop("name_en", office.place_en))
     _check_names(name_bn, name_en)
     if "status" in changes:
-        changes["status"] = _check_status(str(changes["status"]))
+        changes["status"] = golive.next_status(office, str(changes["status"]))
     _check_geo(changes.get("lat", office.lat), changes.get("lon", office.lon))  # type: ignore[arg-type]
     for name, value in changes.items():
         setattr(office, name, value)
-    office.name_bn, office.name_en = name_bn.strip(), name_en.strip()
+    office.place_bn, office.place_en = name_bn.strip(), name_en.strip()
     office.updated_by = actor
     office.save()
-    if {"name_bn", "name_en"} & changes.keys():
-        org_services.update_org_unit(None, office.org_unit, {"name_en": office.name_en, "name_bn": office.name_bn})  # type: ignore[arg-type]
-    if office.warehouse is not None and {"name_bn", "name_en", "address", "lat", "lon"} & changes.keys():
+    naming.write_names(office)
+    if office.warehouse is not None and {"address", "lat", "lon"} & changes.keys():
         warehouse_services.update_warehouse(
-            None, office.warehouse,
-            {"name_en": office.name_en, "name_bn": office.name_bn, "address": office.address,
-             "latitude": office.lat, "longitude": office.lon},
-        )  # fmt: skip
+            None, office.warehouse, {"address": office.address, "latitude": office.lat, "longitude": office.lon}
+        )
     audit.record(
         actor, "br_org.office.updated", office, audit.diff(before, _office_snapshot(office)),
         organization=office.organization, org_unit_id=office.org_unit_id,
@@ -460,9 +476,9 @@ def move_office(office: Office, new_parent: Office, *, actor: User | None = None
 def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
     """Make an office inactive. Refused while it has active sub-offices, while its store holds stock (core refuses
     that) or while it has open documents or transfers."""
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         return office
-    if office.children.exclude(status=OfficeStatus.INACTIVE).exists():
+    if office.children.exclude(status=OfficeStatus.CLOSED).exists():
         raise ConflictError(
             "Deactivate or move the sub-offices first.", message_bn="আগে অধীন অফিসগুলো নিষ্ক্রিয় বা সরিয়ে নিন।",
             code="has_children",
@@ -477,7 +493,7 @@ def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
     if office.warehouse is not None:  # core refuses (409 has_stock) when any balance is not zero
         warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.INACTIVE)
     org_services.set_org_unit_active(None, office.org_unit, False)  # type: ignore[arg-type]
-    office.status = OfficeStatus.INACTIVE
+    office.status = OfficeStatus.CLOSED
     office.updated_by = actor
     office.save()
     audit.record(
@@ -492,10 +508,10 @@ def deactivate_office(office: Office, *, actor: User | None = None) -> Office:
 
 @transaction.atomic
 def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
-    """Bring an inactive office back as Existing. Its parent has to be active."""
-    if office.status != OfficeStatus.INACTIVE:
+    """Open a closed office again; a store is prepared again before it is live. Its parent has to be open."""
+    if office.status != OfficeStatus.CLOSED:
         return office
-    if office.parent_id is not None and office.parent.status == OfficeStatus.INACTIVE:  # type: ignore[union-attr]
+    if office.parent_id is not None and office.parent.status == OfficeStatus.CLOSED:  # type: ignore[union-attr]
         raise ConflictError(
             "Reactivate the parent office first.", message_bn="আগে মূল অফিস সক্রিয় করুন।", code="parent_inactive"
         )
@@ -503,7 +519,8 @@ def reactivate_office(office: Office, *, actor: User | None = None) -> Office:
     org_services.set_org_unit_active(None, office.org_unit, True)  # type: ignore[arg-type]
     if office.warehouse is not None:
         warehouse_services.set_warehouse_status(None, office.warehouse, OperationalStatus.ACTIVE)
-    office.status = OfficeStatus.ACTIVE
+    office.status = OfficeStatus.PREPARING if office.level.is_store else OfficeStatus.LIVE  # live again by the checks
+    office.live_since = None
     office.updated_by = actor
     office.save()
     audit.record(
@@ -521,7 +538,7 @@ class OrganogramError(ValueError):
     """The file cannot be loaded. Raised before anything is written."""
 
 
-STATUS_FROM_FILE = {"E": OfficeStatus.ACTIVE, "P": OfficeStatus.PROPOSED, "L": OfficeStatus.PILOTED}
+STATUS_FROM_FILE = {"E": OfficeStatus.PREPARING, "P": OfficeStatus.PROPOSED, "L": OfficeStatus.PREPARING}
 DEN_CODE_RE = re.compile(r"^DEN(\d*)-([A-Z0-9]+)$")
 
 
@@ -545,7 +562,7 @@ class OfficeSpec:
 def _status(node: dict[str, Any]) -> str:
     if node.get("status") in STATUS_FROM_FILE:
         return STATUS_FROM_FILE[node["status"]]
-    return OfficeStatus.PROPOSED if node.get("proposed") else OfficeStatus.ACTIVE
+    return OfficeStatus.PROPOSED if node.get("proposed") else OfficeStatus.LIVE
 
 
 def parse_organogram(data: dict[str, Any], levels: dict[str, OfficeLevel]) -> list[OfficeSpec]:
@@ -601,9 +618,9 @@ class ImportReport:
 def import_organogram(
     data: dict[str, Any], *, actor: User | None = None, on_created: Callable[[Office], None] | None = None
 ) -> ImportReport:
-    """Load an organogram file. Idempotent: an office that exists (by key) is left alone, updated when its names,
-    status or station differ, or moved when its parent differs; a missing one is created with `create_office`, so
-    every store gets its warehouse. `on_created(office)` lets the seed record what it made."""
+    """Load an organogram file. Idempotent: an office that exists (by key) is left alone, updated when its names or
+    station differ (its state is the Admin's work), or moved when its parent differs; a missing one is created with
+    `create_office`, so every store gets its warehouse. `on_created(office)` lets the seed record what it made."""
     organization = br_organization()
     levels = {level.code: level for level in OfficeLevel.objects.all()}
     missing = {"HQ", "ZONE", "DIV", "SUBDIV", "SSAEWAY"} - set(levels)
@@ -631,11 +648,9 @@ def import_organogram(
             changes: dict[str, object] = {
                 name: getattr(spec, name)
                 for name in ("name_bn", "name_en", "station_code", "sort")
-                if getattr(existing, name) != getattr(spec, name)
+                if getattr(existing, name.replace("name_", "place_")) != getattr(spec, name)
             }
-            active = existing.status != OfficeStatus.INACTIVE
-            if active and existing.status != spec.status:
-                changes["status"] = spec.status
+            active = existing.status != OfficeStatus.CLOSED
             moved = active and parent is not None and existing.parent_id != parent.pk
             if changes and active:
                 office = update_office(existing, actor=actor, **changes)
@@ -727,8 +742,8 @@ def _build_profile(
         office.organization,
         {
             "code": role_code_for(office, post),
-            "name_en": f"{name_en} {office.name_en}".strip(),
-            "name_bn": f"{name_bn} {office.name_bn}".strip(),
+            "name_en": f"{name_en}, {office.name_en}".strip(", "),
+            "name_bn": f"{name_bn}, {office.name_bn}".strip(", "),
             "permissions": _permission_codes(permissions, map_view, map_edit),
             "default_scope_type": ScopeType.ORG_UNIT if own_unit else ScopeType.NONE,
             "default_org_unit": office.org_unit_id if own_unit else None,
@@ -773,7 +788,7 @@ def create_missing_office_roles(organization: Organization, *, actor: User | Non
     """Give every office the roles its level's templates define and it does not have yet (the retro-fit for offices
     made before the templates existed, and for templates an admin adds later)."""
     created: list[BrRoleProfile] = []
-    for office in Office.objects.for_org(organization).exclude(status=OfficeStatus.INACTIVE).select_related("level"):
+    for office in Office.objects.for_org(organization).exclude(status=OfficeStatus.CLOSED).select_related("level"):
         created += create_office_roles(office, actor=actor)
     return created
 
@@ -798,7 +813,7 @@ def create_role_for_office(
 ) -> BrRoleProfile:
     """One more role for an office: from a template of its level (`template`), or a custom one. The core guards apply to
     `actor`: they cannot give a role permissions they do not hold themselves."""
-    if office.status == OfficeStatus.INACTIVE:
+    if office.status == OfficeStatus.CLOSED:
         raise ConflictError("The office is inactive.", message_bn="অফিসটি নিষ্ক্রিয়।", code="inactive")
     if template is not None:
         if template.level_id != office.level_id:
@@ -909,13 +924,13 @@ def scope_spec(profile: BrRoleProfile, children: dict[Any, list[Office]] | None 
     if children is None:
         children = selectors.children_map(office.organization_id)
     reach: list[Office] = [] if profile.scope_mode == ScopeMode.SELF else selectors.subtree(office, children)
-    if profile.scope_mode == ScopeMode.SELF and office.status != OfficeStatus.INACTIVE:
+    if profile.scope_mode == ScopeMode.SELF and office.status != OfficeStatus.CLOSED:
         reach = [office]
     for extra in extras:
         reach += selectors.subtree(extra, children)
     dropped = {o.pk for ex in excluded for o in selectors.subtree(ex, children)}
     ids = sorted(
-        {o.warehouse_id for o in reach if o.warehouse_id and o.pk not in dropped and o.status != OfficeStatus.INACTIVE},
+        {o.warehouse_id for o in reach if o.warehouse_id and o.pk not in dropped and o.status != OfficeStatus.CLOSED},
         key=str,
     )
     return ScopeType.WAREHOUSES, None, ids
@@ -968,17 +983,17 @@ def change_office(
     **fields: object,
 ) -> Office:
     """One edit of an office, as the screen sends it: details (`update_office`), a new parent (`move_office`) and a
-    status change (INACTIVE closes it, anything else on a closed office reopens it)."""
-    if office.status == OfficeStatus.INACTIVE and status and status != OfficeStatus.INACTIVE:
+    status change (CLOSED closes it, anything else on a closed office reopens it)."""
+    if office.status == OfficeStatus.CLOSED and status and status != OfficeStatus.CLOSED:
         office = reactivate_office(office, actor=actor)
-    if fields or (status and status not in (OfficeStatus.INACTIVE, office.status)):
+    if fields or (status and status not in (OfficeStatus.CLOSED, office.status)):
         details = dict(fields)
-        if status and status != OfficeStatus.INACTIVE:
+        if status and status != OfficeStatus.CLOSED:
             details["status"] = status
         if details:
             office = update_office(office, actor=actor, **details)
     if parent is not None and parent.pk != office.parent_id:
         office = move_office(office, parent, actor=actor)
-    if status == OfficeStatus.INACTIVE:
+    if status == OfficeStatus.CLOSED:
         office = deactivate_office(office, actor=actor)
     return office

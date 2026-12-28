@@ -79,7 +79,7 @@ print("E2E", "SSAE/WAY-KST" in {o.key for o in selectors.offices_in_scope(org, s
       .getByRole('button')
       .click();
     const drawer = admin.getByRole('dialog');
-    await drawer.getByRole('tree').getByText('Kushtia (KST)', { exact: true }).click();
+    await drawer.getByRole('tree').getByText('SSAE/WAY-Kushtia (KST)', { exact: true }).click();
     await drawer.getByRole('button', { name: 'Save' }).click();
     await expect(drawer).toBeHidden();
   };
@@ -106,7 +106,7 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
     await expect(incharge.getByRole('cell', { name: '74', exact: true }).first()).toBeVisible();
     for (const gang of ['81', '91'])
       await expect(incharge.getByRole('cell', { name: gang, exact: true })).toHaveCount(0);
-    await expect(incharge.getByText('Kushtia (KST)')).toHaveCount(0);
+    await expect(incharge.getByText('SSAE/WAY-Kushtia (KST)')).toHaveCount(0);
     await shot(incharge, 'manual-gangs');
   } finally {
     grant(false);
@@ -191,7 +191,7 @@ test('COMMS-15: own wording is previewed, saved and taken back', async ({ browse
   const back = admin.getByRole('button', { name: 'Back to default' });
   await expect(back).toBeDisabled();
   await text.fill(`${before.trim()} E2E {{ office_name }}`);
-  await expect(admin.getByText(/E2E Cumilla Store/)).toBeVisible();
+  await expect(admin.getByText(/E2E SSAE\/WAY-Cumilla/)).toBeVisible();
   await expect(admin.getByText(/SMS part\(s\)/)).toBeVisible();
   await admin.getByRole('button', { name: 'Save wording' }).click();
   await expect(admin.getByText('The wording was saved.')).toBeVisible();
