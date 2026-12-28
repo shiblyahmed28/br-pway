@@ -61,6 +61,8 @@ def _answer(request: Request, result: services.Next) -> Response:
         body["ticket"] = result.ticket
     if result.step == "code":
         body |= {"masked_target": result.masked_target, "resend_after": result.resend_after, "sent": result.sent}
+    if result.can_remember:
+        body["can_remember"] = True
     if result.tokens:
         body |= _tokens(result.tokens)
     response = Response(body)

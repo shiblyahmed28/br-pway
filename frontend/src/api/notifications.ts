@@ -91,7 +91,8 @@ export function useUnreadCount() {
   const org = useActiveOrganizationId();
   return useQuery({
     queryKey: ['notifications', org, 'unread'],
-    queryFn: () => apiFetch<{ count: number }>('/api/v1/notifications/unread-count/'),
+    queryFn: () =>
+      apiFetch<{ count: number }>('/api/v1/notifications/unread-count/', { background: true }),
     refetchInterval: POLL_MS,
     meta: { silent: true },
   });

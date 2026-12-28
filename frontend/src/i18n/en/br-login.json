@@ -1,0 +1,46 @@
+{
+  "system": "BR P-Way MMS",
+  "login": {
+    "title": "Log in",
+    "mobile": "Mobile number",
+    "password": "Password",
+    "go": "Log in",
+    "first": "First login",
+    "forgot": "Forgot your password?",
+    "ended": "Your session has ended. Log in again."
+  },
+  "first": {
+    "title": "First login",
+    "intro": "Enter your mobile number. We send a code, then you choose a password."
+  },
+  "forgot": {
+    "title": "New password",
+    "intro": "Enter your mobile number. We send a code, then you choose a new password."
+  },
+  "sendCode": "Send the code",
+  "back": "Back to login",
+  "code": {
+    "title": "Enter the code",
+    "sent": "We sent a 6-digit code to {{target}}.",
+    "maybe": "If {{target}} is registered, a 6-digit code goes there.",
+    "wait": "A code was sent a moment ago. If it does not arrive, ask for a new one.",
+    "failed": "The code could not be sent. Try again, or get it by e-mail.",
+    "label": "One-time code",
+    "go": "Continue",
+    "again": "Send a new code",
+    "againIn": "You can ask for a new code in {{seconds}} s",
+    "email": "Send the code by e-mail",
+    "remember": "Remember this computer"
+  },
+  "new": {
+    "title": "Choose a password",
+    "password": "New password",
+    "again": "The same again",
+    "rule": "At least 8 characters (Admin 12). Not your mobile number, and nothing easy to guess.",
+    "mismatch": "The two passwords differ.",
+    "go": "Save and log in"
+  },
+  "required": "This is needed.",
+  "langBn": "বাংলা",
+  "langEn": "English"
+}

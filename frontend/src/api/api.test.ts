@@ -1,18 +1,18 @@
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
 import i18n from '@/i18n';
-import { apiFetch, setOrganizationProvider, setTokenProvider } from './client';
+import { apiFetch, setOrganizationProvider } from './client';
 import { ApiError, errorText } from './errors';
 import { newIdempotencyKey, useIdempotencyKey } from './idempotency';
 import { renderHook } from '@testing-library/react';
 
 afterEach(() => {
-  setTokenProvider(() => null);
   setOrganizationProvider(() => null);
+  document.cookie = 'csrftoken=; max-age=0';
 });
 
 describe('apiFetch', () => {
-  it('sends bearer token, language, organization and idempotency headers', async () => {
+  it('sends the CSRF token, language, organization and idempotency headers', async () => {
     let seen: Headers | null = null;
     server.use(
       http.post('*/api/v1/things/', ({ request }) => {
@@ -20,12 +20,14 @@ describe('apiFetch', () => {
         return HttpResponse.json({ ok: true }, { status: 201 });
       }),
     );
-    setTokenProvider(() => 'tok-123');
+    document.cookie = 'csrftoken=tok-123';
     setOrganizationProvider(() => 'org-1');
     await i18n.changeLanguage('bn');
     await apiFetch('/api/v1/things/', { method: 'POST', body: { a: 1 }, idempotencyKey: 'key-1' });
     const h = seen as unknown as Headers;
-    expect(h.get('authorization')).toBe('Bearer tok-123');
+    expect(h.get('x-csrftoken')).toBe('tok-123');
+    expect(h.has('authorization')).toBe(false);
+    expect(h.has('x-background')).toBe(false);
     expect(h.get('accept-language')).toBe('bn');
     expect(h.get('x-organization-id')).toBe('org-1');
     expect(h.get('idempotency-key')).toBe('key-1');

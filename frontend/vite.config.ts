@@ -10,7 +10,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   server: {
     port: 5173,
-    proxy: { '/api': upstream, '/auth': upstream },
+    proxy: { '/api': upstream },
   },
   build: { sourcemap: false, chunkSizeWarningLimit: 900 },
   test: {

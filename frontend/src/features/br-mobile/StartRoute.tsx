@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useAuth } from '@/auth/AuthProvider';
+import { loginPath } from '@/auth/returnTo';
 import { setLanguage } from '@/i18n';
 import { BrLogo } from '@/layouts/br/BrLogo';
 import { registerBrShellStrings } from '@/layouts/br/i18n';
@@ -14,10 +15,10 @@ import './br-mobile.css';
 registerBrMobileStrings();
 registerBrShellStrings();
 
-/** Screen 1, public: the front door of the phone app. The password itself is typed on the sign-in page (Keycloak). */
+/** Screen 1, public: the front door of the phone app. The number and password are typed on the login page. */
 export function Component() {
   const { t, lang } = useWords();
-  const { status, signIn } = useAuth();
+  const { status } = useAuth();
   usePhoneApp();
   useEffect(() => {
     document.title = t('appName');
@@ -28,10 +29,10 @@ export function Component() {
       <BrLogo src="/br/br-logo.png" />
       <h1>{t('start.railway')}</h1>
       <p>{t('start.system')}</p>
-      <button type="button" className="br-m-btn" onClick={() => void signIn('/m')}>
+      <Link to={loginPath('/m')} className="br-m-btn">
         {t('start.signIn')}
-      </button>
-      <Link to="/br/set-password" className="br-m-btn out">
+      </Link>
+      <Link to="/login/first?next=/m" className="br-m-btn out">
         {t('start.setPassword')}
       </Link>
       <p className="br-m-hint">{t('start.hint')}</p>

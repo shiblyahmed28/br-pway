@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { endOtpSession } from '@/api/brComms';
 import { useMe } from '@/api/me';
 import { useMyScope } from '@/api/brScope';
 import { useAuth } from '@/auth/AuthProvider';
@@ -50,11 +49,7 @@ export default function ProfilePage() {
             {t('fullSite')}
           </Link>
         )}
-        <button
-          type="button"
-          className="br-m-btn red"
-          onClick={() => void endOtpSession().then(() => signOut())}
-        >
+        <button type="button" className="br-m-btn red" onClick={() => void signOut()}>
           {t('signOut')}
         </button>
       </div>

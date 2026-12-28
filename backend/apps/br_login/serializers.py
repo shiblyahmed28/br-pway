@@ -65,6 +65,7 @@ class NextSerializer(serializers.Serializer[Any]):
     masked_target = serializers.CharField(required=False)
     resend_after = serializers.IntegerField(required=False)
     sent = serializers.BooleanField(required=False)
+    can_remember = serializers.BooleanField(required=False)
     access_token = serializers.CharField(required=False)
     refresh_token = serializers.CharField(required=False)
     expires_in = serializers.IntegerField(required=False)

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
-import { apiFetch, setTokenProvider, setUnauthorizedHandler } from '@/api/client';
+import { apiFetch, setUnauthorizedHandler } from '@/api/client';
 import { AttachmentList } from '@/components/AttachmentList';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
@@ -224,16 +224,14 @@ describe('AttachmentList', () => {
   });
 });
 
-describe('a rejected token', () => {
+describe('an ended session', () => {
   afterEach(() => {
-    setTokenProvider(() => null);
     setUnauthorizedHandler(() => undefined);
   });
 
-  it('is reported once the API answers 401 to a signed-in caller', async () => {
+  it('is reported once the API answers 401', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
-    setTokenProvider(() => 'token');
     server.use(http.get('*/api/v1/me/', () => new HttpResponse(null, { status: 401 })));
     await expect(apiFetch('/api/v1/me/')).rejects.toMatchObject({ status: 401 });
     expect(handler).toHaveBeenCalledTimes(1);
@@ -242,7 +240,6 @@ describe('a rejected token', () => {
   it('is not reported for a 403', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
-    setTokenProvider(() => 'token');
     server.use(http.get('*/api/v1/me/', () => new HttpResponse(null, { status: 403 })));
     await expect(apiFetch('/api/v1/me/')).rejects.toMatchObject({ status: 403 });
     expect(handler).not.toHaveBeenCalled();

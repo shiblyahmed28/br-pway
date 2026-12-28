@@ -59,6 +59,7 @@ class Next:
     masked_target: str = ""
     resend_after: int = 0
     sent: bool = True  # false: the message could not be sent, or one went out a moment ago
+    can_remember: bool = False  # "Remember this computer" counts for this person
     session: LoginSession | None = None
     cookie: str = ""  # website session
     browser: str = ""  # "Remember this computer"
@@ -194,6 +195,7 @@ def login(mobile: str, password: str, client: ClientInfo, *, browser: str = "") 
     return Next(
         "code", ticket=token, masked_target=_target(user), sent=sent,
         resend_after=wait or (guard.CODE_WAIT_SECONDS if sent else 0),
+        can_remember=sessions.remembers_browsers(user),
     )  # fmt: skip
 
 

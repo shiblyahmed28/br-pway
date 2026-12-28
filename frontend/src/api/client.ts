@@ -2,18 +2,13 @@ import { canonicalSearch } from '@/i18n/digits';
 import i18n from '@/i18n';
 import { ApiError, networkError, parseErrorResponse } from './errors';
 
-type TokenProvider = () => string | null;
 type OrganizationProvider = () => string | null;
 
-let tokenProvider: TokenProvider = () => null;
-// Set by the AuthProvider: the API no longer accepts our token (the session was ended elsewhere).
+// Set by the AuthProvider: the API no longer knows our session (it ended, here or elsewhere).
 let unauthorizedHandler: () => void = () => undefined;
 // Set by api/organization.ts (the organization switcher); without it the server uses the default membership.
 let organizationProvider: OrganizationProvider = () => null;
 
-export function setTokenProvider(provider: TokenProvider): void {
-  tokenProvider = provider;
-}
 export function setUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
 }
@@ -31,12 +26,18 @@ export interface RequestOptions {
   idempotencyKey?: string;
   ifMatch?: string;
   signal?: AbortSignal;
+  /** The page asks on its own (a poll), not the person: the server does not count it as use of the session. */
+  background?: boolean;
 }
+
+/** The value a change must repeat in a header, so that another website cannot send it (docs/modules/login.md). */
+const csrfToken = () => /(?:^|;\s*)csrftoken=([^;]+)/.exec(document.cookie)?.[1] ?? '';
 
 export function buildHeaders(options: RequestOptions): Headers {
   const headers = new Headers({ Accept: 'application/json', 'Accept-Language': i18n.language });
-  const token = tokenProvider();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const csrf = csrfToken();
+  if (csrf && (options.method ?? 'GET') !== 'GET') headers.set('X-CSRFToken', csrf);
+  if (options.background) headers.set('X-Background', '1');
   const organization = organizationProvider();
   if (organization) headers.set('X-Organization-Id', organization);
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
@@ -81,13 +82,13 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 async function finish<T>(response: Response): Promise<T> {
   const payload = await readJson(response);
   if (!response.ok) {
-    if (response.status === 401 && tokenProvider()) unauthorizedHandler();
+    if (response.status === 401) unauthorizedHandler();
     throw parseErrorResponse(response.status, payload);
   }
   return payload as T;
 }
 
-/** A binary answer (GET unless told otherwise) with the bearer token (e.g. the organization logo); null when the server answers 204. */
+/** A binary answer (GET unless told otherwise) (e.g. the organization logo); null when the server answers 204. */
 export async function apiBlob(path: string, options: RequestOptions = {}): Promise<Blob | null> {
   let response: Response;
   try {
@@ -112,7 +113,7 @@ export async function apiFileOrJson<T>(
   try {
     response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
       method: 'POST',
-      headers: buildHeaders({ body }),
+      headers: buildHeaders({ method: 'POST', body }),
       body: JSON.stringify(body),
     });
   } catch {
@@ -134,7 +135,7 @@ export async function apiUpload<T>(
   try {
     response = await fetch(new URL(`${API_BASE}${path}`, window.location.origin), {
       method: 'POST',
-      headers: buildHeaders({ idempotencyKey: options.idempotencyKey }),
+      headers: buildHeaders({ method: 'POST', idempotencyKey: options.idempotencyKey }),
       body: form,
     });
   } catch {

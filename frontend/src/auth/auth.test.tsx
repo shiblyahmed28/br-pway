@@ -1,35 +1,26 @@
 import { screen } from '@testing-library/react';
 import type { renderApp as renderAppType } from '@/test/render';
 import type { RequireAuth as RequireAuthType } from './RequireAuth';
-import { InMemoryWebStorage } from 'oidc-client-ts';
-import { oidcSettings } from './oidc';
+import { loginPath, returnTo } from './returnTo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
 import type { Me, MePermission } from '../api/me';
 import { can, useCan } from './useCan';
 import { renderHook } from '@testing-library/react';
 
-describe('OIDC configuration', () => {
-  const settings = oidcSettings('https://pway.example.test');
-
-  it('uses Authorization Code + PKCE against our own realm, same origin', () => {
-    expect(settings.response_type).toBe('code');
-    expect(settings.client_id).toBe('br-web');
-    expect(settings.authority).toBe('https://pway.example.test/auth/realms/br-pway');
-    expect(settings.redirect_uri).toBe('https://pway.example.test/signin-callback');
-    expect(settings.scope).toContain('openid');
+describe('the page after the login', () => {
+  it('is the one the person asked for', () => {
+    const path = '/br/stock?item=ERC&q=1';
+    expect(returnTo(loginPath(path).replace('/login', ''))).toBe(path);
+    expect(loginPath('/')).toBe('/login');
+    expect(returnTo('')).toBe('/');
   });
 
-  it('keeps tokens in memory only: the user store is not localStorage or sessionStorage', () => {
-    const store = settings.userStore as unknown as { _store: unknown };
-    expect(store._store).toBeInstanceOf(InMemoryWebStorage);
-    expect(store._store).not.toBe(window.localStorage);
-    expect(store._store).not.toBe(window.sessionStorage);
-  });
-
-  it('renews silently', () => {
-    expect(settings.automaticSilentRenew).toBe(true);
-  });
+  it.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:x', '/login'])(
+    'is never %s',
+    (next) => expect(returnTo(`?next=${encodeURIComponent(next)}`)).toBe('/'),
+  );
 });
 
 describe('can / useCan', () => {
@@ -108,7 +99,7 @@ describe('can / useCan', () => {
 });
 
 describe('RequireAuth', () => {
-  const signIn = vi.fn();
+  const check = vi.fn();
   let status = '';
   let RequireAuth: typeof RequireAuthType;
   let renderApp: typeof renderAppType;
@@ -116,30 +107,42 @@ describe('RequireAuth', () => {
   // importing the app takes seconds on a busy machine: it happens here, not inside a test's time
   beforeAll(async () => {
     vi.resetModules();
-    vi.doMock('./AuthProvider', () => ({ useAuth: () => ({ status, signIn }) }));
+    vi.doMock('./AuthProvider', () => ({ useAuth: () => ({ status, check }) }));
     ({ RequireAuth } = await import('./RequireAuth'));
     ({ renderApp } = await import('@/test/render'));
   }, 90_000);
-  afterEach(() => signIn.mockClear());
 
+  function Where() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="where">{pathname + search}</p>;
+  }
   function renderGuard(as: string) {
     status = as;
     renderApp(
-      <RequireAuth>
-        <p>secret page</p>
-      </RequireAuth>,
+      <Routes>
+        <Route path="/login" element={<Where />} />
+        <Route path="*" element={<RequireAuth>secret page</RequireAuth>} />
+      </Routes>,
+      '/br/stock?item=1',
     );
   }
 
-  it('sends a signed-out visitor to Keycloak', () => {
+  it('sends a signed-out visitor to the login page, which knows the page they wanted', () => {
     renderGuard('unauthenticated');
-    expect(signIn).toHaveBeenCalledWith('/');
+    expect(screen.getByTestId('where')).toHaveTextContent('/login?next=%2Fbr%2Fstock%3Fitem%3D1');
+    expect(screen.queryByText('secret page')).not.toBeInTheDocument();
   });
 
-  it('does not start a new sign-in while the user is signing out', () => {
-    renderGuard('signing-out');
-    expect(signIn).not.toHaveBeenCalled();
+  it('shows nothing before the server has answered', () => {
+    renderGuard('loading');
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
+  });
+
+  it('offers to try again when the server cannot be reached', () => {
+    renderGuard('error');
+    screen.getByRole('button').click();
+    expect(check).toHaveBeenCalled();
   });
 
   it('shows the page only when authenticated', () => {

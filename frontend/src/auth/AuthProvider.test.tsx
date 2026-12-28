@@ -1,105 +1,69 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
-import type { User } from 'oidc-client-ts';
+import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { apiFetch } from '@/api/client';
+import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import { AuthProvider, useAuth } from './AuthProvider';
 
-// The user-visible half of "force logout": the API answers 401 to a token whose session was ended.
-const manager = vi.hoisted(() => ({
-  getUser: vi.fn(),
-  removeUser: vi.fn(),
-  signinRedirect: vi.fn(),
-  signoutRedirect: vi.fn(),
-  events: {
-    addUserLoaded: vi.fn(),
-    addUserUnloaded: vi.fn(),
-    addAccessTokenExpired: vi.fn(),
-    addSilentRenewError: vi.fn(),
-    removeUserLoaded: vi.fn(),
-    removeUserUnloaded: vi.fn(),
-    removeAccessTokenExpired: vi.fn(),
-    removeSilentRenewError: vi.fn(),
-  },
-}));
-vi.mock('./oidc', () => ({ getUserManager: () => manager }));
-
-const signedIn = { access_token: 'token', id_token: 'id', expired: false } as unknown as User;
-
 function Status() {
-  const { status, signOut } = useAuth();
+  const { status, ended, signOut } = useAuth();
   return (
     <>
-      <p data-testid="status">{status}</p>
+      <p data-testid="status">{`${status}${ended ? ' ended' : ''}`}</p>
       <button onClick={() => void signOut()}>out</button>
     </>
   );
 }
+const is = (text: string) =>
+  waitFor(() => expect(screen.getByTestId('status').textContent).toBe(text));
 
-async function renderSignedIn() {
-  manager.getUser.mockResolvedValue(signedIn);
-  render(
+function start(status: number) {
+  server.use(http.get('*/api/v1/me/', () => HttpResponse.json({ id: 'u1' }, { status })));
+  renderApp(
     <AuthProvider>
       <Status />
     </AuthProvider>,
   );
-  await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
 }
 
-const rejected = () => apiFetch('/api/v1/me/').catch(() => undefined);
-
-describe('AuthProvider and a token the API rejects', () => {
-  beforeEach(() => {
-    window.sessionStorage.clear();
-    manager.removeUser.mockResolvedValue(undefined);
-    server.use(http.get('*/api/v1/me/', () => new HttpResponse(null, { status: 401 })));
-  });
-  afterEach(() => vi.clearAllMocks());
-
-  it('drops the token and goes back to signed out, so the guard starts a new sign-in', async () => {
-    await renderSignedIn();
-    await act(rejected);
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
-    expect(manager.removeUser).toHaveBeenCalledTimes(1);
+describe('AuthProvider', () => {
+  it.each([
+    [200, 'authenticated'],
+    [401, 'unauthenticated'],
+    [503, 'error'],
+  ])('asks the server who is signed in: %i means %s', async (code, text) => {
+    start(code);
+    await is(text);
   });
 
-  it('shows the error state when the new token is rejected straight away, instead of looping', async () => {
-    window.sessionStorage.setItem('br-token-rejected-at', String(Date.now() - 2_000));
-    await renderSignedIn();
-    await act(rejected);
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
-    expect(manager.removeUser).not.toHaveBeenCalled();
+  it('notices when the server has ended the session, whatever was asked', async () => {
+    start(200);
+    await is('authenticated');
+    server.use(http.get('*/api/v1/things/', () => new HttpResponse(null, { status: 401 })));
+    await act(() => apiFetch('/api/v1/things/').catch(() => undefined));
+    await is('unauthenticated ended');
   });
 
-  it('sends a rejection older than the loop window back to signing in', async () => {
-    window.sessionStorage.setItem('br-token-rejected-at', String(Date.now() - 60_000));
-    await renderSignedIn();
-    await act(rejected);
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
-  });
-
-  it('ignores a 401 while the person is signing out', async () => {
-    manager.signoutRedirect.mockReturnValue(new Promise(() => undefined)); // the browser is leaving
-    await renderSignedIn();
-    await act(async () => {
-      screen.getByRole('button', { name: 'out' }).click();
-    });
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signing-out'));
-    await act(rejected);
-    expect(screen.getByTestId('status')).toHaveTextContent('signing-out');
-    expect(manager.removeUser).not.toHaveBeenCalled();
-  });
-
-  it('does nothing for a 401 when no token was ever held', async () => {
-    manager.getUser.mockResolvedValue(null);
-    render(
-      <AuthProvider>
-        <Status />
-      </AuthProvider>,
+  it('signs out at the server first', async () => {
+    let asked = 0;
+    start(200);
+    await is('authenticated');
+    server.use(
+      http.post('*/api/v1/auth/logout/', () => {
+        asked += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
     );
-    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
-    await act(rejected);
-    expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
-    expect(manager.removeUser).not.toHaveBeenCalled();
+    act(() => screen.getByRole('button', { name: 'out' }).click());
+    await is('unauthenticated');
+    expect(asked).toBe(1);
+  });
+
+  it('does not claim to be signed out when the server did not hear it', async () => {
+    start(200);
+    await is('authenticated');
+    server.use(http.post('*/api/v1/auth/logout/', () => HttpResponse.error()));
+    act(() => screen.getByRole('button', { name: 'out' }).click());
+    await is('error');
   });
 });
