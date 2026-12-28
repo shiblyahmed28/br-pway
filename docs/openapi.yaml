@@ -50,7 +50,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -122,7 +121,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -146,7 +144,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -172,7 +169,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -202,7 +198,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -227,7 +222,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -249,7 +243,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -303,7 +296,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -327,7 +319,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -353,7 +344,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -383,7 +373,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -408,7 +397,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -430,7 +418,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -455,7 +442,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -509,7 +495,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -534,7 +519,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -560,7 +544,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -592,7 +575,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -618,7 +600,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -657,7 +638,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -701,7 +681,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -744,7 +723,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -766,7 +744,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -790,7 +767,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -814,7 +790,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -865,7 +840,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -890,7 +864,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -975,7 +948,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1000,7 +972,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -1034,7 +1005,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -1074,7 +1044,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -1114,7 +1083,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1144,7 +1112,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1161,7 +1128,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1178,7 +1144,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1200,7 +1165,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -1224,7 +1188,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1248,7 +1211,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1278,7 +1240,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1302,7 +1263,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1326,54 +1286,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/br/auth/set-password/confirm/:
-    post:
-      operationId: v1_br_auth_set_password_confirm_create
-      description: |-
-        A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
-        `tests/authz/br_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
-        rate limits are the guard.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SetPasswordConfirmRequest'
-        required: true
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/br/auth/set-password/request/:
-    post:
-      operationId: v1_br_auth_set_password_request_create
-      description: Public. Asks for the code that lets a person choose a password;
-        the answer never says whether they exist.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SetPasswordRequestRequest'
-      security:
-      - {}
       responses:
         '200':
           content:
@@ -1390,7 +1302,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1409,7 +1320,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1425,7 +1335,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1447,7 +1356,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -1471,7 +1379,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1495,7 +1402,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1526,7 +1432,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1543,7 +1448,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1565,7 +1469,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1588,7 +1491,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1615,7 +1517,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1633,7 +1534,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1651,7 +1551,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1672,7 +1571,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -1696,7 +1594,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1724,7 +1621,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1748,7 +1644,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1779,7 +1674,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1809,7 +1703,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1833,7 +1726,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1864,7 +1756,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -1888,7 +1779,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1907,7 +1797,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1926,7 +1815,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1944,7 +1832,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -1970,7 +1857,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2002,7 +1888,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2019,7 +1904,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2041,7 +1925,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2064,7 +1947,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2091,7 +1973,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2125,7 +2006,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2153,7 +2033,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -2172,7 +2051,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2201,7 +2079,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2224,7 +2101,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -2236,7 +2112,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2258,7 +2133,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2281,7 +2155,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2308,7 +2181,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2324,7 +2196,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2343,7 +2214,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2366,7 +2236,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2389,7 +2258,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2412,7 +2280,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2447,7 +2314,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2463,7 +2329,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2484,7 +2349,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2512,7 +2376,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2535,7 +2398,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2565,7 +2427,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2588,7 +2449,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2615,7 +2475,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2638,7 +2497,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2668,7 +2526,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2692,7 +2549,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2709,7 +2565,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2726,7 +2581,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2752,7 +2606,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2770,7 +2623,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -2782,7 +2634,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2799,7 +2650,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2816,7 +2666,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2833,7 +2682,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2861,7 +2709,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2896,7 +2743,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2915,7 +2761,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2940,7 +2785,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2971,7 +2815,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -2995,7 +2838,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -3015,7 +2857,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3032,7 +2873,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3056,7 +2896,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3089,7 +2928,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3119,7 +2957,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3144,7 +2981,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3174,7 +3010,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3204,7 +3039,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3234,7 +3068,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3253,7 +3086,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3278,7 +3110,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3296,7 +3127,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3321,7 +3151,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3337,7 +3166,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3355,7 +3183,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3372,7 +3199,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3394,7 +3220,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3413,7 +3238,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3433,7 +3257,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3452,7 +3275,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3476,7 +3298,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3494,7 +3315,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -3512,7 +3332,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3535,7 +3354,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3557,7 +3375,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3583,7 +3400,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3605,7 +3421,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3633,7 +3448,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3660,7 +3474,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3691,7 +3504,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3709,7 +3521,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3727,7 +3538,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3750,7 +3560,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3773,7 +3582,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3796,7 +3604,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3825,7 +3632,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3854,7 +3660,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3882,7 +3687,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3905,7 +3709,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3928,7 +3731,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3936,25 +3738,6 @@ paths:
               schema:
                 type: string
                 format: binary
-          description: ''
-  /api/v1/br/otp/end-session/:
-    post:
-      operationId: v1_br_otp_end_session_create
-      description: 'Called by the shell just before it signs out of Keycloak: the
-        verified session of this sign-in ends.'
-      tags:
-      - v1
-      security:
-      - webSession: []
-        appToken: []
-      - bearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
           description: ''
   /api/v1/br/otp/preference/:
     get:
@@ -3966,7 +3749,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -3989,7 +3771,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4001,8 +3782,7 @@ paths:
   /api/v1/br/otp/send/:
     post:
       operationId: v1_br_otp_send_create
-      description: Ask for a code for the signed-in person. Exempt from the OTP gate
-        (it is how the gate is opened).
+      description: Ask for a code for the signed-in person.
       tags:
       - v1
       requestBody:
@@ -4014,7 +3794,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4037,7 +3816,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4054,7 +3832,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4076,7 +3853,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -4100,7 +3876,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4124,7 +3899,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4141,7 +3915,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4162,7 +3935,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -4186,7 +3958,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4214,7 +3985,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4243,7 +4013,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4267,7 +4036,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4296,7 +4064,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4325,7 +4092,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4354,7 +4120,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4378,7 +4143,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4395,7 +4159,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4412,7 +4175,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4434,7 +4196,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -4458,7 +4219,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4487,7 +4247,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4510,7 +4269,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -4529,7 +4287,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4548,7 +4305,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4574,7 +4330,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4598,7 +4353,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4620,7 +4374,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4637,7 +4390,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4658,7 +4410,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -4682,7 +4433,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4710,7 +4460,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4742,7 +4491,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4774,7 +4522,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4806,7 +4553,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4838,7 +4584,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4870,7 +4615,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4894,7 +4638,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4926,7 +4669,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4958,7 +4700,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -4990,7 +4731,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5020,7 +4760,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -5050,7 +4789,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -5082,7 +4820,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5114,7 +4851,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5131,7 +4867,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5160,7 +4895,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5189,7 +4923,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5208,7 +4941,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5227,7 +4959,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5245,7 +4976,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5267,7 +4997,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5290,7 +5019,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5317,7 +5045,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5333,7 +5060,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5357,7 +5083,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5385,7 +5110,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5402,7 +5126,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5419,7 +5142,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5440,7 +5162,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -5464,7 +5185,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5492,7 +5212,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5516,7 +5235,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5540,7 +5258,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5559,7 +5276,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5588,7 +5304,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5605,7 +5320,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5622,7 +5336,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5641,7 +5354,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5658,7 +5370,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5675,7 +5386,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5698,7 +5408,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5721,7 +5430,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5743,7 +5451,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5760,7 +5467,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5781,7 +5487,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -5810,7 +5515,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5833,7 +5537,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -5851,7 +5554,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5874,7 +5576,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5891,7 +5592,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5912,7 +5612,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -5941,7 +5640,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5958,7 +5656,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5975,7 +5672,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -5997,7 +5693,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -6021,7 +5716,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6047,7 +5741,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6078,7 +5771,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6104,7 +5796,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6136,7 +5827,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6168,7 +5858,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6200,7 +5889,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6232,7 +5920,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6249,7 +5936,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6266,7 +5952,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6288,7 +5973,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -6312,7 +5996,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6342,7 +6025,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6365,7 +6047,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6389,7 +6070,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6413,7 +6093,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6437,7 +6116,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6469,7 +6147,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6495,7 +6172,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6571,7 +6247,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6595,7 +6270,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -6621,7 +6295,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6651,7 +6324,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6674,7 +6346,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -6696,7 +6367,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6755,7 +6425,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6779,7 +6448,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -6805,7 +6473,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6835,7 +6502,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6858,7 +6524,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -6886,7 +6551,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6912,7 +6576,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6942,7 +6605,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -6993,7 +6655,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7017,7 +6678,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -7043,7 +6703,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -7095,7 +6754,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7116,7 +6774,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -7139,7 +6796,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7166,7 +6822,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7188,7 +6843,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -7207,7 +6861,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7276,7 +6929,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7300,7 +6952,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -7326,7 +6977,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7356,7 +7006,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7379,7 +7028,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -7401,7 +7049,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7420,7 +7067,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7457,7 +7103,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7475,7 +7120,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7497,7 +7141,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7519,7 +7162,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7580,7 +7222,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7601,7 +7242,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -7624,7 +7264,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7651,7 +7290,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7674,7 +7312,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -7693,7 +7330,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7762,7 +7398,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7786,7 +7421,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -7812,7 +7446,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7842,7 +7475,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7867,7 +7499,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -7889,7 +7520,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7908,7 +7538,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7928,7 +7557,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -7960,7 +7588,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8011,7 +7638,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8032,7 +7658,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -8055,7 +7680,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8126,7 +7750,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8147,7 +7770,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -8170,7 +7792,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8193,7 +7814,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8224,7 +7844,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8248,7 +7867,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8305,7 +7923,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8328,7 +7945,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -8351,7 +7967,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8376,7 +7991,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '202':
           content:
@@ -8399,7 +8013,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8422,7 +8035,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8502,7 +8114,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8524,7 +8135,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8557,7 +8167,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8615,7 +8224,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8638,7 +8246,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -8663,7 +8270,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8692,7 +8298,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8716,7 +8321,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -8771,7 +8375,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8795,7 +8398,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -8821,7 +8423,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8851,7 +8452,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8874,7 +8474,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -8896,7 +8495,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8952,7 +8550,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -8975,7 +8572,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9040,7 +8636,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9065,7 +8660,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -9092,7 +8686,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9123,7 +8716,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9149,7 +8741,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -9224,7 +8815,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9248,7 +8838,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -9274,7 +8863,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9304,7 +8892,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9327,7 +8914,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -9365,7 +8951,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9391,7 +8976,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9422,7 +9006,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9448,7 +9031,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9481,7 +9063,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9521,7 +9102,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9560,7 +9140,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9636,7 +9215,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9657,7 +9235,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -9680,7 +9257,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9707,7 +9283,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9731,7 +9306,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -9756,7 +9330,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9779,7 +9352,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9803,7 +9375,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -9844,7 +9415,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9910,7 +9480,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9931,7 +9500,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -9954,7 +9522,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -9981,7 +9548,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10035,7 +9601,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10059,7 +9624,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -10085,7 +9649,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10115,7 +9678,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10138,7 +9700,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -10160,7 +9721,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10178,7 +9738,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10213,7 +9772,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10231,7 +9789,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10253,7 +9810,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10284,7 +9840,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10309,7 +9864,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -10362,7 +9916,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10384,7 +9937,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -10408,7 +9960,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10436,7 +9987,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10459,7 +10009,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -10479,7 +10028,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10597,7 +10145,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10653,7 +10200,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10676,7 +10222,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10727,7 +10272,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10748,7 +10292,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -10771,7 +10314,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10798,7 +10340,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10821,7 +10362,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -10840,7 +10380,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10896,7 +10435,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10917,7 +10455,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -10940,7 +10477,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10967,7 +10503,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -10990,7 +10525,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11008,7 +10542,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11056,7 +10589,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11081,7 +10613,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11099,7 +10630,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11113,7 +10643,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11159,7 +10688,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11180,7 +10708,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -11203,7 +10730,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11230,7 +10756,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11254,7 +10779,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -11315,7 +10839,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11336,7 +10859,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -11359,7 +10881,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11386,7 +10907,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11408,7 +10928,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11433,7 +10952,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11456,7 +10974,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11486,7 +11003,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11506,7 +11022,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11532,7 +11047,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11545,7 +11059,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11594,7 +11107,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11617,7 +11129,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -11642,7 +11153,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11671,7 +11181,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11694,7 +11203,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11715,7 +11223,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11779,7 +11286,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11803,7 +11309,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -11829,7 +11334,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11859,7 +11363,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11882,7 +11385,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -11904,7 +11406,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -11950,7 +11451,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12024,7 +11524,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12048,7 +11547,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -12074,7 +11572,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12104,7 +11601,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12129,7 +11625,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -12151,7 +11646,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12206,7 +11700,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12232,7 +11725,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12291,7 +11783,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12315,7 +11806,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -12341,7 +11831,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12371,7 +11860,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12397,7 +11885,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12428,7 +11915,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12454,7 +11940,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12486,7 +11971,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12519,7 +12003,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12552,7 +12035,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12578,7 +12060,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12610,7 +12091,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12636,7 +12116,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12695,7 +12174,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12752,7 +12230,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12776,7 +12253,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -12802,7 +12278,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12874,7 +12349,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12898,7 +12372,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -12924,7 +12397,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12954,7 +12426,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -12979,7 +12450,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -13007,7 +12477,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13033,7 +12502,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13094,7 +12562,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13115,7 +12582,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -13138,7 +12604,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13165,7 +12630,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13188,7 +12652,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -13245,7 +12708,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13266,7 +12728,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -13289,7 +12750,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13316,7 +12776,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13339,7 +12798,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -13358,7 +12816,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13386,7 +12843,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13409,7 +12865,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13445,7 +12900,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13470,7 +12924,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -13484,7 +12937,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13510,7 +12962,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13539,7 +12990,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13611,7 +13061,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13635,7 +13084,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -13661,7 +13109,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13691,7 +13138,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13716,7 +13162,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -13738,7 +13183,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13837,7 +13281,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13890,7 +13333,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13913,7 +13355,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -13938,7 +13379,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13967,7 +13407,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -13990,7 +13429,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -14011,7 +13449,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14083,7 +13520,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14107,7 +13543,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -14133,7 +13568,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14163,7 +13597,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14188,7 +13621,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -14210,7 +13642,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14282,7 +13713,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14306,7 +13736,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -14332,7 +13761,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14362,7 +13790,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14387,7 +13814,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -14409,7 +13835,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14462,7 +13887,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14485,7 +13909,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -14510,7 +13933,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14539,7 +13961,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14562,7 +13983,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -14583,7 +14003,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14652,7 +14071,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14676,7 +14094,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -14702,7 +14119,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14732,7 +14148,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14758,7 +14173,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14784,7 +14198,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14810,7 +14223,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14841,7 +14253,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14873,7 +14284,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14904,7 +14314,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -14936,7 +14345,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15035,7 +14443,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15093,7 +14500,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15116,7 +14522,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -15141,7 +14546,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15170,7 +14574,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15193,7 +14596,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -15214,7 +14616,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15250,7 +14651,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15275,7 +14675,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -15300,7 +14699,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15329,7 +14727,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15353,7 +14750,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -15459,7 +14855,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15485,7 +14880,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15517,7 +14911,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15593,7 +14986,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15616,7 +15008,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15645,7 +15036,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15727,7 +15117,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15750,7 +15139,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15832,7 +15220,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15896,7 +15283,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15920,7 +15306,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -15946,7 +15331,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15976,7 +15360,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -15999,7 +15382,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -16021,7 +15403,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16080,7 +15461,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16104,7 +15484,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -16130,7 +15509,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16160,7 +15538,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16183,7 +15560,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -16205,7 +15581,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16263,7 +15638,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16286,13 +15660,12 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserCreateResult'
+                $ref: '#/components/schemas/User'
           description: ''
   /api/v1/users/{id}/:
     get:
@@ -16311,7 +15684,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16340,7 +15712,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16365,7 +15736,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16390,7 +15760,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16414,7 +15783,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -16435,7 +15803,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16443,27 +15810,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
           description: ''
-  /api/v1/users/{id}/reset-password/:
-    post:
-      operationId: v1_users_reset_password_create
-      description: 'Users of the active organization. There is no DELETE: users are
-        deactivated, never deleted (invariant 14).'
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - v1
-      security:
-      - webSession: []
-        appToken: []
-      - bearerAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/v1/warehouses/:
     get:
       operationId: v1_warehouses_list
@@ -16522,7 +15868,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16543,7 +15888,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '201':
           content:
@@ -16566,7 +15910,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16593,7 +15936,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16616,7 +15958,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '204':
           description: No response body
@@ -16686,7 +16027,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16709,7 +16049,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -16789,7 +16128,6 @@ paths:
       security:
       - webSession: []
         appToken: []
-      - bearerAuth: []
       responses:
         '200':
           content:
@@ -21628,6 +20966,8 @@ components:
           type: integer
         sent:
           type: boolean
+        can_remember:
+          type: boolean
         access_token:
           type: string
         refresh_token:
@@ -25549,12 +24889,10 @@ components:
             format: uuid
     PurposeEnum:
       enum:
-      - LOGIN
       - DIRECT_OUT
       - REQ_COLLECT
       type: string
       description: |-
-        * `LOGIN` - LOGIN
         * `DIRECT_OUT` - DIRECT_OUT
         * `REQ_COLLECT` - REQ_COLLECT
     PushDeviceRequest:
@@ -26981,34 +26319,6 @@ components:
           maxLength: 64
       required:
       - purpose
-    SetPasswordConfirmRequest:
-      type: object
-      properties:
-        challenge_id:
-          type: string
-          minLength: 1
-          maxLength: 64
-        code:
-          type: string
-          minLength: 1
-          maxLength: 12
-        new_password:
-          type: string
-          minLength: 1
-          maxLength: 128
-      required:
-      - challenge_id
-      - code
-      - new_password
-    SetPasswordRequestRequest:
-      type: object
-      properties:
-        identity:
-          type: string
-          maxLength: 254
-        token:
-          type: string
-          maxLength: 400
     Setting:
       type: object
       properties:
@@ -29083,67 +28393,9 @@ components:
           type: string
           format: uuid
           nullable: true
-        send_invite:
-          type: boolean
-          default: true
-          description: E-mail a link to set the first password.
       required:
       - display_name
       - email
-      - username
-    UserCreateResult:
-      type: object
-      description: A user as an administrator sees them (read only; see the input
-        serializers below).
-      properties:
-        id:
-          type: string
-          format: uuid
-        username:
-          type: string
-        email:
-          type: string
-        display_name:
-          type: string
-        is_active:
-          type: boolean
-        is_super_admin:
-          type: boolean
-        last_login_at:
-          type: string
-          format: date-time
-          nullable: true
-        designation:
-          type: string
-        phone:
-          type: string
-        photo_path:
-          type: string
-        org_unit:
-          type: string
-          format: uuid
-          nullable: true
-        employee:
-          type: string
-          format: uuid
-          nullable: true
-          description: The user's employee record in the active organization.
-        invite_sent:
-          type: boolean
-          description: 'False: the account exists but the e-mail could not be sent.'
-      required:
-      - designation
-      - display_name
-      - email
-      - employee
-      - id
-      - invite_sent
-      - is_active
-      - is_super_admin
-      - last_login_at
-      - org_unit
-      - phone
-      - photo_path
       - username
     ValuationMethodEnum:
       enum:
@@ -29411,10 +28663,6 @@ components:
     appToken:
       type: http
       scheme: bearer
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
     webSession:
       type: apiKey
       in: cookie
