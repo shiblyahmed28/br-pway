@@ -686,10 +686,16 @@ services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-KST")], a
   await person.getByRole('button', { name: 'Send the code' }).click();
   await person.locator('.ant-otp input').first().waitFor();
   await enterCode(person, await codeFor(person, mobile, asked));
-  await person.getByLabel('New password').fill(`Pway${mobile}Test`);
-  await person.getByLabel('The same again').fill(`Pway${mobile}Test`);
-  await person.getByRole('button', { name: 'Save and log in' }).click();
-  await expect(person.getByText('Your password is set')).toBeVisible();
+  const choose = async (password: string) => {
+    await person.getByLabel('New password').fill(password);
+    await person.getByLabel('The same again').fill(password);
+    await person.getByRole('button', { name: 'Save and log in' }).click();
+  };
+  await choose(`Pway${mobile}Test`);
+  await expect(person.getByText('Do not use your mobile number in the password.')).toBeVisible();
+  await choose('Rail-Clip-7391');
+  await expect(person).not.toHaveURL(/\/login/);
+  await expect(person.getByRole('banner')).toBeVisible();
   await shot(person, 'rows-mobile-password');
   await person.context().close();
   inBackend(`${BOSS}
