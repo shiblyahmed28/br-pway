@@ -142,7 +142,7 @@ The database got a new name. It is written into the data at the first start, so 
 
 ## Updating an install made before 12.3
 1. `make migrate` writes the shown names (`SSAE/WAY-…`) and the new states. A store with any stock paper becomes live, every other store becomes "in preparation".
-2. `docker compose exec backend python manage.py br_sync_roles --dry-run`, then without `--dry-run`: the officers get the right to name acting persons.
+2. `docker compose exec backend python manage.py br_sync_roles --dry-run`, then without `--dry-run`: the officers and the Admin get the right to name acting persons. (The command also registers rights that came with an update.)
 3. The Admin turns the remaining stores live one by one, in the organogram.
 
 ## Updating an install made before 12.2

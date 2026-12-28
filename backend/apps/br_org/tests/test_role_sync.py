@@ -63,3 +63,20 @@ def test_the_map_flags_of_a_role_count_as_its_permissions(org, admin, seeded_out
     BrRoleProfile.objects.filter(role=role).update(map_view=False)
     sync_roles(prune=True)
     assert "br.map.view" not in codes(role)
+
+
+def test_a_permission_that_came_with_an_update_reaches_the_officers_and_the_admin(org, admin, seeded_output):
+    """12.3: on an install that already ran, the code was not in the permission table yet, and nobody got the right."""
+    from core.rbac.models import Permission
+
+    holder(org, "AEN-CML")
+    aen, boss = Role.objects.get(code="AEN-CML"), Role.objects.get(code="BR-ADMIN")
+    new = Permission.objects.filter(code="br.acting.manage")
+    RolePermission.objects.filter(permission__in=new).delete()
+    new.delete()
+    call_command("br_sync_roles", "--dry-run")
+    assert not new.exists()  # a dry run saves nothing
+    report = sync_roles()
+    assert report.unknown == []
+    assert "br.acting.manage" in codes(aen) & codes(boss)
+    assert sync_roles().added == 0

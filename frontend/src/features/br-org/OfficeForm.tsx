@@ -46,7 +46,6 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
 
   const level = Form.useWatch('level', form);
   const parent = Form.useWatch('parent', form);
-  const code = Form.useWatch('display_code', form);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +74,6 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
   const chosen = levels.find((l) => l.code === level);
   const parents = offices.filter((o) => !chosen || o.level_rank === chosen.rank - 1);
   const parentOffice = offices.find((o) => o.key === parent);
-  const shown = chosen && code ? `${bn ? chosen.name_bn : chosen.name_en} ${code}` : '';
 
   // Live and closed have buttons of their own; an edit only moves between proposed and the first working state.
   const isStore = office ? office.has_store : offices.some((o) => o.level === level && o.has_store);
@@ -160,14 +158,7 @@ export function OfficeForm({ open, tree, office, parentKey, onClose, onSaved }: 
           <Form.Item name="name_en" label={t('form.nameEn')} rules={required}>
             <Input />
           </Form.Item>
-          <Form.Item
-            name="display_code"
-            label={t('form.code')}
-            rules={required}
-            extra={
-              shown ? t('form.codeHint', { shown, key: `${chosen?.code}-${code}` }) : undefined
-            }
-          >
+          <Form.Item name="display_code" label={t('form.code')} rules={required}>
             <Input disabled={editing} maxLength={12} />
           </Form.Item>
           <Form.Item name="status" label={t('form.status')}>

@@ -437,10 +437,12 @@ print("E2E " + json.dumps(Employee.objects.get(user__username="ssae.kst").name_e
   await admin.getByRole('tooltip').getByRole('button', { name: 'End now' }).click();
   await expect(row).toContainText('Over');
   expect(await reads()).toBe(404);
-  // somebody without the right has no page and no answer
+  // somebody without the right may read who acts in the own office, but has no page, and names and ends nobody
   await stand.goto('/br/acting');
   await expect(stand.getByRole('button', { name: 'Name an acting person' })).toHaveCount(0);
-  expect((await call(stand, 'get', '/acting/')).status).toBe(403);
+  expect((await call(stand, 'get', '/acting/options/')).status).toBe(403);
+  expect((await call(stand, 'post', '/acting/', {})).status).toBe(403);
+  expect((await call(stand, 'get', '/acting/')).text).not.toContain('E2E leave'); // Rajbari is not their office
 });
 
 test('TC-OPEN-1 to 9: the opening stock of a new store, from the first figure to the lock', async ({

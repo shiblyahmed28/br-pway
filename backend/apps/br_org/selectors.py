@@ -9,6 +9,7 @@ from typing import Any, TypedDict, cast
 
 from django.conf import settings
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 
 from apps.inventory.models import StockDocument, StockTransfer
 from apps.inventory.models.document import DocumentState
@@ -19,7 +20,17 @@ from core.organizations.models import Organization
 from core.rbac import selectors as rbac_selectors
 from core.rbac.scope import EVERYTHING, Scope
 
-from .models import BrRoleProfile, DashboardType, Employee, Gang, Office, OfficeRoleTemplate, OfficeStatus, Section
+from .models import (
+    ActingAssignment,
+    BrRoleProfile,
+    DashboardType,
+    Employee,
+    Gang,
+    Office,
+    OfficeRoleTemplate,
+    OfficeStatus,
+    Section,
+)
 
 
 class BrConfig(TypedDict):
@@ -213,13 +224,19 @@ DASHBOARD_PRIORITY = (
 
 
 def user_profiles(user: User, organization: Organization) -> list[BrRoleProfile]:
-    """BR role profiles of the person's current role assignments, in role-code order."""
+    """BR role profiles of the person's current role assignments, in role-code order: their own posts first, then
+    those they act for."""
     role_ids = [role.pk for role, _scope in rbac_selectors.role_scopes(user, organization)]
-    return list(
+    profiles = (
         BrRoleProfile.objects.filter(role_id__in=role_ids, office__organization=organization)
         .select_related("office", "role", "office__level")
         .order_by("role__code")
     )
+    acting = set(
+        ActingAssignment.objects.filter(person=user, ended_at__isnull=True, ends_on__gte=timezone.localdate())
+        .values_list("assignment__role_id", flat=True)
+    )  # fmt: skip
+    return sorted(profiles, key=lambda p: p.role_id in acting)
 
 
 def user_title(user: User, organization: Organization) -> dict[str, str]:

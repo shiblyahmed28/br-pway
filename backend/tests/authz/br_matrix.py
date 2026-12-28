@@ -223,7 +223,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/offices/<path:key>/", "patch"): "br.org.manage",
     ("api/v1/br/offices/<path:key>/live/", "get"): "br.org.manage",
     ("api/v1/br/offices/<path:key>/live/", "post"): "br.org.manage",
-    ("api/v1/br/acting/", "get"): "br.acting.manage",
+    ("api/v1/br/acting/", "get"): "br.org.view",
     ("api/v1/br/acting/", "post"): "br.acting.manage",
     ("api/v1/br/acting/options/", "get"): "br.acting.manage",
     ("api/v1/br/acting/<uuid:pk>/end/", "post"): "br.acting.manage",

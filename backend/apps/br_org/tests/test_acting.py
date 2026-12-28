@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import pytest
 from django.utils import timezone
 
-from apps.br_org import holders, services_acting, services_hrm
+from apps.br_org import holders, selectors, services_acting, services_hrm
 from apps.br_org.models import ActingAssignment, BrRoleProfile, Designation, Employee, Office
 from apps.br_org.tests.test_api import error_code, get, send
 from apps.br_org.tests.test_scope import holder, office
@@ -116,6 +116,14 @@ def test_the_acting_person_gets_the_rights_for_those_days_only(p):
     p.name(post="AEN", where=p.sub, start=0, end=0)
     assert p.store.warehouse_id in rbac.effective_scope(p.other, p.org, "br.opening.approve").warehouse_ids
     assert AuditLog.objects.filter(action="br_org.acting.named").count() == 2
+
+
+def test_the_own_post_of_the_acting_person_comes_first(p):
+    """The page header names the first role: a person who acts for Cumilla is still the In-Charge of Laksam."""
+    own = [r.role.code for r in selectors.user_profiles(p.other, p.org)]
+    p.name(start=0, end=1)
+    now = [r.role.code for r in selectors.user_profiles(p.other, p.org)]
+    assert now[: len(own)] == own and now[len(own) :] == [f"SSAE-{p.store.display_code}"]
 
 
 def test_the_admin_and_the_officer_one_level_up_may_name_and_nobody_else(p):

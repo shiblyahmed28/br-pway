@@ -2,8 +2,8 @@
 
 The seed only gives a role its permissions when the role is made, so later prompts that add a permission to a template
 never reached the roles of an install that already existed. This adds what is missing (and with `prune` removes what a
-template no longer gives) for every role made from a template that nobody customized. Customized roles are listed and
-left alone."""
+template no longer gives) for every role made from a template that nobody customized, and gives the System Admin role
+every permission there is. Customized roles are listed and left alone."""
 
 from __future__ import annotations
 
@@ -11,12 +11,15 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 
+from core.organizations.models import Organization
 from core.rbac import services as rbac_services
 from core.rbac.models import Permission, Role, RolePermission
 
 from . import services
 from .models import BrRoleProfile, OfficeRoleTemplate
 from .seeds import ROLE_TEMPLATES
+
+ADMIN_ROLE = "BR-ADMIN"
 
 
 @dataclass
@@ -32,6 +35,7 @@ class SyncReport:
 @transaction.atomic
 def sync_roles(*, prune: bool = False) -> SyncReport:
     organization = services.br_organization()
+    rbac_services.sync_permissions()  # codes that came with the update
     report = SyncReport()
     wanted_by_post = {(t.level, t.post): list(t.codes) for t in ROLE_TEMPLATES}
     known = {p.code: p for p in Permission.objects.filter(is_active=True)}
@@ -66,5 +70,21 @@ def sync_roles(*, prune: bool = False) -> SyncReport:
         report.roles_changed += 1
         report.added += len(add)
         report.removed += len(drop)
+    _complete_admin(organization, known, report)
     rbac_services._changed("rbac.role.synced", None, organization.pk)
     return report
+
+
+def _complete_admin(organization: Organization, known: dict[str, Permission], report: SyncReport) -> None:
+    """The System Admin role is made with every permission (`seeds`); it gets those that came later as well."""
+    role = Role.objects.filter(organization=organization, code=ADMIN_ROLE).first()
+    if role is None:
+        return
+    if role.is_customized:
+        report.customized.append(role.code)
+        return
+    have = set(RolePermission.objects.filter(role=role).values_list("permission__code", flat=True))
+    add = sorted(known.keys() - have)
+    RolePermission.objects.bulk_create([RolePermission(role=role, permission=known[c]) for c in add])
+    report.roles_changed += int(bool(add))
+    report.added += len(add)

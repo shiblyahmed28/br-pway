@@ -9,6 +9,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - New page "Acting persons": the Admin or the officer one level up names who acts for an SSAE, AEN, SAEN or DEN, from one day to another. Codes, approvals and messages go to that person, the absent one cannot approve, and the challan shows both names.
 - One function answers who holds a post now; approvals, messages, transfers, returns and papers use it. In a store without a keeper the SSAE has the keeper's rights.
 - Store states: proposed, in preparation, live, closed. Only a live store moves stock. The office card lists what is missing and the Admin turns the store live. The dashboard marks a store that has not started.
+- `br_sync_roles` now registers rights that came with an update and completes the System Admin role; before, both were missed on an install that already ran.
 - After the update: `br_sync_roles` (`docs/DEPLOY.md`, "Updating an install made before 12.3").
 
 ### 12.2 Our login is the only one
