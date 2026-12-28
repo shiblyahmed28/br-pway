@@ -1,6 +1,6 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_audit, views_in, views_mobile, views_move, views_out, views_req, views_stock
+from . import views, views_audit, views_in, views_mobile, views_move, views_out, views_req, views_reverse, views_stock
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
@@ -69,6 +69,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("damage/", views_move.DamageListView.as_view(), name="br-damage"),
     path("damage/<uuid:pk>/", views_move.DamageDetailView.as_view(), name="br-damage-detail"),
     path("damage/<uuid:pk>/cancel/", views_move.DamageCancelView.as_view(), name="br-damage-cancel"),
+    path("reversals/", views_reverse.ReversalListView.as_view(), name="br-reversals"),
+    path("reversals/<uuid:pk>/", views_reverse.ReversalDetailView.as_view(), name="br-reversal-detail"),
+    path("reversals/<uuid:pk>/submit/", views_reverse.ReversalSubmitView.as_view(), name="br-reversal-submit"),
+    path("reversals/<uuid:pk>/cancel/", views_reverse.ReversalCancelView.as_view(), name="br-reversal-cancel"),
+    path("damage/<uuid:pk>/submit/", views_move.DamageSubmitView.as_view(), name="br-damage-submit"),
+    path("pool-moves/<uuid:pk>/submit/", views_move.MoveSubmitView.as_view(), name="br-pool-move-submit"),
     path("pool-moves/", views_move.MoveListView.as_view(), name="br-pool-move"),
     path("pool-moves/<uuid:pk>/", views_move.MoveDetailView.as_view(), name="br-pool-move-detail"),
     path("pool-moves/<uuid:pk>/cancel/", views_move.MoveCancelView.as_view(), name="br-pool-move-cancel"),

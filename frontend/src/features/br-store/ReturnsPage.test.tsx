@@ -176,7 +176,7 @@ describe('ReturnsPage other tabs', () => {
       http.get('*/api/v1/br/pool-moves/', () => HttpResponse.json(page([]))),
       http.post('*/api/v1/br/pool-moves/', async ({ request }) => {
         seen.push(await request.json());
-        return HttpResponse.json({ id: 'm1', stage: 'POSTED' }, { status: 201 });
+        return HttpResponse.json({ id: 'm1', stage: 'WAITING_INCHARGE' }, { status: 201 });
       }),
     );
     renderApp(<ReturnsPage />);
@@ -188,7 +188,7 @@ describe('ReturnsPage other tabs', () => {
     await user.type(screen.getAllByLabelText('Quantity').at(-1) as HTMLElement, '7');
     await user.type(screen.getAllByLabelText('Reason').at(-1) as HTMLElement, 'moved');
     await user.click(screen.getByRole('button', { name: 'Move' }));
-    await screen.findByText('Moved.');
+    await screen.findByText(/^Sent for approval/);
     expect(seen[0]).toMatchObject({
       office: 'SSAE/WAY-CML',
       item: 'i1',

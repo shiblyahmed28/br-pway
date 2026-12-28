@@ -16,14 +16,24 @@ from apps.br_reports.numwords import bn_digits, money
 from apps.workflow import registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance
+from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer, ReversalRequest
 
 Text = tuple[str, str]  # Bangla, English
 
+REVERSED_KIND = {  # the wording of the reversal tab (i18n br-store.json, rev.kind)
+    "stock_in": ("স্টক ইন", "Stock in"),
+    "direct_out": ("সরাসরি স্টক আউট", "Direct stock out"),
+    "requisition_issue": ("চাহিদাপত্রের ইস্যু", "Issue on a requisition"),
+    "return": ("ফেরত", "Return"),
+    "damage": ("ক্ষতি", "Damage"),
+    "category_move": ("ক্যাটাগরি স্থানান্তর", "Category move"),
+    "count": ("গণনা", "Count"),
+}
 KIND_BN = {  # the wording of the stock-in screen (i18n br-store.json)
     "AGAINST_PR": "ক্রয় চাহিদার বিপরীতে",
     "PROJECT": "প্রকল্প থেকে প্রাপ্ত",
@@ -63,6 +73,9 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         ):
             if text := _lines_text(list(row.document.lines.all()), row.reason_bn):
                 out[row.document_id] = text
+    for back in ReversalRequest.objects.filter(organization=organization, pk__in=ids.get("br_reversal", [])):
+        name_bn, name_en = REVERSED_KIND[back.kind]
+        out[back.pk] = (f"{name_bn} · {back.reason}", f"{name_en} · {back.reason}")
     if transfers := ids.get("br_transfer_dispatch", []) + ids.get("br_transfer_shortage", []):
         from apps.br_transfer.models import TransferOrderInfo
 
@@ -207,7 +220,7 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
     for i in instances:
         kind = registry.get(i.document_type)
         office = offices.get(i.warehouse_id)
-        since = i.reminded_at or i.updated_at
+        since = engine.waiting_since(i)
         about_bn, about_en = details.get(i.document_id, (i.document_number, i.document_number))
         out.append(
             {

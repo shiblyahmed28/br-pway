@@ -16,6 +16,8 @@ import { useCan } from '@/auth/useCan';
 import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { ReturnRows } from './returns/ReturnRows';
+import { ReversalButton } from './returns/ReversalButton';
 import { NewRequisition } from './requisition/NewRequisition';
 import './br-store.css';
 
@@ -295,6 +297,7 @@ function Detail({ id }: { id: string }) {
           </Button>
         </div>
       )}
+      <ReturnRows rows={d.returns ?? []} />
       {d.issues.length > 0 && (
         <div>
           <h3>{t('req.issues.title')}</h3>
@@ -315,7 +318,13 @@ function Detail({ id }: { id: string }) {
                 }
               >
                 {t('req.issues.print')}
-              </Button>
+              </Button>{' '}
+              <ReversalButton
+                kind="requisition_issue"
+                paper={i.id}
+                number={i.challan_no}
+                reversal={i.reversal}
+              />
             </p>
           ))}
           {waiting.length > 0 && can('workflow.requisition.issue') && (

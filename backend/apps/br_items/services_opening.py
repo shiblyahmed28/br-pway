@@ -1,7 +1,7 @@
 # ruff: noqa: E501, RUF001
 """br_items: opening stock per SSAE/WAY. One session per office (DRAFT, SUBMITTED, APPROVED, LOCKED). Lines are
 item x pool x grade x qty x unit rate. Submitting asks core's approval engine (document type `br.opening`) with a
-chain taken from `br.chain.opening`; approving posts ONE core opening document through core's posting service and
+steps of the rule book (`br_store/rulebook.py`); approving posts ONE core opening document through core's posting service and
 locks the session. Nothing here writes balances."""
 
 from __future__ import annotations
@@ -11,16 +11,15 @@ import uuid
 from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from itertools import islice
-from typing import Any, cast
+from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 
 from apps.br_comms.notify.services import emit
-from apps.br_org import holders
 from apps.br_org.models import Office
-from apps.br_store import policy
+from apps.br_store import rulebook
 from apps.inventory import selectors as inventory_selectors
 from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.inventory.services.posting import PostingLine, PostingRequest, post_transaction
@@ -28,8 +27,8 @@ from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
 from apps.warehouses.models import Location, SystemLocation
 from apps.workflow import registry as workflow_registry
-from apps.workflow.models import ApprovalInstance, ApprovalWorkflow, InstanceStatus
-from apps.workflow.services import design, engine
+from apps.workflow.models import ApprovalInstance, InstanceStatus
+from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import ConflictError, NotFoundError, ValidationFailed
@@ -43,9 +42,6 @@ from .models import ItemOfficeSetting, OpeningLine, OpeningSession, OpeningStatu
 APPROVAL_TYPE = "br_opening"
 ENTER = "br.opening.enter"
 APPROVE = "br.opening.approve"
-INCHARGE_SETTING = "br.enforce.incharge_opening"
-CHAIN_SETTING = "br.chain.opening"
-RESOLVERS = ("office_in_charge", "sub_division", "division", "zone")
 TEMPLATE_HEAD = ("item code", "item name", "pool", "grade", "qty", "unit", "unit rate")
 MAX_ROWS = 20000
 
@@ -296,28 +292,7 @@ def save_lines(actor: User, organization: Organization, office: Office, rows: li
     return {"saved": saved, "removed": removed}
 
 
-# ---------------------------------------------------------------- the approval chain
-def chain_for(organization: Organization, office: Office, *, by_incharge: bool = False) -> list[str]:
-    """The chain of `br.chain.opening` for this office: the store's In-Charge switch (its own override, else the
-    default) puts `office_in_charge` first or takes it out (BR rule 4; policy in `br_store.policy`)."""
-    return [c for c in policy.chain_for("opening", office, by_incharge=by_incharge) if c in RESOLVERS]
-
-
-def _ensure_workflow(actor: User, organization: Organization, office: Office, chain: list[str]) -> ApprovalWorkflow:
-    """The engine's workflow of this office: made the first time, its steps replaced when the chain changed (core's
-    `design.ensure_workflow`: audited, and idempotent)."""
-    return design.ensure_workflow(
-        actor,
-        organization,
-        document_type=APPROVAL_TYPE,
-        name_en=f"BR opening stock: {office.key}",
-        name_bn=f"প্রারম্ভিক মজুদ: {office.key}",
-        warehouse_id=cast(Any, office.warehouse_id),  # a store always has one
-        steps=[{"resolver": code} for code in chain],
-        source="br_items.opening",
-    )
-
-
+# ---------------------------------------------------------------- send for approval
 @transaction.atomic
 def submit(actor: User, organization: Organization, office: Office) -> OpeningSession:
     """Ask for approval of the draft. A session with no lines cannot be submitted; the chain must name approvers."""
@@ -326,19 +301,14 @@ def submit(actor: User, organization: Organization, office: Office) -> OpeningSe
         raise _locked_error()
     if not session.lines.exists():
         raise _invalid("lines", "Enter at least one quantity first.", "আগে অন্তত একটি পরিমাণ লিখুন।", "no_lines")
-    own = holders.is_in_charge(actor, organization, office)
-    chain = chain_for(organization, office, by_incharge=own)
-    if not chain:
-        raise _invalid("chain", "The approval chain is empty.", "অনুমোদনের ধারা ফাঁকা।", "no_chain")
-    _ensure_workflow(actor, organization, office, chain)
     session.status, session.submitted_by, session.submitted_at, session.send_back_note = (
         OpeningStatus.SUBMITTED, actor, timezone.now(), "",
     )  # fmt: skip
     _bump(actor, session)
-    instance = engine.submit(actor, organization, APPROVAL_TYPE, session.pk)
-    audit.record(
-        actor, "br_items.opening.submitted", session, {"after": {"chain": chain, "incharge_step_skipped": own}}, organization=organization
-    )  # fmt: skip
+    instance = rulebook.ask(actor, organization, "opening", office, session.pk, written_by=_writers(session))
+    assert instance is not None  # an opening stock always has a step
+    chain = [step["resolver"] for step in instance.steps]
+    audit.record(actor, "br_items.opening.submitted", session, {"after": {"chain": chain}}, organization=organization)
     if instance.status == InstanceStatus.PENDING:
         emit(
             "br.opening.submitted", office=office, actor=actor, ref=("br_items.openingsession", str(session.pk)),
@@ -381,17 +351,22 @@ def send_back(actor: User, organization: Organization, office: Office, comment: 
 
 
 # ---------------------------------------------------------------- what the engine calls
+def _writers(session: OpeningSession) -> frozenset[uuid.UUID]:
+    """Who opened the sheet, who sent it and everybody who wrote a line on it."""
+    wrote = session.lines.values_list("updated_by_id", flat=True).distinct()
+    return rulebook.writers(session.created_by_id, session.submitted_by_id, *wrote)
+
+
 def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.DocumentInfo | None:
     session = (
         OpeningSession.objects.for_org(organization).select_for_update().filter(pk=pk).select_related("office").first()
     )
     if session is None or session.office.warehouse_id is None:
         return None
-    authors = frozenset(x for x in (session.created_by_id, session.submitted_by_id) if x)
     return workflow_registry.DocumentInfo(
         number=f"OPN-{session.office.display_code}", title=f"Opening stock {session.office.display_code}",
         version=session.version, open_for_approval=session.status == OpeningStatus.SUBMITTED,
-        warehouse_id=session.office.warehouse_id, requester_id=session.submitted_by_id, authors=authors,
+        warehouse_id=session.office.warehouse_id, requester_id=session.submitted_by_id, authors=_writers(session),
     )  # fmt: skip
 
 

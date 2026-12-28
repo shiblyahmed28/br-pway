@@ -34,7 +34,9 @@ def test_the_overview_has_every_section(org, admin, store):
     assert data["enforcement"]["defaults"]["incharge"]["direct_out"]["on"] is True
     assert data["enforcement"]["defaults"]["incharge"]["return"]["on"] is False
     assert data["enforcement"]["defaults"]["inspection_min_value"] == 500000
-    assert {c["doc_type"] for c in data["chains"]} == {"opening", "damage", "audit_adj", "over_limit"}
+    assert {c["doc_type"] for c in data["chains"]} == {
+        "stock_in", "opening", "damage", "pool_move", "audit_adj", "over_limit", "reversal",
+    }  # fmt: skip
     assert data["approver_subdiv"] == "either" and CML in [o["key"] for o in data["offices"]]
     assert {p["code"] for p in data["pools"]} >= {"IMP", "SAR", "CON", "PET", "RLF"}
 

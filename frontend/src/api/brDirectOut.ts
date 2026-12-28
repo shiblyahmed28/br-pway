@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { downloadFile } from './imports';
 import { apiFetch } from './client';
+import type { PaperReversal } from './brReversal';
 
 /** Typed client for the BR direct stock out endpoints (docs/API.md, prompts 4.2 and 4.3). */
 const BASE = '/api/v1/br/direct-out';
@@ -88,7 +89,14 @@ export interface DirectOutInput {
 }
 
 export type Stage =
-  'DRAFT' | 'WAITING_INCHARGE' | 'WAITING_TIER' | 'READY' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+  | 'DRAFT'
+  | 'WAITING_INCHARGE'
+  | 'WAITING_TIER'
+  | 'READY'
+  | 'POSTED'
+  | 'REVERSED'
+  | 'REJECTED'
+  | 'CANCELLED';
 
 export interface LineCheck {
   item: string;
@@ -101,6 +109,14 @@ export interface LineCheck {
 }
 
 export interface DirectOutDoc {
+  returns?: {
+    id: string;
+    item_code: string;
+    qty: string;
+    grade: string;
+    reason: string;
+    reversal: PaperReversal | null;
+  }[];
   id: string;
   stage: Stage;
   office: string;
@@ -260,6 +276,7 @@ export const printIssueChallan = (id: string, no: string) =>
 
 export interface PostedIssue {
   id: string;
+  reversal?: PaperReversal | null;
   challan_no: string;
   receiver_name_bn: string;
   receiver_name_en: string;

@@ -57,9 +57,9 @@ async function filesMailedTo(page: Page, user: string): Promise<string[]> {
   return Attachments.map((a) => a.FileName.split('.').at(-1) ?? '').sort();
 }
 
-/** The In-Charge says yes to the newest paper of the kind, on the approvals page. */
-async function inChargeApproves(browser: Browser, row: RegExp): Promise<Page> {
-  const page = await as(browser, 'ssae.rb', '/br/approvals', WIDE);
+/** Somebody says yes to the newest paper of the kind, on the approvals page: the In-Charge, unless named. */
+async function approves(browser: Browser, row: RegExp, user = 'ssae.rb'): Promise<Page> {
+  const page = await as(browser, user, '/br/approvals', WIDE);
   await page
     .getByRole('row', { name: row })
     .first()
@@ -194,7 +194,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   }
 });
 
-test('6. old clips come back against the issue; in stock once the In-Charge agrees', async ({
+test('6. old clips come back against the issue; in stock once the AEN agrees', async ({
   browser,
 }) => {
   const old = () => atMain(ERC, ', pool__code="SAR", grade__code="US"');
@@ -205,9 +205,11 @@ test('6. old clips come back against the issue; in stock once the In-Charge agre
   await pickItem(keeper, ERC);
   await keeper.getByRole('tabpanel').getByLabel('Quantity', { exact: true }).last().fill('285');
   await keeper.getByRole('button', { name: 'Receive', exact: true }).click();
-  await expect(keeper.getByText('Received.').first()).toBeVisible();
+  await expect(keeper.getByText(/^Sent for approval/).first()).toBeVisible();
   expect(old()).toBe(before); // a receipt waits for the In-Charge
-  await inChargeApproves(browser, /Recovered/i);
+  await approves(browser, /Recovered/i);
+  expect(old()).toBe(before); // checked by the In-Charge; the AEN's yes takes it into stock
+  await approves(browser, /Recovered/i, 'aen.rb');
   expect(old()).toBe(before + 285);
   await keeper.goto('/br/returns');
   await keeper.getByRole('tab', { name: 'Recovered' }).click();
@@ -323,7 +325,8 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   });
   await keeper.getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(keeper.getByText('Sent for approval').first()).toBeVisible();
-  await inChargeApproves(browser, /Against a purchase requisition/);
+  await approves(browser, /Against a purchase requisition/);
+  await approves(browser, /Against a purchase requisition/, 'aen.rb');
   await store.goto(link);
   await expect(store.getByText('Closed').first()).toBeVisible();
   await shot(store, '8-closed');

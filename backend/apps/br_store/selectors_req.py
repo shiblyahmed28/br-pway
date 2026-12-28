@@ -20,6 +20,7 @@ from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
 from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
+from .selectors_reverse import with_reversals
 
 # something that was handed out and still lies at the store
 _UNCOLLECTED = Exists(
@@ -128,6 +129,25 @@ def row(info: BrReqInfo, issues: list[BrReqIssue] | None = None) -> dict[str, An
     }  # fmt: skip
 
 
+def return_rows(organization: Organization, returns: QuerySet[BrReturn]) -> list[dict[str, Any]]:
+    """What came back on one paper. A return that was reversed stays in the list and says so."""
+    found = returns.select_related("line__item", "item", "grade").order_by("created_at")
+
+    def code(x: BrReturn) -> str:
+        item = x.line.item if x.line is not None else x.item
+        return item.code if item is not None else ""
+
+    return with_reversals(
+        organization,
+        "return",
+        [
+            {"id": str(x.document_id), "line_no": x.line.line_no if x.line else None, "item_code": code(x), "qty": x.qty,
+             "grade": x.grade.code, "reason": x.reason, "at": x.created_at}
+            for x in found
+        ],
+    )  # fmt: skip
+
+
 def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str, Any]:
     from apps.inventory import selectors as inventory
 
@@ -181,6 +201,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         }
         for x in BrReqIssue.objects.filter(requisition=r).select_related("issue").order_by("created_at")
     ]
+    issues = with_reversals(organization, "requisition_issue", issues)
     trail = (
         AuditLog.objects.for_org(organization)
         # core writes its own row for most steps under the same object: only BR's are the steps people know
@@ -215,6 +236,6 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         "is_writer": r.requester_id == actor.pk,
         "can_approve": bool(pending and workflow_selectors.waits_for(actor, organization, r.pk)),
         "waiting_on": [str(u) for u in pending.waiting_on] if pending else [],
-        "returns": [{"line_no": x.line.line_no if x.line else None, "qty": x.qty, "grade": x.grade.code, "reason": x.reason, "at": x.created_at} for x in BrReturn.objects.filter(requisition=r, line__isnull=False).select_related("line", "grade").order_by("created_at")],
+        "returns": return_rows(organization, BrReturn.objects.filter(requisition=r, line__isnull=False)),
         "timeline": [{"at": x.at, "action": x.action.rsplit(".", 1)[-1], "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiUpload } from './client';
 import { downloadFile } from './imports';
+import type { PaperReversal } from './brReversal';
 
 /** Typed client for the BR stock in endpoints (docs/API.md, prompt 4.4). */
 const BASE = '/api/v1/br/stock-in';
@@ -60,7 +61,8 @@ export interface ReceiptInput {
   lines: { item: string; pool: string; grade: string; qty: string; rate: string }[];
 }
 
-export type ReceiptStage = 'DRAFT' | 'WAITING_INCHARGE' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+export type ReceiptStage =
+  'DRAFT' | 'WAITING_INCHARGE' | 'POSTED' | 'REVERSED' | 'REJECTED' | 'CANCELLED';
 
 export interface ReceiptDoc {
   id: string;
@@ -181,6 +183,7 @@ export interface ReceiptRow {
   from_whom: string;
   voucher_no: string;
   note: string;
+  reversal?: PaperReversal | null;
 }
 
 export interface ReceiptFull extends ReceiptRow {

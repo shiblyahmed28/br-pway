@@ -264,7 +264,8 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
     );
     expect(paper.status).toBe(201);
     const sent = await call<{ id: string }>(keeper, 'post', `/stock-in/${made.body.id}/submit/`);
-    if (sent.status < 300) await answer(await at(browser, 'ssae.rb'), made.body.id);
+    if (sent.status < 300)
+      for (const user of ['ssae.rb', 'aen.rb']) await answer(await at(browser, user), made.body.id);
     return sent;
   };
   ok(await receive(50));

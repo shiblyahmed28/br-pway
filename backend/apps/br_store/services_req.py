@@ -24,7 +24,6 @@ from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import approvals as org_approvals
-from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.inventory import selectors as inventory_selectors
@@ -42,7 +41,7 @@ from core.common.exceptions import InvalidState, NotFoundError, PermissionDenied
 from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
-from . import chains
+from . import rulebook, selectors
 from .models import (
     BrIssueInfo,
     BrReqInfo,
@@ -59,7 +58,6 @@ from .services_out import _invalid, _quantity, _uuid, _work, engine_challan
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
 ISSUE = "workflow.requisition.issue"
-CHAIN = ("office_in_charge",)
 RETURN_KIND = replace(returns.KIND, permission=RECEIVE, source_doc_type="br.return")
 ZERO = Decimal(0)
 
@@ -269,19 +267,16 @@ def _ensure_pickable(organization: Organization, office: Office) -> None:
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> Requisition:
-    """Send it to the Store In-Charge (the chain of the store is made first). What the In-Charge writes counts as
-    approved by them (D-BR-088): no approval is started and the requester hears that it is approved."""
+    """Send it to the approver of the rule book (`rulebook.py`, `requisition`): the Store In-Charge, or the AEN/SAEN
+    when the In-Charge wrote it."""
     info = _info(organization, pk, lock=True)
     if info.requisition.requester_id != actor.pk:
         raise PermissionDeniedError()
     _ensure_pickable(organization, info.office)
-    if holders.is_in_charge(actor, organization, info.office):
-        requisition = requisitions.submit(actor, organization, pk, _version(pk), pre_approved=True)
-        _record(actor, "submitted", requisition, organization)
-        _record(actor, "incharge_step_skipped", requisition, organization)
-        return requisition  # `on_core_approved` tells the requester
-    chains.ensure_workflow(actor, organization, requisitions.APPROVAL_TYPE, info.office, list(CHAIN), "চাহিদাপত্র")
-    requisition = requisitions.submit(actor, organization, pk, _version(pk))
+    wrote = rulebook.writers(actor.pk, info.created_by_id, info.updated_by_id)
+    found = rulebook.prepare(actor, organization, "requisition", info.office, written_by=wrote)
+    with rulebook.sending(found):
+        requisition = requisitions.submit(actor, organization, pk, _version(pk))
     _record(actor, "submitted", requisition, organization)
     _tell("br.req.created", _info(organization, pk), actor)
     return requisition
@@ -415,7 +410,7 @@ def send_back(actor: User, organization: Organization, pk: uuid.UUID, comment: s
     info = visible(actor, organization, pk)
     engine.act(actor, organization, _instance(organization, pk).pk, "RETURN", comment)
     _record(actor, "sent_back", info.requisition, organization, comment=comment)
-    _tell("br.req.sent_back", info, actor)
+    _tell("br.req.sent_back", info, actor, reason=comment)
     return Requisition.objects.get(pk=pk)
 
 
@@ -424,7 +419,7 @@ def reject(actor: User, organization: Organization, pk: uuid.UUID, comment: str)
     info = visible(actor, organization, pk)
     engine.act(actor, organization, _instance(organization, pk).pk, "REJECT", comment)
     _record(actor, "rejected", info.requisition, organization, comment=comment)
-    _tell("br.req.rejected", info, actor)
+    _tell("br.req.rejected", info, actor, reason=comment)
     return Requisition.objects.get(pk=pk)
 
 
@@ -683,7 +678,7 @@ def _collected(actor: User, organization: Organization, info: BrReqInfo, row_id:
 
 # ---------------------------------------------------------------- return of unused items
 def returned_qty(line: RequisitionLine) -> Decimal:
-    return BrReturn.objects.filter(line=line).aggregate(t=Sum("qty"))["t"] or ZERO
+    return selectors.standing(BrReturn.objects.filter(line=line)).aggregate(t=Sum("qty"))["t"] or ZERO
 
 
 def asked_back_qty(line: RequisitionLine) -> Decimal:
@@ -749,7 +744,8 @@ def create_return(
 
 
 def issue_returned_qty(issue: Any, item_id: uuid.UUID) -> Decimal:
-    return BrReturn.objects.filter(issue=issue, item_id=item_id).aggregate(t=Sum("qty"))["t"] or ZERO
+    rows = selectors.standing(BrReturn.objects.filter(issue=issue, item_id=item_id))
+    return rows.aggregate(t=Sum("qty"))["t"] or ZERO
 
 
 @transaction.atomic

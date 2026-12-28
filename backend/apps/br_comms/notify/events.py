@@ -60,7 +60,47 @@ def register_all() -> None:
         "পরের ধাপের অনুমোদন",
         "Approval reaches the next step",
         ("APPROVER",),
-        variables=("document", "detail"),
+        variables=("document", "paper", "detail"),
+    )
+    r(
+        "br.approval.reminder",
+        "br_store",
+        "অনুমোদন বাকি, স্মরণ",
+        "Reminder: an approval still waits",
+        ("APPROVER",),
+        variables=("document", "paper", "detail"),
+    )
+    r(
+        "br.approval.den_may_act",
+        "br_store",
+        "উত্তর আসেনি, ডিইএন এখন সিদ্ধান্ত দিতে পারবেন",
+        "No answer: the DEN may decide now",
+        ("APPROVER",),
+        variables=("document", "paper", "detail"),
+    )
+    r(
+        "br.paper.approved",
+        "br_store",
+        "আপনার কাগজ অনুমোদিত",
+        "Your paper was approved",
+        ("SUBJECT",),
+        variables=("document", "paper", "detail"),
+    )
+    r(
+        "br.paper.sent_back",
+        "br_store",
+        "আপনার কাগজ ফেরত এসেছে",
+        "Your paper was sent back",
+        ("SUBJECT",),
+        variables=("document", "paper", "detail", "reason"),
+    )
+    r(
+        "br.paper.rejected",
+        "br_store",
+        "আপনার কাগজ বাতিল হয়েছে",
+        "Your paper was rejected",
+        ("SUBJECT",),
+        variables=("document", "paper", "detail", "reason"),
     )
     r(
         "br.email.cap_reached",
@@ -129,7 +169,7 @@ def register_all() -> None:
         "সরাসরি ইস্যু বাতিল",
         "Direct out rejected",
         ("SUBJECT",),
-        variables=("challan_no",),
+        variables=("challan_no", "reason"),
     )
     r(
         "br.direct_out.sent_back",
@@ -180,8 +220,8 @@ def register_all() -> None:
         ("REQUESTER",),
     )
     r("br.req.approved", "br_store", "চাহিদা অনুমোদিত", "Requisition approved", ("REQUESTER",))
-    r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",))
-    r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",))
+    r("br.req.rejected", "br_store", "চাহিদা বাতিল", "Requisition rejected", ("REQUESTER",), variables=("reason",))
+    r("br.req.sent_back", "br_store", "চাহিদা ফেরত", "Requisition sent back", ("REQUESTER",), variables=("reason",))
     r(
         "br.req.stock_arrived",
         "br_store",

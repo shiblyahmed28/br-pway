@@ -18,7 +18,7 @@ from core.settings_registry.models import SettingChange, SettingValue
 from core.settings_registry.registry import Level
 
 from . import policy
-from .models import BrIssueInfo, IssueLimit, IssueStage, WorkType
+from .models import BrIssueInfo, BrReturn, IssueLimit, IssueStage, WorkType
 from .settings_defs import TXN_TYPES
 
 
@@ -70,7 +70,8 @@ def overrides(organization: Organization, offices: list[Office]) -> list[dict[st
 def chains(organization: Organization) -> list[dict[str, Any]]:
     names = {
         "opening": ("Opening stock", "প্রারম্ভিক মজুদ"), "damage": ("Damage write-off", "ক্ষতিগ্রস্ত মাল বাদ"),
-        "audit_adj": ("Audit adjustment", "মজুদ যাচাই সমন্বয়"), "over_limit": ("Over-limit issue", "ঊর্ধ্ব সীমার ইস্যু"),
+        "stock_in": ("Stock in", "স্টক ইন"), "pool_move": ("Category move", "ক্যাটাগরি স্থানান্তর"),
+        "reversal": ("Reversal", "রিভার্সাল"), "audit_adj": ("Audit adjustment", "মজুদ যাচাই সমন্বয়"), "over_limit": ("Over-limit issue", "ঊর্ধ্ব সীমার ইস্যু"),
     }  # fmt: skip
     out = []
     for doc, (key, txn) in policy.CHAINS.items():
@@ -151,11 +152,12 @@ def month_used(
     start = timezone.make_aware(datetime(today.year, today.month, 1))
     lines = StockDocumentLine.objects.filter(
         organization=organization, document__br_issue__office=office, document__state="POSTED",
-        document__transaction__posted_at__gte=start,
+        document__transaction__posted_at__gte=start, document__transaction__reversed_by__isnull=True,
     )  # fmt: skip
     moves = InventoryMovement.objects.filter(
-        organization=organization, txn__document__br_issue__office=office, posted_at__gte=start
-    )
+        organization=organization, txn__document__br_issue__office=office, posted_at__gte=start,
+        txn__reversed_by__isnull=True,
+    )  # fmt: skip
     open_lines = StockDocumentLine.objects.filter(
         organization=organization, document__br_issue__office=office,
         document__br_issue__stage__in=OPEN_STAGES, document__created_at__gte=start,
@@ -212,6 +214,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
     from core.audit.models import AuditLog
 
     from . import services_out
+    from .selectors_req import return_rows
 
     document = info.document
     lines = [
@@ -241,7 +244,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
         "expects_recovery": info.expects_recovery, "expected_recovery_qty": info.expected_recovery_qty,
         "note": info.note, "version": document.version, "number": document.number, "lines": lines, "checks": checks,
         "children": [str(x.document_id) for x in info.children.all()],
-        "recovery": recovery_dict(info),
+        "recovery": recovery_dict(info), "returns": return_rows(organization, BrReturn.objects.filter(issue=info)),
         "timeline": [{"at": x.at, "action": x.action.removeprefix("br_store.direct_out."), "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip
 
@@ -512,3 +515,8 @@ def filter_direct_outs(
         except ValueError:
             continue
     return rows
+
+
+def standing(returns: Any) -> Any:
+    """Of these returns, the ones that were not reversed."""
+    return returns.filter(document__transaction__reversed_by__isnull=True)

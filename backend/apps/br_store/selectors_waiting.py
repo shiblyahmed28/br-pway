@@ -18,7 +18,7 @@ from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
 from . import policy, selectors, selectors_inbox
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer, ReversalRequest
 
 LINE_LIMIT = 500  # an opening session may hold many lines; the full list is on its own page
 Fact = dict[str, str]
@@ -212,7 +212,22 @@ def _reopen(organization: Organization, pk: uuid.UUID) -> Found | None:
     return [*month, *_fact("reason", ret.reopen_reason)], []
 
 
+def _reversal(organization: Organization, pk: uuid.UUID) -> Found | None:
+    """The paper to undo as its approver saw it, with the reason of the store first."""
+    row = ReversalRequest.objects.filter(organization=organization, pk=pk).first()
+    if row is None:
+        return None
+    lines = [
+        _line(x.item, x.qty, pool=x.pool, grade=x.grade)
+        for x in row.transaction.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no")[
+            :LINE_LIMIT
+        ]
+    ]
+    return [*_fact("reversal_of", bn_digits(row.number), row.number), *_fact("reason", row.reason)], lines
+
+
 _READERS = {
+    "br_reversal": _reversal,
     "br_return_reopen": _reopen,
     "br_direct_out_incharge": _direct_out, "br_direct_out_tier": _direct_out,
     "br_stock_in_incharge": _receipt, "br_stock_in": _receipt,

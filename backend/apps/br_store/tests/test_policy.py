@@ -1,6 +1,7 @@
 # ruff: noqa: E501
-"""4.1: the policy decisions. The pure functions (`pick`, `adjust_chain`, `evaluate`) are tested case by case; the
-fetching ones (`incharge_required`, `inspection_required`, `limit_for`, `check_line`, `chain_for`) against real rows."""
+"""4.1: the policy decisions. The pure function `evaluate` is tested case by case; the fetching ones
+(`incharge_required`, `inspection_required`, `limit_for`, `check_line`) against real rows. Who approves: test_rulebook.
+"""
 
 from __future__ import annotations
 
@@ -9,31 +10,12 @@ from decimal import Decimal as D
 import pytest
 
 from apps.br_items.tests.world import build_store
-from apps.br_store import policy, services
+from apps.br_store import policy, rulebook, services
 from apps.br_store.models import IssueLimit
 from apps.br_store.policy import Limit, Used
 from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
-
-
-# ---------------------------------------------------------------- pure: enforcement and chains
-@pytest.mark.parametrize(
-    ("chain", "incharge", "expected"),
-    [
-        (["office_in_charge", "sub_division"], True, ["office_in_charge", "sub_division"]),
-        (["sub_division"], True, ["office_in_charge", "sub_division"]),  # added first when missing
-        (["sub_division", "office_in_charge"], True, ["office_in_charge", "sub_division"]),  # and moved first
-        (["office_in_charge", "sub_division"], False, ["sub_division"]),  # taken out when off
-        (["sub_division", "division"], False, ["sub_division", "division"]),
-        (["sub_division", "division"], None, ["sub_division", "division"]),  # no switch for this document
-        (["office_in_charge", "division"], None, ["office_in_charge", "division"]),
-        ([], True, ["office_in_charge"]),
-        ([], False, []),
-    ],
-)
-def test_the_incharge_switch_puts_the_first_step_in_or_takes_it_out(chain, incharge, expected):
-    assert policy.adjust_chain(chain, incharge) == expected
 
 
 # ---------------------------------------------------------------- pure: limits, tiers
@@ -134,7 +116,7 @@ def test_incharge_follows_the_default_then_the_office_override(org, store):
     )
     services.save_override(store.actor, org, office, "direct_out", incharge=False, inspection=None, reason="one person")
     assert policy.incharge_required(office, "direct_out") is False
-    assert policy.incharge_required(office, "damage") is True  # other types keep the default
+    assert policy.incharge_required(office, "audit_adj") is True  # other types keep the default
     settings_services.set_value(store.actor, "br.enforce.incharge_return", True, organization=org)
     assert policy.incharge_required(office, "return") is True  # the default moved, no override here
     services.save_override(store.actor, org, office, "direct_out", incharge=None, inspection=None)  # both None: removed
@@ -216,23 +198,19 @@ def test_check_line_reads_the_row_and_the_month(org, store):
     assert policy.check_line(store.office, store.item, pool, D(10**6))["status"] == "within"
 
 
-def test_chain_for_reads_the_setting_and_the_incharge_switch(org, store):
-    office = store.office
-    assert policy.chain_for("damage", office) == ["office_in_charge", "sub_division"]
-    services.save_override(store.actor, org, office, "damage", incharge=False, inspection=None)
-    assert policy.chain_for("damage", office) == ["sub_division"]
+def test_the_chain_follows_the_setting_and_the_stores_own_switch(org, store):
+    def chain(code):
+        return [x.resolver for x in rulebook.steps(code, store.office)]
+
+    def switch(txn, on):
+        services.save_override(store.actor, org, store.office, txn, incharge=on, inspection=None)
+
+    assert chain("damage") == ["sub_division"]
+    switch("damage", True)
     services.save_chain(store.actor, org, "damage", ["sub_division", "division"])
-    services.save_override(store.actor, org, office, "damage", incharge=True, inspection=None)
-    assert policy.chain_for("damage", office) == ["office_in_charge", "sub_division", "division"]
-    assert policy.chain_for("opening", office) == ["office_in_charge", "sub_division"]
-    assert policy.chain_for("over_limit", office) == []  # no In-Charge step; the tiers of the limit decide when empty
+    assert chain("damage") == ["office_in_charge", "sub_division", "division"]
+    assert chain("opening") == ["office_in_charge", "sub_division"]
+    switch("opening", False)
+    assert chain("opening") == ["sub_division"]
     services.save_chain(store.actor, org, "over_limit", ["sub_division", "division"])
-    assert policy.chain_for("over_limit", office) == ["sub_division", "division"]
-
-
-def test_the_opening_chain_follows_the_stores_own_incharge_switch(org, store):
-    from apps.br_items import services_opening
-
-    assert services_opening.chain_for(org, store.office) == ["office_in_charge", "sub_division"]
-    services.save_override(store.actor, org, store.office, "opening", incharge=False, inspection=None)
-    assert services_opening.chain_for(org, store.office) == ["sub_division"]
+    assert chain("direct_out_over") == ["sub_division", "division"]

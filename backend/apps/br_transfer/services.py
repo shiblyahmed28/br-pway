@@ -25,7 +25,7 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Employee, Office
-from apps.br_store import chains, policy
+from apps.br_store import policy, rulebook
 from apps.br_store import services_req as store_requisitions
 from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid, engine_challan
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool, StockTransfer, TransferState
@@ -485,9 +485,7 @@ def _closed(actor: User, info: TransferOrderInfo, stage: str) -> None:
 
 # ---------------------------------------------------------------- dispatch
 def dispatch_needs_incharge(actor: User, organization: Organization, source: Office) -> bool:
-    return policy.incharge_required(source, "transfer_dispatch") and not holders.is_in_charge(
-        actor, organization, source
-    )
+    return rulebook.needs_incharge(actor, source, "transfer_dispatch")
 
 
 @transaction.atomic
@@ -505,9 +503,10 @@ def dispatch(actor: User, organization: Organization, pk: uuid.UUID, data: dict[
     if dispatch_needs_incharge(actor, organization, info.source):
         info.stage = TransferStage.WAITING_DISPATCH
         info.save()
-        chains.ensure_workflow(actor, organization, DISPATCH_TYPE, info.source, [policy.INCHARGE], "স্থানান্তর প্রেরণ")
-        instance = engine.submit(actor, organization, DISPATCH_TYPE, info.pk)
-        if instance.status == InstanceStatus.PENDING:
+        instance = rulebook.ask(
+            actor, organization, "transfer_dispatch", info.source, info.pk, written_by=rulebook.writers(actor.pk)
+        )
+        if instance is not None and instance.status == InstanceStatus.PENDING:
             emit("br.transfer.dispatch_waiting", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
                  context={**_words(info), "approver_user_ids": [str(u) for u in instance.waiting_on], "office": info.source.display_code})  # fmt: skip
         return info
@@ -772,11 +771,10 @@ def resubmit_shortage(actor: User, organization: Organization, pk: uuid.UUID, re
 
 
 def _propose_shortage(actor: User, organization: Organization, info: TransferOrderInfo) -> None:
-    chain = policy.chain_for("damage", info.source)
-    chains.ensure_workflow(actor, organization, SHORTAGE_TYPE, info.source, chain, "স্থানান্তরে ঘাটতি")
-    instance = engine.start(
-        actor, organization, SHORTAGE_TYPE, info.pk
-    )  # the receiver is outside the source store's reach, so no `submit`
+    instance = rulebook.ask(  # the receiver is outside the source store's reach
+        actor, organization, "transfer_shortage", info.source, info.pk, written_by=rulebook.writers(actor.pk), own_scope=False
+    )  # fmt: skip
+    assert instance is not None  # a difference always has a step
     _record(actor, "shortage_proposed", info, organization, qty=str(info.shortage_qty))
     emit("br.transfer.shortage", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
          context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code, "subject_user_id": str(info.ordered_by_id),

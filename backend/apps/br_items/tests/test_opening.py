@@ -16,6 +16,7 @@ from apps.br_org.models import Office
 from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
+from apps.br_store import rulebook
 from apps.masterdata import services as md
 from apps.masterdata.models import UOM
 from core.organizations.tests.fixtures import client_for
@@ -203,12 +204,16 @@ def test_an_empty_draft_cannot_be_submitted_and_needs_the_right(org, who, store)
     assert send(who["AEN-CML"], "post", URL + "submit/").status_code == 403  # AEN approves, does not enter
 
 
+def asked(store):
+    return [step.resolver for step in rulebook.steps("opening", store.office)]
+
+
 def test_without_incharge_approval_the_chain_starts_at_the_sub_division(org, who, store):
-    settings_services.set_value(None, services_opening.INCHARGE_SETTING, False, organization=org)
+    settings_services.set_value(None, "br.enforce.incharge_opening", False, organization=org)
     from core.settings_registry import selectors
 
     selectors.bump_version()
-    assert services_opening.chain_for(org, store.office) == ["sub_division"]
+    assert asked(store) == ["sub_division"]
     sk = who["SK-CML"]
     put(sk, [line(store.item, 4)])
     steps = send(sk, "post", URL + "submit/").json()["approval"]["steps"]
@@ -223,10 +228,10 @@ def test_the_chain_follows_the_setting(org, store):
 
     selectors.bump_version()
     # 4.1: with the store's In-Charge approval on (the default) the Store In-Charge is always the first step
-    assert services_opening.chain_for(org, store.office) == ["office_in_charge", "sub_division", "division"]
+    assert asked(store) == ["office_in_charge", "sub_division", "division"]
     settings_services.set_value(None, "br.enforce.incharge_opening", False, organization=org)
     selectors.bump_version()
-    assert services_opening.chain_for(org, store.office) == ["sub_division", "division"]
+    assert asked(store) == ["sub_division", "division"]
 
 
 def test_a_chain_that_names_the_division_ends_with_the_den(org, who, store):

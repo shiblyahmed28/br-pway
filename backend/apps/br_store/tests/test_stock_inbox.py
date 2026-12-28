@@ -23,6 +23,7 @@ STOCK, INBOX = "/stock/", "/approvals/inbox/"
 def w(org):
     world = World(org, build_store(org))
     world.stock(1000)
+    world.set("br.enforce.incharge_damage", True)  # two steps, to see a paper go from one to the other
     return world
 
 

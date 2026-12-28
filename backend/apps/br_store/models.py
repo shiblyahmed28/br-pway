@@ -93,6 +93,7 @@ class IssueStage(models.TextChoices):
     POSTED = "POSTED", "Posted"
     REJECTED = "REJECTED", "Rejected"
     CANCELLED = "CANCELLED", "Cancelled"
+    REVERSED = "REVERSED", "Reversed"
 
 
 class ReceiverKind(models.TextChoices):
@@ -207,10 +208,11 @@ class ReceiptKind(models.TextChoices):
 
 class ReceiptStage(models.TextChoices):
     DRAFT = "DRAFT", "Draft"
-    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for the Store In-Charge"
+    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for approval"  # SSAE or AEN/SAEN: the approval knows the step
     POSTED = "POSTED", "Posted"
     REJECTED = "REJECTED", "Rejected"
     CANCELLED = "CANCELLED", "Cancelled"
+    REVERSED = "REVERSED", "Reversed"
 
 
 class BrReceiptInfo(BaseModel, OrgOwnedModel):
@@ -334,9 +336,11 @@ class BrReturn(BaseModel, OrgOwnedModel):
 
 class DamageStage(models.TextChoices):
     WAITING = "WAITING", "Waiting for approval"
+    SENT_BACK = "SENT_BACK", "Sent back for correction"  # the stock stays blocked
     WRITTEN_OFF = "WRITTEN_OFF", "Written off"
     REJECTED = "REJECTED", "Rejected, stock released"
     CANCELLED = "CANCELLED", "Cancelled, stock released"
+    REVERSED = "REVERSED", "Reversed"
 
 
 class BrDamage(BaseModel, OrgOwnedModel):
@@ -357,10 +361,12 @@ class BrDamage(BaseModel, OrgOwnedModel):
 
 
 class MoveStage(models.TextChoices):
-    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for the Store In-Charge"
+    WAITING_INCHARGE = "WAITING_INCHARGE", "Waiting for approval"  # the approval knows whose step it is
+    SENT_BACK = "SENT_BACK", "Sent back for correction"  # the stock stays held
     POSTED = "POSTED", "Posted"
     REJECTED = "REJECTED", "Rejected"
     CANCELLED = "CANCELLED", "Cancelled"
+    REVERSED = "REVERSED", "Reversed"
 
 
 class PoolTransfer(BaseModel, OrgOwnedModel):
@@ -385,9 +391,11 @@ class PoolTransfer(BaseModel, OrgOwnedModel):
 class AuditStage(models.TextChoices):
     COUNTING = "COUNTING", "Counting"
     WAITING = "WAITING", "Waiting for approval"
+    SENT_BACK = "SENT_BACK", "Sent back, count again"
     POSTED = "POSTED", "Adjusted"
     REJECTED = "REJECTED", "Rejected"
     CANCELLED = "CANCELLED", "Cancelled"
+    REVERSED = "REVERSED", "Reversed"
 
 
 class AuditSheet(BaseModel, OrgOwnedModel):
@@ -484,3 +492,39 @@ class BrReturnRequest(BaseModel, OrgOwnedModel):
             ),
         ]
         indexes = [models.Index(fields=["requisition", "state"])]
+
+
+class ReversalStage(models.TextChoices):
+    WAITING = "WAITING", "Waiting for approval"
+    SENT_BACK = "SENT_BACK", "Sent back for correction"
+    DONE = "DONE", "Reversed"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class ReversalRequest(BaseModel, OrgOwnedModel):
+    """A store asks to undo a posted paper (13.1). The approval posts the exact opposite in the ledger; the paper, its
+    reversal and this request all stay. `kind` and `paper_id` name the BR paper (`services_reverse.KINDS`)."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=20)
+    paper_id = models.UUIDField()
+    number = models.CharField(max_length=60)  # the number people know the paper by
+    transaction = models.ForeignKey("inventory.InventoryTransaction", on_delete=models.PROTECT, related_name="+")
+    reversal = models.OneToOneField(
+        "inventory.InventoryTransaction", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.CharField(max_length=300)
+    stage = models.CharField(max_length=10, choices=ReversalStage.choices, default=ReversalStage.WAITING)
+    note = models.CharField(max_length=500, blank=True)  # the approver's words
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["office", "stage"], name="br_reversal_office_stage_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["transaction"],
+                condition=Q(stage__in=["WAITING", "SENT_BACK"]),
+                name="br_reversal_one_open",
+            )
+        ]

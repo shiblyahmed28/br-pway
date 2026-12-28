@@ -14,6 +14,7 @@ import { IssueTab } from './returns/IssueTab';
 import { MoveTab } from './returns/MoveTab';
 import { OpenRecoveries } from './returns/OpenRecoveries';
 import { RecoveredTab } from './returns/RecoveredTab';
+import { ReversalTab } from './returns/ReversalTab';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -34,7 +35,7 @@ export default function ReturnsPage() {
       <h1>{t('ret.title')}</h1>
       <p>{t('ret.subtitle')}</p>
       <ReturnRequests />
-      {['recovered', 'damage', 'move'].includes(wanted) && (
+      {['recovered', 'damage', 'move', 'reversal'].includes(wanted) && (
         <StorePicker
           value={office}
           onChange={(key) =>
@@ -83,6 +84,11 @@ export default function ReturnsPage() {
                   key: 'move',
                   label: t('ret.tabs.move'),
                   children: <MoveTab key={office} office={office} />,
+                },
+                {
+                  key: 'reversal',
+                  label: t('ret.tabs.reversal'),
+                  children: <ReversalTab key={office} office={office} />,
                 },
               ]
             : []),

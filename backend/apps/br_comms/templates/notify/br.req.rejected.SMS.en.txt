@@ -1,1 +1,1 @@
-BR P-Way: Your requisition {{ ref }} was rejected.
+BR P-Way: Your requisition {{ ref }} was rejected. Reason: {{ reason }}

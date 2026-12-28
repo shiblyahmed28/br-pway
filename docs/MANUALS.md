@@ -131,7 +131,7 @@ Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Sto
 | Prepare the monthly return | Monthly return | Check the month → Mark as checked |
 
 ### 4.2 Store In-Charge (SSAE)
-Same menu plus approval work. Approves what the keeper sends (when the switch is on), asks for transfers (Requisitions → Ask for a transfer), writes purchase requisitions, submits the monthly return. An In-Charge's own entries skip the In-Charge step.
+Same menu plus approval work. Approves what the keeper sends (when the switch is on), asks for transfers (Requisitions → Ask for a transfer), writes purchase requisitions, submits the monthly return. What an In-Charge writes goes to the AEN/SAEN; nobody approves an own paper.
 
 ### 4.3 AEN / SAEN
 Approvals (over-limit issues, purchase requisitions step 1, damage, audit differences), Store-to-Store Transfer (find stock in other stores, order), Reports, Current stock, Rail map, Organogram.
@@ -200,12 +200,21 @@ flowchart TD
   R --> V[Recovered: against a challan, condition S/H or U/S]
   R --> D[Damage: quantity blocked at once]
   R --> M[Category move: between categories with a challan]
-  V --> IC[Store In-Charge approves]
-  IC --> S[Stock in S A Return, U/S]
-  D --> A[Approvers agree]
+  V --> IC[Store In-Charge checks]
+  IC --> IA[AEN / SAEN approves]
+  IA --> S[Stock in S A Return, U/S]
+  M --> MA[AEN / SAEN approves]
+  MA --> MS[Moved, challan number]
+  D --> A[AEN / SAEN answers]
   A -- yes --> W[Written off]
   A -- refused --> B[Comes back to stock]
 ```
+
+**Sent back:** the paper shows the answer. A damage report or a category move is corrected in the same tab with **Correct** and **Send again**; its stock stays blocked meanwhile.
+
+**A posted paper was wrong:** open its list (receipts, challans, damage reports, moves, counts) and press **Ask for reversal**, with a reason. The AEN/SAEN answers under Approvals. After the yes the opposite entry is posted; the paper and its reversal both stay in the list. The requests of the store are under **Returns → Reversal**.
+
+**Nobody answers:** the approver is reminded every day. After three days the DEN can answer a stock in, requisition, damage report, category move or count too. Both numbers are master settings.
 
 ### 5.4 Store-to-store transfer
 
@@ -235,8 +244,9 @@ flowchart TD
   D --> E[DEN step 2]
   E --> F[Awaiting supply]
   F --> G[Keeper: Stock in, Against purchase requisition, attach contract papers]
-  G --> H[Store In-Charge approves]
-  H --> I[Stock goes up, requisition Closed]
+  G --> H[Store In-Charge checks]
+  H --> HA[AEN / SAEN approves]
+  HA --> I[Stock goes up, requisition Closed]
 ```
 
 An item can be asked for only in a category where the store holds it (for example Imprest is refused for the clips).
@@ -359,9 +369,9 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
 | 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
-| 6 | `sk.cml`, `ssae.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
+| 6 | `sk.cml`, `ssae.cml`, `aen.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve; AEN Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
 | 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Dispatch → print challan and gate pass; Cumilla: Receive | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
-| 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge approves | "In approval", "Awaiting supply", then "Closed" |
+| 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge and AEN approve | "In approval", "Awaiting supply", then "Closed" |
 | 9 | `sk.cml`, `ssae.cml` | Monthly return → last month → Mark as checked; In-Charge Submit | Draft → Checked → Locked; mail with PDF and Excel to AEN, SAEN, DEN, CE, ADG |
 | 10 | `den1.ctg`, `adg.infra`, `aen.cml` | Dashboards; AEN opens a Feni document address | DEN sees its stores; HQ all; AEN gets "not found" for Feni |
 | 11 | `adg.infra` | Rail map → click the track Laksam–Cumilla → click an office | Gauge, km, speed, responsible people with phone numbers; stock summary |

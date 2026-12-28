@@ -1,0 +1,4 @@
+Subject: {{ document }}: rejected
+
+{{ office_name }}: the paper you sent, {{ paper }}, was rejected. Reason: {{ reason }}
+{{ detail }}

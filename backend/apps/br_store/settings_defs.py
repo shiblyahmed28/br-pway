@@ -23,12 +23,15 @@ TXN_TYPES = {
     "pool_move": ("category move", "ক্যাটাগরি স্থানান্তর"),
 }
 
+# docs/WORKFLOW.md: the AEN/SAEN answers a damage report and a category move, with no check by the SSAE before (13.1)
+NO_INCHARGE_STEP = frozenset({"return", "damage", "pool_move"})
+
 for _txn, (_en, _bn) in TXN_TYPES.items():
     register(
         SettingDef(
             f"br.enforce.incharge_{_txn}",
             SettingType.BOOL,
-            _txn != "return",
+            _txn not in NO_INCHARGE_STEP,
             f"Store In-Charge approval for {_en}",
             f"{_bn}: স্টোর ইনচার্জের অনুমোদন",
             levels=PER_STORE,
@@ -75,7 +78,7 @@ register(
     SettingDef(
         "br.chain.damage",
         SettingType.TEXT,
-        "office_in_charge,sub_division",
+        "sub_division",
         "Damage approval chain",
         "ক্ষতি বাতিলের অনুমোদনের ধারা",
         pattern=CHAIN_PATTERN,
@@ -87,6 +90,19 @@ register(
         "Audit adjustment approval chain",
         "অডিট সমন্বয়ের অনুমোদনের ধারা",
         pattern=CHAIN_PATTERN,
+    ),
+    *(
+        SettingDef(key, SettingType.TEXT, default, en, bn, pattern=CHAIN_PATTERN)
+        for key, default, en, bn in (
+            ("br.chain.stock_in", "office_in_charge,sub_division", "Stock in approval chain", "স্টক ইন অনুমোদনের ধারা"),
+            (
+                "br.chain.pool_move",
+                "sub_division",
+                "Category move approval chain",
+                "ক্যাটাগরি স্থানান্তরের অনুমোদনের ধারা",
+            ),
+            ("br.chain.reversal", "sub_division", "Reversal approval chain", "রিভার্সাল অনুমোদনের ধারা"),
+        )
     ),
     SettingDef(
         "br.stock_in.rate_required",

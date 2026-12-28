@@ -19,7 +19,7 @@
         "Choose where the items came from.",
         "Enter the item, quantity and unit rate.",
         "Attach the papers and submit.",
-        "If Store In-Charge approval is on, the stock is added after the approval."
+        "The receipt goes to the Store In-Charge (where that check is on) and then to the AEN or SAEN. The stock is added after their approval."
       ]
     },
     "requisition": {

@@ -143,20 +143,26 @@ def test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_
 
 
 # ---------------------------------------------------------------- draft and approval
-def test_what_the_incharge_writes_for_a_person_is_approved_at_once(org, w, django_capture_on_commit_callbacks):
-    """D-BR-088, UPSTREAM-010: a store has one In-Charge, and nobody answers their own document."""
+def test_what_the_incharge_writes_for_a_person_goes_to_the_aen(org, w, django_capture_on_commit_callbacks):
+    """CO-203: it was approved at once (D-BR-088). Their own step is skipped, but somebody is always asked."""
     from apps.br_org.models import Employee
+    from apps.br_store import approval_notices
 
+    approval_notices.connect()  # another test may have cleared the bus
     Employee.objects.filter(pk=w.man.pk).update(user=w.req)
     doc = make(w, w.ic, via="OFFICE", requester=str(w.man.pk), qty="7")
     with django_capture_on_commit_callbacks(execute=True):
         done = step(w.ic, doc["id"], "submit")
     assert done.status_code == 200, done.json()
-    assert done.json()["state"] == "APPROVED" and float(done.json()["lines"][0]["approved"]) == 7
-    assert [x["action"] for x in done.json()["timeline"]] == ["created", "submitted", "incharge_step_skipped"]
+    assert done.json()["state"] == "PENDING_APPROVAL"
     assert send(w.ic, "get", "/approvals/inbox/").json()["results"] == []
-    told = Delivery.objects.filter(event_code="br.req.approved")
-    assert told.exists() and not Delivery.objects.filter(event_code="br.req.created").exists()
+    assert Delivery.objects.filter(event_code="br.approval.next_step", recipient=w.aen).exists()
+    aen = client_for(w.aen, org)
+    row = next(x for x in send(aen, "get", "/approvals/inbox/").json()["results"] if x["document_id"] == doc["id"])
+    answer = {"action": "APPROVE", "comment": ""}
+    with django_capture_on_commit_callbacks(execute=True):
+        assert send(aen, "post", f"/approvals/{row['id']}/act/", answer).status_code == 200
+    assert Delivery.objects.filter(event_code="br.req.approved").exists()
     issued = step(w.sk, doc["id"], "issue").json()
     assert issued["state"] == "COMPLETED" and on_hand(w) == D(2000 - 7)
 

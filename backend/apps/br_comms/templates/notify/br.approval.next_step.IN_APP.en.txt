@@ -1,4 +1,4 @@
 Subject: {{ document }}: your approval is needed
 
-{{ office_name }}: {{ document }} {{ ref }} is waiting for your approval.
+{{ office_name }}: {{ paper }} is waiting for your approval.
 {{ detail }}

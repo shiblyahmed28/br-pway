@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useDirectOut, usePostedIssues, useReturnToIssue } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { BR_STORE_NS } from '../i18n';
+import { ReturnRows } from './ReturnRows';
+import { ReversalButton } from './ReversalButton';
 
 const GRADES = ['NEW', 'SH', 'US'];
 
@@ -21,6 +23,7 @@ export function IssueTab() {
   const send = useReturnToIssue();
   const bn = i18n.language === 'bn';
   const items = [...new Map((doc.data?.lines ?? []).map((l) => [l.item, l])).values()];
+  const chosen = list.data?.results.find((r) => r.id === id);
   const submit = async () => {
     if (!id || !item) return;
     try {
@@ -93,7 +96,16 @@ export function IssueTab() {
         >
           {t('ret.submit')}
         </Button>
+        {chosen && (
+          <ReversalButton
+            kind="direct_out"
+            paper={chosen.id}
+            number={chosen.challan_no}
+            reversal={chosen.reversal}
+          />
+        )}
       </div>
+      <ReturnRows rows={doc.data?.returns ?? []} />
     </section>
   );
 }

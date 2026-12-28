@@ -29,7 +29,6 @@ def run(user, org, code, **kw):
 
 def written_off(world):
     pk = damage(world).json()["id"]
-    world.approve(pk, world.incharge)
     world.approve(pk, world.aen)
 
 

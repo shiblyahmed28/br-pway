@@ -99,7 +99,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | PATCH | /br/stock-in/batches/{id}/ | `{title_bn?, reference_no?, date?, is_active?}`; 404 for another store's source | `br.store.receive` | 9 | D-BR-097 |
 | GET, POST | /br/stock-in/ | List (filters `stage`, `office`; paged) / make a draft `{office, kind, header{received_on, from_whom, voucher_no, pr_ref?, issue?, source{id\|title_bn,reference_no,date}}, lines[{item,pool,grade,qty,rate}]}`; kinds `AGAINST_PR`,`PROJECT`,`CONTRACT`,`SECTION_REHAB`,`RECOVERED`,`DIRECT` | `br.store.receive` | 4.4 | |
 | GET, PATCH | /br/stock-in/{id}/ | One receipt with lines, value, `source`, `issue`, `attachments`, `timeline`; PATCH changes a draft (lines replaced; the kind cannot change) | `br.store.receive` | 4.4 | |
-| POST | /br/stock-in/{id}/submit/ | Papers must be attached for `AGAINST_PR`, `PROJECT`, `CONTRACT`, `SECTION_REHAB` (`papers_required`). Waits for the Store In-Charge when the store's `DIRECT_IN` switch is on and the sender is not the In-Charge; otherwise posts through core | `br.store.receive` | 4.4 | |
+| POST | /br/stock-in/{id}/submit/ | Papers must be attached for `AGAINST_PR`, `PROJECT`, `CONTRACT`, `SECTION_REHAB` (`papers_required`). Always waits for approval: the SSAE (where the store's `DIRECT_IN` switch is on and the SSAE did not write it), then the AEN/SAEN, whose yes posts it (13.1) | `br.store.receive` | 4.4 | |
 | GET | /documents/stock_in/{id}/print/receipt/ | The Bangla receipt PDF of a posted stock in (core print route, BR template); 404 for another office or an unposted receipt (D-BR-056) | any member (office scope in the render) | 4.4 | |
 | POST | /br/stock-in/{id}/cancel/ | Cancel a draft or a receipt waiting for the In-Charge | `br.store.receive` | 4.4 | |
 | POST | /br/direct-out/{id}/close-recovery/ | The In-Charge closes an issue's "recovery due" badge `{reason}` (409 when nothing was expected or it is closed) | `br.store.approve` | 4.4 | |
@@ -134,11 +134,17 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/audits/{id}/cancel/ | Cancel a sheet that is counting or waiting | `br.audit.run` | 4.7 | |
 | GET | /br/audits/{id}/sheet/ | The count sheet as a Bangla PDF | `br.audit.run` | 4.7 | |
 | GET, POST | /br/damage/ | List (`stage`, `office`; paged) / report damage `{office, item, pool, grade, qty, reason}`: the quantity is blocked (core status change to DAMAGED) and the report goes up the chain `br.chain.damage` | `br.store.damage` | 4.6 | |
-| GET | /br/damage/{id}/ | One report: stage `WAITING`, `WRITTEN_OFF`, `REJECTED`, `CANCELLED`, item, qty, reason, approver note | `br.store.damage` | 4.6 | |
-| POST | /br/damage/{id}/cancel/ | Withdraw a waiting report; the stock is released | `br.store.damage` | 4.6 | |
-| GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, to_grade (optional), qty, reason}`: posts at once or waits for the Store In-Charge (`POOL_MOVE` switch); one challan number | `br.store.pool_move` | 4.6 | |
+| GET | /br/damage/{id}/ | One report: stage `WAITING`, `SENT_BACK`, `WRITTEN_OFF`, `REJECTED`, `CANCELLED`, `REVERSED`, `mine`, item, qty, reason, approver note | `br.store.damage` | 4.6 | |
+| POST | /br/damage/{id}/cancel/ | Withdraw a waiting report or one that was sent back; the stock is released; only its writer | `br.store.damage` | 4.6 | |
+| POST | /br/damage/{id}/submit/ | Correct a report that was sent back (the body of a new one) and send it again; only its writer, else 403; another stage 409. The answer has a new `id`, because the block is a new document | `br.store.damage` | 13.1 | |
+| GET, POST | /br/pool-moves/ | List / move `{office, item, grade, from_pool, to_pool, to_grade (optional), qty, reason}`: waits for the approvers of `br.chain.pool_move` and holds the stock; one challan number at posting | `br.store.pool_move` | 4.6 | |
 | GET | /br/pool-moves/{id}/ | One move with `challan_no`, stage | `br.store.pool_move` | 4.6 | |
-| POST | /br/pool-moves/{id}/cancel/ | Withdraw a move waiting for the In-Charge | `br.store.pool_move` | 4.6 | |
+| POST | /br/pool-moves/{id}/cancel/ | Withdraw a move that waits or was sent back | `br.store.pool_move` | 4.6 | |
+| POST | /br/pool-moves/{id}/submit/ | Correct a move that was sent back and send it again; only its writer | `br.store.pool_move` | 13.1 | |
+| GET, POST | /br/reversals/ | List of the own stores (paged) / ask `{kind, paper, reason}`; kinds: `stock_in`, `direct_out`, `requisition_issue`, `return`, `damage`, `category_move`, `count`. A request open (`open_exists`) or items that came back (`came_back`): 400; not posted, already reversed or of another store: 404 | `br.reversal.ask` | 13.1 | |
+| GET | /br/reversals/{id}/ | One request: `stage` (`WAITING`, `SENT_BACK`, `DONE`, `REJECTED`, `CANCELLED`), `number` of the paper, `reversal_number`, `note`, `is_writer` | `br.reversal.ask` | 13.1 | |
+| POST | /br/reversals/{id}/submit/ | Send a request again that was sent back, `{reason}`; only its writer | `br.reversal.ask` | 13.1 | |
+| POST | /br/reversals/{id}/cancel/ | Take a request back; only its writer | `br.reversal.ask` | 13.1 | |
 | GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
 | GET | /br/transfer-requests/{id}/ | One request with its lines and the orders made from it | `br.stock.view` | 5.1 | |
 | POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |

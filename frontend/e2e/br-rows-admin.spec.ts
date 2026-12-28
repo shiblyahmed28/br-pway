@@ -269,8 +269,8 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
     await expect(admin.getByRole('row', { name: /one person/ })).toBeVisible();
     await shot(admin, 'rows-store-settings');
     const chains = facts<string[][]>(`${BOSS}
-from apps.br_store import policy
-print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(key=k))) for k in ("${KST}", "${RB}")]))`);
+from apps.br_store import rulebook
+print("E2E " + json.dumps([[s.resolver for s in rulebook.steps("opening", Office.objects.get(key=k))] for k in ("${KST}", "${RB}")]))`);
     expect(chains[0]![0]).toBe('sub_division');
     expect(chains[1]![0]).toBe('office_in_charge');
 

@@ -13,12 +13,13 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { PaperList } from '@/features/br-common/PaperList';
 import { SourceBatches } from './SourceBatches';
+import { ReversalButton } from './returns/ReversalButton';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
 registerBrStoreStrings();
 
-const STAGES = ['DRAFT', 'WAITING_INCHARGE', 'POSTED', 'REJECTED', 'CANCELLED'];
+const STAGES = ['DRAFT', 'WAITING_INCHARGE', 'POSTED', 'REVERSED', 'REJECTED', 'CANCELLED'];
 
 /** Stock in: the receipts of the store (list, detail with lines and papers, print of the Bangla receipt). */
 export default function ReceiptsPage() {
@@ -95,10 +96,18 @@ export default function ReceiptsPage() {
                     </Popconfirm>
                   </>
                 )}
-                {row.stage === 'POSTED' && (
-                  <Button type="link" onClick={() => void print(row)}>
-                    {t('in.list.print')}
-                  </Button>
+                {['POSTED', 'REVERSED'].includes(row.stage) && (
+                  <>
+                    <Button type="link" onClick={() => void print(row)}>
+                      {t('in.list.print')}
+                    </Button>
+                    <ReversalButton
+                      kind="stock_in"
+                      paper={row.id}
+                      number={row.number}
+                      reversal={row.reversal}
+                    />
+                  </>
                 )}
               </>
             ),

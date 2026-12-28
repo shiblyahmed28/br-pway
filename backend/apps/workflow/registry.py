@@ -60,6 +60,8 @@ class Resolver:
     name_en: str
     name_bn: str
     resolve: Callable[[ResolveContext], Iterable[uuid.UUID]]  # user ids
+    # the step is passed over when the only people it names wrote the document, and another step follows
+    pass_own: bool = False
 
 
 _resolvers: dict[str, Resolver] = {}
@@ -136,6 +138,17 @@ class DocumentType:
 
 _types: dict[str, DocumentType] = {}
 _rule_keys: set[str] = set()
+_reminds: list[Callable[[Any], bool]] = []
+
+
+def take_reminders(theirs: Callable[[Any], bool]) -> None:
+    """An app that reminds the approvers of some approvals itself names them here; the engine leaves those alone."""
+    if theirs not in _reminds:
+        _reminds.append(theirs)
+
+
+def reminded_elsewhere(instance: Any) -> bool:
+    return any(theirs(instance) for theirs in _reminds)
 
 
 def keep_rules(*keys: str) -> None:

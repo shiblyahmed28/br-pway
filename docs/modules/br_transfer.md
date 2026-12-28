@@ -37,7 +37,7 @@ stateDiagram-v2
 2. The resolver picks the lowest office whose scope contains both the source and destination (sub-division, else division, else zone).
 3. The order text defaults to the BR wording (see the challan sample) and is editable. It is printed in the challan remarks.
 4. A carrier (employee) is required at dispatch. A gate pass number is generated if `br.gatepass.on_dispatch`.
-5. In transit, stock sits in the core in-transfer state. Receiving posts at the destination. Shortage = dispatched − received, with a reason; it creates a write-off proposal through the damage chain.
+5. In transit, stock sits in the core in-transfer state. Receiving posts at the destination. Shortage = dispatched − received, with a reason; it creates a write-off proposal for the AEN/SAEN of the giving store (`docs/modules/approvals.md`).
 6. Inspection enforcement: office override, then `br.enforce.inspection_transfer`, plus the value threshold.
 
 ## Screens

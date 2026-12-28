@@ -23,6 +23,7 @@ from apps.br_transfer.models import TransferOrderInfo, TransferRequest
 from apps.inventory.models import InventoryBalance, StockTransfer, TransferState
 from apps.workflow.models import ApprovalInstance
 from apps.workflow.services import engine
+from core.common.exceptions import PermissionDeniedError
 from core.organizations.tests.fixtures import client_for
 from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
@@ -275,8 +276,8 @@ def test_a_shortage_goes_up_the_damage_chain_and_is_written_off(org, lab):
     assert res["stage"] == "SHORTAGE" and res["shortage_qty"] == 30 and res["qty_received"] == 170
     assert lab.on_hand(lab.cml) == D(170) and lab.on_hand(lab.lkm) == D(300)
     assert lab.on_hand(lab.lkm, "IN_TRANSIT") + lab.on_hand(lab.cml, "IN_TRANSIT") == D(30)
-    lab.approve(order["id"], lab.ssae_lkm)  # the chain of the source store: In-Charge, then AEN
-    assert lab.get(order["id"]).json()["stage"] == "SHORTAGE"
+    with pytest.raises(PermissionDeniedError):
+        lab.approve(order["id"], lab.ssae_lkm)  # the AEN/SAEN of the giving store answers, nobody before them
     lab.approve(order["id"], lab.aen)
     closed = lab.get(order["id"]).json()
     assert closed["stage"] == "CLOSED"
@@ -590,12 +591,11 @@ def test_a_refused_shortage_can_be_sent_up_again_with_a_new_reason(org, lab):
         lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "again"}).status_code == 409
     )  # waiting
     instance = ApprovalInstance.objects.filter(document_id=order["id"], status="PENDING").get()
-    engine.act(lab.ssae_lkm, org, instance.pk, "REJECT", "need the police report")
+    engine.act(lab.aen, org, instance.pk, "REJECT", "need the police report")
     assert lab.get(order["id"]).json()["stage"] == "SHORTAGE"
     assert lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": " "}).status_code == 400
     again = lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "police report no. 12"})
     assert again.status_code == 200, again.json()
-    lab.approve(order["id"], lab.ssae_lkm)
     lab.approve(order["id"], lab.aen)
     assert lab.get(order["id"]).json()["stage"] == "CLOSED"
     assert lab.go(order["id"], "shortage-resubmit", "sk_cml", {"shortage_reason": "x"}).status_code == 409

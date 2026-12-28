@@ -210,6 +210,7 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
 }) => {
   const keeper = await people.keeper(browser);
   const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
   const before = held(CHAIR, 'PET');
   const receive = (kind: string, pool: string, header = {}) => ({
     office: RB,
@@ -227,6 +228,8 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   expect(Number(direct.body.total)).toBe(250);
   await call(keeper, 'post', `/stock-in/${direct.body.id}/submit/`);
   await answer(incharge, direct.body.id);
+  expect(held(CHAIR, 'PET')).toBe(before); // checked, not yet stock
+  await answer(officer, direct.body.id);
   const posted = (await call<Doc>(keeper, 'get', `/stock-in/${direct.body.id}/`)).body;
   expect(posted.stage).toBe('POSTED');
   expect(posted.number).toBeTruthy();
@@ -256,6 +259,7 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   const sar = held(CHAIR, 'SAR');
   expect((await call(keeper, 'post', `/stock-in/${project.body.id}/submit/`)).status).toBe(200);
   await answer(incharge, project.body.id);
+  await answer(officer, project.body.id);
   expect(held(CHAIR, 'SAR')).toBe(sar + 10);
 });
 
@@ -363,7 +367,6 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   browser,
 }) => {
   const keeper = await people.keeper(browser);
-  const incharge = await people.incharge(browser);
   const officer = await people.aen(browser);
   const start = held(PAD, 'PET');
   const report = async () => {
@@ -382,12 +385,11 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const gone = await report();
   expect(held(PAD, 'PET')).toBe(start - 50);
   expect(held(PAD, 'PET', 'NEW', 'DAMAGED')).toBe(blocked + 50);
-  await answer(incharge, gone);
   await answer(officer, gone);
   expect((await call<Doc>(keeper, 'get', `/damage/${gone}/`)).body.stage).toBe('WRITTEN_OFF');
   expect(held(PAD, 'PET', 'NEW', 'DAMAGED')).toBe(blocked);
   const kept = await report();
-  await answer(incharge, kept, 'REJECT');
+  await answer(officer, kept, 'REJECT');
   expect(held(PAD, 'PET')).toBe(start - 50);
 
   const sar = held(CHAIR, 'SAR');
@@ -402,10 +404,8 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
     reason: 'Rows of the manual tests',
   });
   expect(moved.status, moved.text).toBe(201);
-  if (moved.body.stage !== 'POSTED') {
-    expect(held(CHAIR, 'SAR')).toBe(sar); // the In-Charge switch is on: it waits
-    await answer(incharge, moved.body.id);
-  }
+  expect(held(CHAIR, 'SAR')).toBe(sar); // it waits for the AEN
+  await answer(officer, moved.body.id);
   const done = (await call<Doc>(keeper, 'get', `/pool-moves/${moved.body.id}/`)).body;
   expect(done.stage).toBe('POSTED');
   expect(done.challan_no).toMatch(/^CH\//);
@@ -446,6 +446,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
   expect(consumable.status, consumable.text).toBe(201);
   await call(keeper, 'post', `/stock-in/${consumable.body.id}/submit/`);
   await answer(incharge, consumable.body.id);
+  await answer(officer, consumable.body.id);
   const warned = (await call<Doc>(keeper, 'get', path)).body.lines[0]!;
   expect(Number(warned.system)).toBe(system);
   expect(warned.moved).toBe(true);
@@ -663,4 +664,92 @@ test('TC-STORE-31: a paper that was sent back is corrected on the page and sent 
   expect(now.stage).toBe('READY'); // the same paper, within the limit now
   expect(Number(now.lines[0]!.qty)).toBe(20);
   await call(keeper, 'post', `/direct-out/${made.id}/cancel/`);
+});
+
+test('TC-STORE-33: a damage report that was sent back is corrected on the page and sent again', async ({
+  browser,
+}) => {
+  const officer = await people.aen(browser);
+  const keeper = await people.keeper(browser);
+  const reason = `Bent in the yard ${Date.now()}`;
+  const made = ok(
+    await call<Doc>(keeper, 'post', '/damage/', {
+      office: RB,
+      item: f.items[CHAIR],
+      pool: 'PET',
+      grade: 'NEW',
+      qty: '4',
+      reason,
+    }),
+  );
+  const blocked = held(CHAIR, 'PET', 'NEW', 'DAMAGED');
+  await answer(officer, made.id, 'RETURN');
+  expect(held(CHAIR, 'PET', 'NEW', 'DAMAGED')).toBe(blocked); // it stays blocked while it is corrected
+  await keeper.goto('/br/returns?tab=damage');
+  const row = keeper.getByRole('row', { name: new RegExp(reason) });
+  await expect(row).toContainText('Answer: ok');
+  await row.getByRole('button', { name: 'Correct' }).click();
+  await expect(keeper.getByLabel('Quantity')).toHaveValue('4');
+  await keeper.getByLabel('Quantity').fill('3');
+  await keeper.getByRole('button', { name: 'Send again' }).click();
+  await expect(row).toContainText('Waiting');
+  expect(held(CHAIR, 'PET', 'NEW', 'DAMAGED')).toBe(blocked - 1);
+  await shot(keeper, 'rows-damage-corrected');
+});
+
+test('TC-STORE-34: a posted receipt is undone: the store asks, the AEN sends back, then agrees', async ({
+  browser,
+}) => {
+  const officer = await people.aen(browser);
+  const incharge = await people.incharge(browser);
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'DIRECT',
+      header: {
+        received_on: new Date().toISOString().slice(0, 10),
+        from_whom: 'Rows',
+        voucher_no: 'V-34',
+      },
+      lines: [{ item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: '6', rate: '25' }],
+    }),
+  );
+  ok(await call(keeper, 'post', `/stock-in/${made.id}/submit/`));
+  await answer(incharge, made.id);
+  await answer(officer, made.id);
+  expect(held(CHAIR, 'PET')).toBe(before + 6);
+  const { number } = ok(await call<Doc>(keeper, 'get', `/stock-in/${made.id}/`));
+
+  await keeper.goto('/br/in/list');
+  const row = keeper.getByRole('row', { name: new RegExp(number) });
+  await row.getByRole('button', { name: `Ask for reversal ${number}` }).click();
+  await keeper.getByLabel('Why is it wrong?').fill('Counted twice');
+  await keeper.getByRole('dialog').getByRole('button', { name: 'Send' }).click();
+  await expect(keeper.getByRole('dialog')).toBeHidden();
+  expect(held(CHAIR, 'PET')).toBe(before + 6); // nothing moves before the answer
+  const asked = async () =>
+    ok(
+      await call<{ results: { id: string; paper_id: string; stage: string }[] }>(
+        keeper,
+        'get',
+        '/reversals/',
+      ),
+    ).results.find((r) => r.paper_id === made.id)!;
+  const request = await asked();
+  await answer(officer, request.id, 'RETURN');
+
+  await keeper.goto('/br/returns?tab=reversal');
+  const again = keeper.getByRole('row', { name: new RegExp(number) });
+  await expect(again).toContainText('Answer: ok');
+  await again.getByRole('textbox').fill('Counted twice, see the challan');
+  await again.getByRole('button', { name: 'Send again' }).click();
+  await expect(again.getByRole('button', { name: 'Send again' })).toBeHidden();
+  await answer(officer, request.id);
+  expect(held(CHAIR, 'PET')).toBe(before);
+  expect((await asked()).stage).toBe('DONE');
+  await keeper.goto('/br/in/list');
+  await expect(keeper.getByRole('row', { name: new RegExp(number) })).toContainText('Reversed by');
+  await shot(keeper, 'rows-reversed');
 });

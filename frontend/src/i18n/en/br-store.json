@@ -162,7 +162,10 @@
         "opening": "Opening stock",
         "damage": "Damage write-off",
         "audit_adj": "Audit adjustment",
-        "over_limit": "Over-limit issue"
+        "over_limit": "Over-limit issue",
+        "stock_in": "Stock in",
+        "pool_move": "Category move",
+        "reversal": "Reversal"
       },
       "addStep": "Add step",
       "up": "Move up",
@@ -401,8 +404,8 @@
       "required": "Procurement papers are required for this kind of receipt."
     },
     "review": {
-      "incharge": "Store In-Charge approval (stock in): ON",
-      "direct": "Store In-Charge approval (stock in): OFF",
+      "incharge": "The Store In-Charge checks this, then the AEN/SAEN approves it. After that it counts as stock.",
+      "direct": "This goes to the AEN/SAEN for approval. After that it counts as stock.",
       "submit": "Submit",
       "sending": "Sending…"
     },
@@ -419,7 +422,7 @@
       "title": "Stock received",
       "sentTitle": "Sent for approval",
       "number": "Receipt no.",
-      "waiting": "Waiting for the Store In-Charge. You will be told when it is approved.",
+      "waiting": "Waiting for approval. You will be told the answer.",
       "done": "Done"
     },
     "list": {
@@ -442,10 +445,11 @@
     },
     "stage": {
       "DRAFT": "Draft",
-      "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+      "WAITING_INCHARGE": "Waiting for approval",
       "POSTED": "Posted",
       "REJECTED": "Rejected",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "REVERSED": "Reversed"
     },
     "batch": {
       "title": "Sources (projects, contracts, sections)",
@@ -594,7 +598,8 @@
       "recovered": "Recovered",
       "damage": "Damage",
       "move": "Category move",
-      "issue": "Direct stock out"
+      "issue": "Direct stock out",
+      "reversal": "Reversal"
     },
     "rec": {
       "title": "Recovered material",
@@ -605,7 +610,7 @@
       "qty": "Quantity",
       "grade": "Condition",
       "submit": "Receive",
-      "done": "Received.",
+      "done": "Sent for approval. It is added to the stock when it is approved.",
       "openTitle": "Issues still waiting for old material",
       "openHint": "If no more will come back, stop waiting and give the reason.",
       "receiver": "Receiver",
@@ -631,7 +636,9 @@
         "WAITING": "Waiting for approval",
         "WRITTEN_OFF": "Written off",
         "REJECTED": "Rejected, stock released",
-        "CANCELLED": "Cancelled, stock released"
+        "CANCELLED": "Cancelled, stock released",
+        "SENT_BACK": "Sent back for correction",
+        "REVERSED": "Reversed"
       }
     },
     "mv": {
@@ -645,21 +652,27 @@
       "reason": "Reason",
       "submit": "Move",
       "list": "Moves",
-      "done": "Moved.",
-      "waiting": "Sent to the Store In-Charge.",
+      "waiting": "Sent for approval. The stock moves when it is approved.",
       "stage": {
-        "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+        "WAITING_INCHARGE": "Waiting for approval",
         "POSTED": "Done",
         "REJECTED": "Rejected",
-        "CANCELLED": "Cancelled"
+        "CANCELLED": "Cancelled",
+        "SENT_BACK": "Sent back for correction",
+        "REVERSED": "Reversed"
       },
       "toGrade": "New condition (optional)",
-      "sameGrade": "Same condition"
+      "sameGrade": "Same condition",
+      "cancel": "Cancel move"
     },
     "issue": {
       "title": "Return from a direct stock out",
       "challan": "Challan"
-    }
+    },
+    "note": "Answer: {{note}}",
+    "correct": "Correct",
+    "again": "Send again",
+    "notNow": "Not now"
   },
   "audit": {
     "title": "Physical audit",
@@ -703,7 +716,9 @@
       "WAITING": "Waiting for approval",
       "POSTED": "Adjusted",
       "REJECTED": "Rejected",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "SENT_BACK": "Sent back for correction",
+      "REVERSED": "Reversed"
     },
     "found": {
       "title": "Found stock not on the sheet",
@@ -801,7 +816,8 @@
       "challan": "Issue challan",
       "value": "Total value",
       "month": "Month",
-      "pr": "Purchase requisition"
+      "pr": "Purchase requisition",
+      "reversal_of": "Paper to reverse"
     },
     "line": {
       "item": "Item",
@@ -814,5 +830,42 @@
       "note": "Note"
     },
     "papers": "Papers"
+  },
+  "rev": {
+    "ask": "Ask for reversal",
+    "title": "Reverse {{no}}?",
+    "send": "Send",
+    "back": "Back",
+    "reason": "Why is it wrong?",
+    "hint": "The AEN/SAEN answers. After approval an opposite entry is posted. The paper stays in the list, together with its reversal.",
+    "sent": "The request was sent to the AEN/SAEN.",
+    "by": "Reversed by {{no}}",
+    "asked": {
+      "WAITING": "Reversal asked",
+      "SENT_BACK": "Reversal request sent back"
+    },
+    "list": "Reversals this store asked for",
+    "listHint": "Ask for a reversal from the paper itself: receipts, challans, damage reports, category moves and counts.",
+    "none": "No reversal was asked for.",
+    "again": "Send again",
+    "cancel": "Take back",
+    "cancelled": "The request was taken back.",
+    "returns": "Already came back",
+    "kind": {
+      "stock_in": "Stock in",
+      "direct_out": "Direct stock out",
+      "requisition_issue": "Issue on a requisition",
+      "return": "Return",
+      "damage": "Damage",
+      "category_move": "Category move",
+      "count": "Count"
+    },
+    "stage": {
+      "WAITING": "Waiting for approval",
+      "SENT_BACK": "Sent back for correction",
+      "DONE": "Reversed",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Taken back"
+    }
   }
 }

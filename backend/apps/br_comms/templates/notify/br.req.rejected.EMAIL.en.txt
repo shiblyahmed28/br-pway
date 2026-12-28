@@ -1,5 +1,5 @@
 Subject: Requisition rejected
 
-Your requisition {{ ref }} was rejected.
+Your requisition {{ ref }} was rejected. Reason: {{ reason }}
 
 — BR P-Way MMS

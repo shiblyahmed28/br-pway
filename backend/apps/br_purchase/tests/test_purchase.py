@@ -13,11 +13,12 @@ from apps.br_comms.models import Delivery
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
-from apps.br_purchase import services
 from apps.br_purchase.models import PurchaseRequisition, ReceiptLink
+from apps.br_store import rulebook
 from apps.br_store import services as store_services
 from apps.br_store.tests.test_direct_out import CML, World
 from apps.br_store.tests.test_stock_in import IN, body, go, papers
+from core.common.exceptions import ValidationFailed
 from core.organizations.tests.fixtures import client_for
 from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
@@ -72,7 +73,11 @@ def receive(w, pr_no, qty):
     doc = send(w.sk, "post", IN, body(w, kind="AGAINST_PR", qty=qty, header={"pr_ref": pr_no}))
     assert doc.status_code == 201, doc.json()
     papers(w, doc.json()["id"])
-    return go(w, doc.json()["id"], "submit")
+    sent = go(w, doc.json()["id"], "submit")
+    if sent.status_code == 200:
+        w.approve(doc.json()["id"], w.aen)
+        return send(w.sk, "get", f"{IN}{doc.json()['id']}/")
+    return sent
 
 
 def test_approved_then_partly_received_then_closed(org, w):
@@ -197,10 +202,14 @@ def test_above_the_threshold_the_zone_signs_too(org, w):
     settings_selectors.bump_version()
     made = draft(w)
     pr = PurchaseRequisition.objects.get(pk=made["id"])
-    assert services.chain_for(org, pr) == ["sub_division", "division", "zone"]
+
+    def asked():
+        return [step.resolver for step in rulebook.steps("purchase", pr.office, value=pr.est_total)]
+
+    assert asked() == ["sub_division", "division", "zone"]
     settings_services.set_value(w.admin, "br.pr.ce_threshold", 2000000, organization=org)
     settings_selectors.bump_version()
-    assert services.chain_for(org, pr) == ["sub_division", "division"]
+    assert asked() == ["sub_division", "division"]
 
 
 def test_the_den_closes_or_cancels_but_only_the_den(org, w):
@@ -239,12 +248,12 @@ def test_two_drafts_cannot_together_receive_more_than_approved(org, w):
         assert doc.status_code == 201
         papers(w, doc.json()["id"])
         drafts.append(doc.json()["id"])
-    assert go(w, drafts[0], "submit").json()["stage"] == "POSTED"
-    second = go(w, drafts[1], "submit")
-    assert second.status_code == 400 and second.json()["error"]["details"][0]["code"] in (
-        "over_approved",
-        "pr_not_open",
-    )
+    for pk in drafts:  # nor when they are sent
+        assert go(w, pk, "submit").status_code == 200
+    w.approve(drafts[0], w.aen)
+    with pytest.raises(ValidationFailed) as refused:
+        w.approve(drafts[1], w.aen)
+    assert refused.value.details[0]["code"] in ("over_approved", "pr_not_open")
     assert send(w.sk, "get", f"{PR}{pr['id']}/").json()["lines"][0]["qty_received"] == 80
 
 

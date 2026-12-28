@@ -202,7 +202,7 @@ def test_audits_are_office_bound(org, w):
     assert send(client_for(w.aen, org), "get", AUD).status_code == 403
 
 
-def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
+def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_opens_it_again(org, w):
     pk = start(w).json()["id"]
     count(w, pk, "990")
     send(w.sk, "post", f"{AUD}{pk}/submit/")
@@ -213,7 +213,7 @@ def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
     send(w.sk, "post", f"{AUD}{pk}/submit/")
     w.approve(pk, w.incharge, "RETURN", "recount please")
     got = send(w.sk, "get", f"{AUD}{pk}/").json()
-    assert got["stage"] == "REJECTED" and got["note"] == "recount please" and on_hand(w) == D(1000)
+    assert got["stage"] == "SENT_BACK" and got["note"] == "recount please" and on_hand(w) == D(1000)
 
 
 def test_a_count_on_a_line_whose_stock_moved_cannot_be_sent(org, w):
@@ -236,9 +236,21 @@ def test_the_approvers_are_told_when_a_count_with_differences_is_sent(org, w):
     assert emit.call_args.kwargs["context"]["approver_user_ids"]  # the engine's waiting approvers
 
 
-def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_count_open(org, w):
-    """In the demo the starter (In-Charge) is the only step-1 approver and the engine refuses; here that refusal is made
-    by hand, because the test world has more than one In-Charge holder."""
+def test_a_count_of_the_incharge_goes_to_the_aen(org, w):
+    """CO-203: it was refused, as nobody else could give the In-Charge step."""
+    ssae = client_for(w.incharge, org)
+    pk = send(ssae, "post", AUD, {"office": CML, "team": "SSAE"}).json()["id"]
+    row = next(
+        x for x in send(ssae, "get", f"{AUD}{pk}/").json()["lines"] if x["pool"] == "IMP" and x["grade"] == "NEW"
+    )
+    lines = {"lines": [{"line": row["id"], "counted": "990", "reason": "কম"}]}
+    assert send(ssae, "post", f"{AUD}{pk}/counts/", lines).status_code == 200
+    assert send(ssae, "post", f"{AUD}{pk}/submit/").json()["stage"] == "WAITING"
+    w.approve(pk, w.aen)
+    assert on_hand(w) == D(990)
+
+
+def test_a_count_that_nobody_can_answer_is_not_sent(org, w):
     from unittest import mock
 
     from core.common.exceptions import UnprocessableError
@@ -246,10 +258,10 @@ def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_co
     pk = start(w).json()["id"]
     count(w, pk, "990")
     refusal = UnprocessableError("too few", message_bn="কম", code="no_approver")
-    with mock.patch("apps.br_store.services_audit.engine.submit", side_effect=refusal):
+    with mock.patch("apps.br_store.rulebook.engine.submit", side_effect=refusal):
         res = send(w.sk, "post", f"{AUD}{pk}/submit/")
-    assert res.status_code == 400 and "starter_cannot_approve" in str(res.json())
-    assert "Store Keeper" in res.json()["error"]["message"]  # it says who must start the count
+    assert res.status_code == 422 and res.json()["error"]["code"] == "no_approver"
+    assert "SSAE → AEN/SAEN" in res.json()["error"]["message"]  # it names the posts that are empty
     assert send(w.sk, "get", f"{AUD}{pk}/").json()["stage"] == "COUNTING"  # nothing half-sent
 
 

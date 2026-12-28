@@ -20,6 +20,7 @@ from core.organizations.context import current_organization
 
 from . import selectors, services_in
 from .models import BrReceiptInfo, ReceiptStage
+from .selectors_reverse import with_reversals
 from .views import _actor, _Base
 
 RECEIVE = services_in.RECEIVE
@@ -76,7 +77,8 @@ class StockInListView(_Base):
             rows = rows.filter(office__key=key)
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([selectors.receipt_row(x) for x in page or []])
+        found = [selectors.receipt_row(x) for x in page or []]
+        return paginator.get_paginated_response(with_reversals(organization, "stock_in", found))
 
     @extend_schema(request=ReceiptWriteSerializer, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:

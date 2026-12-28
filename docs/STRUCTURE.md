@@ -48,7 +48,7 @@ backend/apps/
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
                  authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
-  br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet
+  br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
   br_purchase/   PurchaseRequisition(+Line), SupplyReceiptLink
   br_reports/    templates/ (challan, gate pass, bre1730), generators, MonthlyReturn, report catalogue registrations, schedules

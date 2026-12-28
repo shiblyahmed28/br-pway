@@ -1,13 +1,13 @@
 # ruff: noqa: E501
 """br_store policy: the questions every store flow asks (docs/modules/br_store.md, BR domain rules 4 and 5).
 
-The decisions are small pure functions (`evaluate`, `adjust_chain`) so they can be tested to the last case; the
-public functions (`incharge_required`, `inspection_required`, `limit_for`, `check_line`, `chain_for`) only fetch the
-rows and call them. Nothing here writes."""
+The decision about a limit is a small pure function (`evaluate`) so it can be tested to the last case; the public
+functions (`incharge_required`, `inspection_required`, `limit_for`, `check_line`) only fetch the rows and call it. Who
+approves a paper is not here but in `rulebook.py`. Nothing here writes."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -22,29 +22,22 @@ TXN_TYPES: tuple[str, ...] = tuple(_TXN_NAMES)
 INSPECTION_TXN = "transfer_receive"  # the row that holds an office's inspection answer
 OVER_LIMIT_CHAIN = "br.chain.over_limit"
 
-# document type -> (chain setting, transaction type whose In-Charge switch decides the first step; None: no In-Charge step)
+# document type -> (chain setting, transaction type whose In-Charge switch decides the first step; None: no In-Charge step).
+# The settings page edits these; `rulebook.py` reads them.
 CHAINS: dict[str, tuple[str, str | None]] = {
+    "stock_in": ("br.chain.stock_in", "direct_in"),
     "opening": ("br.chain.opening", "opening"),
     "damage": ("br.chain.damage", "damage"),
+    "pool_move": ("br.chain.pool_move", "pool_move"),
     "audit_adj": ("br.chain.audit_adj", "audit_adj"),
     "over_limit": (OVER_LIMIT_CHAIN, None),
+    "reversal": ("br.chain.reversal", None),
 }
-INCHARGE = "office_in_charge"
 ZERO = Decimal(0)
 COST_UNKNOWN = "cost_unknown"
 
 
 # ---------------------------------------------------------------- pure decisions
-def adjust_chain(chain: Sequence[str], incharge: bool | None) -> list[str]:
-    """With Store In-Charge approval on, `office_in_charge` is the first step (added when missing); off, it is dropped.
-    `incharge=None`: this document has no In-Charge switch, the chain is kept as set."""
-    steps = [c for c in chain if c]
-    if incharge is None:
-        return steps
-    rest = [c for c in steps if c != INCHARGE]
-    return [INCHARGE, *rest] if incharge else rest
-
-
 @dataclass(frozen=True)
 class Limit:
     """The numbers of one `IssueLimit` row (what `evaluate` needs)."""
@@ -160,13 +153,3 @@ def check_line(
     return evaluate(
         limit_for(office, item, pool), Decimal(qty), None if value is None else Decimal(value), month_used, cost_known
     )
-
-
-def chain_for(doc_type: str, office: Office, *, by_incharge: bool = False) -> list[str]:
-    """The approval chain of a document type at an office: the setting `br.chain.<type>`, with `office_in_charge` put
-    first or taken out by this office's In-Charge switch. Unknown resolver codes are dropped by the caller's engine.
-    `by_incharge`: the Store In-Charge wrote it, which counts as that step's approval, so it is left out (D-BR-088)."""
-    key, txn = CHAINS[doc_type]
-    chain = [c.strip() for c in str(setting(key, office)).split(",") if c.strip()]
-    steps = adjust_chain(chain, None if txn is None else incharge_required(office, txn))
-    return [c for c in steps if c != INCHARGE] if by_incharge else steps

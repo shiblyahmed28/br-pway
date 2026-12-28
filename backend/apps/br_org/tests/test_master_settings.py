@@ -235,8 +235,6 @@ def test_a_paper_sent_before_a_change_finishes_under_the_old_rule(org):
 # ---------------------------------------------------------------- every setting is proven both ways
 # What a later step builds. Its CO row has that step as target; the step removes the line here.
 WAITING = {
-    "br.approval.reminder_days": "13.1",  # TODO(CO-229)
-    "br.approval.den_after_days": "13.1",  # TODO(CO-229)
     "br.approval.den_large_excess": "13.2",  # TODO(CO-230)
     "br.approval.direct_out": "13.3",  # TODO(CO-228)
     "br.approval.in_*": "13.5",  # TODO(CO-231)

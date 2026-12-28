@@ -28,17 +28,18 @@ from apps.workflow import registry as workflow_registry
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, UnprocessableError
+from core.common.exceptions import InvalidState, NotFoundError
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import chains, policy
+from . import rulebook
 from .models import AuditLine, AuditSheet, AuditStage
 from .services_out import Line, _allocate, _invalid, _version, _wh
 
 AUDIT_TYPE = "br_audit"
 RUN_PERM = "br.audit.run"
+EDITABLE = (AuditStage.COUNTING, AuditStage.SENT_BACK)
 APPROVE_PERM = "br.audit.approve"
 SERIES = "br.audit"
 ZERO = Decimal("0")
@@ -109,7 +110,7 @@ def start(actor: User, organization: Organization, office: Office, data: dict[st
         if pool is None:
             raise _invalid("pool", "Unknown stock category.", "অজানা স্টক ক্যাটাগরি।", "pool")
     if AuditSheet.objects.filter(
-        organization=organization, office=office, pool=pool, stage__in=[AuditStage.COUNTING, AuditStage.WAITING]
+        organization=organization, office=office, pool=pool, stage__in=[*EDITABLE, AuditStage.WAITING]
     ).exists():
         raise _invalid(
             "pool",
@@ -163,7 +164,7 @@ def enter_counts(actor: User, organization: Organization, pk: uuid.UUID, rows: l
     """`[{line, counted, reason}]`: the counted quantity of a line (empty clears it). A stock line that was not on the
     sheet (found stock) is added with `{item, pool, grade, counted}`; its system quantity is what the book holds now."""
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage != AuditStage.COUNTING:
+    if sheet.stage not in EDITABLE:
         raise InvalidState()
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     by_id = {x.pk: x for x in sheet.lines.select_related("item__base_uom")}
@@ -224,7 +225,7 @@ def differences(sheet: AuditSheet) -> list[AuditLine]:
 def moved(organization: Organization, sheet: AuditSheet) -> dict[uuid.UUID, Decimal]:
     """Lines whose stock changed after the count started: `{line id: current on hand}`. The sheet is judged against
     its own snapshot; this is the warning that tells the team to recount."""
-    if sheet.stage not in (AuditStage.COUNTING, AuditStage.WAITING):
+    if sheet.stage not in (*EDITABLE, AuditStage.WAITING):
         return {}
     now = free_stock(organization, sheet.office, sheet.pool)
     out: dict[uuid.UUID, Decimal] = {}
@@ -235,11 +236,17 @@ def moved(organization: Organization, sheet: AuditSheet) -> dict[uuid.UUID, Deci
     return out
 
 
+def _writers(sheet: AuditSheet) -> frozenset[uuid.UUID]:
+    """Who started the count, who sent it and everybody who wrote a quantity on it."""
+    counted = sheet.lines.filter(counted_qty__isnull=False).values_list("updated_by_id", flat=True).distinct()
+    return rulebook.writers(sheet.created_by_id, sheet.updated_by_id, *counted)
+
+
 # ---------------------------------------------------------------- submit
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet:
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage != AuditStage.COUNTING:
+    if sheet.stage not in EDITABLE:
         raise InvalidState()
     lines = list(sheet.lines.all())
     if not any(x.counted_qty is not None for x in lines):
@@ -268,24 +275,8 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
         return sheet
     sheet.stage = AuditStage.WAITING
     sheet.save()
-    chains.ensure_workflow(
-        actor, organization, AUDIT_TYPE, sheet.office, policy.chain_for("audit_adj", sheet.office), "মজুদ যাচাই সমন্বয়"
-    )
-    try:
-        instance = engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
-    except UnprocessableError as refused:
-        if refused.code != "no_approver":
-            raise
-        # D-BR-049: the person who started a count may not approve it, so a count started by the In-Charge has nobody
-        # left at step 1. Say so, and say who must start it, instead of the engine's bare "too few people".
-        raise _invalid(
-            "lines",
-            "Nobody else can approve this count: the person who starts a count cannot approve it. "
-            "Ask the Store Keeper to start and send the count; the In-Charge and the AEN approve it.",
-            "এই গণনা অনুমোদনের মতো অন্য কেউ নেই: যিনি গণনা শুরু করেন তিনি অনুমোদন করতে পারেন না। "
-            "স্টোর কিপার গণনা শুরু ও জমা দিন; ইনচার্জ ও এইচএন অনুমোদন করবেন।",
-            "starter_cannot_approve",
-        ) from refused
+    instance = rulebook.ask(actor, organization, "count", sheet.office, sheet.pk, written_by=_writers(sheet))
+    assert instance is not None  # a difference always has a step
     _record(actor, "audit.submitted", sheet, organization, differences=len(diff))
     emit(
         "br.audit.submitted", office=sheet.office, actor=actor, ref=("br_store.audit", str(sheet.pk)),
@@ -332,7 +323,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
     sheet = _sheet(organization, pk, lock=True)
     if sheet.stage != AuditStage.WAITING:
         return
-    owner = sheet.created_by or actor  # the approvers need no stock right
+    owner = rulebook.posts_as(sheet.created_by, sheet.office, RUN_PERM)
     statuses = drafts.Statuses(organization)
     available = statuses.get(None, "AVAILABLE").pk
     doc_lines: list[drafts.DocumentLine] = []
@@ -393,7 +384,7 @@ def _closed(stage: str, action: str) -> Any:
 @transaction.atomic
 def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet:
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage not in (AuditStage.COUNTING, AuditStage.WAITING):
+    if sheet.stage not in (*EDITABLE, AuditStage.WAITING):
         raise InvalidState()
     if sheet.stage == AuditStage.WAITING:
         engine.withdraw(actor, organization, AUDIT_TYPE, pk)
@@ -416,7 +407,7 @@ def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.Docume
     return workflow_registry.DocumentInfo(
         number=sheet.ref_no, title=f"Physical audit {sheet.office.display_code}", version=1,
         open_for_approval=sheet.stage == AuditStage.WAITING, warehouse_id=_wh(sheet.office),
-        requester_id=sheet.created_by_id, authors=frozenset({sheet.created_by_id} if sheet.created_by_id else ()),
+        requester_id=sheet.updated_by_id or sheet.created_by_id, authors=_writers(sheet),
     )  # fmt: skip
 
 
@@ -425,7 +416,7 @@ def register() -> None:
         workflow_registry.DocumentType(
             code=AUDIT_TYPE, name_en="Physical audit adjustment", name_bn="মজুদ যাচাই সমন্বয়", approve_permission=APPROVE_PERM,
             submit_permission=RUN_PERM, load=_load, on_approved=_on_approved,
-            on_rejected=_closed(AuditStage.REJECTED, "audit.rejected"), on_returned=_closed(AuditStage.REJECTED, "audit.sent_back"),
+            on_rejected=_closed(AuditStage.REJECTED, "audit.rejected"), on_returned=_closed(AuditStage.SENT_BACK, "audit.sent_back"),
             link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip

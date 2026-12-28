@@ -23,6 +23,7 @@ from core.rbac.api.permissions import ANY_MEMBER
 
 from . import selectors, services_drafts, services_out, services_req
 from .models import BrIssueInfo, IssueStage
+from .selectors_reverse import with_reversals
 from .views import _actor, _Base
 
 ISSUE = services_out.ISSUE
@@ -76,7 +77,8 @@ class DirectOutListView(_Base):
         )
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([selectors.direct_out_row(x) for x in page or []])
+        found = [selectors.direct_out_row(x) for x in page or []]
+        return paginator.get_paginated_response(with_reversals(organization, "direct_out", found))
 
     @extend_schema(request=DirectOutWriteSerializer, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:

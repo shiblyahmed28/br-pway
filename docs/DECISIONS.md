@@ -104,3 +104,19 @@ Decision:
 - The panel "Going live" sits in the office card, not on a page of its own.
 Why: one place decides each question, and nothing starts to move stock by accident.
 Consequences: after the update `br_sync_roles` must run, and the Admin turns the waiting stores live.
+
+### D-BR-127: One rule book for all approvals  (2026-12-28) · Status: accepted
+Context: 13.1. Seven services each had their own idea of who approves, and three of them let the SSAE's own paper through. `docs/WORKFLOW.md` has the rules; these details were not written there.
+Decision:
+- `br_store/rulebook.py` decides, `docs/modules/approvals.md` holds the table, and a test compares the two. Replaces D-BR-088 (the In-Charge's own paper was approved at once) and `policy.chain_for`.
+- Everybody who wrote on a paper is an author and is never asked, also not as acting person or DEN.
+- The reminder comes for every kind of BR paper and again after as many days. The DEN may answer after `br.approval.den_after_days` only for the kinds docs/WORKFLOW.md names. Days are 24 hours from the moment the step began. The job runs every hour.
+- A paper that was sent back keeps its hold or block. A corrected damage report blocks the new quantity with a new stock document, so its id changes.
+- The SSAE step stays for a keeper's direct stock out and transfer release until the code goes to the SSAE (CO-248).
+- The engine name `br_stock_in_incharge` stays: papers and old messages point at it.
+Consequences: every stock in and every category move now waits for the AEN/SAEN. After the update `br_sync_roles` must run (new permissions).
+
+### D-BR-128: How a posted paper is undone  (2026-12-28) · Status: accepted
+Context: 13.1 asks for reversal: the store asks, the AEN/SAEN approves, both papers stay visible.
+Decision: one table `ReversalRequest` for all kinds. The yes of the AEN/SAEN posts the opposite entry through `posting.py`; the paper becomes `REVERSED` and shows the number. Refused when the stock has gone on or items came back on the issue. Not for opening stock (a count corrects it) and transfers (they belong to two stores).
+Why: nothing is deleted, and stock never goes below zero, also not backwards.

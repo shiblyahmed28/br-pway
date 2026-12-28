@@ -1487,6 +1487,37 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/damage/{id}/submit/:
+    post:
+      operationId: v1_br_damage_submit_create
+      description: Correct a report that was sent back and send it again. The answer
+        carries the new id.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/dashboard/{kind}/:
     get:
       operationId: v1_br_dashboard_retrieve
@@ -4029,6 +4060,36 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/pool-moves/{id}/submit/:
+    post:
+      operationId: v1_br_pool_moves_submit_create
+      description: Correct a move that was sent back and send it again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/purchase-requisitions/:
     get:
       operationId: v1_br_purchase_requisitions_retrieve
@@ -5042,6 +5103,118 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AnswerReturnRequest'
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/reversals/:
+    get:
+      operationId: v1_br_reversals_retrieve
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_reversals_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReversalRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/reversals/{id}/:
+    get:
+      operationId: v1_br_reversals_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/reversals/{id}/cancel/:
+    post:
+      operationId: v1_br_reversals_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/reversals/{id}/submit/:
+    post:
+      operationId: v1_br_reversals_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReversalReasonRequest'
+        required: true
       security:
       - webSession: []
         appToken: []
@@ -26049,6 +26222,49 @@ components:
       - grade
       - line_no
       - qty
+    ReversalKindEnum:
+      enum:
+      - category_move
+      - count
+      - damage
+      - direct_out
+      - requisition_issue
+      - return
+      - stock_in
+      type: string
+      description: |-
+        * `category_move` - category_move
+        * `count` - count
+        * `damage` - damage
+        * `direct_out` - direct_out
+        * `requisition_issue` - requisition_issue
+        * `return` - return
+        * `stock_in` - stock_in
+    ReversalReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - reason
+    ReversalRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ReversalKindEnum'
+        paper:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - kind
+      - paper
+      - reason
     ReverseRequest:
       type: object
       properties:

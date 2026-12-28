@@ -224,7 +224,7 @@ def save_chain(
     actor: User, organization: Organization, doc_type: str, chain: list[str], *, reason: str = ""
 ) -> list[str]:
     """Set the chain of a document type (`br.chain.<type>`). The In-Charge step is not edited here: the In-Charge switch
-    puts it first or takes it out when a document is submitted (`policy.chain_for`)."""
+    puts it first or takes it out when a document is submitted (`rulebook.steps`)."""
     if doc_type not in policy.CHAINS:
         raise NotFoundError()
     cleaned = [c.strip() for c in chain if c.strip()]

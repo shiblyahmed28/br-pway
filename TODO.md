@@ -19,7 +19,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 12.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7476941)
 
 ### Phase 13: Store workflows as decided
-- [ ] 13.1 One approval rule book {opus}
+- [x] 13.1 One approval rule book {opus} · model:opus
 - [ ] 13.2 Limits per post and item, per issue and per month {opus}
 - [ ] 13.3 Direct stock out {opus}
 - [ ] 13.4 Requisition from request to stock out {opus}
@@ -88,7 +88,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 |----|------|----------|--------|-----------------|-----------|--------|
 | CO-201 | gap | review | 13.6 | A transfer order holds one item only | an order with three items prints one challan with three lines | open |
 | CO-202 | gap | review | 14.3 | The B.R.E/1730 print does not match BR's form | page image next to the mockup, differences listed and accepted | open |
-| CO-203 | gap | review | 13.1 | The Store In-Charge's own entries skip approval | table test shows AEN/SAEN is always asked | open |
+| CO-203 | gap | review | 13.1 | The Store In-Charge's own entries skip approval | table test shows AEN/SAEN is always asked | done |
 | CO-204 | gap | first build | 15.4 | Forms start with the category Imprest even when the item cannot be held there | the category follows the chosen item | open |
 | CO-205 | gap | first build | 15.9 | "Something went wrong" was seen once on the office page right after sign-in | cause fixed, or a test shows it cannot happen | open |
 | CO-206 | manual-test | first build | 19.3 | The production files were never started | a clean machine reaches the login page | open |
@@ -114,7 +114,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
 | CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | open |
-| CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | open |
+| CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | open |
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | open |
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | open |
@@ -125,7 +125,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
-| CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
+| CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | done |
 | CO-241 | gap | 11.99 | 15.8 | The page beside the approval list shows the sender's English name on the Bangla screen | the name follows the language there and in the list | open |
 | CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
@@ -133,6 +133,9 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
 | CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | open |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
+| CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | open |
+| CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | open |
+| CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -185,6 +188,13 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 12.3 (D-BR-126): the DEN names who acts for an AEN, the AEN or SAEN who acts for an SSAE, the CE who acts for a DEN. The Admin can name anybody. A person who acts for the AEN may name like the AEN.
 - 12.3 (D-BR-126): somebody who is away can still log in, read and write papers, but approvals of the post are refused until they are back, and their own papers wait for the acting person. Nobody can approve their own paper, also not while acting for the approver.
 - 12.3 (D-BR-126): in a store without a keeper the SSAE also checks the monthly return before sending it.
+- 13.1 (D-BR-127): every stock in and every category move now waits for the AEN or SAEN, also when the SSAE wrote it. Before, the SSAE's own paper was posted without anybody's yes.
+- 13.1 (D-BR-127): a damage report goes straight to the AEN or SAEN; the SSAE is no longer asked first.
+- 13.1 (D-BR-127): a waiting paper reminds again every day, not only once, and this holds for every kind of paper. The days are counted as 24 hours from the moment the paper reached that person.
+- 13.1 (D-BR-127): who corrected a paper counts as its writer too and cannot approve it.
+- 13.1 (D-BR-127): a damage report or a move that is sent back keeps its stock blocked until it is sent again or taken back.
+- 13.1 (D-BR-128): opening stock and transfers cannot be reversed. A count corrects the first; a transfer belongs to two stores.
+- 13.1 (D-BR-128): an issue on which items already came back is reversed only after those returns are reversed.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

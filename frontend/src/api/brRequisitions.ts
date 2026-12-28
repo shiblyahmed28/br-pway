@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { downloadFile } from './imports';
+import type { PaperReversal } from './brReversal';
 import type { Page } from './paged';
 
 /** The Bangla challan of one handing out (the `BrReqIssue` id), as a PDF download. */
@@ -62,6 +63,7 @@ export interface ReqIssueRow {
   ready_at: string | null;
   collected_at: string | null;
   reversed: boolean;
+  reversal?: PaperReversal | null;
 }
 
 export interface ReqDoc extends Omit<ReqRow, 'lines'> {
@@ -78,7 +80,15 @@ export interface ReqDoc extends Omit<ReqRow, 'lines'> {
   };
   lines: ReqLine[];
   issues: ReqIssueRow[];
-  returns: { line_no: number; qty: number; grade: string; reason: string }[];
+  returns: {
+    id: string;
+    item_code: string;
+    line_no: number;
+    qty: number;
+    grade: string;
+    reason: string;
+    reversal: PaperReversal | null;
+  }[];
   can_approve: boolean;
   timeline: { at: string; action: string }[];
   collect?: { otp_required: boolean; issue: string; challenge_id?: string; masked_target?: string };

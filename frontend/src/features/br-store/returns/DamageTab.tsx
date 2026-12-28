@@ -1,11 +1,18 @@
 import { App as AntApp, Button, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCancelDamage, useDamageList, useProposeDamage } from '@/api/brMove';
+import {
+  useCancelDamage,
+  useCorrectDamage,
+  useDamageList,
+  useProposeDamage,
+  type MoveRow,
+} from '@/api/brMove';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
 import { ItemSelect } from './ItemSelect';
+import { ReversalButton } from './ReversalButton';
 
 const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
 const GRADES = ['NEW', 'SH', 'US'];
@@ -16,7 +23,10 @@ export function DamageTab({ office }: { office: string }) {
   const { message } = AntApp.useApp();
   const list = useDamageList();
   const send = useProposeDamage();
+  const resend = useCorrectDamage();
   const cancel = useCancelDamage();
+  const [fixing, setFixing] = useState<string>(); // the report that was sent back and is in the form now
+  const [code, setCode] = useState('');
   const [item, setItem] = useState<string>();
   const [pool, setPool] = useState('IMP');
   const [grade, setGrade] = useState('NEW');
@@ -26,10 +36,30 @@ export function DamageTab({ office }: { office: string }) {
   const submit = async () => {
     if (!item) return;
     try {
-      await send.mutateAsync({ office, item, pool, grade, qty, reason });
+      const body = { office, item, pool, grade, qty, reason };
+      if (fixing) await resend.mutateAsync({ id: fixing, body });
+      else await send.mutateAsync(body);
+      setFixing(undefined);
       setQty('');
       setReason('');
       void message.success(t('ret.dmg.done'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const correct = (r: MoveRow) => {
+    setFixing(r.id);
+    setItem(r.item ?? undefined);
+    setCode(r.item_code);
+    setPool(r.pool);
+    setGrade(r.grade);
+    setQty(String(Number(r.qty)));
+    setReason(r.reason);
+  };
+  const drop = async (id: string) => {
+    try {
+      await cancel.mutateAsync(id);
+      if (fixing === id) setFixing(undefined);
     } catch (error) {
       void message.error(errorText(error));
     }
@@ -42,7 +72,14 @@ export function DamageTab({ office }: { office: string }) {
         <div className="br-out-grid">
           <label className="br-out-field">
             <span>{t('ret.dmg.item')}</span>
-            <ItemSelect office={office} label={t('ret.dmg.item')} value={item} onChange={setItem} />
+            <ItemSelect
+              key={code}
+              office={office}
+              label={t('ret.dmg.item')}
+              value={item}
+              onChange={setItem}
+              code={code}
+            />
           </label>
           <label className="br-out-field">
             <span>{t('ret.dmg.pool')}</span>
@@ -83,11 +120,12 @@ export function DamageTab({ office }: { office: string }) {
           <Button
             type="primary"
             disabled={!item || !qty || !reason}
-            loading={send.isPending}
+            loading={send.isPending || resend.isPending}
             onClick={() => void submit()}
           >
-            {t('ret.dmg.submit')}
+            {t(fixing ? 'ret.again' : 'ret.dmg.submit')}
           </Button>
+          {fixing && <Button onClick={() => setFixing(undefined)}>{t('ret.notNow')}</Button>}
         </div>
       </section>
       <section className="br-out-card">
@@ -96,14 +134,33 @@ export function DamageTab({ office }: { office: string }) {
           <tbody>
             {list.data?.results.map((r) => (
               <tr key={r.id}>
-                <td>{`${r.item_code} · ${bn ? r.item_name_bn : r.item_name_en}`}</td>
-                <td className="num">{localizeDigits(Number(r.qty), i18n.language)}</td>
-                <td>{t(`ret.dmg.stage.${r.stage}`)}</td>
                 <td>
-                  {r.stage === 'WAITING' && (
-                    <Button size="small" onClick={() => void cancel.mutateAsync(r.id)}>
+                  {`${r.item_code} · ${bn ? r.item_name_bn : r.item_name_en}`}
+                  <div className="br-out-hint">{r.reason}</div>
+                </td>
+                <td className="num">{localizeDigits(Number(r.qty), i18n.language)}</td>
+                <td>
+                  {t(`ret.dmg.stage.${r.stage}`)}
+                  {r.note && <div className="br-out-hint">{t('ret.note', { note: r.note })}</div>}
+                </td>
+                <td>
+                  {r.stage === 'SENT_BACK' && r.mine && (
+                    <Button size="small" onClick={() => correct(r)}>
+                      {t('ret.correct')}
+                    </Button>
+                  )}
+                  {['WAITING', 'SENT_BACK'].includes(r.stage) && r.mine && (
+                    <Button size="small" onClick={() => void drop(r.id)}>
                       {t('ret.dmg.cancel')}
                     </Button>
+                  )}
+                  {['WRITTEN_OFF', 'REVERSED'].includes(r.stage) && (
+                    <ReversalButton
+                      kind="damage"
+                      paper={r.id}
+                      number={r.item_code}
+                      reversal={r.reversal}
+                    />
                   )}
                 </td>
               </tr>

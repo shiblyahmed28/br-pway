@@ -21,6 +21,7 @@ from core.organizations.context import current_organization
 
 from . import services_move
 from .models import BrDamage, PoolTransfer
+from .selectors_reverse import with_reversals
 from .views import _actor, _Base
 
 DAMAGE, MOVE = services_move.DAMAGE_PERM, services_move.MOVE_PERM
@@ -46,18 +47,20 @@ class MoveSerializer(serializers.Serializer[Any]):
     reason = serializers.CharField(max_length=300)
 
 
-def _row(info: Any, kind: str) -> dict[str, Any]:
+def _row(info: Any, kind: str, user: Any) -> dict[str, Any]:
     doc = info.document
     lines = doc.lines.select_related("item", "pool", "grade")
     first = lines.order_by("line_no").first()
     total = lines.aggregate(t=Sum("qty"))["t"]
     out = {
-        "id": str(doc.pk), "stage": info.stage, "office": info.office.key, "reason": info.reason_bn, "note": info.note, "created_at": info.created_at,
+        "id": str(doc.pk), "stage": info.stage, "office": info.office.key, "reason": info.reason_bn, "note": info.note,
+        "mine": info.created_by_id == user.pk, "created_at": info.created_at,
         "item": str(first.item_id) if first else None, "item_code": first.item.code if first else "", "item_name_bn": first.item.name_bn if first else "",
         "item_name_en": first.item.name_en if first else "", "pool": first.pool.code if first else "", "grade": first.grade.code if first else "", "qty": total,
     }  # fmt: skip
     if kind == "move":
-        out.update(challan_no=info.challan_no, to_pool=first.to_pool.code if first and first.to_pool else "")
+        out.update(challan_no=info.challan_no, to_pool=first.to_pool.code if first and first.to_pool else "",
+                   to_grade=first.to_grade.code if first and first.to_grade else "")  # fmt: skip
     return out
 
 
@@ -70,7 +73,7 @@ def _office(request: Request, key: str, perm: str) -> Any:
 
 
 def _list(request: Request, model: Any, perm: str, kind: str) -> Response:
-    organization = current_organization(request)
+    organization, user = current_organization(request), _actor(request)
     offices = org_selectors.office_qs(_actor(request), organization, perm)
     rows = (
         model.objects.filter(organization=organization, office__in=offices)
@@ -83,7 +86,10 @@ def _list(request: Request, model: Any, perm: str, kind: str) -> Response:
         rows = rows.filter(office__key=key)
     paginator = PagePagination()
     page: list[Any] | None = paginator.paginate_queryset(rows, request)
-    return paginator.get_paginated_response([_row(x, kind) for x in page or []])
+    paper = "damage" if kind == "damage" else "category_move"
+    return paginator.get_paginated_response(
+        with_reversals(organization, paper, [_row(x, kind, user) for x in page or []])
+    )
 
 
 def _one(request: Request, model: Any, perm: str, pk: uuid.UUID) -> Any:
@@ -112,7 +118,7 @@ class DamageListView(_Base):
         body.is_valid(raise_exception=True)
         organization, office = _office(request, body.validated_data["office"], DAMAGE)
         made = services_move.propose_damage(_actor(request), organization, office, body.validated_data)
-        return Response(_row(_one(request, BrDamage, DAMAGE, made.document_id), "damage"), status=201)
+        return Response(_row(_one(request, BrDamage, DAMAGE, made.document_id), "damage", _actor(request)), status=201)
 
 
 class DamageDetailView(_Base):
@@ -120,7 +126,21 @@ class DamageDetailView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, pk: uuid.UUID) -> Response:
-        return Response(_row(_one(request, BrDamage, DAMAGE, pk), "damage"))
+        return Response(_row(_one(request, BrDamage, DAMAGE, pk), "damage", _actor(request)))
+
+
+class DamageSubmitView(_Base):
+    """Correct a report that was sent back and send it again. The answer carries the new id."""
+
+    required_permission = {"post": DAMAGE}
+
+    @extend_schema(request=DamageSerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        info = _one(request, BrDamage, DAMAGE, pk)
+        body = DamageSerializer(data={**dict(request.data), "office": info.office.key})
+        body.is_valid(raise_exception=True)
+        made = services_move.correct_damage(_actor(request), current_organization(request), pk, body.validated_data)
+        return Response(_row(_one(request, BrDamage, DAMAGE, made.document_id), "damage", _actor(request)))
 
 
 class DamageCancelView(_Base):
@@ -130,7 +150,7 @@ class DamageCancelView(_Base):
     def post(self, request: Request, pk: uuid.UUID) -> Response:
         _one(request, BrDamage, DAMAGE, pk)
         services_move.cancel_damage(_actor(request), current_organization(request), pk)
-        return Response(_row(_one(request, BrDamage, DAMAGE, pk), "damage"))
+        return Response(_row(_one(request, BrDamage, DAMAGE, pk), "damage", _actor(request)))
 
 
 class MoveListView(_Base):
@@ -146,7 +166,7 @@ class MoveListView(_Base):
         body.is_valid(raise_exception=True)
         organization, office = _office(request, body.validated_data["office"], MOVE)
         made = services_move.pool_move_stock(_actor(request), organization, office, body.validated_data)
-        return Response(_row(_one(request, PoolTransfer, MOVE, made.document_id), "move"), status=201)
+        return Response(_row(_one(request, PoolTransfer, MOVE, made.document_id), "move", _actor(request)), status=201)
 
 
 class MoveDetailView(_Base):
@@ -154,7 +174,21 @@ class MoveDetailView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request, pk: uuid.UUID) -> Response:
-        return Response(_row(_one(request, PoolTransfer, MOVE, pk), "move"))
+        return Response(_row(_one(request, PoolTransfer, MOVE, pk), "move", _actor(request)))
+
+
+class MoveSubmitView(_Base):
+    """Correct a move that was sent back and send it again."""
+
+    required_permission = {"post": MOVE}
+
+    @extend_schema(request=MoveSerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request, pk: uuid.UUID) -> Response:
+        info = _one(request, PoolTransfer, MOVE, pk)
+        body = MoveSerializer(data={**dict(request.data), "office": info.office.key})
+        body.is_valid(raise_exception=True)
+        services_move.correct_move(_actor(request), current_organization(request), pk, body.validated_data)
+        return Response(_row(_one(request, PoolTransfer, MOVE, pk), "move", _actor(request)))
 
 
 class MoveCancelView(_Base):
@@ -164,4 +198,4 @@ class MoveCancelView(_Base):
     def post(self, request: Request, pk: uuid.UUID) -> Response:
         _one(request, PoolTransfer, MOVE, pk)
         services_move.cancel_move(_actor(request), current_organization(request), pk)
-        return Response(_row(_one(request, PoolTransfer, MOVE, pk), "move"))
+        return Response(_row(_one(request, PoolTransfer, MOVE, pk), "move", _actor(request)))

@@ -22,7 +22,6 @@ from django.utils import timezone
 
 from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
-from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.br_org.rules import setting
@@ -44,7 +43,7 @@ from apps.masterdata import services as masterdata_services
 from apps.masterdata.models import Item, Party, PartyType, Tracking
 from apps.workflow import registry as workflow_registry
 from apps.workflow import selectors as workflow_selectors
-from apps.workflow.models import InstanceStatus
+from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
@@ -54,7 +53,7 @@ from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import chains, policy, selectors
+from . import policy, rulebook, selectors
 from .models import BrIssueInfo, IssueStage, ReceiverKind, ReceiverParty, RequestVia, WorkType
 
 logger = logging.getLogger(__name__)
@@ -67,7 +66,6 @@ ISSUE = "br.store.issue"
 INCHARGE_APPROVE = "br.store.approve"
 TIER_APPROVE = "br.issue.approve"
 SIDES = ("Up", "Down", "Yard")
-TIER_ORDER = ("sub_division", "division", "zone")
 MAX_QTY = Decimal(10) ** 11
 OPEN_STAGES = (IssueStage.DRAFT, IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
 ZERO = Decimal(0)
@@ -517,14 +515,6 @@ def update_direct_out(actor: User, organization: Organization, pk: uuid.UUID, da
 
 
 # ---------------------------------------------------------------- submit: In-Charge, split, tiers
-def _tier_chain(checks: list[dict[str, Any]], organization: Organization, office: Office) -> list[str]:
-    """Who approves the over-limit lines: the tiers of the limits reached, in the order sub-division, division, zone.
-    A limit with no tiers uses the setting `br.chain.over_limit`; with that empty too, the sub-division."""
-    wanted = {r for c in checks if c["status"] == "over" for r in c["tier_resolvers"]}
-    chain = [r for r in TIER_ORDER if r in wanted]
-    return chain or policy.chain_for("over_limit", office) or ["sub_division"]
-
-
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocument:
     """Send the draft on. With In-Charge approval on for direct out (and the actor not the In-Charge) it waits for the
@@ -536,10 +526,10 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
     if not document.lines.exists():
         raise _invalid("lines", "The document has no lines.", "ডকুমেন্টে কোনো লাইন নেই।", "no_lines")
     _record(actor, "submitted", document, organization)
-    if waits_for_incharge(actor, organization, office):
-        chain = [policy.INCHARGE]
-        chains.ensure_workflow(actor, organization, INCHARGE_TYPE, office, chain, "সরাসরি ইস্যু: স্টোর ইনচার্জ")
-        instance = engine.submit(actor, organization, INCHARGE_TYPE, document.pk)
+    info.updated_by = actor  # who sends it is one of its writers
+    info.save(update_fields=["updated_by", "updated_at"])
+    instance = rulebook.ask(actor, organization, "direct_out", office, document.pk, written_by=_writers(info))
+    if instance is not None:
         _stage(info, actor, IssueStage.WAITING_INCHARGE)
         if instance.status == InstanceStatus.PENDING:
             emit(
@@ -553,7 +543,12 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
 
 def waits_for_incharge(actor: User, organization: Organization, office: Office) -> bool:
     """Will a document this person sends wait for the Store In-Charge first?"""
-    return policy.incharge_required(office, "direct_out") and not holders.is_in_charge(actor, organization, office)
+    return rulebook.needs_incharge(actor, office, "direct_out")
+
+
+def _writers(info: BrIssueInfo) -> frozenset[uuid.UUID]:
+    document = info.document
+    return rulebook.writers(document.created_by_id, document.updated_by_id, info.created_by_id, info.updated_by_id)
 
 
 def _stage(info: BrIssueInfo, actor: User | None, stage: str, note: str = "") -> None:
@@ -563,8 +558,11 @@ def _stage(info: BrIssueInfo, actor: User | None, stage: str, note: str = "") ->
     info.save()
 
 
-def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) -> None:
-    """The Store In-Charge step is over (or was not needed): split the over-limit lines off and route them."""
+def _after_incharge(
+    actor: User, organization: Organization, info: BrIssueInfo, rules: dict[str, Any] | None = None
+) -> None:
+    """The Store In-Charge step is over (or was not needed): split the over-limit lines off and route them. `rules`: the
+    settings the paper was sent with."""
     document, office = info.document, info.office
     checks = line_checks(organization, office, document)
     over = [c for c in checks if c["status"] == "over"]
@@ -573,13 +571,14 @@ def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) 
         _record(actor, "ready", document, organization)
         return
     if len(over) == len(checks):
-        _start_tier(actor, organization, info, checks)
+        _start_tier(actor, organization, info, checks, rules)
         return
     # a mixed document: the over-limit lines move to a child; the parent keeps the lines within their limit
     over_lines = {n for c in over for n in c["line_nos"]}
     moved = list(document.lines.filter(line_no__in=over_lines).order_by("line_no"))
+    owner = document.created_by or actor  # the child belongs to who wrote the paper, not to who approved it
     child = drafts.create(
-        KIND, actor, organization, _wh(office),
+        KIND, owner, organization, _wh(office),
         {"counterparty_id": document.counterparty_id, "purpose": document.purpose, "remarks": document.remarks},
         [
             drafts.DocumentLine(item_id=m.item_id, qty=m.qty, location_id=m.location_id, pool_id=m.pool_id, grade_id=m.grade_id)
@@ -591,7 +590,7 @@ def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) 
         gang=info.gang, request_via=info.request_via, work_type=info.work_type, line_side=info.line_side, km_from=info.km_from,
         km_to=info.km_to, work_desc_bn=info.work_desc_bn,
         # the material expected back is one figure for the whole work: it stays with the parent
-        expects_recovery=False, expected_recovery_qty=None, split_parent=info, created_by=actor, updated_by=actor,
+        expects_recovery=False, expected_recovery_qty=None, split_parent=info, created_by=owner, updated_by=owner,
     )  # fmt: skip
     _release(actor, organization, document)
     kept = [
@@ -609,13 +608,23 @@ def _after_incharge(actor: User, organization: Organization, info: BrIssueInfo) 
     _stage(info, actor, IssueStage.READY)
     _record(actor, "split", document, organization, child=str(child.pk), moved=len(moved))
     _record(actor, "ready", document, organization)
-    _start_tier(actor, organization, child_info, [c for c in checks if c["status"] == "over"])
+    _start_tier(actor, organization, child_info, [c for c in checks if c["status"] == "over"], rules)
 
 
-def _start_tier(actor: User, organization: Organization, info: BrIssueInfo, checks: list[dict[str, Any]]) -> None:
-    chain = _tier_chain(checks, organization, info.office)
-    chains.ensure_workflow(actor, organization, TIER_TYPE, info.office, chain, "সরাসরি ইস্যু: সীমা অতিক্রম")
-    instance = engine.start(actor, organization, TIER_TYPE, info.document_id)
+def _start_tier(
+    actor: User,
+    organization: Organization,
+    info: BrIssueInfo,
+    checks: list[dict[str, Any]],
+    rules: dict[str, Any] | None,
+) -> None:
+    # who approves: the tiers of the limits reached, else the setting `br.chain.over_limit`, else the sub-division
+    instance = rulebook.ask(
+        actor, organization, "direct_out_over", info.office, info.document_id, written_by=_writers(info),
+        over={r for c in checks if c["status"] == "over" for r in c["tier_resolvers"]}, rules=rules, own_scope=False,
+    )  # fmt: skip
+    assert instance is not None  # a paper over the limit always has a step
+    chain = [step["resolver"] for step in instance.steps]
     _stage(info, actor, IssueStage.WAITING_TIER)
     unpriced = sorted({c["item"].code for c in checks if c["reason"] == policy.COST_UNKNOWN})
     _record(
@@ -633,7 +642,14 @@ def _on_incharge_approved(actor: Any, organization: Organization, document_id: u
     info = _info_of(organization, document_id, lock=True)
     if info.stage == IssueStage.WAITING_INCHARGE:
         _record(actor, "incharge_approved", info.document, organization, comment=comment)
-        _after_incharge(actor, organization, info)
+        answered = (
+            ApprovalInstance.objects.filter(
+                organization=organization, document_type=INCHARGE_TYPE, document_id=document_id
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        _after_incharge(actor, organization, info, answered.rules if answered else None)
 
 
 def _on_tier_approved(actor: Any, organization: Organization, document_id: uuid.UUID, comment: str) -> None:
@@ -656,7 +672,7 @@ def _on_rejected(actor: Any, organization: Organization, document_id: uuid.UUID,
         _record(actor, "rejected", info.document, organization, comment=comment)
         emit(
             "br.direct_out.rejected", office=info.office, actor=actor, ref=("br_store.directout", str(document_id)),
-            context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code},
+            context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment},
         )  # fmt: skip
 
 
@@ -686,7 +702,7 @@ def _load(organization: Organization, document_id: uuid.UUID, *, tier: bool) -> 
     return workflow_registry.DocumentInfo(
         number="", title=f"Direct out {info.office.display_code}", version=document.version,
         open_for_approval=document.state == DocumentState.DRAFT, warehouse_id=document.warehouse_id,
-        requester_id=document.created_by_id, authors=frozenset({document.created_by_id} if document.created_by_id else ()),
+        requester_id=document.created_by_id, authors=_writers(info),
         qty_ratio=ratio,
     )  # fmt: skip
 

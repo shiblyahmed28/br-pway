@@ -4,9 +4,9 @@ contract or a section rehabilitation (S A Return stock with its source batch), r
 issue it follows) and direct.
 
 The lines live in a core stock document (kind STOCK_IN, BR's own permission `br.store.receive`); `BrReceiptInfo` holds
-the variant and the stage. Papers are attached through core's files service. Flow: draft -> submit -> [Store In-Charge
-approves when `policy.incharge_required(office, "direct_in")` and the actor is not the In-Charge] -> posted through
-core. Stock changes only through core posting."""
+the variant and the stage. Papers are attached through core's files service. Flow: draft -> submit -> the steps
+of the rule book (`rulebook.py`, `stock_in`: the Store In-Charge checks, the AEN/SAEN approves) -> posted through core.
+Stock changes only through core posting."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
-from apps.br_org import holders
 from apps.br_org.models import Office
 from apps.inventory.models import DocumentState, StockDocument, StockGrade, StockPool
 from apps.inventory.services.documents import drafts, stock_in
@@ -30,11 +30,11 @@ from apps.workflow.models import InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, ValidationFailed
+from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.files.models import Attachment
 from core.organizations.models import Organization
 
-from . import chains, hooks, policy
+from . import hooks, rulebook
 from .models import (
     BrIssueInfo,
     BrReceiptInfo,
@@ -48,8 +48,8 @@ from .models import (
 from .services_out import _invalid, _read_lines, _uuid, _version, _wh
 
 RECEIVE = "br.store.receive"
-INCHARGE_APPROVE = "br.store.approve"
-INCHARGE_TYPE = "br_stock_in_incharge"
+INCHARGE_TYPE = "br_stock_in_incharge"  # the code of the first build; it covers the AEN/SAEN step too
+APPROVE = "br.stock_in.approve"
 OWNER_TYPE = "br_store.stockin"
 BATCH_FIELDS = ("title_bn", "reference_no", "date", "is_active")
 SOURCE_KINDS = (ReceiptKind.PROJECT, ReceiptKind.CONTRACT, ReceiptKind.SECTION_REHAB)
@@ -294,13 +294,19 @@ def txn_of(kind: str) -> str:
 
 
 def waits_for_incharge(actor: User, organization: Organization, office: Office, kind: str = "") -> bool:
-    return policy.incharge_required(office, txn_of(kind)) and not holders.is_in_charge(actor, organization, office)
+    """Does the Store In-Charge check it before it goes to the AEN/SAEN?"""
+    return rulebook.needs_incharge(actor, office, "stock_in", switch=txn_of(kind))
+
+
+def _writers(info: BrReceiptInfo) -> frozenset[uuid.UUID]:
+    document = info.document
+    return rulebook.writers(document.created_by_id, document.updated_by_id, info.created_by_id, info.updated_by_id)
 
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocument:
-    """Send the draft on. Procurement papers must be attached first. The Store In-Charge approves (when the store's
-    switch for stock in is on and the actor is not the In-Charge); otherwise the receipt is posted now."""
+    """Send the draft for approval (rulebook `stock_in`): the Store In-Charge checks it, unless they entered it, and the
+    AEN/SAEN approves. It counts as stock only after that. Procurement papers must be attached first."""
     info = _info(organization, pk, lock=True)
     if info.stage != ReceiptStage.DRAFT:
         raise InvalidState()
@@ -314,23 +320,29 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
             "আগে ক্রয়ের কাগজপত্র সংযুক্ত করুন।",
             "papers_required",
         )
+    # what has changed since the draft was written is said to the keeper now, not to the AEN at the approval
+    from apps.br_reports import lock
+
+    lock.assert_open(office, info.received_on)
+    if info.kind == ReceiptKind.AGAINST_PR:
+        hooks.check_receipt(office, info.pr_ref, list(document.lines.select_related("item", "pool")), info.note)
     _record(actor, "submitted", document, organization)
-    if waits_for_incharge(actor, organization, office, info.kind):
-        chains.ensure_workflow(actor, organization, INCHARGE_TYPE, office, [policy.INCHARGE], "স্টক ইন: স্টোর ইনচার্জ")
-        instance = engine.submit(actor, organization, INCHARGE_TYPE, pk)
-        info.stage, info.updated_by = ReceiptStage.WAITING_INCHARGE, actor
-        info.save()
-        if instance.status == InstanceStatus.PENDING:
-            emit("br.stock_in.submitted", office=office, actor=actor, ref=("br_store.stockin", str(pk)),
-                 context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code})  # fmt: skip
-        return document
-    return _post(actor, organization, info)
+    info.stage, info.updated_by = ReceiptStage.WAITING_INCHARGE, actor
+    info.save()
+    instance = rulebook.ask(
+        actor, organization, "stock_in", office, pk, written_by=_writers(info), switch=txn_of(info.kind)
+    )
+    assert instance is not None  # a stock in always has a step
+    if instance.status == InstanceStatus.PENDING:
+        emit("br.stock_in.submitted", office=office, actor=actor, ref=("br_store.stockin", str(pk)),
+             context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code})  # fmt: skip
+    return document
 
 
 def _post(actor: User, organization: Organization, info: BrReceiptInfo) -> StockDocument:
     from apps.br_reports import lock
 
-    lock.assert_open(info.office, info.received_on)  # a draft saved before the lock must not post into a locked month
+    lock.assert_open(info.office, info.received_on)  # the month may have been locked while the paper waited
     document, _ = drafts.post(
         KIND, actor, organization, info.document_id, _version(info.document_id), f"br-stock-in-{info.document_id.hex}"
     )
@@ -354,16 +366,26 @@ def _post(actor: User, organization: Organization, info: BrReceiptInfo) -> Stock
     return document
 
 
+def receipt_of_the_past(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
+    """For the demo seeder only: a stock in that is over, written and posted at once with nobody asked. Refused outside
+    demo mode."""
+    if not getattr(settings, "BR_DEMO_MODE", False):
+        raise PermissionDeniedError()
+    document = create_stock_in(actor, organization, office, data)
+    return _post(actor, organization, _info(organization, document.pk, lock=True))
+
+
 def _on_approved(actor: Any, organization: Organization, document_id: uuid.UUID, comment: str) -> None:
     info = _info(organization, document_id, lock=True)
     if info.stage == ReceiptStage.WAITING_INCHARGE:
-        _record(actor, "incharge_approved", info.document, organization, comment=comment)
-        posted = _post(actor, organization, info)
+        _record(actor, "approved", info.document, organization, comment=comment)
+        # posted in the name of who received it: the approver needs no stock right of the store
+        posted = _post(rulebook.posts_as(info.document.created_by, info.office, RECEIVE), organization, info)
         _tell_keeper("br.stock_in.approved", actor, info, number=posted.number)
 
 
 def _tell_keeper(code: str, actor: Any, info: BrReceiptInfo, comment: str = "", number: str = "") -> None:
-    """The person who wrote the receipt hears the In-Charge's answer, with the reason or the receipt number."""
+    """The person who wrote the receipt hears the answer, with the reason or the receipt number."""
     emit(
         code, office=info.office, actor=actor, ref=("br_store.stockin", str(info.document_id)),
         context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment, "number": number},
@@ -402,7 +424,7 @@ def _load(organization: Organization, document_id: uuid.UUID) -> workflow_regist
     return workflow_registry.DocumentInfo(
         number="", title=f"Stock in {info.office.display_code} {info.received_on:%d.%m.%Y}", version=document.version,
         open_for_approval=document.state == DocumentState.DRAFT, warehouse_id=document.warehouse_id,
-        requester_id=document.created_by_id, authors=frozenset({document.created_by_id} if document.created_by_id else ()),
+        requester_id=document.created_by_id, authors=_writers(info),
     )  # fmt: skip
 
 
@@ -419,8 +441,8 @@ def register() -> None:
     owners.register(OWNER_TYPE, _owner, view_permission=None)
     workflow_registry.register(
         workflow_registry.DocumentType(
-            code=INCHARGE_TYPE, name_en="Stock in: Store In-Charge", name_bn="স্টক ইন: স্টোর ইনচার্জ",
-            approve_permission=INCHARGE_APPROVE, submit_permission=RECEIVE, load=_load, on_approved=_on_approved,
+            code=INCHARGE_TYPE, name_en="Stock in", name_bn="স্টক ইন",
+            approve_permission=APPROVE, submit_permission=RECEIVE, load=_load, on_approved=_on_approved,
             on_rejected=_on_rejected, on_returned=_on_returned, link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip

@@ -61,8 +61,8 @@ register_master(
         "Approval steps for each kind of paper", "প্রতিটি কাগজের অনুমোদনের ধাপ", "As in this plan", "পরিকল্পনা অনুযায়ী", False,
         "Decides which offices approve each kind of paper, one after the other.",
         "কোন কাগজ কোন কোন দপ্তর পরপর অনুমোদন করবে তা ঠিক করে।",
-        ("br.chain.opening", "br.chain.damage", "br.chain.audit_adj", "br.chain.over_limit", "br.chain.pr"),
-        built_in="13.1",
+        ("br.chain.stock_in", "br.chain.opening", "br.chain.damage", "br.chain.pool_move", "br.chain.audit_adj",
+         "br.chain.over_limit", "br.chain.reversal", "br.chain.pr"),
     ),
     MasterRow(
         "den_large_excess", APPROVALS,
@@ -92,7 +92,7 @@ register_master(
         "1 day, 3 days", "১ দিন, ৩ দিন", False,
         "An approver is reminded after the first number of days; after the second the DEN may decide too.",
         "প্রথম সংখ্যার দিন পর অনুমোদনকারীকে মনে করানো হবে; দ্বিতীয় সংখ্যার দিন পর ডিইএন-ও সিদ্ধান্ত দিতে পারবেন।",
-        ("br.approval.reminder_days", "br.approval.den_after_days"), built_in="13.1",
+        ("br.approval.reminder_days", "br.approval.den_after_days"),
     ),
     # ------------------------------------------------------------ limits
     MasterRow(

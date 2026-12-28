@@ -11,7 +11,9 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | `br.store.issue` | direct out, issue against requisition (SK, SSAE) |
 | `br.req.raise_for` | write a requisition on a requester's behalf (SK, SSAE; D-BR-048 (10)) |
 | `br.store.receive` | stock in, return, recovered (SK, SSAE) |
-| `br.store.approve` | In-Charge approvals (SSAE) |
+| `br.store.approve` | In-Charge approvals of a stock out (SSAE) |
+| `br.stock_in.approve` / `br.pool_move.approve` | answer a stock in / a category move (SSAE, AEN, SAEN, DEN) |
+| `br.reversal.ask` / `br.reversal.approve` | ask for the reversal of a posted paper (SK, SSAE) / answer it (AEN, SAEN) |
 | `br.store.damage` / `br.store.pool_move` | create (SK, SSAE); approvals by chain |
 | `br.audit.run` / `br.audit.approve` | count and send a physical audit (SK, SSAE) / approve it (SSAE, AEN, SAEN, DEN) |
 | `br.settings.manage` | store settings (Admin) |
@@ -24,7 +26,7 @@ IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, Audi
 ```mermaid
 flowchart LR
   A[SK builds direct out] --> B{In-Charge enforced for DIRECT_OUT at this office?}
-  B -- yes --> C[SSAE approves / sends back / rejects]
+  B -- yes, and the SSAE did not write it --> C[SSAE approves / sends back / rejects]
   B -- no --> D
   C --> D{each line within limit?}
   D -- within --> E[OTP to issuer] --> F[post now, challan no]
@@ -40,8 +42,9 @@ flowchart LR
 6. When recovered material is expected, the issue shows a "recovery due" badge until a recovered receipt (grade S/H or U/S, pool SAR by default) is linked or the SSAE closes it.
 7. Stock-in variants: `AGAINST_PR` (links PR lines), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (creates or uses a SourceBatch, pool SAR), `RECOVERED` (links an issue), `DIRECT`. Unit rate is required when `br.stock_in.rate_required` is on. Attachments use core files.
 8. Return of unused items references the original issue line. The return quantity is at most issued minus already returned.
-9. Damage write-off and audit adjustments move stock to the blocked state and post the write-off only after the chain approves.
-10. Pool move posts out of one pool and into another in the same office, with its own challan number.
+9. Damage is blocked at once and written off after the approval; a count changes the stock only after the approval.
+10. Category move posts out of one category and into another in the same office after the approval, with its own challan number.
+11. **Who approves what is in one place: `docs/modules/approvals.md` (the rule book, 13.1).** It also holds the reminder, the DEN after some days, the messages to the sender and the reversal. Where a section below says something else about approvals, that page wins.
 
 ## Screens
 | Screen | Route | Mockup | API used |
@@ -49,7 +52,7 @@ flowchart LR
 | Direct stock out wizard | /br/out | theme.html#out | /br/direct-out/ |
 | Stock in | /br/in | theme.html#in | /br/stock-in/ |
 | Requisitions inbox + detail | /br/requisitions | theme.html#reqs | /br/requisitions/ |
-| Return / recovered / damage tabs | /br/returns | theme.html#returns | /br/returns/ … |
+| Return / recovered / damage / category move / reversal tabs | /br/returns | theme.html#returns | /br/returns/ …, /br/reversals/ |
 | Physical audit | /br/audit | theme.html#audit | /br/audits/ |
 | Current stock (6 states) | /br/stock | theme.html#stock | /br/stock/ |
 | Approvals inbox (monitoring) | /br/approvals | theme.html#approvals | /br/approvals/inbox/ |
@@ -58,22 +61,25 @@ flowchart LR
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.enforce.incharge_<txn>` | true for all except RETURN | In-Charge approval default |
+| `br.enforce.incharge_<txn>` | true, except for return, damage and pool_move | the SSAE checks first |
 | `br.enforce.inspection_transfer` | false | inspection default |
 | `br.inspection.min_value` | 500000 | inspect only above value (when on) |
 | `br.approver.subdiv` | `either` | AEN / SAEN / either |
 | `br.chain.over_limit` | tiers from IssueLimit | escalation |
-| `br.chain.damage` | `[office_in_charge, sub_division]` |  |
-| `br.chain.audit_adj` | `[office_in_charge, sub_division]` |  |
+| `br.chain.stock_in` | `[office_in_charge, sub_division]` | every kind of stock in |
+| `br.chain.damage` | `[sub_division]` | damage and what came in short |
+| `br.chain.pool_move` | `[sub_division]` | category move |
+| `br.chain.audit_adj` | `[office_in_charge, sub_division]` | count with differences |
+| `br.chain.reversal` | `[sub_division]` | reversal of a posted paper |
 | `br.stock_in.rate_required` | true | unit rate mandatory |
 | `br.recovery.remind_days` | 3 | remind the keeper about expected recovered material after this many days |
 
 ## Built in 4.1 (store settings)
 - **Tables** (`docs/DATABASE.md`): `IssueLimit`, `WorkType`. A store's own answer is a value of the setting itself since 11.3 (`docs/modules/settings.md`); `OfficeEnforcement` is no longer read.
-- **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`, `chain_for(doc_type, office)`.
+- **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`.
   - An office's answer wins; a null answer follows the system default (`br.enforce.incharge_<txn>`). Inspection is the row `transfer_receive`; it applies only above `br.inspection.min_value` (0: every transfer; an unknown value is inspected).
   - The item's own limit beats its pool's limit. The factor is the worst of per-issue and per-month, by quantity and value. A tier applies when the factor is above its `over_factor`, so the chain grows with the excess (x1.5: AEN/SAEN; x4: AEN/SAEN then DEN). A limit of 0 allows nothing. A line within its limit is never held by another line.
-  - `chain_for` reads `br.chain.<type>` (`opening`, `damage`, `audit_adj`, `over_limit`) and puts `office_in_charge` first or takes it out by the store's own In-Charge answer. Opening stock (3.4) now uses it, so a per-store override works there.
+  - `rulebook.steps` (since 13.1; it was `policy.chain_for`) reads `br.chain.<type>` and puts `office_in_charge` first or takes it out by the store's own In-Charge answer.
   - `br.approver.subdiv` (`aen`/`saen`/`either`) is read by the `sub_division` resolver (`br_org/approvals.py`): one post or any of the two.
 - **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, issue limits per store (add, edit, remove, copy to other stores), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
 - **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
@@ -101,13 +107,13 @@ flowchart LR
 - **Variants** (`services_in.py`, `br_receipt_info`): `AGAINST_PR` (PR number and papers; `hooks.on_receipt` is called inside the posting transaction, a no-op until 5.3), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (pool forced to S A Return, a `SourceBatch` made or reused, papers required), `RECOVERED` (S/H or U/S, linked to a posted issue of the store; posting makes a `RecoveryLink`), `DIRECT`.
 - **Value**: each line has a unit rate; value = quantity x rate (the posting carries `unit_cost`). `br.stock_in.rate_required` (default on) makes the rate mandatory.
 - **Papers**: attached through core's files service with owner type `br_store.stockin` (screen sends them after the draft is made). Required for the PR and sourced kinds before submit.
-- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft; the keeper is told each answer (`br.stock_in.approved`, `br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
+- **Approval** (13.1): every kind goes to the SSAE (the store's `DIRECT_IN` switch) and then to the AEN/SAEN, whose yes posts it; what the SSAE writes goes to the AEN/SAEN. Engine type `br_stock_in_incharge` (the old name stays, papers point at it); reject cancels, send back returns to draft; the keeper is told each answer (`br.stock_in.approved`, `br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
 - **Recovery badge**: `recovery` on an issue = `{expected, received, closed, due}`; due until received (posted receipts only) reaches expected or the In-Charge closes it (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
 - **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
 - **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
 
 ## Built in 4.5 (requisitions, issue, collection, return)
-- **On core**: the requisition, its lines, approval (engine type `requisition`, chain `office_in_charge` written per store at submit), stock hold at approval and the issue are core's (`apps.workflow`). BR adds `BrReqInfo` (via, gang, work, collector), `BrReqIssue` (challan number, ready, collected) and `BrReturn`. Services in `services_req.py`: `create_requisition`, `submit`, `approve` (quantities per line, never above asked), `send_back`, `reject`, `forward` (engine delegation to the sub-division), `issue` (all or per-line quantities), `mark_ready`, `request_collect_code` / `collect` (OTP purpose `REQ_COLLECT` to the collector, else the requester; core's handover record is made after the code), `create_return`.
+- **On core**: the requisition, its lines, approval (engine type `requisition`, chain from the rule book at submit), stock hold at approval and the issue are core's (`apps.workflow`). BR adds `BrReqInfo` (via, gang, work, collector), `BrReqIssue` (challan number, ready, collected) and `BrReturn`. Services in `services_req.py`: `create_requisition`, `submit`, `approve` (quantities per line, never above asked), `send_back`, `reject`, `forward` (engine delegation to the sub-division), `issue` (all or per-line quantities), `mark_ready`, `request_collect_code` / `collect` (OTP purpose `REQ_COLLECT` to the collector, else the requester; core's handover record is made after the code), `create_return`.
 - **Permissions**: BR roles now hold core's `workflow.requisition.create` (requester, keeper, In-Charge), `.issue` (keeper, In-Charge) and `.approve` (In-Charge, AEN, SAEN, DEN). Setting `workflow.allow_delegation` is on in the seed (forwarding).
 - **Stock place**: core holds only from pickable places; the first requisition sent from a store makes its receiving place pickable (D-BR-030).
 - **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
@@ -126,8 +132,8 @@ flowchart LR
 - Permissions: `br.audit.run`, `br.audit.approve`. Audit entries `br_store.audit.*`.
 
 ## Built in 4.6 (damage and pool move)
-- **Damage** (`services_move.propose_damage`, `BrDamage`): blocks the quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection, send back or cancel releases the stock (DAMAGED to AVAILABLE). Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.
-- **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document (out of one pool, into another, same grade, same places), challan number from `br.challan` set before posting. Store In-Charge approval when `br.enforce.incharge_pool_move` (or the store override) is on and the sender is not the In-Charge (engine type `br_pool_move`).
+- **Damage** (`services_move.propose_damage`, `BrDamage`): blocks the quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection or cancel releases the stock (DAMAGED to AVAILABLE). After a send back it stays blocked, and the writer corrects the report (13.1); the corrected quantity is blocked with a new document. Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.
+- **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document (out of one pool, into another, same grade, same places), challan number from `br.challan` set before posting. It waits for the chain `br.chain.pool_move` (engine type `br_pool_move`) and holds the stock while it waits or is corrected (13.1).
 - **Screens**: `/br/returns` now has tabs Return unused, Recovered (uses the 4.4 receipt), Damage, Pool move. The pool move form is a tab for now: the current stock page (4.8) gets the row action.
 
 ## Built in 9.2 (phone app of a requester)
@@ -155,6 +161,9 @@ flowchart LR
 | `br.recovery.due` | SK (after N days) |
 | `br.audit.submitted` | approver (a stock count with differences waits for a decision) |
 | `br.damage.submitted` | approver |
+| `br.paper.approved` / `br.paper.sent_back` / `br.paper.rejected` | who sent the paper, for every kind without a message of its own (13.1) |
+| `br.approval.reminder` | who is asked, after `br.approval.reminder_days` (13.1) |
+| `br.approval.den_may_act` | the DEN, on the day the DEN may answer too (13.1) |
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real (later) |
@@ -165,7 +174,7 @@ flowchart LR
 - Gate pass for direct out is optional (button on the success screen).
 
 ## Approval drawer (Chrome walk 6)
-`/br/approvals` opens one document with `?id=` (the approval or the document id; messages and the dashboard use it). `selectors_waiting.waiting` has one reader per document type for the facts and lines; a new approval type needs a reader there, else the drawer shows the inbox row only. A document written by the Store In-Charge skips the In-Charge step (D-BR-088).
+`/br/approvals` opens one document with `?id=` (the approval or the document id; messages and the dashboard use it). `selectors_waiting.waiting` has one reader per document type for the facts and lines; a new approval type needs a reader there, else the drawer shows the inbox row only. A document written by the Store In-Charge skips the In-Charge step, never the next one (`docs/modules/approvals.md`).
 
 ## Built with phase 9 (D-BR-097)
 - Stock-in list: the "Sources" table corrects a source or marks it finished (`SourceBatches.tsx`).

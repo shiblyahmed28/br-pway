@@ -1,5 +1,17 @@
 {
+ "br.approval.den_may_act": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.approval.next_step": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.approval.reminder": {
   "APPROVER": [
    "IN_APP",
    "EMAIL"
@@ -101,6 +113,21 @@
   "ADMIN": [
    "IN_APP",
    "EMAIL"
+  ]
+ },
+ "br.paper.approved": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.paper.rejected": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.paper.sent_back": {
+  "SUBJECT": [
+   "IN_APP"
   ]
  },
  "br.pr.approved": {

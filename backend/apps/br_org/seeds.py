@@ -103,13 +103,17 @@ def _record_roles(ctx: SeedContext, profiles: Iterable[BrRoleProfile]) -> None:
 _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
 _MONITOR = (*_VIEW, "br.reports.schedule", "br.transfer.view")  # read-only transfer list for the monitoring posts
 _STORE_WORK = (
+    "br.reversal.ask",
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.items.view",
     "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue", "br.req.raise_for",
 )  # fmt: skip
-_REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
+_REQ_APPROVE = (
+    "workflow.requisition.approve", "br.damage.approve", "br.audit.approve", "br.stock_in.approve",
+    "br.pool_move.approve", "br.reversal.approve",
+)  # fmt: skip
 # Core's own transfer permissions are not given to anyone in BR: BR posts those steps as the system actor (D-BR-037).
 _TRANSFER_ORDER = ("br.transfer.order", "br.transfer.inspect_approve")
 # who approves opens the papers of what they approve, within their own offices

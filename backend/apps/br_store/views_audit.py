@@ -20,6 +20,7 @@ from core.organizations.context import current_organization
 
 from . import audit_print, services_audit
 from .models import AuditSheet
+from .selectors_reverse import with_reversals
 from .views import _actor, _Base
 
 RUN = services_audit.RUN_PERM
@@ -47,7 +48,7 @@ class CountsSerializer(serializers.Serializer[Any]):
 def _head(sheet: AuditSheet) -> dict[str, Any]:
     return {
         "id": str(sheet.pk), "ref_no": sheet.ref_no, "office": sheet.office.key, "pool": sheet.pool.code if sheet.pool else "",
-        "team": sheet.team_bn, "stage": sheet.stage, "started_at": sheet.started_at, "submitted_at": sheet.submitted_at, "note": sheet.note,
+        "team": sheet.team_bn, "stage": sheet.stage, "started_at": sheet.started_at, "submitted_at": sheet.submitted_at, "note": sheet.note, "adjusted": sheet.adjustment_id is not None,
         "lines_count": sheet.lines.count(), "difference_count": len(services_audit.differences(sheet)),
     }  # fmt: skip
 
@@ -64,7 +65,8 @@ def _detail(request: Request, sheet: AuditSheet) -> dict[str, Any]:
                 "reason": x.reason_bn, "moved": x.pk in moved, "current": moved.get(x.pk),
             }
         )  # fmt: skip
-    return {**_head(sheet), "moved_count": len(moved), "lines": lines}
+    head = with_reversals(sheet.organization, "count", [_head(sheet)])[0]
+    return {**head, "moved_count": len(moved), "lines": lines}
 
 
 def _one(request: Request, pk: uuid.UUID) -> AuditSheet:
@@ -96,7 +98,7 @@ class AuditListView(_Base):
             rows = rows.filter(stage=stage)
         paginator = PagePagination()
         page: list[Any] | None = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([_head(x) for x in page or []])
+        return paginator.get_paginated_response(with_reversals(organization, "count", [_head(x) for x in page or []]))
 
     @extend_schema(request=StartSerializer, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:

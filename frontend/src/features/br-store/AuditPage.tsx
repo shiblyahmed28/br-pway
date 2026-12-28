@@ -19,6 +19,7 @@ import { localizeDigits } from '@/i18n/digits';
 import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { StorePicker } from './StorePicker';
+import { ReversalButton } from './returns/ReversalButton';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -137,7 +138,7 @@ function Sheet({ id }: { id: string }) {
   if (sheet.isError) return <ErrorState title={errorText(sheet.error)} />;
   if (!doc) return <LoadingState />;
   const bn = i18n.language === 'bn';
-  const open = doc.stage === 'COUNTING';
+  const open = doc.stage === 'COUNTING' || doc.stage === 'SENT_BACK';
   const shown = (row: AuditLineRow): Edit => ({
     counted: edits[row.id]?.counted ?? row.counted ?? '',
     reason: edits[row.id]?.reason ?? row.reason,
@@ -169,6 +170,11 @@ function Sheet({ id }: { id: string }) {
       <p className="br-out-hint">
         {t(`audit.stage.${doc.stage}`)} · {t('audit.chain')}
       </p>
+      {doc.note && (
+        <p role="alert" className="br-out-hint">
+          {t('ret.note', { note: doc.note })}
+        </p>
+      )}
       {doc.moved_count > 0 && (
         <p role="alert" className="br-out-hint">
           {t('audit.movedAny', { n: localizeDigits(doc.moved_count, i18n.language) })}
@@ -263,6 +269,9 @@ function Sheet({ id }: { id: string }) {
               {t('audit.send')}
             </Button>
           </>
+        )}
+        {doc.adjusted && (
+          <ReversalButton kind="count" paper={doc.id} number={doc.ref_no} reversal={doc.reversal} />
         )}
         {(open || doc.stage === 'WAITING') && (
           <Button

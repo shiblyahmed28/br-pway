@@ -27,7 +27,6 @@ def test_the_damage_report_lists_each_report_with_its_quantity_and_state(org, w)
     pk = damage(w, n="50").json()["id"]
     rows = table(w.keeper, org, "damage_writeoff").rows
     assert len(rows) == 1 and rows[0]["qty"] == D(50) and rows[0]["reason"] == "ভেঙে গেছে"
-    w.approve(pk, w.incharge)
     w.approve(pk, w.aen)
     assert table(w.keeper, org, "damage_writeoff").rows[0]["stage"]  # the state moved on, same single row
     assert len(table(w.keeper, org, "damage_writeoff").rows) == 1

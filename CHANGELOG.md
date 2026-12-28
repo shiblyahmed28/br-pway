@@ -4,6 +4,15 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.1 One approval rule book
+- Who approves what is decided in one place, `br_store/rulebook.py`, with a table in `docs/modules/approvals.md` that a test compares with the code. All BR papers use it.
+- Nobody can answer a paper they wrote, changed or sent, also not as acting person or as DEN. What the SSAE writes goes to the AEN/SAEN instead of being approved at once (CO-203).
+- Every stock in and every category move waits for the AEN/SAEN. A damage report goes to the AEN/SAEN directly.
+- A paper that waits reminds after one day, and after three days the DEN may answer too and is told. Both are settings (CO-229).
+- The sender hears every answer. A damage report, a category move and a count that were sent back can be corrected and sent again (CO-240). The message about a refused stock out now gives the reason.
+- New: reversal. The store asks on the paper itself, the AEN/SAEN answers, the opposite entry is posted and both stay visible. New tab "Reversal" under Returns.
+- After the update: `migrate` and `br_sync_roles`.
+
 ### 12.99 Audit of phase 12
 - Fixed BUG-214: a paper that an absent In-Charge writes waits for the person who acts for them.
 - New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office. A real receipt, issue and reversal in a store that is not live are refused and change nothing.

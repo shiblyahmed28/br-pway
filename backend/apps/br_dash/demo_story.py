@@ -320,11 +320,8 @@ class Story:
                 self.hand_out(office, keeper, lines, rng)
 
     def receive(self, office: Office, data: dict[str, Any]) -> Any:
-        """A receipt that the Store In-Charge writes, so no approval step is left open."""
-        actor = self.actor(office, "ssae")
-        document = services_in.create_stock_in(actor, self.organization, office, data)
-        services_in.submit(actor, self.organization, document.pk)
-        return document
+        """A receipt that is over: written by the Store In-Charge, no approval step is left open."""
+        return services_in.receipt_of_the_past(self.actor(office, "ssae"), self.organization, office, data)
 
     def hand_out(
         self, office: Office, actor: User, lines: list[dict[str, Any]], rng: random.Random, **work: Any

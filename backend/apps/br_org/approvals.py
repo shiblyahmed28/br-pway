@@ -59,7 +59,7 @@ def zone(ctx: registry.ResolveContext) -> list[uuid.UUID]:
 
 
 RESOLVERS = (
-    registry.Resolver("office_in_charge", "Store In-Charge", "স্টোর ইনচার্জ", office_in_charge),
+    registry.Resolver("office_in_charge", "Store In-Charge", "স্টোর ইনচার্জ", office_in_charge, pass_own=True),
     registry.Resolver("sub_division", "Sub-division (AEN/SAEN)", "উপ-বিভাগ (এইএন/এসএইএন)", sub_division),
     registry.Resolver("division", "Division (DEN)", "বিভাগ (ডিইএন)", division),
     registry.Resolver("zone", "Zone (CE)", "জোন (সিই)", zone),

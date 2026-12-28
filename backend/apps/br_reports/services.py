@@ -23,7 +23,7 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Office, OfficeStatus
-from apps.br_store import chains
+from apps.br_store import rulebook
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
@@ -349,10 +349,6 @@ def remind(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRet
 
 
 # ---------------------------------------------------------------- re-open (core approval engine)
-def _chain(organization: Organization) -> list[str]:
-    return [c.strip() for c in str(_setting(organization, "br.chain.return_reopen")).split(",") if c.strip()]
-
-
 @transaction.atomic
 def request_reopen(actor: User, organization: Organization, pk: uuid.UUID, reason: str) -> MonthlyReturn:
     ret = _own(actor, organization, pk, SUBMIT)
@@ -360,10 +356,10 @@ def request_reopen(actor: User, organization: Organization, pk: uuid.UUID, reaso
         raise InvalidState()
     if not reason.strip():
         raise _invalid("reason", "Say why the return must be opened.", "কেন খুলতে হবে তা লিখুন।", "required")
-    ret.status, ret.reopen_reason = ReturnStatus.REOPEN_REQUESTED, reason.strip()[:300]
+    ret.status, ret.reopen_reason, ret.updated_by = ReturnStatus.REOPEN_REQUESTED, reason.strip()[:300], actor
     ret.save()
-    chains.ensure_workflow(actor, organization, TYPE, ret.office, _chain(organization), "রিটার্ন পুনরায় খোলা")
-    instance = engine.submit(actor, organization, TYPE, ret.pk)
+    instance = rulebook.ask(actor, organization, "return_reopen", ret.office, ret.pk, written_by=_writers(ret))
+    assert instance is not None  # a month is never opened without an answer
     _record(actor, "reopen_requested", ret, reason=ret.reopen_reason)
     if instance.status == InstanceStatus.PENDING:
         emit("br.return.reopen_requested", office=ret.office, actor=actor, ref=(REF, str(ret.pk)),
@@ -392,6 +388,11 @@ def answer(actor: User, organization: Organization, pk: uuid.UUID, action: str, 
     return MonthlyReturn.objects.select_related("office").get(pk=pk)
 
 
+def _writers(ret: MonthlyReturn) -> frozenset[uuid.UUID]:
+    """Who sent the month and who asks to open it again."""
+    return rulebook.writers(ret.submitted_by_id, ret.updated_by_id)
+
+
 def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.DocumentInfo | None:
     ret = (
         MonthlyReturn.objects.filter(organization=organization, pk=pk)
@@ -404,8 +405,8 @@ def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.Docume
     return workflow_registry.DocumentInfo(
         number=f"RET-{ret.office.display_code}-{ret.year}-{ret.month:02d}", title=f"B.R.E/1730 {ret.office.display_code} {ret.year}-{ret.month:02d}",
         version=ret.reopen_count + 1, open_for_approval=ret.status == ReturnStatus.REOPEN_REQUESTED,
-        warehouse_id=ret.office.warehouse_id, requester_id=ret.submitted_by_id,  # type: ignore[arg-type]
-        authors=frozenset({ret.submitted_by_id} if ret.submitted_by_id else ()),
+        warehouse_id=ret.office.warehouse_id, requester_id=ret.updated_by_id,  # type: ignore[arg-type]
+        authors=_writers(ret),
     )  # fmt: skip
 
 

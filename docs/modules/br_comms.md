@@ -117,6 +117,9 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 | Event | Sent to | Channels | When |
 |---|---|---|---|
 | `br.approval.next_step` | the approvers of the step (and delegates) | in-app, e-mail | a second or later approval step opens, or a core document waits |
+| `br.approval.reminder` | who is asked | in-app, e-mail | the paper waited `br.approval.reminder_days`, and again after as many (13.1) |
+| `br.approval.den_may_act` | the DEN | in-app, e-mail | the day the DEN may answer too (13.1) |
+| `br.paper.approved`, `br.paper.sent_back`, `br.paper.rejected` | who sent the paper | in-app | the answer, for kinds without a message of their own (13.1, `docs/modules/approvals.md`) |
 
 Core's `approval.requested` mail is skipped with reason `br_sends_this`. The sender is `br_store/approval_notices.py`.
 
