@@ -2,7 +2,7 @@
 
 A test checks that each one is registered with English and Bangla labels, and (when the docs are available) that this
 index matches the docs. Setting keys have at most three parts, so three doc names were adjusted: `br.otp.*.*` and
-`br.enforce.*.*` use an underscore (`br.otp.login_enabled`, `br.enforce.incharge_<txn>`).
+`br.enforce.*.*` use an underscore (`br.otp.direct_out_enabled`, `br.enforce.incharge_<txn>`).
 """
 
 TXN_TYPES = (
@@ -47,12 +47,10 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.summary.enabled",
     "br.summary.day",
     # br_comms
-    "br.otp.login_enabled",
     "br.otp.channel",
     "br.otp.direct_out_enabled",
     "br.otp.direct_out_recipient",
     "br.otp.req_collect_enabled",
-    "br.otp.mobile_signin_enabled",
     "br.email.daily_cap",
     "br.notify.body_retention_days",
     "br.sms.sender",

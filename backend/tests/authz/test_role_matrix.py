@@ -26,7 +26,7 @@ pytestmark = pytest.mark.django_db
 
 AUTH, MEMBER, SUPER = "auth", "member", "super"  # signed in / any member of the organization / super admin only
 UNIT, ORG = "orgs.unit.manage", "orgs.organization.manage"
-UV, UC, UE, UD, UR = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate", "reset_password"))
+UV, UC, UE, UD = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate"))
 EV, EM = "users.employee.view", "users.employee.manage"
 RV, RC, RE, RA = "rbac.role.view", "rbac.role.create", "rbac.role.edit", "rbac.assignment.manage"
 AL, LH, FL = "audit.log.view", "audit.login.view", "users.session.force_logout"
@@ -388,7 +388,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/users/<uuid:pk>/effective-access/", "get"): UV,
     ("api/v1/users/<uuid:pk>/deactivate/", "post"): UD,
     ("api/v1/users/<uuid:pk>/reactivate/", "post"): UD,
-    ("api/v1/users/<uuid:pk>/reset-password/", "post"): UR,
     ("api/v1/employees/", "get"): EV,
     ("api/v1/employees/", "post"): EM,
     ("api/v1/employees/<uuid:pk>/", "get"): EV,
@@ -503,10 +502,8 @@ def test_every_route_is_in_the_table():
 
 @pytest.fixture
 def seeded(monkeypatch):
-    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
     call_command("seed_demo", stdout=StringIO())
 
 

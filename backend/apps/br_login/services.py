@@ -78,7 +78,7 @@ def _number(raw: str) -> str:
 
 
 def person_of(mobile: str) -> User | None:
-    """The active person who signs in with this number (`+8801XXXXXXXXX`)."""
+    """The active person who signs in with this number (`01XXXXXXXXX`)."""
     employee = Employee.objects.filter(mobile=mobile, user__isnull=False).select_related("user").first()
     if employee is not None:
         user = employee.user if employee.is_active else None

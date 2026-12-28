@@ -3,7 +3,6 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 
-from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 from core.accounts.models import User
 from core.organizations.models import Organization, OrganizationMembership
 from core.rbac import selectors, services
@@ -16,7 +15,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
 
 
 def seed():

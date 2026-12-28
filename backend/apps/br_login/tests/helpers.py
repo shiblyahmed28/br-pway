@@ -24,7 +24,7 @@ def person(org, *, password: str = PASSWORD, email: str = ""):
     """(user, number as typed). They get their codes by SMS."""
     set_setting(org, "br.otp.channel", "sms")
     typed = f"01730{next(_n)}"
-    user = make_person(org, email=email, mobile="+88" + typed)
+    user = make_person(org, email=email, mobile=typed)
     make_member(user, org)
     if password:
         passwords.store(user, password)

@@ -1,7 +1,6 @@
 """Demo organizations and their org units (docs/MANUALS.md: Spectrum Demo Ltd., and DEMO-2 for isolation checks).
 
-Memberships and roles for the demo users are seeded with the RBAC seeder: the local user rows of the
-Keycloak users only exist after their first sign-in until the user-administration adapter (1.2) links them.
+Memberships and roles for the demo users are seeded with the RBAC seeder.
 """
 
 from __future__ import annotations

@@ -22,7 +22,7 @@ pytestmark = pytest.mark.django_db
 def set_cap(org, value: int) -> None:
     from core.accounts.models import User
 
-    boss = User.objects.create(keycloak_sub="sub-cap-boss", username="cap-boss", is_super_admin=True)
+    boss = User.objects.create(external_id="sub-cap-boss", username="cap-boss", is_super_admin=True)
     settings_services.change_setting(boss, org, "br.email.daily_cap", Level.ORGANIZATION, value, "test")
 
 

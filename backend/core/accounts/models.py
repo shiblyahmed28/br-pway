@@ -1,18 +1,25 @@
-"""Local user records linked to Keycloak identities. Keycloak owns passwords: there is no password field here."""
+"""People who use the system. How they sign in (number, password, codes) is `apps.br_login`."""
+
+import uuid
 
 from django.db import models
 
 from core.common.models import BaseModel, OrgOwnedModel, SoftDeleteModel
 
 
+def new_external_id() -> str:
+    return str(uuid.uuid4())
+
+
 class User(BaseModel):
-    """One row per Keycloak `sub`, created just-in-time on the first valid request (docs/modules/accounts.md).
+    """One row per person who may sign in.
 
     Not a Django auth user: `django.contrib.auth` is not installed (D-028). Authorization (roles, scope) lives in
-    `core.rbac` (1.3), never in Keycloak. Profile, preferences and employee records hang off it (below).
+    `core.rbac` (1.3). Profile, preferences and employee records hang off it (below).
     """
 
-    keycloak_sub = models.CharField(max_length=64, unique=True)
+    # a stable name for the person in caches and sessions; rows from before 12.2 keep the id they had
+    external_id = models.CharField(max_length=64, unique=True, default=new_external_id)
     username = models.CharField(max_length=150, unique=True)
     email = models.EmailField(blank=True, default="")
     display_name = models.CharField(max_length=200, blank=True, default="")

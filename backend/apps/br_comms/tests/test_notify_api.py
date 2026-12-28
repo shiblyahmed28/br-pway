@@ -22,7 +22,7 @@ def office(org, key="SSAE/WAY-CML") -> Office:
 
 
 def holder(org, permissions, *, code="NOTIFY-T", unit_office: Office | None = None, name="notify-user") -> User:
-    user = User.objects.create(keycloak_sub=f"sub-{name}", username=name)
+    user = User.objects.create(external_id=f"sub-{name}", username=name)
     make_member(user, org)
     spec = {"code": code, "name_en": "t", "permissions": permissions}
     if unit_office is None:

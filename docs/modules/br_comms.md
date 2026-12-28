@@ -3,7 +3,7 @@
 Backend app: `backend/apps/br_comms/` · Frontend: `frontend/src/features/br-comms/` · Built in: Phase 2 · Status: see TODO.md
 
 ## Purpose
-Delivers every message BR sends (email, SMS, in-app, push placeholder). It runs the OTP service, used for the login gate, direct-out confirmation, requisition collection, set-password links and mobile sign-in. It also provides the admin's notification matrix: for each event, which recipients get it on which channel, with Bangla and English templates and a delivery log. Patterns are reused from the DSCC e-rickshaw project.
+Delivers every message BR sends (email, SMS, in-app, push placeholder). It runs the OTP service, used for direct-out confirmation and requisition collection. The codes of the login belong to `br_login` (docs/modules/login.md), which sends them with the text and channel rules of this module. It also tells a new person where to log in. It also provides the admin's notification matrix: for each event, which recipients get it on which channel, with Bangla and English templates and a delivery log. Patterns are reused from the DSCC e-rickshaw project.
 
 ## Users and permissions
 | Permission / role | Can |
@@ -18,19 +18,14 @@ OtpChallenge, OtpSession, SmsOutbox, EventDef, MatrixCell, Template, Delivery. C
 ## Workflow
 ```mermaid
 sequenceDiagram
-  participant U as User
-  participant K as Keycloak
-  participant A as API (OtpGate)
+  participant U as Storekeeper
+  participant A as API
   participant O as OtpService
-  U->>K: username + password
-  K-->>U: token
-  U->>A: any BR call
-  A-->>U: 403 otp_required (if br.otp.login_enabled)
-  U->>A: POST /br/otp/send {purpose: LOGIN}
+  U->>A: POST /br/otp/send {purpose: DIRECT_OUT}
   A->>O: create challenge, channel = setting/user pref
-  O-->>U: code by email (Mailpit/Gmail) or SMS (mock)
+  O-->>U: code by SMS or e-mail
   U->>A: POST /br/otp/verify {code}
-  A-->>U: gate open for this session
+  A-->>U: right, or wrong with the tries left
 ```
 
 ## Business rules
@@ -46,7 +41,6 @@ sequenceDiagram
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Login OTP step | /login (step 2) | theme.html#login | /br/otp/send, /verify |
 | Notification matrix | /br/settings/notifications | theme.html#settings (Notifications) | /br/notify/matrix/ |
 | Templates editor + preview | /br/settings/templates | — | /br/notify/templates/ |
 | Delivery log + resend | /br/settings/deliveries | — | /br/notify/deliveries/ |
@@ -56,20 +50,16 @@ sequenceDiagram
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.otp.login_enabled` | true | login OTP gate |
 | `br.otp.channel` | `sms` (e-mail while nobody chose and `SMS_PROVIDER=mock`, D-BR-124) | email / sms / both / user_choice |
 | `br.otp.direct_out_enabled` | true | OTP before direct out |
 | `br.otp.direct_out_recipient` | `issuer` | issuer / receiver / both |
 | `br.otp.req_collect_enabled` | true | OTP when a requester collects items |
-| `br.otp.mobile_signin_enabled` | true | OTP sign-in to the mobile app |
 | `br.email.daily_cap` | 450 | Gmail guard |
 | `br.notify.body_retention_days` | 180 | days the text of a notification is kept; a nightly job (03:30) blanks older text and keeps the log row; 0 keeps it |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
 
-## One role notice, one code box, one set-password text (2026-12-26)
-- **One "role assigned" notice.** Core has its own rule `rbac.assignment.created` ("Role granted", e-mail and in-app to the person). BR sends `br.role.assigned` (matrix, Bangla and English wording, person and Admin). Both on meant two notices for one role, so the seed step `one_role_notice` (order 56, `br_comms/seeds.py`) switches core's rule off. It is rule data, core code is not touched. On an install made before, run `make seed-br a="--only one_role_notice"` once. A new user now gets three mails: account created, role assigned, set-password link.
-- **Sign-in code boxes** are cleared after a wrong code, so the next code can be typed at once (Continue stays disabled until six digits).
-- **Set-password page opened from a mailed link** says that a code goes to the address of the link; the one "Send the code" is the button.
+## One role notice (2026-12-26)
+- **One "role assigned" notice.** Core has its own rule `rbac.assignment.created` ("Role granted", e-mail and in-app to the person). BR sends `br.role.assigned` (matrix, Bangla and English wording, person and Admin). Both on meant two notices for one role, so the seed step `one_role_notice` (order 56, `br_comms/seeds.py`) switches core's rule off. It is rule data, core code is not touched. On an install made before, run `make seed-br a="--only one_role_notice"` once. A new user now gets three mails: account created, role assigned, the page of the first login.
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -93,14 +83,12 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 - Screen `/br/dev/sms-outbox` and `GET /br/dev/sms-outbox/` (any member while `BR_DEMO_MODE` is on, otherwise `br.notify.log`). `make mail-test TO=...`.
 - The event `br.email.cap_reached` is published through core's event bus; 2.3 registers it in the notification catalogue so it reaches the Admin.
 
-## Built in 2.2 (OTP service and gate)
-- `otp.py` `OtpService.send / verify`, channel resolution, masks, limits (cache), lock and unlock, `OtpSession` bookkeeping; `authentication.py` the gate; `set_password.py` and `notifier.py`; endpoints in docs/API.md.
-- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted.
-- Wording of the code messages lives in `otp_messages.py` until 2.3 moves it to the template editor.
-- A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
-- Decisions: D-BR-019.
+## Codes (2.2, changed in 12.2)
+- `otp.py` `OtpService.send / verify`, channel resolution, masks, limits (cache), lock and unlock; endpoints in docs/API.md. The login gate, the end-session call and the set-password pages and endpoints are gone: `br_login` does all of it. The table `OtpSession` is not written any more; its rows of before are kept.
+- `notifier.py` `MessageLoginNotifier`: tells a person that a login is ready (`/login/first`) or where to choose a new password (`/login/forgot`). The message carries the page only, no secret.
+- Mobile numbers are stored as `01XXXXXXXXX`; the SMS adapter gets `+8801XXXXXXXXX`.
+- `/br/otp-preference` is the person's own channel. Wording of the code messages: `otp_messages.py`. A code e-mail is `urgent`: it is sent even over the daily cap. Decisions: D-BR-019, D-BR-125.
 
-Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` are public on purpose (listed in `PUBLIC` of `tests/authz/br_matrix.py`); the one-time code and the rate limits are the guard. The page is `/br/set-password[/<token>]`, one of `PUBLIC_ROUTES` in `frontend/src/routes/router.tsx`. The password is set through core's `KeycloakAdminAdapter.set_password`.
 ## Built in 2.3 (notification catalogue, matrix, wording, log; backend)
 - **Catalogue:** `notify/catalogue.py::register_event(code, module, name_bn, name_en, recipient_kinds, variables=, admin_copy=)`; the events of all module docs are in `notify/events.py`, a module with a new event adds it there or in its `apps.py`.
 - **Entry point:** `notify.services.emit(code, *, office, actor, ref=(type, id), context)`. Call it inside the transaction of the change: deliveries are saved with it and e-mail/SMS leave after commit. It never raises into the caller (a failure is logged) and an unregistered code raises `UnknownEvent`.

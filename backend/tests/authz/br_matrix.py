@@ -48,7 +48,6 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/otp/verify/": 403,
     "api/v1/br/otp/preference/": 403,
     "api/v1/br/m/devices/": 403,
-    "api/v1/br/otp/end-session/": 403,
     "api/v1/br/users/<uuid:pk>/unlock-otp/": 403,
     "api/v1/br/notify/matrix/": 403,
     "api/v1/br/notify/templates/": 403,
@@ -182,8 +181,6 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/item-cleanup/<uuid:batch_id>/approve/": 403,
     "api/v1/br/item-cleanup/<uuid:batch_id>/export/": 403,
     # public flow, POST only (listed in PUBLIC below); a GET answers 405
-    "api/v1/br/auth/set-password/request/": 405,
-    "api/v1/br/auth/set-password/confirm/": 405,
     # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
     "api/v1/br/docs/issue/<uuid:pk>/challan.pdf": 403,
     "api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf": 403,
@@ -250,7 +247,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/dev/sms-outbox/", "get"): "br.notify.log",
     ("api/v1/br/otp/send/", "post"): "member",
     ("api/v1/br/otp/verify/", "post"): "member",
-    ("api/v1/br/otp/end-session/", "post"): "member",
     ("api/v1/br/otp/preference/", "get"): "member",
     ("api/v1/br/m/devices/", "post"): "member",
     ("api/v1/br/m/devices/", "delete"): "member",
@@ -401,8 +397,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/item-cleanup/<uuid:batch_id>/groups/<uuid:group_id>/", "patch"): "br.items.manage",
     ("api/v1/br/item-cleanup/<uuid:batch_id>/approve/", "post"): "br.items.manage",
     ("api/v1/br/item-cleanup/<uuid:batch_id>/export/", "get"): "br.items.manage",
-    ("api/v1/br/auth/set-password/request/", "post"): "auth",
-    ("api/v1/br/auth/set-password/confirm/", "post"): "auth",
     ("api/v1/br/docs/issue/<uuid:pk>/challan.pdf", "get"): "br.reports.view",
     ("api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf", "get"): "br.reports.view",
     ("api/v1/br/reports/bre1730/", "get"): "br.reports.view",
@@ -453,8 +447,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
 # CR-108 (UPSTREAM-002): routes that are public on purpose; core's anonymous-401 test skips them.
 PUBLIC = frozenset(
     {
-        "api/v1/br/auth/set-password/request/",
-        "api/v1/br/auth/set-password/confirm/",
         "api/v1/auth/login/",
         "api/v1/auth/code/",
         "api/v1/auth/code/resend/",

@@ -97,7 +97,7 @@ class OtpChallenge(BaseModel):
 
 
 class OtpSession(BaseModel):
-    """A sign-in session (Keycloak `sid`) that has passed the login OTP. The gate lets its requests through."""
+    """Not used since step 12.2 (`br_login.LoginSession`). The rows of before are kept."""
 
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
     session_key = models.CharField(max_length=128)

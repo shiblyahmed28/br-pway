@@ -121,7 +121,7 @@ def test_revoked_assignments_and_deactivated_roles_grant_nothing(user, org):
 def give_boss(user):
     from core.accounts.models import User
 
-    return User.objects.get_or_create(username="boss", defaults={"keycloak_sub": "boss-sub", "is_super_admin": True})[0]
+    return User.objects.get_or_create(username="boss", defaults={"external_id": "boss-sub", "is_super_admin": True})[0]
 
 
 def test_assignments_of_another_organization_do_not_count(user, org):

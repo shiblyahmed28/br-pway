@@ -11,7 +11,6 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from apps.br_org import services as org_services
-from apps.br_org.phone import local_form
 from core.accounts.models import User
 from core.common.exceptions import ValidationFailed
 from core.rbac import selectors as rbac_selectors
@@ -48,8 +47,7 @@ def validate(user: User, password: str, mobile: str = "") -> None:
         )
     if len(password) > MAX_LENGTH:
         raise _refuse("too_long", "The password is too long.", "পাসওয়ার্ড বেশি বড়।")
-    digits = local_form(mobile) if mobile else ""
-    if digits and digits[1:] in password:
+    if mobile and mobile[1:] in password:
         raise _refuse(
             "own_number", "Do not use your mobile number in the password.", "পাসওয়ার্ডে নিজের মোবাইল নম্বর দেবেন না।"
         )

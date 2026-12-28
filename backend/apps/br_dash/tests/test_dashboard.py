@@ -320,18 +320,16 @@ def test_the_pending_card_names_what_waits_and_links_to_it(org, lab):  # noqa: F
     assert item["title_bn"] and item["detail_bn"]
 
 
-def test_failed_sign_ins_count_the_keycloak_login_errors(org, lab):  # noqa: F811
+def test_failed_sign_ins_count_the_login_errors(org, lab):  # noqa: F811
     from core.audit.models import LoginEvent
 
     now = timezone.now()
     before = selectors.admin_widgets(lab.admin, org)["failed_logins"]
     mine = {"user": lab.aen, "username_attempted": "aen", "at": now}
-    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-1", **mine)
-    LoginEvent.objects.create(event_type="LOGIN", keycloak_event_id="e-2", **mine)  # not an error
-    LoginEvent.objects.create(
-        event_type="LOGIN_ERROR", keycloak_event_id="e-3", user=lab.aen, at=now - timedelta(days=2)
-    )
-    LoginEvent.objects.create(event_type="LOGIN_ERROR", keycloak_event_id="e-4", username_attempted="x", at=now)
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-1", **mine)
+    LoginEvent.objects.create(event_type="LOGIN", event_id="e-2", **mine)  # not an error
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-3", user=lab.aen, at=now - timedelta(days=2))
+    LoginEvent.objects.create(event_type="LOGIN_ERROR", event_id="e-4", username_attempted="x", at=now)
     assert selectors.admin_widgets(lab.admin, org)["failed_logins"] == before + 1  # last 24 hours, known people only
     assert selectors.admin_widgets(lab.admin, org)["failed_logins_unknown"] >= 1  # the unknown name is counted apart
     assert selectors.admin_widgets(lab.aen, org)["failed_logins"] is None  # no right to the login history

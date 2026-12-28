@@ -1,4 +1,4 @@
-"""Adapter pattern for every external system (SMTP, SMS, Keycloak Admin, printers, readers, LLM, ...).
+"""Adapter pattern for every external system (SMTP, SMS, printers, readers, LLM, ...).
 
 Each integration defines an interface (subclass of `Adapter`) plus a `MockAdapter`; a setting chooses the
 implementation, so the demo runs with everything mocked::

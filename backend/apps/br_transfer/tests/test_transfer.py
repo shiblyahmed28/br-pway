@@ -51,7 +51,7 @@ class Lab:
     def _employee(self, name, code):
         office = Office.objects.get(organization=self.org, key=f"SSAE/WAY-{code}")
         return Employee.objects.create(
-            organization=self.org, name_bn=name, name_en=name, office=office, mobile="+88017110000" + ("11" if code == "LKM" else "22"), email=f"{name}@example.test",
+            organization=self.org, name_bn=name, name_en=name, office=office, mobile="017110000" + ("11" if code == "LKM" else "22"), email=f"{name}@example.test",
             staff_type="OTHER", designation=Designation.objects.get(organization=self.org, code="OPERATOR"),
         )  # fmt: skip
 
@@ -526,7 +526,7 @@ def test_a_carrier_from_another_store_is_refused(org, lab):
             designation=Designation.objects.get(organization=org, code="OPERATOR"),
         )  # fmt: skip
 
-    stranger, receiving = person("FNI", "+8801711000098"), person("CML", "+8801711000097")
+    stranger, receiving = person("FNI", "01711000098"), person("CML", "01711000097")
     order = lab.made(20)
     res = lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(stranger.pk)})
     assert res.status_code == 400 and res.json()["error"]["details"][0]["field"] == "carrier"
@@ -648,7 +648,7 @@ def test_the_person_whose_requisition_lacked_the_items_hears_that_they_arrived(o
     section = found(Section.objects.filter(office=office).first())
     gang = Gang.objects.create(organization=org, section=section, office=office, number="7")
     man = Employee.objects.create(
-        organization=org, name_bn="রহিম", name_en="Rahim", office=office, gang=gang, mobile="+8801711000001",
+        organization=org, name_bn="রহিম", name_en="Rahim", office=office, gang=gang, mobile="01711000001",
         staff_type="OTHER", designation=Designation.objects.get(organization=org, code="OPERATOR"),
     )  # fmt: skip
     world = SimpleNamespace(store=lab.cml, man=man, gang=gang, work=WorkType.objects.filter(organization=org).first())

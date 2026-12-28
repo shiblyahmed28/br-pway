@@ -20,9 +20,6 @@ urlpatterns = [
     ),
     path("users/<uuid:pk>/deactivate/", UserViewSet.as_view({"post": "deactivate"}), name="user-deactivate"),
     path("users/<uuid:pk>/reactivate/", UserViewSet.as_view({"post": "reactivate"}), name="user-reactivate"),
-    path(
-        "users/<uuid:pk>/reset-password/", UserViewSet.as_view({"post": "reset_password"}), name="user-reset-password"
-    ),
     path("employees/", EmployeeViewSet.as_view(LIST_CREATE), name="employee-list"),
     path("employees/<uuid:pk>/", EmployeeViewSet.as_view(EMPLOYEE_DETAIL), name="employee-detail"),
     path(

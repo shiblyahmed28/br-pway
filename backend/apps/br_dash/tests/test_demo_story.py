@@ -128,7 +128,7 @@ def test_told_once_only_and_the_same_every_time(told):
     assert template is not None
     guest = Employee.objects.create(
         organization=told, name_bn="পরীক্ষা", name_en="Test Keeper 1234567", office=template.office,
-        mobile="+8801811234567", email="guest@example.test", staff_type=template.staff_type,
+        mobile="01811234567", email="guest@example.test", staff_type=template.staff_type,
         designation=template.designation,
     )  # fmt: skip
     walker = Employee.objects.create(
@@ -136,7 +136,7 @@ def test_told_once_only_and_the_same_every_time(told):
         name_bn="পরীক্ষা",
         name_en="Manual Test Mate",
         office=template.office,
-        mobile="+8801811234568",
+        mobile="01811234568",
         email="walker@example.test",
         staff_type=template.staff_type,
         designation=template.designation,

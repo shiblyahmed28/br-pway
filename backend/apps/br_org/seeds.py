@@ -14,7 +14,6 @@ from django.core.management.base import CommandError
 
 from apps.warehouses.models import Location
 from core.accounts import services as accounts
-from core.accounts.management.commands.create_super_admin import temporary_password
 from core.accounts.models import User
 from core.rbac import registry as rbac_registry
 from core.rbac import services as rbac_services
@@ -42,11 +41,11 @@ SYSTEM_ADMIN = "br.system"
 @br_seed(order=5, name="system_admin")
 def seed_system_admin(ctx: SeedContext) -> None:
     """The super admin the later steps act as, when the installation has none yet (D-BR-103). Nobody signs in as this
-    person: the password is random and is not kept. `create_super_admin` makes a real one."""
+    person: it has no number and no password. `create_super_admin` makes a real one."""
     if User.objects.filter(is_super_admin=True, is_active=True).exists():
         ctx.result.existing += 1
         return
-    accounts.create_super_admin(SYSTEM_ADMIN, f"{SYSTEM_ADMIN}@pway.example", "BR P-Way MMS", temporary_password())
+    accounts.create_super_admin(SYSTEM_ADMIN, f"{SYSTEM_ADMIN}@pway.example", "BR P-Way MMS")
     ctx.result.created += 1
 
 
@@ -348,7 +347,7 @@ def demo_gangs(who: Cast) -> dict[str, tuple[Any, Any]]:
     }
 
 
-_DEV_DEMO_PASSWORD = "Demo@12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
+_DEV_DEMO_PASSWORD = "Demo@BR-12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
 
 
 def demo_password() -> str:
@@ -406,7 +405,7 @@ def seed_admin_role(ctx: SeedContext) -> None:
 @br_seed(order=60, name="demo_users")
 def seed_demo_users(ctx: SeedContext) -> None:
     """The demo people of docs/MANUALS.md with their logins and roles. Each gets the demo password directly (demo only);
-    real logins always get a set-password link. Needs a super admin to act as (core's `make seed` makes one)."""
+    real people choose their own. Needs a super admin to act as (core's `make seed` makes one)."""
     organization = services.br_organization()
     password = demo_password()
     admin_role = _ensure_admin_role(ctx, organization)
@@ -423,7 +422,8 @@ def seed_demo_users(ctx: SeedContext) -> None:
                 "otp_channel_pref": "sms" if username.isdigit() else "email",
             },
         )  # fmt: skip
-        if employee.user_id is not None:
+        if employee.user is not None:  # an earlier seed: the demo password works again, whatever was tried
+            services_hrm.set_demo_password(employee.user, password)
             continue
         profiles = list(BrRoleProfile.objects.filter(role__code__in=role_codes).select_related("role", "office"))
         extra = [admin_role] if "BR-ADMIN" in role_codes else []

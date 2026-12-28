@@ -30,7 +30,7 @@ def test_the_small_story_of_the_browser_tests(settings, monkeypatch):
 
     settings.BR_DEMO_MODE = settings.BR_SEED_ITEMS = settings.BR_SEED_HISTORY = True
     monkeypatch.setattr(demo_cast, "_active", demo_cast.DEMO)
-    User.objects.create(keycloak_sub="sub-seed-super", username="seed-super", is_super_admin=True)
+    User.objects.create(external_id="sub-seed-super", username="seed-super", is_super_admin=True)
     call_command("br_setup", stdout=StringIO())
     call_command("seed_br_demo", "--profile", "e2e", stdout=StringIO())
     assert demo_cast.cast() is demo_cast.DEMO  # the choice ends with the command

@@ -2,8 +2,6 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f deploy/br/compose.prod.yml up -d --build --wait
 # The image names, so that a build here never replaces the images of another product on a shared server.
 services:
-  keycloak:
-    image: br-pway-mms-keycloak:26.8.2
   backend:
     image: br-pway-mms-backend:prod
   worker:

@@ -83,7 +83,7 @@ def test_a_person_who_is_switched_off_is_out_at_once(org):
 
 def test_sign_out_everywhere_of_the_admin_page_ends_both_kinds(org):
     user, number = person(org)
-    boss = User.objects.create(keycloak_sub="sub-boss-x", username="boss-x", is_super_admin=True)
+    boss = User.objects.create(external_id="sub-boss-x", username="boss-x", is_super_admin=True)
     client, app = signed_in(number), phone(number)
     assert ApiSession.objects.filter(user=user).count() == 2
     core_sessions.force_logout_user(boss, org, user)
@@ -170,7 +170,7 @@ def test_a_person_sees_and_ends_only_their_own_devices(org):
 def test_the_command_reads_the_password_from_the_prompt(org, monkeypatch, capsys):
     from apps.br_login.management.commands import set_login_password as command
 
-    admin = User.objects.create(keycloak_sub="sub-first", username="first.admin", is_super_admin=True)
+    admin = User.objects.create(external_id="sub-first", username="first.admin", is_super_admin=True)
     _, taken = person(org)
     typed = ["rail-7-sleeper", "rail-7-sleeper"]
     monkeypatch.setattr(command, "getpass", lambda prompt: typed[0 if "New" in prompt else 1])
@@ -218,7 +218,7 @@ def test_production_refuses_to_start_with_a_fixed_code(fixed, starts):
         **os.environ, "DJANGO_SETTINGS_MODULE": "config.settings.prod", "DJANGO_DEBUG": "false",
         "OTP_FIXED_CODE": fixed,
         "DJANGO_SECRET_KEY": "x" * 50, "FIELD_ENCRYPTION_KEY": "x", "ALLOWED_HOSTS": "example.test",
-        "KEYCLOAK_ADMIN_ADAPTER": "http", "BR_DEMO_MODE": "false",
+        "BR_DEMO_MODE": "false",
     }  # fmt: skip
     done = subprocess.run(
         [sys.executable, "-c", "import config.settings.prod"], env=env, capture_output=True, text=True, timeout=60

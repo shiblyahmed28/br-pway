@@ -24,7 +24,6 @@ from .serializers import (
     EmployeeUpdateSerializer,
     MeSerializer,
     PreferencesSerializer,
-    UserCreateResultSerializer,
     UserCreateSerializer,
     UserSerializer,
     UserUpdateSerializer,
@@ -103,7 +102,7 @@ class UserViewSet(
     required_permission = {
         "list": "users.user.view", "retrieve": "users.user.view", "effective_access": "users.user.view",
         "create": "users.user.create", "partial_update": "users.user.edit", "deactivate": "users.user.deactivate",
-        "reactivate": "users.user.deactivate", "reset_password": "users.user.reset_password",
+        "reactivate": "users.user.deactivate",
     }  # fmt: skip
     scope_field = "profile__org_unit_id"  # a user is "in" the unit of their profile
     http_method_names = ["get", "post", "patch", "head", "options"]
@@ -131,17 +130,14 @@ class UserViewSet(
     def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return Response(UserSerializer(user_payload(self.get_object())).data)
 
-    @extend_schema(request=UserCreateSerializer, responses={201: UserCreateResultSerializer})
+    @extend_schema(request=UserCreateSerializer, responses={201: UserSerializer})
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         organization = self.organization()
         data = _validated(UserCreateSerializer, request)
         self.ensure_unit_in_scope(data.get("org_unit"), "org_unit")
-        user, invite_sent = services.create_user(_actor(request), organization, data)
+        user = services.create_user(_actor(request), organization, data)
         created = selectors.users_of(organization).get(pk=user.pk)
-        return Response(
-            UserCreateResultSerializer({**user_payload(created), "invite_sent": invite_sent}).data,
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(UserSerializer(user_payload(created)).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=UserUpdateSerializer, responses=UserSerializer)
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -188,12 +184,6 @@ class UserViewSet(
         return self._reload(
             services.reactivate_user(_actor(request), self.get_object(), organization=self.organization())
         )
-
-    @extend_schema(request=None, responses={204: None})
-    @action(detail=True, methods=["post"], url_path="reset-password")
-    def reset_password(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        services.send_reset_password(_actor(request), self.get_object(), organization=self.organization())
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class EmployeeViewSet(

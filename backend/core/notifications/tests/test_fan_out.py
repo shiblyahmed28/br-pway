@@ -197,9 +197,7 @@ class TestNewDevice:
     @pytest.fixture
     def signed_in_before(self, person):
         now = timezone.now()
-        ApiSession.objects.create(
-            user=person, keycloak_session_id="old", started_at=now, last_seen_at=now, user_agent=CHROME
-        )
+        ApiSession.objects.create(user=person, session_key="old", started_at=now, last_seen_at=now, user_agent=CHROME)
         cache.clear()
         return person
 
@@ -228,9 +226,7 @@ class TestNewDevice:
     ):
         loner = two_orgs.new_user()
         now = timezone.now()
-        ApiSession.objects.create(
-            user=loner, keycloak_session_id="lone", started_at=now, last_seen_at=now, user_agent=CHROME
-        )
+        ApiSession.objects.create(user=loner, session_key="lone", started_at=now, last_seen_at=now, user_agent=CHROME)
         with django_capture_on_commit_callbacks(execute=True):
             self.admit(loner, FIREFOX, rf)
         assert not Notification.objects.exists()

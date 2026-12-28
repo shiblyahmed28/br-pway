@@ -396,7 +396,7 @@ def test_a_role_lists_the_people_who_hold_it(org, admin):
     [rafiq] = roles["SSAE-CML"]["holders"]
     assert (rafiq["name_en"], rafiq["mobile"], rafiq["designation_en"]) == (
         "Md. Rafiqul Islam",
-        "+8801711000121",
+        "01711000121",
         "SSAE/Way",
     )
     assert roles["SSAE-DA"]["holders"] if "SSAE-DA" in roles else True

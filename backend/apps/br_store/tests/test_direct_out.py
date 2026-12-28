@@ -53,7 +53,7 @@ class World:
             gang = Gang.objects.create(organization=org, section=section, office=store.office, number="7")
         self.gang = gang
         self.man = Employee.objects.create(
-            organization=org, name_bn="রহিম", name_en="Rahim", office=store.office, gang=self.gang, mobile="+8801711000001",
+            organization=org, name_bn="রহিম", name_en="Rahim", office=store.office, gang=self.gang, mobile="01711000001",
             email="rahim@example.test", staff_type="OTHER", designation=Designation.objects.get(organization=org, code="OPERATOR"),
         )  # fmt: skip
         work = WorkType.objects.filter(organization=org, is_active=True).first()

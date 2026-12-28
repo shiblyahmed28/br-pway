@@ -73,7 +73,7 @@ class Store:
 
 def build_store(org: Any, key: str = "SSAE/WAY-CML", name: str = "Fish plate") -> Store:
     actor = User.objects.filter(is_super_admin=True).first() or User.objects.create(
-        keycloak_sub="sub-items-boss", username="items-boss", is_super_admin=True
+        external_id="sub-items-boss", username="items-boss", is_super_admin=True
     )
     from core.rbac.tests.helpers import make_member_once
 

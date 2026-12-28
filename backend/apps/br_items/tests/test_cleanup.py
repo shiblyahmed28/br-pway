@@ -28,7 +28,7 @@ HEADER = "slno\tItem\tcategories\tsubcategories\n"
 @pytest.fixture
 def actor(org):
     user, _ = User.objects.get_or_create(
-        keycloak_sub="sub-clean-boss", defaults={"username": "clean-boss", "is_super_admin": True}
+        external_id="sub-clean-boss", defaults={"username": "clean-boss", "is_super_admin": True}
     )
     from core.rbac.tests.helpers import make_member_once
 

@@ -50,7 +50,7 @@ def test_message_follows_accept_language(api):
 
 def test_default_permission_is_deny_all(api):
     res = api.get("/denied/")
-    assert res.status_code == 401  # anonymous: the project authentication class (Keycloak JWT) asks for credentials
+    assert res.status_code == 401  # anonymous: the project authentication class asks for credentials
     assert res.json()["error"]["code"] == "not_authenticated"
 
 

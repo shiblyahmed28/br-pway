@@ -33,7 +33,7 @@ class Command(BaseCommand):
                 raise CommandError("--structure cannot be tried with --dry-run.")
             if (
                 not User.objects.filter(is_super_admin=True, is_active=True)
-                .exclude(keycloak_sub=services.SYSTEM_SUB)
+                .exclude(external_id=services.SYSTEM_SUB)
                 .exists()
             ):
                 raise CommandError("Make the first administrator before: python manage.py create_super_admin")

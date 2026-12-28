@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+from io import StringIO
 
 import pytest
+from django.core.management import call_command
 
 from apps.br_comms.models import Delivery, SmsOutbox
-from apps.br_comms.tests.helpers import set_setting
+from apps.br_comms.tests.helpers import make_person, set_setting
 from apps.br_login import services, services_guard
 from apps.br_login.models import LoginAccount, LoginSession, LoginTicket, RememberedBrowser
+from apps.br_org.models import Employee
 from core.audit.models import AuditLog, LoginEvent
 
 from .helpers import PASSWORD, A, bearer, browser, last_sms, later, no_wait, person, phone, post, signed_in, wrong
@@ -358,7 +361,7 @@ def test_a_number_gets_only_so_many_codes(org):
 
     set_setting(org, "br.login.codes_per_number", 2)
     _, number = person(org)
-    key = services_guard.digest("+88" + number)
+    key = services_guard.digest(number)
 
     def ask():
         cache.delete(f"br-login:wait:{key}")
@@ -437,3 +440,31 @@ def test_no_password_code_or_token_is_logged(org, caplog):
     audited = " ".join(str(row) for row in AuditLog.objects.values_list("changes", "object_repr"))
     assert logged and not [s for s in secrets if s in logged or s in audited]
     assert not LoginAccount.objects.filter(password_hash__contains=PASSWORD).exists()
+
+
+# ---------------------------------------------------------------- for the page and the Admin
+def test_the_answer_says_whether_this_person_may_be_remembered(org):
+    """The page offers "Remember this computer" only where it counts: never for the Admin."""
+    set_setting(org, "br.login.web_otp", "new_browser")
+    _, number = person(org)
+    assert post(browser(), "login/", mobile=number, password=PASSWORD).json()["can_remember"] is True
+    boss, number = person(org)
+    boss.is_super_admin = True
+    boss.save()
+    assert "can_remember" not in post(browser(), "login/", mobile=number, password=PASSWORD).json()
+
+
+def test_the_list_of_people_who_cannot_log_in(org):
+    good, _ = person(org)
+    missing = make_person(org, mobile="", username="aa-missing")
+    invalid = make_person(org, mobile="+8801730900001", username="aa-invalid")  # not the stored form
+    first, second = (make_person(org, mobile="", username=f"aa-twice{n}") for n in (1, 2))
+    LoginAccount.objects.create(user=first, mobile="01730900002")
+    Employee.objects.filter(user=invalid).update(is_active=True)
+    make_person(org, mobile="01730900002", username="aa-twice3")
+    out = StringIO()
+    call_command("list_login_numbers", stdout=out)
+    lines = dict(line.split("\t", 1) for line in out.getvalue().splitlines() if "\t" in line)
+    assert lines[missing.username].endswith("missing") and lines[invalid.username].endswith("not valid")
+    assert lines[first.username].endswith("used twice") and lines["aa-twice3"].endswith("used twice")
+    assert lines[second.username].endswith("missing") and good.username not in lines

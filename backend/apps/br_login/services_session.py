@@ -36,7 +36,7 @@ from .services_password import is_admin
 logger = logging.getLogger(__name__)
 
 ACCESS_MINUTES = 10
-ACCESS_PREFIX = "bra_"  # tells our access token from a Keycloak one (until 12.2)
+ACCESS_PREFIX = "bra_"  # names what it is, also to a secret scanner
 SEEN_SECONDS = 60  # `last_seen_at` is written at most once a minute
 BROWSER_SALT = "br_login.browser"
 
@@ -62,7 +62,7 @@ def log(actor: User | None, action: str, obj: Any, **changes: Any) -> None:
 def claims_of(session: LoginSession) -> dict[str, Any]:
     """What core's session list reads from a sign-in."""
     return {
-        "sid": str(session.pk), "sub": session.user.keycloak_sub, "iat": int(session.started_at.timestamp()),
+        "sid": str(session.pk), "sub": session.user.external_id, "iat": int(session.started_at.timestamp()),
         "login_session": str(session.pk),
     }  # fmt: skip
 
@@ -151,7 +151,7 @@ def renew(refresh_token: str, device_id: str) -> AppTokens:
         if row is not None and session is not None and session.ended_at is None:
             row.refresh_from_db()  # another request may have used it while we waited for the lock
             too_old = timezone.now() - session.started_at > timedelta(days=rule("br.login.phone_days"))
-            core_ended = ApiSession.objects.filter(keycloak_session_id=str(session.pk), ended_at__isnull=False).exists()
+            core_ended = ApiSession.objects.filter(session_key=str(session.pk), ended_at__isnull=False).exists()
             if row.used_at is not None or session.device_hash != digest(f"device:{device_id}"):
                 end(session, SessionEnd.STOLEN)
                 logger.warning(
@@ -178,7 +178,7 @@ def end(session: LoginSession, reason: str, *, actor: User | None = None) -> boo
     if not LoginSession.objects.filter(pk=session.pk, ended_at__isnull=True).update(ended_at=now, end_reason=reason):
         return False
     core_sessions.deny_sessions([str(session.pk)])
-    ApiSession.objects.filter(keycloak_session_id=str(session.pk), ended_at__isnull=True).update(
+    ApiSession.objects.filter(session_key=str(session.pk), ended_at__isnull=True).update(
         ended_at=now, end_reason=EndReason.LOGOUT if reason == SessionEnd.LOGOUT else EndReason.EXPIRED
     )
     log(actor or session.user, "session_ended", session, reason=str(reason), kind=session.kind)

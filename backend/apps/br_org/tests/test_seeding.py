@@ -142,9 +142,8 @@ def test_describe_and_apply_defaults_still_work_without_steps():
     assert services.apply_br_defaults().conflicts == []
 
 
-def test_an_empty_installation_gets_the_administrator_the_seed_acts_as(settings):
+def test_an_empty_installation_gets_the_administrator_the_seed_acts_as():
     """`make seed-br` on a new database stopped with "Not found": only core's own demo seed made a super admin."""
-    settings.ADAPTERS = {**settings.ADAPTERS, "keycloak_admin": "mock"}
     User.objects.filter(is_super_admin=True).update(is_active=False)
     seed_command("--only", "system_admin")
     made = User.objects.get(is_super_admin=True, is_active=True)
@@ -163,7 +162,7 @@ def test_a_real_install_gets_the_offices_and_roles_but_no_demo_person_or_item(db
 
     with pytest.raises(CommandError, match="create_super_admin"):
         call_command("br_setup", "--structure", stdout=StringIO())
-    User.objects.create(username="boss", keycloak_sub="kc-boss", is_super_admin=True, is_active=True)
+    User.objects.create(username="boss", external_id="kc-boss", is_super_admin=True, is_active=True)
     for _ in range(2):  # the second time changes nothing
         call_command("br_setup", "--structure", stdout=StringIO())
         assert Office.objects.count() == 83 and OfficeLevel.objects.count() == 5

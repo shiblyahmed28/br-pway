@@ -17,7 +17,6 @@ from apps.inventory.services.posting import PostingLine, PostingRequest, post_tr
 from apps.masterdata import services as masterdata
 from apps.masterdata.models import Category, Item, ItemType
 from apps.warehouses.models import Location, Warehouse
-from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 from core.accounts.models import User
 from core.organizations.models import Organization
 from core.organizations.tests.fixtures import client_for
@@ -28,7 +27,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def seeded(monkeypatch):
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
     call_command("seed_demo", stdout=StringIO())
 
 

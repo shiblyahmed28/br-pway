@@ -6,7 +6,7 @@ import environ
 from celery.schedules import crontab
 
 # base.py has defined all of these by the time it imports this module
-from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS, REST_FRAMEWORK
+from .base import CELERY_BEAT_SCHEDULE, INSTALLED_APPS
 
 _env = environ.Env()  # base.py has put `.env` into the environment by now; `_` keeps it out of `import *`
 
@@ -36,7 +36,7 @@ BR_LOGO_URL = "/br/br-logo.png"
 
 # Who delivers the set-password link of a new login (apps.br_org.notifiers). 2.2 replaces the logging stand-in with
 # the OTP service of br_comms.
-BR_SET_PASSWORD_NOTIFIER = "apps.br_comms.notifier.OtpSetPasswordNotifier"
+BR_LOGIN_NOTIFIER = "apps.br_comms.notifier.MessageLoginNotifier"
 
 # E-mail and SMS (apps.br_comms, D-BR-006/007). EMAIL_MODE picks the SMTP server; the Gmail values are the
 # EMAIL_HOST* settings of base.py. SMS_PROVIDER picks the SMS adapter; the real ones read these keys.
@@ -89,12 +89,6 @@ CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
     "schedule": crontab(minute="*/5"),  # notifications left PENDING by a restart or a lost queue
 }
 
-# The OTP gate (apps.br_comms.authentication): the API asks every signed-in session for a one-time code when the setting
-# `br.otp.login_enabled` is on. BR_OTP_GATE is the infrastructure switch behind it (tests turn it off unless they
-# test it).
-BR_OTP_GATE = _env.bool("BR_OTP_GATE", default=True)
-if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
-    BR_OTP_GATE = False
 # One code that always works, for the demo and the browser tests. It counts only with DJANGO_DEBUG and BR_DEMO_MODE on
 # (`apps.br_login.services`), and production refuses to start with it.
 OTP_FIXED_CODE = _env("OTP_FIXED_CODE", default="")
@@ -106,8 +100,3 @@ CELERY_BEAT_SCHEDULE["br-login-purge"] = {  # type: ignore[has-type]
 BR_ADMIN_COPY_EMAIL = _env("BR_ADMIN_COPY_EMAIL", default="")
 # The address people open; used in e-mailed links.
 BR_PUBLIC_URL = _env("BR_PUBLIC_URL", default="http://localhost:38080")
-
-REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] = [  # type: ignore[has-type]
-    "apps.br_login.authentication.LoginAuthentication",
-    "apps.br_comms.authentication.OtpGatedAuthentication",  # Keycloak, until 12.2
-]

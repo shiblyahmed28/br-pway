@@ -5,7 +5,6 @@ from datetime import date
 import pytest
 
 from core.accounts import services as accounts
-from core.accounts.tests.fixtures import register_in_keycloak
 from core.audit.models import AuditLog
 from core.organizations import services as orgs
 from core.organizations.tests.factories import make_member, make_org
@@ -95,49 +94,23 @@ def test_membership_lifecycle(root, org, user_factory):
 
 def test_user_lifecycle(root, org):
     unit = orgs.create_org_unit(root, org, {"code": "U", "name_en": "Unit"})
-    user, _ = accounts.create_user(
+    user = accounts.create_user(
         root, org, {"username": "karim", "email": "karim@example.test", "display_name": "Karim", "org_unit": unit.pk}
     )
     created = last("accounts.user.created")
     assert (created.organization_id, created.org_unit_id, created.object_id) == (org.pk, unit.pk, user.pk)
     accounts.update_user(root, org, user, {"designation": "Clerk"})
     assert last("accounts.user.updated").changes == {"before": {"designation": ""}, "after": {"designation": "Clerk"}}
-    accounts.send_reset_password(root, user, organization=org)
-    last("accounts.user.password_reset_sent")
     accounts.deactivate_user(root, user, organization=org)
     assert last("accounts.user.deactivated").changes["after"] == {"is_active": False}
     accounts.reactivate_user(root, user, organization=org)
     last("accounts.user.reactivated")
 
 
-def test_a_refused_identity_change_leaves_no_entry(root, org, user_factory, keycloak_mock):
-    from core.accounts.adapters.keycloak_admin import KeycloakAdminError
-    from core.common.exceptions import ServiceUnavailable
-
-    person = register_in_keycloak(user_factory())
-    make_member(person, org)
-    keycloak_mock.fail_next["update_user"] = KeycloakAdminError("down")
-    with pytest.raises(ServiceUnavailable):
-        accounts.update_user(root, org, person, {"email": "other@example.test"})
-    assert not AuditLog.objects.filter(action="accounts.user.updated").exists()
-
-
 def test_super_admin_bootstrap():
-    user = accounts.create_super_admin("boss", "boss@example.test", "Boss", "temporary-value-for-test")
+    user = accounts.create_super_admin("boss", "boss@example.test", "Boss")
     entry = last("accounts.user.created")
     assert entry.object_id == user.pk and entry.changes["after"]["is_super_admin"] is True
-    assert "temporary-value-for-test" not in str(entry.changes)
-
-
-def test_just_in_time_provisioning_and_sync():
-    claims = {"sub": "jit-1", "preferred_username": "jit", "email": "jit@example.test", "name": "Jit"}
-    user = accounts.provision_user(claims)
-    assert last("accounts.user.provisioned").object_id == user.pk
-    accounts.provision_user({**claims, "name": "Jit Renamed"})
-    assert last("accounts.user.synced").changes == {
-        "before": {"display_name": "Jit"},
-        "after": {"display_name": "Jit Renamed"},
-    }
 
 
 def test_employee_lifecycle(root, org):

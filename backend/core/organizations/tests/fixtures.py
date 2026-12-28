@@ -13,7 +13,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from core.accounts.models import User
-from core.accounts.tests import jwt_helpers
+from core.accounts.tests.sign_in import header_for
 from core.organizations.models import Organization
 
 from .factories import make_member, make_org
@@ -22,7 +22,7 @@ from .factories import make_member, make_org
 def client_for(user: User, organization: Organization | str | None = None) -> APIClient:
     """A client signed in as `user`; `organization` becomes `X-Organization-Id` (a string is sent as is)."""
     client = APIClient(raise_request_exception=False)
-    credentials = {"HTTP_AUTHORIZATION": f"Bearer {jwt_helpers.make_token(user.keycloak_sub, username=user.username)}"}
+    credentials = {"HTTP_AUTHORIZATION": header_for(user)}
     if organization is not None:
         credentials["HTTP_X_ORGANIZATION_ID"] = str(getattr(organization, "pk", organization))
     client.credentials(**credentials)

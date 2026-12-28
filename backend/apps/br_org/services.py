@@ -200,10 +200,10 @@ SYSTEM_SUB = "br-system"
 
 
 def system_actor() -> User:
-    """The internal user BR posts core steps as, after BR's own checks (D-BR-037). It cannot sign in (no Keycloak
-    account, no password); BR's own audit records the real person."""
+    """The internal user BR posts core steps as, after BR's own checks (D-BR-037). It cannot sign in (no
+    number, no password); BR's own audit records the real person."""
     user, _ = User.objects.get_or_create(
-        keycloak_sub=SYSTEM_SUB,
+        external_id=SYSTEM_SUB,
         defaults={"username": SYSTEM_SUB, "display_name": "BR system", "is_super_admin": True, "is_active": True},
     )
     return user

@@ -11,7 +11,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.br_org import services as org_services
-from apps.br_org.phone import normalise_mobile
+from apps.br_org.phone import international, normalise_mobile
 from core.common import events
 from core.common.exceptions import ValidationFailed
 from core.settings_registry import selectors as settings_selectors
@@ -150,7 +150,7 @@ def send_sms(to: str, text: str, sender: str | None = None, *, sensitive: bool =
         raise _invalid("text", "The message is empty.", "বার্তা খালি।", "required")
     if sender is None:
         sender = str(settings_selectors.get("br.sms.sender", org=org_services.br_organization()))
-    result = get_sms_adapter().send(mobile, text, sender[:11])
+    result = get_sms_adapter().send(international(mobile), text, sender[:11])
     if sensitive and not getattr(settings, "BR_DEMO_MODE", False) and result.provider == "mock" and result.provider_id:
         # a code or a link must not stay readable in the mock outbox once the system is not a demo
         SmsOutbox.objects.filter(pk=result.provider_id).update(text=SENSITIVE_SMS)

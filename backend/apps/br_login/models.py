@@ -10,7 +10,7 @@ class LoginAccount(BaseModel):
     without a staff record (the first Admin). No row or no hash: the person has not done the first login yet."""
 
     user = models.OneToOneField("accounts.User", on_delete=models.CASCADE, related_name="+")
-    mobile = models.CharField(max_length=14, null=True, blank=True, unique=True)  # +8801XXXXXXXXX
+    mobile = models.CharField(max_length=14, null=True, blank=True, unique=True)  # 01XXXXXXXXX
     password_hash = models.CharField(max_length=200, blank=True, default="")  # Argon2
     password_set_at = models.DateTimeField(null=True, blank=True)
 

@@ -86,7 +86,7 @@ class ValidationFailed(ApiError):
 
 
 class ServiceUnavailable(ApiError):
-    """A dependency (database, Keycloak, Redis) cannot be reached."""
+    """A dependency (database, Redis) cannot be reached."""
 
     status_code = 503
     code = "service_unavailable"

@@ -80,7 +80,7 @@ def test_employee_create_read_edit_and_deactivate(org, admin):
     assert res.status_code == 201, res.json()
     row = res.json()
     assert (row["mobile"], row["email"], row["gang"], row["designation"], row["has_login"]) == (
-        "+8801760000001", "new.mate@example.com", "74", "MATE", False,
+        "01760000001", "new.mate@example.com", "74", "MATE", False,
     )  # fmt: skip
     assert send(admin, "post", "/employees/", {**body, "email": "other@example.com"}).status_code == 400  # same mobile
     pk = row["id"]
@@ -202,7 +202,9 @@ def test_section_and_gang_crud(org, admin):
 @pytest.fixture
 def staff(org, admin):
     body = {"name_bn": "কর্মী", "name_en": "Staff Member", "designation": "OPERATOR", "office": "SSAE/WAY-LKM"}
-    return send(admin, "post", "/employees/", {**body, "email": "staff.member@example.com"}).json()
+    return send(
+        admin, "post", "/employees/", {**body, "email": "staff.member@example.com", "mobile": "01760000077"}
+    ).json()
 
 
 def test_create_a_login_assign_roles_and_send_the_link(org, admin, staff, recorder):

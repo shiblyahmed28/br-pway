@@ -14,7 +14,6 @@ from django.urls import reverse
 
 from apps.warehouses import services as wh
 from apps.warehouses.models import Warehouse
-from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
 from core.accounts.models import User
 from core.common.exceptions import PermissionDeniedError
 from core.organizations.models import Organization, OrgUnit
@@ -30,7 +29,6 @@ VIEW = "warehouses.warehouse.view"
 @pytest.fixture(autouse=True)
 def seeded(monkeypatch):
     monkeypatch.setenv("SEED_DEMO_PASSWORD", "Test-only-9x!")
-    MockKeycloakAdmin.clear()
     call_command("seed_demo", stdout=StringIO())
 
 

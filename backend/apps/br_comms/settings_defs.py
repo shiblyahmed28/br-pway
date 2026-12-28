@@ -3,7 +3,6 @@
 from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 register(
-    SettingDef("br.otp.login_enabled", SettingType.BOOL, True, "Ask for an OTP at sign-in", "সাইন-ইনে ওটিপি চাওয়া"),
     SettingDef(
         "br.otp.channel",
         SettingType.CHOICE,
@@ -34,13 +33,6 @@ register(
         True,
         "Ask for an OTP when a requester collects items",
         "চাহিদার মাল সংগ্রহের সময় ওটিপি চাওয়া",
-    ),
-    SettingDef(
-        "br.otp.mobile_signin_enabled",
-        SettingType.BOOL,
-        True,
-        "Sign in to the mobile app with an OTP",
-        "মোবাইল অ্যাপে ওটিপি দিয়ে প্রবেশ",
     ),
     SettingDef(
         "br.notify.body_retention_days",

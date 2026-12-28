@@ -42,12 +42,12 @@ def sms_text(purpose: str, code: str, minutes: int, language: str) -> str:
 
 
 def link_email(link: str, language: str) -> tuple[str, str]:
-    """`link` is the person's own set-password page; it asks for a code before the password is set (UPSTREAM-002)."""
-    bn = f"আপনার অ্যাকাউন্ট তৈরি হয়েছে। এই পাতায় গিয়ে পাসওয়ার্ড তৈরি করুন:\n{link}"
-    en = f"Your account is ready. Choose your password on this page:\n{link}"
+    """`link` is the first login or the forgotten password; both ask for the mobile number and a code."""
+    bn = f"এই পাতায় আপনার মোবাইল নম্বর দিয়ে পাসওয়ার্ড ঠিক করুন, তারপর লগইন হবে:\n{link}"
+    en = f"Choose your password on this page with your mobile number; you are logged in afterwards:\n{link}"
     if language == "bn":
-        return "বিআর পি-ওয়ে এমএমএস: পাসওয়ার্ড তৈরি করুন", f"{bn}\n\n{en}"
-    return "BR P-Way MMS: set your password", f"{en}\n\n{bn}"
+        return "বিআর পি-ওয়ে এমএমএস: আপনার লগইন", f"{bn}\n\n{en}"
+    return "BR P-Way MMS: your login", f"{en}\n\n{bn}"
 
 
 def link_sms(link: str, language: str) -> str:

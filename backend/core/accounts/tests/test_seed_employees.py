@@ -32,7 +32,7 @@ def test_demo_employees_and_twenty_receivers():
 
 def test_demo_users_are_linked_on_the_first_run_and_a_later_user_on_the_next(user_factory):
     seed()
-    abul = User.objects.get(username="abul")  # the accounts seeder created the local row with the Keycloak id
+    abul = User.objects.get(username="abul")  # the accounts seeder created the local row
     assert Employee.objects.get(email="abul@demo.invalid").user_id == abul.pk
     before = Employee.objects.count()
     seed()

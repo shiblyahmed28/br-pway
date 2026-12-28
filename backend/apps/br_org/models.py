@@ -267,7 +267,7 @@ class Employee(BaseModel, OrgOwnedModel):
     office = models.ForeignKey(Office, on_delete=models.PROTECT, related_name="employees")
     gang = models.ForeignKey(Gang, null=True, blank=True, on_delete=models.PROTECT, related_name="employees")
     staff_type = models.CharField(max_length=10, choices=StaffType.choices, default=StaffType.OTHER)
-    mobile = models.CharField(max_length=14, null=True, blank=True)  # +8801XXXXXXXXX
+    mobile = models.CharField(max_length=14, null=True, blank=True)  # 01XXXXXXXXX, the login number
     email = models.CharField(max_length=254, null=True, blank=True)  # stored lower-case
     user = models.OneToOneField("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     otp_channel_pref = models.CharField(max_length=5, choices=OtpChannelPref.choices, default=OtpChannelPref.EMAIL)

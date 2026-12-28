@@ -56,10 +56,6 @@ class UserSerializer(serializers.Serializer):
     )
 
 
-class UserCreateResultSerializer(UserSerializer):
-    invite_sent = serializers.BooleanField(help_text="False: the account exists but the e-mail could not be sent.")
-
-
 class UserCreateSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=64)
     email = serializers.CharField(max_length=254)
@@ -68,7 +64,6 @@ class UserCreateSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=30, allow_blank=True, required=False)
     org_unit = serializers.UUIDField(allow_null=True, required=False)
     employee = serializers.UUIDField(allow_null=True, required=False)
-    send_invite = serializers.BooleanField(default=True, help_text="E-mail a link to set the first password.")
 
 
 class UserUpdateSerializer(serializers.Serializer):

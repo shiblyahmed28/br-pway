@@ -13,9 +13,7 @@ services:
     restart: "no"
     # nothing here outlives the run, so the disk is not waited for
     command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
-    volumes: !override
-      - ./deploy/postgres:/init:ro
-      - ./deploy/postgres/00-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+    volumes: !reset []
     tmpfs: [/var/lib/postgresql]
     healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
 
@@ -25,24 +23,14 @@ services:
     tmpfs: [/data]
     healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
 
-  keycloak:
-    ports: !reset []
-    restart: "no"
-    environment:
-      APP_PUBLIC_URL: http://localhost
-    healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
-
   backend:
     <<: *app
-    environment: &urls
-      KEYCLOAK_PUBLIC_URL: http://localhost/auth
     command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4"]
     volumes: [files:/app/var]
     healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
 
   worker:
     <<: *app
-    environment: *urls
     volumes: [files:/app/var]
 
   beat:  # not started: nothing should happen by the clock while a test looks
@@ -68,7 +56,6 @@ services:
     <<: *app
     image: br-pway-e2e-backend
     build: !reset null
-    environment: *urls
     command: ["python", "/e2e/shell.py"]
     volumes:
       - files:/app/var

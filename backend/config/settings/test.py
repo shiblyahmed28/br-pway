@@ -16,9 +16,17 @@ REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
 # The scope cache runs in-process under test (no state shared between tests or with a developer's Redis).
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # Attachment bytes stay in memory under test.
-ADAPTERS = {**ADAPTERS, "file_storage": "mock", "keycloak_events": "mock", "email": "mock"}  # noqa: F405
+ADAPTERS = {**ADAPTERS, "file_storage": "mock", "email": "mock"}  # noqa: F405
 # Background tasks run inline under test; nothing is put on a broker.
 CELERY_TASK_ALWAYS_EAGER = True
 OTP_FIXED_CODE = ""  # tests must not depend on the developer's .env
 # A test database is thrown away, so nothing waits for the disk.
 DATABASES["default"]["OPTIONS"] = {**DATABASES["default"].get("OPTIONS", {}), "options": "-c synchronous_commit=off"}
+# Tests name the signed-in person in a header (core/accounts/tests/sign_in.py). This file is never used outside tests.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.br_login.authentication.LoginAuthentication",
+        "core.accounts.tests.sign_in.HeaderAuthentication",
+    ],
+}

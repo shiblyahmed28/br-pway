@@ -10,20 +10,7 @@ from rest_framework.test import APIClient
 
 from core.accounts.models import User
 
-from . import jwt_helpers
-
-
-@pytest.fixture(autouse=True)
-def fake_jwks(monkeypatch: pytest.MonkeyPatch) -> jwt_helpers.FakeJWKSClient:
-    """No test ever calls a real Keycloak: the JWKS lookup is replaced by a local key."""
-    client = jwt_helpers.FakeJWKSClient()
-    monkeypatch.setattr("core.accounts.authentication.get_jwks_client", lambda: client)
-    return client
-
-
-@pytest.fixture
-def token_factory() -> Callable[..., str]:
-    return jwt_helpers.make_token
+from .sign_in import header_for
 
 
 @pytest.fixture
@@ -32,12 +19,15 @@ def api_client() -> APIClient:
 
 
 @pytest.fixture
-def auth_client(api_client: APIClient) -> Callable[..., APIClient]:
-    """`auth_client(sub=..., **token_overrides)` -> client sending a valid bearer token."""
+def auth_client(db: None) -> Callable[..., APIClient]:
+    """`auth_client(user)` -> client signed in as the user; without one, as a new person."""
 
-    def build(**overrides: Any) -> APIClient:
+    def build(user: User | None = None, **fields: Any) -> APIClient:
+        if user is None:
+            name = fields.pop("username", f"user-{User.objects.count() + 1}")
+            user = User.objects.create(username=name, **fields)
         client = APIClient(raise_request_exception=False)
-        client.credentials(HTTP_AUTHORIZATION=f"Bearer {jwt_helpers.make_token(**overrides)}")
+        client.credentials(HTTP_AUTHORIZATION=header_for(user))
         return client
 
     return build
@@ -50,29 +40,7 @@ def user_factory(db: None) -> Callable[..., User]:
 
     def build(**fields: Any) -> User:
         n = next(counter)
-        defaults = {"keycloak_sub": f"sub-{n}-{id(fields)}", "username": f"user{n}", "email": f"user{n}@example.test"}
+        defaults = {"username": f"user{n}", "email": f"user{n}@example.test"}
         return User.objects.create(**{**defaults, **fields})
 
     return build
-
-
-@pytest.fixture(autouse=True)
-def keycloak_mock(settings: Any) -> Any:
-    """Every test talks to the in-memory Keycloak admin adapter, and starts with it empty."""
-    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
-
-    settings.ADAPTERS = {**settings.ADAPTERS, "keycloak_admin": "mock"}
-    MockKeycloakAdmin.clear()
-    yield MockKeycloakAdmin
-    MockKeycloakAdmin.clear()
-
-
-def register_in_keycloak(user: User) -> User:
-    """Give a locally created test user a matching (mock) Keycloak account, so admin calls on it succeed."""
-    from core.accounts.adapters.keycloak_admin import MockKeycloakAdmin
-
-    MockKeycloakAdmin.accounts[user.keycloak_sub] = {
-        "username": user.username, "email": user.email, "first_name": "", "last_name": "",
-        "enabled": True, "temporary": False, "sessions": 2,
-    }  # fmt: skip
-    return user

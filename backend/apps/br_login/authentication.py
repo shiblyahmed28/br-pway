@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.middleware.csrf import CsrfViewMiddleware, get_token
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
@@ -53,7 +52,7 @@ class LoginAuthentication(BaseAuthentication):
         return admit(session, request)
 
     def authenticate_header(self, request: Request) -> str:
-        return f'Bearer realm="{settings.KEYCLOAK_REALM}"'
+        return 'Bearer realm="br-pway"'
 
 
 def admit(session: LoginSession, request: Any) -> tuple[User, dict[str, Any]]:
@@ -65,7 +64,7 @@ def admit(session: LoginSession, request: Any) -> tuple[User, dict[str, Any]]:
 
 
 def session_of(request: Request) -> LoginSession | None:
-    """The login this request came with; None for a Keycloak sign-in (until 12.2)."""
+    """The login this request came with; None for anything else."""
     claims = request.auth if isinstance(request.auth, dict) else {}
     pk = claims.get("login_session")
     return LoginSession.objects.select_related("user").filter(pk=pk).first() if pk else None

@@ -1,7 +1,7 @@
 import pytest
 
 from apps.br_comms.tests.conftest import _clean_cache, _comms_settings, _fresh_settings_cache  # noqa: F401
-from apps.br_org.tests.conftest import _mock_keycloak, org, seeded_output  # noqa: F401
+from apps.br_org.tests.conftest import _demo_password, org, seeded_output  # noqa: F401
 
 
 @pytest.fixture(autouse=True)
