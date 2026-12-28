@@ -21,7 +21,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 ### Phase 13: Store workflows as decided
 - [x] 13.1 One approval rule book {opus} (ci ok e2e ok manual ok model:opus 53aef9d)
 - [x] 13.2 Limits per post and item, per issue and per month {opus} (ci ok e2e ok manual ok model:opus c63ad44)
-- [ ] 13.3 Direct stock out {opus}
+- [x] 13.3 Direct stock out {opus} (ci ok e2e ok manual ok model:opus c0a1fc9)
 - [ ] 13.4 Requisition from request to stock out {opus}
 - [ ] 13.5 Stock in, real date and late entry {opus}
 - [ ] 13.6 Store-to-store transfer with several items {opus}

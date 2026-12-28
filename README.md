@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 13.3 Direct stock out: run `/model opus`**
+**Next: 13.4 Requisition from request to stock out: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ make help    # everything else
 | 12.99 | Phase audit | opus | opus | yes |
 | 13.1 | One approval rule book | opus | opus | yes |
 | 13.2 | Limits per post and item, per issue and per month | opus | opus | yes |
-| 13.3 | Direct stock out | opus | - | no |
+| 13.3 | Direct stock out | opus | opus | yes |
 | 13.4 | Requisition from request to stock out | opus | - | no |
 | 13.5 | Stock in, real date and late entry | opus | - | no |
 | 13.6 | Store-to-store transfer with several items | opus | - | no |
