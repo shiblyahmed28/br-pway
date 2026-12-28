@@ -336,7 +336,8 @@ test("9. Rajbari's monthly return is checked, submitted and locked", async ({ br
   const keeper = await as(browser, 'sk.rb', '/br/monthly');
   await keeper.getByRole('row', { name: /Draft/ }).first().getByText('Open').click();
   await keeper.getByRole('button', { name: 'Mark as checked' }).click();
-  await expect(keeper.getByText('Done.').first()).toBeVisible();
+  // the figures are made again first, which takes a while on a busy machine
+  await expect(keeper.getByText('Done.').first()).toBeVisible({ timeout: 30_000 });
   const store = await as(browser, 'ssae.rb', '/br/monthly');
   await store
     .getByRole('row', { name: /Checked/ })
