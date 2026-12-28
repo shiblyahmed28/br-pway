@@ -123,7 +123,7 @@ test('TC-TRANSFER-3 and 7: the order of an AEN, Jashore only by the DEN, and who
   ok(await call(officer, 'post', `/transfer-orders/${own.id}/cancel/`));
 });
 
-test('TC-TRANSFER-5 and 9: 170 of 200 arrive, the rest is written off by both; core is closed', async ({
+test('TC-TRANSFER-5 and 9: 170 of 200 arrive, the AEN writes off the rest; core is closed', async ({
   browser,
 }) => {
   const officer = await at(browser, 'aen.rb');
@@ -156,7 +156,6 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
   );
   expect([got.stage, Number(got.shortage_qty)]).toEqual(['SHORTAGE', 30]);
   expect(held('RB')).toBe(before + 170);
-  await answer(await at(browser, 'ssae.kst'), made.id);
   await answer(officer, made.id);
   expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${made.id}/`)).stage).toBe('CLOSED');
 });

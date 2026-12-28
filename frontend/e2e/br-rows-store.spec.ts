@@ -689,8 +689,9 @@ test('TC-STORE-33: a damage report that was sent back is corrected on the page a
   const row = keeper.getByRole('row', { name: new RegExp(reason) });
   await expect(row).toContainText('Answer: ok');
   await row.getByRole('button', { name: 'Correct' }).click();
-  await expect(keeper.getByLabel('Quantity')).toHaveValue('4');
-  await keeper.getByLabel('Quantity').fill('3');
+  const quantity = keeper.getByRole('textbox', { name: 'Quantity' }); // not the one in the closed tab
+  await expect(quantity).toHaveValue('4');
+  await quantity.fill('3');
   await keeper.getByRole('button', { name: 'Send again' }).click();
   await expect(row).toContainText('Waiting');
   expect(held(CHAIR, 'PET', 'NEW', 'DAMAGED')).toBe(blocked - 1);
