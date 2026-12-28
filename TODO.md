@@ -15,7 +15,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 ### Phase 12: Login by mobile number, people and offices
 - [x] 12.1 Login by mobile number, password and OTP: backend {opus} (ci ok e2e ok manual ok model:opus 50d84e9)
 - [x] 12.2 Remove Keycloak and connect the web app {opus} (ci ok e2e ok manual ok model:opus 333f6e3)
-- [ ] 12.3 Store names, acting persons and stores going live {opus}
+- [x] 12.3 Store names, acting persons and stores going live {opus} (ci ok e2e ok manual ok model:opus 64172bf)
 - [ ] 12.99 Phase audit {opus}
 
 ### Phase 13: Store workflows as decided
@@ -131,6 +131,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
 | CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
 | CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
+| CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | open |
+| CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |

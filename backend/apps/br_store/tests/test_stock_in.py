@@ -439,8 +439,10 @@ def test_only_a_live_store_moves_stock(org, w):
     from apps.br_org.models import OfficeStatus
     from core.common.exceptions import ValidationFailed
 
+    from apps.inventory.models import TransactionType
+
     office = w.store.office
-    kinds = ("RECEIPT", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN", "OPENING")
+    kinds = TransactionType.values  # every kind there is, also one that is added later
 
     def moves(kind: str) -> bool:
         txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind)

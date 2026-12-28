@@ -6,7 +6,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ### 12.99 Audit of phase 12
 - Fixed BUG-214: a paper that an absent In-Charge writes waits for the person who acts for them.
-- New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office.
+- New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office. A real receipt, issue and reversal in a store that is not live are refused and change nothing.
 
 ### 12.3 Store names, acting persons and stores going live
 - A store is shown as `SSAE/WAY-রাজবাড়ী` everywhere: screens, papers, messages, exports. The Admin types only the place; the form of the name is a setting that works now (CO-235).

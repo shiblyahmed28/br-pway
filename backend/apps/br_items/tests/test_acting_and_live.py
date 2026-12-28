@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.db import transaction
 from django.utils import timezone
 
 from apps.br_comms.notify import recipients
@@ -14,6 +15,8 @@ from apps.br_org import golive, holders, services, services_acting
 from apps.br_org.models import Designation, Employee, Office, OfficeStatus
 from apps.br_org.tests.test_api import error_code, get, send
 from apps.br_org.tests.test_scope import holder
+from apps.inventory.models import InventoryBalance, InventoryTransaction
+from apps.inventory.services.posting import reverse_transaction
 from apps.workflow.models import ApprovalInstance
 from core.common.exceptions import ConflictError, ValidationFailed
 from core.organizations.tests.fixtures import client_for
@@ -158,6 +161,23 @@ def test_an_open_store_name_check_uses_no_setting(w):
     prepare(w.office)
     with pytest.raises(ValidationFailed, match="X Cumilla is not live yet"):
         golive.on_posted(type("T", (), {"warehouse_id": w.office.warehouse_id, "txn_type": "ISSUE"})(), None, None)
+
+
+@pytest.mark.parametrize("status", [OfficeStatus.PROPOSED, OfficeStatus.PREPARING, OfficeStatus.CLOSED])
+def test_a_real_posting_of_a_store_that_is_not_live_is_refused_and_changes_nothing(w, status):
+    received = w.store.post("RECEIPT", w.store.line(10))
+    Office.objects.filter(pk=w.office.pk).update(status=status)
+    before = list(InventoryBalance.objects.order_by("pk").values_list("pk", "on_hand"))
+    count = InventoryTransaction.objects.count()
+    for move in (
+        lambda: w.store.post("RECEIPT", w.store.line(5)),
+        lambda: w.store.post("ISSUE", w.store.line(5, issue=True)),
+        lambda: reverse_transaction(received.transaction, actor=w.admin, reason="x"),
+    ):
+        with pytest.raises(ValidationFailed, match="is not live yet"), transaction.atomic():
+            move()
+    assert list(InventoryBalance.objects.order_by("pk").values_list("pk", "on_hand")) == before
+    assert InventoryTransaction.objects.count() == count
 
 
 def test_the_admin_turns_a_store_live_through_the_api_and_others_do_not(w):
