@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useLookup, useStores } from '@/api/brDirectOut';
 import { useCreateReq, useReqStep } from '@/api/brRequisitions';
 import type { ReqDoc } from '@/api/brRequisitions';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { parseKm } from '@/features/br-org/kmNotation';
 import { localizeDigits } from '@/i18n/digits';
 import { SIDES } from '../direct-out/state';
 import { BR_STORE_NS } from '../i18n';
+import { LimitText } from '../LimitText';
 import { ItemSelect } from '../returns/ItemSelect';
 
 interface Row {
@@ -40,6 +42,11 @@ export function NewRequisition({
   const people = lookup.data?.employees ?? [];
   const gang = lookup.data?.gangs.find((g) => g.members.some((m) => m.id === person));
   const filled = rows.filter((r) => r.item || r.qty.trim());
+  const limitOf = useLimitCheck(
+    office,
+    person,
+    rows.map((r) => ({ item: r.item ?? '', qty: r.qty })),
+  );
   const ready =
     Boolean(office && person && work.type && work.text.trim()) &&
     filled.length > 0 &&
@@ -193,6 +200,7 @@ export function NewRequisition({
                   value={r.qty}
                   onChange={(e) => edit(r.key, { qty: e.target.value })}
                 />
+                {r.item && <LimitText check={limitOf({ item: r.item })} />}
               </label>
               {rows.length > 1 && (
                 <div className="br-out-actions">
@@ -207,6 +215,11 @@ export function NewRequisition({
             </div>
           );
         })}
+      {rows.some((r) => r.item && limitOf({ item: r.item })?.over) && (
+        <div className="br-out-alert warn" role="alert">
+          {t('limit.ruleReq')}
+        </div>
+      )}
       <div className="br-out-actions">
         <Button
           onClick={() =>

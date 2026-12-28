@@ -56,19 +56,58 @@ const SETTINGS = {
 };
 const LIMIT = {
   id: 'l1',
+  office: '',
+  post: 'MATE',
+  employee: null,
+  employee_name_bn: '',
+  employee_name_en: '',
   item: 'i1',
   item_code: 'PW-ERC-00001',
   item_name_bn: 'ইলাস্টিক রেল ক্লিপ',
+  item_name_en: 'Elastic rail clip',
   pool: null,
   pool_code: '',
-  per_issue_qty: '500.000',
-  per_issue_value: null,
-  per_month_qty: '4000.000',
-  per_month_value: null,
-  tiers: [
-    { over_factor: '1', resolver: 'sub_division' },
-    { over_factor: '3', resolver: 'division' },
+  per_issue: '200.000',
+  per_month: '800.000',
+};
+const OWN = {
+  ...LIMIT,
+  id: 'l2',
+  office: 'SSAE/WAY-CML',
+  post: '',
+  employee: 'e1',
+  employee_name_bn: 'আবদুল করিম',
+  employee_name_en: 'Abdul Karim',
+  item: null,
+  item_code: '',
+  item_name_bn: '',
+  item_name_en: '',
+  pool: 'p1',
+  pool_code: 'IMP',
+  per_issue: '7.500',
+  per_month: null,
+};
+const REPORT = {
+  rows: 2,
+  errors: [],
+  changes: [
+    {
+      row: 2,
+      store: '',
+      post: 'MATE',
+      person_mobile: '',
+      item_code: 'PW-ERC-00001',
+      category: '',
+      per_issue: '250',
+      per_month: '800',
+      was: { per_issue: '200.000', per_month: '800.000' },
+      action: 'changed',
+    },
   ],
+  created: 0,
+  changed: 1,
+  same: 1,
+  saved: false,
 };
 
 interface Calls {
@@ -77,6 +116,7 @@ interface Calls {
   chain: unknown[];
   approver: unknown[];
   limit: unknown[];
+  added: unknown[];
   removed: string[];
   copy: unknown[];
   work: unknown[];
@@ -89,13 +129,32 @@ function setup() {
     chain: [],
     approver: [],
     limit: [],
+    added: [],
     removed: [],
     copy: [],
     work: [],
   };
   server.use(
     http.get('*/api/v1/br/store-settings/', () => HttpResponse.json(SETTINGS)),
-    http.get('*/api/v1/br/store-settings/limits/', () => HttpResponse.json([LIMIT])),
+    http.get('*/api/v1/br/store-settings/limits/', ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get('office')
+          ? [OWN, { ...LIMIT, id: 'l3', office: 'SSAE/WAY-CML' }]
+          : [LIMIT],
+      ),
+    ),
+    http.post('*/api/v1/br/store-settings/limits/', async ({ request }) => {
+      calls.added.push(await request.json());
+      return HttpResponse.json(LIMIT, { status: 201 });
+    }),
+    http.get('*/api/v1/br/employees/', () =>
+      HttpResponse.json({
+        count: 1,
+        results: [
+          { id: 'e1', name_bn: 'আবদুল করিম', name_en: 'Abdul Karim', office: 'SSAE/WAY-CML' },
+        ],
+      }),
+    ),
     http.put('*/api/v1/br/store-settings/defaults/', async ({ request }) => {
       calls.defaults.push(await request.json());
       return HttpResponse.json(SETTINGS.enforcement.defaults);
@@ -153,8 +212,9 @@ describe('StoreSettingsPage', () => {
     expect(screen.getByLabelText('return')).not.toBeChecked();
     expect(screen.getByText('one person')).toBeInTheDocument();
     expect(screen.getByText('OFFICE_USE')).toBeInTheDocument();
-    expect(await screen.findByText('ইলাস্টিক রেল ক্লিপ')).toBeInTheDocument();
-    expect(screen.getByText('above ×3: DEN')).toBeInTheDocument();
+    expect(await screen.findByText('Elastic rail clip')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Mate' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '800' })).toBeInTheDocument();
   });
 
   it('writes a default switch after the reason is given, and nothing when it is cancelled', async () => {
@@ -215,29 +275,118 @@ describe('StoreSettingsPage', () => {
 
   it('changes a limit and removes one', async () => {
     const calls = setup();
-    await screen.findByText('ইলাস্টিক রেল ক্লিপ');
+    await screen.findByText('Elastic rail clip');
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    const field = await screen.findByLabelText('Per issue (qty)');
+    const field = await screen.findByLabelText('Per issue');
     await userEvent.clear(field);
     await userEvent.type(field, '600');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(calls.limit).toContainEqual(
-        expect.objectContaining({ per_issue_qty: '600', per_month_qty: '4000' }),
+        expect.objectContaining({ per_issue: '600', per_month: '800' }),
       ),
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Remove PW-ERC-00001' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Mate PW-ERC-00001' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }));
     await waitFor(() => expect(calls.removed).toEqual(['l1']));
   });
 
+  const pickOption = async (label: string, option: string) => {
+    await userEvent.click(screen.getByLabelText(label));
+    await userEvent.click(await screen.findByTitle(option));
+  };
+
+  it("shows one store's own limits, a person's with their name", async () => {
+    setup();
+    await screen.findByText('Elastic rail clip');
+    await userEvent.click(document.querySelector('#s-lim .ant-select')!);
+    await userEvent.click(await screen.findByTitle('Cumilla (SSAE/WAY-CML)'));
+    expect(await screen.findByText('Abdul Karim (one person)')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '7.5' })).toBeInTheDocument();
+  });
+
+  it('adds a limit for a post and for one person', async () => {
+    const calls = setup();
+    await screen.findByText('Elastic rail clip');
+    await userEvent.click(screen.getByRole('button', { name: 'Add limit' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save' });
+    await pickOption('Limit for', 'A category');
+    await pickOption('Choose a category', 'Imprest Stock');
+    expect(save).toBeDisabled(); // no number yet
+    await userEvent.type(within(dialog).getByLabelText('Per month'), '90');
+    await userEvent.click(within(dialog).getByLabelText('For whom'));
+    await userEvent.click(
+      await screen.findByText('one person', { selector: '.ant-select-item-option-content' }),
+    );
+    expect(save).toBeDisabled(); // nobody chosen yet
+    await userEvent.type(within(dialog).getByLabelText('Search a person'), 'Karim');
+    await userEvent.click(await screen.findByTitle('Abdul Karim (SSAE/WAY-CML)'));
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(calls.added).toEqual([
+        { office: '', employee: 'e1', pool: 'p1', per_issue: null, per_month: '90' },
+      ]),
+    );
+  });
+
+  /** The mock server cannot read a file in jsdom: this answers the upload itself. */
+  const excelAnswers = (report: object) => {
+    const files: string[] = [];
+    const real = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      if (!(init?.body instanceof FormData)) return real(input, init);
+      const url = input instanceof Request ? input.url : input.toString();
+      const check = url.endsWith('/limits/excel/?check=1');
+      files.push(check ? 'check' : 'save');
+      return Promise.resolve(Response.json({ ...REPORT, saved: !check, ...report }));
+    });
+    return files;
+  };
+  afterEach(() => vi.restoreAllMocks());
+  const give = (dialog: HTMLElement, file: File) =>
+    userEvent
+      .setup({ applyAccept: false })
+      .upload(dialog.querySelector<HTMLInputElement>('input[type=file]')!, file);
+
+  it('shows what an Excel file would change before it is saved', async () => {
+    setup();
+    const files = excelAnswers({});
+    await screen.findByText('Elastic rail clip');
+    await userEvent.click(screen.getByRole('button', { name: 'Bring in Excel' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save these limits' });
+    expect(save).toBeDisabled();
+    const file = new File(['x'], 'limits.xlsx');
+    await give(dialog, file);
+    expect(await within(dialog).findByText('0 new, 1 changed, 1 unchanged')).toBeInTheDocument();
+    expect(within(dialog).getByText('200 → 250')).toBeInTheDocument();
+    expect(files).toEqual(['check']);
+    await userEvent.click(save);
+    await waitFor(() => expect(files).toEqual(['check', 'save']));
+  });
+
+  it('names the wrong rows of an Excel file and saves nothing', async () => {
+    setup();
+    excelAnswers({ changes: [], errors: [{ row: 3, column: 'item_code' }] });
+    await screen.findByText('Elastic rail clip');
+    await userEvent.click(screen.getByRole('button', { name: 'Bring in Excel' }));
+    const dialog = await screen.findByRole('dialog');
+    await give(dialog, new File(['x'], 'l.xlsx'));
+    expect(await within(dialog).findByText('Row 3: no such item')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Save these limits' })).toBeDisabled();
+  });
+
   it('copies the limits to another store', async () => {
     const calls = setup();
-    await screen.findByText('ইলাস্টিক রেল ক্লিপ');
+    await screen.findByText('Elastic rail clip');
+    await userEvent.click(document.querySelector('#s-lim .ant-select')!);
+    await userEvent.click(await screen.findByTitle('Cumilla (SSAE/WAY-CML)'));
+    await screen.findByText('Abdul Karim (one person)');
     await userEvent.click(screen.getByRole('button', { name: 'Copy to other SSAE/WAY' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByLabelText('Copy to'));
-    await userEvent.click(await screen.findByTitle('Laksam (SSAE/WAY-LKM)'));
+    await userEvent.click((await screen.findAllByTitle('Laksam (SSAE/WAY-LKM)')).at(-1)!);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Copy' }));
     await waitFor(() =>
       expect(calls.copy).toContainEqual({
@@ -276,6 +425,6 @@ describe('StoreSettingsPage', () => {
     setup();
     await act(() => i18n.changeLanguage('bn'));
     expect(await screen.findByText('স্টোর সেটিংস')).toBeInTheDocument();
-    expect(await screen.findByText('×৩ এর বেশি: ডিইএন')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: '৮০০' })).toBeInTheDocument();
   });
 });

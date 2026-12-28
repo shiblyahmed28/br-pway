@@ -12,6 +12,7 @@ class BrStoreConfig(AppConfig):
             rulebook,
             services_audit,
             services_in,
+            services_limits,
             services_move,
             services_out,
             services_req,
@@ -26,5 +27,6 @@ class BrStoreConfig(AppConfig):
         services_req.register()
         services_reverse.register()
         services_waiting.register()
+        services_limits.register()
         rulebook.register()
         approval_notices.connect()

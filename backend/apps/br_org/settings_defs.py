@@ -37,6 +37,10 @@ register(
         "br.approval.den_large_excess", SettingType.BOOL, False,
         "Extra DEN step for large excess", "সীমার অনেক বেশি হলে ডিইএন-এর অতিরিক্ত ধাপ",
     ),
+    SettingDef(
+        "br.approval.large_excess_times", SettingType.INT, 3,
+        "How many times the limit counts as a large excess", "সীমার কত গুণের বেশি হলে তা অনেক বেশি ধরা হবে", minimum=1, maximum=100,
+    ),
     _days("br.approval.reminder_days", 1, "Days until an approver is reminded", "কত দিন পর অনুমোদনকারীকে মনে করানো হবে"),
     _days("br.approval.den_after_days", 3, "Days until the DEN may decide too", "কত দিন পর ডিইএন-ও সিদ্ধান্ত দিতে পারবেন"),
     *(

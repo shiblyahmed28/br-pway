@@ -160,6 +160,21 @@ def rule_keys() -> frozenset[str]:
     return frozenset(_rule_keys)
 
 
+# (the approval, who answers its last step) -> the resolvers of the steps the document needs besides those it has
+MoreSteps = Callable[[Any, Any], Iterable[str]]
+_more_steps: dict[str, MoreSteps] = {}
+
+
+def register_more_steps(document_type: str, ask: MoreSteps) -> None:
+    """An app or edition whose documents may turn out to need another approver only when the last one approves: what is
+    approved can be less than what was asked, and others may have drawn in between."""
+    _more_steps[document_type] = ask
+
+
+def more_steps(document_type: str) -> MoreSteps | None:
+    return _more_steps.get(document_type)
+
+
 def register(definition: DocumentType) -> None:
     _types[definition.code] = definition
     settings_registry.register(

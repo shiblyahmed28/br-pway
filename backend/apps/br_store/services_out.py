@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Collection
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
@@ -53,7 +54,7 @@ from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import policy, rulebook, selectors
+from . import rulebook, services_limits
 from .models import BrIssueInfo, IssueStage, ReceiverKind, ReceiverParty, RequestVia, WorkType
 
 logger = logging.getLogger(__name__)
@@ -382,39 +383,12 @@ def _release(actor: User | None, organization: Organization, document: StockDocu
 
 
 # ---------------------------------------------------------------- the limits of the lines
-def line_checks(organization: Organization, office: Office, document: StockDocument) -> list[dict[str, Any]]:
-    """One entry per item and category on the document: the limit check of what is asked (BR rule 5)."""
-    grouped: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]] = {}
-    for line in document.lines.select_related("item", "pool"):
-        entry = grouped.setdefault(
-            (line.item_id, line.pool_id),
-            {"item": line.item, "pool": line.pool, "qty": ZERO, "value": ZERO, "line_nos": [], "cost_known": True},
-        )
-        entry["qty"] += line.qty
-        entry["line_nos"].append(line.line_no)
-        balance = InventoryBalance.objects.filter(
-            organization=organization, warehouse_id=_wh(office), location_id=cast(uuid.UUID, line.location_id), item_id=line.item_id,
-            pool_id=line.pool_id, grade_id=line.grade_id, status__code="AVAILABLE",
-        ).first()  # fmt: skip
-        if balance is not None and balance.on_hand > 0 and balance.value > 0:
-            entry["value"] += line.qty * (balance.value / balance.on_hand)
-        else:
-            entry["cost_known"] = False
-    rows = {key: policy.limit_row(office, e["item"].pk, e["pool"].pk) for key, e in grouped.items()}
-    pool_total: dict[uuid.UUID, tuple[Decimal, Decimal]] = {}
-    for key, entry in grouped.items():  # a pool limit is for the whole document: add up every line it governs
-        row = rows[key]
-        if row is not None and row.item_id is None:
-            qty, value = pool_total.get(row.pk, (ZERO, ZERO))
-            pool_total[row.pk] = (qty + entry["qty"], value + entry["value"])
-    out = []
-    for key, entry in grouped.items():
-        row = rows[key]
-        used = selectors.month_used(organization, office, row, exclude_document=document.pk) if row else policy.Used()
-        qty, value = pool_total[row.pk] if row is not None and row.item_id is None else (entry["qty"], entry["value"])
-        result = policy.check_line(office, entry["item"], entry["pool"], qty, value, used, entry["cost_known"])
-        out.append({**entry, **result})
-    return out
+def line_checks(info: BrIssueInfo, *, lock: bool = False) -> dict[int, services_limits.Check]:
+    """The limit check of each line of the document, by line number (`services_limits.check_lines`)."""
+    lines = list(info.document.lines.order_by("line_no"))
+    asks = [services_limits.Ask(x.item_id, x.qty, x.pool_id) for x in lines]
+    checks = services_limits.check_lines(info.office, info.employee, asks, but=info.document_id, lock=lock)
+    return {x.line_no: check for x, check in zip(lines, checks, strict=True)}
 
 
 # ---------------------------------------------------------------- audit and notification helpers
@@ -459,6 +433,7 @@ def _draft(actor: User, organization: Organization, office: Office, data: dict[s
     if via not in RequestVia.values:
         raise _invalid("request_via", "Choose phone, in person or app.", "ফোন, সরাসরি বা অ্যাপ বেছে নিন।", "bad_via")
     lines = _read_lines(organization, office, list(data.get("lines") or []))
+    services_limits.lock_person(office, employee)
     party = _receiver_party(actor, organization, office, kind, employee)
     document = drafts.create(
         KIND, actor, organization, _wh(office),
@@ -494,6 +469,7 @@ def update_direct_out(actor: User, organization: Organization, pk: uuid.UUID, da
             )
         info.request_via = data["request_via"]
     lines = _read_lines(organization, office, list(data["lines"])) if "lines" in data else None
+    services_limits.lock_person(office, employee)
     _release(actor, organization, info.document)  # the new lines are checked against all the free stock
     header: dict[str, Any] = {}
     if "receiver" in data:
@@ -564,18 +540,17 @@ def _after_incharge(
     """The Store In-Charge step is over (or was not needed): split the over-limit lines off and route them. `rules`: the
     settings the paper was sent with."""
     document, office = info.document, info.office
-    checks = line_checks(organization, office, document)
-    over = [c for c in checks if c["status"] == "over"]
+    checks = line_checks(info, lock=True)
+    over = {n: c for n, c in checks.items() if c.over}
     if not over:
         _stage(info, actor, IssueStage.READY)
         _record(actor, "ready", document, organization)
         return
     if len(over) == len(checks):
-        _start_tier(actor, organization, info, checks, rules)
+        _start_tier(actor, organization, info, over.values(), rules)
         return
     # a mixed document: the over-limit lines move to a child; the parent keeps the lines within their limit
-    over_lines = {n for c in over for n in c["line_nos"]}
-    moved = list(document.lines.filter(line_no__in=over_lines).order_by("line_no"))
+    moved = list(document.lines.filter(line_no__in=over).order_by("line_no"))
     owner = document.created_by or actor  # the child belongs to who wrote the paper, not to who approved it
     child = drafts.create(
         KIND, owner, organization, _wh(office),
@@ -597,7 +572,7 @@ def _after_incharge(
         drafts.DocumentLine(
             item_id=k.item_id, qty=k.qty, location_id=k.location_id, pool_id=k.pool_id, grade_id=k.grade_id
         )
-        for k in document.lines.exclude(line_no__in=over_lines).order_by("line_no")
+        for k in document.lines.exclude(line_no__in=over).order_by("line_no")
     ]
     drafts.update(
         KIND, actor, organization, document.pk, _version(document.pk), {}, kept
@@ -608,28 +583,24 @@ def _after_incharge(
     _stage(info, actor, IssueStage.READY)
     _record(actor, "split", document, organization, child=str(child.pk), moved=len(moved))
     _record(actor, "ready", document, organization)
-    _start_tier(actor, organization, child_info, [c for c in checks if c["status"] == "over"], rules)
+    _start_tier(actor, organization, child_info, over.values(), rules)
 
 
 def _start_tier(
     actor: User,
     organization: Organization,
     info: BrIssueInfo,
-    checks: list[dict[str, Any]],
+    over: Collection[services_limits.Check],
     rules: dict[str, Any] | None,
 ) -> None:
-    # who approves: the tiers of the limits reached, else the setting `br.chain.over_limit`, else the sub-division
     instance = rulebook.ask(
         actor, organization, "direct_out_over", info.office, info.document_id, written_by=_writers(info),
-        over={r for c in checks if c["status"] == "over" for r in c["tier_resolvers"]}, rules=rules, own_scope=False,
+        over=rulebook.above_limit(info.office, max(c.times for c in over), rules), rules=rules, own_scope=False,
     )  # fmt: skip
     assert instance is not None  # a paper over the limit always has a step
     chain = [step["resolver"] for step in instance.steps]
     _stage(info, actor, IssueStage.WAITING_TIER)
-    unpriced = sorted({c["item"].code for c in checks if c["reason"] == policy.COST_UNKNOWN})
-    _record(
-        actor, "over_limit", info.document, organization, chain=chain, **({"cost_unknown": unpriced} if unpriced else {})
-    )  # fmt: skip
+    _record(actor, "over_limit", info.document, organization, chain=chain)
     if instance.status == InstanceStatus.PENDING:
         emit(
             "br.direct_out.approval_needed", office=info.office, actor=actor, ref=("br_store.directout", str(info.document_id)),
@@ -696,8 +667,7 @@ def _load(organization: Organization, document_id: uuid.UUID, *, tier: bool) -> 
         return None
     ratio = None
     if tier:
-        factors = [c["factor"] for c in line_checks(organization, info.office, info.document) if c["status"] == "over"]
-        ratio = max(factors) if factors else None
+        ratio = max((c.times for c in line_checks(info).values() if c.over), default=None)
     document = info.document
     return workflow_registry.DocumentInfo(
         number="", title=f"Direct out {info.office.display_code}", version=document.version,

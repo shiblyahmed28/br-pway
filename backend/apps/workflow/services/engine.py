@@ -257,6 +257,39 @@ def _open_step(instance: ApprovalInstance, index: int) -> None:
     instance.reminded_at = now
 
 
+def _one_more_step(
+    actor: User, organization: Organization, kind: registry.DocumentType, instance: ApprovalInstance
+) -> bool:
+    """The last step is approved: open another one when the document's app asks for it (`registry.more_steps`). An
+    answer by somebody whom that step would ask as well already counts for it."""
+    ask = registry.more_steps(instance.document_type)
+    assert instance.warehouse_id is not None
+    for code in ask(instance, actor) if ask else ():
+        if any(code == step.get("resolver") or code in step.get("also", ()) for step in instance.steps):
+            continue
+        extra: dict[str, Any] = {
+            "order": len(instance.steps) + 1, "mode": StepMode.ANY_ONE, "n": 1, "roles": [], "users": [],
+            "head": False, "holders": False, "resolver": code,
+        }  # fmt: skip
+        extra["approvers"] = _resolve(
+            organization, kind, extra, instance.warehouse_id, instance.requester_id,
+            _excluded(instance.requester_id, instance.authors), instance.org_unit_id, instance.document_type,
+            instance.document_id, instance.rules,
+        )  # fmt: skip
+        if str(actor.pk) in extra["approvers"]:
+            continue
+        if not extra["approvers"]:
+            raise _refused(
+                "no_approver",
+                "This document also needs another approver, and nobody can give that approval now.",
+                "এই ডকুমেন্টে আরও একজনের অনুমোদন লাগবে, কিন্তু এখন তা দেওয়ার মতো কেউ নেই।",
+            )
+        instance.steps.append(extra)
+        _open_step(instance, len(instance.steps) - 1)
+        return True
+    return False
+
+
 def waiting_since(instance: ApprovalInstance) -> datetime:
     """Since when the open step waits. An approval from before 13.1 kept only when it was asked for."""
     steps = instance.steps or []
@@ -626,6 +659,9 @@ def act(
         instance.save()
     elif index + 1 < len(instance.steps):
         _open_step(instance, index + 1)
+        instance.save()
+        _announce(instance)
+    elif _one_more_step(actor, organization, kind, instance):
         instance.save()
         _announce(instance)
     else:

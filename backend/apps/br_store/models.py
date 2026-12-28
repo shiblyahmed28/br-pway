@@ -33,8 +33,10 @@ class OfficeEnforcement(BaseModel, OrgOwnedModel):
 
 
 class IssueLimit(BaseModel, OrgOwnedModel):
-    """What one store may issue without going up the chain: per item or per pool (exactly one), per issue and per
-    month, by quantity and/or value. A blank measure is not limited. `tiers` say who must approve above the limit:
+    """Not used since 13.2: migration 0017 copied every quantity limit to `PostLimit`. The table stays, with its rows
+    (D-BR-129). Before: what one store may issue without going up the chain: per item or per pool (exactly one), per
+    issue and per month, by quantity and/or value. A blank measure is not limited. `tiers` say who must approve above
+    the limit:
     `[{"over_factor": 1, "resolver": "sub_division"}, {"over_factor": 3, "resolver": "division"}]`."""
 
     office = models.ForeignKey("br_org.Office", on_delete=models.CASCADE, related_name="issue_limits")
@@ -64,6 +66,60 @@ class IssueLimit(BaseModel, OrgOwnedModel):
 
     def __str__(self) -> str:
         return f"limit {self.office_id} {self.item_id or self.pool_id}"
+
+
+class LimitPost(models.TextChoices):
+    """The posts a limit can be set for. Everybody who is no mate, keyman or wayman, and office use, is OTHER."""
+
+    MATE = "MATE", "Mate"
+    KEYMAN = "KEYMAN", "Keyman"
+    WAYMAN = "WAYMAN", "Wayman"
+    OTHER = "OTHER", "Other"
+
+
+class PostLimit(BaseModel, OrgOwnedModel):
+    """How much a person may draw without the AEN/SAEN: for a post or for one person (exactly one), of an item or of a
+    stock category (exactly one), per issue and per calendar month (at least one; a blank one limits nothing). `office`
+    null: for every store. Which row counts for whom: `services_limits.check_lines`."""
+
+    office = models.ForeignKey(
+        "br_org.Office", null=True, blank=True, on_delete=models.CASCADE, related_name="post_limits"
+    )
+    post = models.CharField(max_length=10, choices=LimitPost.choices, blank=True, default="")
+    employee = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    per_issue = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    per_month = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(~Q(post="") & Q(employee__isnull=True)) | (Q(post="") & Q(employee__isnull=False)),
+                name="br_postlimit_post_xor_person",
+            ),
+            models.CheckConstraint(
+                condition=(Q(item__isnull=False) & Q(pool__isnull=True))
+                | (Q(item__isnull=True) & Q(pool__isnull=False)),
+                name="br_postlimit_item_xor_pool",
+            ),
+            models.CheckConstraint(  # a blank number passes a check, so each is compared only when it is there
+                condition=(Q(per_issue__isnull=False) | Q(per_month__isnull=False))
+                & (Q(per_issue__isnull=True) | Q(per_issue__gte=0))
+                & (Q(per_month__isnull=True) | Q(per_month__gte=0)),
+                name="br_postlimit_a_number",
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "office", "post", "employee", "item", "pool"],
+                condition=Q(is_active=True),
+                nulls_distinct=False,
+                name="uniq_br_postlimit",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"limit {self.office_id or 'all'} {self.post or self.employee_id} {self.item_id or self.pool_id}"
 
 
 class WorkType(BaseModel, OrgOwnedModel):

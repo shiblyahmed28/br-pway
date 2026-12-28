@@ -4,14 +4,11 @@ The checks of who may change what live in the views (only the Admin, `ensure_adm
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal, InvalidOperation
-from typing import Any, cast
+from typing import Any
 
 from django.db import transaction
 
 from apps.br_org.models import Office
-from apps.inventory.models import StockPool
-from apps.masterdata.models import Item
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import NotFoundError, ValidationFailed
@@ -19,13 +16,11 @@ from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
 from . import policy
-from .models import IssueLimit, WorkType
+from .models import WorkType
 
 RESOLVERS = ("office_in_charge", "sub_division", "division", "zone")
 SUBDIV_MODES = ("aen", "saen", "either")
 INSPECTION = "br.enforce.inspection_transfer"
-MAX_QTY = Decimal(10) ** 11  # DECIMAL(14,3)
-MAX_VALUE = Decimal(10) ** 12  # DECIMAL(14,2)
 
 
 def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationFailed:
@@ -73,149 +68,6 @@ def save_override(
         raise NotFoundError()
     key = INSPECTION if is_inspection else f"br.enforce.incharge_{txn_type}"
     _set(actor, organization, key, inspection if is_inspection else incharge, reason.strip(), office)
-
-
-# ---------------------------------------------------------------- issue limits
-def _number(field: str, raw: Any, high: Decimal, places: str) -> Decimal | None:
-    if raw is None or str(raw).strip() == "":
-        return None
-    try:
-        value = Decimal(str(raw).strip())
-    except InvalidOperation:
-        raise _invalid(field, "Enter a number.", "সংখ্যা লিখুন।") from None
-    if not value.is_finite() or value < 0 or value >= high:
-        raise _invalid(field, "The number is out of range.", "সংখ্যাটি সীমার বাইরে।", "out_of_range")
-    return value.quantize(Decimal(places))
-
-
-def _tiers(raw: Any) -> list[dict[str, Any]]:
-    tiers: list[dict[str, Any]] = []
-    for entry in raw or []:
-        try:
-            factor = Decimal(str(entry["over_factor"]))
-            resolver = str(entry["resolver"])
-        except (KeyError, InvalidOperation, TypeError):
-            raise _invalid(
-                "tiers", "A tier needs over_factor and resolver.", "ধাপে over_factor ও resolver দিন।"
-            ) from None
-        if factor < 1 or factor >= 1000:
-            raise _invalid("tiers", "A tier factor is at least 1.", "ধাপের গুণক কমপক্ষে ১।", "bad_factor")
-        if resolver not in RESOLVERS:
-            raise _invalid("tiers", "A tier names an unknown approver.", "ধাপে অজানা অনুমোদনকারী।", "unknown_resolver")
-        tiers.append({"over_factor": str(factor.normalize()), "resolver": resolver})
-    factors = [Decimal(t["over_factor"]) for t in tiers]
-    if factors != sorted(factors):
-        raise _invalid(
-            "tiers", "Tiers go from the smallest factor up.", "ধাপগুলো ছোট গুণক থেকে বড়র দিকে।", "tier_order"
-        )
-    return tiers
-
-
-def _limit_state(row: IssueLimit | None) -> dict[str, Any]:
-    if row is None:
-        return {}
-    return {
-        "item": str(row.item_id or ""), "pool": str(row.pool_id or ""),
-        "per_issue_qty": str(row.per_issue_qty or ""), "per_issue_value": str(row.per_issue_value or ""),
-        "per_month_qty": str(row.per_month_qty or ""), "per_month_value": str(row.per_month_value or ""),
-        "tiers": row.tiers, "active": row.is_active,
-    }  # fmt: skip
-
-
-@transaction.atomic
-def save_limit(
-    actor: User, organization: Organization, office: Office, data: dict[str, Any], limit_id: uuid.UUID | None = None
-) -> IssueLimit:
-    """Add a limit (`item` or `pool`, exactly one) or change one. At least one of the four measures is needed."""
-    if office.warehouse_id is None:
-        raise NotFoundError()
-    row = None
-    if limit_id is not None:
-        row = (
-            IssueLimit.objects.select_for_update().filter(organization=organization, office=office, pk=limit_id).first()
-        )
-        if row is None:
-            raise NotFoundError()
-    item_id, pool_id = (data.get("item"), data.get("pool")) if row is None else (row.item_id, row.pool_id)
-    if bool(item_id) == bool(pool_id):
-        raise _invalid(
-            "item", "Choose an item or a category, not both.", "আইটেম বা ক্যাটাগরি দিন, দুটো নয়।", "item_xor_pool"
-        )
-    if row is None:
-        if item_id and not Item.objects.filter(organization=organization, pk=item_id).exists():
-            raise NotFoundError()
-        if pool_id and not StockPool.objects.for_org(organization).filter(pk=pool_id, is_active=True).exists():
-            raise NotFoundError()
-        clash = IssueLimit.objects.filter(
-            office=office, is_active=True, item_id=cast(Any, item_id), pool_id=cast(Any, pool_id)
-        )
-        if clash.exists():
-            raise _invalid(
-                "item", "This office already has a limit for it.", "এই অফিসের জন্য সীমা আগেই আছে।", "limit_exists"
-            )
-    before = _limit_state(row)
-    if row is None:
-        row = IssueLimit(organization=organization, office=office, item_id=item_id, pool_id=pool_id, created_by=actor)
-    for field, high, places in (
-        ("per_issue_qty", MAX_QTY, "0.001"), ("per_issue_value", MAX_VALUE, "0.01"),
-        ("per_month_qty", MAX_QTY, "0.001"), ("per_month_value", MAX_VALUE, "0.01"),
-    ):  # fmt: skip
-        if field in data:
-            setattr(row, field, _number(field, data[field], high, places))
-    if "tiers" in data:
-        row.tiers = _tiers(data["tiers"])
-    if all(getattr(row, f) is None for f in ("per_issue_qty", "per_issue_value", "per_month_qty", "per_month_value")):
-        raise _invalid("per_issue_qty", "Give at least one limit.", "কমপক্ষে একটি সীমা দিন।", "no_measure")
-    row.is_active, row.updated_by = True, actor
-    row.save()
-    audit.record(actor, "br_store.limit.saved", row, audit.diff(before, _limit_state(row)), organization=organization)
-    return row
-
-
-@transaction.atomic
-def remove_limit(actor: User, organization: Organization, office: Office, limit_id: uuid.UUID) -> None:
-    """Switch a limit off (it is kept for the history)."""
-    row = (
-        IssueLimit.objects.select_for_update()
-        .filter(organization=organization, office=office, pk=limit_id, is_active=True)
-        .first()
-    )
-    if row is None:
-        raise NotFoundError()
-    before = _limit_state(row)
-    row.is_active, row.updated_by = False, actor
-    row.save()
-    audit.record(actor, "br_store.limit.removed", row, audit.diff(before, _limit_state(row)), organization=organization)
-
-
-@transaction.atomic
-def copy_limits(
-    actor: User, organization: Organization, source: Office, targets: list[Office], *, replace: bool = False
-) -> dict[str, int]:
-    """Copy the active limits of one store to other stores. A target that already has a limit for the same item or pool
-    keeps it unless `replace`."""
-    made = changed = skipped = 0
-    for target in targets:
-        if target.pk == source.pk or target.warehouse_id is None:
-            continue
-        for row in IssueLimit.objects.filter(organization=organization, office=source, is_active=True):
-            mine = IssueLimit.objects.filter(
-                office=target, is_active=True, item_id=cast(Any, row.item_id), pool_id=cast(Any, row.pool_id)
-            ).first()
-            if mine is not None and not replace:
-                skipped += 1
-                continue
-            numbers = {
-                f: getattr(row, f) for f in ("per_issue_qty", "per_issue_value", "per_month_qty", "per_month_value")
-            }
-            payload = {**numbers, "tiers": row.tiers}
-            if mine is None:
-                save_limit(actor, organization, target, {"item": row.item_id, "pool": row.pool_id, **payload})
-                made += 1
-            else:
-                save_limit(actor, organization, target, payload, limit_id=mine.pk)
-                changed += 1
-    return {"created": made, "replaced": changed, "skipped": skipped}
 
 
 # ---------------------------------------------------------------- approval chains

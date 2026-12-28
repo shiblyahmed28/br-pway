@@ -58,47 +58,10 @@ export interface StoreSettings {
   offices: StoreOffice[];
 }
 
-export interface Tier {
-  over_factor: string;
-  resolver: string;
-}
-
-export interface Limit {
-  id: string;
-  item: string | null;
-  item_code: string;
-  item_name_bn: string;
-  pool: string | null;
-  pool_code: string;
-  per_issue_qty: string | null;
-  per_issue_value: string | null;
-  per_month_qty: string | null;
-  per_month_value: string | null;
-  tiers: Tier[];
-}
-
-export interface LimitInput {
-  office?: string;
-  item?: string | null;
-  pool?: string | null;
-  per_issue_qty?: string | null;
-  per_issue_value?: string | null;
-  per_month_qty?: string | null;
-  per_month_value?: string | null;
-  tiers?: Tier[];
-}
-
 const KEY = ['br-store-settings'] as const;
 
 export const useStoreSettings = () =>
   useQuery({ queryKey: [...KEY, 'all'], queryFn: () => apiFetch<StoreSettings>(`${BASE}/`) });
-
-export const useLimits = (office: string | undefined) =>
-  useQuery({
-    queryKey: [...KEY, 'limits', office],
-    enabled: Boolean(office),
-    queryFn: () => apiFetch<Limit[]>(`${BASE}/limits/`, { query: { office } }),
-  });
 
 function useWrite<I, O>(run: (input: I) => Promise<O>) {
   const client = useQueryClient();
@@ -129,24 +92,6 @@ export const useSaveOverride = () =>
       inspection_required?: boolean | null;
       reason: string;
     }) => apiFetch<Override[]>(`${BASE}/overrides/`, { method: 'PUT', body }),
-  );
-
-export const useSaveLimit = () =>
-  useWrite((input: { id?: string; body: LimitInput }) =>
-    input.id
-      ? apiFetch<Limit>(`${BASE}/limits/${input.id}/`, { method: 'PATCH', body: input.body })
-      : apiFetch<Limit>(`${BASE}/limits/`, { method: 'POST', body: input.body }),
-  );
-
-export const useRemoveLimit = () =>
-  useWrite((id: string) => apiFetch<void>(`${BASE}/limits/${id}/`, { method: 'DELETE' }));
-
-export const useCopyLimits = () =>
-  useWrite((body: { from_office: string; to_offices: string[]; replace: boolean }) =>
-    apiFetch<{ created: number; replaced: number; skipped: number }>(`${BASE}/limits/copy/`, {
-      method: 'POST',
-      body,
-    }),
   );
 
 export const useSaveChain = () =>

@@ -154,6 +154,27 @@ function phone(path: string, type: string, permissions: string[], more: object =
       }),
     ),
     http.get('*/api/v1/br/requisitions/r1/', () => HttpResponse.json(doc)),
+    http.post('*/api/v1/br/limits/check/', async ({ request }) => {
+      const said = (await request.json()) as { person: string; lines: { qty: string }[] };
+      return HttpResponse.json(
+        said.lines.map((l) => ({
+          item: 'i1',
+          asked: l.qty,
+          used: '4',
+          left: '1',
+          over: Number(l.qty) > 1,
+          why: Number(l.qty) > 1 ? ['month'] : [],
+          rule: {
+            by: 'post',
+            post: 'MATE',
+            of: 'item',
+            every_store: true,
+            per_issue: null,
+            per_month: '5',
+          },
+        })),
+      );
+    }),
     http.post('*/api/v1/br/requisitions/', async ({ request }) => {
       await keep(request);
       return HttpResponse.json(doc, { status: 201 });
@@ -195,8 +216,12 @@ test('a request is picked, described with chips and sent for approval', async ()
   expect(await screen.findByText(/Low stock/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add Fish plate' }));
   await user.click(screen.getByRole('button', { name: 'More Fish plate' }));
+  expect(await screen.findByTestId('limit')).toHaveTextContent(
+    'Limit of the post: 5 per month · drawn this month 4 · can be issued now 1',
+  );
   await user.click(screen.getByRole('button', { name: /Items chosen: 1/ }));
   await user.click(await screen.findByRole('button', { name: 'Routine' }));
+  expect(await screen.findByText(/Above your limit/)).toBeInTheDocument(); // it is sent all the same
   await user.click(screen.getByRole('button', { name: 'Up' }));
   await user.type(screen.getByLabelText('Km from'), '299/4');
   await user.click(screen.getByRole('button', { name: 'Send request' }));
@@ -581,9 +606,7 @@ test('a code that could not be sent does not hold the stock twice', async () => 
       }),
     ),
     http.get('*/api/v1/br/direct-out/stock/', () =>
-      HttpResponse.json([
-        { ...ITEM, stock: [{ pool: 'IMP', grade: 'NEW', available: '9' }], limits: [] },
-      ]),
+      HttpResponse.json([{ ...ITEM, stock: [{ pool: 'IMP', grade: 'NEW', available: '9' }] }]),
     ),
     http.post('*/api/v1/br/direct-out/', () => {
       calls.push('make');

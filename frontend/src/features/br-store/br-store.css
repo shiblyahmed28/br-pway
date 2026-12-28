@@ -394,3 +394,9 @@
 .br-waiting dd {
   margin: 0;
 }
+
+/* a line above the person's limit (LimitText) */
+.br-limit-over {
+  color: var(--gold-700);
+  font-weight: 600;
+}

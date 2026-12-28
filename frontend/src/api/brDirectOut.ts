@@ -1,3 +1,4 @@
+import type { LimitCheck } from './brLimits';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { downloadFile } from './imports';
 import { apiFetch } from './client';
@@ -52,15 +53,6 @@ export interface StockPlace {
   available: string;
 }
 
-export interface StockLimit {
-  pool: string;
-  per_issue_qty: string | null;
-  per_month_qty: string | null;
-  used_qty: string;
-  /** Grades whose stock has no cost while a value limit is set: they always need approval. */
-  cost_unknown_grades?: string[];
-}
-
 export interface StockItem {
   id: string;
   code: string;
@@ -69,7 +61,6 @@ export interface StockItem {
   uom: string;
   ft_in: boolean;
   stock: StockPlace[];
-  limits: StockLimit[];
 }
 
 export interface DirectOutInput {
@@ -98,14 +89,8 @@ export type Stage =
   | 'REJECTED'
   | 'CANCELLED';
 
-export interface LineCheck {
-  item: string;
-  pool: string;
-  qty: string;
-  status: 'within' | 'over';
-  factor: string;
-  tier_resolvers: string[];
-  reason: '' | 'limit' | 'cost_unknown';
+export interface LineCheck extends LimitCheck {
+  line_no: number;
 }
 
 export interface DirectOutDoc {

@@ -151,7 +151,7 @@ def return_rows(organization: Organization, returns: QuerySet[BrReturn]) -> list
 def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str, Any]:
     from apps.inventory import selectors as inventory
 
-    from . import services_req
+    from . import services_limits, services_req
 
     r = info.requisition
     lines = list(r.lines.select_related("item__base_uom").order_by("line_no"))
@@ -189,6 +189,9 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         .filter(document_type="requisition", document_id=r.pk, status=InstanceStatus.PENDING)
         .first()
     )
+    # while somebody still decides: where the person stands against their limit, per line
+    undecided = r.state in (RequisitionState.DRAFT, RequisitionState.PENDING_APPROVAL)
+    limits = services_limits.check_requisition(info) if undecided else {}
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     issues = [
         {
@@ -227,7 +230,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
                 "free": free[x.item_id] if see_qty else None,
                 # said only with the quantity: asking with different numbers would tell how much there is
                 "short": see_qty and lacking[x.pk] > 0, "short_qty": lacking[x.pk] if see_qty else None,
-                "entitlement": x.entitlement,
+                "entitlement": x.entitlement, "limit": limits[x.line_no].shown() if x.line_no in limits else None,
             }
             for x in lines
         ],

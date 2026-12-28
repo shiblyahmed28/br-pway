@@ -13,8 +13,8 @@ from apps.masterdata.models import Item
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 
-from . import services
-from .models import IssueLimit, WorkType
+from . import services, services_limits
+from .models import LimitPost, PostLimit, WorkType
 
 WORK_TYPES = (
     ("DEFECTIVE_REPLACEMENT", "অকেজো বদলী", "Replace defective"),
@@ -24,10 +24,7 @@ WORK_TYPES = (
     ("ACCIDENT_RELIEF", "দুর্ঘটনা/রিলিফ", "Accident / relief"),
     ("OFFICE_USE", "দাপ্তরিক ব্যবহার", "Office use"),
 )
-ERC_NAME = (
-    "ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ"  # the demo limit: 500 per issue, 4000 per month, then AEN/SAEN, then DEN above x3
-)
-DEMO_TIERS = [{"over_factor": "1", "resolver": "sub_division"}, {"over_factor": "3", "resolver": "division"}]
+ERC_NAME = "ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ"  # the demo limit: 500 per issue, 4000 per month
 
 
 def _actor() -> User:
@@ -92,12 +89,13 @@ def seed_cumilla_limit(ctx: SeedContext) -> None:
     item = Item.objects.filter(organization=organization, name_bn=ERC_NAME).order_by("code").first()
     if office is None or item is None:
         return  # the organogram or the item list is not seeded (the tests seed the organogram only)
-    if IssueLimit.objects.filter(office=office, item=item, is_active=True).exists():
+    if PostLimit.objects.filter(office=office, item=item, is_active=True).exists():
         ctx.result.existing += 1
         return
-    row = services.save_limit(
-        _actor(), organization, office,
-        {"item": item.pk, "per_issue_qty": Decimal(500), "per_month_qty": Decimal(4000), "tiers": DEMO_TIERS},
-    )  # fmt: skip
-    ctx.record(row)
+    for post in LimitPost.values:  # one figure for every post, as the limits of the first build were copied (0017)
+        row = services_limits.save_limit(
+            _actor(), organization, office,
+            {"post": post, "item": item.pk, "per_issue": Decimal(500), "per_month": Decimal(4000)},
+        )  # fmt: skip
+        ctx.record(row)
     ctx.result.created += 1

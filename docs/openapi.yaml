@@ -2698,6 +2698,30 @@ paths:
                 items:
                   $ref: '#/components/schemas/Similar'
           description: ''
+  /api/v1/br/limits/check/:
+    post:
+      operationId: v1_br_limits_check_create
+      description: 'Where a person stands before a paper is sent: per line the limit,
+        what was drawn this month and what is left.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LimitCheckRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/m/devices/:
     post:
       operationId: v1_br_m_devices_create
@@ -5757,6 +5781,8 @@ paths:
   /api/v1/br/store-settings/limits/:
     get:
       operationId: v1_br_store_settings_limits_retrieve
+      description: The limits of one store (`?office=`); with no store named, those
+        that hold for every store.
       tags:
       - v1
       security:
@@ -5772,6 +5798,8 @@ paths:
           description: ''
     post:
       operationId: v1_br_store_settings_limits_create
+      description: The limits of one store (`?office=`); with no store named, those
+        that hold for every store.
       tags:
       - v1
       requestBody:
@@ -5793,6 +5821,8 @@ paths:
   /api/v1/br/store-settings/limits/{limit_id}/:
     patch:
       operationId: v1_br_store_settings_limits_partial_update
+      description: The two numbers; for another post, person or item make another
+        limit.
       parameters:
       - in: path
         name: limit_id
@@ -5846,6 +5876,47 @@ paths:
             schema:
               $ref: '#/components/schemas/LimitCopyRequest'
         required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/limits/excel/:
+    get:
+      operationId: v1_br_store_settings_limits_excel_retrieve
+      description: The limits as one Excel file. `POST ?check=1` only says what the
+        file would change.
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    post:
+      operationId: v1_br_store_settings_limits_excel_create
+      description: The limits as one Excel file. `POST ?check=1` only says what the
+        file would change.
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - webSession: []
         appToken: []
@@ -20355,12 +20426,48 @@ components:
           maxItems: 10
       required:
       - levels
+    LimitAskRequest:
+      type: object
+      properties:
+        item:
+          type: string
+          format: uuid
+        pool:
+          type: string
+          maxLength: 20
+        qty:
+          type: string
+          maxLength: 30
+      required:
+      - item
+      - qty
+    LimitCheckRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        person:
+          type: string
+          maxLength: 40
+        but:
+          type: string
+          format: uuid
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LimitAskRequest'
+          maxItems: 100
+      required:
+      - lines
+      - office
     LimitCopyRequest:
       type: object
       properties:
         from_office:
           type: string
-          minLength: 1
           maxLength: 100
         to_offices:
           type: array
@@ -20381,8 +20488,14 @@ components:
       properties:
         office:
           type: string
-          minLength: 1
           maxLength: 100
+        post:
+          type: string
+          maxLength: 10
+        employee:
+          type: string
+          format: uuid
+          nullable: true
         item:
           type: string
           format: uuid
@@ -20391,22 +20504,12 @@ components:
           type: string
           format: uuid
           nullable: true
-        per_issue_qty:
+        per_issue:
           type: string
           nullable: true
-        per_issue_value:
+        per_month:
           type: string
           nullable: true
-        per_month_qty:
-          type: string
-          nullable: true
-        per_month_value:
-          type: string
-          nullable: true
-        tiers:
-          type: array
-          items:
-            $ref: '#/components/schemas/TierRequest'
     Location:
       type: object
       properties:
@@ -24170,8 +24273,14 @@ components:
       properties:
         office:
           type: string
-          minLength: 1
           maxLength: 100
+        post:
+          type: string
+          maxLength: 10
+        employee:
+          type: string
+          format: uuid
+          nullable: true
         item:
           type: string
           format: uuid
@@ -24180,22 +24289,12 @@ components:
           type: string
           format: uuid
           nullable: true
-        per_issue_qty:
+        per_issue:
           type: string
           nullable: true
-        per_issue_value:
+        per_month:
           type: string
           nullable: true
-        per_month_qty:
-          type: string
-          nullable: true
-        per_month_value:
-          type: string
-          nullable: true
-        tiers:
-          type: array
-          items:
-            $ref: '#/components/schemas/TierRequest'
     PatchedLocationUpdateRequest:
       type: object
       properties:
@@ -27885,20 +27984,6 @@ components:
         * `light` - Light
         * `dark` - Dark
         * `green` - Green
-    TierRequest:
-      type: object
-      properties:
-        over_factor:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
-        resolver:
-          type: string
-          minLength: 1
-          maxLength: 30
-      required:
-      - over_factor
-      - resolver
     TrackingModeEnum:
       enum:
       - BULK

@@ -40,6 +40,7 @@ INCHARGE, SUBDIV, DIVISION, ZONE = "office_in_charge", "sub_division", "division
 ORDER = (INCHARGE, SUBDIV, DIVISION, ZONE)
 REMINDER_RULE, DEN_RULE = "br.approval.reminder_days", "br.approval.den_after_days"
 CE_RULE = "br.pr.ce_threshold"
+EXCESS_RULE, EXCESS_TIMES_RULE = "br.approval.den_large_excess", "br.approval.large_excess_times"
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ PAPERS: dict[str, Paper] = {
     )
 }  # fmt: skip
 BY_TYPE = {code: paper for paper in PAPERS.values() for code in paper.types}
-RULE_KEYS = tuple(sorted({p.chain for p in PAPERS.values() if p.chain} | {CE_RULE}))
+RULE_KEYS = tuple(sorted({p.chain for p in PAPERS.values() if p.chain} | {CE_RULE, EXCESS_RULE, EXCESS_TIMES_RULE}))
 
 
 @dataclass(frozen=True)
@@ -101,6 +102,16 @@ def _posts(resolver: str, office: Office, rules: Mapping[str, Any] | None) -> tu
     if resolver == SUBDIV:
         return SUBDIV_POSTS.get(str(_rule(SUBDIV_RULE, office, rules)), SUBDIV_POSTS["either"])
     return {INCHARGE: INCHARGE_POSTS, DIVISION: DIVISION_POSTS, ZONE: ZONE_POSTS}[resolver]
+
+
+def above_limit(office: Office, times: Decimal, rules: Mapping[str, Any] | None = None) -> list[str]:
+    """The steps for lines above their limit, the largest of them `times` its limit: the chain of the settings (AEN or
+    SAEN), and the DEN as well for a large excess when `br.approval.den_large_excess` is on."""
+    raw = str(_rule(PAPERS["direct_out_over"].chain, office, rules))
+    found = [c.strip() for c in raw.split(",") if c.strip()] or [SUBDIV]
+    if _rule(EXCESS_RULE, office, rules) and times > Decimal(int(_rule(EXCESS_TIMES_RULE, office, rules))):
+        found += [c for c in (DIVISION,) if c not in found]
+    return found
 
 
 def plan(chain: Sequence[str], *, incharge: bool | None, by_incharge: bool, must: bool) -> list[str]:
@@ -124,7 +135,7 @@ def steps(
     switch: str = "",
     rules: Mapping[str, Any] | None = None,
 ) -> list[Step]:
-    """Who approves this paper, one step after the other. `over`: the steps that the limits of its lines ask for.
+    """Who approves this paper, one step after the other. `over`: the steps for lines above a limit (`above_limit`).
     `value`: what a purchase is worth. `switch`: the transaction type of this very paper (each kind of stock in has its
     own). `rules`: the settings the paper was sent with, when it is already under way."""
     paper = PAPERS[code]

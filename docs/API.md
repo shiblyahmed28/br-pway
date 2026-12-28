@@ -75,9 +75,11 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/store-settings/ | Store settings overview (defaults, overrides, chains, approver, work types, pools, stores in reach) | `br.settings.manage` | 4.1 | |
 | PUT | /br/store-settings/defaults/ | System-wide In-Charge and inspection switches | `br.settings.manage`, Admin only; needs `reason` | 4.1 | |
 | PUT | /br/store-settings/overrides/ | One store's own answer for a transaction type or transfer inspection (both null removes it) | `br.settings.manage`, Admin only; needs `reason` | 4.1 | |
-| GET, POST | /br/store-settings/limits/ | Issue limits of a store (`?office=`); add one | `br.settings.manage`, Admin only | 4.1 | |
-| PATCH, DELETE | /br/store-settings/limits/{id}/ | Change or switch off a limit | `br.settings.manage`, Admin only | 4.1 | |
-| POST | /br/store-settings/limits/copy/ | Copy a store's limits to other stores | `br.settings.manage`, Admin only | 4.1 | |
+| GET, POST | /br/store-settings/limits/ | Limits of a store (`?office=`), without it those for every store; add one: `{office?, post \| employee, item \| pool, per_issue?, per_month?}`. 400 `limit_exists` when it is there already | `br.settings.manage`, Admin only | 13.2 | |
+| PATCH, DELETE | /br/store-settings/limits/{id}/ | Change the two quantities; switch the limit off | `br.settings.manage`, Admin only | 13.2 | |
+| POST | /br/store-settings/limits/copy/ | Copy the limits of the posts: `{from_office, to_offices[], replace}` (`from_office` empty: those for every store) | `br.settings.manage`, Admin only | 13.2 | |
+| GET, POST | /br/store-settings/limits/excel/ | All limits as Excel; bring a file in (multipart `file`). `?check=1` only says what would change. Answer: `{rows, errors [{row, column}], changes, created, changed, same, saved}` | `br.settings.manage`, Admin only | 13.2 | |
+| POST | /br/limits/check/ | Where a person stands before a paper is sent: `{office, person ("me", an employee, or empty for office use), lines [{item, pool?, qty}], but?}` -> per line `{asked, used, left, over, why, rule}`. Who only asks for items sees their own figures | `workflow.requisition.create`, `workflow.requisition.issue` or `br.store.issue` | 13.2 | |
 | PUT | /br/store-settings/chains/ | Set the chain of a document type | `br.settings.manage`, Admin only; needs `reason` | 4.1 | |
 | PUT | /br/store-settings/approver/ | AEN, SAEN or either at an AEN/SAEN office | `br.settings.manage`, Admin only; needs `reason` | 4.1 | |
 | GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage`, Admin only | 4.1 | |
@@ -85,11 +87,11 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/direct-out/stores/ | Stores the caller may issue from | `br.store.issue` | 4.3 | |
 | GET | /br/stock-in/stores/ | Stores the caller may receive into | `br.store.receive` | open TBD | the stock-in screen uses it, so a role that only receives sees its store |
 | GET | /br/direct-out/lookup/?office= | Wizard data for one store: gangs with members, people, active work types, `needs_incharge`, `otp_required` | `br.store.issue` | 4.3 | |
-| GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade, and each category's limit with the month used and `cost_unknown_grades` (stock with no cost under a value limit) | `br.store.issue` | 4.3 | |
+| GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/ (`?stage=` one or more, comma separated, `?office=`) | Direct outs of the stores in reach with their `items`, newest first, paged | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/ | Make a draft: `office`, `receiver {kind, employee}`, `work {work_type, line_side[], km_from, km_to, description, expects_recovery, expected_recovery_qty}`, `request_via`, `lines [{item, pool, grade, qty}]`. Holds the stock. The 400 message names the first wrong line and why; `details` has each one (`lines[n].field`) | `br.store.issue` | 4.2 | |
-| GET, PATCH | /br/direct-out/{id}/ | One document with lines, `recovery` (`expected`, `received`, `due`; 4.4), the limit check of each item (`checks`, each with `reason`: empty, `limit` or `cost_unknown`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
-| POST | /br/direct-out/{id}/submit/ | Send on: Store In-Charge first when enforced for that store, then over-limit lines split into a child document and go up the tier chain; the rest become READY | `br.store.issue` | 4.2 | |
+| GET, PATCH | /br/direct-out/{id}/ | One document with lines, `recovery` (`expected`, `received`, `due`; 4.4), the limit check of each line (`checks`, as `/br/limits/check/` with `line_no`), `children`, `timeline`; PATCH changes a draft (lines are replaced; the hold is made again) | `br.store.issue` | 4.2 | |
+| POST | /br/direct-out/{id}/submit/ | Send on: Store In-Charge first when enforced for that store, then over-limit lines split into a child document and go to the AEN/SAEN; the rest become READY | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/otp/ | Send the code(s) (`br.otp.direct_out_recipient`): `{otp_required, challenges: {issuer, receiver}}` with the masked target | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/confirm/ | Check the code(s) `{codes: {issuer: {challenge_id, code}}}` and post through core; the challan number from series `br.challan` | `br.store.issue` | 4.2 | |
 | POST | /br/direct-out/{id}/cancel/ | Cancel an unposted document (and its children); the hold is released | `br.store.issue` | 4.2 | |

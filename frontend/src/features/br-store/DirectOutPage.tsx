@@ -16,6 +16,7 @@ import {
   useStores,
 } from '@/api/brDirectOut';
 import type { Codes, DirectOutDoc, OtpAsk, StockItem, WorkTypeRef } from '@/api/brDirectOut';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
@@ -32,8 +33,7 @@ import {
   emptyForm,
   fromPaper,
   itemsReady,
-  costUnknown,
-  lineStatus,
+  limitPerson,
   loadDraft,
   receiverReady,
   saveDraft,
@@ -86,7 +86,8 @@ async function loadPaper(id: string, office: string, types: WorkTypeRef[]): Prom
 type Waiting = 'incharge' | 'tier' | null;
 
 function Wizard({ office }: { office: string }) {
-  const { t } = useTranslation(BR_STORE_NS);
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const bn = i18n.language === 'bn';
   const { message } = AntApp.useApp();
   const lookup = useLookup(office);
   const send = useSendDirectOut();
@@ -159,23 +160,19 @@ function Wizard({ office }: { office: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each paper asked for
   }, [asked, workTypes]);
 
+  const limitOf = useLimitCheck(office, limitPerson(form), form.lines, form.paper);
+
   if (lookup.isLoading || !lookup.data) return <LoadingState />;
   const data = lookup.data;
   const change = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
   const fail = (error: unknown) => void message.error(errorText(error));
   const picked = form.lines.filter((l) => l.item);
-  const over = picked
-    .filter((l) => lineStatus(l, items[l.item]) === 'over')
-    .map((l) => {
-      const item = items[l.item];
-      const limit = item?.limits.find((x) => x.pool === l.pool);
-      return {
-        name: item?.name_en ?? '',
-        limit: limit?.per_issue_qty ?? limit?.per_month_qty ?? '',
-        qty: l.qty,
-        costUnknown: costUnknown(l, item),
-      };
-    });
+  const over = picked.flatMap((l) => {
+    const check = limitOf(l);
+    const item = items[l.item];
+    const name = item ? (bn ? item.name_bn : item.name_en) : '';
+    return check?.over ? [{ key: l.key, name, check }] : [];
+  });
   const ok = [receiverReady(form), itemsReady(form), workReady(form)];
   const ready = ok.every(Boolean);
   const current = ok.findIndex((x) => !x);
@@ -282,6 +279,7 @@ function Wizard({ office }: { office: string }) {
         <ReviewSection
           form={form}
           items={items}
+          isOver={(l) => Boolean(limitOf(l)?.over)}
           needsIncharge={data.needs_incharge}
           otpRequired={data.otp_required}
           ready={ready}

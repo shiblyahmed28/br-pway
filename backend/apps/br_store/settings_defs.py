@@ -72,8 +72,8 @@ register(
         "Over-limit escalation chain",
         "সীমা অতিক্রমে অনুমোদনের ধারা",
         pattern=f"(|{CHAIN_PATTERN})",
-        help_en="Empty: the tiers of each issue limit decide (4.1).",
-        help_bn="খালি থাকলে প্রতিটি ইস্যু সীমার ধাপ প্রযোজ্য (৪.১)।",  # noqa: RUF001,
+        help_en="Empty: the AEN/SAEN decides.",
+        help_bn="খালি থাকলে এইএন/এসএইএন সিদ্ধান্ত দেন।",
     ),
     SettingDef(
         "br.chain.damage",

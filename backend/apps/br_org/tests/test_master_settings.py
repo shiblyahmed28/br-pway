@@ -78,7 +78,8 @@ def test_every_row_has_its_words_and_real_settings():
 def test_a_default_that_the_table_names_is_the_default_of_the_setting():
     said = {
         "br.enforce.incharge_req_issue": True, "br.approval.direct_out": "above_limit", "br.approver.subdiv": "either",
-        "br.approval.den_large_excess": False, AMOUNT: 2_000_000, "br.enforce.inspection_transfer": False,
+        "br.approval.den_large_excess": False, "br.approval.large_excess_times": 3,
+        AMOUNT: 2_000_000, "br.enforce.inspection_transfer": False,
         "br.approval.reminder_days": 1, "br.approval.den_after_days": 3, "br.sanction.new": 65, "br.sanction.sh": 60,
         "br.sanction.us": 50, "br.otp.direct_out_enabled": True, "br.otp.req_collect_enabled": True,
         "br.otp.channel": "sms",
@@ -235,7 +236,6 @@ def test_a_paper_sent_before_a_change_finishes_under_the_old_rule(org):
 # ---------------------------------------------------------------- every setting is proven both ways
 # What a later step builds. Its CO row has that step as target; the step removes the line here.
 WAITING = {
-    "br.approval.den_large_excess": "13.2",  # TODO(CO-230)
     "br.approval.direct_out": "13.3",  # TODO(CO-228)
     "br.approval.in_*": "13.5",  # TODO(CO-231)
     "br.approval.direct_in": "13.5",  # TODO(CO-231)

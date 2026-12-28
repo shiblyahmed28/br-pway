@@ -154,6 +154,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-212 | A transfer, purchase requisition or count sheet of another office leaves an empty page | as the AEN open the address of a transfer of another sub-division / "Not found" on the page / an empty page and a short pop-up | 11.99 | done |
 | BUG-213 | Steps of the same moment are listed in the wrong order | open a demo requisition / "written", then "sent for approval" / the other way round | 11.99 | done |
 | BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
+| BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | open |
 
 ## Blocked (waiting for a decision)
 - none
@@ -195,6 +196,12 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.1 (D-BR-127): a damage report or a move that is sent back keeps its stock blocked until it is sent again or taken back.
 - 13.1 (D-BR-128): opening stock and transfers cannot be reversed. A count corrects the first; a transfer belongs to two stores.
 - 13.1 (D-BR-128): an issue on which items already came back is reversed only after those returns are reversed.
+- 13.2 (D-BR-129): the old limits held for everybody at a store. Each one now stands four times, once per post, with the same quantity. You can then lower it for a keyman or wayman.
+- 13.2 (D-BR-129): limits in taka and the steps "above ×3 the DEN" are gone, because docs/WORKFLOW.md has only quantities. The DEN can be switched on for a large excess. "Large" means more than 3 times the limit; the number is a setting.
+- 13.2 (D-BR-129): unused items that come back are given back to the month in which they were issued, not to the month in which they return.
+- 13.2 (D-BR-129): a request does not say from which category the items come. If the item may come from several, the smallest limit counts.
+- 13.2 (D-BR-129): a request above the limit goes to the AEN or SAEN after the SSAE. If the SSAE cuts it down to the limit, nobody else is asked.
+- 13.2 (D-BR-129): "Copy to other stores" copies the limits of posts; the limit of a named person stays where it is. An Excel file never removes a limit.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

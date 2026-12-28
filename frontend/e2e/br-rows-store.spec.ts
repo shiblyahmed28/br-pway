@@ -754,3 +754,64 @@ test('TC-STORE-34: a posted receipt is undone: the store asks, the AEN sends bac
   await expect(keeper.getByRole('row', { name: new RegExp(number) })).toContainText('Reversed by');
   await shot(keeper, 'rows-reversed');
 });
+
+test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the limit it does not', async ({
+  browser,
+}) => {
+  const asker = await as(browser, '01730000228', '/m', { width: 360, height: 740 });
+  const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
+  const admin = await as(browser, 'br.admin', '/br/dashboard');
+  const limit = ok(
+    await call<{ id: string }>(admin, 'post', '/store-settings/limits/', {
+      office: RB,
+      employee: f.man,
+      item: f.items[PAD],
+      per_issue: '5',
+    }),
+  );
+  const ask = async (qty: string) =>
+    ok(
+      await call<Doc>(asker, 'post', '/requisitions/', {
+        office: RB,
+        via: 'APP',
+        collector: f.man,
+        gang: f.gang,
+        work: work(),
+        lines: [{ item: f.items[PAD], qty }],
+        send: true,
+        client_key: `limit-${qty}-${Date.now()}`,
+      }),
+    );
+  const state = async (id: string) =>
+    (await call<Doc>(incharge, 'get', `/requisitions/${id}/`)).body.state;
+  try {
+    // the phone says it while the request is written
+    await asker.goto('/m/new');
+    await asker.getByRole('searchbox').fill(PAD);
+    await asker.getByRole('button', { name: /^Add / }).first().click();
+    await expect(asker.getByTestId('limit').first()).toContainText('Own limit: 5 per issue');
+    await shot(asker, 'limit-phone');
+
+    const above = await ask('8');
+    await incharge.goto(`/br/requisitions?id=${above.id}`);
+    await expect(incharge.getByTestId('limit')).toContainText('Own limit: 5 per issue');
+    await expect(incharge.getByText('Above the limit: the AEN/SAEN decides too.')).toBeVisible();
+    await shot(incharge, 'limit-requisition');
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(
+      incharge.getByText('The SSAE agreed; the AEN/SAEN decides too').first(),
+    ).toBeVisible();
+    expect(await state(above.id)).toBe('PENDING_APPROVAL');
+    await answer(officer, above.id);
+    expect(await state(above.id)).toBe('APPROVED');
+
+    const cut = await ask('9');
+    await incharge.goto(`/br/requisitions?id=${cut.id}`);
+    await incharge.getByRole('button', { name: /^Cut to 5/ }).click();
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect.poll(() => state(cut.id)).toBe('APPROVED'); // nobody else is asked
+  } finally {
+    await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
+  }
+});

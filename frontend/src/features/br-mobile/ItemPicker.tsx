@@ -7,8 +7,15 @@ import { useWords } from './words';
 
 const CameraScanner = lazy(() => import('@/components/scan/CameraScanner'));
 
-/** Search, group chips and the items of the person's store. `action` draws what stands on the right of a row. */
-export function ItemPicker({ action }: { action: (item: MobileItem) => React.ReactNode }) {
+/** Search, group chips and the items of the person's store. `action` draws what stands on the right of a row,
+ *  `note` what stands under the name. */
+export function ItemPicker({
+  action,
+  note,
+}: {
+  action: (item: MobileItem) => React.ReactNode;
+  note?: (item: MobileItem) => React.ReactNode;
+}) {
   const { t, pick, qty } = useWords();
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
@@ -63,6 +70,7 @@ export function ItemPicker({ action }: { action: (item: MobileItem) => React.Rea
               <small>
                 {i.code} · {i.qty === null ? t(`level.${i.level}`) : `${qty(i.qty)} ${i.uom}`}
               </small>
+              {note?.(i)}
             </div>
             {action(i)}
           </li>

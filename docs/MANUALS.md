@@ -170,7 +170,7 @@ flowchart TD
 ```
 
 Notes
-- The warning "Issue limit exceeded, limit 500, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
+- The warning "Above the limit. Limit 500 per issue, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
 - A part can be **Cancelled** in "Issues in progress" before it is handed over.
 - Work types fill a Bangla description by themselves; km can be typed as decimals (a `298/1` notation is awaiting a decision from Bangladesh Railway).
 
@@ -312,13 +312,18 @@ flowchart TD
 | Going live (in the office card of the organogram) | A new store is "In preparation" and moves no stock. The card lists what is missing: an SSAE with a valid mobile number, approved opening stock. When nothing is missing, **Turn the store live**. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
-| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
+| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), limits (see below), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
 | Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
 | Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
 | Audit log `/admin/audit` | Who did what and when; cannot be edited. |
 | Mock SMS outbox `/br/dev/sms-outbox` | Demo only: the SMS texts that a real gateway would send. |
 | OTP preference `/br/otp-preference` | Each person chooses the channel of their codes (e-mail, SMS or both) within what the admin allows. |
+
+**Limits** (Store settings > Limits): how much a mate, keyman, wayman, somebody of another post, or one named person may take per issue and per month before the AEN/SAEN has to agree.
+1. Choose "Every store" or one store. A store's own limit comes before the one for every store, a person's own before that of the post, an item's before that of the category.
+2. **Add limit**: for whom, item or category, the quantities. An empty box limits nothing.
+3. **Copy to other SSAE/WAY** copies the limits of the posts. **Download Excel**, change the rows, **Bring in Excel**: the page first shows what would change and which rows are wrong; nothing is saved before "Save these limits".
 
 **New user flow**
 
@@ -365,7 +370,7 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
 | 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; login message in Mailpit (offices are never deleted: use another code next time) |
-| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
+| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Limits (choose Cumilla) | Override in the list; ERC limit 500 per issue and 4,000 per month for each post; above it the AEN/SAEN decides |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
 | 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
@@ -405,7 +410,7 @@ On a server with HTTPS only steps 3 to 5 are needed, with the server's address.
 | Login locked | Wait 15 minutes. |
 | "Code entry is locked" at a stock out | Three unused codes in a row lock it. The admin: Users & roles → Unlock code entry. |
 | No code arrives | Demo: look in Mailpit (e-mail) or the mock SMS outbox (people without an e-mail address). Real: check the Delivery log. |
-| "Issue limit exceeded" | The line goes up the approval chain; the other lines go on. |
+| "Above the limit" | The line goes up the approval chain; the other lines go on. |
 | "Not found" on a document of another office | Office scope: you only see your own office and the offices below it. |
 | "Not allowed" page | Your role does not have that permission. Ask the admin. |
 | "This item cannot be held in that stock category" when you save a stock in, a purchase requisition or a stock-out line | The item is not kept in the category chosen (the form starts with Imprest). Choose one of the categories the message lists, for example Petty Stock. |

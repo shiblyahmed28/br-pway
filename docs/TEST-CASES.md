@@ -128,8 +128,8 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-1 | Open Administration > Store settings | Sections: enforcement, limits, chains, work types, monthly return, OTP, numbers | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. Manual |
 | TC-STORE-2 | Switch off "direct stock out" In-Charge approval, reload | Stays off; the audit log shows the change with old and new values | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_defaults_are_saved_and_audited_with_old_and_new_values` |
 | TC-STORE-3 | Add an override for Laksam: opening stock off, reason "one person" | Row appears; Laksam's opening chain starts at AEN/SAEN, Cumilla's still at the Store In-Charge | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_the_opening_chain_follows_the_stores_own_incharge_switch` |
-| TC-STORE-4 | Limits for Cumilla | The elastic rail clip: 500 per issue, 4000 per month, above x1 AEN/SAEN, above x3 DEN | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_the_seed_makes_the_work_types_and_the_cumilla_limit_once` |
-| TC-STORE-5 | Copy Cumilla's limits to Laksam; copy again | First time 1 created; second time 1 kept (replace off) | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_limits_are_copied_to_other_stores_and_existing_ones_are_kept_unless_replaced` |
+| TC-STORE-4 | Limits for Cumilla | The elastic rail clip: 500 per issue and 4000 per month, for each of the four posts | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_the_seed_makes_the_work_types_and_the_cumilla_limit_once` |
+| TC-STORE-5 | Copy Cumilla's limits to Laksam; copy again | First time 4 created; second time 4 kept (replace off) | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_limits_are_copied_to_other_stores_and_existing_ones_are_kept_unless_replaced` |
 | TC-STORE-6 | Damage chain: remove AEN/SAEN, add DEN; choose "SAEN" for the AEN/SAEN office | Saved; chips change | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_a_chain_is_saved_with_known_steps_only`, `test_the_chain_resolver_names_one_or_either_of_the_two_posts` |
 | TC-STORE-7 | Add a work type, switch it off | Listed, kept after switching off | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_work_types_are_added_changed_and_switched_off` |
 | TC-STORE-8 | As a person with the settings right for one store only, open the limits and change a default | 403 each time: only the Admin changes settings (since 11.3) | Browser test `e2e/br-rows-admin.spec.ts`; `test_a_right_that_covers_some_offices_only_is_refused` |
@@ -196,6 +196,17 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MOBILE-8 | As ssae.cml forward a request to the AEN; as aen.cml open `/m` and answer it | The quantities can be changed and approved | PASS 2026-12-26 in Chrome by the browser test `e2e/br-phone.spec.ts`. Auto: `test_an_officer_opens_the_requisition_that_was_forwarded_to_them`; manual |
 | TC-MOBILE-9 | Quick stock out with the SMS or mail server stopped, start it again, press "Send code and issue" again | One open issue, not two; the code arrives | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. Auto: `mobile.test.tsx` "a code that could not be sent does not hold the stock twice" |
 | TC-MOBILE-10 | Create a user with only a mobile number; open the page of the SMS (mock outbox), do the first login | The code comes by SMS; afterwards number, password and code open the app | PASS 2026-12-26 in Chrome: a user with only a mobile number: the link in the mock outbox opens the set-password page, which asks for the number and the code, then shows the user name; sign-in with it worked |
+
+### Limits per post and person (13.2)
+| ID | Steps | Expected | Result |
+|----|-------|----------|--------|
+| TC-LIMIT-1 | As the Admin, Store settings > Limits, "Every store": add a limit for the keyman and an item, and one for a person and a category | Both rows show, the person by name | `e2e/br-rows-admin.spec.ts`, `StoreSettingsPage.test.tsx` |
+| TC-LIMIT-2 | Change a quantity; remove a limit | The new figure shows; the row goes; both are in the audit log | `e2e/br-rows-admin.spec.ts`, `test_limits_are_added_changed_listed_and_removed` |
+| TC-LIMIT-3 | Copy to another store | Only the limits of posts are copied | `e2e/br-rows-admin.spec.ts` |
+| TC-LIMIT-4 | Download Excel; bring in a file with a wrong row, then one with a changed and a new row | The wrong row is named and nothing can be saved; then the changes show and are saved on the button | `e2e/br-rows-admin.spec.ts`, `test_one_wrong_row_stops_the_file_and_every_wrong_row_is_named` |
+| TC-LIMIT-5 | A mate asks on the phone for more than the limit; the SSAE approves | The phone shows the limit; after the SSAE the paper waits for the AEN/SAEN; after their yes it is approved | `e2e/br-rows-store.spec.ts`, `test_a_requisition_above_the_limit_of_one_issue_also_needs_the_aen` |
+| TC-LIMIT-6 | The same, the SSAE presses "Cut to 5" and approves | Approved at once, nobody else is asked | `e2e/br-rows-store.spec.ts` |
+| TC-LIMIT-7 | Issue to a person until the month is used up, by requisition and by direct stock out | Both count in one figure; the next piece needs the AEN/SAEN | `test_direct_stock_out_uses_the_same_month`, `test_both_routes_add_to_one_figure_and_unused_material_is_given_back` |
 
 ### Login (12.1, 12.2)
 Also by tests in `backend/apps/br_login/tests/` and `frontend/src/features/br-login/login.test.tsx`.

@@ -16,6 +16,7 @@ import { useCan } from '@/auth/useCan';
 import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { LimitText } from './LimitText';
 import { ReturnRows } from './returns/ReturnRows';
 import { ReversalButton } from './returns/ReversalButton';
 import { NewRequisition } from './requisition/NewRequisition';
@@ -212,6 +213,23 @@ function Detail({ id }: { id: string }) {
                     </Link>
                   </div>
                 )}
+                <LimitText check={l.limit} />
+                {l.limit?.over && d.can_approve && (
+                  <div className="br-out-hint">
+                    {t('limit.goesUp')}{' '}
+                    {Number(l.limit.left) > 0 && (
+                      <Button
+                        size="small"
+                        aria-label={`${t('limit.cut', { n: num(Number(l.limit.left)) })} ${l.item_code}`}
+                        onClick={() =>
+                          setQty({ ...qty, [l.line_no]: String(Number(l.limit?.left)) })
+                        }
+                      >
+                        {t('limit.cut', { n: num(Number(l.limit.left)) })}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 {l.entitlement.map((e, i) => (
                   <div className="br-out-hint" key={i}>
                     {t('req.lines.entitlement', {
@@ -230,7 +248,7 @@ function Detail({ id }: { id: string }) {
                     aria-label={`${t(d.can_approve ? 'req.lines.approve' : 'req.lines.issueNow')} ${l.item_code}`}
                     style={{ width: 90 }}
                     placeholder={String(
-                      d.can_approve ? l.asked : Math.max(l.approved - l.issued, 0),
+                      d.can_approve ? Number(l.approved) : Math.max(l.approved - l.issued, 0),
                     )}
                     value={qty[l.line_no] ?? ''}
                     onChange={(e) => setQty({ ...qty, [l.line_no]: e.target.value })}

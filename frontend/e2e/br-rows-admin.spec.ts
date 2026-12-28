@@ -24,6 +24,14 @@ test.setTimeout(240_000);
 test.beforeEach(freshCodeLimit);
 test.afterAll(leave);
 
+type Limit = {
+  id: string;
+  post: string;
+  employee_name_bn: string;
+  item_code: string;
+  per_issue: string | null;
+  per_month: string | null;
+};
 const RB = 'SSAE/WAY-RB';
 const KST = 'SSAE/WAY-KST';
 const TST = '/opening/SSAE/WAY-TST/';
@@ -231,14 +239,14 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
   const nav = admin.getByRole('navigation', { name: 'Settings sections' });
   for (const name of [
     'Enforcement (optional steps)',
-    'Issue limits',
+    'Limits',
     'Approval chains',
     'Work types',
     'Monthly return',
     'OTP and security',
     'Number series and labels',
   ])
-    await expect(nav.getByText(name)).toBeVisible();
+    await expect(nav.getByText(name, { exact: true })).toBeVisible();
   type Settings = {
     enforcement: {
       defaults: { incharge: Record<string, { on: boolean }> };
@@ -274,21 +282,11 @@ print("E2E " + json.dumps([[s.resolver for s in rulebook.steps("opening", Office
     expect(chains[0]![0]).toBe('sub_division');
     expect(chains[1]![0]).toBe('office_in_charge');
 
-    type Limit = {
-      id: string;
-      item_name_bn?: string;
-      per_issue_qty: string;
-      per_month_qty: string;
-      tiers: { over_factor: string; resolver: string }[];
-    };
     const limits = async (o: string) =>
       ok(await call<Limit[]>(admin, 'get', `${S}limits/?office=${o}`));
-    const clip = (await limits(RB)).find((l) => Number(l.per_issue_qty) === 500)!;
-    expect(Number(clip.per_month_qty)).toBe(4000);
-    expect(clip.tiers.map((t) => [Number(t.over_factor), t.resolver])).toEqual([
-      [1, 'sub_division'],
-      [3, 'division'],
-    ]);
+    const clips = (await limits(RB)).filter((l) => Number(l.per_issue) === 500);
+    expect(clips.map((l) => l.post).sort()).toEqual(['KEYMAN', 'MATE', 'OTHER', 'WAYMAN']);
+    expect(clips.every((l) => Number(l.per_month) === 4000)).toBe(true);
     const copy = async () =>
       ok(
         await call<{ created: number; skipped: number }>(admin, 'post', `${S}limits/copy/`, {
@@ -776,5 +774,94 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
     expect(new Set(log.results.map((r) => r.office_key))).toEqual(new Set([RB]));
   } finally {
     reader(false);
+  }
+});
+
+test('TC-LIMIT-1 to 4: the Admin adds, changes and removes limits, copies them and brings in Excel', async ({
+  browser,
+}) => {
+  const L = '/store-settings/limits/';
+  const admin = await as(browser, 'br.admin', '/br/settings/store');
+  const part = admin.locator('#s-lim');
+  const box = admin.getByRole('dialog');
+  const every = async () => ok(await call<Limit[]>(admin, 'get', L));
+  const clean = async () => {
+    for (const l of [
+      ...(await every()),
+      ...ok(await call<Limit[]>(admin, 'get', `${L}?office=${KST}`)),
+    ])
+      expect((await call(admin, 'delete', `${L}${l.id}/`)).status).toBe(204);
+  };
+  await clean();
+  try {
+    await admin.reload();
+    // a post and an item, for every store
+    await part.getByRole('button', { name: 'Add limit' }).click();
+    await choose(box, 'For whom', 'Keyman');
+    await choose(box, 'Search an item', CLIP, CLIP);
+    await box.getByLabel('Per issue').fill('50');
+    await box.getByLabel('Per month').fill('150');
+    await box.getByRole('button', { name: 'Save' }).click();
+    const keyman = part.getByRole('row', { name: /Keyman/ });
+    await expect(keyman).toContainText('150');
+    // one person and a category
+    await part.getByRole('button', { name: 'Add limit' }).click();
+    await choose(box, 'For whom', 'one person');
+    await choose(box, 'Search a person', /Karim/, 'Karim');
+    await choose(box, 'Limit for', 'A category');
+    await choose(box, 'Choose a category', 'Petty Stock');
+    await box.getByLabel('Per month').fill('90');
+    await box.getByRole('button', { name: 'Save' }).click();
+    const own = part.getByRole('row', { name: /one person/ });
+    await expect(own).toContainText('90');
+    await shot(admin, 'limits-every-store');
+    // changed
+    await keyman.getByRole('button', { name: 'Edit' }).click();
+    await box.getByLabel('Per issue').fill('60');
+    await box.getByRole('button', { name: 'Save' }).click();
+    await expect(keyman).toContainText('60');
+    // copied to a store: the person's own limit stays where it is
+    await part.getByRole('button', { name: 'Copy to other SSAE/WAY' }).click();
+    await choose(box, 'Copy to', new RegExp(KST), 'KST');
+    await box.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect(admin.getByText('Copied: 1 new, 0 replaced, 0 kept')).toBeVisible();
+    // Excel out, and in again with one change
+    const [file] = await Promise.all([
+      admin.waitForEvent('download'),
+      part.getByRole('button', { name: 'Download Excel' }).click(),
+    ]);
+    expect(file.suggestedFilename()).toBe('limits.xlsx');
+    const code = (await every()).find((l) => l.post === 'KEYMAN')!.item_code;
+    const head = [
+      'store',
+      'post',
+      'person_mobile',
+      'item_code',
+      'category',
+      'per_issue',
+      'per_month',
+    ];
+    await part.getByRole('button', { name: 'Bring in Excel' }).click();
+    const input = box.locator('input[type=file]');
+    await input.setInputFiles(sheet([head, ['', 'KEYMAN', '', 'NO-SUCH', '', 1, 1]]));
+    await expect(box.getByText('Row 2: no such item')).toBeVisible();
+    await expect(box.getByRole('button', { name: 'Save these limits' })).toBeDisabled();
+    await input.setInputFiles(
+      sheet([head, ['', 'KEYMAN', '', code, '', 70, 150], ['', 'MATE', '', code, '', 200, 800]]),
+    );
+    await expect(box.getByText('1 new, 1 changed, 0 unchanged')).toBeVisible();
+    await expect(box.getByText('60 → 70')).toBeVisible();
+    await shot(admin, 'limits-excel-check');
+    expect(await every()).toHaveLength(2); // nothing is saved yet
+    await box.getByRole('button', { name: 'Save these limits' }).click();
+    await expect(keyman).toContainText('70');
+    await expect(part.getByRole('row', { name: /Mate/ })).toContainText('800');
+    // removed
+    await keyman.getByRole('button', { name: /^Remove/ }).click();
+    await admin.locator('.ant-popconfirm').getByRole('button', { name: 'Remove' }).click();
+    await expect(keyman).toHaveCount(0);
+    expect(lastAudit('br_store.limit.removed')).toHaveProperty('before');
+  } finally {
+    await clean();
   }
 });

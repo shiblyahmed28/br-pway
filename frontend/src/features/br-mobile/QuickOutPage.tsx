@@ -11,12 +11,14 @@ import {
   useStores,
 } from '@/api/brDirectOut';
 import type { Codes, DirectOutDoc, OtpAsk, StockItem } from '@/api/brDirectOut';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { DoneModal } from '@/features/br-store/direct-out/DoneModal';
 import { OpenIssues } from '@/features/br-store/direct-out/OpenIssues';
 import { OtpModal } from '@/features/br-store/direct-out/OtpModal';
-import { emptyForm, lineStatus, newLine, toInput } from '@/features/br-store/direct-out/state';
+import { emptyForm, newLine, toInput } from '@/features/br-store/direct-out/state';
 import type { LineState } from '@/features/br-store/direct-out/state';
+import { LimitText } from '@/features/br-store/LimitText';
 import { registerBrStoreStrings } from '@/features/br-store/i18n';
 import { BR_ITEMS_NS } from '@/features/br-items/i18n';
 import { PoolChip } from '@/features/br-items/PoolChip';
@@ -93,6 +95,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   const [ask, setAsk] = useState<OtpAsk | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+  const limitOf = useLimitCheck(office, person || undefined, rows);
   const data = lookup.data;
   const people = gang
     ? (data?.gangs.find((g) => g.id === gang)?.members ?? [])
@@ -201,7 +204,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   };
   const edit = (key: string, part: Partial<Row>) =>
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...part } : r)));
-  const over = rows.some((r) => lineStatus(r, r.of) === 'over');
+  const over = rows.some((r) => limitOf(r)?.over);
   const ready =
     rows.length > 0 && rows.every((r) => (r.of.ft_in ? r.qty.trim() !== '' : Number(r.qty) > 0));
   const finish = (d: DirectOutDoc, waiting: Done['waiting']) =>
@@ -307,6 +310,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
                     <PoolChip code={r.pool} /> {t(`grade.${r.grade}`)} ·{' '}
                     {t('out.free', { n: qty(place?.available), uom: r.of.uom })}
                   </small>
+                  <LimitText check={limitOf(r)} />
                 </div>
                 <Stepper
                   label={name}

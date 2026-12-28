@@ -374,8 +374,9 @@ def approve(
     instance = _instance(organization, pk)
     engine.act(actor, organization, instance.pk, "APPROVE", comment)
     requisition = Requisition.objects.get(pk=pk)
-    _record(actor, "approved", requisition, organization, state=requisition.state)
-    if requisition.state != RequisitionState.PENDING_APPROVAL:
+    waits = requisition.state == RequisitionState.PENDING_APPROVAL  # above a limit: the AEN/SAEN decide too
+    _record(actor, "passed_on" if waits else "approved", requisition, organization, state=requisition.state)
+    if not waits:
         _tell("br.req.approved", info, actor)
     return requisition
 

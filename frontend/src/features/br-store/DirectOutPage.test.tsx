@@ -41,8 +41,36 @@ const ITEM = {
   uom: 'NOS',
   ft_in: false,
   stock: [{ pool: 'PET', grade: 'NEW', available: '1850.000000' }],
-  limits: [{ pool: 'PET', per_issue_qty: '500.000', per_month_qty: '4000.000', used_qty: '0' }],
 };
+
+/** The server's answer to the limit check: one limit per issue for the receiver's post. */
+const checkOf = (limit: string) =>
+  http.post('*/api/v1/br/limits/check/', async ({ request }) => {
+    const said = (await request.json()) as { lines: { item: string; pool: string; qty: string }[] };
+    return HttpResponse.json(
+      said.lines.map((l) => {
+        const over = Number(l.qty) > Number(limit);
+        return {
+          item: l.item,
+          pool: l.pool,
+          qty: l.qty,
+          asked: l.qty || '0',
+          used: '0',
+          left: limit,
+          over,
+          why: over ? ['issue'] : [],
+          rule: {
+            by: 'post',
+            post: 'MATE',
+            of: 'item',
+            every_store: true,
+            per_issue: limit,
+            per_month: '4000.000',
+          },
+        };
+      }),
+    );
+  });
 
 interface Seen {
   created: unknown[];
@@ -93,6 +121,7 @@ function setup(
       return HttpResponse.json({ ...doc, stage: 'POSTED', challan_no: 'CH/2026/0001' });
     }),
   );
+  server.use(checkOf('500'));
   renderApp(<DirectOutPage />);
   return seen;
 }
@@ -250,23 +279,25 @@ describe('DirectOutPage', () => {
     );
   });
 
-  it('warns when the quantity is over the limit and marks the line in the review', async () => {
+  it('warns when the quantity is over the limit of the person and marks the line in the review', async () => {
+    const user = userEvent.setup();
+    setup();
+    await choose(user, 'Gang', 'Gang 74 · Laksam');
+    await choose(user, 'Person', 'Abdul Karim — Mate');
+    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
+    await user.type(screen.getByLabelText('Quantity'), '800');
+    expect(await screen.findByText('Above the limit.')).toBeInTheDocument();
+    expect(screen.getByText(/limit 500 per issue, asked 800/)).toBeInTheDocument();
+    expect(screen.getByText('Needs approval')).toBeInTheDocument();
+  });
+
+  it('asks nothing about limits while nobody is chosen', async () => {
     const user = userEvent.setup();
     setup();
     await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
     await user.type(screen.getByLabelText('Quantity'), '800');
-    expect(await screen.findByText('Issue limit exceeded.')).toBeInTheDocument();
-    expect(screen.getByText('Needs approval')).toBeInTheDocument();
-  });
-
-  it('says the cost is not known when a value limit cannot be checked', async () => {
-    const user = userEvent.setup();
-    const limits = [{ ...ITEM.limits[0], cost_unknown_grades: ['NEW'] }];
-    setup({}, 'READY', { ...ITEM, limits });
-    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
-    await user.type(screen.getByLabelText('Quantity'), '5');
-    expect(await screen.findByText(/the cost is not known/)).toBeInTheDocument();
-    expect(screen.queryByText('Issue limit exceeded.')).not.toBeInTheDocument();
+    await new Promise((done) => setTimeout(done, 500)); // longer than the wait after the last key
+    expect(screen.queryByText('Above the limit.')).not.toBeInTheDocument();
   });
 
   it('keeps the send button off until the steps are filled', async () => {

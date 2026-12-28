@@ -29,6 +29,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.approval.direct_in",
     "br.approval.direct_out",
     "br.approval.den_large_excess",
+    "br.approval.large_excess_times",
     "br.approval.reminder_days",
     "br.approval.den_after_days",
     "br.sanction.new",

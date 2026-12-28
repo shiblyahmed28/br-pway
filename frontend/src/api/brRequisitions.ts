@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { downloadFile } from './imports';
+import type { LimitCheck } from './brLimits';
 import type { PaperReversal } from './brReversal';
 import type { Page } from './paged';
 
@@ -54,6 +55,8 @@ export interface ReqLine {
   short: boolean;
   /** Asked and neither handed out nor in the store; null for who may not see quantities. */
   short_qty?: number | null;
+  /** While somebody still decides: where the person stands against their limit. */
+  limit?: LimitCheck | null;
   entitlement: { allowed: string; used: string; asked: string; period: string; over: boolean }[];
 }
 

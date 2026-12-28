@@ -20,7 +20,7 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | `br.stock.view` | current stock (all roles, scoped) |
 
 ## Entities
-IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
+PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -30,12 +30,12 @@ flowchart LR
   B -- no --> D
   C --> D{each line within limit?}
   D -- within --> E[OTP to issuer] --> F[post now, challan no]
-  D -- over --> G[split into child doc] --> H[tier chain: AEN/SAEN, then DEN if over x3] --> E2[OTP] --> F2[post, same challan series]
+  D -- over --> G[split into child doc] --> H[AEN/SAEN, and the DEN for a large excess when that is switched on] --> E2[OTP] --> F2[post, same challan series]
 ```
 
 ## Business rules
 1. Enforcement resolution: office override for the transaction type, then the system default `br.enforce.incharge_<txn>`. TXN types: `REQ_ISSUE`, `DIRECT_OUT`, `DIRECT_IN`, `IN_AGAINST_PR`, `IN_PROJECT`, `IN_CONTRACT`, `IN_SECTION_REHAB`, `IN_RECOVERED` (one per stock-in kind, D-BR-048 (9)), `OPENING`, `DAMAGE`, `AUDIT_ADJ`, `RETURN`, `TRANSFER_DISPATCH`, `POOL_MOVE`.
-2. Issue limit check per line: office + item limit, then office + pool limit. Per-issue and per-month quantity/value. Tiers `over_factor` → resolver. Lines within the limit never wait for over-limit lines; the over-limit lines move to a child document (`split_parent_id`).
+2. Limit check per line by `check_lines` (see "Limits"). Lines within the limit never wait for lines above it; in a direct stock out those move to a child document (`split_parent_id`).
 3. Posting is through core posting only. No negative stock. Reserved quantity is held while a document waits for approval.
 4. Every issue gets a challan number (`br.challan` series) at posting. Over-limit child documents get their own challan number when posted.
 5. Direct out needs: receiver (gang member / employee / office use), work type, line side, km from–to (optional for office use), description (goes to B.R.E/1730 "To what work issued").
@@ -65,7 +65,9 @@ flowchart LR
 | `br.enforce.inspection_transfer` | false | inspection default |
 | `br.inspection.min_value` | 500000 | inspect only above value (when on) |
 | `br.approver.subdiv` | `either` | AEN / SAEN / either |
-| `br.chain.over_limit` | tiers from IssueLimit | escalation |
+| `br.chain.over_limit` | empty | who approves a line above its limit; empty means the AEN/SAEN |
+| `br.approval.den_large_excess` | false | the DEN too, for a large excess |
+| `br.approval.large_excess_times` | 3 | above how many times the limit an excess is large |
 | `br.chain.stock_in` | `[office_in_charge, sub_division]` | every kind of stock in |
 | `br.chain.damage` | `[sub_division]` | damage and what came in short |
 | `br.chain.pool_move` | `[sub_division]` | category move |
@@ -74,24 +76,37 @@ flowchart LR
 | `br.stock_in.rate_required` | true | unit rate mandatory |
 | `br.recovery.remind_days` | 3 | remind the keeper about expected recovered material after this many days |
 
+## Limits (13.2)
+A limit says how much one person may draw without the AEN/SAEN: a quantity per issue, a quantity per month, or both. It is for a post (mate, keyman, wayman, other) or for one person, for an item or a category, in one store or in every store (`PostLimit`). Above it the paper is not refused, it needs one more yes.
+
+- **One check for all:** `services_limits.check_lines(office, person, lines, at)` answers per line: the limit that counts, what was drawn this month, what is left, above it or not, and why. Direct stock out, requisition, the screens and the phone all ask it. Nobody else may compare a quantity with a limit.
+- **Which limit counts:** the first one found: the person and the item, the person and the category, the post and the item, the post and the category. At each place the store's own value comes before the one for every store. None found: the SSAE decides alone.
+- **The post** is the staff type of the employee. Everybody who is not mate, keyman or wayman is "other". Office use has no person; it follows the limits of "other" and is counted for the store.
+- **Drawn this month** = handed out by direct stock out and by requisition, plus approved and not yet collected, less what came back unused. Papers that still wait and papers that were reversed do not count. The month is the calendar month in Dhaka. What comes back counts in the month in which it was issued. A limit of one store counts that store; a limit for every store counts all of them.
+- **Lines under the same limit** are added up. An item with a limit of its own does not use up the limit of its category.
+- **Requisition:** a line names no category, so among the categories the item may come from the strictest limit counts. The check is made when the last approver answers: the SSAE may cut the quantity to the limit, then nobody else is asked. Otherwise the same paper goes on to the AEN/SAEN (`registry.register_more_steps`), in the timeline "passed_on". Splitting it by line is step 13.4.
+- **Two papers at once:** the row of the person (for office use the store) is locked from the check to the end of the transaction, before any stock is locked.
+- **Changing them** (Admin only, each change in the audit log): `services_limits.save_limit`, `remove_limit`, `copy_limits` (the limits of posts only, a person's own stays), and Excel out and in (`services_limits_excel.py`). A file is all or nothing; it adds and changes, never removes; with `?check=1` it only says what it would do.
+- **The old limits** (`IssueLimit`: store and item, whoever asked) were copied by migration `0017` as four rows each, one per post. Limits in taka were not copied, `docs/WORKFLOW.md` has only quantities. The old rows stay, nothing reads them (D-BR-129).
+
+Screens: Store settings > Limits, the banner on Direct stock out, the line under each item of a requisition ("Cut to …" for the approver), and the phone (new request, quick stock out).
+
 ## Built in 4.1 (store settings)
-- **Tables** (`docs/DATABASE.md`): `IssueLimit`, `WorkType`. A store's own answer is a value of the setting itself since 11.3 (`docs/modules/settings.md`); `OfficeEnforcement` is no longer read.
-- **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`.
+- **Tables** (`docs/DATABASE.md`): `WorkType`, and `IssueLimit` (not read since 13.2, see "Limits"). A store's own answer is a value of the setting itself since 11.3 (`docs/modules/settings.md`); `OfficeEnforcement` is no longer read.
+- **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`.
   - An office's answer wins; a null answer follows the system default (`br.enforce.incharge_<txn>`). Inspection is the row `transfer_receive`; it applies only above `br.inspection.min_value` (0: every transfer; an unknown value is inspected).
-  - The item's own limit beats its pool's limit. The factor is the worst of per-issue and per-month, by quantity and value. A tier applies when the factor is above its `over_factor`, so the chain grows with the excess (x1.5: AEN/SAEN; x4: AEN/SAEN then DEN). A limit of 0 allows nothing. A line within its limit is never held by another line.
   - `rulebook.steps` (since 13.1; it was `policy.chain_for`) reads `br.chain.<type>` and puts `office_in_charge` first or takes it out by the store's own In-Charge answer.
   - `br.approver.subdiv` (`aen`/`saen`/`either`) is read by the `sub_division` resolver (`br_org/approvals.py`): one post or any of the two.
-- **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, issue limits per store (add, edit, remove, copy to other stores), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
-- **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
+- **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, limits (see "Limits"), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
+- **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, for each of the four posts.
 - Every change writes an audit entry with old and new values (`br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, the answers of single stores, chains and the approver). Changes of a rule need a reason, and only the Admin makes them (11.3).
 
 ## Built in 4.2 (direct stock out, backend)
 - **Tables**: `BrIssueInfo` (one to one with a core `StockDocument` of kind STOCK_OUT), `ReceiverParty` (core party of a BR employee). Migration `br_store.0002`.
-- **Code**: `services_out.py` (all rules), `chains.py` (one engine workflow per store and chain), `views_out.py`, `selectors.month_used`.
-- **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> [Store In-Charge approves when `policy.incharge_required(office, "direct_out")` and the actor is not the In-Charge] -> lines over their limit (`policy.check_line` with the month's posted issues) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
+- **Code**: `services_out.py` (all rules), `chains.py` (one engine workflow per store and chain), `views_out.py`.
+- **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> [Store In-Charge approves when `policy.incharge_required(office, "direct_out")` and the actor is not the In-Charge] -> lines over their limit (`services_limits.check_lines`) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
 - **Open issues** (D-BR-090): the page lists what waits or is approved (`?stage=READY,WAITING_INCHARGE,WAITING_TIER`); an approved one is handed over from there. In a split only the parent expects recovered material.
-- **No cost under a value limit** (D-BR-078): the check is `over` with `reason: cost_unknown`, to the first tier; quantity-only limits are not affected.
-- **Over-limit chain**: the tiers of the limits reached, in the order sub-division (AEN/SAEN), division (DEN), zone (CE/ACE); a limit with no tiers uses `br.chain.over_limit`. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at either step reopens the draft with the comment and tells the issuer (`br.direct_out.sent_back`). The hold stays. "Issues in progress" shows it with the reason; "Correct and send again" fills the form and sends the same paper (PATCH, then submit). The phone page opens `/br/out?office=&paper=` for it.
+- **Over-limit chain**: `rulebook.above_limit`, that is `br.chain.over_limit` (AEN/SAEN when it is empty, as delivered) and the DEN for a large excess when `br.approval.den_large_excess` is on. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at either step reopens the draft with the comment and tells the issuer (`br.direct_out.sent_back`). The hold stays. "Issues in progress" shows it with the reason; "Correct and send again" fills the form and sends the same paper (PATCH, then submit). The phone page opens `/br/out?office=&paper=` for it.
 - **OTP**: purpose `DIRECT_OUT`, recipients by `br.otp.direct_out_recipient` (issuer, receiver or both; an office-use document has only the issuer). A code is asked per document (cooldown per document, not per person). A right code stays accepted if the other one is wrong. With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
 - **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, one counter for the railway; the demo seed counts per store, `{PREFIX}/{WH}/{YYYY}/{SEQ:4}`, D-BR-099), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
 - **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
@@ -99,7 +114,7 @@ flowchart LR
 
 ## Built in 4.3 (direct stock out screen)
 - **Screen** `/br/out` (menu: Daily work > Direct stock out; permission `br.store.issue`): `DirectOutPage` with `direct-out/` parts `ReceiverSection`, `LineEditor`, `LimitBanner`, `WorkSection`, `ReviewSection`, `OtpModal`, `DoneModal`. Four numbered steps on one page like the mockup; the step bar follows what is filled.
-- **Lookups** (`/br/direct-out/stores|lookup|stock`): the item box searches code and both names and lists only items with free stock; category and grade lists hold only what the store has; the live chip shows on hand less held; the limit banner and the "Needs approval" chip are computed in the browser from the item's limit and the month used (the server decides again at submit).
+- **Lookups** (`/br/direct-out/stores|lookup|stock`): the item box searches code and both names and lists only items with free stock; category and grade lists hold only what the store has; the live chip shows on hand less held; the limit banner and the "Needs approval" chip come from `POST /br/limits/check/` while the keeper types (the server decides again at submit).
 - **Send**: the page makes the draft and submits in one click. Within limit and no In-Charge step: the code box opens (one box per person asked), then the challan number. With the In-Charge step on for that store the button says "Send for approval" and the end box says who it waits for.
 - **Autosave**: the form and the chosen item rows are kept in `localStorage` (`br-direct-out-draft:<store>`) as the keeper types; nothing is held in stock until it is sent.
 

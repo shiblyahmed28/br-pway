@@ -91,7 +91,7 @@
     "remove": "Remove",
     "nav": {
       "enf": "Enforcement (optional steps)",
-      "lim": "Issue limits",
+      "lim": "Limits",
       "wf": "Approval chains",
       "work": "Work types",
       "ret": "Monthly return",
@@ -125,7 +125,7 @@
       }
     },
     "lim": {
-      "title": "Issue limits (per SSAE/WAY)",
+      "title": "Limits per post and person",
       "office": "SSAE/WAY",
       "copy": "Copy to other SSAE/WAY",
       "copyTo": "Copy to",
@@ -134,27 +134,49 @@
       "copied": "Copied: {{created}} new, {{replaced}} replaced, {{skipped}} kept",
       "add": "Add limit",
       "editTitle": "Change limit",
-      "empty": "No limits: this store issues without a limit.",
+      "empty": "This store has no limit of its own: those of every store count.",
       "removeAsk": "Remove this limit?",
       "target": "Limit for",
       "byItem": "An item",
       "byPool": "A category",
       "pickItem": "Search an item",
       "pickPool": "Choose a category",
-      "addTier": "Add a step",
-      "above": "Above ×",
-      "factor": "Factor",
-      "approver": "Approver",
-      "tierText": "above ×{{n}}: {{who}}",
       "col": {
+        "who": "For whom",
         "target": "Item / category",
-        "per_issue_qty": "Per issue (qty)",
-        "per_month_qty": "Per month (qty)",
-        "per_issue_value": "Per issue (BDT)",
-        "per_month_value": "Per month (BDT)",
-        "tiers": "Above the limit"
+        "per_issue": "Per issue",
+        "per_month": "Per month"
       },
-      "noTiers": "No steps: the \"Over-limit issue\" chain, or the AEN/SAEN when that is empty"
+      "help": "Above the limit a line also goes to the AEN/SAEN. The first limit found counts: the person, the post and item, the post and category; a value of the store before the one for every store. Without a limit the SSAE decides alone.",
+      "every": "Every store",
+      "find": "Search post, person or item",
+      "onePerson": "one person",
+      "pickPerson": "Search a person",
+      "blank": "An empty box limits nothing. The month is the calendar month.",
+      "emptyEvery": "No limit for every store: the SSAE decides alone.",
+      "copyNote": "A person's own limit is not copied.",
+      "excelOut": "Download Excel",
+      "excelIn": "Bring in Excel",
+      "excelHelp": "Download the list, change or add rows and choose the file. You see every change before anything is saved. An empty store means every store. Rows that are missing from the file stay as they are.",
+      "excelPick": "Choose the file",
+      "excelSave": "Save these limits",
+      "excelLooked": "{{created}} new, {{changed}} changed, {{same}} unchanged",
+      "excelWrong": "{{n}} rows are wrong. Nothing was saved.",
+      "excelRow": "Row {{row}}: {{why}}",
+      "excelSaved": "Saved: {{created}} new, {{changed}} changed",
+      "wrong": {
+        "store": "no such store",
+        "post_or_person": "give a post or a mobile number, not both",
+        "post": "unknown post",
+        "person_mobile": "no person with this number",
+        "item_or_category": "give an item code or a category, not both",
+        "item_code": "no such item",
+        "category": "no such category",
+        "per_issue": "the number per issue is wrong",
+        "per_month": "the number per month is wrong",
+        "no_number": "give at least one number",
+        "twice": "the same limit is there twice"
+      }
     },
     "chain": {
       "title": "Approval chains (by document)",
@@ -173,7 +195,7 @@
       "aen": "AEN",
       "saen": "SAEN",
       "either": "Either one",
-      "overLimitNote": "Empty: the tiers of each issue limit decide.",
+      "overLimitNote": "Empty: the AEN/SAEN decides.",
       "inchargeNote": "The Store In-Charge step is put first or taken out by the In-Charge switch of each store."
     },
     "work": {
@@ -258,12 +280,6 @@
       "add": "Add another item",
       "remove": "Remove this line",
       "hint": "Stock is shown live. Only categories and conditions the store holds are listed."
-    },
-    "limit": {
-      "title": "Issue limit exceeded.",
-      "line": "{{item}}: limit {{limit}}, asked {{qty}}.",
-      "noCost": "{{item}}: the cost is not known, so the value limit could not be checked.",
-      "rule": "The line needs approval above the limit; the other lines are issued now."
     },
     "work": {
       "title": "For what work?",
@@ -562,7 +578,8 @@
       "returned": "Items returned",
       "updated": "Changed",
       "cancelled": "Cancelled",
-      "incharge_step_skipped": "Written by the Store In-Charge: approved"
+      "incharge_step_skipped": "Written by the Store In-Charge: approved",
+      "passed_on": "The SSAE agreed; the AEN/SAEN decides too"
     },
     "msg": {
       "ok": "Done."
@@ -866,6 +883,28 @@
       "DONE": "Reversed",
       "REJECTED": "Rejected",
       "CANCELLED": "Taken back"
+    }
+  },
+  "limit": {
+    "title": "Above the limit.",
+    "ofPost": "Limit of the post:",
+    "ofPerson": "Own limit:",
+    "none": "No limit",
+    "perIssue": "{{n}} per issue",
+    "perMonth": "{{n}} per month",
+    "used": "drawn this month {{n}}",
+    "left": "can be issued now {{n}}",
+    "overIssue": "limit {{limit}} per issue, asked {{n}}",
+    "overMonth": "limit {{limit}} per month, drawn {{used}}, asked {{n}}",
+    "rule": "The line needs approval above the limit; the other lines are issued now.",
+    "ruleReq": "Above the limit: after the SSAE, the AEN/SAEN decides too.",
+    "goesUp": "Above the limit: the AEN/SAEN decides too.",
+    "cut": "Cut to {{n}}",
+    "post": {
+      "MATE": "Mate",
+      "KEYMAN": "Keyman",
+      "WAYMAN": "Wayman",
+      "OTHER": "Other posts and office use"
     }
   }
 }

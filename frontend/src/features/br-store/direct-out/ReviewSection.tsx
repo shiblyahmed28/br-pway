@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import type { StockItem } from '@/api/brDirectOut';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
-import { lineStatus } from './state';
-import type { FormState } from './state';
+import type { FormState, LineState } from './state';
 
 interface Props {
   form: FormState;
   items: Record<string, StockItem>;
+  isOver: (line: LineState) => boolean;
   needsIncharge: boolean;
   otpRequired: boolean;
   ready: boolean;
@@ -22,6 +22,7 @@ interface Props {
 export function ReviewSection({
   form,
   items,
+  isOver,
   needsIncharge,
   otpRequired,
   ready,
@@ -32,7 +33,7 @@ export function ReviewSection({
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const bn = i18n.language === 'bn';
   const rows = form.lines.filter((l) => l.item);
-  const anyOver = rows.some((l) => lineStatus(l, items[l.item]) === 'over');
+  const anyOver = rows.some(isOver);
   const info = needsIncharge
     ? anyOver
       ? 'review.inchargeOver'
@@ -56,7 +57,7 @@ export function ReviewSection({
         <tbody>
           {rows.map((l) => {
             const item = items[l.item];
-            const over = lineStatus(l, item) === 'over';
+            const over = isOver(l);
             return (
               <tr key={l.key}>
                 <td>{item ? (bn ? item.name_bn : item.name_en) : l.item}</td>

@@ -115,6 +115,40 @@ describe('RequisitionsPage', () => {
     expect(seen[0]).toMatchObject({ quantities: { '1': '12' } });
   });
 
+  it('shows a line above the limit and cuts it down to what may still be given', async () => {
+    const user = userEvent.setup();
+    const seen = setup();
+    const limit = {
+      item: 'i1',
+      asked: '20',
+      used: '25',
+      left: '5',
+      over: true,
+      why: ['month'],
+      rule: {
+        by: 'person',
+        post: '',
+        of: 'item',
+        every_store: false,
+        per_issue: null,
+        per_month: '30',
+      },
+    };
+    server.use(
+      http.get('*/api/v1/br/requisitions/r1/', () =>
+        HttpResponse.json({ ...DOC, lines: [{ ...DOC.lines[0], limit }] }),
+      ),
+    );
+    await user.click(await screen.findByTestId('req-row-REQ/0001'));
+    expect(await screen.findByTestId('limit')).toHaveTextContent(
+      'Own limit: 30 per month · drawn this month 25 · can be issued now 5',
+    );
+    expect(screen.getByText(/the AEN\/SAEN decides too/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cut to 5 PW-1' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(seen[0]).toMatchObject({ quantities: { '1': '5' } }));
+  });
+
   it('narrows the list by a typed word, and says so when nothing is left', async () => {
     const user = userEvent.setup();
     setup();

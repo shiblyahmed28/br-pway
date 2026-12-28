@@ -69,7 +69,7 @@ register_master(
         "Extra DEN step for large excess", "সীমার অনেক বেশি হলে ডিইএন-এর অতিরিক্ত ধাপ", "Off", "বন্ধ", False,
         "When on, a line far above its limit also needs the DEN.",
         "চালু থাকলে সীমার অনেক বেশি পরিমাণের জন্য ডিইএন-এর অনুমোদনও লাগবে।",
-        ("br.approval.den_large_excess",), built_in="13.2",
+        ("br.approval.den_large_excess", "br.approval.large_excess_times"),
     ),
     MasterRow(
         "pr_ce_amount", APPROVALS,
@@ -100,13 +100,13 @@ register_master(
         "Limits per post and item, per issue and per month", "পদ ও আইটেম অনুযায়ী প্রতিবার ও প্রতি মাসের সীমা", "Empty", "খালি", True,
         "Above the limit a line also needs the AEN/SAEN; without a limit the SSAE decides alone.",
         "সীমার বেশি হলে এইএন/এসএইএন-এর অনুমোদনও লাগবে; সীমা না থাকলে এসএসএই একাই সিদ্ধান্ত দেবেন।",
-        place="/br/settings", built_in="13.2",
+        place="/br/settings",
     ),
     MasterRow(
         "person_limit", LIMITS, "Limit for one person", "একজন ব্যক্তির সীমা", "Empty", "খালি", True,
         "A person's own limit is used before the limit of the post.",
         "ব্যক্তির নিজের সীমা থাকলে পদের সীমার আগে সেটি ধরা হবে।",
-        place="/br/settings", built_in="13.2",
+        place="/br/settings",
     ),
     MasterRow(
         "reorder_level", LIMITS, "Reorder level per item", "আইটেম অনুযায়ী পুনঃচাহিদা স্তর", "Empty", "খালি", True,

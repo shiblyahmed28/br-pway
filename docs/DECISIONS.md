@@ -120,3 +120,16 @@ Consequences: every stock in and every category move now waits for the AEN/SAEN.
 Context: 13.1 asks for reversal: the store asks, the AEN/SAEN approves, both papers stay visible.
 Decision: one table `ReversalRequest` for all kinds. The yes of the AEN/SAEN posts the opposite entry through `posting.py`; the paper becomes `REVERSED` and shows the number. Refused when the stock has gone on or items came back on the issue. Not for opening stock (a count corrects it) and transfers (they belong to two stores).
 Why: nothing is deleted, and stock never goes below zero, also not backwards.
+
+### D-BR-129: Limits per post and person in a table of their own  (2026-12-28) · Status: accepted
+Context: 13.2. The first build had limits per store and item, for direct stock out only, in quantity and taka, with tiers. `docs/WORKFLOW.md` ("How limits work") wants them per post and person, in quantities, for both routes.
+Decision:
+- New table `PostLimit`; `services_limits.check_lines` is the only comparison. The old quantity limits are copied for all four posts, so nobody may draw more or less than before. `IssueLimit` keeps its rows, unread. Replaces the tiers, the limits in taka and D-BR-078 (stock without a cost).
+- Not built on the entitlements of the base: they know a role or a person, but not a post, a store, a category or a direct stock out.
+- The DEN is asked for a large excess only when `br.approval.den_large_excess` is on. "Large" is a new setting, `br.approval.large_excess_times`, 3 as delivered: the old limits had the same step.
+- Office use follows "other" and is counted for the store. What comes back unused counts in the month in which it was issued.
+- A requisition names no category: the strictest limit among the categories the item may come from counts.
+- A requisition is checked when the last approver answers, not when it is sent, because the SSAE may cut it. Until 13.4 splits by line, the whole paper goes on.
+- Excel never removes a limit, and one wrong row stops the file.
+Why: one rule for every way out of the store, and a figure nobody can get around by taking the other route.
+Consequences: after the update the migration prints how many limits moved.

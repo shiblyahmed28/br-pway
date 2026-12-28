@@ -1,14 +1,27 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_audit, views_in, views_mobile, views_move, views_out, views_req, views_reverse, views_stock
+from . import (
+    views,
+    views_audit,
+    views_in,
+    views_limits,
+    views_mobile,
+    views_move,
+    views_out,
+    views_req,
+    views_reverse,
+    views_stock,
+)
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("store-settings/", views.StoreSettingsView.as_view(), name="br-store-settings"),
     path("store-settings/defaults/", views.DefaultsView.as_view(), name="br-store-defaults"),
     path("store-settings/overrides/", views.OverrideView.as_view(), name="br-store-override"),
-    path("store-settings/limits/", views.LimitsView.as_view(), name="br-store-limits"),
-    path("store-settings/limits/copy/", views.LimitCopyView.as_view(), name="br-store-limits-copy"),
-    path("store-settings/limits/<uuid:limit_id>/", views.LimitDetailView.as_view(), name="br-store-limit"),
+    path("store-settings/limits/", views_limits.LimitsView.as_view(), name="br-store-limits"),
+    path("store-settings/limits/copy/", views_limits.LimitCopyView.as_view(), name="br-store-limits-copy"),
+    path("store-settings/limits/excel/", views_limits.LimitExcelView.as_view(), name="br-store-limits-excel"),
+    path("store-settings/limits/<uuid:limit_id>/", views_limits.LimitDetailView.as_view(), name="br-store-limit"),
+    path("limits/check/", views_limits.LimitCheckView.as_view(), name="br-limits-check"),
     path("store-settings/chains/", views.ChainView.as_view(), name="br-store-chains"),
     path("store-settings/approver/", views.SubdivisionView.as_view(), name="br-store-approver"),
     path("store-settings/work-types/", views.WorkTypesView.as_view(), name="br-store-work-types"),

@@ -11,7 +11,7 @@ import pytest
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
-from apps.br_store import selectors, services_reverse
+from apps.br_store import selectors_limits, services_reverse
 from apps.br_store.models import AuditSheet, BrReqIssue, BrReturn, ReversalRequest
 from apps.br_store.tests import test_audit, test_move, test_stock_in
 from apps.br_store.tests import test_requisitions as req_tests
@@ -82,12 +82,16 @@ def test_a_receipt(org, w):
     assert ask(w, "stock_in", pk).status_code == 404  # done once
 
 
+def drawn(w):
+    return sum(d.qty for d in selectors_limits.drawn(w.org, w.store.office, w.man))
+
+
 def test_a_direct_stock_out_no_longer_counts_in_the_month(org, w):
-    limit = w.limit()
+    w.limit()
     pk = posted_out(w)
-    assert on_hand(w) == 970 and selectors.month_used(org, w.store.office, limit).qty == 30
+    assert on_hand(w) == 970 and drawn(w) == 30
     reverse(w, "direct_out", pk)
-    assert on_hand(w) == 1000 and selectors.month_used(org, w.store.office, limit).qty == 0
+    assert on_hand(w) == 1000 and drawn(w) == 0
     assert w.get(pk)["stage"] == "REVERSED"
 
 

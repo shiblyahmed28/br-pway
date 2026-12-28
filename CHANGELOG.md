@@ -4,6 +4,16 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.2 Limits per post and person
+- A limit is now for a post (mate, keyman, wayman, other) or one person, for an item or a category, for one store or every store; per issue and per month. The first one found counts, and without one the SSAE decides alone.
+- Requisitions follow the limits too (BUG-201), and both ways out of the store use up one monthly figure. Approved and not yet collected counts, unused items that came back do not.
+- Above the limit a requisition goes to the AEN/SAEN after the SSAE. The SSAE sees the limit at each line and can cut the quantity to it with one press.
+- The DEN decides too for a large excess when that is switched on (CO-230). New setting: how many times the limit is "large" (3).
+- Two papers at the same moment cannot both take the last free quantity.
+- Store settings > Limits is new: every store or one store, person or post, copy, and Excel out and in with a check before saving. The phone and the direct stock out show the limit, what was drawn and what is left.
+- Gone: limits in taka and the tiers of the first build.
+- After the update: `migrate` (it says how many limits moved).
+
 ### 13.1 One approval rule book
 - Who approves what is decided in one place, `br_store/rulebook.py`, with a table in `docs/modules/approvals.md` that a test compares with the code. All BR papers use it.
 - Nobody can answer a paper they wrote, changed or sent, also not as acting person or as DEN. What the SSAE writes goes to the AEN/SAEN instead of being approved at once (CO-203).

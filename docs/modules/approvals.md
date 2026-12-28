@@ -33,7 +33,8 @@ Notes
 - **Purchase requisition:** above `br.pr.ce_threshold` (20 lakh) the CE is asked after the DEN.
 - **Direct stock out:** the SSAE's step stays until the code goes to the SSAE (13.3, CO-248). The same for the release of a transfer (13.6, CO-250).
 - **Unused return:** the rule is here; the return itself asks from 13.7 on (CO-249).
-- **Above the limit:** the tiers of the limit that was passed decide, in the order AEN/SAEN, DEN, CE. Without tiers the setting `br.chain.over_limit`, and when that is empty too, the AEN/SAEN.
+- **Above the limit** (`rulebook.above_limit`): the chain of `br.chain.over_limit`, the AEN/SAEN as delivered. With `br.approval.den_large_excess` on, the DEN too when the quantity is more than `br.approval.large_excess_times` (3) times the limit.
+- **Requisition above the limit:** the table shows the steps of a paper within the limit. When the last approver answers and a line is still above it, the AEN/SAEN are asked too, unless one of them has answered already (13.2).
 
 ## Rules
 1. **Nobody answers their own entry.** Everybody who wrote on a paper is an author: who made it, who changed it, who sent it, who counted. An author is never asked, not as acting person and not as DEN.

@@ -75,7 +75,6 @@ export function fromPaper(doc: DirectOutFull, stock: StockItem[], workTypes: Wor
         uom: line.uom,
         ft_in: false,
         stock: [],
-        limits: [],
       };
     const same = (s: { pool: string; grade: string }) =>
       s.pool === line.pool && s.grade === line.grade;
@@ -155,24 +154,6 @@ export const num = (v: string | number | null | undefined): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Does a value limit apply to stock that has no cost? Then the line needs approval whatever its quantity. */
-export const costUnknown = (line: LineState, item: StockItem | undefined): boolean =>
-  Boolean(
-    item?.limits.find((l) => l.pool === line.pool)?.cost_unknown_grades?.includes(line.grade),
-  );
-
-/** Is a line over its item's limit? Mirrors the server (`policy.evaluate`) for the warning only; the server decides. */
-export function lineStatus(line: LineState, item: StockItem | undefined): 'within' | 'over' {
-  if (!item) return 'within';
-  const limit = item.limits.find((l) => l.pool === line.pool);
-  const qty = num(line.qty);
-  if (!limit || qty <= 0) return 'within';
-  const issue = limit.per_issue_qty !== null && qty > num(limit.per_issue_qty);
-  const month =
-    limit.per_month_qty !== null && num(limit.used_qty) + qty > num(limit.per_month_qty);
-  return issue || month || costUnknown(line, item) ? 'over' : 'within';
-}
-
 export function toInput(form: FormState): DirectOutInput {
   return {
     office: form.office,
@@ -201,3 +182,7 @@ export const itemsReady = (f: FormState): boolean =>
   f.lines.filter((l) => l.item).every((l) => l.pool && l.grade && l.qty.trim() !== '');
 export const workReady = (f: FormState): boolean =>
   Boolean(f.workType) && (f.kind === 'OFFICE_USE' || f.description.trim() !== '');
+
+/** Whose limit counts: nobody (`''`) for office use, undefined while the person is not chosen. */
+export const limitPerson = (f: FormState): string | undefined =>
+  f.kind === 'OFFICE_USE' ? '' : f.person || undefined;

@@ -18,7 +18,7 @@ from core.settings_registry.models import SettingChange, SettingValue
 from core.settings_registry.registry import Level
 
 from . import policy
-from .models import BrIssueInfo, BrReturn, IssueLimit, IssueStage, WorkType
+from .models import BrIssueInfo, BrReturn, IssueStage, WorkType
 from .settings_defs import TXN_TYPES
 
 
@@ -83,26 +83,6 @@ def chains(organization: Organization) -> list[dict[str, Any]]:
     return out
 
 
-def limit_rows(organization: Organization, office: Office) -> list[dict[str, Any]]:
-    rows = (
-        IssueLimit.objects.filter(organization=organization, office=office, is_active=True)
-        .select_related("item", "pool")
-        .order_by("pool__code", "item__code")
-    )
-    return [
-        {
-            "id": r.pk, "item": r.item_id, "item_code": r.item.code if r.item else "",
-            "item_name_bn": r.item.name_bn if r.item else "", "pool": r.pool_id, "pool_code": r.pool.code if r.pool else "",
-            "per_issue_qty": None if r.per_issue_qty is None else str(r.per_issue_qty),
-            "per_issue_value": None if r.per_issue_value is None else str(r.per_issue_value),
-            "per_month_qty": None if r.per_month_qty is None else str(r.per_month_qty),
-            "per_month_value": None if r.per_month_value is None else str(r.per_month_value),
-            "tiers": r.tiers,
-        }
-        for r in rows
-    ]  # fmt: skip
-
-
 def work_types(organization: Organization) -> list[dict[str, Any]]:
     return [
         {"id": w.pk, "code": w.code, "name_bn": w.name_bn, "name_en": w.name_en, "sort": w.sort, "is_active": w.is_active}
@@ -131,52 +111,6 @@ def overview(organization: Organization, offices: QuerySet[Office]) -> dict[str,
 
 
 OPEN_STAGES = ("WAITING_INCHARGE", "WAITING_TIER", "READY")
-
-
-def month_used(
-    organization: Organization, office: Office, row: Any, day: Any = None, exclude_document: Any = None
-) -> Any:
-    """What this store has issued this calendar month under the limit `row` (item or pool) (D-BR-048 (7)): posted
-    direct outs, posted issues against requisitions, and the quantity of documents still open (waiting for approval or
-    ready to post), apart from `exclude_document`. Transfers out are not counted. Open documents add quantity only:
-    a value is known when the lines are posted."""
-    from datetime import datetime
-
-    from django.db.models import Sum
-    from django.utils import timezone
-
-    from apps.inventory.models import InventoryMovement, StockDocumentLine
-    from apps.workflow.models import RequisitionIssue
-
-    today = day or timezone.localdate()
-    start = timezone.make_aware(datetime(today.year, today.month, 1))
-    lines = StockDocumentLine.objects.filter(
-        organization=organization, document__br_issue__office=office, document__state="POSTED",
-        document__transaction__posted_at__gte=start, document__transaction__reversed_by__isnull=True,
-    )  # fmt: skip
-    moves = InventoryMovement.objects.filter(
-        organization=organization, txn__document__br_issue__office=office, posted_at__gte=start,
-        txn__reversed_by__isnull=True,
-    )  # fmt: skip
-    open_lines = StockDocumentLine.objects.filter(
-        organization=organization, document__br_issue__office=office,
-        document__br_issue__stage__in=OPEN_STAGES, document__created_at__gte=start,
-    )  # fmt: skip
-    if exclude_document is not None:
-        open_lines = open_lines.exclude(document_id=exclude_document)
-    req_txns = RequisitionIssue.objects.filter(
-        organization=organization, requisition__br_req__office=office, reversed_at__isnull=True
-    ).values("transaction_id")
-    req_moves = InventoryMovement.objects.filter(
-        organization=organization, txn_id__in=req_txns, posted_at__gte=start, qty_delta__lt=0
-    )
-    key = {"item_id": row.item_id} if row.item_id else {"pool_id": row.pool_id}
-    lines, open_lines = lines.filter(**key), open_lines.filter(**key)
-    moves, req_moves = moves.filter(**key), req_moves.filter(**key)
-    qty = (lines.aggregate(t=Sum("qty"))["t"] or 0) + (open_lines.aggregate(t=Sum("qty"))["t"] or 0)
-    qty += -(req_moves.aggregate(t=Sum("qty_delta"))["t"] or 0)
-    value = -(moves.aggregate(t=Sum("value_delta"))["t"] or 0) - (req_moves.aggregate(t=Sum("value_delta"))["t"] or 0)
-    return policy.Used(Decimal(qty), Decimal(value))
 
 
 # ---------------------------------------------------------------- direct out (4.2)
@@ -227,10 +161,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
     ]  # fmt: skip
     checks = []
     if info.stage in (IssueStage.DRAFT, IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY):
-        checks = [
-            {"item": str(c["item"].pk), "pool": c["pool"].code, "qty": c["qty"], "status": c["status"], "factor": c["factor"], "tier_resolvers": c["tier_resolvers"], "reason": c["reason"]}
-            for c in services_out.line_checks(organization, info.office, document)
-        ]  # fmt: skip
+        checks = [{"line_no": n, **c.shown()} for n, c in services_out.line_checks(info).items()]
     trail = (
         AuditLog.objects.for_org(organization)
         .filter(object_type__endswith="stockdocument", object_id=document.pk, action__startswith="br_store.direct_out.")
@@ -287,8 +218,7 @@ def receiver_lookup(organization: Organization, office: Office) -> dict[str, Any
 
 
 def stock_lookup(organization: Organization, office: Office, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
-    """Items this store may issue, with what can be issued now per category and grade (on hand less held), and the
-    item's limit with what the month has used. Searches code and both names. Only items with stock are listed."""
+    """Items this store may issue, with what can be issued now per category and grade (on hand less held). Searches code and both names. Only items with stock are listed."""
     from django.db.models import F
 
     from apps.br_items.models import ItemOfficeSetting
@@ -313,37 +243,13 @@ def stock_lookup(organization: Organization, office: Office, q: str = "", limit:
     out = []
     for item in items.order_by("name_en")[:limit]:
         places: dict[tuple[str, str], Any] = {}
-        pool_ids: dict[str, Any] = {}
-        unpriced: set[tuple[str, str]] = set()  # stock with no cost: a value limit cannot be checked (D-BR-078)
         for b in free.filter(item=item):
             key = (b.pool.code, b.grade.code)
             places[key] = places.get(key, 0) + (b.on_hand - b.reserved)
-            pool_ids[b.pool.code] = b.pool_id
-            if b.value <= 0:
-                unpriced.add(key)
-        limits = []
-        for pool_code, pool_id in pool_ids.items():
-            row = policy.limit_row(office, item.pk, pool_id)
-            if row is not None:
-                used = month_used(organization, office, row)
-                limits.append(
-                    {
-                        "pool": pool_code,
-                        "per_issue_qty": row.per_issue_qty,
-                        "per_month_qty": row.per_month_qty,
-                        "used_qty": used.qty,
-                        "cost_unknown_grades": (
-                            sorted(g for p, g in unpriced if p == pool_code)
-                            if row.per_issue_value is not None or row.per_month_value is not None
-                            else []
-                        ),
-                    }
-                )
         out.append({
             "id": str(item.pk), "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
             "uom": item.base_uom.code, "ft_in": item.base_uom.code in ft_in,
             "stock": [{"pool": p, "grade": g, "available": qty} for (p, g), qty in places.items()],
-            "limits": limits,
         })  # fmt: skip
     return out
 
