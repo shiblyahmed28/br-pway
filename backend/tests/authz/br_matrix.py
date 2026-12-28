@@ -1,4 +1,4 @@
-"""BR rows for the core authorization matrix (CR-107). Merged into EXPECTED and REQUIRES by the core tests.
+"""BR rows of the authorization matrix. Merged into EXPECTED and REQUIRES by the tests beside this file.
 
 Each BR prompt that adds an endpoint adds its rows here. BR's own permission and scope tests live in each `br_*` app.
 """

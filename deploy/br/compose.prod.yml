@@ -1,7 +1,6 @@
-# The BR part of a production start: the third file, after Smart Inventory's two (DEPLOY.md, section B).
+# The third file of a production start (DEPLOY.md, section B).
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f deploy/br/compose.prod.yml up -d --build --wait
-# Own image names. With Smart Inventory's names a build of BR on a shared server would replace the images of the
-# Smart Inventory installation there, and the other way round (audit 10.3).
+# The image names, so that a build here never replaces the images of another product on a shared server.
 services:
   keycloak:
     image: br-pway-mms-keycloak:26.8.2

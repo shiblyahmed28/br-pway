@@ -396,10 +396,10 @@ def send_test_email(actor: User, organization: Organization, to: str) -> dict[st
             "to", "Enter the address to send the test to.", "পরীক্ষার ইমেইল কোথায় যাবে তা লিখুন।", "required"
         )
     config = smtp_config(organization.pk)
-    text = "This is a test message from Smart Inventory.\nস্মার্ট ইনভেন্টরি থেকে পাঠানো একটি পরীক্ষামূলক বার্তা।"
+    text = "This is a test message from P-Way MMS.\nপি-ওয়ে এমএমএস থেকে পাঠানো একটি পরীক্ষামূলক বার্তা।"
     message = OutgoingEmail(
         to=address,
-        subject="Smart Inventory: test e-mail",
+        subject="P-Way MMS: test e-mail",
         text=text,
         html=html.escape(text).replace("\n", "<br>"),
         bcc=config.admin_bcc,

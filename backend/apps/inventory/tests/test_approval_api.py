@@ -50,7 +50,6 @@ def test_chains_are_designed_by_one_who_may_for_the_whole_organization(site):
     listed = call(admin, site, "get", CHAINS).json()["results"]
     assert {x["document_type"] for x in listed} == {
         "adjustment",
-        "custody_writeoff",
         "requisition",
         "transfer",
     }  # with the built-in ones
@@ -110,7 +109,7 @@ def test_submit_wait_answer_and_replay(site):
     url = f"{APPROVALS}{made.json()['id']}/"
 
     (row,) = call(site.one, site, "get", f"{APPROVALS}inbox/").json()["results"]
-    assert row["document_number"] == transfer.number and row["link"] == f"/transfers/{transfer.pk}"
+    assert row["document_number"] == transfer.number and row["link"] == "/br/transfer"
     assert call(site.writer, site, "get", f"{APPROVALS}inbox/").json()["results"] == []
     assert call(site.writer, site, "get", url).json()["mine"] is False  # their own request: readable
     assert call(site.one, site, "get", url).json()["mine"] is True

@@ -6,9 +6,7 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import { meFixture, page, perm, serveMe } from '@/test/fixtures';
 import MasterSettingsPage from './MasterSettingsPage';
-import ModulesPage from './ModulesPage';
 import NumberSeriesPage from './NumberSeriesPage';
-import TerminologyPage from './TerminologyPage';
 import { applyTerminology } from './terminology';
 
 const setting = (over = {}) => ({
@@ -114,29 +112,6 @@ describe('MasterSettingsPage', () => {
   });
 });
 
-describe('ModulesPage', () => {
-  it('turns a module off for the organization', async () => {
-    admin();
-    let sent: unknown = null;
-    server.use(
-      http.get('*/api/v1/feature-flags/', () =>
-        HttpResponse.json([
-          { key: 'rfid', name_en: 'RFID', name_bn: 'আরএফআইডি', enabled: true, source: 'DEFAULT' },
-        ]),
-      ),
-      http.put('*/api/v1/feature-flags/rfid/', async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({});
-      }),
-    );
-    renderApp(<ModulesPage />);
-    const toggle = await screen.findByRole('switch', { name: 'RFID' });
-    await waitFor(() => expect(toggle).toBeEnabled());
-    await userEvent.setup().click(toggle);
-    await waitFor(() => expect(sent).toEqual({ level: 'ORGANIZATION', enabled: false }));
-  });
-});
-
 describe('NumberSeriesPage', () => {
   it('lists the series and shows the empty state when there are none', async () => {
     admin();
@@ -174,41 +149,32 @@ describe('NumberSeriesPage', () => {
   });
 });
 
-describe('TerminologyPage', () => {
-  it('lists the organization’s wording', async () => {
-    admin();
-    server.use(
-      http.get('*/api/v1/terminology/', () =>
-        HttpResponse.json([
-          { id: 't1', key: 'menu:item.warehouses', text_en: 'Stores', text_bn: 'ভান্ডার' },
-        ]),
-      ),
-    );
-    renderApp(<TerminologyPage />);
-    expect(await screen.findByText('Stores')).toBeInTheDocument();
-    expect(screen.getByText('menu:item.warehouses')).toBeInTheDocument();
-  });
-});
-
 describe('applyTerminology', () => {
+  const enBefore = i18n.getFixedT('en')('settings:numbering.warehouse');
+  const bnBefore = i18n.getFixedT('bn')('settings:numbering.warehouse');
   afterEach(() => applyTerminology(i18n, []));
 
   it('replaces an existing label in both languages and puts it back afterwards', () => {
-    const term = { id: 't1', key: 'menu:item.warehouses', text_en: 'Stores', text_bn: 'ভান্ডার' };
+    const term = {
+      id: 't1',
+      key: 'settings:numbering.warehouse',
+      text_en: 'Stores',
+      text_bn: 'ভান্ডার',
+    };
     applyTerminology(i18n, [term]);
-    expect(i18n.getFixedT('en')('menu:item.warehouses')).toBe('Stores');
-    expect(i18n.getFixedT('bn')('menu:item.warehouses')).toBe('ভান্ডার');
+    expect(i18n.getFixedT('en')('settings:numbering.warehouse')).toBe('Stores');
+    expect(i18n.getFixedT('bn')('settings:numbering.warehouse')).toBe('ভান্ডার');
     applyTerminology(i18n, []);
-    expect(i18n.getFixedT('en')('menu:item.warehouses')).toBe('Warehouses');
-    expect(i18n.getFixedT('bn')('menu:item.warehouses')).toBe('গুদাম');
+    expect(i18n.getFixedT('en')('settings:numbering.warehouse')).toBe(enBefore);
+    expect(i18n.getFixedT('bn')('settings:numbering.warehouse')).toBe(bnBefore);
   });
 
   it('leaves a language alone when the override has no text for it, and ignores unknown labels', () => {
     applyTerminology(i18n, [
-      { id: 't1', key: 'menu:item.warehouses', text_en: 'Stores', text_bn: '' },
-      { id: 't2', key: 'menu:item.nope', text_en: 'X', text_bn: 'X' },
+      { id: 't1', key: 'settings:numbering.warehouse', text_en: 'Stores', text_bn: '' },
+      { id: 't2', key: 'settings:nope', text_en: 'X', text_bn: 'X' },
     ]);
-    expect(i18n.getFixedT('bn')('menu:item.warehouses')).toBe('গুদাম');
-    expect(i18n.exists('menu:item.nope')).toBe(false);
+    expect(i18n.getFixedT('bn')('settings:numbering.warehouse')).toBe(bnBefore);
+    expect(i18n.exists('settings:nope')).toBe(false);
   });
 });

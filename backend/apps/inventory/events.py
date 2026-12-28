@@ -33,7 +33,7 @@ def _transaction_context(payload: Mapping[str, Any]) -> EventContext | None:
             "warehouse_name": transaction.warehouse.name_en,
         },
         warehouse_id=transaction.warehouse_id,
-        link=f"/stock/transactions/{transaction.pk}",
+        link="/br/stock",
     )
 
 
@@ -55,7 +55,7 @@ def _transfer_context(payload: Mapping[str, Any]) -> EventContext | None:
             "source_name": transfer.source_warehouse.name_en,
         },
         warehouse_id=transfer.destination_warehouse_id,
-        link=f"/transfers/{transfer.pk}",
+        link="/br/transfer",
     )
 
 
@@ -240,7 +240,7 @@ def _low_stock_context(payload: Mapping[str, Any]) -> EventContext | None:
             "uom": row.item.base_uom.code,
         },
         warehouse_id=row.warehouse_id,
-        link="/reorder-events",
+        link="/br/stock",
     )
 
 
@@ -260,7 +260,7 @@ def _expiring_context(payload: Mapping[str, Any]) -> EventContext | None:
     return EventContext(
         data={"warehouse_name": warehouse.name_en, "count": len(lots), "days": payload["days"], "lots": listed},
         warehouse_id=warehouse.pk,
-        link="/stock",
+        link="/br/stock",
     )
 
 

@@ -229,7 +229,7 @@ class MockKeycloakAdmin(KeycloakAdminAdapter):
 
 
 class HttpKeycloakAdmin(KeycloakAdminAdapter):
-    """Real Admin API, authenticated as the `si-admin` service account (client credentials)."""
+    """Real Admin API, authenticated as the `KEYCLOAK_ADMIN_CLIENT_ID` service account (client credentials)."""
 
     def __init__(self, timeout: float = 10.0) -> None:
         self.timeout = timeout

@@ -19,7 +19,7 @@ def _user_context(payload: Mapping[str, Any]) -> EventContext | None:
         data={"user_name": user.display_name or user.username, "username": user.username},
         subject_user_id=user.pk,
         org_unit_id=selectors.unit_id_of(user),
-        link=f"/admin/users/{user.pk}",
+        link="/br/users",
     )
 
 

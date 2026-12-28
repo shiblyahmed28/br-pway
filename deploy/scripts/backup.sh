@@ -7,7 +7,8 @@ COMPOSE=${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.y
 target=${1:-backups/$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$target"
 chmod 700 "$target"
-for database in smart_inventory keycloak; do
+app=$($COMPOSE exec -T postgres printenv POSTGRES_DB)
+for database in "${app:?no database name}" keycloak; do
     $COMPOSE exec -T postgres sh -c "pg_dump -Fc -U \"\$POSTGRES_USER\" $database" >"$target/$database.dump"
     [ -s "$target/$database.dump" ] || { echo "empty dump: $database" >&2; exit 1; }
 done

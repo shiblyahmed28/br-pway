@@ -64,11 +64,6 @@
   color: var(--g-800);
   font-size: 1.15em;
 }
-.br-search {
-  min-width: 260px;
-  max-width: 420px;
-  flex: 1;
-}
 .br-spacer {
   flex: 1;
 }
@@ -220,23 +215,15 @@
     display: none;
   }
 }
-/* A phone (360 px): the header row must fit, so the wide search box goes (the Phase 9 mobile app has its own) and
-   the gaps shrink. Found by an in-browser overflow check: the row was 524 px wide and made every page scroll sideways. */
+/* A phone (360 px): the header row must fit: the gaps shrink. Found by an in-browser overflow check: the row was 524 px wide and made every page scroll sideways. */
 @media (width <= 600px) {
   .br-header {
     gap: 8px;
     padding: 8px 10px;
   }
-  .br-search {
-    display: none;
-  }
   .br-content {
     padding: 14px 12px;
   }
-}
-/* The core search box has its own phone toggle; BR shows the input at every width. */
-.br-search .search-toggle {
-  display: none;
 }
 .br-nav-badge {
   margin-inline-start: auto;

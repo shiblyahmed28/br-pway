@@ -1,4 +1,4 @@
-"""br_items: BR attributes on core items (docs/DATABASE.md §br_items). Pools and grades are core tables (SI-CR-01)."""
+"""br_items: BR attributes on core items (docs/DATABASE.md §br_items). Pools and grades are core tables."""
 
 from django.contrib.postgres.fields import ArrayField
 from django.db import models

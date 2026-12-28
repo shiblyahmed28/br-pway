@@ -8,12 +8,12 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 
 ### Phase 11: Own project, clean rules and gates
 - [x] 11.1 Rules, tracking and quality gates {opus} (ci ok e2e ok manual ok model:opus 2fd0793)
-- [ ] 11.2 Remove the Smart Inventory name, link and unused parts {sonnet}
+- [x] 11.2 Remove the old product name, link and unused parts {sonnet} (ci ok e2e ok manual ok model:opus HASH)
 - [ ] 11.3 Master settings: every rule in one place, proven by tests {opus}
 - [ ] 11.99 Phase audit {opus}
 
 ### Phase 12: Login by mobile number, people and offices
-- [ ] 12.1 Login by mobile number and OTP: backend {opus}
+- [ ] 12.1 Login by mobile number, password and OTP: backend {opus}
 - [ ] 12.2 Remove Keycloak and connect the web app {opus}
 - [ ] 12.3 Store names, acting persons and stores going live {opus}
 - [ ] 12.99 Phase audit {opus}
@@ -96,7 +96,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | done |
 | CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
 | CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | open |
-| CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | open |
+| CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
 | CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | open |
 | CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | open |
 | CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | open |
@@ -110,6 +110,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-222 | gap | first build | 16.1 | Junction marks come from the demo file only, `km_start` of a line is never applied, and a track lists all gangs of the store | real data marks the junctions, kilometres start where the line says, and a track shows the gangs of its own kilometres | open |
 | CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
+| CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -119,6 +120,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | open |
 | BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | open |
 | BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails (the docs had them, the list in the code did not; two others were the other way round) | 11.1 | done |
+| BUG-206 | A link to a requisition that does not exist keeps loading | open `/requisitions/<unknown id>` / "Not found" / loading lines that never end | 11.2 | done |
+| BUG-207 | A role that holds a permission the code no longer has cannot be saved | open such a role, change its name, save / saved / refused as an unknown permission | 11.2 | done |
 
 ## Blocked (waiting for a decision)
 - none
@@ -130,6 +133,9 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 11.1 (D-BR-113): the small demo for the browser tests also gives a little stock to a fourth store, Jashore. The three named stores are under one AEN/SAEN, so without a neighbour no browser test could show that a person does not see other stores.
 - 11.1 (D-BR-112): the browser tests run in memory and open no port on the computer.
 - 11.1 (D-BR-114): tests copy one prepared database, already with its permission table, instead of building it again. `make ci` still builds it once from zero, and takes 21 minutes instead of 42.
+- 11.2 (D-BR-116): new installs get the new names for the database and the sign-in service. The install on this computer and the one on the VM keep the names in their `.env`, so nothing has to be moved. Do not copy the new names into an old `.env`.
+- 11.2 (D-BR-117): the search box in the header was removed. It opened only pages of the old product, and the mockup has no such box. Labels, scanning, the old dashboards and reports and the custody register are removed too; their empty tables stay.
+- 11.2 (D-BR-118): old messages that point at a removed page open the new page instead.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

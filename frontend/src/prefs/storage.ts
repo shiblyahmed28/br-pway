@@ -18,10 +18,10 @@ export function writePref(key: string, value: string | null): void {
 }
 
 export const PREF = {
-  theme: 'si-theme',
-  language: 'si-lang',
-  brand: 'si-brand',
-  organization: 'si-org',
-  synced: 'si-prefs-synced',
-  density: 'si-density',
+  theme: 'br-theme',
+  language: 'br-lang',
+  brand: 'br-brand',
+  organization: 'br-org',
+  synced: 'br-prefs-synced',
+  density: 'br-density',
 } as const;

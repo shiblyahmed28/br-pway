@@ -642,7 +642,7 @@ services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-KST")], a
   }
   const person = await (await browser.newContext({ locale: 'en-US' })).newPage();
   await person.goto('/br/set-password');
-  await person.evaluate(() => localStorage.setItem('si-lang', 'en'));
+  await person.evaluate(() => localStorage.setItem('br-lang', 'en'));
   await person.reload();
   await person.getByLabel('E-mail address or mobile number').fill(mobile);
   const asked = Date.now() - 1000;

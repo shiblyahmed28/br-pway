@@ -42,7 +42,7 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
     await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' })
   ).newPage();
   await person.goto('/br/set-password');
-  await person.evaluate(() => localStorage.setItem('si-lang', 'en'));
+  await person.evaluate(() => localStorage.setItem('br-lang', 'en'));
   await person.reload();
   await person.getByLabel('E-mail address or mobile number').fill(`${user}@pway.example`);
   const asked = Date.now() - 1000;

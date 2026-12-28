@@ -48,7 +48,7 @@ shell: ## Django shell
 	$(COMPOSE) exec backend python manage.py shell
 
 dbshell: ## psql into the app database
-	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$${POSTGRES_DB:-smart_inventory}"'
+	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks, compose validation (all in parallel)
 	@$(MAKE) -j3 -O check-lint check-backend check-frontend
@@ -63,11 +63,14 @@ check-lint:
 	@echo "== backend: lint, types, import contracts =="
 	cd backend && uv run ruff check . && uv run black --check . && uv run mypy . && uv run lint-imports
 
+# Tests marked `timing` run alone. pytest ends with 5 when there is none (true since 11.2); any other code still fails.
+TIMING = $(COMPOSE) run --rm -T backend pytest -m timing || [ $$? -eq 5 ]
+
 check-backend:
 	@echo "== backend: pytest on $(JOBS) workers (needs postgres + redis, started here) =="
 	$(COMPOSE) up -d --wait postgres redis mailpit
 	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS) -m "not timing"
-	$(COMPOSE) run --rm -T backend pytest -m timing
+	$(TIMING)
 
 check-frontend:
 	@echo "== frontend =="
@@ -76,7 +79,7 @@ check-frontend:
 test: ## Backend + frontend unit tests only
 	$(COMPOSE) up -d --wait postgres redis mailpit
 	$(COMPOSE) run --rm --build -T backend pytest $(PYTEST_ARGS) -m "not timing"
-	$(COMPOSE) run --rm -T backend pytest -m timing
+	$(TIMING)
 	cd frontend && pnpm test
 
 # Gate 1. The timing tests are part of `check`, so nothing else runs beside it; the last two steps share the machine.

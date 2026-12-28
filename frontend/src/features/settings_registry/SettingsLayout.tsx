@@ -5,14 +5,7 @@ import { useCan } from '@/auth/useCan';
 const SECTIONS = [
   { path: '/admin/settings', key: 'general', permission: 'settings.config.view' },
   { path: '/admin/settings/email', key: 'email', permission: 'settings.email.manage' },
-  {
-    path: '/admin/notifications/rules',
-    key: 'notifications',
-    permission: 'notifications.rule.manage',
-  },
-  { path: '/admin/settings/modules', key: 'modules', permission: 'settings.config.view' },
   { path: '/admin/settings/numbering', key: 'numbering', permission: 'settings.config.view' },
-  { path: '/admin/settings/terminology', key: 'terminology', permission: 'settings.config.view' },
 ];
 
 /** Master Settings frame from the mockup: sections on the left, the chosen section on the right. */

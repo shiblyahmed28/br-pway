@@ -13,7 +13,7 @@ registerBrCommsStrings();
 /**
  * Choose a password (public page). Reached by the e-mailed link `/br/set-password/<token>` (the token names the
  * person) or with no token, when the person types their e-mail or mobile. Either way a code is sent first.
- * Mounted as a public route in `editions/index.ts` (UPSTREAM-002).
+ * A public route (`PUBLIC_ROUTES` in `routes/router.tsx`).
  */
 export function SetPasswordPage({
   token = '',

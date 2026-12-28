@@ -5,6 +5,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+from django.conf import settings
 
 from core.accounts.adapters.keycloak_admin import (
     HttpKeycloakAdmin,
@@ -79,7 +80,7 @@ def test_creates_a_missing_user_with_a_permanent_password(keycloak):
     kinds = [k for k, _, _ in keycloak.log]
     assert kinds == ["token", "create"]
     form = keycloak.log[0][2]["form"]
-    assert "grant_type=client_credentials" in form and "client_id=si-admin" in form
+    assert "grant_type=client_credentials" in form and f"client_id={settings.KEYCLOAK_ADMIN_CLIENT_ID}" in form
     create = keycloak.log[1][2]
     assert create["email"] == "orgadmin@demo.invalid" and create["enabled"] and create["requiredActions"] == []
     assert create["credentials"] == [{"type": "password", "value": SPEC.password, "temporary": False}]

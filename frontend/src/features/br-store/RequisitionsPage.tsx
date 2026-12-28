@@ -13,7 +13,7 @@ import {
 import type { ReqDoc, ReqRow, ReqState, ReqStep, ReqTab } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
-import { LoadingState } from '@/components/states';
+import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { NewRequisition } from './requisition/NewRequisition';
@@ -137,6 +137,7 @@ function Detail({ id }: { id: string }) {
   const [to, setTo] = useState<string | undefined>();
   const d = doc.data;
   const targets = useForwardTargets(id, Boolean(d?.can_approve));
+  if (doc.isError) return <ErrorState title={errorText(doc.error)} />;
   if (!d) return <LoadingState />;
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);

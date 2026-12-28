@@ -4,6 +4,14 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 11.2 Own name, unused parts removed
+- The old product name is gone from compose, image names, settings, e-mails, the web app, Keycloak texts and documents. New installs use the database `br_pway` and the realm `br-pway`; a running install keeps the names in its `.env`.
+- One page table (`frontend/src/routes/pageRoutes.tsx`) holds every page with its permission. The edition switch and `BrOutlet` are gone.
+- Removed: the pages of the old base that no menu opened, the header search, labels, scanning, base dashboards, base reports, snapshots and custody, with their API, jobs, permissions and settings. Their tables stay.
+- Messages link to BR pages; links in messages already sent are redirected.
+- Fixed BUG-206 (a link to an unknown requisition kept loading) and BUG-207 (a role with a removed permission could not be saved).
+- Backup and restore read the database name from the running database, and older backup files can still be restored.
+
 ### 11.1 Rules, tracking and quality gates
 - `make ci` (gate 1) and `make e2e` (gate 2) are the two checks every step must pass. `make status`, `make status-check` and `make due PHASE=X.Y` keep the plan honest.
 - The browser tests run on a stack of their own in memory, in the official Playwright image. The demo on the machine is not touched, and `.env` is not read.

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import jwt
 import pytest
+from django.conf import settings
 from django.db import connection
 from rest_framework.test import APIClient
 
@@ -53,16 +54,18 @@ def test_token_not_yet_valid_is_401():
 
 
 def test_wrong_issuer_is_401():
-    assert_401(bearer(jwt_helpers.make_token(issuer="http://evil.example/realms/smart-inventory")).get(ME))
+    assert_401(bearer(jwt_helpers.make_token(issuer="http://evil.example/realms/br-pway")).get(ME))
 
 
-@pytest.mark.parametrize("audience", [["account"], "si-web", [], ["other", "account"]])
+@pytest.mark.parametrize("audience", [["account"], "br-web", [], ["other", "account"]])
 def test_wrong_audience_is_401(audience):
     assert_401(bearer(jwt_helpers.make_token(audience=audience)).get(ME))
 
 
 def test_audience_among_several_is_accepted():
-    assert bearer(jwt_helpers.make_token(audience=["account", "si-api"])).get(ME).status_code == 200
+    assert (
+        bearer(jwt_helpers.make_token(audience=["account", settings.KEYCLOAK_API_AUDIENCE])).get(ME).status_code == 200
+    )
 
 
 def test_tampered_payload_is_401():
@@ -85,7 +88,7 @@ def test_unknown_kid_is_401():
 
 def test_alg_none_is_401():
     token = jwt.encode(
-        {"sub": "x", "iss": "i", "aud": "si-api", "exp": int(time.time()) + 60},
+        {"sub": "x", "iss": "i", "aud": settings.KEYCLOAK_API_AUDIENCE, "exp": int(time.time()) + 60},
         None,  # type: ignore[arg-type]
         algorithm="none",
     )
@@ -96,8 +99,6 @@ def test_hs256_signed_with_the_public_key_is_401():
     """Classic algorithm-confusion attack: an HS256 token whose secret is the (public) RSA key."""
     import hashlib
     import hmac
-
-    from django.conf import settings
 
     def b64(data: bytes) -> str:
         return base64.urlsafe_b64encode(data).rstrip(b"=").decode()

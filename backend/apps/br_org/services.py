@@ -167,7 +167,7 @@ def _permissions(report: SetupReport) -> None:
 
 @transaction.atomic
 def apply_br_defaults() -> SetupReport:
-    """Apply BR's defaults on top of Smart Inventory. Idempotent: a second run changes nothing. A value an admin
+    """Apply BR's defaults. Idempotent: a second run changes nothing. A value an admin
     changed is never overwritten; it is reported as a conflict. Raises when a key listed in the module docs is not
     registered (a programming error)."""
     problems = registry_problems()

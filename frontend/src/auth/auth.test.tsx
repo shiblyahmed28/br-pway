@@ -10,13 +10,13 @@ import { can, useCan } from './useCan';
 import { renderHook } from '@testing-library/react';
 
 describe('OIDC configuration', () => {
-  const settings = oidcSettings('https://inventory.example.test');
+  const settings = oidcSettings('https://pway.example.test');
 
   it('uses Authorization Code + PKCE against our own realm, same origin', () => {
     expect(settings.response_type).toBe('code');
-    expect(settings.client_id).toBe('si-web');
-    expect(settings.authority).toBe('https://inventory.example.test/auth/realms/smart-inventory');
-    expect(settings.redirect_uri).toBe('https://inventory.example.test/signin-callback');
+    expect(settings.client_id).toBe('br-web');
+    expect(settings.authority).toBe('https://pway.example.test/auth/realms/br-pway');
+    expect(settings.redirect_uri).toBe('https://pway.example.test/signin-callback');
     expect(settings.scope).toContain('openid');
   });
 

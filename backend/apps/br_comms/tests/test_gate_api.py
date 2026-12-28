@@ -392,7 +392,7 @@ def test_the_notifier_uses_sms_when_that_is_the_channel_and_refuses_when_nowhere
 
 
 def test_the_public_endpoints_need_no_token_and_the_one_time_code_is_the_guard(org):
-    """UPSTREAM-002: public on purpose (listed in PUBLIC of the edition matrix); an empty body is a plain 400."""
+    """UPSTREAM-002: public on purpose (listed in PUBLIC of `br_matrix.py`); an empty body is a plain 400."""
     c = APIClient(raise_request_exception=False)
     for path in ("request", "confirm"):
         assert c.post(f"{API}/auth/set-password/{path}/", {}, format="json").status_code == 400

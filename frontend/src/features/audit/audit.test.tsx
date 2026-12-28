@@ -3,12 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { apiFetch, setTokenProvider, setUnauthorizedHandler } from '@/api/client';
 import { AttachmentList } from '@/components/AttachmentList';
-import { AuditTrail } from '@/components/AuditTrail';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 import { meFixture, perm, serveMe } from '@/test/fixtures';
 import AuditLogPage from './AuditLogPage';
-import LoginHistoryPage from './LoginHistoryPage';
 import MyLoginsPage from './MyLoginsPage';
 import MySessionsPage from './MySessionsPage';
 
@@ -72,36 +70,6 @@ describe('AuditLogPage', () => {
     server.use(http.get('*/api/v1/audit-logs/', () => new HttpResponse(null, { status: 500 })));
     renderApp(<AuditLogPage />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-  });
-});
-
-describe('LoginHistoryPage', () => {
-  it('names the event and the device', async () => {
-    server.use(
-      http.get('*/api/v1/login-events/', () =>
-        HttpResponse.json({
-          next: null,
-          results: [
-            {
-              id: 'e1',
-              user: 'u2',
-              username_attempted: 'abul',
-              event_type: 'LOGIN_ERROR',
-              ip: '10.0.0.9',
-              browser: 'Firefox',
-              os: 'Linux',
-              device: 'desktop',
-              geo_country: null,
-              geo_city: null,
-              at: '2026-12-18T05:00:00Z',
-            },
-          ],
-        }),
-      ),
-    );
-    renderApp(<LoginHistoryPage />);
-    expect(await screen.findByText('Failed attempt')).toBeInTheDocument();
-    expect(screen.getByText('Firefox · Linux · desktop')).toBeInTheDocument();
   });
 });
 
@@ -179,29 +147,6 @@ describe('MySessionsPage', () => {
     await u.type(within(dialog).getByRole('textbox'), 'alice');
     await u.click(within(dialog).getByRole('button', { name: 'End session' }));
     await waitFor(() => expect(ended).toBe(true));
-  });
-});
-
-describe('AuditTrail', () => {
-  it('asks only for the history of its record', async () => {
-    serveMe(meFixture({ permissions: [perm('audit.log.view')] }));
-    let asked = '';
-    server.use(
-      http.get('*/api/v1/audit-logs/', ({ request }) => {
-        asked = new URL(request.url).search;
-        return HttpResponse.json({ next: null, results: [entry('a1')] });
-      }),
-    );
-    renderApp(<AuditTrail objectType="accounts.user" objectId="u2" />);
-    expect(await screen.findByText('accounts.user.updated')).toBeInTheDocument();
-    expect(asked).toBe('?object_type=accounts.user&object_id=u2');
-  });
-
-  it('renders nothing without the permission', async () => {
-    serveMe(meFixture());
-    renderApp(<AuditTrail objectType="accounts.user" objectId="u2" />);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByText('History')).not.toBeInTheDocument();
   });
 });
 

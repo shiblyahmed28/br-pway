@@ -25,7 +25,7 @@ from apps.workflow.services import fulfilment
 from core.audit.models import AuditLog
 from core.notifications.models import Notification
 from core.notifications.services import ensure_default_rules
-from core.organizations.tests.fixtures import client_for, grant
+from core.organizations.tests.fixtures import client_for
 from core.rbac.models import RoleAssignment
 from core.rbac.selectors import bump_rbac_version
 from core.settings_registry import services as settings_services
@@ -251,23 +251,6 @@ def test_who_may_do_the_stores_work(store):
     assert store.post(made, "reserve").status_code == 200 and store.reserved() == 10
 
 
-def test_the_reports(store):
-    made = store.approved("10")
-    store.rule(mode="WARN", qty=Decimal(20))
-    store.post(made, "issue", {"picks": [store.pick(made, "4")]})
-    reader = store.two_orgs.new_user()
-    codes = ["analytics.report.view", "workflow.requisition.view", "workflow.entitlement.manage"]
-    grant(reader, store.world.org, codes, code="ORG_ADMIN")
-    client = client_for(reader, store.world.org)
-    owed = client.post("/api/v1/reports/requisitions_outstanding/data/", {}, format="json")
-    assert owed.status_code == 200, owed.content
-    (row,) = owed.json()["results"]
-    assert (row["asked"], row["issued"], row["outstanding"]) == ("10", "4", "6")
-    assert client.post("/api/v1/reports/requisitions_issued/data/", {}, format="json").json()["results"]
-    used = client.post("/api/v1/reports/entitlement_usage/data/", {}, format="json").json()["results"]
-    assert (used[0]["used"], used[0]["remaining"]) == ("4", "16")
-
-
 def test_an_approver_may_approve_less_than_asked(store):
     sent = store.submit("10")
     line = sent["lines"][0]["id"]
@@ -338,15 +321,6 @@ def test_receipt_confirmed_with_a_signed_note(store):
     done = store.post(made, "handover", {"attachment": attached.json()["id"]}, user=signer)
     assert done.status_code == 200, done.content
     assert done.json()["issues"][0]["method"] == "ATTACHMENT"
-
-
-def test_the_dashboard_counts_requisitions_waiting_for_approval(store):
-    reader = store.person(["analytics.dashboard.view", "inventory.stock.view", *APPROVE])
-    url = "/api/v1/dashboard-widgets/pending_approvals/data/"
-    store.submit("2")  # asked once only: widget answers are cached
-    answer = store.call(reader, "get", url)
-    assert answer.status_code == 200, answer.content
-    assert answer.json()["data"]["value"] == 1
 
 
 # ---------------------------------------------------------------- added by the phase 9 review

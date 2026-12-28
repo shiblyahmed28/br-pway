@@ -1144,7 +1144,7 @@ wheels = [
 ]
 
 [[package]]
-name = "smart-inventory-backend"
+name = "br-pway-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

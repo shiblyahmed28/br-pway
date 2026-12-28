@@ -10,11 +10,14 @@ source_dir=${1:?usage: restore-test.sh <backup directory>}
 scratch=br_restore_test
 
 (cd "$source_dir" && sha256sum -c SHA256SUMS)
+# the app's dump is the one that is not Keycloak's: its name is the database name of the install it came from
+app_dump=$(find "$source_dir" -maxdepth 1 -name '*.dump' ! -name keycloak.dump)
+[ -f "$app_dump" ] || { echo "expected one app dump in $source_dir, found: ${app_dump:-none}" >&2; exit 1; }
 drop() { $COMPOSE exec -T postgres sh -c "dropdb -U \"\$POSTGRES_USER\" --if-exists $scratch"; }
 trap drop EXIT
 drop
 $COMPOSE exec -T postgres sh -c "createdb -U \"\$POSTGRES_USER\" $scratch"
-$COMPOSE exec -T postgres sh -c "pg_restore -U \"\$POSTGRES_USER\" -d $scratch --exit-on-error" <"$source_dir/smart_inventory.dump"
+$COMPOSE exec -T postgres sh -c "pg_restore -U \"\$POSTGRES_USER\" -d $scratch --exit-on-error" <"$app_dump"
 $COMPOSE exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d $scratch -tAc \
     \"select 'offices ' || (select count(*) from br_org_office) || ', movements ' || (select count(*) from inventory_inventorymovement)\""
 $COMPOSE run --rm -T --no-deps backend sh -c \

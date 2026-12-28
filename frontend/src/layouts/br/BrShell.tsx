@@ -4,9 +4,9 @@ import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
 import bnBD from 'antd/locale/bn_BD';
 import enGB from 'antd/locale/en_GB';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { endOtpSession } from '@/api/brComms';
 import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
@@ -15,6 +15,7 @@ import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
 import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
+import { LoadingState } from '@/components/states';
 import { BellDrawer } from './BellDrawer';
 import { OtpStep } from '@/features/br-comms/OtpStep';
 import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
@@ -22,11 +23,9 @@ import { setLanguage } from '@/i18n';
 import { brAntdTheme } from '@/theme/br/antdTheme';
 import '@/theme/br/fonts';
 import { brCssVariables, brSiVariables, BR_FONT_SIZE } from '@/theme/br/tokens';
-import { GlobalSearch } from '../GlobalSearch';
 import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
 import { BrLogo } from './BrLogo';
-import { BrOutlet } from './BrOutlet';
 import { isPhonePath, MobileShell } from './MobileShell';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
@@ -191,9 +190,6 @@ export function BrShell() {
           </button>
           <BrLogo src={logo} />
           <div className="br-title">{t('systemName')}</div>
-          <div className="br-search">
-            <GlobalSearch />
-          </div>
           <div className="br-spacer" />
           <div className="br-lang" role="group" aria-label={t('language')}>
             <button
@@ -281,7 +277,9 @@ export function BrShell() {
             <Link to="/m" className="br-phone-link">
               {t('phoneApp')}
             </Link>
-            <BrOutlet />
+            <Suspense fallback={<LoadingState />}>
+              <Outlet />
+            </Suspense>
           </main>
         </div>
       </div>

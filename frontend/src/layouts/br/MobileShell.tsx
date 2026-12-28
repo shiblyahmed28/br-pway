@@ -1,6 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { NavLink, useRoutes } from 'react-router';
-import type { RouteObject } from 'react-router';
+import { Suspense } from 'react';
+import { NavLink, Outlet } from 'react-router';
 import { useBellCount } from '@/api/brComms';
 import { useMyScope } from '@/api/brScope';
 import { useInbox } from '@/api/brStock';
@@ -10,53 +9,10 @@ import { registerBrMobileStrings } from '@/features/br-mobile/i18n';
 import { MIcon } from '@/features/br-mobile/MIcon';
 import type { MIconName } from '@/features/br-mobile/MIcon';
 import { useWords } from '@/features/br-mobile/words';
-import { Component as NotFoundPage } from '@/routes/NotFoundPage';
-import { RequirePermission } from '@/routes/RequirePermission';
 import { usePhoneApp } from './phoneApp';
 import '@/features/br-mobile/br-mobile.css';
 
 registerBrMobileStrings();
-
-const HomePage = lazy(() => import('@/features/br-mobile/HomePage'));
-const NewRequestPage = lazy(() => import('@/features/br-mobile/NewRequestPage'));
-const RequestsPage = lazy(() => import('@/features/br-mobile/RequestsPage'));
-const TrackPage = lazy(() => import('@/features/br-mobile/TrackPage'));
-const ReturnPage = lazy(() => import('@/features/br-mobile/ReturnPage'));
-const StockPage = lazy(() => import('@/features/br-mobile/StockPage'));
-const QuickOutPage = lazy(() => import('@/features/br-mobile/QuickOutPage'));
-const ApprovalsPage = lazy(() => import('@/features/br-mobile/ApprovalsPage'));
-const ApprovePage = lazy(() => import('@/features/br-mobile/ApprovePage'));
-const AlertsPage = lazy(() => import('@/features/br-mobile/AlertsPage'));
-const ProfilePage = lazy(() => import('@/features/br-mobile/ProfilePage'));
-
-const PHONE_ROUTES: RouteObject[] = [
-  { path: '/m', element: <HomePage /> },
-  {
-    element: <RequirePermission anyOf={['workflow.requisition.create']} />,
-    children: [
-      { path: '/m/new', element: <NewRequestPage /> },
-      { path: '/m/requests', element: <RequestsPage /> },
-      { path: '/m/requests/:id/edit', element: <NewRequestPage /> },
-      { path: '/m/return', element: <ReturnPage /> },
-      { path: '/m/stock', element: <StockPage /> },
-    ],
-  },
-  {
-    element: (
-      <RequirePermission anyOf={['workflow.requisition.create', 'workflow.requisition.approve']} />
-    ),
-    children: [{ path: '/m/requests/:id', element: <TrackPage /> }],
-  },
-  {
-    element: <RequirePermission anyOf={['br.store.issue']} />,
-    children: [{ path: '/m/out', element: <QuickOutPage /> }],
-  },
-  { path: '/m/approvals', element: <ApprovalsPage /> },
-  { path: '/m/approve/:id', element: <ApprovePage /> },
-  { path: '/m/alerts', element: <AlertsPage /> },
-  { path: '/m/profile', element: <ProfilePage /> },
-  { path: '/m/*', element: <NotFoundPage /> },
-];
 
 interface Tab {
   to: string;
@@ -71,7 +27,6 @@ export const isPhonePath = (path: string): boolean => path === '/m' || path.star
  *  the preferences are the same as on the desktop. */
 export function MobileShell() {
   const { t, digits } = useWords();
-  const page = useRoutes(PHONE_ROUTES);
   const scope = useMyScope();
   const bell = useBellCount();
   const requester = homeOf(scope.data) === 'requester';
@@ -90,7 +45,9 @@ export function MobileShell() {
   return (
     <div className="br-m">
       <main id="content">
-        <Suspense fallback={<LoadingState />}>{page}</Suspense>
+        <Suspense fallback={<LoadingState />}>
+          <Outlet />
+        </Suspense>
       </main>
       <nav className="br-m-nav" aria-label={t('nav.label')}>
         {tabs.map((x) => (

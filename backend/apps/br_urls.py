@@ -1,4 +1,4 @@
-"""BR edition URLs, mounted at /api/v1/br/ by one line in config/urls.py. Each BR app has its own urls.py."""
+"""BR URLs, mounted at /api/v1/br/ by one line in config/urls.py. Each BR app has its own urls.py."""
 
 from django.urls import URLPattern, URLResolver, include, path
 

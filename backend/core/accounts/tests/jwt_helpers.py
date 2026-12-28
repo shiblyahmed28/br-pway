@@ -82,7 +82,7 @@ def make_token(
         "iss": issuer or settings.KEYCLOAK_ISSUER,
         "aud": audience if audience is not None else [settings.KEYCLOAK_API_AUDIENCE],
         "sub": sub,
-        "azp": "si-web",
+        "azp": "br-web",
         "typ": "Bearer",
         "iat": now,
         "exp": now + expires_in,

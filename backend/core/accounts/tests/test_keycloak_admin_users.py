@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
 import pytest
+from django.conf import settings
 
 from core.accounts.adapters.keycloak_admin import HttpKeycloakAdmin, KeycloakAdminError, KeycloakNewUser
 
@@ -69,7 +70,7 @@ def adapter(settings):
 
 
 def paths():
-    return [(m, p.split("/realms/smart-inventory")[1]) for m, p, _ in Admin.requests]
+    return [(m, p.split(f"/realms/{settings.KEYCLOAK_REALM}")[1]) for m, p, _ in Admin.requests]
 
 
 def test_create_user_returns_the_id_and_sends_a_temporary_password_only_when_given(adapter):

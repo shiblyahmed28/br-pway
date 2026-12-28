@@ -1,7 +1,7 @@
 [project]
-name = "smart-inventory-backend"
+name = "br-pway-backend"
 version = "0.1.0"
-description = "Smart Inventory backend (Django modular monolith)"
+description = "BR P-Way MMS backend (Django modular monolith)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "django>=6.1,<6.2",

@@ -5,7 +5,7 @@ import pytest
 from core.common.exceptions import ValidationFailed
 from core.organizations.tests.factories import make_org
 from core.rbac import selectors, services
-from core.rbac.models import Role
+from core.rbac.models import Permission, Role
 from core.rbac.tests.helpers import EDIT, VIEW, give, role, unit
 
 pytestmark = pytest.mark.django_db
@@ -118,3 +118,11 @@ def test_roles_are_deactivated_never_deleted(org, root):
     services.set_role_active(root, r, False)
     r.refresh_from_db()
     assert not r.is_active and Role.objects.filter(pk=r.pk).exists()
+
+
+def test_a_permission_the_code_no_longer_has_is_left_out_of_the_role(org, root):
+    kept = role(org, "KEPT", [VIEW, EDIT])
+    Permission.objects.filter(code=EDIT).update(is_active=False)  # what `sync_permissions` does with a removed code
+    assert selectors.role_permission_codes(kept) == [VIEW]
+    services.update_role(root, kept, {"permissions": selectors.role_permission_codes(kept), "name_en": "Renamed"})
+    assert Role.objects.get(pk=kept.pk).name_en == "Renamed"

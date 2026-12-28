@@ -18,7 +18,7 @@ Phases 0 to 10 were the first build. This is the rebuild on top of it: 49 steps 
 | 11.3 | [Master settings: every rule in one place, proven by tests](phase-11-03-master-settings.md) | opus |
 | 11.99 | [Phase audit](phase-11-99-audit.md) | opus |
 | **Phase 12** | **Login by mobile number, people and offices** | |
-| 12.1 | [Login by mobile number and OTP: backend](phase-12-01-otp-login-backend.md) | opus |
+| 12.1 | [Login by mobile number, password and OTP: backend](phase-12-01-otp-login-backend.md) | opus |
 | 12.2 | [Remove Keycloak and connect the web app](phase-12-02-remove-keycloak.md) | opus |
 | 12.3 | [Store names, acting persons and stores going live](phase-12-03-offices-acting-live.md) | opus |
 | 12.99 | [Phase audit](phase-12-99-audit.md) | opus |

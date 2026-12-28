@@ -72,11 +72,11 @@ def test_the_test_email_reaches_mailpit_with_the_admin_bcc(two_orgs, settings):
         "security": "NONE",
         "username": "",
         "password": "",
-        "from_email": "noreply@smart-inventory.invalid",
-        "admin_bcc": "owner@smart-inventory.invalid",
+        "from_email": "noreply@br-pway.invalid",
+        "admin_bcc": "owner@br-pway.invalid",
         "timeout": 10,
     }
-    address = f"test-{uuid.uuid4()}@smart-inventory.invalid"
+    address = f"test-{uuid.uuid4()}@br-pway.invalid"
     response = two_orgs.a.client.post("/api/v1/email-config/test/", {"to": address}, format="json")
     assert (response.status_code, response.json()) == (200, {"sent": True, "error": ""})
 
@@ -86,8 +86,8 @@ def test_the_test_email_reaches_mailpit_with_the_admin_bcc(two_orgs, settings):
     message_id = found["messages"][0]["ID"]
     try:
         message = api("GET", f"/api/v1/message/{message_id}")
-        assert message["Subject"] == "Smart Inventory: test e-mail"
+        assert message["Subject"] == "P-Way MMS: test e-mail"
         assert [entry["Address"] for entry in message["To"]] == [address]
-        assert [entry["Address"] for entry in message["Bcc"]] == ["owner@smart-inventory.invalid"]
+        assert [entry["Address"] for entry in message["Bcc"]] == ["owner@br-pway.invalid"]
     finally:
         api("DELETE", "/api/v1/messages", {"IDs": [message_id]})

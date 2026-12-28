@@ -221,7 +221,9 @@ def roles(organization: Organization | uuid.UUID) -> QuerySet[Role]:
 
 
 def role_permission_codes(role: Role) -> list[str]:
-    return sorted(RolePermission.objects.filter(role=role).values_list("permission__code", flat=True))
+    """Codes the code no longer knows (inactive) are left out: sent back by an editor they would be refused."""
+    rows = RolePermission.objects.filter(role=role, permission__is_active=True)
+    return sorted(rows.values_list("permission__code", flat=True))
 
 
 def assignments(organization: Organization | uuid.UUID) -> QuerySet[RoleAssignment]:

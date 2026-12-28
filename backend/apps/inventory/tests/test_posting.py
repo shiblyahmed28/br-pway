@@ -407,4 +407,4 @@ def test_ledger_verify_passes_then_fails_on_a_tampered_balance(world, capsys):
 def test_a_notification_about_a_transaction_links_to_its_page(world):
     txn = world.receive(1).transaction
     context = events_of_inventory._transaction_context({"organization_id": world.org.pk, "transaction_id": txn.pk})
-    assert context is not None and context.link == f"/stock/transactions/{txn.pk}"
+    assert context is not None and context.link == "/br/stock"

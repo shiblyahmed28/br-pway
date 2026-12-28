@@ -1,6 +1,6 @@
 """Keycloak user events (sign-ins, failures, sign-outs) behind an adapter.
 
-`http` reads the Admin API with the same `si-admin` service account as the admin adapter (it holds `view-events`);
+`http` reads the Admin API with the same service account as the admin adapter (it holds `view-events`);
 `mock` returns what a test put into `MockKeycloakEvents.events`. Chosen by `settings.ADAPTERS["keycloak_events"]`.
 """
 

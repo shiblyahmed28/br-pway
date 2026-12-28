@@ -22,7 +22,7 @@ class PermissionDef:
     name_en: str
     name_bn: str
     sensitive: bool = False  # highlighted in the role editor; grants are notified to admins
-    alias: str = ""  # the name used in docs/CONCEPT.md, e.g. STOCK_IN
+    alias: str = ""  # the name used in the first concept paper, e.g. STOCK_IN
     description: str = ""
 
 

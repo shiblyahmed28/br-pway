@@ -56,7 +56,7 @@ const DOC = {
   decision_comment: '',
 };
 
-function setup() {
+function setup(path = '/br/requisitions') {
   const seen: unknown[] = [];
   server.use(
     http.get('*/api/v1/br/requisitions/', () =>
@@ -75,7 +75,7 @@ function setup() {
       return HttpResponse.json({ ...DOC, state: 'APPROVED' });
     }),
   );
-  renderApp(<RequisitionsPage />);
+  renderApp(<RequisitionsPage />, path);
   return seen;
 }
 
@@ -84,6 +84,19 @@ beforeEach(async () => {
 });
 
 describe('RequisitionsPage', () => {
+  it('says so when the requisition of a link does not exist, and stops loading', async () => {
+    server.use(
+      http.get('*/api/v1/br/requisitions/gone/', () =>
+        HttpResponse.json(
+          { error: { code: 'not_found', message: 'Not found.', message_bn: 'পাওয়া যায়নি।' } },
+          { status: 404 },
+        ),
+      ),
+    );
+    setup('/br/requisitions?id=gone');
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Not found');
+  });
+
   it('shows the tabs with counts, the shortage hint and approves with a lowered quantity', async () => {
     const user = userEvent.setup();
     const seen = setup();

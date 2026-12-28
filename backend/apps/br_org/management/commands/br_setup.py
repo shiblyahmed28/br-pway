@@ -16,7 +16,7 @@ STRUCTURE = (
 
 class Command(BaseCommand):
     help = (
-        "Apply BR's defaults on top of Smart Inventory: the BR organization, terminology, module switches, the default "
+        "Apply BR's defaults: the BR organization, terminology, module switches, the default "
         "theme and the permission registry. Idempotent. Run once on a fresh install. --dry-run shows what would "
         "change. --structure also makes the office levels, the organogram with its stores and roles, designations, "
         "work types, units and item groups, without any demo person, item or stock (a real install)."

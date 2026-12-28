@@ -1,6 +1,6 @@
 """DRF authentication: Keycloak access tokens (RS256 JWT) validated against the realm's cached JWKS.
 
-Checks: signature (RS256 only, so `none`/HS256 downgrade is impossible), issuer, audience `si-api`, `exp`,
+Checks: signature (RS256 only, so `none`/HS256 downgrade is impossible), issuer, audience, `exp`,
 `nbf` (30 s skew), required claims. Valid token -> local user (provisioned just-in-time); inactive user -> 401.
 Keycloak owns identity only: no roles are read from the token (D-004).
 """

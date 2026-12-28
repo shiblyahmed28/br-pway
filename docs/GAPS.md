@@ -22,7 +22,7 @@ Ledger and posting service, six stock states, categories and conditions, office 
 ## Replaced
 | Old | New | In |
 |---|---|---|
-| Keycloak | Mobile number and OTP | Phase 12 |
+| Keycloak | Own login: mobile number, password and OTP on the website; mobile number, OTP and a PIN in the app | Phase 12 |
 | Green theme, sidebar shell, Ant Design default look | `docs/mockup/theme.html` | Phase 15 |
 | MapLibre page with loose segments | Station-to-station map with panels | Phase 16 |
 | HQ dashboard | DG, ADG and CE dashboards | Phase 17 |

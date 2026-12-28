@@ -243,12 +243,12 @@ def write_status():
         out += ["", f"## {title} ({len(opened)})", ""]
         out += [f"- {' | '.join(r)}" for r in opened] or ["none"]
     tracked = [f for f in files() if f != "STATUS.md" and not f.startswith("docs/archive/")]
-    out += ["", f"## Files ({len(tracked)})", "", "| File | Lines | Last changed by |", "|---|---|---|"]
+    out += ["", f"## Files ({len(tracked)})", "", "| File | Lines | Last change |", "|---|---|---|"]
     changed = set(git("diff", "--name-only", "HEAD").splitlines())
     for f in tracked:
         lines = len((ROOT / f).read_text(encoding="utf-8", errors="ignore").splitlines())
-        last = "this change" if f in changed else git("log", "-1", "--format=%s", "--", f) or "this change"
-        out.append(f"| `{f}` | {lines} | {last.replace('|', '/')} |")
+        last = "this change" if f in changed else git("log", "-1", "--format=%cs %h", "--", f) or "this change"
+        out.append(f"| `{f}` | {lines} | {last} |")
     (ROOT / "STATUS.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("STATUS.md updated")
 
