@@ -195,7 +195,7 @@ No screen yet; the pages and their cases come with 12.2. By tests in `backend/ap
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| TC-LOGIN-1 | On the running stack: a person with a password asks `/api/v1/auth/login/` with a wrong, then the right password, and confirms the code | Wrong: refused, no code. Right: a code, and only after it `/me/` answers | |
+| TC-LOGIN-1 | On the running stack: a person with a password asks `/api/v1/auth/login/` with a wrong, then the right password, and confirms the code | Wrong: refused, no code. Right: a code, and only after it `/me/` answers | PASS 2026-12-28 through Nginx on the local stack, with the first login, log out with and without the CSRF token |
 
 ### Gates and tools (11.1)
 | ID | Steps | Expected | Result |

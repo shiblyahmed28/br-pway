@@ -8,7 +8,8 @@ from django.conf import settings
 from rest_framework.test import APIClient
 
 BR_APPS = [
-    "br_org", "br_comms", "br_items", "br_store", "br_transfer", "br_purchase", "br_reports", "br_dash", "br_map",
+    "br_org", "br_comms", "br_login", "br_items", "br_store", "br_transfer", "br_purchase", "br_reports", "br_dash",
+    "br_map",
 ]  # fmt: skip
 
 
