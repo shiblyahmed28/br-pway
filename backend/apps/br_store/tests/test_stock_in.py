@@ -296,6 +296,8 @@ def test_with_the_incharge_step_on_the_receipt_waits_and_posts_on_approval(org, 
     engine.act(w.incharge, org, instance.pk, "APPROVE")
     done = send(w.sk, "get", f"{IN}{doc['id']}/").json()
     assert done["stage"] == "POSTED" and on_hand(w) == D(10)
+    told = Delivery.objects.get(event_code="br.stock_in.approved", channel="IN_APP")  # the page promises it
+    assert told.recipient == BrReceiptInfo.objects.get(document_id=doc["id"]).created_by and done["number"] in told.body
 
 
 def b_lines(doc, qty):

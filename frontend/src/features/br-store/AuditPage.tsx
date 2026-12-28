@@ -14,6 +14,7 @@ import {
 } from '@/api/brAudit';
 import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
+import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
@@ -133,7 +134,8 @@ function Sheet({ id }: { id: string }) {
   const cancel = useCancelAudit();
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const doc = sheet.data;
-  if (!doc) return null;
+  if (sheet.isError) return <ErrorState title={errorText(sheet.error)} />;
+  if (!doc) return <LoadingState />;
   const bn = i18n.language === 'bn';
   const open = doc.stage === 'COUNTING';
   const shown = (row: AuditLineRow): Edit => ({

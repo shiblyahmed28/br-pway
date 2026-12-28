@@ -78,7 +78,7 @@ describe('StockInPage', () => {
       http.get('*/api/v1/br/stock-in/d1/', () =>
         HttpResponse.json({
           id: 'd1',
-          stage: 'DRAFT',
+          stage: changed.length ? 'WAITING_INCHARGE' : 'DRAFT', // it is read again after the send
           kind: 'PROJECT',
           office: STORE.key,
           number: '',
@@ -118,6 +118,8 @@ describe('StockInPage', () => {
     await user.type(rate, '30');
     await user.click(screen.getByRole('button', { name: 'Submit' })); // the paper it has is enough
     expect(await screen.findByTestId('receipt-no')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.getByTestId('receipt-no')).toBeInTheDocument(); // and the answer stays on the page
     expect(changed[0]).toMatchObject({
       header: { voucher_no: 'V-9', source: { id: 'b1' } },
       lines: [{ item: 'i1', pool: 'SAR', qty: '10', rate: '30' }],

@@ -101,7 +101,7 @@ flowchart LR
 - **Variants** (`services_in.py`, `br_receipt_info`): `AGAINST_PR` (PR number and papers; `hooks.on_receipt` is called inside the posting transaction, a no-op until 5.3), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (pool forced to S A Return, a `SourceBatch` made or reused, papers required), `RECOVERED` (S/H or U/S, linked to a posted issue of the store; posting makes a `RecoveryLink`), `DIRECT`.
 - **Value**: each line has a unit rate; value = quantity x rate (the posting carries `unit_cost`). `br.stock_in.rate_required` (default on) makes the rate mandatory.
 - **Papers**: attached through core's files service with owner type `br_store.stockin` (screen sends them after the draft is made). Required for the PR and sourced kinds before submit.
-- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft; the keeper is told either way (`br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
+- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft; the keeper is told each answer (`br.stock_in.approved`, `br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
 - **Recovery badge**: `recovery` on an issue = `{expected, received, closed, due}`; due until received (posted receipts only) reaches expected or the In-Charge closes it (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
 - **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
 - **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
@@ -142,6 +142,7 @@ flowchart LR
 | `br.direct_out.ready` | the issuer (in-app): an over-limit document was approved |
 | `br.direct_out.rejected` | the issuer (in-app) |
 | `br.direct_out.sent_back` | the issuer (in-app), with the reason |
+| `br.stock_in.approved` | the keeper who wrote the receipt (in-app), with the receipt number |
 | `br.stock_in.sent_back` / `br.stock_in.rejected` | the keeper who wrote the receipt (in-app), with the reason |
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |

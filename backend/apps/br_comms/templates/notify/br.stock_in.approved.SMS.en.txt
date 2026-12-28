@@ -1,0 +1,1 @@
+BR P-Way: The stock in at {{ office_name }} is approved. Receipt no. {{ number }}.

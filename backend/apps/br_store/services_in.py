@@ -359,14 +359,15 @@ def _on_approved(actor: Any, organization: Organization, document_id: uuid.UUID,
     info = _info(organization, document_id, lock=True)
     if info.stage == ReceiptStage.WAITING_INCHARGE:
         _record(actor, "incharge_approved", info.document, organization, comment=comment)
-        _post(actor, organization, info)
+        posted = _post(actor, organization, info)
+        _tell_keeper("br.stock_in.approved", actor, info, number=posted.number)
 
 
-def _tell_keeper(code: str, actor: Any, info: BrReceiptInfo, comment: str) -> None:
-    """The person who wrote the receipt hears the In-Charge's answer, with the reason."""
+def _tell_keeper(code: str, actor: Any, info: BrReceiptInfo, comment: str = "", number: str = "") -> None:
+    """The person who wrote the receipt hears the In-Charge's answer, with the reason or the receipt number."""
     emit(
         code, office=info.office, actor=actor, ref=("br_store.stockin", str(info.document_id)),
-        context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment},
+        context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment, "number": number},
     )  # fmt: skip
 
 

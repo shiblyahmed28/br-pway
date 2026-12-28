@@ -274,6 +274,11 @@
    "IN_APP"
   ]
  },
+ "br.stock_in.approved": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
  "br.stock_in.rejected": {
   "SUBJECT": [
    "IN_APP"

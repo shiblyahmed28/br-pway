@@ -141,6 +141,14 @@ def register_all() -> None:
         variables=(),
     )
     r(
+        "br.stock_in.approved",
+        "br_store",
+        "স্টক ইন অনুমোদিত",
+        "Stock in approved",
+        ("SUBJECT",),
+        variables=("number",),
+    )
+    r(
         "br.stock_in.sent_back",
         "br_store",
         "স্টক ইন ফেরত",

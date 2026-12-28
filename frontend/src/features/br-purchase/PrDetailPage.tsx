@@ -13,6 +13,7 @@ import {
   useSubmitPr,
 } from '@/api/brPurchase';
 import { errorText } from '@/api/errors';
+import { ErrorState, LoadingState } from '@/components/states';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { formatDay } from '@/features/br-common/date';
@@ -40,7 +41,8 @@ export default function PrDetailPage() {
   const [reason, setReason] = useState('');
   const [editing, setEditing] = useState(false);
   const d = pr.data;
-  if (!d) return null;
+  if (pr.isError) return <ErrorState title={errorText(pr.error)} />;
+  if (!d) return <LoadingState />;
   const bn = i18n.language === 'bn';
   const num = (v: number | null) => (v === null ? '—' : localizeDigits(v, i18n.language));
   const money = (v: number | null) =>

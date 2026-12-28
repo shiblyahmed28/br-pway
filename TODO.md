@@ -125,7 +125,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
-| CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved receipt, damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
+| CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -140,6 +140,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-208 | Store settings keep loading for a person the server refuses | open `/br/settings/store` when the answer is 403 / a message with "Try again" / loading lines that never end | 11.3 | done |
 | BUG-209 | On an install that already ran, a DEN still sees "Store settings" and only gets an error there | sign in as a DEN after the update / no such menu entry / the entry opens an error | 11.99 | done |
 | BUG-210 | A stock out or receipt that the In-Charge or AEN sent back cannot be corrected, nobody is told, and its stock stays held | send a stock out back with a reason / the keeper is told, corrects it and sends it again / it is on no page | 11.99 | done |
+| BUG-212 | A transfer, purchase requisition or count sheet of another office leaves an empty page | as the AEN open the address of a transfer of another sub-division / "Not found" on the page / an empty page and a short pop-up | 11.99 | done |
 | BUG-211 | Two wording faults: "Value cleared" in English on the Bangla dashboard; a gap where a challan number should be in two messages | clear a store value; send a stock out for approval / Bangla words, no gap / English words, a double space | 11.99 | done |
 
 ## Blocked (waiting for a decision)

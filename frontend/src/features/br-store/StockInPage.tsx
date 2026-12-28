@@ -83,11 +83,15 @@ export default function StockInPage() {
   const stores = useReceiveStores();
   const [picked, setPicked] = useState<string | undefined>();
   const [params] = useSearchParams();
-  const paper = useReceipt(params.get('paper') ?? undefined);
-  // only a paper that waits for its correction can be changed
-  const start = paper.data?.stage === 'DRAFT' ? paper.data : undefined;
+  const asked = params.get('paper') ?? undefined;
+  const paper = useReceipt(asked);
+  // The paper as it was when it was opened: it is read again after the send, and the form must stay then.
+  const [opened, setOpened] = useState<ReceiptFull>();
+  const fresh = paper.isFetching ? undefined : paper.data;
+  if (fresh?.stage === 'DRAFT' && opened?.id !== fresh.id) setOpened(fresh);
+  const start = asked && opened?.id === asked ? opened : undefined;
   const office = start?.office ?? picked ?? stores.data?.[0]?.key;
-  if (stores.isLoading || paper.isLoading) return <LoadingState />;
+  if (stores.isLoading || (paper.isFetching && !start)) return <LoadingState />;
   if (!office) return <p className="br-cleanup-empty">{t('in.noStore')}</p>;
   const bn = i18n.language === 'bn';
   return (
