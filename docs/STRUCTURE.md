@@ -28,13 +28,12 @@ flowchart LR
   U[Browser / phone PWA] --> N[Nginx]
   N --> F[React build]
   N --> A[Django + DRF API]
-  N --> K[Keycloak]
   N --> T[/maps/bangladesh.pmtiles static, range requests/]
   A --> D[(PostgreSQL)]
   A --> R[(Redis)] --> W[Celery worker + beat: OTP, notifications, monthly return, reports]
   A --> X[Adapters: EmailAdapter Mailpit/Gmail, SmsAdapter mock/stubs, MapImport]
 ```
-Login: Keycloak (password) → the API checks the **BR OTP gate** (D-BR-006) → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
+Login: mobile number and password, then a code (`br_login`, D-BR-125) → session → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
 
 ## Folder map (BR parts)
 ```
@@ -44,9 +43,9 @@ backend/apps/
                  selectors.py (user_offices(user), office_qs(user), assert_office_access)
                  management/commands/ (seed_br_org, import_employees)
   br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino,bulksmsbd,mimsms,sendmysms}.py
-                 otp.py (OtpService) · middleware.py (OtpGate) · notify/ (catalogue, matrix, render, dispatch, log)
+                 otp.py (OtpService: codes for a stock out) · notifier.py (login messages) · notify/ (catalogue, matrix, render, dispatch, log)
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
-                 authentication.py, tasks.py, management/commands/set_login_password.py
+                 authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
   br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
@@ -57,13 +56,13 @@ backend/apps/
   (every app: tests/, fixtures/, urls.py, apps.py registering hooks)
 backend/config/settings/br.py   BR apps and settings, included by base.py (env-driven)
 frontend/src/
-  features/br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
+  features/br-login (login, first login, forgotten password), br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
   theme/br/      tokens.ts (from docs/mockup/README.md), antd theme, fonts (Hind Siliguri, bundled)
   routes/        router.tsx (public pages, sign-in, the shell), pageRoutes.tsx (every page of a signed-in person, with its permission)
   layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell (the frame of /m)
   api/br*.ts     typed clients
   i18n/{bn,en}/br-*.json
-deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
+deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh
 deploy/e2e/      settings and the helper service of the browser-test stack
 scripts/         status.py (plan and status), e2e.sh (gate 2)
 docs/            this documentation set; docs/data/ seed data

@@ -14,7 +14,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 
 ### Phase 12: Login by mobile number, people and offices
 - [x] 12.1 Login by mobile number, password and OTP: backend {opus} (ci ok e2e ok manual ok model:opus 50d84e9)
-- [ ] 12.2 Remove Keycloak and connect the web app {opus}
+- [x] 12.2 Remove Keycloak and connect the web app {opus} (ci ok e2e ok manual ok model:opus 333f6e3)
 - [ ] 12.3 Store names, acting persons and stores going live {opus}
 - [ ] 12.99 Phase audit {opus}
 
@@ -127,8 +127,9 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
 | CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
 | CO-241 | gap | 11.99 | 15.8 | The page beside the approval list shows the sender's English name on the Bangla screen | the name follows the language there and in the list | open |
-| CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | open |
-| CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | open |
+| CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
+| CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
+| CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -169,6 +170,12 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 12.1 (D-BR-123): wrong passwords and wrong codes are counted together: five in all lock the login for 15 minutes. A person who is already signed in is not thrown out by the lock.
 - 12.1 (D-BR-123): the website logs out after 30 minutes without use, and after 10 hours in any case, as until now.
 - 12.1: two new master settings: codes one number may ask for in 10 minutes (5), and logins from one network address in 10 minutes (200).
+- 12.2 (D-BR-125): the old login accounts are not deleted. They stay in a database of their own that nothing reads. You can drop it by hand once you are sure.
+- 12.2 (D-BR-125): everybody opens "First login" once and chooses a password. No old password was copied.
+- 12.2 (D-BR-125): a person with a login must have a mobile number of their own. A gang member without a login may have none.
+- 12.2 (D-BR-125): the demo password changed to `Demo@BR-12345`, because the Admin needs 12 characters.
+- 12.2: the word Keycloak is still in the plan, the changelog, the decisions, the update guide and two restore scripts (so that a backup of before 12.2 can be restored). No code that runs uses it.
+- 12.2 (D-BR-125): there is no switch any more that turns the login code off. The setting "code only in a new browser" stays.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

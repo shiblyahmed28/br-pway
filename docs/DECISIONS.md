@@ -79,3 +79,15 @@ Small choices: wrong passwords and wrong codes are counted together; a website s
 Context: docs/WORKFLOW.md sends codes by SMS. Without a provider key the SMS only lands in the mock outbox.
 Decision: the default of `br.otp.channel` is `sms`. While nobody has chosen a channel and `SMS_PROVIDER` is `mock`, e-mail is used. A chosen `sms` is always followed.
 Why: nobody could sign in otherwise, the Admin neither. Replaces the first half of D-BR-122.
+
+### D-BR-125: Our login is the only one; the old accounts stay untouched  (2026-12-28) · Status: accepted
+Context: 12.2 removes Keycloak and connects the web app. It replaces the "until 12.2" part of D-BR-123 and the Keycloak part of D-BR-115.
+Decision:
+- `LoginAuthentication` is the only authentication class. Fields named after the old server get neutral names by migration (`external_id`, `event_id`, `session_key`); their values stay.
+- The database `keycloak` of an install that runs is not deleted. Nobody reads it. Dropping it is Shibly's word (`docs/DEPLOY.md`, "Updating an install made before 12.2").
+- Mobile numbers are stored as `01XXXXXXXXX`; only the SMS gateway gets `+880…`. A person with an open login must have a number, and the server refuses a number that somebody else logs in with. An employee without a login may have none.
+- The message about a new login names the page `/login/first` and holds no link with a secret: the code to the own phone is the proof.
+- Gone without replacement: `POST /users/{id}/reset-password/` with its permission, the settings `br.otp.login_enabled` and `br.otp.mobile_signin_enabled`, `BR_OTP_GATE`, the package PyJWT and `oidc-client-ts`. docs/WORKFLOW.md asks for the code at every login, so there is no switch that turns it off.
+- The demo password is `Demo@BR-12345`: the Admin needs 12 characters. The seed sets it again at every run, and only in demo mode.
+Why: one way in is easier to check than two, and nothing that could still be wanted is lost.
+Consequences: everybody does the first login once. Until then nobody can log in, so SMS or e-mail must work before the update.

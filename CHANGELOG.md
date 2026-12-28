@@ -4,6 +4,18 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 12.2 Our login is the only one
+- The website logs in with mobile number, password and code: pages for login, first login and forgotten password, in Bangla and English. After the login the page that was asked for opens; an ended session says so.
+- Keycloak is removed: container, realm, themes, settings, adapters, its event reader and the old set-password pages. Its database on an install that runs stays, unused. How to update: `docs/DEPLOY.md`, "Updating an install made before 12.2".
+- Everybody does the first login once. No old password was copied.
+- The system starts in 28 seconds instead of 67 (images built, same computer).
+- Mobile numbers are stored as `01XXXXXXXXX` and accepted with +88 and in Bangla digits. A login needs a number, and nobody can get the number somebody else logs in with (CO-243). New command `list_login_numbers`.
+- Requests the page makes on its own no longer keep a session open (CO-242).
+- The demo people have the password in `docs/MANUALS.md`; it is refused outside demo mode.
+- `create_super_admin` makes the person only; `set_login_password` gives the number and the password.
+- The message about a new account says how to do the first login. The message "password reset requested" of the base is gone, nothing sent it any more.
+- Removed: `/br/otp/end-session/`, `/br/auth/set-password/…`, `/users/{id}/reset-password/`, the switch for the code at login, `BR_OTP_GATE`, `KEYCLOAK_*`, `KC_*`.
+
 ### 12.1 Login by mobile number, password and code: backend
 - New app `br_login` with the API `/api/v1/auth/`: website login (number and password, then a code), first login, forgotten password, phone app login, change password, log out, list and end own devices. The web app moves to it in 12.2.
 - Five wrong passwords or codes lock a number for 15 minutes (CO-212). No answer shows whether a number exists.

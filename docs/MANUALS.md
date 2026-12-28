@@ -2,7 +2,7 @@
 
 P-Way Material Management System of Bangladesh Railway. This manual tells each person what they can do, step by step, with a flowchart for every workflow. The test steps (IDs `TC-…`) and the test run log are in `docs/TEST-CASES.md`.
 
-> ⚠️ **Demo only.** The user names and the password in section 2 are created by `seed_br_demo` for the local demo. Never use them on a real server and never write a real password here; real secrets live in `.env`.
+> ⚠️ **Demo only.** The numbers and the password in section 2 are created by `seed_br_demo` for the local demo. Never use them on a real server and never write a real password here; real secrets live in `.env`.
 
 ## Contents
 1. [How the system works](#1-how-the-system-works)
@@ -61,38 +61,47 @@ The switches, limits and chains are business settings (Store settings page), not
 
 ### How to sign in
 1. Open the system (local demo: `http://localhost:38080`).
-2. Enter **user name** and **password**.
-3. Enter the **six-digit code**. It arrives by e-mail (local demo: Mailpit, `http://localhost:38025`) or, for people with only a mobile number, by SMS (local demo: the mock SMS outbox, `br.admin` → Administration → Mock SMS outbox; no real SMS is sent).
-4. Rules: 5 tries per code; the account locks after 3 codes in a row that were not used; at most 3 codes in 10 minutes. A locked account is opened by the admin (Users & roles → Unlock code entry).
+2. Enter your **mobile number** (11 digits, Bangla digits are fine) and **password**.
+3. Enter the **six-digit code**. It comes by SMS. As long as no SMS provider is set up it comes by e-mail (local demo: Mailpit, `http://localhost:38025`), or, for a person without an e-mail address, in the mock SMS outbox (`br.admin` → Administration → Mock SMS outbox; no real SMS is sent).
+4. No code after a minute? Ask for a **new code**, or press **Send the code by e-mail**.
+5. Five wrong passwords or codes lock the login for 15 minutes. It opens by itself.
+6. The page logs out after 30 minutes without use.
+
+**First login:** press **First login** on the login page, enter your number, then the code, then choose a password (at least 8 characters, for the Admin 12). Everybody who used the system before December 2026 does this once. **Forgotten password:** the same steps under **Forgot your password?**; all your other logins end.
 
 ```mermaid
 flowchart TD
-  A[Open the system] --> B[User name + password]
+  A[Open the system] --> B[Mobile number + password]
+  A -- first login or forgotten password --> F[Mobile number]
+  F --> G[Enter the six-digit code]
+  G --> H[Choose a password]
+  H --> E
   B -- wrong --> B
-  B --> C[Code sent by e-mail or SMS]
+  B -- right --> C[Code sent by SMS or e-mail]
   C --> D[Enter the six-digit code]
-  D -- wrong, 5 tries --> C
-  D -- 3 unused codes in a row --> L[Account locked: admin unlocks]
+  D -- wrong --> D
   D -- right --> E[Your dashboard]
+  B -- 5 wrong in all --> L[Locked for 15 minutes]
+  D -- 5 wrong in all --> L
 ```
 
-A new user gets a **set-password link** by e-mail or SMS. The page asks for the code that was sent, then a password (at least 10 characters with an upper-case letter, a lower-case letter and a digit).
+A new user gets a **message** that names the first login page.
 
 ### Demo users
 Password for all: `Demo@BR-12345`.
 
-| Role | User name | Office | What this person can do |
-|---|---|---|---|
-| System Admin | `br.admin` | HQ | Organogram (offices), Users & roles, Gangs, Item master and clean-up, Store settings, Notification matrix, Message wording, Delivery log, Audit log, Mock SMS outbox. Every permission, whole organisation. |
-| HQ, ADG Infrastructure | `adg.infra` | HQ | Sees every store: HQ dashboard, rail map, all reports, approvals when set. |
-| Chief Engineer East | `ce.east` | CE East | Zone dashboard, reports and map of the zone; monthly return copies. |
-| DEN | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; cross-AEN transfers; re-opens a locked month. |
-| AEN | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
-| SAEN | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
-| Store In-Charge (SSAE) | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
-| Store Keeper (SK) | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. Can open the item list read only (Stock and reports > Item master). |
-| Store In-Charge / Keeper, Laksam | `ssae.lkm`, `sk.lkm` | SSAE/WAY Laksam | The other store of the transfer story: dispatch, challan, gate pass. |
-| Requester (Mate, Gang 74) | `01730000228` (mobile number) | Gang 74, Cumilla | Phone app only: makes requests, tracks them, sees own requests. Code arrives by SMS (mock outbox). |
+| Role | Mobile number (login) | Name in this manual | Office | What this person can do |
+|---|---|---|---|---|
+| System Admin | `01700000001` | `br.admin` | HQ | Organogram (offices), Users & roles, Gangs, Item master and clean-up, Store settings, Notification matrix, Message wording, Delivery log, Audit log, Mock SMS outbox. Every permission, whole organisation. |
+| HQ, ADG Infrastructure | `01700000002` | `adg.infra` | HQ | Sees every store: HQ dashboard, rail map, all reports, approvals when set. |
+| Chief Engineer East | `01711000555` | `ce.east` | CE East | Zone dashboard, reports and map of the zone; monthly return copies. |
+| DEN | `01711000990` | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; cross-AEN transfers; re-opens a locked month. |
+| AEN | `01715000789` | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
+| SAEN | `01713000332` | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
+| Store In-Charge (SSAE) | `01711000121` | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
+| Store Keeper (SK) | `01819000456` | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. Can open the item list read only (Stock and reports > Item master). |
+| Store In-Charge / Keeper, Laksam | `01711000122`, `01819000457` | `ssae.lkm`, `sk.lkm` | SSAE/WAY Laksam | The other store of the transfer story: dispatch, challan, gate pass. |
+| Requester (Mate, Gang 74) | `01730000228` | `01730000228` | Gang 74, Cumilla | Phone app only: makes requests, tracks them, sees own requests. Code arrives by SMS (mock outbox). |
 
 ---
 
@@ -274,7 +283,7 @@ Once locked, the opening balance is posted and transactions can start.
 flowchart TD
   A[Admin] --> B[Organogram: new office, roles are made from level templates]
   A --> C[Users & roles: New user, role, office]
-  C --> D[Set-password link by e-mail or SMS]
+  C --> D[Message: do the first login]
   A --> E[Store settings: switches, issue limits, approval chains, work types]
   A --> F[Notification matrix and message wording]
   A --> G[Item master and clean-up]
@@ -288,7 +297,7 @@ flowchart TD
 | Page | Use |
 |---|---|
 | Organogram `/br/org` | Offices by level. **New office** (level, name, code, parent); the office card shows its roles (`SSAE-TST`, `SK-TST`) and **Assign user**. Offices are never deleted. |
-| Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a set-password link is sent. Row actions: lock login, unlock code entry, send the link again, roles. People are never deleted, only made inactive. |
+| Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a message about the first login is sent. A login needs a mobile number of the person's own. Row actions: lock login, unlock code entry (codes for a stock out), send the message again, roles. People are never deleted, only made inactive. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
 | Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
@@ -304,9 +313,9 @@ flowchart TD
 ```mermaid
 flowchart LR
   A[New user form] --> B[Account and login made]
-  B --> C[Mails: account created, role given, set-password link]
-  C --> D[Person opens the link, enters code, sets password]
-  D --> E[Signs in: password then code]
+  B --> C[Mails: account created, role given, how to log in]
+  C --> D[Person opens First login: number, code, new password]
+  D --> E[Next time: number, password, code]
 ```
 
 ---
@@ -343,7 +352,7 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
-| 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; set-password mail in Mailpit (offices are never deleted: use another code next time) |
+| 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; login message in Mailpit (offices are never deleted: use another code next time) |
 | 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
@@ -380,9 +389,10 @@ On a server with HTTPS only steps 3 to 5 are needed, with the server's address.
 
 | Problem | Answer |
 |---|---|
-| "Wrong code. N tries left" | Each code allows 5 tries. After that ask for a new code. |
-| Account locked | Three unused codes in a row lock the account. The admin: Users & roles → Unlock code entry. |
-| No code arrives | Demo: look in Mailpit (e-mail) or the mock SMS outbox (mobile-only users). Real: check the Delivery log. |
+| "Wrong code. N tries left" | Five wrong tries in all lock the login for 15 minutes. A code for a stock out allows 5 tries; then ask for a new one. |
+| Login locked | Wait 15 minutes. |
+| "Code entry is locked" at a stock out | Three unused codes in a row lock it. The admin: Users & roles → Unlock code entry. |
+| No code arrives | Demo: look in Mailpit (e-mail) or the mock SMS outbox (people without an e-mail address). Real: check the Delivery log. |
 | "Issue limit exceeded" | The line goes up the approval chain; the other lines go on. |
 | "Not found" on a document of another office | Office scope: you only see your own office and the offices below it. |
 | "Not allowed" page | Your role does not have that permission. Ask the admin. |

@@ -36,8 +36,8 @@ stateDiagram-v2
 4. Moving an office (new parent) recomputes the scope of every role that is affected, in one transaction, and audits it.
 5. An office can be deactivated only if it has zero stock and no open documents (`services.deactivate_office`).
 6. One office can hold several posts, e.g. AEN and SAEN in one sub-division office. Who approves is a store setting (see br_store).
-7. Creating a login for an employee sends a one-time set-password link through the OTP service (email or SMS per settings). The link is valid for 24 hours.
-8. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and normalised to +8801XXXXXXXXX.
+7. Creating a login for an employee sends a message (SMS or e-mail) that names the page of the first login. It holds no secret, so it does not expire. A login needs a mobile number.
+8. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and stored as `01XXXXXXXXX`.
 
 ## Screens
 | Screen | Route | Mockup | API used |
@@ -83,7 +83,7 @@ How settings work, who changes them and the API: `docs/modules/settings.md`.
 | Event code | Default recipients |
 |---|---|
 | `br.office.created` | admin copy |
-| `br.user.created` | new user (set-password link) |
+| `br.user.created` | new user (page of the first login) |
 | `br.role.assigned` | user + admin |
 
 ## Integrations / adapters
@@ -124,11 +124,11 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Parent rule**: an office sits directly under the level above it (a store under a sub-division, not under HQ).
 
 ## Mini HRM (built in 1.4)
-**Services** (`services_hrm.py`): `create_designation`, `update_designation`, `create_section`, `update_section`, `create_gang`, `update_gang`, `create_employee`, `update_employee`, `set_employee_active` (also closes the login), `create_login(employee, role_profiles, actor)`, `reset_login`, `deactivate_login`, `import_employees(csv)` (atomic, row-level errors). A mobile is normalised to `+8801XXXXXXXXX` and must be unique; e-mail is lower-cased and unique ignoring case. A gang must be in the employee's office; a moved employee loses the gang.
+**Services** (`services_hrm.py`): `create_designation`, `update_designation`, `create_section`, `update_section`, `create_gang`, `update_gang`, `create_employee`, `update_employee`, `set_employee_active` (also closes the login), `create_login(employee, role_profiles, actor)`, `reset_login`, `deactivate_login`, `import_employees(csv)` (atomic, row-level errors). A mobile is stored as `01XXXXXXXXX` and must be unique, also against the login numbers of people without a staff record; e-mail is lower-cased and unique ignoring case. A gang must be in the employee's office; a moved employee loses the gang.
 **Reading scope** (`selectors.py`): `hrm_scope` (union of the two HRM permissions), `employees_qs`, `sections_qs`, `gangs_qs`, `hrm_office_or_404`. Outside scope is 404.
 **Change of post** (D-BR-109): `change_roles(employee, profiles, reach=offices)` replaces the office roles of a person with a login and tells them (`br.role.assigned`); `activate_login` opens a closed login. Screen: Users & roles, "Edit" and "Unlock login".
 
-**Logins**: `notifiers.SetPasswordNotifier` (setting `BR_SET_PASSWORD_NOTIFIER`) is the hook for 2.2. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
+**Logins**: `notifiers.LoginNotifier` (setting `BR_LOGIN_NOTIFIER`) sends the message. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
 **Command**: `import_employees --file x.csv [--dry-run]`. **Seed steps**: `designations` (40), `sections_gangs` (50), `demo_users` (60).
 **Open points**: Km notation `298/1` (TBD ask); whether a store keeper may raise a requisition for a requester (TODO backlog).
 
@@ -141,7 +141,7 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 
 ## Users, roles and gangs screens (built in 1.6)
 **Routes** (in `pageRoutes.tsx`): `/br/users` (`br.hrm.manage`; Users tab, Roles tab when `br.roles.manage`) and `/br/gangs` (either HRM permission). Menu: Administration > Users & roles; Daily work > Gangs for `br.hrm.manage_own`, an Administration entry for `br.hrm.manage` without it.
-**Users**: table (name, designation, mobile, role chips, Active / Locked / No login), search, office and role-type filters, paged by the server. `UserForm` adds the employee and, with a role chosen and `br.hrm.manage`, the login (the set-password link goes through the notifier). Reset link and Lock login per row.
+**Users**: table (name, designation, mobile, role chips, Active / Locked / No login), search, office and role-type filters, paged by the server. `UserForm` adds the employee and, with a role chosen and `br.hrm.manage`, the login (the message goes through the notifier). New password and Lock login per row.
 **Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
 **Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
 **Photo and signature** (`PicturesDrawer.tsx`, `services_pictures.py`, D-BR-093): chosen in the new-user form or added later with the row's button; `br.hrm.manage` only.

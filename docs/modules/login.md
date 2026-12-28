@@ -1,9 +1,9 @@
 # Module: Login
 
-Backend app: `backend/apps/br_login/` · Frontend: from step 12.2 · Status: see TODO.md
+Backend app: `backend/apps/br_login/` · Frontend: `frontend/src/features/br-login/`, `frontend/src/auth/` · Status: see TODO.md
 
 ## Purpose
-Our own login by mobile number. Website: number and password, then a code. Phone app: number and code once, then a PIN on the phone. Rules: `docs/WORKFLOW.md`, "Login rules". Until 12.2 the web app still signs in through Keycloak; both ways work side by side.
+Our own login by mobile number. Website: number and password, then a code. Phone app: number and code once, then a PIN on the phone. Rules: `docs/WORKFLOW.md`, "Login rules". It is the only login (12.2, D-BR-125).
 
 ## Users and permissions
 | Who | Can |
@@ -39,6 +39,17 @@ Between the steps the browser holds a login ticket: 10 minutes, one use, opens n
 8. Website session: HttpOnly cookie `br_session`, 30 minutes without use, 10 hours in all. A request with the header `X-Background` does not count as use. Changes need the header `X-CSRFToken` with the value of the cookie `csrftoken`.
 9. Phone: access token for 10 minutes, refresh token that works once and only on its own phone. An old refresh token or another phone ends the login of that phone. After `br.login.phone_days` a new code is needed (`services_session.py::renew`).
 10. The audit log keeps every login, failure, lock, password set, changed or reset, remembered browser and ended device, never a password, code or token.
+
+11. The mobile number is the login: `01XXXXXXXXX`, typed with or without +88 and in Bangla digits (`br_org/phone.py`). A person with an open login must have one, and nobody else may log in with it (`services_hrm.py`). `python manage.py list_login_numbers` lists active people without a valid number of their own.
+
+## Pages (12.2; the final look comes in 15.2)
+| Page | Route |
+|---|---|
+| Login: number and password, then the code | `/login` |
+| First login: number, code, new password | `/login/first` |
+| Forgotten password: number, code, new password | `/login/forgot` |
+
+The web app asks `/api/v1/me/` whether somebody is signed in. After the login it returns to the page that was asked for. When the session has ended it says so on the login page. Requests the page makes on its own (unread messages) send `X-Background`.
 
 ## Integrations / adapters
 | Adapter | Interface | Demo | Real |
