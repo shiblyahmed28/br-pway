@@ -13,7 +13,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 11.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus 7545d79)
 
 ### Phase 12: Login by mobile number, people and offices
-- [ ] 12.1 Login by mobile number, password and OTP: backend {opus}
+- [x] 12.1 Login by mobile number, password and OTP: backend {opus} (ci ok e2e ok manual ok model:opus 50d84e9)
 - [ ] 12.2 Remove Keycloak and connect the web app {opus}
 - [ ] 12.3 Store names, acting persons and stores going live {opus}
 - [ ] 12.99 Phase audit {opus}
