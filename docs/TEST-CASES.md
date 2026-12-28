@@ -190,6 +190,13 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MOBILE-9 | Quick stock out with the SMS or mail server stopped, start it again, press "Send code and issue" again | One open issue, not two; the code arrives | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. Auto: `mobile.test.tsx` "a code that could not be sent does not hold the stock twice" |
 | TC-MOBILE-10 | Create a user with only a mobile number; open the link of the SMS (mock outbox), set a password | The page shows the user name; sign-in works with it | PASS 2026-12-26 in Chrome: a user with only a mobile number: the link in the mock outbox opens the set-password page, which asks for the number and the code, then shows the user name; sign-in with it worked |
 
+### Login API (12.1)
+No screen yet; the pages and their cases come with 12.2. By tests in `backend/apps/br_login/tests/`.
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-LOGIN-1 | On the running stack: a person with a password asks `/api/v1/auth/login/` with a wrong, then the right password, and confirms the code | Wrong: refused, no code. Right: a code, and only after it `/me/` answers | |
+
 ### Gates and tools (11.1)
 | ID | Steps | Expected | Result |
 |---|---|---|---|

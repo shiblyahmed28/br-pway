@@ -54,7 +54,6 @@ MAX_ATTEMPTS = 5
 COOLDOWN_SECONDS = 60  # before the next code may be asked for
 MAX_SENDS = 3  # per person or address ...
 WINDOW_SECONDS = 600  # ... in 10 minutes
-IP_MAX_SENDS = 20  # per client address in the same window
 LOCK_AFTER = 3  # failed challenges in a row
 LOCKED_EVENT = "br.otp.locked"
 PLACEHOLDER_DOMAIN = "@mobile.invalid"  # the e-mail of a person who has only a mobile number (1.4)
@@ -96,8 +95,13 @@ def enabled(purpose: str) -> bool:
 
 
 def channel_mode() -> str:
+    """SMS, unless the Admin chose otherwise. Without an SMS provider the untouched default means e-mail: codes that
+    nobody receives would lock everybody out, the Admin too (D-BR-124)."""
     try:
-        return str(settings_selectors.get("br.otp.channel", org=org_services.br_organization()))
+        found = settings_selectors.resolve("br.otp.channel", org=org_services.br_organization())
+        if found.source == settings_selectors.DEFAULT and settings.SMS_PROVIDER == "mock":
+            return "email"
+        return str(found.value)
     except ImproperlyConfigured:  # no BR organization (`br_setup` has not run): the default
         return "email"
 
@@ -389,7 +393,9 @@ class OtpService:
         now = time.time()
         if ip:
             ip_key = f"br-otp:ip:{ip}"
-            if _bump(ip_key) > IP_MAX_SENDS:
+            if _bump(ip_key) > int(
+                settings_selectors.get("br.login.tries_per_address", org=org_services.br_organization())
+            ):
                 raise OtpRateLimited()
         cool = f"br-otp:cool:{key}"
         if not cache.add(cool, now + COOLDOWN_SECONDS, COOLDOWN_SECONDS):

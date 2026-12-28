@@ -164,6 +164,7 @@ The database, the Keycloak realm and its clients got new names. They are written
 | `BR_PUBLIC_URL` | The address people open; used in e-mailed set-password links | `https://pway.example.org` |
 | `BR_OTP_GATE` | Infrastructure switch of the sign-in code step (default `true`); the Admin switch is the setting `br.otp.login_enabled` | `true` |
 | `BR_MAILPIT_HOST`, `BR_MAILPIT_PORT` | Where `EMAIL_MODE=mailpit` sends (dev inbox) | `mailpit`, `1025` |
+| `OTP_FIXED_CODE` | One login code that always works, for a demo on the own computer only (needs `DJANGO_DEBUG=true` and `BR_DEMO_MODE=true`). Production refuses to start when it is set | empty |
 | `MAPS_DIR` | Folder with `bangladesh.pmtiles` | `/opt/br-pway-mms/maps` |
 | `BR_DEMO_MODE` | Demo installs only: shows the mock SMS outbox and allows `make seed-br-reset`, which **clears all stock and documents**. Set it to `false` on a real install | `true` |
 | `BR_SEED_WORKERS` | How many stores the demo seed writes at once; `0` = one per processor, at most 8 | `0` |
@@ -215,6 +216,12 @@ After `make migrate` on a new or upgraded database run `python manage.py br_dash
 
 ## Sign-in codes (2.2)
 After Keycloak accepts the password the app asks for a 6-digit code (setting `br.otp.login_enabled`; channel `br.otp.channel`). A deployment without working e-mail or SMS must not leave the gate on: first set `br.otp.login_enabled` off in Master Settings (or `BR_OTP_GATE=false` in `.env` and restart) or nobody gets past the code step. Check `make mail-test TO=...` before turning it on. A locked account is opened by an administrator (`docs/MANUALS.md` COMMS-9).
+
+## Our own login (12.1)
+Built beside Keycloak; the web app uses it from 12.2.
+- **SMS:** codes go by SMS (`br.otp.channel`). While `SMS_PROVIDER=mock` and nobody has chosen a channel, they go by e-mail, so that an install without an SMS key does not lock everybody out. Once a real provider and its key are set, SMS is used without another step. Send a test message first.
+- **First Admin:** `docker compose exec backend python manage.py set_login_password --username <name> --mobile <number>`. It asks for the password (12 characters or more); never put a password into a command.
+- **HTTPS:** the session cookie is `Secure` in production, so the login works only over HTTPS. Behind another proxy pass `X-Forwarded-Proto`, or name the address in `CSRF_TRUSTED_ORIGINS`.
 
 ## Base services
 The parts that are the same on every machine.

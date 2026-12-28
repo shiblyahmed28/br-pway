@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import uuid
 from datetime import timedelta
 from typing import cast
 
@@ -11,10 +12,12 @@ from django.db.models import Max
 from django.utils import timezone
 
 from core.accounts import selectors as account_selectors
+from core.accounts.models import User
 from core.common.adapters import registry
 
 from .. import geo, useragent
 from ..adapters.keycloak_events import KeycloakEvent, KeycloakEventsAdapter
+from ..context import ClientInfo
 from ..models import ApiSession, EndReason, LoginEvent
 
 FIRST_RUN_LOOKBACK = timedelta(days=7)
@@ -27,6 +30,19 @@ def _ip(value: str) -> str | None:
         return str(ipaddress.ip_address(value))
     except ValueError:
         return None
+
+
+def add(event_type: str, *, user: User | None, client: ClientInfo, session_id: str = "") -> None:
+    """One line of login history from our own login. An unknown number leaves no name."""
+    agent = useragent.parse(client.user_agent)
+    with geo.lookups() as locate:
+        country, city = locate(client.ip)
+    LoginEvent.objects.create(
+        user=user, username_attempted=user.username if user else "", event_type=event_type,
+        keycloak_event_id=f"br-{uuid.uuid4()}", keycloak_session_id=session_id, ip=client.ip,
+        user_agent=client.user_agent, browser=agent.browser, os=agent.os, device=agent.device,
+        geo_country=country, geo_city=city, at=timezone.now(),
+    )  # fmt: skip
 
 
 def sync() -> int:

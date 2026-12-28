@@ -57,7 +57,7 @@ sequenceDiagram
 | Key | Default | Meaning |
 |---|---|---|
 | `br.otp.login_enabled` | true | login OTP gate |
-| `br.otp.channel` | `email` | email / sms / both / user_choice |
+| `br.otp.channel` | `sms` (e-mail while nobody chose and `SMS_PROVIDER=mock`, D-BR-124) | email / sms / both / user_choice |
 | `br.otp.direct_out_enabled` | true | OTP before direct out |
 | `br.otp.direct_out_recipient` | `issuer` | issuer / receiver / both |
 | `br.otp.req_collect_enabled` | true | OTP when a requester collects items |

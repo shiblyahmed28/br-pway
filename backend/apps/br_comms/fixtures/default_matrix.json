@@ -59,6 +59,13 @@
    "EMAIL"
   ]
  },
+ "br.login.password_changed": {
+  "SUBJECT": [
+   "IN_APP",
+   "EMAIL",
+   "SMS"
+  ]
+ },
  "br.map.edited": {
   "ADMIN": [
    "IN_APP"

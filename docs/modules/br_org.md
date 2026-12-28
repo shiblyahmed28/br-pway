@@ -64,9 +64,11 @@ stateDiagram-v2
 | `br.sanction.new` | 65 | percent of the sanctioned scale by condition (used from 14.3) |
 | `br.sanction.sh` | 60 | percent of the sanctioned scale by condition (used from 14.3) |
 | `br.sanction.us` | 50 | percent of the sanctioned scale by condition (used from 14.3) |
-| `br.login.phone_days` | 30 | days a known phone needs no new code (used from 12.1) |
-| `br.login.web_otp` | `every_login` | when the website asks for the code (used from 12.1) |
-| `br.login.browser_days` | 30 | days a known browser needs no new code (used from 12.1) |
+| `br.login.phone_days` | 30 | days a known phone needs no new code |
+| `br.login.web_otp` | `every_login` | when the website asks for the code; the Admin always needs it |
+| `br.login.browser_days` | 30 | days a known browser needs no new code |
+| `br.login.codes_per_number` | 5 | codes one mobile number may ask for in 10 minutes |
+| `br.login.tries_per_address` | 200 | logins from one network address in 10 minutes |
 | `br.entry.late_reason_days` | 3 | an older paper date needs a reason (used from 13.5) |
 | `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
 | `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written (used from 12.3) |

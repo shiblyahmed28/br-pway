@@ -97,8 +97,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
 | CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | done |
 | CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
-| CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | open |
-| CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | open |
+| CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | done |
+| CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | done |
 | CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | open |
 | CO-215 | gap | first build | 13.6 | Ordering a transfer does not take the lock that an issue takes at the same store, so both may promise the same stock | a test orders and issues the last piece at the same moment and only one succeeds | open |
 | CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | open |
@@ -112,7 +112,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
 | CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
 | CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
-| CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | open |
+| CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | open |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | open |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | open |
@@ -127,6 +127,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
 | CO-240 | gap | 11.99 | 13.1 | The sender is not told every answer: an approved damage report or category move sends no message, and sending back a damage report, a move or a count closes it like a rejection | for every kind of paper a test shows that approve, send back and reject each reach the sender, and that a paper sent back can be corrected | open |
 | CO-241 | gap | 11.99 | 15.8 | The page beside the approval list shows the sender's English name on the Bangla screen | the name follows the language there and in the list | open |
+| CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | open |
+| CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -163,6 +165,10 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 11.3 (D-BR-121): three switches are gone, because docs/WORKFLOW.md says they can never change: approve your own paper, stock below zero, no lock after submit.
 - 11.3 (D-BR-121): a DEN could change limits and settings of the own stores in the first build. Now only the Admin can, as docs/WORKFLOW.md says.
 - 11.3 (D-BR-122): two values still differ from docs/WORKFLOW.md until their step: codes go by e-mail (12.1), and the stock-out code goes to the person who issues (13.3). With SMS as the default nobody could sign in, because there is no real SMS key yet.
+- 12.1 (D-BR-124): codes go by SMS as decided. As long as no SMS provider is set up and nobody chose a channel, they still go by e-mail, or nobody could sign in.
+- 12.1 (D-BR-123): wrong passwords and wrong codes are counted together: five in all lock the login for 15 minutes. A person who is already signed in is not thrown out by the lock.
+- 12.1 (D-BR-123): the website logs out after 30 minutes without use, and after 10 hours in any case, as until now.
+- 12.1: two new master settings: codes one number may ask for in 10 minutes (5), and logins from one network address in 10 minutes (200).
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

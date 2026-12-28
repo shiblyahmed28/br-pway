@@ -125,6 +125,18 @@ Unique per organization: employee_no, mobile, `lower(email)` (each only where no
 | gang | organization_id, section_id, office_id (copied from the section so scope is one join), number (varchar 8, Bangla digits stored as ASCII; unique per office), km_from, km_to, mate_count, keyman_count, wayman_count (seeded from the Daily Note; real membership is employees with `gang_id`), is_active |
 Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whether the post number after the slash is a kilometre post.
 
+## br_login
+Our own login (12.1). Hashes only: no password, code or token can be read from these tables.
+
+| Table | Columns |
+|---|---|
+| br_login_loginaccount (12.1) | user_id (unique), mobile null (unique; only for a person without a staff record), password_hash (Argon2), password_set_at |
+| br_login_loginguard (12.1) | key (HMAC of the number, unique, also for unknown numbers), failures, last_try_at, locked_until. Deleted a day after the last try |
+| br_login_loginticket (12.1) | token_hash (unique), flow (`LOGIN`,`FIRST_LOGIN`,`RESET`,`APP`), step (`CODE`,`PASSWORD`), user_id null (unknown number), number_key, code_hash, code_expires_at, expires_at, used_at. Deleted after a day |
+| br_login_loginsession (12.1) | user_id, kind (`WEB`,`APP`), token_hash (unique), token_expires_at null (phone), device_hash, device_name, ip, user_agent, started_at, last_seen_at, ended_at, end_reason (`LOGOUT`,`IDLE`,`EXPIRED`,`DEVICE_ENDED`,`PASSWORD`,`STOLEN`). Its id is the session id in the base table of sessions |
+| br_login_refreshtoken (12.1) | session_id, token_hash (unique), used_at. Deleted 7 days after the session ended |
+| br_login_rememberedbrowser (12.1) | user_id, remembered_at, ended_at |
+
 ## br_comms
 | Table | Columns |
 |---|---|

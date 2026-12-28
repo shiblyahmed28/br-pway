@@ -21,6 +21,7 @@ dependencies = [
     "segno>=1.6",
     "python-barcode>=0.16",
     "packaging>=26.4",
+    "argon2-cffi>=25.1",
 ]
 
 [dependency-groups]

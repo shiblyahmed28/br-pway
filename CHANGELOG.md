@@ -4,6 +4,13 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 12.1 Login by mobile number, password and code: backend
+- New app `br_login` with the API `/api/v1/auth/`: website login (number and password, then a code), first login, forgotten password, phone app login, change password, log out, list and end own devices. The web app moves to it in 12.2.
+- Five wrong passwords or codes lock a number for 15 minutes (CO-212). No answer shows whether a number exists.
+- The settings `br.login.phone_days`, `web_otp` and `browser_days` are read now; new: `codes_per_number` and `tries_per_address` (CO-213, CO-227). 50 people of one office can log in within ten minutes.
+- `br.otp.channel` is `sms` by default; without an SMS provider codes still go by e-mail (D-BR-124).
+- New message `br.login.password_changed`, command `set_login_password`, and `OTP_FIXED_CODE` for a demo on the own computer.
+
 ### 11.99 Audit of phase 11
 - Fixed BUG-209: DEN roles of an install that already ran lose the right to change settings (migration `br_org.0008`), so the menu no longer shows a page that refuses them.
 - Fixed BUG-210: a direct stock out or a receipt that was sent back is listed with its reason, opens in the form with "Correct and send again" and goes out as the same paper. The keeper gets a message (`br.direct_out.sent_back`, `br.stock_in.sent_back`, `br.stock_in.rejected`). Receipts not sent yet can be cancelled from the list.

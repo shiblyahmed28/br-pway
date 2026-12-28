@@ -7,7 +7,7 @@ register(
     SettingDef(
         "br.otp.channel",
         SettingType.CHOICE,
-        "email",
+        "sms",
         "OTP channel",
         "ওটিপির মাধ্যম",
         choices=("email", "sms", "both", "user_choice"),

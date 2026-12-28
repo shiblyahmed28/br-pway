@@ -37,6 +37,8 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.login.phone_days",
     "br.login.web_otp",
     "br.login.browser_days",
+    "br.login.codes_per_number",
+    "br.login.tries_per_address",
     "br.entry.late_reason_days",
     "br.return.recipients",
     "br.store.name_format",

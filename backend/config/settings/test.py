@@ -19,5 +19,6 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 ADAPTERS = {**ADAPTERS, "file_storage": "mock", "keycloak_events": "mock", "email": "mock"}  # noqa: F405
 # Background tasks run inline under test; nothing is put on a broker.
 CELERY_TASK_ALWAYS_EAGER = True
+OTP_FIXED_CODE = ""  # tests must not depend on the developer's .env
 # A test database is thrown away, so nothing waits for the disk.
 DATABASES["default"]["OPTIONS"] = {**DATABASES["default"].get("OPTIONS", {}), "options": "-c synchronous_commit=off"}

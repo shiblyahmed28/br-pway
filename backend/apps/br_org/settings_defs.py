@@ -52,6 +52,16 @@ register(
         "When the website asks for the OTP", "ওয়েবসাইট কখন ওটিপি চাইবে", choices=("every_login", "new_browser"),
     ),
     _days("br.login.browser_days", 30, "Days until a known browser needs a code again", "কত দিন পর চেনা ব্রাউজারে আবার কোড লাগবে"),
+    SettingDef(
+        "br.login.codes_per_number", SettingType.INT, 5, "Codes one mobile number may ask for in 10 minutes",
+        "একটি মোবাইল নম্বর ১০ মিনিটে কতবার কোড চাইতে পারবে", minimum=2, maximum=20,
+    ),
+    SettingDef(
+        "br.login.tries_per_address", SettingType.INT, 200, "Logins from one network address in 10 minutes",
+        "একই নেটওয়ার্ক ঠিকানা থেকে ১০ মিনিটে কতবার লগইনের চেষ্টা করা যাবে", minimum=20, maximum=5000,
+        help_en="A whole office can share one address. Keep it well above the number of people there.",
+        help_bn="একটি অফিসের সবাই একই ঠিকানা ব্যবহার করতে পারেন। সংখ্যাটি সেখানকার লোকসংখ্যার চেয়ে অনেক বেশি রাখুন।",
+    ),
     _days("br.entry.late_reason_days", 3, "Days after which a late entry needs a reason", "কত দিনের বেশি দেরি হলে কারণ লাগবে", low=0),
     SettingDef(
         "br.return.recipients", SettingType.MULTI_CHOICE, ["division", "hq", "sub_division", "zone"],

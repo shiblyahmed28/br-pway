@@ -1,6 +1,6 @@
 # API: BR P-Way MMS (BR endpoints)
 
-Base URL: `/api/v1/` (core) · BR endpoints under `/api/v1/br/` · Auth: Keycloak bearer token + BR OTP gate (D-BR-006) · JSON · core pagination, error envelope and idempotency key are described under "Base API" at the end.
+Base URL: `/api/v1/` (core) · BR endpoints under `/api/v1/br/` · Auth: the cookie or token of our own login (`/auth/`, D-BR-123; a change by cookie needs `X-CSRFToken`), and until 12.2 a Keycloak bearer token + BR OTP gate (D-BR-006) · JSON · core pagination, error envelope and idempotency key are described under "Base API" at the end.
 Every list endpoint is filtered by the caller's office scope. Fetching an object outside the scope returns **404, not 403**, so it does not reveal that the object exists.
 
 The table is the **planned** index. Each prompt fills in the request and response details of the endpoints it builds, and the "Used by" column.
@@ -20,6 +20,16 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET/PATCH | /br/offices/{key}/roles/{role_code}/ | One role; PATCH changes names, permissions, dashboard, role type, scope mode, auto-include, map flags, `extra_offices` / `excluded_offices` (office keys, each in the caller's scope). The post never changes | `br.roles.manage` | 1.3 | |
 | GET | /br/me/scope/ | `{person {name_bn, name_en} or null, title {name_bn, name_en} (the first role, also one of no office), offices[] (stores the caller can see), everything, dashboard_type, dashboard_types[] (every dashboard the person may open, highest first), roles[] (code, post, office, role_type, dashboard_type, own_records_only, map flags), demo_mode}` | any member of the organization | 1.3 | |
 | GET | /br/dev/sms-outbox/ | Paged list of the SMS the mock adapter took, newest first: `{id, to, sender, text, encoding, parts, status, provider, created_at}`. Filter `?to=` (part of the number) | any member while `BR_DEMO_MODE` is on, otherwise `br.notify.log`. Not office data (system rows) | 2.1 | |
+| POST | /auth/login/ | Website: `{mobile, password}` -> `{next: "code", ticket, masked_target, resend_after, sent}`, or `{next: "done"}` with the session cookie in a remembered browser. `sent: false`: the message did not go out now. 400 `login_invalid` (the same for every reason); 429 `login_locked` or `login_too_many` | public (listed in `PUBLIC` of `tests/authz/br_matrix.py`) | 12.1 | from 12.2 |
+| POST | /auth/code/ | `{mobile, flow: FIRST_LOGIN\|RESET\|APP}` -> as above, the same for every number | public | 12.1 | from 12.2 |
+| POST | /auth/code/resend/ | `{ticket, channel?: "email"}` -> as above; 429 `login_code_wait` (details `retry_after`) | public, ticket | 12.1 | from 12.2 |
+| POST | /auth/code/confirm/ | `{ticket, code, remember?, device_id?, device_name?}` -> `{next: "password", ticket}`, or `{next: "done"}` with the cookie; app: `{next: "done", access_token, refresh_token, expires_in}` (`device_id` needed). 400 `code_invalid`, `code_expired`, `login_restart` | public, ticket | 12.1 | from 12.2 |
+| POST | /auth/password/ | `{ticket, new_password}`: last step of the first login and of a forgotten password; signs in. 400 `validation_error` (details `too_short`, `too_common`, `own_number`): the ticket stays good | public, ticket | 12.1 | from 12.2 |
+| POST | /auth/refresh/ | App: `{refresh_token, device_id}` -> new `{access_token, refresh_token, expires_in}`; 401 `session_ended` | public, token | 12.1 | from 18.x |
+| POST | /auth/password/change/ | `{current_password, new_password}` -> 204; other logins end | any member, own password | 12.1 | from 12.2 |
+| POST | /auth/logout/ | 204 | any member | 12.1 | from 12.2 |
+| GET | /auth/devices/ | Own browsers and phones `[{id, kind: WEB\|APP, name, ip, started_at, last_seen_at, current}]` | any member, own only | 12.1 | from 12.2 |
+| DELETE | /auth/devices/{id}/ | End one; 404 for somebody else's | any member, own only | 12.1 | from 12.2 |
 | POST | /br/otp/send/ | `{purpose: LOGIN\|DIRECT_OUT\|REQ_COLLECT, ref_type?, ref_id?}` -> `{challenge_id, channel, masked_target, resend_after}`. 429 `otp_cooldown` (details: seconds left) or `otp_rate_limited`; 403 `otp_locked`; 422 `otp_no_target` | any member; exempt from the OTP gate | 2.2 | |
 | POST | /br/otp/verify/ | `{challenge_id, code}` -> `{verified, purpose}`; a LOGIN code opens the gate for this session. 400 `otp_invalid` (details `attempts_left`) or `otp_expired`; 403 `otp_locked` | any member; exempt | 2.2 | |
 | GET, PATCH | /br/otp/preference/ | `{mode, can_choose, channel, has_email, has_mobile}`; PATCH `{channel: email\|sms}` sets the employee's `otp_channel_pref` (only meaningful when `br.otp.channel` is `user_choice`) | any member; behind the gate (code first) | 2.2 | |

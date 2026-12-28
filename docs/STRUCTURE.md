@@ -45,6 +45,8 @@ backend/apps/
                  management/commands/ (seed_br_org, import_employees)
   br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino,bulksmsbd,mimsms,sendmysms}.py
                  otp.py (OtpService) · middleware.py (OtpGate) · notify/ (catalogue, matrix, render, dispatch, log)
+  br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
+                 authentication.py, tasks.py, management/commands/set_login_password.py
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
   br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
@@ -73,6 +75,7 @@ docs/            this documentation set; docs/data/ seed data
 | Organisation | `br_org` | `br-org` | core orgs/rbac/accounts/warehouses | `modules/br_org.md` |
 | Comms & OTP | `br_comms` | `br-comms` | core notifications, br_org | `modules/br_comms.md` |
 | Items | `br_items` | `br-items` | core masterdata/inventory, br_org | `modules/br_items.md` |
+| Login | `br_login` | from 12.2 | core accounts and audit, br_org, br_comms | `modules/login.md` |
 | Store work | `br_store` | `br-store` | core inventory/workflow, br_items, br_comms | `modules/br_store.md` |
 | Transfers | `br_transfer` | `br-transfer` | br_store | `modules/br_transfer.md` |
 | Purchase | `br_purchase` | `br-purchase` | br_store | `modules/br_purchase.md` |

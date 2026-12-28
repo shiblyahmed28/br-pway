@@ -68,3 +68,14 @@ Consequences: a stored value of a removed setting is ignored. Migration `br_org.
 Context: docs/WORKFLOW.md sends codes by SMS, and the stock-out code to the SSAE.
 Decision: `br.otp.channel` stays `email` until 12.1 (CO-227) and `br.otp.direct_out_recipient` stays `issuer` until 13.3 (CO-228).
 Why: SMS is a mock here and there is no real key, so nobody could sign in; the SSAE step of stock out is built in 13.3.
+
+### D-BR-123: Our own login beside Keycloak until 12.2  (2026-12-28) · Status: accepted
+Context: 12.1 builds the login, 12.2 connects the web app and removes Keycloak.
+Decision: a new app `br_login` with its own tables. Its sessions also appear in the base list of sessions, so "Sign out everywhere" ends them. The website gets a random token in a cookie, the phone two random tokens; the server keeps only hashes. No JWT: ending a session counts at once.
+New package: `argon2-cffi`, which Django needs for Argon2 (asked for in the prompt).
+Small choices: wrong passwords and wrong codes are counted together; a website session lasts at most 10 hours, as before; one login per phone and person; a new password also ends the phone logins, because docs/WORKFLOW.md says all other sessions.
+
+### D-BR-124: Codes go by SMS, but by e-mail while there is no SMS provider  (2026-12-28) · Status: accepted
+Context: docs/WORKFLOW.md sends codes by SMS. Without a provider key the SMS only lands in the mock outbox.
+Decision: the default of `br.otp.channel` is `sms`. While nobody has chosen a channel and `SMS_PROVIDER` is `mock`, e-mail is used. A chosen `sms` is always followed.
+Why: nobody could sign in otherwise, the Admin neither. Replaces the first half of D-BR-122.

@@ -5,6 +5,17 @@ Each BR prompt that adds an endpoint adds its rows here. BR's own permission and
 
 # route -> status for a signed-in user with NO permissions (200 = authentication only)
 EXPECTED: dict[str, int] = {
+    # 12.1: the steps before the login is complete are public and POST only; the rest needs a member
+    "api/v1/auth/login/": 405,
+    "api/v1/auth/code/": 405,
+    "api/v1/auth/code/resend/": 405,
+    "api/v1/auth/code/confirm/": 405,
+    "api/v1/auth/password/": 405,
+    "api/v1/auth/refresh/": 405,
+    "api/v1/auth/password/change/": 403,
+    "api/v1/auth/logout/": 403,
+    "api/v1/auth/devices/": 403,
+    "api/v1/auth/devices/<uuid:pk>/": 403,
     "api/v1/br/config/": 200,
     "api/v1/br/me/scope/": 403,
     "api/v1/br/dashboard/<str:kind>/": 403,
@@ -421,6 +432,16 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/notify/templates/preview/", "post"): "br.notify.manage",
     ("api/v1/br/notify/deliveries/", "get"): "br.notify.log",
     ("api/v1/br/notify/deliveries/<uuid:pk>/resend/", "post"): "br.notify.manage",
+    ("api/v1/auth/login/", "post"): "auth",
+    ("api/v1/auth/code/", "post"): "auth",
+    ("api/v1/auth/code/resend/", "post"): "auth",
+    ("api/v1/auth/code/confirm/", "post"): "auth",
+    ("api/v1/auth/password/", "post"): "auth",
+    ("api/v1/auth/refresh/", "post"): "auth",
+    ("api/v1/auth/password/change/", "post"): "member",
+    ("api/v1/auth/logout/", "post"): "member",
+    ("api/v1/auth/devices/", "get"): "member",
+    ("api/v1/auth/devices/<uuid:pk>/", "delete"): "member",
     ("api/v1/br/notify/inbox/", "get"): "member",
     ("api/v1/br/notify/mine/", "get"): "member",
     ("api/v1/br/notify/inbox/unread-count/", "get"): "member",
@@ -430,4 +451,15 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
 
 
 # CR-108 (UPSTREAM-002): routes that are public on purpose; core's anonymous-401 test skips them.
-PUBLIC = frozenset({"api/v1/br/auth/set-password/request/", "api/v1/br/auth/set-password/confirm/"})
+PUBLIC = frozenset(
+    {
+        "api/v1/br/auth/set-password/request/",
+        "api/v1/br/auth/set-password/confirm/",
+        "api/v1/auth/login/",
+        "api/v1/auth/code/",
+        "api/v1/auth/code/resend/",
+        "api/v1/auth/code/confirm/",
+        "api/v1/auth/password/",
+        "api/v1/auth/refresh/",
+    }
+)

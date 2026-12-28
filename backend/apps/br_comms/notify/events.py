@@ -48,6 +48,13 @@ def register_all() -> None:
         admin_copy=True,
     )
     r(
+        "br.login.password_changed",
+        "br_login",
+        "পাসওয়ার্ড পরিবর্তন",
+        "Password changed",
+        ("SUBJECT",),
+    )
+    r(
         "br.approval.next_step",
         "br_store",
         "পরের ধাপের অনুমোদন",

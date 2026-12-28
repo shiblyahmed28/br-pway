@@ -143,7 +143,8 @@ def test_three_sends_in_ten_minutes_then_rate_limited(org):
 
 
 def test_a_client_address_has_its_own_limit(org):
-    for _ in range(otp.IP_MAX_SENDS):
+    set_setting(org, "br.login.tries_per_address", 20)
+    for _ in range(20):
         svc().send("LOGIN", user=make_person(org), ip="10.0.0.9")
     with pytest.raises(OtpRateLimited):
         svc().send("LOGIN", user=make_person(org), ip="10.0.0.9")

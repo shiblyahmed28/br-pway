@@ -138,19 +138,19 @@ register_master(
         "otp_channel", OTP, "OTP by SMS or email", "ওটিপি এসএমএস নাকি ইমেইলে", "SMS", "এসএমএস", False,
         "Decides whether codes are sent by SMS or by e-mail.",
         "কোড এসএমএস নাকি ইমেইলে পাঠানো হবে তা ঠিক করে।",
-        ("br.otp.channel",), built_in="12.1",
+        ("br.otp.channel",),
     ),
     MasterRow(
         "phone_login_days", OTP, "Login again on the phone after", "ফোনে আবার লগইন করতে হবে", "30 days", "৩০ দিন পর", False,
         "After this many days the phone app asks for a new code.",
         "এত দিন পর ফোনের অ্যাপ নতুন কোড চাইবে।",
-        ("br.login.phone_days",), built_in="12.1",
+        ("br.login.phone_days",),
     ),
     MasterRow(
         "web_otp", OTP, "Website asks for the OTP", "ওয়েবসাইট কখন ওটিপি চাইবে", "At every login", "প্রতিবার লগইনে", False,
         "Decides whether the website asks for a code at every login or only in a new browser. The Admin always needs it.",
         "ওয়েবসাইট প্রতিবার লগইনে কোড চাইবে, নাকি শুধু নতুন ব্রাউজারে, তা ঠিক করে। অ্যাডমিনের সব সময় লাগবে।",
-        ("br.login.web_otp",), built_in="12.1",
+        ("br.login.web_otp",),
     ),
     MasterRow(
         "browser_days", OTP,
@@ -158,7 +158,7 @@ register_master(
         "চেনা ব্রাউজারে আবার ওটিপি লাগবে (শুধু “নতুন ব্রাউজার” বেছে নিলে)", "30 days", "৩০ দিন পর", False,
         "After this many days a remembered browser asks for a code again.",
         "এত দিন পর মনে রাখা ব্রাউজারে আবার কোড লাগবে।",
-        ("br.login.browser_days",), built_in="12.1",
+        ("br.login.browser_days",),
     ),
     # ------------------------------------------------------------ dates and monthly return
     MasterRow(

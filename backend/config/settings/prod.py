@@ -1,10 +1,12 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import ADAPTERS, ALLOWED_HOSTS, DEBUG, FIELD_ENCRYPTION_KEYS, SECRET_KEY
+from .base import ADAPTERS, ALLOWED_HOSTS, DEBUG, FIELD_ENCRYPTION_KEYS, OTP_FIXED_CODE, SECRET_KEY
 
 if DEBUG:
     raise ImproperlyConfigured("DJANGO_DEBUG must be false in production")
+if OTP_FIXED_CODE:
+    raise ImproperlyConfigured("OTP_FIXED_CODE must be empty in production: it would open every login")
 if not SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is required in production")
 if not FIELD_ENCRYPTION_KEYS:

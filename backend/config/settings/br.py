@@ -13,6 +13,7 @@ _env = environ.Env()  # base.py has put `.env` into the environment by now; `_` 
 BR_APPS = [
     "apps.br_org",
     "apps.br_comms",
+    "apps.br_login",
     "apps.br_items",
     "apps.br_store",
     "apps.br_transfer",
@@ -94,11 +95,19 @@ CELERY_BEAT_SCHEDULE["br-requeue-notifications"] = {  # type: ignore[has-type]
 BR_OTP_GATE = _env.bool("BR_OTP_GATE", default=True)
 if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".test"):
     BR_OTP_GATE = False
+# One code that always works, for the demo and the browser tests. It counts only with DJANGO_DEBUG and BR_DEMO_MODE on
+# (`apps.br_login.services`), and production refuses to start with it.
+OTP_FIXED_CODE = _env("OTP_FIXED_CODE", default="")
+CELERY_BEAT_SCHEDULE["br-login-purge"] = {  # type: ignore[has-type]
+    "task": "br_login.purge",
+    "schedule": crontab(hour=3, minute=45),  # old login tickets and counters
+}
 # Admin events (new office, new user, a locked account...) are also e-mailed here when it is set (notify, 2.3).
 BR_ADMIN_COPY_EMAIL = _env("BR_ADMIN_COPY_EMAIL", default="")
 # The address people open; used in e-mailed links.
 BR_PUBLIC_URL = _env("BR_PUBLIC_URL", default="http://localhost:38080")
 
 REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] = [  # type: ignore[has-type]
-    "apps.br_comms.authentication.OtpGatedAuthentication"
+    "apps.br_login.authentication.LoginAuthentication",
+    "apps.br_comms.authentication.OtpGatedAuthentication",  # Keycloak, until 12.2
 ]
