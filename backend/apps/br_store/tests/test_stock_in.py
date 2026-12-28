@@ -437,9 +437,8 @@ def test_only_a_live_store_moves_stock(org, w):
 
     from apps.br_org import golive
     from apps.br_org.models import OfficeStatus
-    from core.common.exceptions import ValidationFailed
-
     from apps.inventory.models import TransactionType
+    from core.common.exceptions import ValidationFailed
 
     office = w.store.office
     kinds = TransactionType.values  # every kind there is, also one that is added later
