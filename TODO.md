@@ -9,7 +9,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 ### Phase 11: Own project, clean rules and gates
 - [x] 11.1 Rules, tracking and quality gates {opus} (ci ok e2e ok manual ok model:opus 2fd0793)
 - [x] 11.2 Remove the old product name, link and unused parts {sonnet} (ci ok e2e ok manual ok model:opus 0d44d57)
-- [ ] 11.3 Master settings: every rule in one place, proven by tests {opus}
+- [x] 11.3 Master settings: every rule in one place, proven by tests {opus} (ci ok e2e ok manual ok model:opus 6bed4f4)
 - [ ] 11.99 Phase audit {opus}
 
 ### Phase 12: Login by mobile number, people and offices
