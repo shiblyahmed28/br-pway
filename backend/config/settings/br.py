@@ -34,8 +34,7 @@ BR_SEED_HISTORY = not os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".te
 BR_DEFAULT_LANG = _env("BR_DEFAULT_LANG", default="bn")
 BR_LOGO_URL = "/br/br-logo.png"
 
-# Who delivers the set-password link of a new login (apps.br_org.notifiers). 2.2 replaces the logging stand-in with
-# the OTP service of br_comms.
+# Who tells a person that a login is ready, or where to choose a new password (apps.br_org.notifiers).
 BR_LOGIN_NOTIFIER = "apps.br_comms.notifier.MessageLoginNotifier"
 
 # E-mail and SMS (apps.br_comms, D-BR-006/007). EMAIL_MODE picks the SMTP server; the Gmail values are the

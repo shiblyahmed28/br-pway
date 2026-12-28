@@ -44,26 +44,4 @@ register(
             ),
         },
     ),
-    EventTypeDef(
-        code="accounts.user.password_reset_sent",
-        name_en="Password reset requested",
-        name_bn="পাসওয়ার্ড রিসেটের অনুরোধ",
-        build=_user_context,
-        subject_only=True,
-        admin_bcc=True,
-        variables=("user_name", "username", "organization_name", "recipient_name"),
-        default_rule=DefaultRule(("EMAIL", "IN_APP"), {"event_user": True}),
-        templates={
-            "en": Text(
-                "A password reset was requested for your account",
-                "Hello {{ recipient_name }},\nan administrator of {{ organization_name }} asked for a password reset "
-                "link to be sent to you. If you did not expect this, tell your administrator.",
-            ),
-            "bn": Text(
-                "আপনার অ্যাকাউন্টের পাসওয়ার্ড রিসেটের অনুরোধ করা হয়েছে",
-                "{{ recipient_name }},\n{{ organization_name }} এর একজন অ্যাডমিন আপনাকে পাসওয়ার্ড রিসেটের লিংক পাঠাতে "
-                "বলেছেন। আপনি এটি আশা না করে থাকলে আপনার অ্যাডমিনকে জানান।",
-            ),
-        },
-    ),
 )

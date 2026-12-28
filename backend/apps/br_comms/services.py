@@ -73,7 +73,7 @@ def send_email(
     """Send an e-mail now, or queue it for tomorrow when today's cap (`br.email.daily_cap`) is used up. Returns the
     outbox row: check `.status` (SENT, QUEUED or FAILED). The Admin gets a warning event the first time a day queues.
     An `urgent` mail (a sign-in code) is never queued: it goes even over the cap, and still counts toward it.
-    A `sensitive` mail (a code or a set-password link) is never kept: the outbox row gets a neutral subject and no text,
+    A `sensitive` mail (a code) is never kept: the outbox row gets a neutral subject and no text,
     whether it was sent or not, so a database reader cannot use it."""
     to = to.strip()
     if not _ADDRESS.match(to):
