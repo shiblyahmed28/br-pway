@@ -823,9 +823,10 @@ test('TC-LIMIT-1 to 4: the Admin adds, changes and removes limits, copies them a
     // copied to a store: the person's own limit stays where it is
     await part.getByRole('button', { name: 'Copy to other SSAE/WAY' }).click();
     await box.getByRole('combobox', { name: 'Copy to' }).fill('KST'); // a multiple select stays open
-    await admin
-      .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: KST })
-      .click();
+    const stores = admin.locator('.ant-select-dropdown:visible .ant-select-item-option');
+    await expect(stores).toHaveCount(1); // the list has been narrowed; a click before that is lost
+    await stores.filter({ hasText: KST }).click();
+    await expect(box.locator('.ant-select-selection-item')).toContainText([KST]);
     await box.getByText('Copy to other SSAE/WAY').click();
     await box.getByRole('button', { name: 'Copy', exact: true }).click();
     await expect(admin.getByText('Copied: 1 new, 0 replaced, 0 kept')).toBeVisible();

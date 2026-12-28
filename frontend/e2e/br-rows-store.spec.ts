@@ -895,8 +895,10 @@ test('TC-OUT-3: the code can come later, and the day the material left is kept',
   await keeper.getByLabel(/Description/).fill('Told on the phone yesterday');
   const day = new Date(Date.now() + 6 * 3600_000 - 24 * 3600_000).toISOString().slice(0, 10); // yesterday in Dhaka
   await keeper.getByLabel('Day the material left the store').fill(day);
+  const before = Date.now() - 1000;
   await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
   await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
+  const first = await codeFor(keeper, 'ssae.rb', before);
   await keeper.getByRole('button', { name: 'Later' }).click();
   await expect(keeper.getByLabel('Quantity')).toHaveValue('');
   const row = keeper.getByRole('row', { name: /· 4 / }).first();
@@ -904,7 +906,11 @@ test('TC-OUT-3: the code can come later, and the day the material left is kept',
   freshCodeLimit(); // the minute between two codes
   const asked = Date.now() - 1000;
   await row.getByRole('button', { name: 'Issue with OTP' }).click();
-  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  let code = first; // the two messages come within a second of each other: wait for the second one
+  await expect
+    .poll(async () => (code = await codeFor(keeper, 'ssae.rb', asked)), { timeout: 20_000 })
+    .not.toBe(first);
+  await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
   const challan = await keeper.getByTestId('challan-no').textContent();
   const kept = facts<string>(`
