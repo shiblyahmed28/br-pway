@@ -231,7 +231,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
     trail = (
         AuditLog.objects.for_org(organization)
         .filter(object_type__endswith="stockdocument", object_id=document.pk, action__startswith="br_store.direct_out.")
-        .order_by("at")
+        .order_by("at", "id")
     )
     return {
         **direct_out_row(info),
@@ -397,7 +397,7 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
         .filter(
             object_type__endswith="stockdocument", object_id=info.document_id, action__startswith="br_store.stock_in."
         )
-        .order_by("at")
+        .order_by("at", "id")
     )
     return {
         **receipt_row(info),

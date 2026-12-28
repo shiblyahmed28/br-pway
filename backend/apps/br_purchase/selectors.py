@@ -48,7 +48,7 @@ def detail(actor: User, organization: Organization, pr: PurchaseRequisition) -> 
     trail = (
         AuditLog.objects.for_org(organization)
         .filter(object_type__endswith="purchaserequisition", object_id=pr.pk)
-        .order_by("at")
+        .order_by("at", "id")
     )
     return {
         **row(pr),

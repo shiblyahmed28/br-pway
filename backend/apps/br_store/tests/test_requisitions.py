@@ -102,6 +102,23 @@ def on_hand(w, status="AVAILABLE"):
 
 
 # ---------------------------------------------------------------- the whole path
+def test_steps_of_the_same_moment_keep_their_order(org, w):
+    """BUG-213: the demo data writes and sends a requisition in one moment, and "sent" was shown before "written"."""
+    from django.db import connection
+
+    pk = sent(w, "20")
+    step(w.ic, pk, "approve")
+    with connection.cursor() as cur:  # the log refuses changes; only this test's own rows get one time, newest first
+        cur.execute("ALTER TABLE audit_auditlog DISABLE TRIGGER USER")
+        cur.execute("SELECT id FROM audit_auditlog WHERE object_id = %s ORDER BY id DESC", [pk])
+        for (row,) in cur.fetchall():
+            cur.execute("UPDATE audit_auditlog SET at = '2026-12-25T04:00:00Z' WHERE id = %s", [row])
+        cur.execute("ALTER TABLE audit_auditlog ENABLE TRIGGER USER")
+    steps = send(w.ic, "get", f"{R}{pk}/").json()["timeline"]
+    assert len({x["at"] for x in steps}) == 1
+    assert [x["action"] for x in steps] == ["created", "submitted", "approved"]
+
+
 def test_requester_asks_20_incharge_approves_12_store_issues_collector_collects_and_2_come_back(org, w):
     pk = sent(w, "20")
     assert BrReqInfo.objects.get(requisition_id=pk).via == "APP"
