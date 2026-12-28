@@ -822,7 +822,11 @@ test('TC-LIMIT-1 to 4: the Admin adds, changes and removes limits, copies them a
     await expect(keyman).toContainText('60');
     // copied to a store: the person's own limit stays where it is
     await part.getByRole('button', { name: 'Copy to other SSAE/WAY' }).click();
-    await choose(box, 'Copy to', new RegExp(KST), 'KST');
+    await box.getByRole('combobox', { name: 'Copy to' }).fill('KST'); // a multiple select stays open
+    await admin
+      .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: KST })
+      .click();
+    await box.getByText('Copy to other SSAE/WAY').click();
     await box.getByRole('button', { name: 'Copy', exact: true }).click();
     await expect(admin.getByText('Copied: 1 new, 0 replaced, 0 kept')).toBeVisible();
     // Excel out, and in again with one change
