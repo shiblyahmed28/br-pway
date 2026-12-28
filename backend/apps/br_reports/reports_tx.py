@@ -6,7 +6,7 @@ BR records through the offices the caller reaches with `br.reports.view`. Nothin
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -15,6 +15,7 @@ from django.db.models import Q, Sum
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo, RecoveryLink
 from apps.br_transfer.models import TransferOrderInfo
+from apps.inventory import selectors as inventory
 from core.accounts.models import User
 from core.organizations.models import Organization
 
@@ -277,15 +278,8 @@ SUMMARY = (
 def ledger_summary(user: User, organization: Organization, params: Params) -> Table:
     first, last = ledger.period(params)
     offices = ledger.stores(user, organization, params)
-    keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
     before: dict[tuple[Any, ...], Decimal] = defaultdict(lambda: ZERO)
-    for r in (
-        ledger.ledger(offices, params)
-        .filter(posted_at__lt=ledger.day_start(first))
-        .values(*keys)
-        .annotate(q=Sum("qty_delta"))
-    ):
-        before[tuple(r[k] for k in keys)] += r["q"]
+    before.update(inventory.balances_on(ledger.ledger(offices, params), first - timedelta(days=1)))
     rows: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     by_cat = {c: name for name, _bn, _en, cats in SUMMARY for c in cats}
     for ln in ledger.lines(user, organization, params):

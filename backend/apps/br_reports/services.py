@@ -10,7 +10,7 @@ from __future__ import annotations
 import calendar
 import logging
 import uuid
-from datetime import date, datetime, time
+from datetime import date
 from typing import Any
 
 from django.db import transaction
@@ -29,6 +29,7 @@ from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
+from core.common.digits import MONTHS_BN
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
@@ -41,7 +42,6 @@ logger = logging.getLogger(__name__)
 TYPE = "br_return_reopen"
 CHECK, SUBMIT, VIEW = "br.return.check", "br.return.submit", "br.reports.view"
 REF = "br_reports.return"
-MONTHS_BN = ("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")  # fmt: skip
 
 
 def month_label(year: int, month: int, lang: str = "bn") -> str:
@@ -216,11 +216,10 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
         )
     # one of a later month does not touch this one: a working store always has something waiting today (D-BR-101)
     after = date(ret.year + ret.month // 12, ret.month % 12 + 1, 1)
-    midnight = datetime.combine(after, time(), tzinfo=lock.DHAKA)
     waiting = (
         BrIssueInfo.objects.filter(
             office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY),
-            created_at__lt=midnight,
+            real_date__lt=after,
         ).count()
         + BrReceiptInfo.objects.filter(
             office=ret.office, stage=ReceiptStage.WAITING_INCHARGE, received_on__lt=after

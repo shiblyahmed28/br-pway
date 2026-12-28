@@ -90,7 +90,7 @@ def test_a_reversal_of_an_earlier_months_document_is_still_printed(org, w):  # n
     with connection.cursor() as cur:  # the ledger refuses updates; move the posted issue to last month at the table
         cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
         cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
-        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s WHERE txn_id = %s", [last_month, issued.pk])
+        cur.execute("UPDATE inventory_inventorymovement SET counts_on = %s WHERE txn_id = %s", [last_month, issued.pk])
         cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
         cur.execute("SET CONSTRAINTS ALL DEFERRED")
     _undo(issued)

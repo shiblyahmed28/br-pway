@@ -111,8 +111,7 @@ class StockInLookupView(_Base):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
         organization, office = _store(request, request.query_params.get("office", ""))
-        needs = services_in.waits_for_incharge(_actor(request), organization, office)
-        return Response({**selectors.stock_in_lookup(organization, office), "needs_incharge": needs})
+        return Response(selectors.stock_in_lookup(_actor(request), organization, office))
 
 
 class StockInItemsView(_Base):

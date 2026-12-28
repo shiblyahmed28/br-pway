@@ -70,6 +70,15 @@ from django.db.models import Sum
 from apps.inventory.models import InventoryBalance
 print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="RB", item__name_bn="${item}", pool__code="${pool}", grade__code="${grade}", status__code="${status}").aggregate(t=Sum("on_hand"))["t"] or 0))`);
 
+/** A challan attached to a receipt that is still a draft: every kind but recovered material needs one. */
+const attach = async (page: Page, id: string) => {
+  const paper = await upload(page, '/attachments/', PDF, {
+    owner_type: 'br_store.stockin',
+    owner_id: id,
+  });
+  expect(paper.status).toBe(201);
+};
+
 const work = () => ({
   work_type: f.work,
   line_side: ['Up'],
@@ -222,6 +231,7 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   const direct = await call<Doc>(keeper, 'post', '/stock-in/', receive('DIRECT', 'PET'));
   expect(direct.status, direct.text).toBe(201);
   expect(Number(direct.body.total)).toBe(250);
+  await attach(keeper, direct.body.id);
   await call(keeper, 'post', `/stock-in/${direct.body.id}/submit/`);
   await answer(incharge, direct.body.id);
   expect(held(CHAIR, 'PET')).toBe(before); // checked, not yet stock
@@ -246,12 +256,8 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   expect(project.status, project.text).toBe(201);
   const bare = await call(keeper, 'post', `/stock-in/${project.body.id}/submit/`);
   expect(bare.status).toBe(400);
-  expect(bare.text).toContain('Attach the procurement papers first');
-  const paper = await upload(keeper, '/attachments/', PDF, {
-    owner_type: 'br_store.stockin',
-    owner_id: project.body.id,
-  });
-  expect(paper.status).toBe(201);
+  expect(bare.text).toContain('Attach at least one photo or PDF');
+  await attach(keeper, project.body.id);
   const sar = held(CHAIR, 'SAR');
   expect((await call(keeper, 'post', `/stock-in/${project.body.id}/submit/`)).status).toBe(200);
   await answer(incharge, project.body.id);
@@ -445,6 +451,7 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
     lines: [{ item: String(line.item), pool: 'CON', grade: 'NEW', qty: '5', rate: '10' }],
   });
   expect(consumable.status, consumable.text).toBe(201);
+  await attach(keeper, consumable.body.id);
   await call(keeper, 'post', `/stock-in/${consumable.body.id}/submit/`);
   await answer(incharge, consumable.body.id);
   await answer(officer, consumable.body.id);
@@ -718,6 +725,7 @@ test('TC-STORE-34: a posted receipt is undone: the store asks, the AEN sends bac
       lines: [{ item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: '6', rate: '25' }],
     }),
   );
+  await attach(keeper, made.id);
   ok(await call(keeper, 'post', `/stock-in/${made.id}/submit/`));
   await answer(incharge, made.id);
   await answer(officer, made.id);
@@ -1050,4 +1058,129 @@ from apps.br_store.models import BrIssueInfo
 print("E2E " + json.dumps(BrIssueInfo.objects.get(challan_no="${challan}").real_date.isoformat()))`);
   expect(kept).toBe(day);
   await keeper.getByRole('button', { name: 'Done' }).click();
+});
+
+/** The stock in form, filled for one item with a challan; `day` as YYYY-MM-DD. */
+async function fillReceipt(keeper: Page, item: string, qty: string, day?: string) {
+  await keeper.goto('/br/in');
+  await pickItem(keeper, item);
+  await keeper.getByLabel('Qty').fill(qty);
+  await keeper.getByLabel(/Unit rate/).fill('25');
+  await keeper.getByLabel('Challan / voucher').setInputFiles(PDF);
+  if (day) await keeper.getByLabel('Received on').fill(day);
+}
+const daysAgo = (days: number) =>
+  new Date(Date.now() + 6 * 3600_000 - days * 24 * 3600_000).toISOString().slice(0, 10);
+
+test('TC-IN-9 to 11: a late receipt asks why; the SSAE and the AEN read it and approve', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'IMP');
+  const why = `Challan came late ${Date.now()}`;
+  await fillReceipt(keeper, CHAIR, '7', daysAgo(5));
+  const send = keeper.getByRole('button', { name: 'Submit', exact: true });
+  await send.click();
+  await expect(keeper.getByText('Say why this is entered late.')).toBeVisible();
+  await keeper.getByLabel('Reason for the late entry').fill(why);
+  await expect(keeper.getByText(/The SSAE checks this, then the AEN/)).toBeVisible();
+  await send.click();
+  await expect(keeper.getByText('Sent for approval')).toBeVisible();
+  await keeper.getByRole('button', { name: 'Done' }).click();
+  for (const officer of [await people.incharge(browser), await people.aen(browser)]) {
+    expect(held(CHAIR, 'IMP')).toBe(before); // it waits, so it is not stock
+    await officer.goto('/br/approvals');
+    const row = officer.getByRole('row', { name: /Direct/ }).first();
+    await row.getByRole('button', { name: 'View' }).click();
+    const drawer = officer.locator('.ant-drawer').last();
+    await expect(drawer.getByText(why)).toBeVisible();
+    await drawer.getByRole('button', { name: 'Approve' }).click();
+    await expect(officer.getByText('Answered.').first()).toBeVisible();
+  }
+  await expect.poll(() => held(CHAIR, 'IMP')).toBe(before + 7);
+  const days = facts<string[]>(`
+import json
+from apps.br_store.models import BrReceiptInfo
+t = BrReceiptInfo.objects.get(late_reason="${why}").document.transaction
+print("E2E " + json.dumps([t.real_date.isoformat(), t.counts_on.isoformat()]))`);
+  expect(days[0]).toBe(daysAgo(5));
+  expect([daysAgo(5), daysAgo(0)]).toContain(days[1]); // the second when that month is submitted already
+});
+
+test('TC-IN-12: with the AEN step off for this kind the SSAE is the last one', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const incharge = await people.incharge(browser);
+  const before = held(CHAIR, 'IMP');
+  rule('br.approval.direct_in', false);
+  try {
+    await fillReceipt(keeper, CHAIR, '3');
+    await expect(
+      keeper.getByText('The SSAE checks this. After that it counts as stock.'),
+    ).toBeVisible();
+    await keeper.getByRole('button', { name: 'Submit', exact: true }).click();
+    await expect(keeper.getByText('Sent for approval')).toBeVisible();
+    await incharge.goto('/br/approvals');
+    await incharge
+      .getByRole('row', { name: /Direct/ })
+      .first()
+      .getByRole('button', { name: 'Approve' })
+      .click();
+    await expect(incharge.getByText('Answered.').first()).toBeVisible();
+    await expect.poll(() => held(CHAIR, 'IMP')).toBe(before + 3);
+  } finally {
+    rule('br.approval.direct_in', null);
+  }
+});
+
+test('TC-IN-13: a late stock out that yesterday could not bear is refused with the day', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  // what the store held at the end of yesterday, and the day a paper of yesterday counts on
+  const [had, counts] = facts<[number, string]>(`
+import json
+from datetime import date
+from apps.br_org.models import Office
+from apps.br_store.services_dates import counting_day
+from apps.inventory.selectors import balances_on, store_ledger
+office, day = Office.objects.get(key="${RB}"), date.fromisoformat("${daysAgo(1)}")
+rows = store_ledger([office.warehouse_id]).filter(item__name_bn="${CHAIR}", pool__code="IMP", grade__code="NEW")
+print("E2E " + json.dumps([float(sum(balances_on(rows, day).values())), counting_day(office, day).isoformat()]))`);
+  const more = Math.ceil(had) + 1;
+  const goods = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'DIRECT',
+      header: { received_on: daysAgo(0), from_whom: 'Rows', voucher_no: 'V-13' },
+      lines: [
+        { item: f.items[CHAIR], pool: 'IMP', grade: 'NEW', qty: String(more + 10), rate: '25' },
+      ],
+    }),
+  );
+  await attach(keeper, goods.id);
+  ok(await call(keeper, 'post', `/stock-in/${goods.id}/submit/`));
+  await answer(await people.incharge(browser), goods.id);
+  await answer(await people.aen(browser), goods.id);
+
+  await keeper.goto('/br/out');
+  await keeper.waitForLoadState('networkidle');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  await choose(keeper, 'Gang', /74/);
+  await choose(keeper, 'Person', /Karim/);
+  await pickItem(keeper, CHAIR);
+  await keeper.getByLabel('Quantity').fill(String(more)); // today it is there, yesterday it was not
+  await choose(keeper, 'Work type', /./);
+  await keeper.getByLabel(/Description/).fill('More than there was');
+  await keeper.getByLabel('Day the material left the store').fill(daysAgo(1));
+  await keeper
+    .locator('button:not(li button, td button)', { hasText: /Issue with OTP|Send for approval/ })
+    .click();
+  const refused = keeper.getByText(/this cannot have left it by then/);
+  // on the first of a month yesterday may lie in a submitted month: then it counts today and nothing is wrong
+  if (counts === daysAgo(1)) await expect(refused.first()).toBeVisible();
+  else await expect(refused).toHaveCount(0);
+  await keeper.goto('/br/out');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
 });

@@ -34,8 +34,13 @@ export interface RecoveryIssue {
 export interface InLookup {
   batches: SourceBatchRef[];
   issues: RecoveryIssue[];
-  rate_required: boolean;
-  needs_incharge: boolean;
+  /** The kinds that need a unit rate, and those that need a paper. */
+  rate_kinds: ReceiptKind[];
+  paper_kinds: ReceiptKind[];
+  /** Who approves a paper of the caller, by kind and in this order; nobody: it is posted at once. */
+  approvers: Record<ReceiptKind, ('incharge' | 'subdiv')[]>;
+  /** An entry more days late than this needs a reason. */
+  late_reason_days: number;
 }
 
 export interface ReceivableItem {
@@ -52,6 +57,7 @@ export interface ReceiptInput {
   kind: ReceiptKind;
   header: {
     received_on: string;
+    late_reason?: string;
     from_whom: string;
     voucher_no: string;
     pr_ref?: string;
@@ -180,6 +186,9 @@ export interface ReceiptRow {
   office: string;
   number: string;
   received_on: string;
+  late_reason: string;
+  /** Set when it counts in a later month than it was received in. */
+  late_remark: { bn: string; en: string };
   from_whom: string;
   voucher_no: string;
   note: string;

@@ -161,3 +161,18 @@ Decision:
 - Unserviceable stock is neither counted nor held for a requisition (CO-246).
 Why: one way out of the store, one check, and nobody waits for another person's line.
 Consequences: one request can have two numbers. The pages link to each other.
+
+### D-BR-132: A paper has three days: when it happened, when it was entered, and the day it counts on  (2026-12-29) · Status: accepted
+Context: 13.5. `docs/WORKFLOW.md` says that reports use the real date and that a late paper of a submitted month goes into the current month. These details were not written there.
+Decision:
+- The ledger keeps `real_date`, `posted_at` and `counts_on`. `counts_on` is the real date, or the day of posting when that month is submitted. All balances, reports, limits and KPIs read `counts_on`, so no report has to know about submitted months.
+- When a later month is submitted but an earlier one is not, a late paper of the earlier one also counts today: it would change the opening of a return that is already sent.
+- When the current month is submitted as well, the paper is refused, as before.
+- "Negative on any day" means at the end of a day, per item, category and condition of the store.
+- Only stock in and direct stock out ask for a day. A requisition counts on the day of its code. Reversals count on the day they are made.
+- The rate is needed for what was bought (purchase requisition, contract, direct) and optional for the rest.
+- With both approvals of a kind switched off, a receipt of the keeper is posted at once. One written by the SSAE still goes to the AEN/SAEN.
+- What was posted before this step counts on the day it was entered. The returns of those months were made with it.
+- The nightly job makes the dashboard figures of the days again that a late paper changed.
+Why: one stored day keeps every figure the same everywhere, and a return that was sent never changes.
+Consequences: one more date and index in the ledger. The migration fills it for all old rows.

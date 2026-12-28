@@ -46,7 +46,7 @@ register_master(
         "On, for each kind", "চালু, প্রতিটি ধরনের জন্য", True,
         "When on, received material counts as stock only after the AEN/SAEN has approved it.",
         "চালু থাকলে এইএন/এসএইএন অনুমোদন করার পরই গৃহীত মাল মজুদ হিসেবে গণ্য হবে।",
-        tuple(f"br.approval.{kind}" for kind in STOCK_IN_KINDS), built_in="13.5",
+        tuple(f"br.approval.{kind}" for kind in STOCK_IN_KINDS),
     ),
     MasterRow(
         "subdivision_approver", APPROVALS,
@@ -165,7 +165,7 @@ register_master(
         "late_entry_days", MONTH, "Reason needed for a late entry after", "দেরিতে এন্ট্রির কারণ লাগবে", "3 days", "৩ দিন পর", False,
         "An entry whose real date is older than this needs a reason.",
         "প্রকৃত তারিখ এর চেয়ে পুরোনো হলে কারণ লিখতে হবে।",
-        ("br.entry.late_reason_days",), built_in="13.5",
+        ("br.entry.late_reason_days",),
     ),
     MasterRow(
         "return_days", MONTH, "Draft day, due day, reminder", "খসড়ার দিন, জমার শেষ দিন, স্মরণ করানো",

@@ -139,12 +139,13 @@ export interface LimitAsk {
 const nameOf = (l: { item: string; pool?: string }) => `${l.item}|${l.pool ?? ''}`;
 
 /** The check of a paper while it is typed, a moment after the last key. `person`: an employee, `me`, or `''` for
- *  office use; undefined while nobody is chosen (nothing is asked then). Returns the answer for a line. */
+ *  office use; undefined while nobody is chosen (nothing is asked then). `day`: the real date, its month counts. Returns the answer for a line. */
 export function useLimitCheck(
   office: string | undefined,
   person: string | undefined,
   lines: LimitAsk[],
   but?: string,
+  day?: string,
 ): (line: { item: string; pool?: string }) => LimitCheck | undefined {
   const asked = lines
     .filter((l) => l.item)
@@ -156,7 +157,7 @@ export function useLimitCheck(
     return () => clearTimeout(timer);
   }, [text]);
   const found = useQuery({
-    queryKey: [...KEY, 'check', office, person, but ?? '', settled],
+    queryKey: [...KEY, 'check', office, person, but ?? '', day ?? '', settled],
     enabled: Boolean(office) && person !== undefined && settled !== '[]',
     placeholderData: keepPreviousData,
     meta: { silent: true }, // only a hint: the server checks again when the paper is sent
@@ -164,7 +165,7 @@ export function useLimitCheck(
       const said = JSON.parse(settled) as typeof asked;
       const checks = await apiFetch<LimitCheck[]>('/api/v1/br/limits/check/', {
         method: 'POST',
-        body: { office, person, but: but || null, lines: said },
+        body: { office, person, but: but || null, day: day || null, lines: said },
       });
       return Object.fromEntries(said.map((l, i) => [nameOf(l), checks[i]]));
     },

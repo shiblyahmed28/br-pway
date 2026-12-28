@@ -40,6 +40,7 @@ class LimitCheckSerializer(serializers.Serializer[dict[str, object]]):
     office = serializers.CharField(max_length=100)
     person = serializers.CharField(max_length=40, required=False, allow_blank=True)  # "me", an employee, or nobody
     but = serializers.UUIDField(required=False, allow_null=True)  # the paper being corrected
+    day = serializers.DateField(required=False, allow_null=True)  # the real date; today when left out
     lines = serializers.ListField(child=LimitAskSerializer(), max_length=100)
 
 

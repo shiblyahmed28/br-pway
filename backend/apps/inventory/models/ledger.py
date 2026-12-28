@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib.postgres.indexes import BrinIndex
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from core.common.models import BaseModel, OrgOwnedModel, UUIDv7
 
@@ -48,7 +49,8 @@ class InventoryMovement(OrgOwnedModel):
     )
     unit_cost = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
     balance_after = models.DecimalField(max_digits=18, decimal_places=6)  # on hand of the balance after this movement
-    posted_at = models.DateTimeField()
+    posted_at = models.DateTimeField()  # when it was entered
+    counts_on = models.DateField(default=timezone.localdate)  # the day it counts on, see InventoryTransaction
     posted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
@@ -61,6 +63,7 @@ class InventoryMovement(OrgOwnedModel):
         indexes = [
             models.Index(fields=["organization", "item", "warehouse", "posted_at"], name="inv_mov_item_wh_time_idx"),
             BrinIndex(fields=["posted_at"], name="inv_mov_posted_brin"),
+            models.Index(fields=["warehouse", "item", "counts_on"], name="inv_mov_wh_item_day_idx"),
         ]
 
     def save(self, *args: Any, **kwargs: Any) -> None:

@@ -103,8 +103,9 @@ def _direct_out(organization: Organization, pk: uuid.UUID) -> Found | None:
     )
     if info is None:
         return None
+    day = f"{info.real_date:%d/%m/%Y}"
     facts = [*_person("receiver", info.employee), *_gang(info.gang), *_named("work", info.work_type), *_km(info),
-             *_fact("work_desc", info.work_desc_bn), *_limits(line_checks(info).values())]  # fmt: skip
+             *_fact("work_desc", info.work_desc_bn), *_fact("real_date", bn_digits(day), day), *_fact("late_reason", info.late_reason), *_limits(line_checks(info).values())]  # fmt: skip
     return facts, _document_lines(info.document)
 
 
@@ -120,7 +121,7 @@ def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
     lines = _document_lines(info.document)
     value = f"৳{money(sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)))}"
     facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
-             *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
+             *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("late_reason", info.late_reason), *_fact("challan", info.issue.challan_no if info.issue else ""),
              *_fact("value", bn_digits(value), value), *_fact("note", info.note)]  # fmt: skip
     return facts, lines
 

@@ -18,6 +18,7 @@ from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.br_store.models import BrDamage, BrReceiptInfo, ReceiptKind
 from apps.br_store.selectors_stock import PERMISSION, StockFilters, stock_view, stores_in_reach
+from apps.inventory import selectors as inventory
 from apps.inventory.models import InventoryMovement
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
@@ -213,9 +214,7 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
     end = params.day_to or today
     ft = _ft(organization)
     offices = {o.warehouse_id: o for o in _offices(user, organization, params)}
-    ledger = InventoryMovement.objects.filter(warehouse_id__in=list(offices)).exclude(
-        Q(status__code="IN_TRANSIT") | Q(location__system_type="IN_TRANSIT") | Q(txn__txn_type="STATUS_CHANGE")
-    )
+    ledger = inventory.store_ledger(list(offices))
     if params.pool:
         ledger = ledger.filter(pool__code=params.pool.upper())
     if params.grade:
@@ -229,10 +228,9 @@ def stock_register(user: User, organization: Organization, params: Params) -> Ta
     table: dict[tuple[Any, ...], dict[str, Decimal]] = defaultdict(
         lambda: dict.fromkeys(("opening", *MOVES, "current"), ZERO)
     )
-    for r in ledger.filter(posted_at__lt=_day(start)).values(*keys).annotate(q=Sum("qty_delta")):
-        key = tuple(r[k] for k in keys)
-        table[key]["opening"] += r["q"]
-    inside = ledger.filter(posted_at__gte=_day(start), posted_at__lt=_day(end, True))
+    for held, qty in inventory.balances_on(ledger, start - timedelta(days=1)).items():
+        table[held]["opening"] += qty
+    inside = ledger.filter(counts_on__gte=start, counts_on__lte=end)
     docs = set(inside.values_list("txn__source_doc_id", flat=True))
     recovered = set(
         BrReceiptInfo.objects.filter(document_id__in=docs, kind=ReceiptKind.RECOVERED).values_list(
@@ -361,8 +359,8 @@ def dead_stock(
 ) -> Table:
     """`stock_rows`: the stock view the caller already read for the same offices (the dashboard), to skip a second one."""
     months = int(settings_selectors.get("br.dead_stock.months", org=organization))
-    now = timezone.now()
-    cutoff = now - timedelta(days=30 * months)
+    today = timezone.localdate()
+    cutoff = today - timedelta(days=30 * months)
     offices = {o.key: o for o in _offices(user, organization, params)}
     source = stock_rows if stock_rows is not None else stock_view(user, organization, _filters(params))
     stock = [r for r in source if r["on_hand"] > 0]
@@ -372,11 +370,11 @@ def dead_stock(
     keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
     left = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
-        for r in lines.filter(LEFT_THE_STORE).values(*keys).annotate(m=Max("posted_at"))
+        for r in lines.filter(LEFT_THE_STORE).values(*keys).annotate(m=Max("counts_on"))
     }
     first = {
         (r["warehouse_id"], r["item_id"], r["pool_id"], r["grade_id"]): r["m"]
-        for r in lines.values(*keys).annotate(m=Min("posted_at"))
+        for r in lines.values(*keys).annotate(m=Min("counts_on"))
     }
     last: dict[tuple[Any, ...], Any] = {k: left.get(k, v) for k, v in first.items()}
     from apps.inventory.models import StockGrade, StockPool
@@ -390,12 +388,12 @@ def dead_stock(
         moved = last.get((office.warehouse_id, uuid_of(r["item"]), pools[r["pool"]], grades[r["grade"]]))
         if moved is not None and moved >= cutoff:
             continue
-        idle = int((now - moved).days // 30) if moved else None
+        idle = int((today - moved).days // 30) if moved else None
         rows.append(
             {
                 **r,
                 "ft_in": r["uom"] in ft,
-                "last_move": moved.astimezone(DHAKA).date().isoformat() if moved else "",
+                "last_move": moved.isoformat() if moved else "",
                 "months": idle if idle is not None else months,
             }
         )

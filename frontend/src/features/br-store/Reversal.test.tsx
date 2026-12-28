@@ -57,6 +57,7 @@ describe('Reversal', () => {
       office: 'SSAE/WAY-CML',
       number: 'GR/12',
       received_on: '2026-12-28',
+      late_remark: { bn: '', en: '' },
       from_whom: 'Supplier',
       voucher_no: '',
       note: '',

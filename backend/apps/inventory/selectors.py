@@ -786,3 +786,39 @@ def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Co
         FreeStock(x.location_id, x.item_id, x.lot_id, x.unit_id, x.on_hand - x.reserved, x.pool_id, x.grade_id)
         for x in rows
     ]
+
+
+# ---------------------------------------------------------------- the stock of a store on any day
+# (warehouse, item, pool, grade): how a store counts its stock, wherever it lies and whatever its status
+type StoreKey = tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]
+STORE_KEY = ("warehouse_id", "item_id", "pool_id", "grade_id")
+ON_THE_ROAD = "IN_TRANSIT"
+
+
+def store_ledger(warehouse_ids: Collection[Any]) -> QuerySet[InventoryMovement]:
+    """The movements of the stores' own stock: not what is on the road, not plain status changes."""
+    return InventoryMovement.objects.filter(warehouse_id__in=warehouse_ids).exclude(
+        Q(status__code=ON_THE_ROAD)
+        | Q(location__system_type=ON_THE_ROAD)
+        | Q(txn__txn_type=TransactionType.STATUS_CHANGE)
+    )
+
+
+def balances_on(ledger: QuerySet[InventoryMovement], day: date) -> dict[StoreKey, Decimal]:
+    """What the stores held at the end of that day, by the day each movement counts on. The one way to look back: the
+    check of a late entry and every report use it. `ledger`: `store_ledger()`, narrowed as the caller needs."""
+    rows = ledger.filter(counts_on__lte=day).order_by().values_list(*STORE_KEY).annotate(q=Sum("qty_delta"))
+    return {(w, i, p, g): qty for w, i, p, g, qty in rows}
+
+
+def lowest_since(key: StoreKey, day: date) -> tuple[date, Decimal]:
+    """The day since `day` (included) with the smallest stock at its end, and that stock. The first such day."""
+    ledger = store_ledger([key[0]]).filter(item_id=key[1], pool_id=key[2], grade_id=key[3])
+    held = balances_on(ledger, day).get(key, Decimal(0))
+    low = (day, held)
+    later = ledger.filter(counts_on__gt=day).order_by().values_list("counts_on").annotate(q=Sum("qty_delta"))
+    for when, change in sorted(later):
+        held += change
+        if held < low[1]:
+            low = (when, held)
+    return low

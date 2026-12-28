@@ -10,7 +10,7 @@ import {
   type ReceiptRow,
 } from '@/api/brStockIn';
 import { errorText } from '@/api/errors';
-import { localizeDigits } from '@/i18n/digits';
+import { formatDay } from '@/features/br-common/date';
 import { PaperList } from '@/features/br-common/PaperList';
 import { SourceBatches } from './SourceBatches';
 import { ReversalButton } from './returns/ReversalButton';
@@ -64,7 +64,12 @@ export default function ReceiptsPage() {
           {
             title: t('in.list.date'),
             dataIndex: 'received_on',
-            render: (v: string) => localizeDigits(v, i18n.language),
+            render: (v: string, row) => (
+              <>
+                {formatDay(v, i18n.language)}
+                {row.late_remark.bn && <div>{bn ? row.late_remark.bn : row.late_remark.en}</div>}
+              </>
+            ),
           },
           { title: t('in.list.from'), dataIndex: 'from_whom' },
           {
@@ -127,6 +132,10 @@ export default function ReceiptsPage() {
               {t('in.list.from')}: {one.data.from_whom} · {t('in.list.voucher')}:{' '}
               {one.data.voucher_no || '—'}
               {one.data.pr_ref ? ` · ${t('in.header.prRef')}: ${one.data.pr_ref}` : ''}
+            </p>
+            <p>
+              {t('in.header.receivedOn')}: {formatDay(one.data.received_on, i18n.language)}
+              {one.data.late_reason ? ` · ${t('late.reason')}: ${one.data.late_reason}` : ''}
             </p>
             <Table
               rowKey="line_no"

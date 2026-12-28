@@ -160,7 +160,7 @@ function Wizard({ office }: { office: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each paper asked for
   }, [asked, workTypes]);
 
-  const limitOf = useLimitCheck(office, limitPerson(form), form.lines, form.paper);
+  const limitOf = useLimitCheck(office, limitPerson(form), form.lines, form.paper, form.realDate);
 
   if (lookup.isLoading || !lookup.data) return <LoadingState />;
   const data = lookup.data;

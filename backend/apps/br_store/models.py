@@ -179,6 +179,7 @@ class BrIssueInfo(BaseModel, OrgOwnedModel):
     work_type = models.ForeignKey(WorkType, on_delete=models.PROTECT, related_name="+")
     line_side = ArrayField(models.CharField(max_length=4), default=list, blank=True)  # Up, Down, Yard
     real_date = models.DateField(default=timezone.localdate)  # the day the items left, not the day of the entry
+    late_reason = models.CharField(max_length=300, blank=True, default="", db_default="")  # why it is entered so late
     km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     work_desc_bn = models.TextField(blank=True)  # goes to "To what work issued" of the B.R.E/1730
@@ -285,7 +286,8 @@ class BrReceiptInfo(BaseModel, OrgOwnedModel):
         max_length=60, blank=True
     )  # AGAINST_PR: the purchase requisition number (lines come with 5.3)
     issue = models.ForeignKey(BrIssueInfo, null=True, blank=True, on_delete=models.PROTECT, related_name="receipts")
-    received_on = models.DateField()
+    received_on = models.DateField()  # the real date
+    late_reason = models.CharField(max_length=300, blank=True, default="", db_default="")  # why it is entered so late
     from_whom = models.CharField(max_length=200, blank=True)
     voucher_no = models.CharField(max_length=80, blank=True)  # contract / voucher / challan number of the papers
     note = models.CharField(max_length=500, blank=True)

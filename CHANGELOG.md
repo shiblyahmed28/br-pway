@@ -4,6 +4,15 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.5 Stock in, real date and late entry
+- A receipt or a direct stock out counts on the day it happened, in the monthly return, the reports, the monthly limit and the dashboards (BUG-204, CO-251). The day of entry is kept beside it.
+- When the return of that month is submitted, it counts in the current month with the remark "late entry, 29 November 2026", in Bangla on the return.
+- An entry more than three days late needs a reason, which the SSAE and the AEN/SAEN read before they approve. The number of days is a master setting (CO-231).
+- A late stock out that an earlier day could not bear is refused, and the message names the day.
+- Every stock in except recovered material needs at least one paper (CO-214). The rate is needed only for what was bought.
+- The approval of the AEN/SAEN for stock in can be switched off per store and kind (CO-231).
+- After the update: `migrate`. Old entries keep the day they were entered.
+
 ### 13.4 Requisition from request to stock out
 - The keeper puts the items ready and the requester is told. The stock leaves with the code of the SSAE, exactly as a direct stock out, and the challan is printed at once. Before, the stock went down first and the requester got a code.
 - Lines within the limit no longer wait for a line above it: they go on under a number of their own.

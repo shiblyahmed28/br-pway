@@ -245,6 +245,12 @@ flowchart TD
   J -- no --> L[Shortage with reason, write-off waiting]
 ```
 
+### 5.4a Entering a paper late
+- Set the real day in "Received on" (stock in) or "Day the material left the store" (direct stock out). A day to come is refused.
+- More than three days late: a field for the reason opens. The approvers read it.
+- The paper counts on its real day. When the return of that month is submitted, it counts today and the return of this month shows "বিলম্বিত এন্ট্রি" with the real day. If it must go into the old month, the DEN opens that month again first.
+- "On 25/11/2026 the store had only 10 …": on that day there was less than you want to send out. Check the day and the quantity, or enter the missing receipt first.
+
 ### 5.5 Purchase requisition and stock in against it
 
 ```mermaid

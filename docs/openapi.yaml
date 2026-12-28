@@ -18104,6 +18104,9 @@ components:
           minLength: 1
         real_date:
           type: string
+        late_reason:
+          type: string
+          maxLength: 300
         lines:
           type: array
           items:
@@ -20479,6 +20482,10 @@ components:
         but:
           type: string
           format: uuid
+          nullable: true
+        day:
+          type: string
+          format: date
           nullable: true
         lines:
           type: array
@@ -23969,6 +23976,9 @@ components:
           minLength: 1
         real_date:
           type: string
+        late_reason:
+          type: string
+          maxLength: 300
         lines:
           type: array
           items:

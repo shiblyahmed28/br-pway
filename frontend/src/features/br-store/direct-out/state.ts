@@ -29,6 +29,7 @@ export interface FormState {
   recoveryQty: string;
   /** The day the material left the store (YYYY-MM-DD); empty: today. */
   realDate: string;
+  lateReason: string;
   /** The paper being corrected after a send back, and why it came back; empty for a new issue. */
   paper: string;
   paperNote: string;
@@ -58,6 +59,7 @@ export const emptyForm = (office: string): FormState => ({
   recovery: false,
   recoveryQty: '',
   realDate: '',
+  lateReason: '',
   paper: '',
   paperNote: '',
 });
@@ -113,6 +115,7 @@ export function fromPaper(doc: DirectOutFull, stock: StockItem[], workTypes: Wor
       recovery: doc.expects_recovery,
       recoveryQty: plain(doc.expected_recovery_qty),
       realDate: doc.real_date,
+      lateReason: doc.late_reason,
       paper: doc.id,
       paperNote: doc.note,
     },
@@ -164,7 +167,7 @@ export function toInput(form: FormState): DirectOutInput {
     receiver:
       form.kind === 'OFFICE_USE' ? { kind: form.kind } : { kind: form.kind, employee: form.person },
     request_via: form.via,
-    ...(form.realDate ? { real_date: form.realDate } : {}),
+    ...(form.realDate ? { real_date: form.realDate, late_reason: form.lateReason } : {}),
     work: {
       work_type: form.workType,
       line_side: form.sides,

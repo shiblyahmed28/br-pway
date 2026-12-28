@@ -422,11 +422,13 @@
       "inspection": "Inspection report",
       "challan": "Challan / voucher",
       "add": "Choose file",
-      "required": "Procurement papers are required for this kind of receipt."
+      "required": "Attach at least one paper (contract, inspection report or challan)."
     },
     "review": {
-      "incharge": "The Store In-Charge checks this, then the AEN/SAEN approves it. After that it counts as stock.",
-      "direct": "This goes to the AEN/SAEN for approval. After that it counts as stock.",
+      "incharge_subdiv": "The SSAE checks this, then the AEN/SAEN approves it. After that it counts as stock.",
+      "subdiv": "This goes to the AEN/SAEN for approval. After that it counts as stock.",
+      "incharge": "The SSAE checks this. After that it counts as stock.",
+      "nobody": "It counts as stock as soon as you submit it.",
       "submit": "Submit",
       "sending": "Sending…"
     },
@@ -437,7 +439,7 @@
       "pr": "Enter the purchase requisition number.",
       "source": "Name the project, contract or section.",
       "issue": "Choose the issue.",
-      "papers": "Attach the procurement papers."
+      "papers": "Attach at least one paper."
     },
     "done": {
       "title": "Stock received",
@@ -865,7 +867,9 @@
       "value": "Total value",
       "month": "Month",
       "pr": "Purchase requisition",
-      "reversal_of": "Paper to reverse"
+      "reversal_of": "Paper to reverse",
+      "late_reason": "Reason for the late entry",
+      "real_date": "Day the material left the store"
     },
     "line": {
       "item": "Item",
@@ -937,5 +941,10 @@
       "WAYMAN": "Wayman",
       "OTHER": "Other posts and office use"
     }
+  },
+  "late": {
+    "reason": "Reason for the late entry",
+    "hint": "An entry more than {{days}} days late needs a reason.",
+    "missing": "Say why this is entered late."
   }
 }

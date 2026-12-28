@@ -35,9 +35,9 @@ def assert_open(office: Any, when: date | datetime) -> None:
 
 
 def on_posted(txn: Any, original: Any, actor: Any) -> None:
-    """Runs inside every core posting: a store whose month is locked takes no posting dated in that month."""
+    """Runs inside every core posting: a store whose month is locked takes no posting that counts in that month."""
     from apps.br_org.models import Office
 
     office = Office.objects.filter(warehouse_id=txn.warehouse_id).first()
     if office is not None and txn.posted_at is not None:
-        assert_open(office, txn.posted_at)
+        assert_open(office, txn.counts_on)

@@ -33,6 +33,7 @@ const LOOKUP = {
   approval: 'above_limit',
   in_charge: false,
   otp_required: true,
+  late_reason_days: 3,
 };
 const ITEM = {
   id: 'i1',
@@ -112,6 +113,7 @@ function setup(
     http.post('*/api/v1/br/direct-out/d1/otp/', () =>
       HttpResponse.json({
         otp_required: true,
+        late_reason_days: 3,
         challenges: {
           incharge: { challenge_id: 'c1', channel: 'email', masked_target: 'k***@example.test' },
         },
@@ -448,8 +450,14 @@ describe('DirectOutPage', () => {
     fireEvent.change(screen.getByLabelText('Day the material left the store'), {
       target: { value: '2026-01-05' },
     });
+    await user.type(screen.getByLabelText('Reason for the late entry'), 'The network was down');
     await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
-    await waitFor(() => expect(seen.created[0]).toMatchObject({ real_date: '2026-01-05' }));
+    await waitFor(() =>
+      expect(seen.created[0]).toMatchObject({
+        real_date: '2026-01-05',
+        late_reason: 'The network was down',
+      }),
+    );
   });
 
   it('keeps the form in the browser as the keeper types', async () => {

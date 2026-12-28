@@ -37,6 +37,7 @@ from core.organizations.models import Organization
 from . import rulebook, selectors_limits
 from .models import BrReqInfo, LimitPost, PostLimit
 from .selectors_limits import Drawn
+from .services_dates import counts_on
 
 CREATE, ISSUE, OUT = "workflow.requisition.create", "workflow.requisition.issue", "br.store.issue"
 ZERO = Decimal(0)
@@ -227,7 +228,8 @@ def check_for(actor: User, organization: Organization, given: dict[str, Any]) ->
         if item is None:
             raise NotFoundError()
         asks.append(Ask(item.pk, _typed(row["qty"], item.base_uom.code in ft), pools.get(row.get("pool") or "")))
-    return check_lines(office, person, asks, but=given.get("but"))
+    day = given.get("day")
+    return check_lines(office, person, asks, counts_on(office, day) if day else None, but=given.get("but"))
 
 
 def _uuid(value: str) -> uuid.UUID:

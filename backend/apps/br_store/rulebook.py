@@ -150,12 +150,15 @@ def steps(
         and value > Decimal(int(_rule(CE_RULE, office, rules)))
     ):
         chain.append(ZONE)  # fmt: skip
+    asks_nobody = False
+    if code == "stock_in" and not by_incharge and not _rule(f"br.approval.{switch or paper.switch}", office, rules):
+        chain, asks_nobody = [c for c in chain if c != SUBDIV], True  # the In-Charge's own entry still goes there
     incharge = (  # lines above a limit go straight to who decides about them
         None
         if paper.switch is None or asked
         else bool(_rule(f"br.enforce.incharge_{switch or paper.switch}", office, rules))
     )
-    must = paper.must and not (paper.free and incharge is False and not by_incharge)
+    must = paper.must and not asks_nobody and not (paper.free and incharge is False and not by_incharge)
     found = plan(chain, incharge=incharge, by_incharge=by_incharge, must=must)
     return [Step(c, _posts(c, office, rules)) for c in found]
 

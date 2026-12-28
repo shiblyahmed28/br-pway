@@ -22,7 +22,7 @@ from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER
 
-from . import selectors, services_drafts, services_out, services_req
+from . import selectors, services_dates, services_drafts, services_out, services_req
 from .models import BrIssueInfo, IssueStage
 from .selectors_reverse import with_reversals
 from .views import _actor, _Base
@@ -36,6 +36,7 @@ class DirectOutWriteSerializer(serializers.Serializer[Any]):
     work = serializers.DictField(required=False)
     request_via = serializers.CharField(required=False)
     real_date = serializers.CharField(required=False, allow_blank=True)
+    late_reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
     lines = serializers.ListField(child=serializers.DictField(), required=False)
 
 
@@ -140,6 +141,7 @@ class DirectOutLookupView(_Base):
                 "work_types": [w for w in selectors.work_types(organization) if w["is_active"]],
                 "approval": str(setting(services_out.APPROVAL_RULE, office)),
                 "in_charge": _actor(request) in services_out.in_charge(office),
+                "late_reason_days": services_dates.late_days(office),
                 "otp_required": otp_service.enabled("DIRECT_OUT"),
             }
         )

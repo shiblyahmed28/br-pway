@@ -217,6 +217,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.4 (D-BR-131): the mate no longer gets a code when collecting. The SSAE gets it, as with a direct stock out.
 - 13.4 (D-BR-131): "Not my instruction" puts the items back but leaves the requisition approved.
 - 13.4 (D-BR-131): unserviceable items are not counted as stock for a requisition and are never set aside for one.
+- 13.5 (D-BR-132): a late paper of an open month also goes into the current month when a later month is already submitted. Otherwise the opening stock of the submitted return would change.
+- 13.5 (D-BR-132): a requisition counts on the day the SSAE's code is typed. Only stock in and direct stock out ask for another day.
+- 13.5 (D-BR-132): the unit rate is needed for purchases, contracts and direct stock in, and optional for projects, sections and recovered material.
+- 13.5 (D-BR-132): with both approvals switched off for a kind of stock in, the keeper's receipt is stock at once.
+- 13.5 (D-BR-132): papers posted before this update keep counting on the day they were entered.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

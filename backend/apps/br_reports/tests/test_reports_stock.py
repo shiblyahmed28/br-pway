@@ -93,7 +93,7 @@ def test_only_stock_leaving_makes_it_live_a_receipt_does_not(org, w):  # noqa: F
     with connection.cursor() as cur:  # the ledger refuses updates through the ORM's guard; age it at the table
         cur.execute("SET CONSTRAINTS ALL IMMEDIATE")  # run the pending checks first, or ALTER TABLE is refused
         cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
-        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s", [old])
+        cur.execute("UPDATE inventory_inventorymovement SET counts_on = %s", [old])
         cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
         cur.execute("SET CONSTRAINTS ALL DEFERRED")
     (row,) = table(w.keeper, org, "dead_stock").rows

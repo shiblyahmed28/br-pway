@@ -45,14 +45,19 @@ def w(org):
 def body(w, kind="DIRECT", qty="10", rate="25", pool="IMP", grade="NEW", header=None, extra=()):
     return {
         "office": CML, "kind": kind,
-        "header": {"received_on": "2026-12-17", "from_whom": "Supplier", "voucher_no": "V-1", **(header or {})},
+        "header": {
+            "received_on": "2026-12-17", "late_reason": "Papers came later", "from_whom": "Supplier",
+            "voucher_no": "V-1", **(header or {}),
+        },
         "lines": [{"item": str(w.store.item.pk), "pool": pool, "grade": grade, "qty": qty, "rate": rate}, *extra],
     }  # fmt: skip
 
 
-def make(w, **kw):
+def make(w, *, paper=True, **kw):
     res = send(w.sk, "post", IN, body(w, **kw))
     assert res.status_code == 201, res.json()
+    if paper:
+        papers(w, res.json()["id"])
     return res.json()
 
 
@@ -140,7 +145,7 @@ def test_against_pr_needs_the_number_and_the_papers_and_calls_the_hook(org, w):
     hooks.register_receipt_hook(lambda info, lines: seen.append((info.pr_ref, lines)))
     try:
         assert send(w.sk, "post", IN, body(w, kind="AGAINST_PR")).status_code == 400
-        doc = make(w, kind="AGAINST_PR", header={"pr_ref": "PR/2026/0004"})
+        doc = make(w, paper=False, kind="AGAINST_PR", header={"pr_ref": "PR/2026/0004"})
         refused = go(w, doc["id"], "submit")
         assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "papers_required"
         papers(w, doc["id"])
@@ -160,7 +165,7 @@ def test_a_sourced_receipt_goes_to_sar_with_its_source_batch(org, w, kind):
         == "pool_must_be_sar"
     )
     assert send(w.sk, "post", IN, body(w, kind=kind, pool="SAR", header={})).status_code == 400  # no source
-    doc = make(w, kind=kind, pool="SAR", header=src)  # the pool also defaults to SAR when left out
+    doc = make(w, paper=False, kind=kind, pool="SAR", header=src)  # the pool also defaults to SAR when left out
     assert doc["source"]["title_bn"] == "ডুয়েল গেজ প্রকল্প" and doc["lines"][0]["pool"] == "SAR"
     assert go(w, doc["id"], "submit").status_code == 400  # papers
     papers(w, doc["id"])
@@ -359,6 +364,7 @@ def test_the_incharges_own_receipt_goes_to_the_aen(org, w):
     services.save_override(w.admin, org, w.store.office, "direct_in", incharge=True, inspection=None)
     ssae = client_for(w.incharge, org)
     made = send(ssae, "post", IN, body(w)).json()
+    papers(w, made["id"])
     assert send(ssae, "post", f"{IN}{made['id']}/submit/").json()["stage"] == "WAITING_INCHARGE"
     instance = ApprovalInstance.objects.get(document_id=made["id"])
     assert [x["resolver"] for x in instance.steps] == ["sub_division"] and w.incharge.pk not in instance.waiting_on
@@ -398,7 +404,8 @@ def test_the_list_filters_by_stage_and_the_lookup_has_the_flags(org, w):
     assert [r["id"] for r in send(w.sk, "get", IN + "?stage=POSTED").json()["results"]] == [a["id"]]
     assert {r["id"] for r in send(w.sk, "get", IN).json()["results"]} == {a["id"], b["id"]}
     look = send(w.sk, "get", IN + f"lookup/?office={CML}").json()
-    assert look["rate_required"] is True and look["needs_incharge"] is False
+    assert look["rate_kinds"] == ["AGAINST_PR", "CONTRACT", "DIRECT"] and "RECOVERED" not in look["paper_kinds"]
+    assert look["approvers"]["DIRECT"] == ["subdiv"] and look["late_reason_days"] == 3
 
 
 def test_a_person_without_the_receive_permission_is_refused(org, w):
@@ -430,27 +437,6 @@ def test_an_issue_that_expects_no_recovery_cannot_be_recovered_against(org, w):
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "no_recovery_expected"
 
 
-def test_a_draft_saved_before_the_lock_cannot_post_into_the_locked_month(org, w):
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    from apps.br_reports.models import MonthlyReturn, ReturnStatus
-
-    doc = make(w, header={"received_on": "2026-11-30"})  # a draft: the month is still open
-    waiting = make(w, header={"received_on": "2026-11-30"})
-    assert go(w, waiting["id"], "submit").status_code == 200
-    MonthlyReturn.objects.create(
-        organization=org, office=w.store.office, year=2026, month=11, status=ReturnStatus.LOCKED,
-        due_on=timezone.localdate() + timedelta(days=5), drafted_at=timezone.now(), locked_at=timezone.now(),
-    )  # fmt: skip
-    res = go(w, doc["id"], "submit")
-    assert res.status_code == 400 and "month_locked" in str(res.json())
-    with pytest.raises(ValidationFailed) as refused:  # locked while it waited
-        w.approve(waiting["id"], w.aen)
-    assert "month_locked" in str(refused.value.details) and on_hand(w) == 0
-
-
 def test_each_receipt_kind_has_its_own_incharge_switch(org, w):
     from apps.br_store import policy, services
     from apps.br_store.services_in import txn_of
@@ -468,7 +454,6 @@ def test_only_a_live_store_moves_stock(org, w):
     from apps.br_org import golive
     from apps.br_org.models import OfficeStatus
     from apps.inventory.models import TransactionType
-    from core.common.exceptions import ValidationFailed
 
     office = w.store.office
     kinds = TransactionType.values  # every kind there is, also one that is added later
@@ -535,7 +520,6 @@ def test_the_incharge_reads_the_source_and_the_papers_of_a_waiting_receipt(org, 
     services.save_override(w.admin, org, w.store.office, "in_project", incharge=True, inspection=None)
     src = {"source": {"title_bn": "প্রকল্প", "reference_no": "C-1", "date": "2026-12-01"}}
     doc = make(w, kind="PROJECT", pool="SAR", header=src)
-    papers(w, doc["id"])
     assert go(w, doc["id"], "submit").json()["stage"] == "WAITING_INCHARGE"
     BrReceiptInfo.objects.filter(document_id=doc["id"]).update(pr_ref="PR-2026-000009")
     read = send(client_for(w.incharge, org), "get", f"/approvals/{doc['id']}/").json()
@@ -560,7 +544,7 @@ def test_a_source_is_corrected_and_marked_finished_by_its_own_store_only(org, w)
     again = send(w.sk, "post", IN, body(w, kind="PROJECT", pool="SAR", header={"source": {"id": str(batch.pk)}}))
     assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "retired"
     own = BrReceiptInfo.objects.get(source_batch=batch)  # the receipt that already has it can still be corrected
-    header = {"received_on": "2026-12-20", "source": {"id": str(batch.pk)}}
+    header = {"received_on": "2026-12-20", "late_reason": "Papers came later", "source": {"id": str(batch.pk)}}
     assert send(w.sk, "patch", f"{IN}{own.document_id}/", {"header": header}).status_code == 200
     away = client_for(holder(org, "SK-LKM"), org)
     assert send(away, "patch", url, {"title_bn": "x"}).status_code == 404

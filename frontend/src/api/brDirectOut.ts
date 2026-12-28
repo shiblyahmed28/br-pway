@@ -48,6 +48,8 @@ export interface Lookup {
   /** The caller is the In-Charge of the store now (or acts for them). */
   in_charge: boolean;
   otp_required: boolean;
+  /** An entry more days late than this needs a reason. */
+  late_reason_days: number;
 }
 
 export interface StockPlace {
@@ -72,6 +74,8 @@ export interface DirectOutInput {
   request_via: string;
   /** The day the material left the store; left out: today. */
   real_date?: string;
+  /** Why it is entered so late. */
+  late_reason?: string;
   work: {
     work_type: string;
     line_side: string[];
@@ -206,6 +210,7 @@ export interface DirectOutFull extends DirectOutDoc {
   expects_recovery: boolean;
   expected_recovery_qty: string | null;
   real_date: string;
+  late_reason: string;
   lines: (DirectOutDoc['lines'][number] & {
     item_name_bn: string;
     item_name_en: string;

@@ -115,8 +115,7 @@ def test_a_locked_month_refuses_a_posting_and_a_back_dated_receipt(org, w):  # n
     ret = run(w)
     send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
     doc = w.create(10)
-    w.go(doc["id"], "submit")
-    refused = w.finish(doc["id"])  # posted now, in the locked month
+    refused = w.go(doc["id"], "submit")  # it would count now, in the locked month
     assert refused.status_code == 400 and "month_locked" in str(refused.json())
     with pytest.raises(ValidationFailed):
         lock.assert_open(w.store.office, today())
@@ -265,8 +264,6 @@ def test_what_waits_today_does_not_hold_up_the_return_of_an_earlier_month(org, w
     ret = make(w, year=last_day.year, month=last_day.month)
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
     MonthlyReturn.objects.filter(pk=ret.pk).update(status=ReturnStatus.DRAFT)
-    BrIssueInfo.objects.filter(pk=waiting.pk).update(
-        created_at=timezone.now().replace(day=1, hour=0, minute=0) - timedelta(days=1)
-    )
-    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # written in that month: finish it first
+    BrIssueInfo.objects.filter(pk=waiting.pk).update(real_date=last_day)
+    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # it counts in that month: finish it first
     assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "open_documents"

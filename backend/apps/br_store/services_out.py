@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections import defaultdict
 from collections.abc import Collection, Sequence
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
@@ -39,7 +40,7 @@ from apps.inventory.models import (
     StockPool,
     StockReservation,
 )
-from apps.inventory.services import reservations
+from apps.inventory.services import posting, reservations
 from apps.inventory.services.documents import drafts, stock_out
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata import services as masterdata_services
@@ -62,7 +63,7 @@ from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import rulebook, services_code, services_limits
+from . import rulebook, services_code, services_dates, services_limits
 from .models import BrIssueInfo, IssueStage, ReceiverKind, ReceiverParty, RequestVia, WorkType
 
 logger = logging.getLogger(__name__)
@@ -325,23 +326,6 @@ def _work(organization: Organization, kind: str, data: dict[str, Any]) -> dict[s
     }  # fmt: skip
 
 
-def _real_date(raw: Any) -> date:
-    """The day the items left the store, in Dhaka; empty is today. A day to come is refused. The ledger, limits and
-    reports still use the day of entry, TODO(CO-251)."""
-    today = timezone.localdate()
-    if raw in (None, ""):
-        return today
-    try:
-        day = date.fromisoformat(str(raw))
-    except ValueError:
-        raise _invalid("real_date", "Enter a date.", "তারিখ লিখুন।") from None
-    if day > today:
-        raise _invalid(
-            "real_date", "The date cannot be in the future.", "ভবিষ্যতের তারিখ দেওয়া যায় না।", "future_date"
-        )
-    return day
-
-
 # ---------------------------------------------------------------- stock: where it is, what a line is worth
 def _allocate(organization: Organization, office: Office, line: Line) -> list[tuple[Any, Decimal, Decimal]]:
     """The places that hold the stock: `(location, qty, unit cost)` chunks, the fullest place first. 422 when the free
@@ -415,7 +399,8 @@ def line_checks(info: BrIssueInfo, *, lock: bool = False) -> dict[int, services_
     """The limit check of each line of the document, by line number (`services_limits.check_lines`)."""
     lines = list(info.document.lines.order_by("line_no"))
     asks = [services_limits.Ask(x.item_id, x.qty, x.pool_id) for x in lines]
-    checks = services_limits.check_lines(info.office, info.employee, asks, but=info.document_id, lock=lock)
+    day = services_dates.counts_on(info.office, info.real_date)  # the month whose limit it uses
+    checks = services_limits.check_lines(info.office, info.employee, asks, day, but=info.document_id, lock=lock)
     return {x.line_no: check for x, check in zip(lines, checks, strict=True)}
 
 
@@ -460,7 +445,8 @@ def _draft(actor: User, organization: Organization, office: Office, data: dict[s
     via = str(data.get("request_via") or RequestVia.PHONE)
     if via not in RequestVia.values:
         raise _invalid("request_via", "Choose phone, in person or app.", "ফোন, সরাসরি বা অ্যাপ বেছে নিন।", "bad_via")
-    day = _real_date(data.get("real_date"))
+    day = services_dates.read(data.get("real_date"), "real_date")
+    why = services_dates.reason(office, day, data.get("late_reason"), "late_reason")
     lines = _read_lines(organization, office, list(data.get("lines") or []))
     services_limits.lock_person(office, employee)
     party = _receiver_party(actor, organization, office, kind, employee)
@@ -471,14 +457,14 @@ def _draft(actor: User, organization: Organization, office: Office, data: dict[s
     )  # fmt: skip
     BrIssueInfo.objects.create(
         organization=organization, document=document, office=office, receiver_kind=kind, employee=employee, gang=gang,
-        request_via=via, real_date=day, created_by=actor, updated_by=actor, **work,
+        request_via=via, real_date=day, late_reason=why, created_by=actor, updated_by=actor, **work,
     )  # fmt: skip
     return document
 
 
 @transaction.atomic
 def update_direct_out(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> StockDocument:
-    """Change a draft: any of `receiver`, `work`, `request_via`, `real_date`, `lines` (all lines replaced). The hold is made again."""
+    """Change a draft: any of `receiver`, `work`, `request_via`, `real_date`, `late_reason`, `lines` (all lines replaced). The hold is made again."""
     info = _info_of(organization, pk, lock=True)
     if info.stage != IssueStage.DRAFT:
         raise InvalidState()
@@ -497,8 +483,11 @@ def update_direct_out(actor: User, organization: Organization, pk: uuid.UUID, da
                 "request_via", "Choose phone, in person or app.", "ফোন, সরাসরি বা অ্যাপ বেছে নিন।", "bad_via"
             )
         info.request_via = data["request_via"]
-    if "real_date" in data:
-        info.real_date = _real_date(data["real_date"])
+    if "real_date" in data or "late_reason" in data:
+        info.real_date = services_dates.read(data.get("real_date", info.real_date), "real_date")
+        info.late_reason = services_dates.reason(
+            info.office, info.real_date, data.get("late_reason", info.late_reason), "late_reason"
+        )
     lines = _read_lines(organization, office, list(data["lines"])) if "lines" in data else None
     services_limits.lock_person(office, employee)
     _release(actor, organization, info.document)  # the new lines are checked against all the free stock
@@ -531,11 +520,20 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
     document = info.document
     if not document.lines.exists():
         raise _invalid("lines", "The document has no lines.", "ডকুমেন্টে কোনো লাইন নেই।", "no_lines")
+    _check_day(organization, info)
     _record(actor, "submitted", document, organization)
     info.updated_by = actor  # who sends it is one of its writers
     info.save(update_fields=["updated_by", "updated_at"])
     _route(actor, organization, info)
     return document
+
+
+def _check_day(organization: Organization, info: BrIssueInfo) -> None:
+    """A late entry that an earlier day cannot bear is refused now, not after the approval or the code."""
+    taken: dict[Any, Decimal] = defaultdict(Decimal)
+    for x in info.document.lines.all():
+        taken[(info.document.warehouse_id, x.item_id, x.pool_id, x.grade_id)] += x.qty
+    posting.check_days(organization, services_dates.counting_day(info.office, info.real_date), taken)
 
 
 def _writers(info: BrIssueInfo) -> frozenset[uuid.UUID]:
@@ -586,7 +584,7 @@ def _route(actor: User, organization: Organization, info: BrIssueInfo, rules: di
     )  # fmt: skip
     child_info = BrIssueInfo.objects.create(
         organization=organization, document=child, office=office, receiver_kind=info.receiver_kind, employee=info.employee,
-        gang=info.gang, request_via=info.request_via, real_date=info.real_date, work_type=info.work_type, line_side=info.line_side, km_from=info.km_from,
+        gang=info.gang, request_via=info.request_via, real_date=info.real_date, late_reason=info.late_reason, work_type=info.work_type, line_side=info.line_side, km_from=info.km_from,
         km_to=info.km_to, work_desc_bn=info.work_desc_bn,
         # the material expected back is one figure for the whole work: it stays with the parent
         expects_recovery=False, expected_recovery_qty=None, split_parent=info, created_by=owner, updated_by=owner,
@@ -846,7 +844,10 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocume
     document.reference_no = challan
     document.remarks = f"চালান {challan}. {document.remarks}"[:1000]
     document.save(update_fields=["reference_no", "remarks"])
-    document, _ = drafts.post(KIND, actor, organization, pk, _version(pk), f"br-direct-out-{pk.hex}")
+    document, _ = drafts.post(
+        KIND, actor, organization, pk, _version(pk), f"br-direct-out-{pk.hex}",
+        real_date=info.real_date, counts_on=services_dates.counting_day(office, info.real_date),
+    )  # fmt: skip
     info.challan_no, info.stage, info.updated_by = challan, IssueStage.POSTED, actor
     info.save()
     _record(actor, "posted", document, organization, challan_no=challan)

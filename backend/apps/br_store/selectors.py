@@ -12,6 +12,7 @@ from django.db.models import Q, QuerySet
 
 from apps.br_org.models import Office
 from apps.inventory.models import StockPool
+from core.accounts.models import User
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 from core.settings_registry.models import SettingChange, SettingValue
@@ -140,7 +141,7 @@ def direct_out_row(info: Any) -> dict[str, Any]:
         "receiver_kind": info.receiver_kind, "receiver_name_bn": employee.name_bn if employee else "",
         "receiver_name_en": employee.name_en if employee else "", "work_type": info.work_type.code,
         "split_parent": str(info.split_parent.document_id) if info.split_parent_id else None,
-        "created_at": info.created_at, "real_date": info.real_date, "note": info.note,
+        "created_at": info.created_at, "real_date": info.real_date, "late_reason": info.late_reason, "note": info.note,
         "items": [
             {"code": x.item.code, "name_bn": x.item.name_bn, "name_en": x.item.name_en, "qty": x.qty, "uom": x.uom.code}
             for x in info.document.lines.all()
@@ -270,15 +271,19 @@ def receipts(organization: Organization, offices: QuerySet[Office], stage: str |
     from .models import BrReceiptInfo
 
     rows = BrReceiptInfo.objects.filter(organization=organization, office__in=offices).select_related(
-        "document", "office", "source_batch", "issue"
+        "document__transaction", "office", "source_batch", "issue"
     )
     return rows.filter(stage=stage) if stage else rows
 
 
 def receipt_row(info: Any) -> dict[str, Any]:
+    from .services_dates import late_remark
+
+    txn = info.document.transaction
     return {
         "id": str(info.document_id), "stage": info.stage, "kind": info.kind, "office": info.office.key,
-        "number": info.document.number, "received_on": info.received_on, "from_whom": info.from_whom,
+        "number": info.document.number, "received_on": info.received_on, "late_reason": info.late_reason,
+        "late_remark": late_remark(txn.real_date, txn.counts_on) if txn else {"bn": "", "en": ""}, "from_whom": info.from_whom,
         "voucher_no": info.voucher_no, "created_at": info.created_at, "note": info.note,
     }  # fmt: skip
 
@@ -349,12 +354,10 @@ def source_batches(organization: Organization, office: Office) -> list[dict[str,
     return [{**batch_dict(b), "receipts": used.get(b.pk, 0)} for b in rows]
 
 
-def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any]:
+def stock_in_lookup(actor: User, organization: Organization, office: Office) -> dict[str, Any]:
     """What the receipt form offers for one store: its source batches and the issues still waiting for recovered
     material."""
-    from core.settings_registry import selectors as settings_selectors
-
-    from . import services_in
+    from . import services_dates, services_in
     from .models import BrIssueInfo, IssueStage, SourceBatch
 
     batches = SourceBatch.objects.filter(organization=organization, office=office, is_active=True).order_by(
@@ -386,7 +389,8 @@ def stock_in_lookup(organization: Organization, office: Office) -> dict[str, Any
     return {
         "batches": [{"id": str(b.pk), "kind": b.kind, "title_bn": b.title_bn, "reference_no": b.reference_no, "date": b.date} for b in batches],
         "issues": issues,
-        "rate_required": bool(settings_selectors.get("br.stock_in.rate_required", org=organization)),
+        "rate_kinds": services_in.rate_kinds(organization), "paper_kinds": list(services_in.PAPER_KINDS),
+        "approvers": services_in.approvers(actor, office), "late_reason_days": services_dates.late_days(office),
     }  # fmt: skip
 
 

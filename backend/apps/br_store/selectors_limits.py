@@ -18,6 +18,7 @@ from apps.workflow.models import RequisitionIssue, RequisitionLine, RequisitionS
 from core.organizations.models import Organization
 
 from .models import BrIssueInfo, BrReqInfo, BrReturn, IssueStage, LimitPost, PostLimit
+from .services_dates import counts_on
 
 ZERO = Decimal(0)
 ON_THE_WAY = (RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)
@@ -128,7 +129,7 @@ def drawn(
 
     # handed out: direct stock out, then requisitions
     posted = InventoryMovement.objects.filter(
-        organization=organization, posted_at__gte=start, posted_at__lt=end, qty_delta__lt=0,
+        organization=organization, counts_on__gte=start.date(), counts_on__lt=end.date(), qty_delta__lt=0,
         txn__reversed_by__isnull=True,
     )  # fmt: skip
     direct = posted.filter(txn__document__br_issue__in=issues)
@@ -156,12 +157,16 @@ def drawn(
         -1,
     )
 
-    # approved and not collected: they leave the store in the running month
+    # ready and not handed out: a direct stock out counts on its own day, a requisition in the running month
+    ready = [
+        x.pk
+        for x in issues.filter(stage=IssueStage.READY).select_related("office")
+        if start.date() <= counts_on(x.office, x.real_date) < end.date()
+    ]
+    if ready:
+        lines = StockDocumentLine.objects.filter(organization=organization, document__br_issue__in=ready)
+        add(lines.values_list("document__br_issue__office", "item", "pool", "qty"))
     if start <= timezone.now() < end:
-        ready = StockDocumentLine.objects.filter(
-            organization=organization, document__br_issue__in=issues.filter(stage=IssueStage.READY)
-        )
-        add(ready.values_list("document__br_issue__office", "item", "pool", "qty"))
         waiting = RequisitionLine.objects.filter(
             requisition_id__in=list(store_of), requisition__state__in=ON_THE_WAY
         ).values_list("requisition_id", "item", "approved_base_qty", "issued_base_qty")
@@ -170,8 +175,8 @@ def drawn(
     # what came back unused is given back to the month it was drawn in
     back = BrReturn.objects.filter(organization=organization, document__transaction__reversed_by__isnull=True)
     from_direct = back.filter(
-        issue__in=issues, issue__document__transaction__posted_at__gte=start,
-        issue__document__transaction__posted_at__lt=end,
+        issue__in=issues, issue__document__transaction__counts_on__gte=start.date(),
+        issue__document__transaction__counts_on__lt=end.date(),
     )  # fmt: skip
     add(from_direct.values_list("issue__office", "item", "document__lines__pool", "qty"), -1)
     from_orders = back.filter(
