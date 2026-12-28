@@ -423,7 +423,7 @@ class Story:
             finished = ask(items[0], 10, WORK_TEXT[2])
         with past(self._ago(8)):
             services_req.approve(incharge, org, finished.pk)
-            services_req.issue(keeper, org, finished.pk)
+            services_req.issue_of_the_past(keeper, org, finished.pk)
         with past(self._ago(3)):
             ready = ask(items[1], 8, WORK_TEXT[3])
         with past(self._ago(2)):

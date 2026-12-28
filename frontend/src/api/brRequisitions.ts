@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { downloadFile } from './imports';
+import type { OtpAsk } from './brDirectOut';
 import type { LimitCheck } from './brLimits';
 import type { PaperReversal } from './brReversal';
 import type { Page } from './paged';
@@ -52,6 +53,8 @@ export interface ReqLine {
   issued: number;
   returned: number;
   free: number | null;
+  /** The word for who may not see the figure, while somebody still decides. */
+  level?: '' | 'IN' | 'LOW' | 'OUT';
   short: boolean;
   /** Asked and neither handed out nor in the store; null for who may not see quantities. */
   short_qty?: number | null;
@@ -60,11 +63,21 @@ export interface ReqLine {
   entitlement: { allowed: string; used: string; asked: string; period: string; over: boolean }[];
 }
 
+/** One step of the status line, in the order it happens. */
+export interface ReqStatus {
+  key: 'sent' | 'incharge' | 'above' | 'ready' | 'issued' | 'cancelled' | 'expired';
+  state: 'done' | 'now' | 'next' | 'part' | 'stopped';
+  result: '' | 'approved' | 'passed_on' | 'sent_back' | 'rejected';
+  at: string | null;
+  by_bn: string;
+  by_en: string;
+  reason: string;
+  challan_no?: string;
+}
+
 export interface ReqIssueRow {
   id: string;
   challan_no: string;
-  ready_at: string | null;
-  collected_at: string | null;
   reversed: boolean;
   reversal?: PaperReversal | null;
 }
@@ -93,8 +106,19 @@ export interface ReqDoc extends Omit<ReqRow, 'lines'> {
     reversal: PaperReversal | null;
   }[];
   can_approve: boolean;
-  timeline: { at: string; action: string }[];
-  collect?: { otp_required: boolean; issue: string; challenge_id?: string; masked_target?: string };
+  status: ReqStatus[];
+  /** What the keeper has put ready, by line number; it waits for the code. */
+  ready: { at: string; quantities: Record<string, string> } | null;
+  /** The person hands out at this store. */
+  can_hand_out: boolean;
+  /** The person is the In-Charge of the store now (or acts for them). */
+  in_charge: boolean;
+  /** Lines above the limit and lines within it go separately: the other requisitions of the same request. */
+  split: { id: string; number: string; state: ReqState }[];
+  /** The answer to `otp`. */
+  otp?: OtpAsk;
+  /** The answer to `confirm`: the stock out that was made. */
+  made?: { id: string; challan_no: string };
 }
 
 export const useReqList = (tab: ReqTab, office?: string) =>
@@ -153,10 +177,10 @@ export type ReqStep =
   | 'send-back'
   | 'reject'
   | 'forward'
-  | 'issue'
   | 'ready'
-  | 'collect-code'
-  | 'collect';
+  | 'otp'
+  | 'confirm'
+  | 'deny';
 
 /** One move on a requisition; the whole list is read again after it. */
 export function useReqStep() {

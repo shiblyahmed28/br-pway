@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from apps.br_org import selectors as org_selectors
 from apps.br_org.api_permissions import RequiresAnyPermission
+from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
@@ -42,10 +43,7 @@ class ActSerializer(serializers.Serializer[Any]):
     quantities = serializers.DictField(required=False)
     comment = serializers.CharField(required=False, allow_blank=True, max_length=500)
     to = serializers.UUIDField(required=False, allow_null=True)
-    issue = serializers.CharField(required=False, allow_blank=True)
-    code = serializers.CharField(required=False, allow_blank=True)
-    challenge_id = serializers.CharField(required=False, allow_blank=True)
-    idempotency_key = serializers.CharField(required=False, allow_blank=True, max_length=40)
+    codes = serializers.DictField(child=serializers.DictField(child=serializers.CharField()), required=False)
 
 
 class ReturnSerializer(serializers.Serializer[Any]):
@@ -196,34 +194,41 @@ class ReqForwardTargetsView(_Base):
         return Response([{"id": str(u.pk), "name": u.display_name} for u in users])
 
 
-class ReqIssueView(_Step):
-    required_permission = {"post": ISSUE}
-
-    def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> None:
-        services_req.issue(actor, organization, pk, body.get("quantities"), body.get("idempotency_key") or None)
-
-
 class ReqReadyView(_Step):
+    """The keeper has put the items ready; the requester is told."""
+
     required_permission = {"post": ISSUE}
 
     def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> None:
-        services_req.mark_ready(actor, organization, pk, body.get("issue"))
+        services_req.mark_ready(actor, organization, pk, body.get("quantities"))
 
 
-class ReqCollectCodeView(_Step):
+class ReqOtpView(_Step):
+    """Send the code that lets the prepared items go; `otp` in the answer says to whom it went."""
+
     required_permission = {"post": ISSUE}
 
     def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]:
-        return {"collect": services_req.request_collect_code(actor, organization, pk, body.get("issue"))}
+        return {"otp": services_req.request_otp(actor, organization, pk, ip=client_info(self.request).ip)}
 
 
-class ReqCollectView(_Step):
+class ReqConfirmView(_Step):
+    """The right code posts the stock out and gives the challan number."""
+
     required_permission = {"post": ISSUE}
 
+    def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]:
+        made = services_req.confirm(actor, organization, pk, body.get("codes"))
+        return {"made": {"id": str(made.pk), "challan_no": made.challan_no}}
+
+
+class ReqDenyView(_Step):
+    """The In-Charge answers "not my instruction"; the service checks that it is them."""
+
+    required_permission = {"post": APPROVE}
+
     def run(self, actor: Any, organization: Any, pk: uuid.UUID, body: dict[str, Any]) -> None:
-        services_req.collect(
-            actor, organization, pk, body.get("issue"), body.get("code", ""), body.get("challenge_id", "")
-        )
+        services_req.deny(actor, organization, pk)
 
 
 class ReqReturnView(_Base):

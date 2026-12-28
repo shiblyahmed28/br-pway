@@ -762,9 +762,12 @@ class FreeStock:
     grade_id: uuid.UUID
 
 
+UNSERVICEABLE = "US"
+
+
 def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Collection[uuid.UUID]) -> list[FreeStock]:
     """What can be reserved at one warehouse, in the order it should leave: first expiry first, then oldest place.
-    Only AVAILABLE stock at pickable places; expired lots are left out."""
+    Only AVAILABLE stock at pickable places; expired lots and unserviceable stock (grade US) are left out."""
     rows = (
         InventoryBalance.objects.for_org(organization)
         .filter(
@@ -776,6 +779,7 @@ def free_stock(organization: Organization, warehouse_id: uuid.UUID, item_ids: Co
             location__is_pickable=True,
         )
         .exclude(lot__expiry_date__lt=timezone.localdate())
+        .exclude(grade__code=UNSERVICEABLE)  # CO-246: nobody asks for scrap, so it is neither counted nor held
         .order_by(F("lot__expiry_date").asc(nulls_last=True), "location__code", "id")
     )
     return [

@@ -1,5 +1,5 @@
 import { expect as check, test } from '@playwright/test';
-import type { Browser } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import {
   as,
   call,
@@ -282,6 +282,25 @@ with transaction.atomic():
   expect(told).toBeGreaterThanOrEqual(1);
 });
 
+/** The code of the SSAE lets go what the keeper has put ready for a requisition. Returns the requisition. */
+async function handOut(keeper: Page, id: string) {
+  const asked = Date.now() - 1000;
+  const sent = ok(
+    await call<{ otp: { challenges: { incharge: { challenge_id: string } } } }>(
+      keeper,
+      'post',
+      `/requisitions/${id}/otp/`,
+    ),
+  );
+  const { challenge_id } = sent.otp.challenges.incharge;
+  const code = await codeFor(keeper, 'ssae.rb', asked);
+  return ok(
+    await call<Doc>(keeper, 'post', `/requisitions/${id}/confirm/`, {
+      codes: { incharge: { challenge_id, code } },
+    }),
+  );
+}
+
 test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given back', async ({
   browser,
 }) => {
@@ -303,25 +322,11 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   const cut = await call<Doc>(incharge, 'post', `${path}approve/`, { quantities: { '1': '12' } });
   expect(cut.status, cut.text).toBe(200);
   expect(Number(cut.body.lines[0]!.approved)).toBe(12);
-  const issued = await call<Doc>(keeper, 'post', `${path}issue/`);
-  expect(issued.status, issued.text).toBe(200);
-  expect(Number(issued.body.lines[0]!.issued)).toBe(12);
+  const before = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
+  expect((await call(keeper, 'post', `${path}confirm/`)).status).toBe(409); // nothing is ready yet
   expect((await call(keeper, 'post', `${path}ready/`)).status).toBe(200);
-  expect(
-    (await call(keeper, 'post', `${path}collect/`, { code: '000000' })).status,
-  ).toBeGreaterThanOrEqual(400);
-  const asked = Date.now() - 1000;
-  const sent = await call<{ collect: { challenge_id: string } }>(
-    keeper,
-    'post',
-    `${path}collect-code/`,
-  );
-  expect(sent.status, sent.text).toBe(200);
-  const collected = await call(keeper, 'post', `${path}collect/`, {
-    challenge_id: sent.body.collect.challenge_id,
-    code: await codeFor(keeper, '01730000228', asked),
-  });
-  expect(collected.status, collected.text).toBe(200);
+  await handOut(keeper, made.body.id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(before - 12);
   const waiting = held(CHAIR, 'PET', 'SH', 'RETURNED') + held(CHAIR, 'PET', 'NEW', 'RETURNED');
   const back = (qty: string) =>
     call<Doc>(keeper, 'post', `${path}return/`, {
@@ -795,9 +800,7 @@ test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the l
     await expect(incharge.getByText('Above the limit: the AEN/SAEN decides too.')).toBeVisible();
     await shot(incharge, 'limit-requisition');
     await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
-    await expect(
-      incharge.getByText('The SSAE agreed; the AEN/SAEN decides too').first(),
-    ).toBeVisible();
+    await expect(incharge.getByText('The SSAE agreed').first()).toBeVisible();
     expect(await state(above.id)).toBe('PENDING_APPROVAL');
     await answer(officer, above.id);
     expect(await state(above.id)).toBe('APPROVED');
@@ -813,15 +816,144 @@ test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the l
 });
 
 /** Turns a setting for the whole organization; `null` gives back what the system ships with. */
-const rule = (key: string, value: string | null) =>
+const rule = (key: string, value: string | boolean | null) =>
   inBackend(`
 from apps.br_org import services as org_services
 from core.accounts.models import User
 from core.settings_registry import registry, services
 org = org_services.br_organization()
 boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
-value = ${value === null ? 'None' : `"${value}"`}
+value = ${value === null ? 'None' : typeof value === 'boolean' ? (value ? 'True' : 'False') : `"${value}"`}
 services.set_value(boss, "${key}", registry.definition("${key}").default if value is None else value, organization=org)`);
+
+test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready, the code, the challan', async ({
+  browser,
+}) => {
+  const mate = await as(browser, '01730000228', '/m/new', { width: 360, height: 740 });
+  const incharge = await people.incharge(browser);
+  const keeper = await people.keeper(browser);
+  const officer = await people.aen(browser);
+  const admin = await as(browser, 'br.admin', '/br/dashboard');
+  // the mate may draw 2 of the pads; the chairs have no limit
+  const limit = ok(
+    await call<{ id: string }>(admin, 'post', '/store-settings/limits/', {
+      office: RB,
+      employee: f.man,
+      item: f.items[PAD],
+      per_issue: '2',
+    }),
+  );
+  try {
+    for (const item of [PAD, CHAIR]) {
+      await mate.getByRole('searchbox').fill(item);
+      await mate.getByRole('button', { name: /^Add / }).first().click();
+    }
+    const chosen = mate.getByRole('list', { name: 'Items of the request' });
+    for (let i = 0; i < 3; i += 1)
+      await chosen
+        .getByRole('button', { name: /^More / })
+        .first()
+        .click(); // 4 pads
+    await mate.getByRole('button', { name: /Items chosen: 2/ }).click();
+    await mate.getByRole('group', { name: 'What is it for' }).getByRole('button').first().click();
+    await mate.getByRole('button', { name: 'Send request' }).click();
+    await expect(mate.getByText('Waiting for the SSAE')).toBeVisible();
+    const id = new URL(mate.url()).pathname.split('/').at(-1) ?? '';
+
+    // the SSAE approves on the web page: the chairs go on, the pads wait for the AEN
+    await incharge.goto(`/br/requisitions?id=${id}`);
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    const other = incharge.getByRole('button', { name: /· Approved$/ });
+    await expect(other).toBeVisible();
+    const waits = ok(await call<Doc>(incharge, 'get', `/requisitions/${id}/`));
+    expect(waits.state).toBe('PENDING_APPROVAL');
+    const [rest] = waits.split as { id: string; number: string; state: string }[];
+    expect(rest?.state).toBe('APPROVED');
+    await mate.reload();
+    await expect(mate.getByText(/Waiting for the AEN\/SAEN/)).toBeVisible();
+    await mate.getByRole('link', { name: /The other items are in/ }).click();
+    await expect(mate.getByText('The store is preparing the items')).toBeVisible();
+
+    // the keeper puts them ready; nothing has left the store yet
+    const before = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH') + held(CHAIR, 'SAR');
+    await keeper.goto(`/br/requisitions?id=${rest!.id}`);
+    await keeper.getByRole('button', { name: 'Items are ready, tell the requester' }).click();
+    await expect(keeper.getByTestId('req-ready')).toBeVisible();
+    await expect(keeper.getByRole('button', { name: 'Not my instruction' })).toHaveCount(0);
+    await mate.reload();
+    await expect(mate.getByText('Collect the items from the store')).toBeVisible();
+    await shot(mate, 'req-ready-phone');
+
+    // "not my instruction" puts them back; then ready again
+    await incharge.goto(`/br/requisitions?id=${rest!.id}`);
+    await incharge.getByRole('button', { name: 'Not my instruction' }).click();
+    await incharge.getByRole('button', { name: 'OK' }).click();
+    await expect(incharge.getByTestId('req-ready')).toHaveCount(0);
+    await keeper.reload();
+    await keeper.getByRole('button', { name: 'Items are ready, tell the requester' }).click();
+    await expect(keeper.getByTestId('req-ready')).toBeVisible();
+
+    const asked = Date.now() - 1000;
+    await keeper.getByRole('button', { name: 'Issue with OTP' }).click();
+    const box = keeper.getByLabel('Code of the SSAE');
+    await box.fill('000000');
+    await keeper.getByRole('button', { name: 'Confirm' }).click();
+    await expect(keeper.getByText('The code is wrong.')).toBeVisible();
+    await box.fill(await codeFor(keeper, 'ssae.rb', asked));
+    await keeper.getByRole('button', { name: 'Confirm' }).click();
+    await expect(keeper.getByTestId('challan-no')).toContainText('CH/');
+    await shot(keeper, 'req-challan');
+    const [paper] = await Promise.all([
+      keeper.waitForEvent('download'),
+      keeper.getByRole('button', { name: /Print/ }).last().click(),
+    ]);
+    expect(paper.suggestedFilename()).toMatch(/\.pdf$/);
+    await keeper.getByRole('button', { name: 'Done' }).click();
+    expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH') + held(CHAIR, 'SAR')).toBe(before - 1);
+    await mate.reload();
+    await expect(mate.getByText('Issued', { exact: true })).toBeVisible();
+    await shot(mate, 'req-issued-phone');
+    expect(ok(await call<Doc>(keeper, 'get', `/requisitions/${id}/`)).state).toBe(
+      'PENDING_APPROVAL',
+    ); // still waits
+    await answer(officer, id);
+
+    // nobody else reads it: another store's keeper gets nothing
+    const outsider = await as(browser, 'sk.cml', '/br/dashboard');
+    expect((await call(outsider, 'get', `/requisitions/${id}/`)).status).toBe(404);
+  } finally {
+    await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
+  }
+});
+
+test('TC-REQ-5: with the approval of the SSAE switched off a request goes straight to the store', async ({
+  browser,
+}) => {
+  const mate = await as(browser, '01730000228', '/m', { width: 360, height: 740 });
+  const ask = async () =>
+    ok(
+      await call<Doc>(mate, 'post', '/requisitions/', {
+        office: RB,
+        via: 'APP',
+        gang: f.gang,
+        work: work(),
+        lines: [{ item: f.items[CHAIR], qty: '1' }],
+        send: true,
+        client_key: `switch-${Date.now()}`,
+      }),
+    );
+  expect((await ask()).state).toBe('PENDING_APPROVAL');
+  rule('br.enforce.incharge_req_issue', false);
+  try {
+    const straight = await ask();
+    expect(straight.state).toBe('APPROVED');
+    await mate.goto(`/m/requests/${straight.id}`);
+    await expect(mate.getByText('The store is preparing the items')).toBeVisible();
+    await expect(mate.getByText(/SSAE/)).toHaveCount(0);
+  } finally {
+    rule('br.enforce.incharge_req_issue', null);
+  }
+});
 
 test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({
   browser,

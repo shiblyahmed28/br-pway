@@ -4762,11 +4762,10 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/requisitions/{id}/collect/:
+  /api/v1/br/requisitions/{id}/confirm/:
     post:
-      operationId: v1_br_requisitions_collect_create
-      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
-        detail comes back.'
+      operationId: v1_br_requisitions_confirm_create
+      description: The right code posts the stock out and gives the challan number.
       parameters:
       - in: path
         name: id
@@ -4793,11 +4792,11 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/requisitions/{id}/collect-code/:
+  /api/v1/br/requisitions/{id}/deny/:
     post:
-      operationId: v1_br_requisitions_collect_code_create
-      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
-        detail comes back.'
+      operationId: v1_br_requisitions_deny_create
+      description: The In-Charge answers "not my instruction"; the service checks
+        that it is them.
       parameters:
       - in: path
         name: id
@@ -4878,11 +4877,11 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/requisitions/{id}/issue/:
+  /api/v1/br/requisitions/{id}/otp/:
     post:
-      operationId: v1_br_requisitions_issue_create
-      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
-        detail comes back.'
+      operationId: v1_br_requisitions_otp_create
+      description: Send the code that lets the prepared items go; `otp` in the answer
+        says to whom it went.
       parameters:
       - in: path
         name: id
@@ -4912,8 +4911,7 @@ paths:
   /api/v1/br/requisitions/{id}/ready/:
     post:
       operationId: v1_br_requisitions_ready_create
-      description: 'POST /br/requisitions/{id}/<step>/ : one answer or one move; the
-        detail comes back.'
+      description: The keeper has put the items ready; the requester is told.
       parameters:
       - in: path
         name: id

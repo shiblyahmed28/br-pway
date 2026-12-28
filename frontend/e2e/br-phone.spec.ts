@@ -60,7 +60,7 @@ test('a request is asked, sent back, corrected, forwarded and approved for less'
   await expect(asker.getByLabel('Km from')).toHaveValue('299/4');
   await asker.getByLabel('Km to').fill('299/6');
   await asker.getByRole('button', { name: 'Send request' }).click();
-  await expect(asker.getByText('Waiting for approval')).toBeVisible();
+  await expect(asker.getByText('Waiting for the SSAE')).toBeVisible();
 
   await store.goto('/m');
   await expect(store.locator('.br-m-stats')).toBeVisible();

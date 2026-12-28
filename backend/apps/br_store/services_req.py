@@ -16,14 +16,15 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
-from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import approvals as org_approvals
+from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.inventory import selectors as inventory_selectors
@@ -37,11 +38,18 @@ from apps.workflow.models import ApprovalInstance, InstanceStatus, Requisition, 
 from apps.workflow.services import engine, fulfilment, requisitions
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
+from core.common.digits import bangla_digits
+from core.common.exceptions import (
+    InvalidState,
+    NotFoundError,
+    PermissionDeniedError,
+    UnprocessableError,
+    ValidationFailed,
+)
 from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
-from . import rulebook, selectors
+from . import rulebook, selectors, services_code, services_limits
 from .models import (
     BrIssueInfo,
     BrReqInfo,
@@ -53,7 +61,7 @@ from .models import (
     ReturnRequestState,
     WorkType,
 )
-from .services_out import _invalid, _quantity, _uuid, _work, engine_challan
+from .services_out import _invalid, _quantity, _uuid, _work, engine_challan, item_words
 
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
@@ -186,7 +194,7 @@ def _header(actor: User, organization: Organization, office: Office, data: dict[
     collector = person("collector")
     if collector is not None and not for_others and collector.office_id != office.pk:
         raise _invalid("collector", "Choose a person of this store.", "এই স্টোরের একজনকে বাছুন।", "not_found")
-    if collector is not None and not (collector.email or collector.mobile):
+    if collector is not None and not (collector.email or collector.mobile) and services_code.asks_receiver(office):
         raise _invalid(
             "collector",
             "The collector has no e-mail or mobile number, so the collection code cannot reach them.",
@@ -268,18 +276,67 @@ def _ensure_pickable(organization: Organization, office: Office) -> None:
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> Requisition:
     """Send it to the approver of the rule book (`rulebook.py`, `requisition`): the Store In-Charge, or the AEN/SAEN
-    when the In-Charge wrote it."""
+    when the In-Charge wrote it. With the In-Charge's approval switched off for this store (13.4) the lines within their
+    limit go straight to the store, and only the lines above it wait, for the AEN/SAEN."""
     info = _info(organization, pk, lock=True)
     if info.requisition.requester_id != actor.pk:
         raise PermissionDeniedError()
     _ensure_pickable(organization, info.office)
     wrote = rulebook.writers(actor.pk, info.created_by_id, info.updated_by_id)
     found = rulebook.prepare(actor, organization, "requisition", info.office, written_by=wrote)
+    straight = not found
+    if straight and (over := _over(info)):
+        steps = rulebook.above_limit(info.office, max(c.times for c in over.values()))
+        found = rulebook.prepare(actor, organization, "requisition", info.office, written_by=wrote, over=steps)
     with rulebook.sending(found):
-        requisition = requisitions.submit(actor, organization, pk, _version(pk))
+        requisition = requisitions.submit(actor, organization, pk, _version(pk), pre_approved=not found)
     _record(actor, "submitted", requisition, organization)
+    if straight:
+        if found:
+            _let_go(actor, organization, pk, "straight")
+        else:
+            _record(actor, "straight", requisition, organization, state=requisition.state)
     _tell("br.req.created", _info(organization, pk), actor)
     return requisition
+
+
+def _over(info: BrReqInfo) -> dict[int, services_limits.Check]:
+    """The lines above their limit, by line number. This answer decides, so the person is locked."""
+    return {n: c for n, c in services_limits.check_requisition(info, lock=True).items() if c.over}
+
+
+def _let_go(
+    actor: User, organization: Organization, pk: uuid.UUID, how: str, comment: str = "", level: str = ""
+) -> Requisition | None:
+    """The requisition waits for the AEN/SAEN because of some lines: the others never wait for them. They move to a
+    requisition of their own, which is approved at once. None when there is nothing to let go."""
+    info = _info(organization, pk)
+    over = _over(info)
+    lines = list(info.requisition.lines.order_by("line_no"))
+    free = [x for x in lines if x.line_no not in over and x.approved_base_qty > 0]
+    if not over or not free:
+        return None
+    made = requisitions.split_off(actor, organization, pk, [x.pk for x in free])
+    BrReqInfo.objects.create(
+        organization=organization, requisition=made, office=info.office, via=info.via,
+        requester_employee=info.requester_employee, gang=info.gang, work_type=info.work_type, line_side=info.line_side,
+        km_from=info.km_from, km_to=info.km_to, work_desc_bn=info.work_desc_bn, collector=info.collector,
+        split_from=info, created_by=info.created_by, updated_by=info.updated_by,
+    )  # fmt: skip
+    requisitions.approved(actor, organization, made.pk, comment)
+    made.refresh_from_db()
+    _record(actor, "split", info.requisition, organization, to=made.number, lines=len(free))
+    _record(
+        actor,
+        how,
+        made,
+        organization,
+        state=made.state,
+        split_from=info.requisition.number,
+        comment=comment,
+        level=level,
+    )
+    return made
 
 
 def _sent_with(actor: User, organization: Organization, client_key: str) -> Requisition | None:
@@ -327,8 +384,11 @@ def send_again(
 
 @transaction.atomic
 def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> Requisition:
-    _info(organization, pk, lock=True)
-    return requisitions.cancel(actor, organization, pk, _version(pk))
+    info = _info(organization, pk, lock=True)
+    requisition = requisitions.cancel(actor, organization, pk, _version(pk))
+    _not_ready(info)
+    _record(actor, "cancelled", requisition, organization)
+    return requisition
 
 
 # ---------------------------------------------------------------- the approver's answers
@@ -345,6 +405,11 @@ def _instance(organization: Organization, pk: uuid.UUID) -> ApprovalInstance:
 
 def _line_map(requisition: Requisition) -> dict[int, RequisitionLine]:
     return {x.line_no: x for x in requisition.lines.select_related("item__base_uom")}
+
+
+def _level(actor: User, organization: Organization, info: BrReqInfo) -> str:
+    """Who answered, for the status line: the In-Charge of the store, or somebody above."""
+    return "incharge" if holders.is_in_charge(actor, organization, info.office) else "above"
 
 
 @transaction.atomic
@@ -372,12 +437,20 @@ def approve(
     if wanted:
         requisitions.set_approved(actor, organization, pk, wanted)
     instance = _instance(organization, pk)
+    level = _level(actor, organization, info)
     engine.act(actor, organization, instance.pk, "APPROVE", comment)
     requisition = Requisition.objects.get(pk=pk)
     waits = requisition.state == RequisitionState.PENDING_APPROVAL  # above a limit: the AEN/SAEN decide too
-    _record(actor, "passed_on" if waits else "approved", requisition, organization, state=requisition.state)
+    _record(
+        actor, "passed_on" if waits else "approved", requisition, organization, state=requisition.state, comment=comment,
+        level=level,
+    )  # fmt: skip
     if not waits:
         _tell("br.req.approved", info, actor)
+    elif (
+        made := _let_go(actor, organization, pk, "approved", comment, level)
+    ) is not None:  # the rest does not wait for them
+        _tell("br.req.approved", _info(organization, made.pk), actor)
     return requisition
 
 
@@ -394,7 +467,9 @@ def on_core_approved(organization_id: uuid.UUID, requisition_id: uuid.UUID, **_:
     if info is None or info.requisition.state == RequisitionState.PENDING_APPROVAL:
         return
     told = AuditLog.objects.filter(
-        action="br_store.req.approved", object_id=requisition_id, changes__after__state=info.requisition.state
+        action__in=("br_store.req.approved", "br_store.req.straight"),
+        object_id=requisition_id,
+        changes__after__state=info.requisition.state,
     )
     if not told.exists():
         _tell("br.req.approved", info, None)
@@ -410,7 +485,9 @@ def register() -> None:
 def send_back(actor: User, organization: Organization, pk: uuid.UUID, comment: str) -> Requisition:
     info = visible(actor, organization, pk)
     engine.act(actor, organization, _instance(organization, pk).pk, "RETURN", comment)
-    _record(actor, "sent_back", info.requisition, organization, comment=comment)
+    _record(
+        actor, "sent_back", info.requisition, organization, comment=comment, level=_level(actor, organization, info)
+    )
     _tell("br.req.sent_back", info, actor, reason=comment)
     return Requisition.objects.get(pk=pk)
 
@@ -419,7 +496,7 @@ def send_back(actor: User, organization: Organization, pk: uuid.UUID, comment: s
 def reject(actor: User, organization: Organization, pk: uuid.UUID, comment: str) -> Requisition:
     info = visible(actor, organization, pk)
     engine.act(actor, organization, _instance(organization, pk).pk, "REJECT", comment)
-    _record(actor, "rejected", info.requisition, organization, comment=comment)
+    _record(actor, "rejected", info.requisition, organization, comment=comment, level=_level(actor, organization, info))
     _tell("br.req.rejected", info, actor, reason=comment)
     return Requisition.objects.get(pk=pk)
 
@@ -485,81 +562,7 @@ def forward(
     return Requisition.objects.get(pk=pk)
 
 
-# ---------------------------------------------------------------- the store: issue, ready, collect
-@transaction.atomic
-def issue(
-    actor: User,
-    organization: Organization,
-    pk: uuid.UUID,
-    quantities: dict[str, Any] | None = None,
-    client_key: str | None = None,
-) -> BrReqIssue:
-    """Hand goods over, all that is held or the quantities given per line number (a partial issue). What is left stays
-    approved and held for the next issue. Every issue gets its own challan number. With a `client_key` (one per click of
-    the button) a second call with the same key returns the first issue and makes no second one."""
-    info = visible(actor, organization, pk)
-    posting_key = f"br-req-{pk.hex}-k-{client_key}" if client_key else None
-    requisition = Requisition.objects.select_for_update().get(pk=pk)  # the lock first: a double click waits here
-    if posting_key:
-        again = BrReqIssue.objects.filter(
-            organization=organization, requisition_id=pk, issue__transaction__idempotency_key=posting_key
-        ).first()
-        if again is not None:
-            return again
-    if requisition.state not in fulfilment.OPEN:
-        raise InvalidState()
-    picks = None
-    if quantities:
-        lines = _line_map(requisition)
-        ft = _ft_in(organization)
-        rows = fulfilment.held(organization, requisition)
-        left = {r.pk: r.qty - r.used for r in rows}
-        picks = []
-        for key, raw in quantities.items():
-            line = lines.get(int(key)) if str(key).isdigit() else None
-            if line is None:
-                raise _invalid("quantities", "Unknown line.", "অজানা লাইন।", "not_found")
-            try:
-                want = _quantity(line.item, raw, ft)
-            except ValueError:
-                raise _invalid(
-                    f"quantities.{key}", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", "number"
-                ) from None
-            for r in rows:
-                if want <= 0:
-                    break
-                if r.item_id != line.item_id or left[r.pk] <= 0:
-                    continue
-                take = min(want, left[r.pk])
-                left[r.pk] -= take
-                want -= take
-                picks.append(
-                    fulfilment.Pick(
-                        line.pk, r.location_id, take, r.lot_id, r.unit_id, pool_id=r.pool_id, grade_id=r.grade_id
-                    )
-                )
-            if want > 0:
-                raise _invalid(
-                    f"quantities.{key}",
-                    "More than is held for this line.",
-                    "এই লাইনে রাখা পরিমাণের বেশি।",
-                    "over_issued",
-                )
-    count = requisition.issues.count() + 1
-    row = fulfilment.issue(actor, organization, pk, picks, posting_key or f"br-req-{pk.hex}-{count}")
-    challan = engine_challan(organization, info.office)
-    made = BrReqIssue.objects.create(
-        organization=organization,
-        issue=row,
-        requisition=requisition,
-        challan_no=challan,
-        created_by=actor,
-        updated_by=actor,
-    )
-    _record(actor, "issued", requisition, organization, challan_no=challan, state=Requisition.objects.get(pk=pk).state)
-    return made
-
-
+# ---------------------------------------------------------------- the store: ready, the code, the stock out
 def _at_store(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqInfo:
     """The requisition, for a person who hands out at its own store. Following it (as the collector, say) is not enough,
     whatever the person may do at another store."""
@@ -569,112 +572,210 @@ def _at_store(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIn
     return info
 
 
-def _issue_of(organization: Organization, pk: uuid.UUID, issue_id: Any = None, *, pending: str) -> BrReqIssue:
-    rows = BrReqIssue.objects.select_for_update(of=("self",)).filter(
-        organization=organization, requisition_id=pk, issue__reversed_at__isnull=True
-    )
-    rows = rows.filter(**{f"{pending}__isnull": True})
-    found = rows.filter(pk=_uuid(issue_id)).first() if issue_id else rows.order_by("-created_at").first()
-    if found is None:
-        raise InvalidState()
-    return found
+def _wanted(organization: Organization, requisition: Requisition, given: dict[str, Any] | None) -> dict[int, Decimal]:
+    """What is to be handed out, by line number: the quantities given, or everything that is held."""
+    lines = _line_map(requisition)
+    if not given:
+        held: dict[uuid.UUID, Decimal] = {}
+        for r in fulfilment.held(organization, requisition):
+            held[r.item_id] = held.get(r.item_id, ZERO) + r.qty - r.used
+        out = {}
+        for number, line in sorted(lines.items()):
+            qty = min(line.approved_base_qty - line.issued_base_qty, held.get(line.item_id, ZERO))
+            if qty > 0:
+                held[line.item_id] -= qty
+                out[number] = qty
+        if not out:
+            raise UnprocessableError(
+                "There is no stock to issue.", message_bn="ইস্যু করার মতো মজুত নেই।", code="insufficient_stock"
+            )
+        return out
+    ft = _ft_in(organization)
+    out = {}
+    for key, raw in given.items():
+        found = lines.get(int(key)) if str(key).isdigit() else None
+        if found is None:
+            raise _invalid("quantities", "Unknown line.", "অজানা লাইন।", "not_found")
+        if str(raw).strip() in ("0", ""):
+            continue  # this line stays for the next time
+        try:
+            out[found.line_no] = _quantity(found.item, raw, ft)
+        except ValueError:
+            raise _invalid(f"quantities.{key}", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", "number") from None
+    if not out:
+        raise _invalid("quantities", "Enter a quantity.", "পরিমাণ দিন।", "required")
+    return out
+
+
+def _picks(organization: Organization, requisition: Requisition, wanted: dict[int, Decimal]) -> list[fulfilment.Pick]:
+    """Which held stock each quantity is taken from; refused when a line asks for more than is held for it."""
+    lines = _line_map(requisition)
+    rows = fulfilment.held(organization, requisition)
+    left = {r.pk: r.qty - r.used for r in rows}
+    picks = []
+    for number, want in wanted.items():
+        line = lines[number]
+        too_much = want > line.approved_base_qty - line.issued_base_qty
+        for r in rows:
+            if want <= 0:
+                break
+            if r.item_id != line.item_id or left[r.pk] <= 0:
+                continue
+            take = min(want, left[r.pk])
+            left[r.pk] -= take
+            want -= take
+            picks.append(
+                fulfilment.Pick(
+                    line.pk, r.location_id, take, r.lot_id, r.unit_id, pool_id=r.pool_id, grade_id=r.grade_id
+                )
+            )
+        if want > 0 or too_much:
+            raise _invalid(
+                f"quantities.{number}",
+                "More than is held for this line.",
+                "এই লাইনে রাখা পরিমাণের বেশি।",
+                "over_issued",
+            )
+    return picks
 
 
 @transaction.atomic
-def mark_ready(actor: User, organization: Organization, pk: uuid.UUID, issue_id: Any = None) -> BrReqIssue:
-    """Tell the requester that the issued items wait for them (SMS and in-app, event `br.req.ready`)."""
-    info = _at_store(actor, organization, pk)
-    row = _issue_of(organization, pk, issue_id, pending="collected_at")
-    if row.ready_at is not None:
+def mark_ready(
+    actor: User, organization: Organization, pk: uuid.UUID, quantities: dict[str, Any] | None = None
+) -> BrReqInfo:
+    """The keeper has put the items ready: everything that is held, or the quantities given per line number (the rest
+    stays approved and held for the next time). The requester is told (`br.req.ready`). No stock moves yet. Marked again
+    with other quantities, those count, a code sent before is worth nothing, and the requester is not told twice."""
+    _at_store(actor, organization, pk)
+    requisition = Requisition.objects.select_for_update().get(pk=pk)
+    info = _info(organization, pk, lock=True)
+    if requisition.state not in fulfilment.OPEN:
         raise InvalidState()
-    row.ready_at, row.updated_by = timezone.now(), actor
-    row.save()
-    _record(actor, "ready", info.requisition, organization, challan_no=row.challan_no)
-    _tell("br.req.ready", info, actor, challan_no=row.challan_no)
-    return row
+    wanted = _wanted(organization, requisition, quantities)
+    _picks(organization, requisition, wanted)
+    again = info.ready_at is not None
+    info.ready_at, info.ready_by, info.otp_challenges = timezone.now(), actor, {}
+    info.ready_qty = {str(n): str(qty) for n, qty in wanted.items()}
+    info.save()
+    _record(actor, "ready", requisition, organization, quantities=info.ready_qty)
+    if not again:
+        _tell("br.req.ready", info, actor)
+    return info
 
 
-def _collector(info: BrReqInfo) -> tuple[Employee | None, User | None]:
-    """Who gets the code: the nominated collector, else the requester themselves."""
-    if info.collector_id:
-        return info.collector, None
-    if info.requester_employee_id:
-        return info.requester_employee, None
-    return None, info.requisition.requester
-
-
-@transaction.atomic
-def request_collect_code(
-    actor: User, organization: Organization, pk: uuid.UUID, issue_id: Any = None, *, ip: str | None = None
-) -> dict[str, Any]:
-    """Send the collection code to the collector (or the requester). `{otp_required: False}` when it is switched off."""
-    info = _at_store(actor, organization, pk)
-    row = _issue_of(organization, pk, issue_id, pending="collected_at")
-    if not otp_service.enabled("REQ_COLLECT"):
-        return {"otp_required": False, "issue": str(row.pk)}
-    employee, user = _collector(info)
-    ref = ("br_store.reqissue", str(row.pk))
-    key = f"req-collect:{row.pk}"
-    service = otp_service.OtpService()
-    sent = (
-        service.send("REQ_COLLECT", employee=employee, ref=ref, ip=ip, identity_key=key)
-        if employee
-        else service.send("REQ_COLLECT", user=user, ref=ref, ip=ip, identity_key=key)
-    )
-    row.otp_challenge, row.otp_for, row.updated_by = sent.challenge_id, employee, actor
-    row.save()
-    _record(actor, "collect_code_sent", info.requisition, organization, issue=str(row.pk))
+def summary(info: BrReqInfo) -> dict[str, str]:
+    """What the code message says: for whom, how many items and the main one, in both languages."""
+    lines = _line_map(info.requisition)
+    given = [
+        (lines[int(n)].item, Decimal(q), lines[int(n)].item.base_uom.code)
+        for n, q in sorted(info.ready_qty.items(), key=lambda x: int(x[0]))
+    ]
+    person = info.requester_employee
+    asked_by = info.requisition.requester.display_name
+    count = str(len(given))
     return {
-        "otp_required": True,
-        "issue": str(row.pk),
-        "challenge_id": sent.challenge_id,
-        "channel": sent.channel,
-        "masked_target": sent.masked_target,
+        "who_bn": (person.name_bn or person.name_en) if person else asked_by,
+        "who_en": (person.name_en or person.name_bn) if person else asked_by,
+        "items_bn": f"{bangla_digits(count)}টি মাল: {item_words(given[:1], 'bn')}",
+        "items_en": f"{count} item(s): {item_words(given[:1], 'en')}",
     }
 
 
-def collect(
-    actor: User, organization: Organization, pk: uuid.UUID, issue_id: Any = None, code: str = "", challenge_id: str = ""
-) -> BrReqIssue:
-    """Confirm that the items were handed over: the code is checked (outside a transaction, so a wrong one still
-    counts as an attempt), then the handover is recorded through core."""
-    info = _at_store(actor, organization, pk)
-    row = BrReqIssue.objects.filter(
-        organization=organization, requisition_id=pk, collected_at__isnull=True, issue__reversed_at__isnull=True
-    )
-    row = row.filter(pk=_uuid(issue_id)) if issue_id else row.order_by("-created_at")
-    found = row.first()
-    if found is None:
-        raise InvalidState()
-    if otp_service.enabled("REQ_COLLECT"):
-        if not found.otp_challenge or challenge_id != found.otp_challenge or not code:
-            raise _invalid(
-                "otp", "Ask for the code first, then enter it.", "আগে কোড চেয়ে নিন, তারপর লিখুন।", "otp_required"
-            )
-        result = otp_service.OtpService().verify(found.otp_challenge, code, user=None, purpose="REQ_COLLECT")
-        if not result.ok:
-            expired = result.reason == "expired"
-            raise _invalid(
-                "otp",
-                "The code has expired." if expired else "The code is wrong.",
-                "কোডের মেয়াদ শেষ।" if expired else "কোডটি ভুল।",
-                "otp_expired" if expired else "otp_invalid",
-            )
-    return _collected(actor, organization, info, found.pk)
+def _code_paper(info: BrReqInfo) -> services_code.CodePaper:
+    def keep(asked: dict[str, Any]) -> None:
+        BrReqInfo.objects.filter(pk=info.pk).update(otp_challenges=asked)
+        info.otp_challenges = asked
+
+    pk = str(info.requisition_id)
+    return services_code.CodePaper(
+        "REQ_COLLECT", f"req-out:{pk}", ("workflow.requisition", pk), info.office,
+        info.collector or info.requester_employee, summary(info), info.otp_challenges, keep,
+    )  # fmt: skip
+
+
+def _is_ready(info: BrReqInfo) -> bool:
+    return info.ready_at is not None and info.requisition.state in fulfilment.OPEN
 
 
 @transaction.atomic
-def _collected(actor: User, organization: Organization, info: BrReqInfo, row_id: uuid.UUID) -> BrReqIssue:
-    requisition = Requisition.objects.select_for_update().get(pk=info.requisition_id)
-    row = BrReqIssue.objects.select_for_update(of=("self",)).get(pk=row_id)
-    if row.collected_at is not None:
+def request_otp(actor: User, organization: Organization, pk: uuid.UUID, *, ip: str | None = None) -> dict[str, Any]:
+    """Send the code that lets the prepared items go, exactly as for a direct stock out (`services_code`)."""
+    _at_store(actor, organization, pk)
+    info = _info(organization, pk, lock=True)
+    if not _is_ready(info):
         raise InvalidState()
-    fulfilment.confirm_issue(actor, requisition, row.issue_id, "CODE")  # core marks this one issue collected
-    row.collected_at = timezone.now()
-    row.save(update_fields=["collected_at", "updated_at"])
-    row.refresh_from_db()
-    _record(actor, "collected", requisition, organization, challan_no=row.challan_no)
-    return row
+    answer = services_code.send(actor, _code_paper(info), ip=ip)
+    if answer["otp_required"]:
+        _record(actor, "otp_sent", info.requisition, organization, roles=sorted(answer["challenges"]))
+    return answer
+
+
+def confirm(
+    actor: User, organization: Organization, pk: uuid.UUID, codes: dict[str, dict[str, str]] | None = None
+) -> BrReqIssue:
+    """Check the code(s), then post what was put ready. The posting, the challan number and the audit entry are one
+    transaction; two confirmations post it once (the second is a 409)."""
+    info = _at_store(actor, organization, pk)
+    if not _is_ready(info):
+        raise InvalidState()
+    services_code.check(actor, _code_paper(info), codes or {})
+    return _post(actor, organization, pk)
+
+
+@transaction.atomic
+def _post(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIssue:
+    requisition = Requisition.objects.select_for_update().get(pk=pk)  # the lock first: a double click waits here
+    info = _info(organization, pk, lock=True)
+    if not _is_ready(info):
+        raise InvalidState()
+    picks = _picks(organization, requisition, {int(n): Decimal(q) for n, q in info.ready_qty.items()})
+    count = requisition.issues.count() + 1
+    row = fulfilment.issue(actor, organization, pk, picks, f"br-req-{pk.hex}-{count}")
+    challan = engine_challan(organization, info.office)
+    who, at = services_code.who_confirmed(info.otp_challenges) or (None, None)
+    made = BrReqIssue.objects.create(
+        organization=organization, issue=row, requisition=requisition, challan_no=challan, ready_at=info.ready_at,
+        collected_at=timezone.now(), confirmed_by=who, confirmed_at=at, created_by=actor, updated_by=actor,
+    )  # fmt: skip
+    fulfilment.confirm_issue(actor, requisition, row.pk, "CODE")  # core: this one was handed over
+    _not_ready(info)
+    _record(actor, "issued", requisition, organization, challan_no=challan, state=Requisition.objects.get(pk=pk).state)
+    return made
+
+
+def _not_ready(info: BrReqInfo) -> None:
+    info.ready_at, info.ready_by, info.ready_qty, info.otp_challenges = None, None, {}, {}
+    info.save()
+
+
+@transaction.atomic
+def deny(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqInfo:
+    """The In-Charge says "not my instruction": the items go back on the shelf and the keeper is told. The requisition
+    stays approved. Only who is the In-Charge of the store now."""
+    visible(actor, organization, pk)
+    info = _info(organization, pk, lock=True)
+    if actor.pk not in {x.pk for x in services_code.in_charge(info.office)}:
+        raise PermissionDeniedError()
+    if not _is_ready(info):
+        raise InvalidState()
+    keeper, words = str(info.ready_by_id or ""), summary(info)
+    _not_ready(info)
+    _record(actor, "denied", info.requisition, organization)
+    emit(
+        "br.direct_out.denied", office=info.office, actor=actor, ref=("workflow.requisition", str(pk)),
+        context={"subject_user_id": keeper, **words},
+    )  # fmt: skip
+    return info
+
+
+@transaction.atomic
+def issue_of_the_past(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIssue:
+    """For the demo seeder only: a stock out that is over, with nobody left to answer a code. Refused outside demo
+    mode."""
+    if not getattr(settings, "BR_DEMO_MODE", False):
+        raise PermissionDeniedError()
+    mark_ready(actor, organization, pk)
+    return _post(actor, organization, pk)
 
 
 # ---------------------------------------------------------------- return of unused items

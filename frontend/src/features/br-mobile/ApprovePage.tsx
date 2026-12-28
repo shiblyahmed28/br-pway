@@ -9,6 +9,7 @@ import type { Waiting } from '@/api/brStock';
 import { errorText } from '@/api/errors';
 import { PaperList } from '@/features/br-common/PaperList';
 import { BR_STORE_NS, registerBrStoreStrings } from '@/features/br-store/i18n';
+import { LimitText } from '@/features/br-store/LimitText';
 import { PoolChip } from '@/features/br-items/PoolChip';
 import { MIcon } from './MIcon';
 import { Head, ListState, Note, Pic, Stepper } from './parts';
@@ -50,7 +51,7 @@ function Requisition({ d }: { d: ReqDoc }) {
     const name: ReqStep =
       action === 'APPROVE' ? 'approve' : action === 'RETURN' ? 'send-back' : 'reject';
     const quantities = Object.fromEntries(
-      d.lines.map((l) => [String(l.line_no), part[l.line_no] ?? String(l.asked)]),
+      d.lines.map((l) => [String(l.line_no), part[l.line_no] ?? String(Number(l.approved))]),
     );
     const body = action === 'APPROVE' ? { quantities, comment } : { comment };
     void finish(() => step.mutateAsync({ id: d.id, step: name, body }));
@@ -87,10 +88,22 @@ function Requisition({ d }: { d: ReqDoc }) {
                 <small>
                   {t('approve.asked', { n: qty(l.asked), free: qty(l.free), uom: l.uom })}
                 </small>
+                <LimitText check={l.limit} />
+                {l.limit?.over && Number(l.limit.left) > 0 && (
+                  <button
+                    type="button"
+                    className="br-m-link"
+                    onClick={() =>
+                      setPart((p) => ({ ...p, [l.line_no]: String(Number(l.limit?.left)) }))
+                    }
+                  >
+                    {t(`${BR_STORE_NS}:limit.cut`, { n: qty(l.limit.left) })}
+                  </button>
+                )}
               </div>
               <Stepper
                 label={pick(l.item_name_bn, l.item_name_en)}
-                value={part[l.line_no] ?? String(l.asked)}
+                value={part[l.line_no] ?? String(Number(l.approved))}
                 max={l.asked}
                 onChange={(v) => setPart((p) => ({ ...p, [l.line_no]: v }))}
               />

@@ -117,7 +117,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | done |
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | open |
-| CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | open |
+| CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | done |
 | CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
 | CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
 | CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
@@ -131,7 +131,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
 | CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
 | CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
-| CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | open |
+| CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | done |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 | CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
 | CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | open |
@@ -142,7 +142,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | ID | Title | Steps / expected / actual | Target | Status |
 |----|-------|---------------------------|--------|--------|
 | BUG-201 | Requisitions ignore issue limits | ask for more than the limit / AEN/SAEN decides / it passes | 13.2 | done |
-| BUG-202 | In-Charge approval switch does nothing for requisitions | switch it off / goes straight to the store / still waits | 13.4 | open |
+| BUG-202 | In-Charge approval switch does nothing for requisitions | switch it off / goes straight to the store / still waits | 13.4 | done |
 | BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | done |
 | BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | open |
 | BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails (the docs had them, the list in the code did not; two others were the other way round) | 11.1 | done |
@@ -212,6 +212,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.3 (D-BR-130): the daily list goes to the AEN and SAEN at 07:30, for the day before, on the bell and by e-mail. It holds direct stock out and issues on requisitions, not transfers, because the AEN orders those.
 - 13.3 (D-BR-130): the challan shows the SSAE who gave the code, with their stored signature.
 - 13.3 (D-BR-130): the page now asks for the day the material left the store. Stock, limits and reports use that day from 13.5 on (CO-251).
+- 13.4 (D-BR-131): when one line of a requisition is above the limit, the other lines go on under a new number. So one request can have two numbers; each page links to the other.
+- 13.4 (D-BR-131): with the approval of the SSAE switched off, what the SSAE wrote still goes to the AEN/SAEN.
+- 13.4 (D-BR-131): the mate no longer gets a code when collecting. The SSAE gets it, as with a direct stock out.
+- 13.4 (D-BR-131): "Not my instruction" puts the items back but leaves the requisition approved.
+- 13.4 (D-BR-131): unserviceable items are not counted as stock for a requisition and are never set aside for one.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

@@ -331,6 +331,13 @@ class BrReqInfo(BaseModel, OrgOwnedModel):
     forwarded_at = models.DateTimeField(null=True, blank=True)
     client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send
     resend_key = models.CharField(max_length=40, blank=True, default="")  # the same, for the last corrected send
+    # 13.4: the lines within their limit went on by themselves; this one was split off that one
+    split_from = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="split_into")
+    # what the keeper has put ready and the stock out has not taken yet: line number -> quantity in the base unit
+    ready_at = models.DateTimeField(null=True, blank=True)
+    ready_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    ready_qty = models.JSONField(default=dict, blank=True)
+    otp_challenges = models.JSONField(default=dict, blank=True)  # see `services_code`
 
     class Meta:
         indexes = [models.Index(fields=["office"], name="br_reqinfo_office_idx")]
@@ -346,8 +353,9 @@ class BrReqInfo(BaseModel, OrgOwnedModel):
 
 
 class BrReqIssue(BaseModel, OrgOwnedModel):
-    """One handing out against a requisition: its challan number, when the requester was told it is ready, and when it
-    was collected (confirmed by a code sent to the requester or the collector)."""
+    """One stock out against a requisition: its challan number, when the requester was told it is ready, when it left
+    and whose code let it go. Before 13.4 the stock left first and a code of the collector followed: such a row may have
+    no `collected_at`, and `otp_challenge` and `otp_for` are of those days only."""
 
     issue = models.OneToOneField("workflow.RequisitionIssue", on_delete=models.PROTECT, related_name="br_issue")
     requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
@@ -356,6 +364,8 @@ class BrReqIssue(BaseModel, OrgOwnedModel):
     collected_at = models.DateTimeField(null=True, blank=True)
     otp_challenge = models.CharField(max_length=64, blank=True)
     otp_for = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    confirmed_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    confirmed_at = models.DateTimeField(null=True, blank=True)  # when the In-Charge's code was right
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["organization", "challan_no"], name="br_reqissue_challan_uniq")]

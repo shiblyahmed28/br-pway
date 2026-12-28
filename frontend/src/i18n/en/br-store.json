@@ -538,11 +538,16 @@
       "stock": "In stock",
       "approve": "Approve",
       "issued": "Issued",
-      "issueNow": "Issue now",
+      "issueNow": "Ready now",
       "returned": "Returned",
       "short": "{{n}} short. Ask a nearby store to transfer the rest.",
       "transfer": "Ask for a transfer",
-      "entitlement": "Entitlement: {{used}} of {{allowed}} used per {{period}}"
+      "entitlement": "Entitlement: {{used}} of {{allowed}} used per {{period}}",
+      "level": {
+        "IN": "In stock",
+        "LOW": "Low",
+        "OUT": "None"
+      }
     },
     "act": {
       "submit": "Send for approval",
@@ -553,39 +558,20 @@
       "forward": "Forward up",
       "forwardTo": "Forward to",
       "comment": "Comment (required to reject or send back)",
+      "ready": "Items are ready, tell the requester",
+      "readyAgain": "Change what is ready",
+      "code": "Issue with OTP",
       "issue": "Issue",
-      "ready": "Tell requester it is ready",
-      "code": "Send collection code",
-      "collect": "Confirm collected",
-      "codeBox": "Code",
-      "done": "Done"
+      "deny": "Not my instruction",
+      "denySure": "Say that this was not your instruction? The items go back on the shelf and the keeper is told."
     },
     "issues": {
       "title": "Issues",
       "challan": "Challan",
-      "ready": "Ready",
-      "collected": "Collected",
-      "waiting": "Waiting for collection",
-      "print": "Print challan"
+      "print": "Print challan",
+      "ready": "Ready for the stock out"
     },
     "timeline": "Progress",
-    "timelineAction": {
-      "created": "Written",
-      "submitted": "Sent for approval",
-      "approved": "Approved",
-      "sent_back": "Sent back",
-      "rejected": "Rejected",
-      "forwarded": "Forwarded up",
-      "issued": "Issued",
-      "ready": "Ready to collect",
-      "collect_code_sent": "Code sent",
-      "collected": "Collected",
-      "returned": "Items returned",
-      "updated": "Changed",
-      "cancelled": "Cancelled",
-      "incharge_step_skipped": "Written by the Store In-Charge: approved",
-      "passed_on": "The SSAE agreed; the AEN/SAEN decides too"
-    },
     "msg": {
       "ok": "Done."
     },
@@ -600,6 +586,46 @@
       "close": "Close",
       "saved": "Saved as a draft.",
       "sent": "Sent for approval."
+    },
+    "status": {
+      "sent": {
+        "done": "Request sent"
+      },
+      "incharge": {
+        "now": "Waiting for the SSAE",
+        "approved": "The SSAE approved",
+        "passed_on": "The SSAE agreed",
+        "sent_back": "The SSAE sent it back",
+        "rejected": "The SSAE rejected it"
+      },
+      "above": {
+        "now": "Waiting for the AEN/SAEN",
+        "approved": "The AEN/SAEN approved",
+        "passed_on": "The AEN/SAEN agreed",
+        "sent_back": "The AEN/SAEN sent it back",
+        "rejected": "The AEN/SAEN rejected it"
+      },
+      "ready": {
+        "next": "Items ready",
+        "now": "The store is preparing the items",
+        "done": "Items ready"
+      },
+      "issued": {
+        "next": "Issued",
+        "now": "Collect the items from the store",
+        "part": "A part was issued, the rest follows",
+        "done": "Issued"
+      },
+      "cancelled": {
+        "stopped": "Cancelled"
+      },
+      "expired": {
+        "stopped": "Not collected in time"
+      }
+    },
+    "split": {
+      "title": "The other lines are in",
+      "hint": "Lines above the limit and lines within it go separately, so nobody waits for the others."
     }
   },
   "ret": {

@@ -20,13 +20,13 @@ An installable mobile web app under `/m/`. Requesters (Mate, Keyman, Wayman) ask
 flowchart LR
   S[Sign in: mobile + password, OTP gate] --> H[Home: ready items first, tiles]
   H --> N[New request: pick items +/-] --> W[Work details: chips, km, collector] --> R[Request sent]
-  R --> T[Tracking: sent → approved → ready → collected]
+  R --> T[Tracking: sent → SSAE → AEN/SAEN if above the limit → ready → issued]
 ```
 
 ## Business rules
 1. A requester sees only items enabled for their office, with stock shown as In stock / Low / Out (never exact quantities, unless `br.mobile.show_qty`).
 2. A request becomes a core requisition with BR info (gang, work type, line, km, collector).
-3. "Collected" is confirmed by the store with an OTP (purpose `REQ_COLLECT`).
+3. The items leave the store with the code of the SSAE (13.4). Each step of the tracking page shows date, person and reason; the server writes the steps.
 4. Large touch targets (≥48 px), Bangla first, works on Android 9 Chrome, installable manifest, works on a slow network (no heavy charts on the requester side).
 
 ## Screens

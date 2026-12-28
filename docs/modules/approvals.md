@@ -34,7 +34,8 @@ Notes
 - **Transfer release:** the SSAE's step stays until 13.6 (CO-250).
 - **Unused return:** the rule is here; the return itself asks from 13.7 on (CO-249).
 - **Above the limit** (`rulebook.above_limit`): the chain of `br.chain.over_limit`, the AEN/SAEN as delivered. With `br.approval.den_large_excess` on, the DEN too when the quantity is more than `br.approval.large_excess_times` (3) times the limit.
-- **Requisition above the limit:** the table shows the steps of a paper within the limit. When the last approver answers and a line is still above it, the AEN/SAEN are asked too, unless one of them has answered already (13.2).
+- **Requisition above the limit:** the table shows the steps of a paper within the limit. When the last approver answers and a line is still above it, the AEN/SAEN are asked too, unless one of them has answered already (13.2). The lines within the limit leave for a requisition of their own and wait for nobody (13.4).
+- **Requisition with the switch off** (`br.enforce.incharge_req_issue`, per store): the SSAE is not asked, a request within the limit is approved as it is sent. What the SSAE wrote, and lines above the limit, still go to the AEN/SAEN (13.4).
 
 ## Rules
 1. **Nobody answers their own entry.** Everybody who wrote on a paper is an author: who made it, who changed it, who sent it, who counted. An author is never asked, not as acting person and not as DEN.

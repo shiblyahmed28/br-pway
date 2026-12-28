@@ -3,13 +3,11 @@ in stock as a word (in stock, low, out) unless `br.mobile.show_qty` is on."""
 
 from __future__ import annotations
 
-import uuid
 from decimal import Decimal
 from typing import Any, cast
 
 from django.db.models import Q, QuerySet
 
-from apps.br_items import selectors as item_selectors
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Office
@@ -65,11 +63,7 @@ def home(user: User, organization: Organization) -> dict[str, Any]:
     person = person_of(user, organization)
     gang = person.gang if person else None
     mine = own(user, organization)
-    waiting = BrReqIssue.objects.filter(
-        requisition__in=mine.values("requisition"), ready_at__isnull=False, collected_at__isnull=True,
-        issue__reversed_at__isnull=True,
-    ).values("requisition")  # fmt: skip
-    ready = list(mine.filter(requisition__in=waiting).order_by("-requisition__created_at")[:5])
+    ready = list(mine.filter(selectors_req.TABS["ready"]).order_by("-requisition__created_at")[:5])
     return {
         "person": (
             {
@@ -118,7 +112,6 @@ def items(organization: Organization, office: Office, q: str = "", group: str = 
         root = Category.objects.filter(organization=organization, code=group, parent__isnull=True).first()
         rows = rows.filter(category__path__startswith=root.path) if root else rows.none()
     start = (page - 1) * PAGE
-    free: dict[uuid.UUID, dict[uuid.UUID, Decimal]] = {}
     warehouse_id = cast(Any, office.warehouse_id)
     # only what a requisition could be served from (the same count as its detail): not the dispatch or receiving bay
     in_stock = {
@@ -129,26 +122,18 @@ def items(organization: Organization, office: Office, q: str = "", group: str = 
     ordered = rows.annotate(_has=Q(pk__in=in_stock)).order_by("-_has", "name_en", "code")
     found = list(ordered[start : start + PAGE + 1])
     more, found = len(found) > PAGE, found[:PAGE]
-    for balance in inventory_selectors.free_stock(organization, warehouse_id, [i.pk for i in found]):
-        pools = free.setdefault(balance.item_id, {})
-        pools[balance.pool_id] = pools.get(balance.pool_id, ZERO) + balance.qty
-    level_of = item_selectors.level_lookup({i.pk for i in found})
+    levels = selectors_req.stock_levels(organization, office, [i.pk for i in found])
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     with_qty = show_qty(office)
     out = []
     for item in found:
-        pools = free.get(item.pk, {})
-        total = sum(pools.values(), ZERO)
-        low = any(
-            qty > 0 and (level := level_of(item.pk, pool, office.pk)) is not None and qty < level
-            for pool, qty in pools.items()
-        )
+        total, level = levels[item.pk]
         out.append(
             {
                 "id": str(item.pk), "code": item.code, "name_bn": item.name_bn, "name_en": item.name_en,
                 "uom": item.base_uom.code, "ft_in": item.base_uom.code in ft_in,
                 "group": item.category.path.strip("/").split("/")[0] if item.category else "",
-                "level": "OUT" if total <= 0 else "LOW" if low else "IN", "qty": total if with_qty else None,
+                "level": level, "qty": total if with_qty else None,
             }
         )  # fmt: skip
     return {"results": out, "more": more, "page": page}
@@ -188,12 +173,12 @@ def form(user: User, organization: Organization, office: Office) -> dict[str, An
 
 
 def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
-    """The person's collected lines of which something may still come back, newest first."""
+    """The person's lines that were handed out and of which something may still come back, newest first."""
     from . import services_return_request
 
     mine = own(user, organization)
     collected = BrReqIssue.objects.filter(
-        requisition__in=mine.values("requisition"), collected_at__isnull=False, issue__reversed_at__isnull=True
+        requisition__in=mine.values("requisition"), issue__reversed_at__isnull=True
     ).values("requisition")
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     out = []

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { newIdempotencyKey } from './idempotency';
-import type { ReqRow, ReqState } from './brRequisitions';
+import type { ReqRow, ReqState, ReqStatus } from './brRequisitions';
 
 /** Typed client of the phone app endpoints (docs/API.md, prompt 9.2). */
 const BASE = '/api/v1/br';
@@ -136,14 +136,9 @@ export interface MobileReqDoc {
     issued: number | string;
     free: number | string | null;
   }[];
-  issues: {
-    id: string;
-    challan_no: string;
-    ready_at: string | null;
-    collected_at: string | null;
-    reversed: boolean;
-  }[];
-  timeline: { at: string; action: string }[];
+  issues: { id: string; challan_no: string; reversed: boolean }[];
+  status: ReqStatus[];
+  split: { id: string; number: string; state: ReqState }[];
   return_requests: {
     id: string;
     line_no: number;

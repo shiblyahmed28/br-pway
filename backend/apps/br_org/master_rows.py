@@ -30,7 +30,7 @@ register_master(
         "Requisition needs SSAE approval", "চাহিদাপত্রে এসএসএই-এর অনুমোদন লাগবে", "On", "চালু", True,
         "When on, a requisition waits for the SSAE before the keeper can issue it.",
         "চালু থাকলে চাহিদাপত্র এসএসএই অনুমোদন করার পর স্টোর কিপার মাল দিতে পারবেন।",
-        ("br.enforce.incharge_req_issue",), built_in="13.4",
+        ("br.enforce.incharge_req_issue",),
     ),
     MasterRow(
         "direct_out_approval", APPROVALS,

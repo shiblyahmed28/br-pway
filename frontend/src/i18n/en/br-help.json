@@ -27,8 +27,8 @@
       "steps": [
         "Send a requisition, or write one at the office for a person who asked by phone.",
         "The approver approves the quantity.",
-        "The store issues it and marks it ready; the requester gets a message.",
-        "At collection, hand the items over with the collector's code."
+        "The keeper presses “Items are ready”; the requester gets a message.",
+        "Press “Issue with OTP” and type the code the SSAE of the store got. Then the stock goes down and the challan is printed."
       ]
     },
     "transferAsk": {

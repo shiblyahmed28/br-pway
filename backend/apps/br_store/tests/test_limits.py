@@ -24,7 +24,7 @@ from apps.br_store import selectors_limits, services_limits
 from apps.br_store.models import IssueLimit, PostLimit
 from apps.br_store.services_limits import Ask, check_lines
 from apps.br_store.tests.test_direct_out import CML, World
-from apps.br_store.tests.test_requisitions import body, make, sent, step, w  # noqa: F401
+from apps.br_store.tests.test_requisitions import body, hand_out, make, sent, step, w  # noqa: F401
 from apps.br_store.tests.test_reversal import reverse
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from core.audit.models import AuditLog
@@ -156,7 +156,7 @@ def test_both_routes_add_to_one_figure_and_unused_material_is_given_back(org, w)
     assert check(w, mate, 1)[0].used == 0  # nobody has agreed yet
     assert step(w.ic, pk, "approve").json()["state"] == "APPROVED"
     assert check(w, mate, 1)[0].used == 150  # approved and not collected
-    assert step(w.sk, pk, "issue", quantities={"1": "100"}).status_code == 200
+    hand_out(w, pk, **{"1": "100"})
     assert check(w, mate, 1)[0].used == 150  # 100 handed over, 50 still to come
     out = issue(w, mate, 200)
     assert check(w, mate, 1)[0].used == 350  # approved, the code not yet given

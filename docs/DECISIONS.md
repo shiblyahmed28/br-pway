@@ -149,3 +149,15 @@ Decision:
 - BUG-203: the check sits in the stock services, not in the single endpoints, and asks which route the request came by. Closing endpoints one by one would leave a new one open.
 Why: the SSAE confirms with one call, and nobody can take stock out without them knowing.
 Consequences: a store without an SSAE cannot issue; the message says so. Wrong codes typed by a keeper count for the SSAE's code entry: three failed codes in a row lock it until the Admin opens it.
+
+### D-BR-131: A requisition leaves the store like a direct stock out, and its lines do not wait for each other  (2026-12-29) · Status: accepted
+Context: 13.4. In the first build the keeper issued first and the requester's code came later; one line above the limit held up the whole paper. These details were not written in `docs/WORKFLOW.md`.
+Decision:
+- When a line above the limit must wait for the AEN/SAEN, the lines within the limit move to a new requisition with its own number, approved at once. The waiting paper keeps its number and its approval.
+- With the switch of the SSAE's approval off, the SSAE's own requisition still goes to the AEN/SAEN: nobody approves their own entry.
+- The code goes to the SSAE. The collector or requester gets one only when `br.otp.direct_out_recipient` is `both`.
+- "Items are ready" moves no stock. The stock goes down with the code, together with the challan. Issues of the first build that were never collected count as handed out, because their stock left at the issue.
+- "Not my instruction" undoes only the preparation. The requisition stays approved, because the approval was given separately.
+- Unserviceable stock is neither counted nor held for a requisition (CO-246).
+Why: one way out of the store, one check, and nobody waits for another person's line.
+Consequences: one request can have two numbers. The pages link to each other.

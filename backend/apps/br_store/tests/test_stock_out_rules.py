@@ -16,7 +16,7 @@ from apps.br_comms.tests.helpers import last_code
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
-from apps.br_store import services_daily, services_out
+from apps.br_store import services_code, services_daily, services_out
 from apps.br_store.models import BrIssueInfo, IssueStage
 from apps.br_store.tests.test_direct_out import CML, URL, World, holds
 from apps.br_store.tests.test_waiting import as_ssae  # noqa: F401  (fixture)
@@ -314,8 +314,8 @@ def test_a_code_verified_by_one_keeper_does_not_stand_for_another(org, w):
         **info.otp_challenges, "verified": ["issuer"], "verified_by": {"issuer": str(w.keeper.pk)},
         "verified_at": timezone.now().isoformat(),
     }  # fmt: skip
-    assert services_out._still_verified(w.incharge, info) == set()
-    assert services_out._still_verified(w.keeper, info) == {"issuer"}
+    assert services_code.still_verified(w.incharge, info.otp_challenges) == set()
+    assert services_code.still_verified(w.keeper, info.otp_challenges) == {"issuer"}
 
 
 def test_when_the_stock_changed_nothing_is_posted_and_the_item_is_named(org, w):

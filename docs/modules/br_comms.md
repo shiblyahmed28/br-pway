@@ -53,7 +53,7 @@ sequenceDiagram
 | `br.otp.channel` | `sms` (e-mail while nobody chose and `SMS_PROVIDER=mock`, D-BR-124) | email / sms / both / user_choice |
 | `br.otp.direct_out_enabled` | true | OTP before direct out |
 | `br.otp.direct_out_recipient` | `incharge` | incharge (the SSAE) / issuer / receiver / both (SSAE and receiver) |
-| `br.otp.req_collect_enabled` | true | OTP when a requester collects items |
+| `br.otp.req_collect_enabled` | true | Code of the SSAE before items leave the store on a requisition (13.4); goes to whom `br.otp.direct_out_recipient` says |
 | `br.email.daily_cap` | 450 | Gmail guard |
 | `br.notify.body_retention_days` | 180 | days the text of a notification is kept; a nightly job (03:30) blanks older text and keeps the log row; 0 keeps it |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |

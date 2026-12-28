@@ -124,7 +124,7 @@ Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Sto
 |---|---|---|
 | Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Issue with OTP → type the code the SSAE got; lines over the limit later from "Issues in progress" |
 | Receive material | Stock In | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
-| Hand over an approved requisition | Requisitions → To issue | Open → Issue now → Send collection code → Confirm collected |
+| Hand over an approved requisition | Requisitions → To issue | Open → Items are ready → Issue with OTP → type the code the SSAE got → Confirm → Print |
 | Take back material | Returns | Return unused / Recovered / Damage / Category move |
 | Receive a transfer | Store-to-Store Transfer → Open | Enter what arrived; a shortage needs a reason → Receive |
 | Count the store | Physical audit | Start count → type counted figures → Save counts → Send for approval |
@@ -185,18 +185,23 @@ Notes
 ```mermaid
 flowchart TD
   A[Mate: New request in the phone app] --> B[Send request]
-  B --> C[Store In-Charge approves in Requisitions or on the phone]
-  C --> D{Stock enough?}
-  D -- yes --> E[Keeper: To issue, Issue now]
+  B --> C[SSAE approves in Requisitions or on the phone]
+  C --> L{Line above the limit?}
+  L -- yes --> M[AEN or SAEN decides on that line]
+  L -- no --> D{Stock enough?}
+  M --> D
+  D -- yes --> E[Keeper: Items are ready, the mate is told]
   D -- no, part --> F[Approve what is in stock, Ask for a transfer for the rest]
   F --> T[Transfer workflow 5.4]
-  E --> G[Challan, Waiting for collection]
-  G --> H[Send collection code to the mate]
-  H --> I[Mate tells the code, keeper Confirm collected]
-  I --> J[Requisition: Collected]
+  E --> G[Keeper: Issue with OTP]
+  G --> H[SSAE gets the code and tells it to the keeper]
+  H --> I[Keeper types the code, Confirm]
+  I --> J[Stock goes down, challan is printed]
 ```
 
-Partial issues are allowed (issue 5 of 8, the rest later). Unused material comes back through **Returns → Return unused** against the same requisition.
+Lines within the limit do not wait for the AEN/SAEN: they go on under a number of their own, and each page links to the other. Did the SSAE not order it? **Not my instruction** puts the items back. The Admin can switch the approval of the SSAE off for a store (Store settings); lines above the limit still go to the AEN/SAEN.
+
+Partial issues are allowed (put 5 of 8 ready, the rest later). Unused material comes back through **Returns → Return unused** against the same requisition.
 
 ### 5.3 Returns, recovered material, damage, category move
 

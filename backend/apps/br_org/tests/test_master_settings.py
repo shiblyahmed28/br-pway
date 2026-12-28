@@ -237,7 +237,6 @@ WAITING = {
     "br.approval.in_*": "13.5",  # TODO(CO-231)
     "br.approval.direct_in": "13.5",  # TODO(CO-231)
     "br.entry.late_reason_days": "13.5",  # TODO(CO-231)
-    "br.enforce.incharge_req_issue": "13.4",  # TODO(CO-232)
     "br.sanction.*": "14.3",  # TODO(CO-233)
     "br.return.recipients": "14.4",  # TODO(CO-234)
     "br.challan.qr": "14.2",  # TODO(CO-236)

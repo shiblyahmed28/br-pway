@@ -24,10 +24,10 @@ ZERO = Decimal(0)
 
 
 def collected_qty(requisition_ids: Any) -> dict[str, Decimal]:
-    """Per requisition line: what was really collected (an issue that still lies at the store does not count)."""
+    """Per requisition line: what was handed out."""
     out: dict[str, Decimal] = {}
     for made in BrReqIssue.objects.filter(
-        requisition__in=requisition_ids, collected_at__isnull=False, issue__reversed_at__isnull=True
+        requisition__in=requisition_ids, issue__reversed_at__isnull=True
     ).select_related("issue"):
         for pick in made.issue.picks:
             out[pick["line"]] = out.get(pick["line"], ZERO) + Decimal(pick["qty"])

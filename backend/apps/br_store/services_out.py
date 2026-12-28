@@ -16,7 +16,7 @@ import logging
 import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
@@ -24,9 +24,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
-from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.br_org.rules import setting
@@ -64,10 +62,11 @@ from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import rulebook, services_limits
+from . import rulebook, services_code, services_limits
 from .models import BrIssueInfo, IssueStage, ReceiverKind, ReceiverParty, RequestVia, WorkType
 
 logger = logging.getLogger(__name__)
+in_charge = services_code.in_charge
 
 SOURCE_TYPE = "br.direct_out"
 INCHARGE_TYPE = "br_direct_out_incharge"
@@ -80,7 +79,6 @@ SIDES = ("Up", "Down", "Yard")
 MAX_QTY = Decimal(10) ** 11
 APPROVAL_RULE = "br.approval.direct_out"  # never, above_limit or always
 NEVER, ALWAYS = "never", "always"
-ISSUER, IN_CHARGE, RECEIVER = "issuer", "incharge", "receiver"  # whose code
 OPEN_STAGES = (IssueStage.DRAFT, IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
 ZERO = Decimal(0)
 
@@ -741,42 +739,11 @@ def register() -> None:
 
 
 # ---------------------------------------------------------------- OTP and posting
-def _otp_roles(info: BrIssueInfo) -> list[str]:
-    """Whose code is needed, by the setting of this store: the In-Charge (the rule), who enters it, the receiver, or the
-    In-Charge and the receiver. A receiver with no person (office use) falls back to the In-Charge."""
-    mode = str(setting("br.otp.direct_out_recipient", info.office))
-    named = info.employee is not None
-    if mode == RECEIVER:
-        return [RECEIVER] if named else [IN_CHARGE]
-    if mode == "both":
-        return [IN_CHARGE, RECEIVER] if named else [IN_CHARGE]
-    return [ISSUER] if mode == ISSUER else [IN_CHARGE]
-
-
-def in_charge(office: Office) -> list[User]:
-    """Who answers for the stock outs of this store now: the SSAE, or the person acting for them."""
-    return holders.holders(office, holders.IN_CHARGE)
-
-
-def _their_code(actor: User, office: Office) -> User:
-    """The In-Charge who gets the code; the one at work when a store has two."""
-    people = in_charge(office)
-    if not people:
-        raise UnprocessableError(
-            "This store has no SSAE now, so nobody can confirm the stock out. Ask the Admin to name an acting person.",
-            message_bn="এই স্টোরে এখন কোনো এসএসএই নেই, তাই স্টক আউট নিশ্চিত করার কেউ নেই। অ্যাডমিনকে ভারপ্রাপ্ত কাউকে দায়িত্ব দিতে বলুন।",
-            code="no_in_charge",
-        )
-    return next((x for x in people if x.pk == actor.pk), people[0])
-
-
 def confirmed_by(info: BrIssueInfo) -> tuple[User, datetime] | None:
     """The In-Charge whose code let this paper go, and when; None when no code of theirs was asked."""
-    said = info.otp_challenges
-    if info.stage not in (IssueStage.POSTED, IssueStage.REVERSED) or IN_CHARGE not in said.get("verified", []):
+    if info.stage not in (IssueStage.POSTED, IssueStage.REVERSED):
         return None
-    person = User.objects.filter(pk=said.get("person")).first()
-    return (person, datetime.fromisoformat(said["verified_at"])) if person else None
+    return services_code.who_confirmed(info.otp_challenges)
 
 
 def summary(info: BrIssueInfo) -> dict[str, str]:
@@ -811,112 +778,30 @@ def _said_qty(qty: Decimal, lang: str) -> str:
     return bangla_digits(text) if lang == "bn" else text
 
 
+def _code_paper(info: BrIssueInfo) -> services_code.CodePaper:
+    def keep(asked: dict[str, Any]) -> None:
+        BrIssueInfo.objects.filter(pk=info.pk).update(otp_challenges=asked)
+        info.otp_challenges = asked
+
+    pk = str(info.document_id)
+    return services_code.CodePaper(
+        "DIRECT_OUT", f"direct-out:{pk}", ("br_store.directout", pk), info.office, info.employee, summary(info),
+        info.otp_challenges, keep,
+    )  # fmt: skip
+
+
 @transaction.atomic
 def request_otp(actor: User, organization: Organization, pk: uuid.UUID, *, ip: str | None = None) -> dict[str, Any]:
     """Send the code(s) that let the stock go out. `{otp_required: False}` when the OTP is switched off."""
     info = _info_of(organization, pk, lock=True)
     if info.stage != IssueStage.READY:
         raise InvalidState()
-    if not otp_service.enabled("DIRECT_OUT"):
-        return {"otp_required": False}
-    service = otp_service.OtpService()
-    ref = ("br_store.directout", str(pk))
-    words = summary(info)
-    about = {lang: f"{words[f'who_{lang}']}, {words[f'items_{lang}']}" for lang in ("bn", "en")}
-    sent: dict[str, Any] = {}
-    challenges: dict[str, Any] = {}
-    for role in _otp_roles(info):
-        key = f"direct-out:{pk}:{role}"
-        person = info.employee
-        if role == RECEIVER:
-            assert person is not None
-            result = service.send("DIRECT_OUT", employee=person, ref=ref, ip=ip, identity_key=key, about=about)
-        else:
-            user = actor if role == ISSUER else _their_code(actor, info.office)
-            result = service.send("DIRECT_OUT", user=user, ref=ref, ip=ip, identity_key=key, about=about)
-            if role == IN_CHARGE:
-                challenges["person"] = str(user.pk)
-                if user.pk != actor.pk:
-                    emit(
-                        "br.direct_out.code_sent", office=info.office, actor=actor, ref=ref,
-                        context={"subject_user_id": str(user.pk), **words},
-                    )  # fmt: skip
-        challenges[role] = result.challenge_id
-        sent[role] = {
-            "challenge_id": result.challenge_id,
-            "channel": result.channel,
-            "masked_target": result.masked_target,
-        }
-    info.otp_challenges = challenges  # a new code for each person: nobody is verified yet
-    info.updated_by = actor
-    info.save()
-    _record(actor, "otp_sent", info.document, organization, roles=sorted(sent))
-    return {"otp_required": True, "challenges": sent}
-
-
-def _still_verified(actor: User, info: BrIssueInfo) -> set[str]:
-    """The codes that were right a moment ago: they stand as long as a code lives, so a wrong second code or a short
-    item does not make the first person ask again."""
-    asked = info.otp_challenges
-    at = asked.get("verified_at")
-    limit = timezone.now() - timedelta(seconds=otp_service.TTL_SECONDS)
-    if not at or datetime.fromisoformat(at) < limit:
-        return set()
-    done = set(asked.get("verified", []))
-    if asked.get("verified_by", {}).get(ISSUER) != str(actor.pk):
-        done.discard(ISSUER)  # a code verified by another keeper does not stand for this one
-    return done
-
-
-def _check_codes(actor: User, organization: Organization, info: BrIssueInfo, codes: dict[str, dict[str, str]]) -> None:
-    """Each needed code is right, for this document, and for its person. The keeper may type the code the In-Charge says
-    on the phone. Not inside a transaction: a wrong code must still count as an attempt (the service locks the person
-    after a few in a row). Every needed code must be present before any is checked: a missing one burns nothing."""
-    service = otp_service.OtpService()
-    roles = _otp_roles(info)
-    if IN_CHARGE in roles and info.otp_challenges.get("person"):
-        now = {str(x.pk) for x in in_charge(info.office)}
-        if info.otp_challenges["person"] not in now:
-            raise _invalid(
-                f"otp.{IN_CHARGE}",
-                "Somebody else is the SSAE of this store now. Ask for a new code.",
-                "এই স্টোরের এসএসএই-এর দায়িত্বে এখন অন্য কেউ আছেন। নতুন কোড চান।",
-                "otp_required",
-            )
-    done = _still_verified(actor, info)
-    for role in roles:
-        asked, given = info.otp_challenges.get(role), codes.get(role) or {}
-        if role not in done and (not asked or given.get("challenge_id") != asked or not given.get("code")):
-            raise _invalid(
-                f"otp.{role}",
-                "Ask for the code first, then enter it.",
-                "আগে কোড চেয়ে নিন, তারপর লিখুন।",
-                "otp_required",
-            )
-    for role in roles:
-        if role in done:
-            continue
-        result = service.verify(
-            info.otp_challenges[role],
-            codes[role]["code"],
-            user=actor if role == ISSUER else None,
-            purpose="DIRECT_OUT",
-        )
-        if not result.ok:
-            raise _invalid(
-                f"otp.{role}",
-                "The code has expired." if result.reason == "expired" else "The code is wrong.",
-                "কোডের মেয়াদ শেষ।" if result.reason == "expired" else "কোডটি ভুল।",
-                "otp_expired" if result.reason == "expired" else "otp_invalid",
-            )
-        done.add(role)
-        by = {**info.otp_challenges.get("verified_by", {}), **({ISSUER: str(actor.pk)} if role == ISSUER else {})}
-        fresh = {
-            **info.otp_challenges, "verified": sorted(done), "verified_by": by,
-            "verified_at": timezone.now().isoformat(),
-        }  # fmt: skip
-        BrIssueInfo.objects.filter(pk=info.pk).update(otp_challenges=fresh)
-        info.otp_challenges = fresh
+    answer = services_code.send(actor, _code_paper(info), ip=ip)
+    if answer["otp_required"]:
+        info.updated_by = actor
+        info.save()
+        _record(actor, "otp_sent", info.document, organization, roles=sorted(answer["challenges"]))
+    return answer
 
 
 def confirm(
@@ -927,8 +812,7 @@ def confirm(
     info = _info_of(organization, pk)
     if info.stage != IssueStage.READY or info.document.state == DocumentState.POSTED:
         raise InvalidState()
-    if otp_service.enabled("DIRECT_OUT"):
-        _check_codes(actor, organization, info, codes or {})
+    services_code.check(actor, _code_paper(info), codes or {})
     try:
         return _post(actor, organization, pk)
     except UnprocessableError as refused:

@@ -4,6 +4,16 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.4 Requisition from request to stock out
+- The keeper puts the items ready and the requester is told. The stock leaves with the code of the SSAE, exactly as a direct stock out, and the challan is printed at once. Before, the stock went down first and the requester got a code.
+- Lines within the limit no longer wait for a line above it: they go on under a number of their own.
+- The switch "approval of the SSAE" for requisitions works per store (BUG-202, CO-232). Off: a request within the limit goes straight to the store.
+- "Not my instruction" also for a requisition: the items go back, the keeper is told.
+- One status line on the web page and the phone: each step with date, person and reason.
+- The stock shown at a requisition leaves unserviceable items out (CO-246). Who may not see figures reads a word.
+- The approver on the phone sees the limit, and cuts a line to it with one press.
+- After the update: `migrate`.
+
 ### 13.3 Direct stock out
 - The code of a stock out goes to the SSAE of the store, or to who acts for them, with the receiver, the number of items and the main item. It replaces the approval of the SSAE (CO-228, CO-248).
 - The setting `br.approval.direct_out` works: the AEN/SAEN is asked never, above the limit, or always. Lines within the limit leave the store while the others wait.

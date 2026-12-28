@@ -58,6 +58,7 @@ class Paper:
     must: bool = True  # at least one step, whatever the settings say
     den_after: bool = False  # the DEN may answer the AEN/SAEN step when it waits too long
     less: bool = False  # an approver may approve a smaller quantity
+    free: bool = False  # with the switch off nobody is asked, unless the In-Charge wrote it
 
 
 PAPERS: dict[str, Paper] = {
@@ -66,7 +67,7 @@ PAPERS: dict[str, Paper] = {
         Paper("stock_in", ("br_stock_in_incharge",), "স্টক ইন", (INCHARGE, SUBDIV), "br.chain.stock_in", "direct_in", den_after=True),
         # Within the limit nobody is asked: the In-Charge confirms a stock out with the code (13.3).
         Paper("direct_out_over", ("br_direct_out_tier",), "সরাসরি ইস্যু: সীমা অতিক্রম", (SUBDIV,), "br.chain.over_limit"),
-        Paper("requisition", ("requisition",), "চাহিদাপত্র", (INCHARGE,), den_after=True, less=True),
+        Paper("requisition", ("requisition",), "চাহিদাপত্র", (INCHARGE,), "", "req_issue", den_after=True, less=True, free=True),
         Paper("purchase", ("br_pr",), "ক্রয় চাহিদা", (SUBDIV, DIVISION), "br.chain.pr", less=True),
         Paper("unused_return", (), "অব্যবহৃত মাল ফেরত", (INCHARGE,)),  # wired in 13.7, CO-249
         Paper("damage", ("br_damage",), "ক্ষতি বাতিল", (SUBDIV,), "br.chain.damage", "damage", den_after=True),
@@ -149,10 +150,13 @@ def steps(
         and value > Decimal(int(_rule(CE_RULE, office, rules)))
     ):
         chain.append(ZONE)  # fmt: skip
-    incharge = (
-        None if paper.switch is None else bool(_rule(f"br.enforce.incharge_{switch or paper.switch}", office, rules))
+    incharge = (  # lines above a limit go straight to who decides about them
+        None
+        if paper.switch is None or asked
+        else bool(_rule(f"br.enforce.incharge_{switch or paper.switch}", office, rules))
     )
-    found = plan(chain, incharge=incharge, by_incharge=by_incharge, must=paper.must)
+    must = paper.must and not (paper.free and incharge is False and not by_incharge)
+    found = plan(chain, incharge=incharge, by_incharge=by_incharge, must=must)
     return [Step(c, _posts(c, office, rules)) for c in found]
 
 

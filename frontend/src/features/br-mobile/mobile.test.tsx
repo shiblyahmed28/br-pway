@@ -56,6 +56,9 @@ const LINE = {
   short: true,
   entitlement: [],
 };
+function status(key: string, state: string, more: object = {}) {
+  return { key, state, result: '', at: null, by_bn: '', by_en: '', reason: '', ...more };
+}
 const DOC = {
   ...ROW,
   state: 'PENDING_APPROVAL',
@@ -76,7 +79,13 @@ const DOC = {
   collector: null,
   purpose: '',
   decision_comment: '',
-  timeline: [{ at: '2026-12-25T03:00:00Z', action: 'submitted' }],
+  split: [],
+  status: [
+    status('sent', 'done', { at: '2026-12-25T03:00:00Z', by_en: 'Abdul Karim' }),
+    status('incharge', 'now'),
+    status('ready', 'next'),
+    status('issued', 'next'),
+  ],
 };
 
 function phone(path: string, type: string, permissions: string[], more: object = {}) {
@@ -265,6 +274,39 @@ test('the store approves less than was asked', async () => {
   });
 });
 
+test('an approver sees what the one before agreed to, and cuts a line to the limit', async () => {
+  const user = userEvent.setup();
+  const answer = {
+    id: 'a1',
+    type: 'requisition',
+    document_id: 'r1',
+    facts: [],
+    lines: [],
+    papers: [],
+  };
+  server.use(http.get('*/api/v1/br/approvals/a1/', () => HttpResponse.json(answer)));
+  const limit = {
+    item: 'i1',
+    asked: '15',
+    used: '0',
+    left: '5',
+    over: true,
+    why: ['issue'],
+    rule: {
+      by: 'post',
+      post: 'MATE',
+      of: 'item',
+      every_store: false,
+      per_issue: '5',
+      per_month: null,
+    },
+  };
+  phone('/m/approve/a1', 'INCHARGE', REQ, { lines: [{ ...LINE, approved: 15, limit }] });
+  expect(await screen.findByRole('textbox', { name: 'Fish plate' })).toHaveValue('15');
+  await user.click(screen.getByRole('button', { name: 'Cut to 5' }));
+  expect(screen.getByRole('textbox', { name: 'Fish plate' })).toHaveValue('5');
+});
+
 test('the store and the officer get their own home and menu', async () => {
   phone('/m', 'INCHARGE', [...REQ, 'br.store.issue']);
   expect(await screen.findByRole('link', { name: 'Quick stock out' })).toBeInTheDocument();
@@ -318,21 +360,27 @@ test('who only follows a request cannot withdraw it', async () => {
   expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
 });
 
-test('a part that was collected is not the end of the request', async () => {
+test('a part that was issued is not the end of the request', async () => {
   phone('/m/requests/r1', 'MOBILE', REQ, {
     state: 'PARTIALLY_ISSUED',
     handing: 'COLLECTED',
-    issues: [
-      {
-        id: 'x',
-        challan_no: 'CH-1',
-        ready_at: '2026-12-25T04:00:00Z',
-        collected_at: '2026-12-25T05:00:00Z',
-        reversed: false,
-      },
+    issues: [{ id: 'x', challan_no: 'CH-1', reversed: false }],
+    status: [
+      status('sent', 'done'),
+      status('incharge', 'done', { result: 'approved', by_en: 'Kamal', reason: 'Less for now' }),
+      status('ready', 'now'),
+      status('issued', 'part', { challan_no: 'CH-1' }),
     ],
+    split: [{ id: 'r2', number: 'REQ/0002', state: 'PENDING_APPROVAL' }],
   });
-  expect(await screen.findByText(/the rest is being prepared/)).toBeInTheDocument();
+  expect(await screen.findByText('A part was issued, the rest follows')).toBeInTheDocument();
+  expect(screen.getByText('The store is preparing the items')).toBeInTheDocument();
+  expect(screen.getByText('Kamal · Less for now')).toBeInTheDocument();
+  expect(screen.getByText('CH-1')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'The other items are in REQ/0002' })).toHaveAttribute(
+    'href',
+    '/m/requests/r2',
+  );
 });
 
 test('sending again after a lost answer keeps the key, so nothing is doubled', async () => {

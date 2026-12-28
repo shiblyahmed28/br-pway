@@ -236,6 +236,7 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         receiver = {"name": to, "post": ""}
     else:
         to, receiver = "", {"name": "", "post": ""}
+    confirmed = (made.confirmed_by, made.confirmed_at) if made.confirmed_by_id else None
     return {
         "kind": kind,
         "number": made.challan_no,
@@ -248,7 +249,7 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         "signers": [
             ("গ্রহণকারী", receiver),
             ("স্টোর কিপার", _signed(_keeper(info.office, made.issue.issued_by), made.issue.issued_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id, confirmed)),
         ],
     }
 

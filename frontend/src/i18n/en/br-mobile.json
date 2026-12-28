@@ -114,23 +114,15 @@
   },
   "track": {
     "title": "Track request",
-    "sent": "Request sent",
-    "approved": "Approved",
-    "ready": "Items ready",
-    "collected": "Collected",
-    "comeToStore": "collect from the store",
-    "preparing": "The store is preparing the items",
-    "codeHint": "Give the code sent to your phone when you collect",
     "less": "Some items were approved for less than you asked.",
     "call": "Call the store",
     "cancel": "Cancel request",
     "cancelAsk": "Cancel this request?",
     "cancelled": "The request was cancelled.",
-    "waiting": "Waiting for approval",
     "sentBack": "The store sent this back",
     "notSent": "This request was not sent yet",
     "change": "Correct and send again",
-    "moreToCome": "A part was collected, the rest is being prepared"
+    "split": "The other items are in {{no}}"
   },
   "returnState": {
     "WAITING": "waiting for the store",

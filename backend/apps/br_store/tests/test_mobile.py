@@ -19,6 +19,7 @@ from apps.br_store.tests.test_requisitions import (
     R,
     approved,
     body,
+    hand_out,
     make,
     on_hand,
     sent,
@@ -39,12 +40,9 @@ def read(client, path):
 
 
 def collected(w):  # noqa: F811
-    """12 of 20 approved, handed out and collected (the code step is tested in test_requisitions)."""
-    from django.utils import timezone
-
+    """12 of 20 approved and handed out."""
     pk = approved(w)
-    assert step(w.sk, pk, "issue").status_code == 200
-    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    hand_out(w, pk)
     return pk
 
 
@@ -58,7 +56,6 @@ def test_the_home_page_shows_what_is_ready_first_and_the_persons_gang(org, w):  
     pk = approved(w)
     before = read(w.rc, "/m/home/")
     assert before["ready"] == [] and before["active"] == 2 and before["office"]["key"] == CML
-    step(w.sk, pk, "issue")
     step(w.sk, pk, "ready")
     assert [x["id"] for x in read(w.rc, "/requisitions/?mine=1&tab=active")["results"]][-1:] and before["active"] == 2
     body = read(w.rc, "/m/home/")
@@ -167,7 +164,7 @@ def test_the_store_may_refuse_and_only_the_store_answers(org, w):  # noqa: F811
 
 def test_nothing_can_be_asked_back_before_it_was_collected_or_by_somebody_else(org, w):  # noqa: F811
     pk = approved(w)
-    step(w.sk, pk, "issue")
+    step(w.sk, pk, "ready")
     assert step(w.rc, pk, "return-request", line_no=1, qty="1").status_code == 409
     assert step(w.sk, pk, "return-request", line_no=1, qty="1").status_code == 403
     assert BrReturnRequest.objects.count() == 0
@@ -289,14 +286,11 @@ def test_a_return_is_asked_once_however_often_the_button_is_pressed(org, w):  # 
 
 
 def test_only_what_was_collected_can_be_asked_back(org, w):  # noqa: F811
-    from django.utils import timezone
-
     pk = approved(w)
     line = read(w.sk, f"{R}{pk}/")["lines"][0]
     assert float(line["approved"]) == 12
-    step(w.sk, pk, "issue", quantities={"1": "5"})
-    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
-    step(w.sk, pk, "issue", quantities={"1": "7"})  # still at the store
+    hand_out(w, pk, **{"1": "5"})
+    step(w.sk, pk, "ready", quantities={"1": "7"})  # still at the store
     row = read(w.rc, "/m/returnable/")["results"][0]
     assert float(row["issued"]) == 5 and float(row["can_return"]) == 5
     assert step(w.rc, pk, "return-request", line_no=1, qty="6").status_code == 400
@@ -341,28 +335,24 @@ def stranger_collects(org, w):  # noqa: F811
     doc = make(w, w.sk, via="OFFICE", requester=str(man.pk), collector=str(theirs.pk))
     assert step(w.sk, doc["id"], "submit").status_code == 200
     assert step(w.ic, doc["id"], "approve").status_code == 200
-    assert step(w.sk, doc["id"], "issue").status_code == 200
     return doc["id"], client_for(away, org)
 
 
 def test_a_store_person_of_another_office_who_collects_cannot_run_the_handover(org, w):  # noqa: F811
     pk, away = stranger_collects(org, w)
     assert read(away, f"{R}{pk}/")["id"] == pk  # may follow it
-    for name in ("ready", "collect-code", "collect"):
+    for name in ("ready", "otp", "confirm"):
         assert step(away, pk, name).status_code == 404, name
-    row = BrReqIssue.objects.get(requisition=pk)
-    assert row.ready_at is None and row.collected_at is None and row.otp_challenge == ""
+    assert BrReqInfo.objects.get(requisition=pk).ready_at is None and not BrReqIssue.objects.exists()
     assert step(w.sk, pk, "ready").status_code == 200  # the own store still can
 
 
 def test_a_store_person_of_another_office_who_collects_reads_no_stock_and_no_return_requests(org, w):  # noqa: F811
-    from django.utils import timezone
-
     pk, away = stranger_collects(org, w)
     line = read(away, f"{R}{pk}/")["lines"][0]
     assert line["free"] is None and line["short"] is False
     assert read(w.sk, f"{R}{pk}/")["lines"][0]["free"] is not None
-    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    hand_out(w, pk)
     assert step(w.sk, pk, "return-request", line_no=1, qty="1").status_code == 201
     assert read(away, "/return-requests/")["results"] == []
     assert len(read(w.sk, "/return-requests/")["results"]) == 1

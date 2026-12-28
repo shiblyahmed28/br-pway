@@ -4,17 +4,19 @@ and may take three."""
 
 from __future__ import annotations
 
+from core.common.digits import bangla_digits
+
 LABEL = {
     "LOGIN": ("sign-in", "লগইন"),
     "DIRECT_OUT": ("direct stock out", "সরাসরি স্টক আউট"),
-    "REQ_COLLECT": ("collecting your requisition", "চাহিদার মাল সংগ্রহ"),
+    "REQ_COLLECT": ("stock out against a requisition", "চাহিদাপত্রের স্টক আউট"),
     "SET_PASSWORD": ("setting your password", "পাসওয়ার্ড নির্ধারণ"),
     "MOBILE_SIGNIN": ("mobile app sign-in", "মোবাইল অ্যাপে প্রবেশ"),
 }
 SMS_LABEL = {  # shorter, for the 70-character limit
     "LOGIN": "লগইন",
     "DIRECT_OUT": "স্টক আউট",
-    "REQ_COLLECT": "মাল সংগ্রহ",
+    "REQ_COLLECT": "স্টক আউট",
     "SET_PASSWORD": "পাসওয়ার্ড",
     "MOBILE_SIGNIN": "অ্যাপ প্রবেশ",
 }
@@ -38,13 +40,13 @@ def email_text(purpose: str, code: str, minutes: int, language: str, about: str 
     if language == "bn":
         return (
             f"বিআর পি-ওয়ে এমএমএস: আপনার কোড {code}",
-            f"{bn}-এর জন্য আপনার কোড: {code}\nকোডটি {minutes} মিনিট বৈধ। কাউকে জানাবেন না।\n\n"
+            f"{bn}-এর জন্য আপনার কোড: {code}\nকোডটি {bangla_digits(str(minutes))} মিনিট বৈধ। কাউকে জানাবেন না।\n\n"
             f"Your code for {en}: {code} (valid {minutes} minutes). Do not share it.",
         )
     return (
         f"BR P-Way MMS: your code {code}",
         f"Your code for {en}: {code}\nIt is valid for {minutes} minutes. Do not share it.\n\n"
-        f"{bn}-এর জন্য আপনার কোড: {code}। {minutes} মিনিট বৈধ।",
+        f"{bn}-এর জন্য আপনার কোড: {code}। {bangla_digits(str(minutes))} মিনিট বৈধ।",
     )
 
 
@@ -56,7 +58,7 @@ def sms_text(purpose: str, code: str, minutes: int, language: str, about: str = 
         short = about if len(about) <= ABOUT_MAX else f"{about[: ABOUT_MAX - 1]}…"
         return f"{sms_text(purpose, code, minutes, language)} {short}"
     if language == "bn":
-        return f"BR P-Way: {SMS_LABEL[purpose]} কোড {code}। {minutes} মিনিট বৈধ।"
+        return f"BR P-Way: {SMS_LABEL[purpose]} কোড {code}। {bangla_digits(str(minutes))} মিনিট বৈধ।"
     return f"BR P-Way code {code} ({LABEL[purpose][0]}). Valid {minutes} min."
 
 
