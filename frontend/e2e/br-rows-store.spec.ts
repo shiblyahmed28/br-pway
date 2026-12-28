@@ -844,16 +844,15 @@ test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready,
     }),
   );
   try {
-    for (const item of [PAD, CHAIR]) {
+    for (const [item, more] of [
+      [PAD, 3],
+      [CHAIR, 0],
+    ] as const) {
       await mate.getByRole('searchbox').fill(item);
-      await mate.getByRole('button', { name: /^Add / }).first().click();
+      await mate.getByRole('button', { name: `Add ${item}` }).click();
+      for (let i = 0; i < more; i += 1)
+        await mate.getByRole('button', { name: `More ${item}` }).click();
     }
-    const chosen = mate.getByRole('list', { name: 'Items of the request' });
-    for (let i = 0; i < 3; i += 1)
-      await chosen
-        .getByRole('button', { name: /^More / })
-        .first()
-        .click(); // 4 pads
     await mate.getByRole('button', { name: /Items chosen: 2/ }).click();
     await mate.getByRole('group', { name: 'What is it for' }).getByRole('button').first().click();
     await mate.getByRole('button', { name: 'Send request' }).click();
@@ -919,7 +918,7 @@ test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready,
     await answer(officer, id);
 
     // nobody else reads it: another store's keeper gets nothing
-    const outsider = await as(browser, 'sk.cml', '/br/dashboard');
+    const outsider = await as(browser, 'sk.kst', '/br/dashboard');
     expect((await call(outsider, 'get', `/requisitions/${id}/`)).status).toBe(404);
   } finally {
     await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
