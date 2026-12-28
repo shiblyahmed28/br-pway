@@ -2,7 +2,7 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-// Dev server proxies the API and Keycloak to the compose nginx so the SPA is same-origin (no CORS).
+// Dev server proxies the API to the compose nginx so the SPA is same-origin (no CORS).
 const upstream = process.env.VITE_DEV_PROXY ?? 'http://localhost:8080';
 
 export default defineConfig({

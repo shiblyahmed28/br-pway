@@ -19,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 
 def person(name: str) -> User:
-    return User.objects.create(external_id=f"sub-{name}", username=name)
+    return User.objects.create(external_id=f"sub-{name}", username=name, display_name=name)
 
 
 def holder(org, *role_codes: str) -> User:

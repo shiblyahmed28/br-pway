@@ -14,6 +14,7 @@ from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_reports import services_catalogue, services_schedule
 from apps.br_reports.models import ReportSchedule
+from apps.br_reports.tests.test_monthly_return import with_mail
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401  (fixture)
 from core.common.exceptions import ValidationFailed
 from core.organizations.tests.fixtures import client_for
@@ -78,6 +79,7 @@ def test_a_schedule_needs_the_permission_and_a_report_the_person_may_open(org, l
 
 
 def test_the_dispatcher_mails_only_what_is_due_and_only_once_a_day(org, lab):  # noqa: F811
+    with_mail(lab.aen, lab.den)
     monday = date(2026, 12, 21)
     assert monday.weekday() == 0
     weekly = ReportSchedule.objects.get(pk=make(lab.c["aen"], weekday=0).json()["id"])
@@ -124,6 +126,7 @@ def test_a_person_who_lost_the_right_gets_nothing_and_the_schedule_says_so(org, 
 
 
 def test_the_file_is_made_in_the_chosen_format_with_the_chosen_filters(org, lab):  # noqa: F811
+    with_mail(lab.aen, lab.den)
     lab.reorder(10**6, "CML")
     lab.reorder(10**6, "LKM")
     row = make(lab.c["den"], fmt="pdf", params={"office": "SSAE/WAY-CML", "junk": "x"}).json()
@@ -138,6 +141,7 @@ def test_the_file_is_made_in_the_chosen_format_with_the_chosen_filters(org, lab)
 
 
 def test_send_now_mails_at_once_and_does_not_move_the_schedule(org, lab):  # noqa: F811
+    with_mail(lab.aen, lab.den)
     row = make(lab.c["aen"]).json()
     res = send(lab.c["aen"], "post", f"{BASE}{row['id']}/send/")
     assert res.status_code == 200 and res.json()["last_sent_on"] is None

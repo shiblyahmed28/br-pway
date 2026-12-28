@@ -47,3 +47,11 @@
   gap: 8px;
   margin-top: 16px;
 }
+/* 48 px, for a thumb: this page is also the login of the phone site */
+.br-login-card .ant-form-item .ant-input,
+.br-login-card .ant-btn-primary {
+  min-height: 48px;
+}
+.br-login-card .ant-input-affix-wrapper {
+  padding-block: 0;
+}
