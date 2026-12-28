@@ -19,7 +19,7 @@ Run `make due PHASE=15.2`. Close every listed row; its "done when" is an accepta
 
 ## Task
 1. Build the page as in the mockup: strip, header, locomotive photo with the blue and yellow angle, login box in the picture, notices, forms and guides, freight train band with the five steps, office search, contact, credits.
-2. Login in the box: number, code, for the Admin also the password. Then the home page of the role. Countdown, new code, change number, clear Bangla errors.
+2. Login in the box, in steps: number and password, then the OTP, then the home page of the role. Links "First login" and "Forgot password" lead to number, OTP, new password. Show or hide password, countdown, new code, change number, clear Bangla errors. If the master setting is `new_browser`, show "Remember this computer" and the OTP step only when the server asks for it. **The mockup shows only number and OTP: `docs/WORKFLOW.md` wins here.** Build the password steps in the same style and the same box, without making the picture smaller.
 3. Notices, forms and contact lines are records the Admin edits (title, date, file, order, visible). Until they are filled, the section shows a plain empty text, never sample notices.
 4. Public API gives offices (name, AEN/SAEN, DEN, zone), notices and files only. Cache it. No stock, people or numbers.
 5. Photos as AVIF or WebP in three widths, first view under 400 KB, credit line in the footer.
@@ -34,7 +34,7 @@ Run `make due PHASE=15.2`. Close every listed row; its "done when" is an accepta
 - [ ] The page never mentions phases and never shows people, stock or phone numbers of people (test on the public API)
 - [ ] Works at 360, 768, 1366 and 1920 px without sideways scrolling
 - [ ] Lighthouse on the built page: accessibility at least 95, performance at least 85
-- [ ] Playwright: wrong number, wrong code, right code, return to the asked page
+- [ ] Playwright: wrong number, wrong password, wrong code, right login, first login, forgotten password, return to the asked page
 - [ ] Tests exist for every new service function and endpoint, including office scope and refused roles
 - [ ] Every new user action has a Playwright test in `frontend/e2e/`, or this step changes nothing a user sees
 - [ ] Labels exist in Bangla and English

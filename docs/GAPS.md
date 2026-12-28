@@ -1,6 +1,6 @@
 # What exists and what must change
 
-Result of the review of 28 December 2026: the code, the tests and the papers were compared with `docs/WORKFLOW.md`. The backend is worth keeping. The web screens and the map view are rebuilt, the mobile web pages are replaced by a Flutter app, and the link to Smart Inventory is cut.
+Result of the review of 28 December 2026: the code, the tests and the papers were compared with `docs/WORKFLOW.md`. The backend is worth keeping. The web screens and the map view are rebuilt, the mobile web pages are replaced by a Flutter app, and the link to the old base product is cut.
 
 Each row below has an id in `TODO.md`.
 
@@ -27,7 +27,7 @@ Ledger and posting service, six stock states, categories and conditions, office 
 | MapLibre page with loose segments | Station-to-station map with panels | Phase 16 |
 | HQ dashboard | DG, ADG and CE dashboards | Phase 17 |
 | Mobile web pages `/m/` | Flutter app | Phase 18 |
-| Smart Inventory rules, remote and change requests | Own project, all code editable | Phase 11 |
+| Rules, remote and change requests | Own project, all code editable | Phase 11 |
 
 ## Not checked in the review
 The full Docker stack was not started, and not every line of code was read. Step 11.1 runs all gates first and logs anything that fails.

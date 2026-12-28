@@ -5,7 +5,7 @@
 flowchart TB
   subgraph BASE[Base apps]
     C1[core: organisation, offices, accounts, roles and scope, audit, settings, notifications, files]
-    C2[apps: masterdata, warehouses, inventory ledger + posting, identification, analytics, workflow]
+    C2[apps: masterdata, warehouses, inventory ledger + posting, imports, workflow]
   end
   subgraph BR[BR apps]
     B1[br_org] --> C1
@@ -26,7 +26,7 @@ BR apps call the **services and selectors** of the base apps, register settings,
 ```mermaid
 flowchart LR
   U[Browser / phone PWA] --> N[Nginx]
-  N --> F[React build: core + br features]
+  N --> F[React build]
   N --> A[Django + DRF API]
   N --> K[Keycloak]
   N --> T[/maps/bangladesh.pmtiles static, range requests/]
@@ -53,11 +53,12 @@ backend/apps/
   br_dash/       selectors (kpis by scope), snapshot job, dashboard API per type
   br_map/        Station, RailLine, TrackSegment, Jurisdiction, Place (attachments via core files), `import_osm` and `import_demo_map` commands
   (every app: tests/, fixtures/, urls.py, apps.py registering hooks)
-backend/config/settings/br.py   BR defaults included by base settings (env-driven)
+backend/config/settings/br.py   BR apps and settings, included by base.py (env-driven)
 frontend/src/
   features/br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
   theme/br/      tokens.ts (from docs/mockup/README.md), antd theme, fonts (Hind Siliguri, bundled)
-  layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell
+  routes/        router.tsx (public pages, sign-in, the shell), pageRoutes.tsx (every page of a signed-in person, with its permission)
+  layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell (the frame of /m)
   api/br*.ts     typed clients
   i18n/{bn,en}/br-*.json
 deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
@@ -75,13 +76,26 @@ docs/            this documentation set; docs/data/ seed data
 | Store work | `br_store` | `br-store` | core inventory/workflow, br_items, br_comms | `modules/br_store.md` |
 | Transfers | `br_transfer` | `br-transfer` | br_store | `modules/br_transfer.md` |
 | Purchase | `br_purchase` | `br-purchase` | br_store | `modules/br_purchase.md` |
-| Reports | `br_reports` | `br-reports` | all above, core analytics | `modules/br_reports.md` |
+| Reports | `br_reports` | `br-reports` | all above | `modules/br_reports.md` |
 | Dashboards | `br_dash` | `br-dash` | br_reports selectors | `modules/br_dash.md` |
 | Rail map | `br_map` | `br-map` | br_org | `modules/br_map.md` |
 | Mobile | (uses APIs above) | `br-mobile` | br_store, br_comms | `modules/br_mobile.md` |
 
 ## Request flow
 `React page → api/br<Module>.ts → DRF view (thin, scope-checked) → br_<module>/services.py → core services (posting, approvals, notifications) → models`
+
+## Parts of the old base that are left
+The project began on another product. Step 11.2 removed what no BR page, service or test used. This is what is still there and why:
+
+| Part | State |
+|---|---|
+| `apps/identification`, `apps/analytics` | **Tables only** (`models.py` and migrations). Labels, scan sessions, base dashboards, reports, snapshots and search had no BR user. The apps stay because migrations are never deleted |
+| Custody tables in `apps/workflow` (`CustodyRecord`, `CustodyEvent`, `CustodyWriteOff`) | **Tables only**, for the same reason |
+| `apps/workflow` entitlements | Kept: step 13.2 builds the issue limits on them |
+| `apps/imports` | Kept: the item master page uses it (`/admin/imports`) |
+| Base API under `/api/v1/` (items, warehouses, stock documents, transfers, requisitions, approvals, users, roles, offices…) | Kept: BR services call the services behind it, and its tests guard the posting rules. The web app calls only a few of these routes. Each checks its own permission |
+| `seed_demo` and the `seed.py` files of the base apps | Kept for the base tests. BR's demo data is `seed_br_demo` only |
+| Base pages in `frontend/src/features/` | Six areas are left: audit log, master settings, number series, e-mail settings, imports, messages and own sessions. The others are removed |
 
 ## Extension points
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).

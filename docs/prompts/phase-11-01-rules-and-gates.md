@@ -3,7 +3,7 @@
 **Recommended model: opus**, because it decides what every later step is checked against. Claude Code: `/model opus`.
 
 ## Context
-BR P-Way MMS is the material system of Bangladesh Railway for its 49 permanent way stores (SSAE/WAY). The first build (phases 0 to 10) works but was made as a fork of Smart Inventory, with 200+ loose notes. The new rule files, plan and mockup were just copied into the repo. This step makes them the only truth and creates the two gates.
+BR P-Way MMS is the material system of Bangladesh Railway for its 49 permanent way stores (SSAE/WAY). The first build (phases 0 to 10) works but was made as a fork of another product, with 200+ loose notes. The new rule files, plan and mockup were just copied into the repo. This step makes them the only truth and creates the two gates.
 
 ## Read first
 - `AGENTS.md`: follow it strictly
@@ -27,10 +27,10 @@ Run `python3 scripts/status.py due 11.1` (the Make target is made in this step).
 3. Read the 39 "known limits" and every open `[ ]` or `[~]` line of the old `TODO.md`. Compare each with `docs/WORKFLOW.md`. If it contradicts the workflow, add a `CO` row with a target step. If it is acceptable, put one plain sentence in `docs/KNOWN-LIMITS.md`. Drop what no longer applies and list the dropped ones in the report.
 4. Add Make targets: `status`, `status-check`, `due`, and `ci` = `status-check`, `check`, `migrate-check`, frontend production build. Keep the existing `check` as it is. Remove `sync-upstream-docs` and the `UPSTREAM_*` lines.
 5. Make `e2e` safe and quick: its own compose project `br-pway-e2e` with its own ports, volumes and database, so the demo on the laptop is never touched. Add `seed_br_demo --profile e2e`: three stores (Rajbari, Kushtia, Kashiani) with their AEN/SAEN, DEN and CE, one gang each, 30 items, two months of history, ready in under 60 seconds. Run Playwright in the official image as compose service `e2e` (profile `e2e`), same version as `@playwright/test`.
-6. Keep the old browser tests that still describe wanted behaviour, move the Smart Inventory ones (`*-phase*.spec.ts`, `demo-v1.spec.ts`, `smoke` duplicates) out if no BR screen uses them, and list which.
+6. Keep the old browser tests that still describe wanted behaviour, move those of the old base product (`*-phase*.spec.ts`, `demo-v1.spec.ts`, `smoke` duplicates) out if no BR screen uses them, and list which.
 7. `status-check` first reports 18 old markers in the code (for example in `br_org/seeds.py`, `br_store/seeds.py`, `br_transfer/settings_defs.py`). Solve each one, remove it if it is only wording, or give it a CO row. Do not weaken the script.
 8. Fix BUG-205 by adding the five missing settings to the module docs.
-9. Rewrite `README.md` (no Smart Inventory, quick start, start-here map, heading "Which model to use" with the two `models` markers) and make CI on GitHub run `make ci`.
+9. Rewrite `README.md` (no old product name, quick start, start-here map, heading "Which model to use" with the two `models` markers) and make CI on GitHub run `make ci`.
 
 ## Do not
 - Do not edit or delete a migration, and do not reset a database to get past an error.

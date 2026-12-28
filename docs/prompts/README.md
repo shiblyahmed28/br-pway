@@ -14,7 +14,7 @@ Phases 0 to 10 were the first build. This is the rebuild on top of it: 49 steps 
 |---|---|---|
 | **Phase 11** | **Own project, clean rules and gates** | |
 | 11.1 | [Rules, tracking and quality gates](phase-11-01-rules-and-gates.md) | opus |
-| 11.2 | [Remove the Smart Inventory name, link and unused parts](phase-11-02-cut-smart-inventory.md) | sonnet |
+| 11.2 | [Remove the old product name, link and unused parts](phase-11-02-own-name.md) | sonnet |
 | 11.3 | [Master settings: every rule in one place, proven by tests](phase-11-03-master-settings.md) | opus |
 | 11.99 | [Phase audit](phase-11-99-audit.md) | opus |
 | **Phase 12** | **Login by mobile number, people and offices** | |

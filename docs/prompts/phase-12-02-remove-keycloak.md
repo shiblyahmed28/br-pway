@@ -23,10 +23,10 @@ The decisions are already made in `docs/WORKFLOW.md`. Do not ask for them again 
 Run `make due PHASE=12.2`. Close every listed row; its "done when" is an acceptance criterion of this step. Known when this was planned: none.
 
 ## Task
-1. Make the new login the only authentication class. Remove the Keycloak service, realm, themes, settings, adapter, admin events reader, set-password pages and `oidc-client-ts`. Roles and office scope already live in our database and stay as they are.
+1. Make the new login the only authentication class. Remove the Keycloak service, realm, themes, settings, adapter, admin events reader, the old Keycloak set-password pages and `oidc-client-ts`. Roles and office scope already live in our database and stay as they are.
 2. People keep their `User` rows. The mobile number becomes unique and required for active people, stored as `01XXXXXXXXX` and accepted with +88 and Bangla digits. A management command lists people without a valid or unique number.
-3. Web app: simple login page using the new endpoints (the final look comes in 15.2), signed-in state from `/api/v1/me/`, automatic return to the page after login, message when the session ended.
-4. Rewrite the test helpers that made Keycloak tokens. Playwright signs in through the real screen with the fixed demo code.
+3. Web app: simple pages for login (number and password), OTP, first login, new password and forgotten password, using the new endpoints (the final look comes in 15.2), signed-in state from `/api/v1/me/`, automatic return to the page after login, message when the session ended.
+4. Rewrite the test helpers that made Keycloak tokens. Demo people get a demo password from `.env` through the seed, listed in `docs/MANUALS.md`; it is refused outside demo mode. Playwright signs in through the real screen with the demo password and the fixed demo code.
 
 ## Do not
 - Do not edit or delete a migration, and do not reset a database to get past an error.
@@ -35,7 +35,9 @@ Run `make due PHASE=12.2`. Close every listed row; its "done when" is an accepta
 ## Acceptance criteria
 - [ ] `docker compose config` shows no Keycloak, and `make up` is ready faster than before (write both times)
 - [ ] `git grep -i keycloak` finds nothing outside `docs/archive/` and migrations
-- [ ] Every demo role can sign in on the web by mobile number and code
+- [ ] Every demo role can sign in on the web by mobile number, password and code
+- [ ] A person without a password can do the first login and set one, and a forgotten password can be reset (Playwright)
+- [ ] People who used Keycloak do the first login steps once; no old password is copied
 - [ ] `make e2e` passes with the new sign-in helper
 - [ ] Tests exist for every new service function and endpoint, including office scope and refused roles
 - [ ] Every new user action has a Playwright test in `frontend/e2e/`, or this step changes nothing a user sees

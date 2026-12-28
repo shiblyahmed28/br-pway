@@ -98,7 +98,7 @@ Password for all: `Demo@12345`.
 
 ## 3. Screen basics
 
-- **Header:** search (items, documents, offices), **বাংলা / EN** switch (every label, number and date changes; Bangla digits in Bangla), text size **A- A A+**, the bell (notification inbox), your name and the sign-out menu.
+- **Header:** **বাংলা / EN** switch (every label, number and date changes; Bangla digits in Bangla), text size **A- A A+**, the bell (notification inbox), your name and the sign-out menu.
 - **Left menu:** shows only what your role may use. Daily work first, then Stock and reports, then Monitoring, then Help.
 - **Approvals page:** one inbox for everything that waits for your answer. Each row has **View**, **Approve**, **Send back** and **Reject**. A comment typed above the list is kept with your answer.
 - **Help** (`/br/help`) has a short guide for each task inside the system.

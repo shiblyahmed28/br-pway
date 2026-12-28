@@ -363,6 +363,8 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | inventory_in_transit (**6.5**: a selector, `selectors.in_transit`, no table) | transfer line, qty_dispatched − qty_received − qty_written_off | 6.5 |
 | reorder_events (**built in 6.7**, `inventory_reorderevent`) | org, item, warehouse, available_at_trigger, reorder_point, reorder_qty NULL, state (OPEN/ACKNOWLEDGED/RESOLVED), acknowledged_at/by, resolved_at, resolved_by_transaction NULL. Partial UNIQUE (org, item, warehouse) WHERE state <> RESOLVED (D-067). INDEX(org, warehouse, state) | 6.7 |
 
+**Tables of removed parts (11.2):** nothing writes to the `identification_*` and `analytics_*` tables or the three custody tables any more. They stay because migrations are never deleted.
+
 **Labels (built in 7.1, app `identification`, migrations `identification.0001`–`0002`):** `identification_labeltemplate` (org, code UNIQUE per org, name_en/bn, layout SINGLE|SHEET, width_mm, height_mm, columns, rows, symbology, language, fields JSON, is_active, version; CHECK sizes > 0), `identification_labelprintjob` (org, template, format, targets JSON, copies, label_count, created_by; rows only added). 0002 gives existing organizations the three standard templates.
 
 **Scanning (built in 7.2, `inventory.0014`):** `inventory_stockdocumentline` and `inventory_stocktransferline` gain `identification_method` (MANUAL, SCAN, CAMERA; default MANUAL) and `scanned_values` (JSON list).
@@ -398,8 +400,6 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | `analytics_reportroleaccess` | role, report_code, can_view, can_export_pdf, can_export_xlsx, can_export_csv | unique (org, role, report_code); an export needs `can_view`. No row: the report's default for the role code |
 | `analytics_savedreport` | user, report_code, name, params `{columns, mode, filters}` | unique (org, user, report_code, name) |
 | `analytics_reportexecution` | user, report_code, format, language, params, warehouse_ids, status QUEUED/RUNNING/DONE/FAILED, row_count, file (storage key), file_name, failure, finished_at | index (org, user, -created_at) |
-
-Report definitions and their columns are code (`apps/analytics/reports/`), not tables.
 
 **Built in 8.6** (migrations `analytics.0003_monthly_snapshots`, `0004_snapshot_immutable`,
 `notifications.0002_delivery_attachments`; all have `organization_id`):

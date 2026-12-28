@@ -41,12 +41,15 @@ Offices run in five levels: HQ, Zone (CE), Division (DEN), Sub-division (AEN/SAE
 
 **Login rules**
 
-- Everyone signs in with mobile number and OTP. ◆ The website works the same way.
-- ◆ On the phone, a 6-digit PIN or fingerprint opens the app after the first login. A new OTP is needed every 30 days, or on a new phone.
-- ◆ On the website, an OTP is needed at each login, and the session closes after 30 minutes without use.
-- ◆ The admin also needs a password, because an admin can change every rule.
+- **Website, first login:** mobile number, OTP, then the person sets a password.
+- **Website, every later login:** mobile number and password, then an OTP. The OTP is sent only after the password is right.
+- The Admin can change in master settings when the website asks for the OTP: at every login (default), or only in a new browser and after 30 days. For the Admin role it is always at every login.
+- **Forgotten password:** mobile number, OTP, new password. All other sessions of that person end.
+- **Phone app:** mobile number and OTP at the first login, then a 6-digit PIN or fingerprint opens the app. A new OTP is needed every 30 days, or on a new phone. The app has no password.
+- ◆ The website session closes after 30 minutes without use.
+- ◆ A password has at least 8 characters, for the Admin at least 12.
 - ◆ If SMS is down, officers can get the code by email.
-- ◆ Five wrong codes lock the login for 15 minutes.
+- ◆ Five wrong passwords or codes lock the login for 15 minutes.
 
 ## Stock in
 
@@ -321,6 +324,8 @@ Only the Admin can change these, and no developer is needed. “Per store” mea
 | Who gets the stock-out OTP | SSAE | Yes |
 | OTP by SMS or email | SMS | No |
 | Login again on the phone after | 30 days | No |
+| Website asks for the OTP | At every login | No |
+| OTP again in a known browser after (only for the choice “new browser”) | 30 days | No |
 | **Dates and monthly return** |  |  |
 | Reason needed for a late entry after | 3 days | No |
 | Draft day, due day, reminder | 1st, 20th, 5 days before | No |
@@ -377,9 +382,9 @@ The whole system is built once for all 49 stores. Only the start date differs.
 ## Rules for the build
 
 - The look and the wording of every screen follow `docs/mockup/theme.html`.
-- BR P-Way becomes its own project. The Smart Inventory link, name, wording and change requests to it are removed, and all code can be edited directly.
+- BR P-Way becomes its own project. The Smart Inventory link, name, wording and upstream requests are removed, and all code can be edited directly.
 - All current features stay.
-- ◆ Login by OTP replaces Keycloak, because there are no user passwords left to manage.
+- Our own login (mobile number, password, OTP) replaces Keycloak.
 - ◆ No “Left TBD”. A step is finished only when nothing in it is open.
 - If a small detail is missing here, the builder follows the closest rule and lists it under “Decisions to review” in `TODO.md`. It does not stop to ask.
 - ◆ The builder stops and asks only if the choice affects stock figures, approvals, money or stored data.

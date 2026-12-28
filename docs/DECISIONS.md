@@ -32,3 +32,19 @@ Why: the same database in a second; `make ci` went from 42 to 21 minutes on the 
 ### D-BR-115: Playwright 1.66.1  (2026-12-28) · Status: accepted
 Context: `@playwright/test` was 1.66.0, the official image on the machine is 1.66.1, and both must be equal.
 Decision: the package is raised to 1.66.1. Why: a patch release; it changes only the browser tests.
+
+### D-BR-116: New names for new installs, an install that runs keeps its own  (2026-12-28) · Status: accepted
+Context: 11.2 gives the database, the Keycloak realm and its clients BR names. These are written into the data once, when an install first starts, and `.env` of a running install still holds the old ones.
+Decision: the defaults and `.env.example` have the new names (`br_pway`, realm `br-pway`, clients `br-web`, `br-api`, `br-admin`). Compose now hands the names in `.env` to the realm file, the web app and the health check as well, so nothing assumes a name. Backup and restore take the database name from the running database.
+Why: no data is moved or renamed for a word nobody sees, and Keycloak goes away in 12.2.
+Consequences: a running install needs no change as long as `.env` keeps its lines `COMPOSE_PROJECT_NAME`, `POSTGRES_*`, `DATABASE_URL` and `KEYCLOAK_*`.
+
+### D-BR-117: What was removed from the old base, and what stays  (2026-12-28) · Status: accepted
+Context: 11.2 asks to remove old screens, and backend code only where nothing of BR needs it.
+Decision: removed: labels, scan sessions, identification policies, base dashboards, reports, snapshots, header search and custody, with their routes, jobs, permissions, settings, texts and tests. Kept: entitlements (13.2 needs them), imports (the item master uses them) and the base API behind the BR services. The tables of the removed parts stay, because migrations are never deleted. The list is in `docs/STRUCTURE.md`.
+Why: the tables were empty in the demo apart from three default label templates, and code nobody uses still has to be kept safe.
+Consequences: the search box in the header is gone. It opened only old pages, and the mockup has none.
+
+### D-BR-118: Old message links are turned into the new page  (2026-12-28) · Status: accepted
+Context: messages already sent point at `/requisitions/<id>` and `/transfers/<id>`, pages that no longer exist.
+Decision: the page table sends these two on to `/br/requisitions?id=<id>` and `/br/transfer`. New messages carry the BR address.

@@ -187,6 +187,16 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-GATE-3 | `make due PHASE=11.2` | The rows of `TODO.md` that 11.2 must close | PASS 2026-12-28 |
 | TC-GATE-4 | `make status`, open `STATUS.md` | Progress, next step with its model, open rows | PASS 2026-12-28 |
 
+### Own name (11.2)
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| TC-NAME-1 | As `br.admin`, look at the header, the page title and the sign-in page | P-Way names only; no search box | PASS 2026-12-28 in Chrome |
+| TC-NAME-2 | Open the audit log, master settings (general, e-mail, numbering), Excel import and notifications | Each page opens inside the BR frame | PASS 2026-12-28 in Chrome |
+| TC-NAME-3 | Open `/requisitions/<id>` and `/transfers/<id>`, the links in old messages | The BR requisitions page and the BR transfer page open; an unknown id says "Not found" | PASS 2026-12-28: both redirects in Chrome; the unknown id by `RequisitionsPage.test.tsx` (BUG-206) |
+| TC-NAME-4 | Open `/inventory/stock`, a page that was removed | "Page not found" | PASS 2026-12-28 by `pageRoutes.test.tsx` only; the Chrome tool refused to show this address |
+| TC-NAME-5 | Open `/m` | The phone home page | PASS 2026-12-28 in Chrome |
+| TC-NAME-6 | On an empty volume: `cp .env.example .env`, `make up`, `make migrate`, `make seed-br` | All services healthy, database `br_pway`, sign-in service answers | PASS 2026-12-28 |
+
 (other modules: added by the prompts)
 
 ## Test run log

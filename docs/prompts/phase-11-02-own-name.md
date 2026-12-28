@@ -1,4 +1,4 @@
-# 11.2: Remove the Smart Inventory name, link and unused parts
+# 11.2: Remove the old product name, link and unused parts
 
 **Recommended model: sonnet**, because wide but simple changes, protected by the gates. Claude Code: `/model sonnet`.
 
@@ -21,7 +21,7 @@ The decisions are already made in `docs/WORKFLOW.md`. Do not ask for them again 
 Run `make due PHASE=11.2`. Close every listed row; its "done when" is an acceptance criterion of this step. Known when this was planned: none.
 
 ## Task
-1. Remove the git remote note, the word "Smart Inventory", `smart-inventory`, `smart_inventory` and `si-` from compose files, image names, `.env.example`, `frontend/package.json`, page titles, e-mails, seed data, Keycloak theme texts and docs. Database default becomes `br_pway`, compose project `br-pway-mms`. Keep the Django app labels (`inventory`, `masterdata`, `warehouses`, `workflow`...) and every migration file as they are.
+1. Remove the git remote note, the old product name in every spelling and `si-` from compose files, image names, `.env.example`, `frontend/package.json`, page titles, e-mails, seed data, Keycloak theme texts and docs. Database default becomes `br_pway`, compose project `br-pway-mms`. Keep the Django app labels (`inventory`, `masterdata`, `warehouses`, `workflow`...) and every migration file as they are.
 2. Remove the edition switch in `frontend/src/editions/`: BR is the only edition. Remove `merge=ours` lines from `.gitattributes`.
 3. List the old screens and API routes that no BR screen or test uses (`custody`, `labels`, `scan`, `entitlements`, `analytics` widgets, `imports`...). Remove their menu entries and routes from the web app now. Remove backend code only if nothing in `br_*` or its tests needs it; otherwise leave it and note it in `docs/STRUCTURE.md`.
 4. Move the old BR settings and permission entries that lived in the "extension hooks" next to the code that uses them only where this makes a file simpler. No big moves.

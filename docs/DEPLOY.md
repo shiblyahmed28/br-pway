@@ -55,7 +55,7 @@ cp .env.example .env && chmod 600 .env      # fill it as below; it is never comm
 
 | Variable | Value on the VM |
 |---|---|
-| `COMPOSE_PROJECT_NAME` | `br-pway-mms`. **Do not leave it out on a server that also runs Smart Inventory:** the compose file is named `smart-inventory`, and both would use the same containers and data volumes |
+| `COMPOSE_PROJECT_NAME` | `br-pway-mms`, also the default. It names the containers and the data volumes: **keep the value an install was started with**, or it comes up empty beside its old data |
 | `DJANGO_DEBUG` | `false` |
 | `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | generated, each one different |
 | `APP_HOSTNAME`, `APP_PUBLIC_URL` | `pway.example.org`, `https://pway.example.org`. Right before the first start: Keycloak takes the address then |
@@ -79,7 +79,7 @@ export COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml 
 $COMPOSE up -d --build --wait
 $COMPOSE exec backend python manage.py migrate
 ```
-The third file gives BR its own image names, so it can share a server with Smart Inventory. Then, on a *demo server*:
+Then, on a *demo server*:
 ```bash
 $COMPOSE exec backend python manage.py seed_br_demo
 ```
@@ -121,7 +121,7 @@ Then sign in as one user and walk the demo script in `docs/MANUALS.md`.
 ```
 Copy the newest folder to another machine as well (for example `rsync` from there); the time between two backups is what can be lost. Now and then `deploy/br/restore-test.sh backups/<time>`: it loads the backup into a scratch database, verifies the ledger there and drops it again. Tested locally 2026-12-25: 159 tables, the same number of rows in each. The test loads the application database; the Keycloak dump is only checked by its checksum and the attached files are only listed.
 
-**Restore for real.** This replaces both databases and the attached files with the backup; everything newer is lost. `.env` must hold the `FIELD_ENCRYPTION_KEY` of that time. Set `COMPOSE` with all three files as in step 5 first: without it the script starts the containers with Smart Inventory's image names.
+**Restore for real.** This replaces both databases and the attached files with the backup; everything newer is lost. `.env` must hold the `FIELD_ENCRYPTION_KEY` of that time. Set `COMPOSE` with all three files as in step 5 first: the script then starts the same containers that step 5 started.
 ```bash
 deploy/scripts/restore.sh backups/<time> --yes
 ```
@@ -147,6 +147,9 @@ The owner fills in the VM.
 | 2026-12-25 | localhost, section A | `master`, 10.3 | [x] all containers, volumes and images of this project deleted (a tested backup first) · [x] `make up` 1 min · [x] `make migrate` 1 min · [x] `make seed-br` 4 min: 83 offices, 45 stores, 14,774 movements | [x] passed, 8 checks | [x] passed, ledger verified |
 | 2026-12-26 | localhost, section A (handoff check) | `master`, `4bbd95a` | [x] backup (`pg_dumpall`, 13 MB) restored into a throw-away Postgres and checked first · [x] this project's 9 containers, 2 volumes, network and 5 images deleted, build cache cleared · [x] `make up` 2 min, all 9 services healthy · [x] migrations applied by the backend on start · [x] `make seed-br` 9 min (the history step is the slow part) | [x] passed (walks in Chrome, see `docs/TEST-CASES.md` run log) | [x] restore of the dump into an empty Postgres: 79 messages, 84 offices read back |
 | | VM, section B | | | | |
+
+## Updating an install made before 11.2
+The database, the Keycloak realm and its clients got new names. They are written into the data at the first start, so **a running install keeps its own**: leave the lines `COMPOSE_PROJECT_NAME`, `POSTGRES_*`, `DATABASE_URL` and `KEYCLOAK_*` of its `.env` as they are, and do not copy the new ones from `.env.example`. If one of these lines is missing, add it with the value the install was started with **before** the update. Then `make up`, `make migrate` and `make br-setup` (it switches off the permissions of the removed parts). The smoke scripts need the old realm name: `KEYCLOAK_REALM=<value in .env> deploy/br/smoke.sh <address>`.
 
 ## Environment variables added by BR
 | Variable | Purpose | Example |
@@ -284,9 +287,9 @@ second, empty stack on 2026-12-19: smoke test and ledger check passed.
 | POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD, DATABASE_URL | database | see `.env.example` |
 | REDIS_URL | broker + cache (the RBAC scope cache and its version live here since 1.3: if Redis is flushed the scopes are simply recomputed) | `redis://redis:6379/0` |
 | APP_HOSTNAME, APP_PUBLIC_URL, APP_PORT | production: public host name, public URL, local port of the app nginx (8088) | `inventory.example.com`, `https://inventory.example.com`, `8088` |
-| KEYCLOAK_URL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_REALM | identity server | `http://keycloak:8080`, `https://<domain>/auth`, `smart-inventory` |
-| KEYCLOAK_FRONTEND_CLIENT_ID / KEYCLOAK_API_AUDIENCE | SPA client / token audience | `si-web` / `si-api` |
-| KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `si-admin` / generated |
+| KEYCLOAK_URL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_REALM | identity server | `http://keycloak:8080`, `https://<domain>/auth`, `br-pway` |
+| KEYCLOAK_FRONTEND_CLIENT_ID / KEYCLOAK_API_AUDIENCE | SPA client / token audience | `br-web` / `br-api` |
+| KEYCLOAK_ADMIN_CLIENT_ID / _SECRET | service account for the Admin API | `br-admin` / generated |
 | KC_BOOTSTRAP_ADMIN_USERNAME / _PASSWORD, KC_DB_PASSWORD | Keycloak bootstrap | generated |
 | EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL | SMTP fallback (Master Settings value wins) | Mailpit in dev; app password only in `.env` |
 | NGINX_HOST_PORT, KEYCLOAK_HOST_PORT, MAILPIT_HOST_PORT, POSTGRES_HOST_PORT | optional host port overrides (dev) | `8080`, `8081`, `8025`, `5432` |
@@ -304,18 +307,18 @@ second, empty stack on 2026-12-19: smoke test and ledger check passed.
 
 ### Keycloak
 - Image: `deploy/keycloak/Dockerfile` (Keycloak 26.8.2 + the pinned email-OTP jar, SHA-256 verified at build + the `spectrum` login theme). Served under `/auth/` through nginx.
-- Realm `smart-inventory` is imported from `deploy/keycloak/realm-export.json` on the **first start of an empty Keycloak database** (`--import-realm`, strategy IGNORE_EXISTING). Changing the file later does nothing for an existing realm: edit it in the console and re-export, or `make down v=-v` in dev.
-- `${...}` placeholders in the export are filled from the container environment: `KEYCLOAK_ADMIN_CLIENT_SECRET` (secret of the `si-admin` service account) and `APP_PUBLIC_URL` (the public base URL of the app; default `http://localhost:8080`, compose sets it from `NGINX_HOST_PORT`). Redirect URIs and web origins are explicit; add the production host before 8.7.
-- Clients: `si-web` (public, Authorization Code + PKCE S256, direct access grants off), `si-api` (audience only), `si-admin` (service account for the Admin API: manage-users, view-users, query-users, view-events, manage-events).
+- The realm (`KEYCLOAK_REALM`, `br-pway`) is imported from `deploy/keycloak/realm-export.json` on the **first start of an empty Keycloak database** (`--import-realm`, strategy IGNORE_EXISTING). Changing the file later does nothing for an existing realm: edit it in the console and re-export, or `make down v=-v` in dev.
+- `${...}` placeholders in the export are filled from the container environment: `KEYCLOAK_ADMIN_CLIENT_SECRET` (secret of the `br-admin` service account) and `APP_PUBLIC_URL` (the public base URL of the app; default `http://localhost:8080`, compose sets it from `NGINX_HOST_PORT`). Redirect URIs and web origins are explicit; add the production host before 8.7.
+- Clients: `br-web` (public, Authorization Code + PKCE S256, direct access grants off), `br-api` (audience only), `br-admin` (service account for the Admin API: manage-users, view-users, query-users, view-events, manage-events).
 - Links in Keycloak e-mails (set password, reset) use `KEYCLOAK_PUBLIC_URL`: the backend sends it as `X-Forwarded-Proto/Host/Port` on every Admin API call (Keycloak runs with `KC_PROXY_HEADERS=xforwarded`). Set it to the address users open in the browser.
-- The backend reaches Keycloak at `KEYCLOAK_URL` (container network) and expects tokens whose `iss` is `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`. Compose sets both for the backend, from `NGINX_HOST_PORT`.
+- The backend reaches Keycloak at `KEYCLOAK_URL` (container network) and expects tokens whose `iss` is `KEYCLOAK_PUBLIC_URL/realms/<KEYCLOAK_REALM>`. Compose sets both for the backend, from `NGINX_HOST_PORT`.
 - Dev login user: `KC_DEV_PASSWORD='<password>' deploy/scripts/kc-dev-user.sh <username> <email>` (dev only; the password never goes into a file).
 - Email OTP: the extension is installed and its `email-otp-form` authenticator is available; it is not wired into the browser flow yet (D-029). MFA through TOTP, WebAuthn and recovery codes (feature `recovery-codes`) can be enabled per user.
 
 ### Troubleshooting
 | Symptom | Fix |
 |---------|-----|
-| `/api/v1/me/` returns 401 with a fresh token | `iss` of the token differs from `KEYCLOAK_PUBLIC_URL/realms/smart-inventory`: open the app through the same URL the backend was configured with (`NGINX_HOST_PORT`) |
+| `/api/v1/me/` returns 401 with a fresh token | `iss` of the token differs from `KEYCLOAK_PUBLIC_URL/realms/<KEYCLOAK_REALM>`: open the app through the same URL the backend was configured with (`NGINX_HOST_PORT`) |
 | Login loops back to Keycloak | `KEYCLOAK_PUBLIC_URL` must match the browser URL; check redirect URIs in the realm |
 | 401 on every API call | clock skew between containers, or wrong `KEYCLOAK_API_AUDIENCE` |
 | Bangla shows as boxes in PDFs | fonts missing from the backend image (`fonts-noto-core` / bundled Noto Sans Bengali) |
