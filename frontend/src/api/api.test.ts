@@ -3,6 +3,7 @@ import { server } from '@/test/server';
 import i18n from '@/i18n';
 import { apiFetch, setOrganizationProvider } from './client';
 import { ApiError, errorText } from './errors';
+import { createQueryClient, setErrorNotifier } from './queryClient';
 import { newIdempotencyKey, useIdempotencyKey } from './idempotency';
 import { renderHook } from '@testing-library/react';
 
@@ -91,6 +92,30 @@ describe('apiFetch', () => {
     const error = (await apiFetch('/api/v1/z/').catch((e: unknown) => e)) as ApiError;
     expect(error.code).toBe('network');
     expect(errorText(error)).toBe(i18n.t('errors:network'));
+  });
+});
+
+describe('the pop-up of a failed request', () => {
+  afterEach(() => setErrorNotifier(() => undefined));
+
+  it.each([
+    [401, 0], // the login page says that the session ended
+    [500, 1],
+  ])('answer %i: %i pop-ups', async (status, count) => {
+    const shown = vi.fn();
+    setErrorNotifier(shown);
+    server.use(
+      http.get('*/api/v1/x/', () =>
+        HttpResponse.json(
+          { error: { code: 'c', message: 'm', message_en: 'm', message_bn: 'm' } },
+          { status },
+        ),
+      ),
+    );
+    await createQueryClient()
+      .fetchQuery({ queryKey: ['x'], queryFn: () => apiFetch('/api/v1/x/'), retry: false })
+      .catch(() => undefined);
+    expect(shown).toHaveBeenCalledTimes(count);
   });
 });
 
