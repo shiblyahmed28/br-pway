@@ -30,7 +30,7 @@ def secret_definition(settings):
 
 
 def put(client, value):
-    return client.put(f"/api/v1/settings/{KEY}/", {"value": value}, format="json")
+    return client.put(f"/api/v1/settings/{KEY}/", {"value": value, "reason": "why"}, format="json")
 
 
 def test_stored_encrypted(two_orgs):

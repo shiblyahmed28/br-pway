@@ -40,7 +40,7 @@ from ..models import (
 )
 from .design import ensure_defaults, ensure_may_manage, invalid
 
-SELF_APPROVAL = "workflow.allow_self_approval"
+ENGINE_RULES = ("workflow.reresolve_approvers", "workflow.allow_delegation", "workflow.reminder_hours")
 
 
 def _refused(code: str, en: str, bn: str) -> UnprocessableError:
@@ -61,8 +61,18 @@ def _load(kind: registry.DocumentType, organization: Organization, document_id: 
     return info
 
 
-def _setting(organization: Organization, key: str) -> Any:
+def _setting(organization: Organization, key: str, instance: ApprovalInstance | None = None) -> Any:
+    """The rule for a new paper; for one in progress the rule it started with (docs/WORKFLOW.md, "How settings
+    behave"). An approval from before 11.3 has none stored and follows the rule of today."""
+    if instance is not None and key in instance.rules:
+        return instance.rules[key]
     return settings_selectors.get(key, org=organization)
+
+
+def _rules_now(organization: Organization, kind: registry.DocumentType, warehouse_id: uuid.UUID) -> dict[str, Any]:
+    """The rules an approval goes on using after its start: the engine's own and those its kind and resolvers name."""
+    keys = {*ENGINE_RULES, *registry.rule_keys(), *kind.rule_keys}
+    return {k: settings_selectors.get(k, org=organization, warehouse=warehouse_id) for k in sorted(keys)}
 
 
 def _may_act(
@@ -126,6 +136,7 @@ def _resolve(
     org_unit_id: uuid.UUID | None = None,
     document_type: str = "",
     document_id: uuid.UUID | None = None,
+    rules: dict[str, Any] | None = None,
 ) -> list[str]:
     """The people of one step: those named, those of the named roles, the requester's head and/or every holder of the
     approval permission, kept only when they are active members who may approve in this warehouse."""
@@ -141,7 +152,7 @@ def _resolve(
     named = registry.resolver(step.get("resolver", ""))  # a resolver no longer installed names nobody
     if named is not None:
         context = registry.ResolveContext(
-            organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id
+            organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id, rules or {}
         )
         found.update(named.resolve(context))
     members = selectors.active_members(organization, found - excluded)
@@ -152,9 +163,8 @@ def _resolve(
     )
 
 
-def _excluded(organization: Organization, requester_id: uuid.UUID | None, authors: Any) -> set[uuid.UUID]:
-    if _setting(organization, SELF_APPROVAL):
-        return set()
+def _excluded(requester_id: uuid.UUID | None, authors: Any) -> set[uuid.UUID]:
+    """Nobody approves their own entry (AGENTS.md rule 3). No setting changes this."""
     return {x for x in (*authors, requester_id) if x is not None}
 
 
@@ -184,9 +194,9 @@ def _waiting(instance: ApprovalInstance) -> list[uuid.UUID]:
 
 def _reresolve(instance: ApprovalInstance, organization: Organization, kind: registry.DocumentType) -> None:
     """Follow the roles as they are now, when the organization says so."""
-    if not _setting(organization, "workflow.reresolve_approvers") or instance.warehouse_id is None:
+    if not _setting(organization, "workflow.reresolve_approvers", instance) or instance.warehouse_id is None:
         return
-    excluded = _excluded(organization, instance.requester_id, instance.authors)
+    excluded = _excluded(instance.requester_id, instance.authors)
     for index in range(instance.current_step, len(instance.steps)):
         step = instance.steps[index]
         found = _resolve(
@@ -199,6 +209,7 @@ def _reresolve(instance: ApprovalInstance, organization: Organization, kind: reg
             instance.org_unit_id,
             instance.document_type,
             instance.document_id,
+            instance.rules,
         )
         step["approvers"] = found
     instance.waiting_on = _waiting(instance)
@@ -269,7 +280,7 @@ def start(actor: User, organization: Organization, document_type: str, document_
         document_number=info.number or info.title, document_version=info.version, warehouse_id=info.warehouse_id,
         requester_id=info.requester_id, org_unit_id=info.org_unit_id, authors=sorted(info.authors),
         created_by=actor, updated_by=actor,
-        reminded_at=timezone.now(),
+        reminded_at=timezone.now(), rules=_rules_now(organization, kind, info.warehouse_id),
     )  # fmt: skip
     workflow = match(organization, document_type, info)
     if workflow is None and not (info.extra_steps and _setting(organization, kind.auto_approve_setting)):
@@ -283,7 +294,7 @@ def start(actor: User, organization: Organization, document_type: str, document_
     instance.workflow = workflow
     steps = _applying(organization, kind, workflow, info) if workflow else []
     steps += [_extra(len(steps) + n, role_id) for n, role_id in enumerate(info.extra_steps, start=1)]
-    excluded = _excluded(organization, info.requester_id, info.authors)
+    excluded = _excluded(info.requester_id, info.authors)
     for order, step in enumerate(steps, start=1):
         step["order"] = order
         step["approvers"] = _resolve(
@@ -296,6 +307,7 @@ def start(actor: User, organization: Organization, document_type: str, document_
             info.org_unit_id,
             document_type,
             document_id,
+            instance.rules,
         )
         if not step["approvers"] or len(step["approvers"]) < _needed(step):
             raise _refused(
@@ -332,7 +344,7 @@ def approve_now(
     before anything is asked, so the refusal names the right reason."""
     kind = _kind(document_type)
     info = _load(kind, organization, document_id)
-    if actor.pk in _excluded(organization, info.requester_id, info.authors):
+    if actor.pk in _excluded(info.requester_id, info.authors):
         raise self_approval_error()
     instance = start(actor, organization, document_type, document_id)
     if instance.status != InstanceStatus.PENDING:
@@ -352,7 +364,7 @@ def preview(
     workflow = match(organization, document_type, sample)
     if workflow is None:
         return None, bool(_setting(organization, kind.auto_approve_setting)), []
-    excluded = _excluded(organization, sample.requester_id, sample.authors)
+    excluded = _excluded(sample.requester_id, sample.authors)
     steps = []
     for order, step in enumerate(_applying(organization, kind, workflow, sample), start=1):
         step["order"] = order
@@ -455,7 +467,7 @@ def act(
             message_bn="অনুমোদন চাওয়ার পর ডকুমেন্টটি বদলেছে। আবার জমা দিন।",
             code="document_changed",
         )
-    if actor.pk in _excluded(organization, instance.requester_id, instance.authors):
+    if actor.pk in _excluded(instance.requester_id, instance.authors):
         raise self_approval_error()
     _reresolve(instance, organization, kind)
     index = instance.current_step
@@ -523,9 +535,9 @@ def delegates(actor: User, organization: Organization, pk: uuid.UUID) -> list[Us
     step = instance.steps[instance.current_step]
     if str(actor.pk) not in step["approvers"]:
         raise PermissionDeniedError()
-    if not _setting(organization, "workflow.allow_delegation"):
+    if not _setting(organization, "workflow.allow_delegation", instance):
         return []
-    excluded = _excluded(organization, instance.requester_id, instance.authors) | {actor.pk}
+    excluded = _excluded(instance.requester_id, instance.authors) | {actor.pk}
     able = _holders(organization, kind, instance.warehouse_id, instance.org_unit_id) - excluded
     able -= {uuid.UUID(x) for x in step["approvers"]}
     return list(User.objects.filter(pk__in=able, is_active=True).order_by("display_name", "username"))
@@ -538,9 +550,9 @@ def _delegate(
     actor: User,
     target_id: uuid.UUID | None,
 ) -> User:
-    if not _setting(organization, "workflow.allow_delegation"):
+    if not _setting(organization, "workflow.allow_delegation", instance):
         raise _refused("delegation_off", "Delegation is not allowed here.", "এখানে দায়িত্ব হস্তান্তর অনুমোদিত নয়।")
-    excluded = _excluded(organization, instance.requester_id, instance.authors) | {actor.pk}
+    excluded = _excluded(instance.requester_id, instance.authors) | {actor.pk}
     step = instance.steps[instance.current_step]
     target = None
     free = target_id is not None and target_id not in excluded and str(target_id) not in step["approvers"]
@@ -567,13 +579,15 @@ def remind(now: Any = None) -> int:
     now = now or timezone.now()
     told = 0
     for organization in organizations.active_organizations():
-        hours = _setting(organization, "workflow.reminder_hours")
-        if not hours:
-            continue
-        due = ApprovalInstance.objects.for_org(organization).filter(
-            status=InstanceStatus.PENDING, reminded_at__lte=now - timedelta(hours=hours)
+        rows = ApprovalInstance.objects.for_org(organization).filter(
+            status=InstanceStatus.PENDING, reminded_at__isnull=False
         )
-        for pk in list(due.values_list("pk", flat=True)):
+        due = []
+        for instance in rows.only("pk", "rules", "reminded_at"):
+            hours = _setting(organization, "workflow.reminder_hours", instance)
+            if hours and instance.reminded_at and instance.reminded_at <= now - timedelta(hours=hours):
+                due.append(instance.pk)
+        for pk in due:
             with transaction.atomic():
                 instance = ApprovalInstance.objects.select_for_update().get(pk=pk)
                 if instance.status != InstanceStatus.PENDING:

@@ -111,6 +111,7 @@ def test_only_the_allowed_pools_of_an_item_take_stock(org, who, store):
     assert put(sk, [line(store.item, 3, "IMP")]).status_code == 200
 
 
+@pytest.mark.setting("br.opening.rate_required")
 def test_a_blank_or_zero_quantity_removes_the_line_and_rates_follow_the_setting(org, who, store):
     sk = who["SK-CML"]
     put(sk, [line(store.item, 4)])
@@ -369,6 +370,7 @@ def test_a_wrong_file_is_refused(org, who, store):
 
 
 # ---------------------------------------------------------------- the resolvers
+@pytest.mark.setting("br.approver.subdiv")
 def test_the_resolvers_name_the_posts_of_the_stores_offices(org, who, store):
     from apps.br_org import approvals
     from apps.workflow.registry import ResolveContext
@@ -492,6 +494,7 @@ def test_the_opening_posts_to_the_receiving_place_where_requisitions_can_take_it
     assert [b.location.system_type for b in held] == ["RECEIVING"]
 
 
+@pytest.mark.setting("br.opening.location")
 def test_the_opening_posts_to_the_location_named_in_the_setting(org, who, store):
     from apps.inventory.models import InventoryBalance
     from apps.warehouses.models import Location

@@ -140,6 +140,7 @@ def test_expiry_releases_the_rest(store, django_capture_on_commit_callbacks):
     assert Notification.objects.filter(user=store.asker, event_type="requisition.expired").exists()
 
 
+@pytest.mark.setting("workflow.reservation_shortage")
 def test_shortage_waits_or_approves_partly(store):
     made = store.approved("150")
     assert store.reserved() == 100 and made["lines"][0]["approved_base_qty"] == "150.000000"

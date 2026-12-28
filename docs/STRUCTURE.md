@@ -107,7 +107,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 ## Cross-cutting
 - **Scope:** `br_org.selectors.office_qs(user)` everywhere. Tests in every app check cross-office denial.
 - **Audit:** core audit log on every change (settings changes included).
-- **Settings:** core settings registry, keys `br.*` (listed in each module doc).
+- **Settings:** core settings registry, keys `br.*` (listed in each module doc). How they are read, changed and kept: `docs/modules/settings.md`.
 - **Numbers:** core number series; BR series keys `br.challan`, `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
 
 ## Tests and gates

@@ -1,6 +1,6 @@
 """br_store: thin DRF views for the store settings (`br.settings.manage`). Defaults, chains and work types are
-organization-wide and need a role that reaches the whole organization; an office's override and limits need only that
-office in reach (404 when it is not)."""
+the Admin's: a right that covers only some offices is refused (docs/WORKFLOW.md, "Who changes master settings").
+A change of a rule needs a reason."""
 
 from __future__ import annotations
 
@@ -15,11 +15,13 @@ from rest_framework.views import APIView
 
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
+from apps.br_org.services_settings import ensure_admin
 from core.accounts.models import User
-from core.common.exceptions import NotFoundError, PermissionDeniedError
+from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 from core.organizations.models import Organization
 from core.rbac.api.permissions import RequiresPermission
+from core.settings_registry.services import need_reason
 
 from . import selectors, services
 from .models import IssueLimit
@@ -40,16 +42,8 @@ def _actor(request: Request) -> User:
     return cast(User, request.user)
 
 
-def _whole_organization(request: Request, organization: Organization) -> None:
-    if not org_selectors.user_scope(_actor(request), organization, MANAGE).everything:
-        raise PermissionDeniedError(
-            "This change needs an organization-wide role.",
-            message_bn="এই পরিবর্তনের জন্য পুরো প্রতিষ্ঠানব্যাপী ভূমিকা প্রয়োজন।",
-            code="scope_too_narrow",
-        )
-
-
 def _store(request: Request, organization: Organization, key: str) -> Office:
+    ensure_admin(_actor(request), organization)
     office = org_selectors.office_qs(_actor(request), organization, MANAGE).filter(key=key).first()
     if office is None or office.warehouse_id is None:
         raise NotFoundError()
@@ -67,6 +61,7 @@ class StoreSettingsView(_Base):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
         organization = current_organization(request)
+        ensure_admin(_actor(request), organization)
         return Response(
             selectors.overview(organization, org_selectors.office_qs(_actor(request), organization, MANAGE))
         )
@@ -78,10 +73,11 @@ class DefaultsView(_Base):
     @extend_schema(request=DefaultsWriteSerializer, responses={200: OpenApiTypes.OBJECT})
     def put(self, request: Request) -> Response:
         organization = current_organization(request)
-        _whole_organization(request, organization)
+        ensure_admin(_actor(request), organization)
         serializer = DefaultsWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.save_defaults(_actor(request), organization, dict(serializer.validated_data))
+        data = dict(serializer.validated_data)
+        services.save_defaults(_actor(request), organization, data, reason=need_reason(str(data.pop("reason"))))
         return Response(selectors.defaults(organization))
 
 
@@ -97,7 +93,8 @@ class OverrideView(_Base):
         office = _store(request, organization, data["office"])
         services.save_override(
             _actor(request), organization, office, data["txn_type"],
-            incharge=data["incharge_required"], inspection=data["inspection_required"], reason=data["reason"],
+            incharge=data["incharge_required"], inspection=data["inspection_required"],
+            reason=need_reason(data["reason"]),
         )  # fmt: skip
         return Response(selectors.overrides(organization, [office]))
 
@@ -182,11 +179,13 @@ class ChainView(_Base):
     @extend_schema(request=ChainWriteSerializer, responses={200: OpenApiTypes.OBJECT})
     def put(self, request: Request) -> Response:
         organization = current_organization(request)
-        _whole_organization(request, organization)
+        ensure_admin(_actor(request), organization)
         serializer = ChainWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        services.save_chain(_actor(request), organization, data["doc_type"], list(data["chain"]))
+        services.save_chain(
+            _actor(request), organization, data["doc_type"], list(data["chain"]), reason=need_reason(data["reason"])
+        )
         return Response(selectors.chains(organization))
 
 
@@ -196,10 +195,13 @@ class SubdivisionView(_Base):
     @extend_schema(request=SubdivWriteSerializer, responses={200: OpenApiTypes.OBJECT})
     def put(self, request: Request) -> Response:
         organization = current_organization(request)
-        _whole_organization(request, organization)
+        ensure_admin(_actor(request), organization)
         serializer = SubdivWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        mode = services.save_subdivision_approver(_actor(request), organization, serializer.validated_data["mode"])
+        data = serializer.validated_data
+        mode = services.save_subdivision_approver(
+            _actor(request), organization, data["mode"], reason=need_reason(data["reason"])
+        )
         return Response({"approver_subdiv": mode})
 
 
@@ -208,12 +210,14 @@ class WorkTypesView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
-        return Response(selectors.work_types(current_organization(request)))
+        organization = current_organization(request)
+        ensure_admin(_actor(request), organization)
+        return Response(selectors.work_types(organization))
 
     @extend_schema(request=WorkTypeWriteSerializer, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:
         organization = current_organization(request)
-        _whole_organization(request, organization)
+        ensure_admin(_actor(request), organization)
         serializer = WorkTypeWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         row = services.save_work_type(_actor(request), organization, dict(serializer.validated_data))
@@ -226,7 +230,7 @@ class WorkTypeDetailView(_Base):
     @extend_schema(request=WorkTypeWriteSerializer, responses={200: OpenApiTypes.OBJECT})
     def patch(self, request: Request, work_type_id: uuid.UUID) -> Response:
         organization = current_organization(request)
-        _whole_organization(request, organization)
+        ensure_admin(_actor(request), organization)
         serializer = WorkTypeWriteSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)

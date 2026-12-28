@@ -68,6 +68,7 @@ def test_the_register_opens_with_what_was_there_before_the_period(org, w):  # no
     assert isinstance(tomorrow, date)
 
 
+@pytest.mark.setting("br.dead_stock.months")
 def test_reorder_and_dead_stock_pick_the_right_lines(org, w):  # noqa: F811
     w.set("br.dead_stock.months", 1)
     assert table(w.keeper, org, "dead_stock").rows == []  # stock came in today

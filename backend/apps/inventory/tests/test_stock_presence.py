@@ -14,7 +14,6 @@ from apps.inventory.services import posting
 from apps.warehouses import services as wh
 from apps.warehouses.models import OperationalStatus
 from core.common.exceptions import ConflictError
-from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
 
@@ -59,16 +58,6 @@ def test_it_can_once_the_stock_is_gone(actor, warehouse, stocked):
 def test_other_statuses_are_not_blocked_by_stock(actor, warehouse, stocked):
     assert wh.set_warehouse_status(actor, warehouse, OperationalStatus.MAINTENANCE).status == "MAINTENANCE"
     assert wh.set_warehouse_status(actor, warehouse, OperationalStatus.BLOCKED).status == "BLOCKED"
-
-
-def test_negative_stock_also_counts_as_holding_stock(actor, warehouse, stocked):
-    org = stocked.organization
-    settings_services.set_value(
-        actor, "inventory.allow_negative_stock", True, organization=org, warehouse_id=warehouse.pk
-    )
-    issue(actor, stocked, "7")
-    with pytest.raises(ConflictError, match="holds stock"):
-        wh.set_warehouse_status(actor, warehouse, OperationalStatus.INACTIVE)
 
 
 def test_stock_in_another_warehouse_does_not_block(actor, make_warehouse, stocked):

@@ -9,7 +9,6 @@ from apps.inventory.models import AdjustmentReason, InventoryStatus, StatusCode
 from apps.inventory.services import defaults
 from core.common import events
 from core.notifications import registry as event_registry
-from core.settings_registry import registry as settings_registry
 
 pytestmark = pytest.mark.django_db
 
@@ -74,27 +73,6 @@ def test_a_new_organization_gets_its_defaults_through_the_event(two_orgs, django
     with django_capture_on_commit_callbacks(execute=True):
         events.publish("organizations.organization.created", organization_id=org.pk)
     assert selectors.statuses(org).count() == 10 and selectors.adjustment_reasons(org).count() == 8
-
-
-def test_the_negative_stock_setting_is_registered_off_by_default(org, warehouse):
-    from core.settings_registry import selectors as settings_selectors
-
-    definition = settings_registry.definition("inventory.allow_negative_stock")
-    assert definition.default is False
-    assert {level.name for level in definition.levels} >= {"ORGANIZATION", "WAREHOUSE"}
-    assert settings_selectors.get("inventory.allow_negative_stock", org=org, warehouse=warehouse) is False
-
-
-def test_one_warehouse_can_be_allowed_to_go_negative_alone(actor, org, warehouse, make_warehouse):
-    from core.settings_registry import selectors as settings_selectors
-    from core.settings_registry import services as settings_services
-
-    other = make_warehouse("WH-B")
-    settings_services.set_value(
-        actor, "inventory.allow_negative_stock", True, organization=org, warehouse_id=warehouse.pk
-    )
-    assert settings_selectors.get("inventory.allow_negative_stock", org=org, warehouse=warehouse) is True
-    assert settings_selectors.get("inventory.allow_negative_stock", org=org, warehouse=other) is False
 
 
 def event_type(code: str) -> event_registry.EventTypeDef:

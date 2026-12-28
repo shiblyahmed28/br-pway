@@ -83,6 +83,7 @@ testpaths = ["core", "apps", "tests"]
 cache_dir = "/tmp/pytest_cache"
 addopts = "-ra --strict-markers --ds=config.settings.test"
 markers = [
+    "setting(*keys): the test turns these settings both ways and sees the result (test_master_settings checks it)",
     "slow: takes more than a few seconds (volume tests)",
     "timing: asserts how long something takes, so it runs on its own, never beside other workers",
 ]

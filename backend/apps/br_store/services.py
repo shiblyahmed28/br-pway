@@ -1,6 +1,5 @@
-# ruff: noqa: E501
 """br_store: store settings writes (4.1). Every change is audited with the old and the new values (core audit log).
-The checks of who may change what live in the views (`br.settings.manage` plus scope); the rules live here."""
+The checks of who may change what live in the views (only the Admin, `ensure_admin`); the rules live here."""
 
 from __future__ import annotations
 
@@ -20,10 +19,11 @@ from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
 from . import policy
-from .models import IssueLimit, OfficeEnforcement, WorkType
+from .models import IssueLimit, WorkType
 
 RESOLVERS = ("office_in_charge", "sub_division", "division", "zone")
 SUBDIV_MODES = ("aen", "saen", "either")
+INSPECTION = "br.enforce.inspection_transfer"
 MAX_QTY = Decimal(10) ** 11  # DECIMAL(14,3)
 MAX_VALUE = Decimal(10) ** 12  # DECIMAL(14,2)
 
@@ -32,33 +32,36 @@ def _invalid(field: str, en: str, bn: str, code: str = "invalid") -> ValidationF
     return ValidationFailed(en, message_bn=bn, details=[{"field": field, "code": code, "message": en}])
 
 
-# ---------------------------------------------------------------- enforcement: system defaults
+# ---------------------------------------------------------------- enforcement: the general rules
 @transaction.atomic
-def save_defaults(actor: User, organization: Organization, data: dict[str, Any]) -> None:
-    """The system-wide switches: `incharge` {txn: bool}, `inspection_transfer` bool, `inspection_min_value` int (0: every
-    transfer). Each key that changes writes its own audit entry (core's settings service)."""
+def save_defaults(actor: User, organization: Organization, data: dict[str, Any], *, reason: str = "") -> None:
+    """The general switches: `incharge` {txn: bool}, `inspection_transfer` bool, `inspection_min_value` int (0: every
+    transfer). Each key that changes writes its own history row and audit entry (core's settings service)."""
     for txn, on in (data.get("incharge") or {}).items():
         if txn not in policy.TXN_TYPES:
             raise _invalid("incharge", f"Unknown transaction type {txn}.", f"অজানা লেনদেনের ধরন {txn}।", "unknown_txn")
-        settings_services.set_value(actor, f"br.enforce.incharge_{txn}", bool(on), organization=organization)
+        _set(actor, organization, f"br.enforce.incharge_{txn}", bool(on), reason)
     if "inspection_transfer" in data:
-        settings_services.set_value(
-            actor, "br.enforce.inspection_transfer", bool(data["inspection_transfer"]), organization=organization
-        )
+        _set(actor, organization, INSPECTION, bool(data["inspection_transfer"]), reason)
     if "inspection_min_value" in data:
-        settings_services.set_value(
-            actor, "br.inspection.min_value", int(data["inspection_min_value"]), organization=organization
-        )
+        _set(actor, organization, "br.inspection.min_value", int(data["inspection_min_value"]), reason)
 
 
-# ---------------------------------------------------------------- enforcement: one office's override
+def _set(
+    actor: User, organization: Organization, key: str, value: Any, reason: str, office: Office | None = None
+) -> None:
+    warehouse_id = office.warehouse_id if office is not None else None
+    settings_services.set_value(actor, key, value, organization=organization, warehouse_id=warehouse_id, reason=reason)
+
+
+# ---------------------------------------------------------------- enforcement: one store's own answer
 @transaction.atomic
 def save_override(
     actor: User, organization: Organization, office: Office, txn_type: str, *,
     incharge: bool | None, inspection: bool | None, reason: str = "",
-) -> OfficeEnforcement | None:  # fmt: skip
-    """An office's own answer for one transaction type (`incharge`) or for transfer inspection (`inspection`, row
-    `transfer_receive`). Both None removes the override: the office follows the default again."""
+) -> None:  # fmt: skip
+    """A store's own answer for one transaction type (`incharge`) or for transfer inspection (`inspection`, type
+    `transfer_receive`): the value of the same setting for this store. None: the store follows the general rule."""
     is_inspection = txn_type == policy.INSPECTION_TXN
     if not is_inspection and txn_type not in policy.TXN_TYPES:
         raise _invalid("txn_type", "Unknown transaction type.", "অজানা লেনদেনের ধরন।", "unknown_txn")
@@ -66,41 +69,10 @@ def save_override(
         raise _invalid("incharge", "Only inspection is set for transfer receipt.", "গ্রহণে শুধু পরিদর্শন ঠিক করা যায়।")
     if not is_inspection and inspection is not None:
         raise _invalid("inspection", "Inspection is set for transfer receipt only.", "পরিদর্শন শুধু স্থানান্তর গ্রহণে।")
-    row = OfficeEnforcement.objects.select_for_update().filter(office=office, txn_type=txn_type).first()
-    before = {
-        "incharge": None if row is None else row.incharge_required,
-        "inspection": None if row is None else row.inspection_required,
-        "reason": "" if row is None else row.reason,
-    }
-    if incharge is None and inspection is None:
-        if row is not None:
-            row.delete()
-            audit.record(
-                actor,
-                "br_store.override.removed",
-                office,
-                audit.diff({**before, "txn": txn_type}, {}),
-                organization=organization,
-            )
-        return None
-    if row is None:
-        row = OfficeEnforcement(organization=organization, office=office, txn_type=txn_type, created_by=actor)
-    row.incharge_required, row.inspection_required, row.reason, row.updated_by = (
-        incharge,
-        inspection,
-        reason.strip(),
-        actor,
-    )
-    row.save()
-    after = {"incharge": incharge, "inspection": inspection, "reason": row.reason}
-    audit.record(
-        actor,
-        "br_store.override.saved",
-        office,
-        audit.diff({**before, "txn": txn_type}, {**after, "txn": txn_type}),
-        organization=organization,
-    )
-    return row
+    if office.warehouse_id is None:
+        raise NotFoundError()
+    key = INSPECTION if is_inspection else f"br.enforce.incharge_{txn_type}"
+    _set(actor, organization, key, inspection if is_inspection else incharge, reason.strip(), office)
 
 
 # ---------------------------------------------------------------- issue limits
@@ -248,7 +220,9 @@ def copy_limits(
 
 # ---------------------------------------------------------------- approval chains
 @transaction.atomic
-def save_chain(actor: User, organization: Organization, doc_type: str, chain: list[str]) -> list[str]:
+def save_chain(
+    actor: User, organization: Organization, doc_type: str, chain: list[str], *, reason: str = ""
+) -> list[str]:
     """Set the chain of a document type (`br.chain.<type>`). The In-Charge step is not edited here: the In-Charge switch
     puts it first or takes it out when a document is submitted (`policy.chain_for`)."""
     if doc_type not in policy.CHAINS:
@@ -262,16 +236,16 @@ def save_chain(actor: User, organization: Organization, doc_type: str, chain: li
         raise _invalid(
             "chain", "A chain needs at least one step.", "অনুমোদনের ধারায় কমপক্ষে একটি ধাপ চাই।", "empty_chain"
         )
-    settings_services.set_value(actor, policy.CHAINS[doc_type][0], ",".join(cleaned), organization=organization)
+    _set(actor, organization, policy.CHAINS[doc_type][0], ",".join(cleaned), reason)
     return cleaned
 
 
 @transaction.atomic
-def save_subdivision_approver(actor: User, organization: Organization, mode: str) -> str:
+def save_subdivision_approver(actor: User, organization: Organization, mode: str, *, reason: str = "") -> str:
     """Who approves at an AEN/SAEN office: `aen`, `saen` or `either` (any one of the two)."""
     if mode not in SUBDIV_MODES:
         raise _invalid("mode", "Choose AEN, SAEN or either.", "এইএন, এসএইএন বা যেকোনো একজন বেছে নিন।", "bad_mode")
-    settings_services.set_value(actor, "br.approver.subdiv", mode, organization=organization)
+    _set(actor, organization, "br.approver.subdiv", mode, reason)
     return mode
 
 

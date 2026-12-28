@@ -9,6 +9,7 @@ class DefaultsWriteSerializer(serializers.Serializer[dict[str, object]]):
     incharge = serializers.DictField(child=serializers.BooleanField(), required=False)
     inspection_transfer = serializers.BooleanField(required=False)
     inspection_min_value = serializers.IntegerField(min_value=0, max_value=10**12, required=False)
+    reason = serializers.CharField(max_length=300, allow_blank=True, required=False, default="")
 
 
 class OverrideWriteSerializer(serializers.Serializer[dict[str, object]]):
@@ -44,10 +45,12 @@ class LimitCopySerializer(serializers.Serializer[dict[str, object]]):
 class ChainWriteSerializer(serializers.Serializer[dict[str, object]]):
     doc_type = serializers.CharField(max_length=30)
     chain = serializers.ListField(child=serializers.CharField(max_length=30), max_length=6)
+    reason = serializers.CharField(max_length=300, allow_blank=True, required=False, default="")
 
 
 class SubdivWriteSerializer(serializers.Serializer[dict[str, object]]):
     mode = serializers.CharField(max_length=10)
+    reason = serializers.CharField(max_length=300, allow_blank=True, required=False, default="")
 
 
 class WorkTypeWriteSerializer(serializers.Serializer[dict[str, object]]):

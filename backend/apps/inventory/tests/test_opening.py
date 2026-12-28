@@ -87,6 +87,7 @@ def test_another_warehouse_and_several_lines_of_one_item_are_fine(world):
     assert world.on_hand(there) == 5
 
 
+@pytest.mark.setting("inventory.allow_additional_opening")
 @pytest.mark.parametrize("warehouse_level", [False, True])
 def test_the_setting_allows_another_opening(world, warehouse_level):
     post(world)

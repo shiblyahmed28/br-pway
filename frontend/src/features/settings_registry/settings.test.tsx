@@ -36,6 +36,14 @@ const admin = () =>
     }),
   );
 
+/** Answers the box that asks why. */
+const because = async (u: ReturnType<typeof userEvent.setup>, reason: string) => {
+  const box = within(await screen.findByRole('dialog'));
+  expect(box.getByRole('button', { name: 'Save' })).toBeDisabled(); // not without a reason
+  await u.type(box.getByLabelText('Reason for the change'), reason);
+  await u.click(box.getByRole('button', { name: 'Save' }));
+};
+
 describe('MasterSettingsPage', () => {
   it('saves at organization level and then shows the new source', async () => {
     admin();
@@ -58,12 +66,15 @@ describe('MasterSettingsPage', () => {
     await u.clear(field);
     await u.type(field, '40');
     await u.click(screen.getByRole('button', { name: 'Save' }));
+    expect(sent).toEqual([]);
+    await because(u, 'larger scans');
     expect(await screen.findByText('Set at Organization')).toBeInTheDocument();
-    expect(sent).toEqual([{ level: 'ORGANIZATION', value: 40 }]);
+    expect(sent).toEqual([{ level: 'ORGANIZATION', value: 40, reason: 'larger scans' }]);
 
     await u.click(screen.getByRole('button', { name: 'Reset to inherited' }));
+    await because(u, 'as before');
     expect(await screen.findByText('Product default')).toBeInTheDocument();
-    expect(sent[1]).toEqual({ level: 'ORGANIZATION', value: null });
+    expect(sent[1]).toEqual({ level: 'ORGANIZATION', value: null, reason: 'as before' });
   });
 
   it('is read only without the manage permission', async () => {

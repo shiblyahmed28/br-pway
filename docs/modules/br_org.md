@@ -51,7 +51,31 @@ stateDiagram-v2
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.ui.default_theme` | `br-gov` | default theme of the organisation (added by 0.3) |
+| `br.approval.in_against_pr` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.in_project` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.in_contract` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.in_section_rehab` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.in_recovered` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.direct_in` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.direct_out` | `above_limit` | when does direct stock out need approval (used from 13.3) |
+| `br.approval.den_large_excess` | false | the DEN too when far above a limit (used from 13.2) |
+| `br.approval.reminder_days` | 1 | days before the approver is reminded (used from 13.1) |
+| `br.approval.den_after_days` | 3 | days before the DEN is told (used from 13.1) |
+| `br.sanction.new` | 65 | percent of the sanctioned scale by condition (used from 14.3) |
+| `br.sanction.sh` | 60 | percent of the sanctioned scale by condition (used from 14.3) |
+| `br.sanction.us` | 50 | percent of the sanctioned scale by condition (used from 14.3) |
+| `br.login.phone_days` | 30 | days a known phone needs no new code (used from 12.1) |
+| `br.login.web_otp` | `every_login` | when the website asks for the code (used from 12.1) |
+| `br.login.browser_days` | 30 | days a known browser needs no new code (used from 12.1) |
+| `br.entry.late_reason_days` | 3 | an older paper date needs a reason (used from 13.5) |
+| `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
+| `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written (used from 12.3) |
+| `br.challan.qr` | true | QR code on the challan (used from 14.2) |
+| `br.app.oldest_version` | empty | oldest app version that still works (used from 18.8) |
+| `br.summary.enabled` | true | the monthly summary by e-mail (used from 17.4) |
+| `br.summary.day` | 5 | the monthly summary by e-mail (used from 17.4) |
+
+How settings work, who changes them and the API: `docs/modules/settings.md`.
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -73,7 +97,7 @@ stateDiagram-v2
 `GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.
 
 ## `br_setup` (built in 0.3)
-`python manage.py br_setup [--dry-run]` applies BR's defaults and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand green), one terminology override (SSAE/WAY on the numbering page; BR's own pages carry their words themselves), module flags of the base switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), `br.ui.default_theme`, and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested.
+`python manage.py br_setup [--dry-run]` applies BR's defaults and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand green), one terminology override (SSAE/WAY on the numbering page; BR's own pages carry their words themselves), module flags of the base switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested.
 
 ## Permissions added after the first seed
 Seed step `later_template_codes` (order 31) gives a permission added later (today `br.items.view`, to the posts SK and SSAE) to the templates of those posts and to their existing roles, except roles the admin changed by hand. `role_templates` only creates what is missing, so without this step an old database would not get the new code. Test: `test_later_template_codes.py`.

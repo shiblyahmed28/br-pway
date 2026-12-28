@@ -11,7 +11,8 @@ import {
 } from '@/api/brStoreSettings';
 import type { Override, StoreSettings, WorkType } from '@/api/brStoreSettings';
 import { errorText } from '@/api/errors';
-import { LoadingState } from '@/components/states';
+import { useReason } from '@/components/useReason';
+import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { ChainsSection } from './ChainsSection';
 import { LimitsSection } from './LimitsSection';
@@ -31,7 +32,15 @@ const fromAnswer = (a: Answer): boolean | null => (a === 'default' ? null : a ==
 export default function StoreSettingsPage() {
   const { t } = useTranslation(BR_STORE_NS);
   const settings = useStoreSettings();
-  if (settings.isLoading || !settings.data) return <LoadingState />;
+  if (settings.isLoading) return <LoadingState />;
+  if (!settings.data)
+    return (
+      <ErrorState
+        title={t('general.errorTitle', { ns: 'settings' })}
+        text={errorText(settings.error)}
+        onRetry={() => void settings.refetch()}
+      />
+    );
   const data = settings.data;
   return (
     <div className="br-page">
@@ -78,6 +87,8 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
   const defaults = data.enforcement.defaults;
   const saveDefaults = useSaveDefaults();
   const saveOverride = useSaveOverride();
+  const { ask, prompt } = useReason();
+  const [typed, setTyped] = useState(0); // a cancelled amount goes back to the saved one
   const fail = (e: unknown) => void message.error(errorText(e));
   const [office, setOffice] = useState<string | undefined>(undefined);
   const [txn, setTxn] = useState<string>('direct_out');
@@ -138,14 +149,17 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
           size="small"
           aria-label={`${t('settings.remove')} ${r.office} ${r.txn_type}`}
           onClick={() =>
-            saveOverride.mutate(
-              {
-                office: r.office,
-                txn_type: r.txn_type,
-                incharge_required: null,
-                inspection_required: null,
-              },
-              { onError: fail },
+            ask(`${officeName(r.office)}: ${txnName(r.txn_type)}`, (why) =>
+              saveOverride.mutate(
+                {
+                  office: r.office,
+                  txn_type: r.txn_type,
+                  incharge_required: null,
+                  inspection_required: null,
+                  reason: why,
+                },
+                { onError: fail },
+              ),
             )
           }
         >
@@ -166,7 +180,11 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
             checked={row.on}
             aria-label={row[`name_${lang}`]}
             loading={saveDefaults.isPending}
-            onChange={(on) => saveDefaults.mutate({ incharge: { [key]: on } }, { onError: fail })}
+            onChange={(on) =>
+              ask(row[`name_${lang}`], (why) =>
+                saveDefaults.mutate({ incharge: { [key]: on }, reason: why }, { onError: fail }),
+              )
+            }
           />
           <span>{row[`name_${lang}`]}</span>
         </label>
@@ -176,14 +194,18 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
           <Switch
             checked={defaults.inspection_transfer}
             aria-label={t('settings.enf.inspection')}
-            onChange={(on) => saveDefaults.mutate({ inspection_transfer: on }, { onError: fail })}
+            onChange={(on) =>
+              ask(t('settings.enf.inspection'), (why) =>
+                saveDefaults.mutate({ inspection_transfer: on, reason: why }, { onError: fail }),
+              )
+            }
           />
           <span>{t('settings.enf.inspection')}</span>
         </label>
         <span className="br-set-inline">
           {t('settings.enf.minValue')}
           <InputNumber
-            key={defaults.inspection_min_value}
+            key={`${defaults.inspection_min_value}:${typed}`}
             min={0}
             defaultValue={defaults.inspection_min_value}
             aria-label={t('settings.enf.minValue')}
@@ -192,7 +214,15 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
               const digits = e.target.value.replace(/\D/g, '');
               const n = digits === '' ? 0 : Number(digits);
               if (n !== defaults.inspection_min_value)
-                saveDefaults.mutate({ inspection_min_value: n }, { onError: fail });
+                ask(
+                  t('settings.enf.minValue'),
+                  (why) =>
+                    saveDefaults.mutate(
+                      { inspection_min_value: n, reason: why },
+                      { onError: fail },
+                    ),
+                  () => setTyped((x) => x + 1),
+                );
             }}
           />
         </span>
@@ -246,10 +276,11 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
           aria-label={t('settings.enf.reason')}
           onChange={(e) => setReason(e.target.value)}
         />
-        <Button type="primary" disabled={!office} onClick={addOverride}>
+        <Button type="primary" disabled={!office || !reason.trim()} onClick={addOverride}>
           {t('settings.enf.addOverride')}
         </Button>
       </div>
+      {prompt}
     </div>
   );
 }

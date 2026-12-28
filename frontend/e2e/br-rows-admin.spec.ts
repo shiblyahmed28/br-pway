@@ -224,6 +224,7 @@ test('ITEM-2 to 5: groups are read, a group without a category blocks, the rest 
 
 test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
   const S = '/store-settings/';
+  const WHY = { reason: 'e2e' };
   const admin = await as(browser, 'br.admin', '/br/settings/store');
   const nav = admin.getByRole('navigation', { name: 'Settings sections' });
   for (const name of [
@@ -247,7 +248,7 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
   const read = async () => ok(await call<Settings>(admin, 'get', S));
   const start = await read();
   try {
-    ok(await call(admin, 'put', `${S}defaults/`, { incharge: { direct_out: false } }));
+    ok(await call(admin, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_out: false } }));
     await admin.reload();
     await expect(nav).toBeVisible();
     expect((await read()).enforcement.defaults.incharge.direct_out!.on).toBe(false);
@@ -301,11 +302,12 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
 
     ok(
       await call(admin, 'put', `${S}chains/`, {
+        ...WHY,
         doc_type: 'damage',
         chain: ['office_in_charge', 'division'],
       }),
     );
-    ok(await call(admin, 'put', `${S}approver/`, { mode: 'saen' }));
+    ok(await call(admin, 'put', `${S}approver/`, { ...WHY, mode: 'saen' }));
     const after = await read();
     expect(after.chains.find((c) => c.doc_type === 'damage')!.chain).toEqual([
       'office_in_charge',
@@ -327,19 +329,18 @@ print("E2E " + json.dumps([list(policy.chain_for("opening", Office.objects.get(k
     );
     expect(types.find((w) => w.code === code)?.is_active).toBe(false);
   } finally {
-    await call(admin, 'put', `${S}overrides/`, { office: KST, txn_type: 'opening' });
+    await call(admin, 'put', `${S}overrides/`, { ...WHY, office: KST, txn_type: 'opening' });
     await call(admin, 'put', `${S}defaults/`, {
+      ...WHY,
       incharge: { direct_out: start.enforcement.defaults.incharge.direct_out!.on },
     });
-    await call(
-      admin,
-      'put',
-      `${S}chains/`,
-      start.chains.find((c) => c.doc_type === 'damage'),
-    );
-    await call(admin, 'put', `${S}approver/`, { mode: start.approver_subdiv });
+    await call(admin, 'put', `${S}chains/`, {
+      ...WHY,
+      ...start.chains.find((c) => c.doc_type === 'damage'),
+    });
+    await call(admin, 'put', `${S}approver/`, { ...WHY, mode: start.approver_subdiv });
   }
-  // TC-STORE-8: with the right to manage settings for Kushtia only
+  // TC-STORE-8: the right for Kushtia only changes nothing, only the Admin does
   const grant = (on: boolean) =>
     inBackend(`${BOSS}
 from core.rbac import services as rbac
@@ -349,13 +350,48 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   grant(true);
   try {
     const narrow = await as(browser, 'ssae.kst', '/br/dashboard');
-    expect((await call(narrow, 'get', `${S}limits/?office=${KST}`)).status).toBe(200);
-    expect((await call(narrow, 'get', `${S}limits/?office=${RB}`)).status).toBe(404);
+    expect((await call(narrow, 'get', `${S}limits/?office=${KST}`)).status).toBe(403);
+    expect((await call(narrow, 'get', `${S}limits/?office=${RB}`)).status).toBe(403);
     expect(
-      (await call(narrow, 'put', `${S}defaults/`, { incharge: { direct_out: true } })).status,
+      (await call(narrow, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_out: true } }))
+        .status,
     ).toBe(403);
   } finally {
     grant(false);
+  }
+});
+
+test('TC-SET-1 to 4: a master setting changes with a reason, and keeps its history', async ({
+  browser,
+}) => {
+  type Row = { old: unknown; new: unknown; reason: string; office: string | null; by: string };
+  type Groups = {
+    rows: { code: string; settings: { value: unknown; stores: { office: string }[] }[] }[];
+  }[];
+  const KEY = '/settings/br.approver.subdiv/';
+  const admin = await as(browser, 'br.admin', '/br/settings/store');
+  const card = admin.locator('#s-wf');
+  await card.getByText('SAEN', { exact: true }).click();
+  const box = admin.getByRole('dialog');
+  await expect(box.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await box.getByLabel('Reason for the change').fill('the AEN is on leave');
+  await shot(admin, 'rows-setting-reason');
+  await box.getByRole('button', { name: 'Save' }).click();
+  await expect(box).toBeHidden();
+  try {
+    const [last] = ok(await call<Row[]>(admin, 'get', KEY));
+    expect(last).toMatchObject({ new: 'saen', reason: 'the AEN is on leave', office: null });
+    expect(last!.by).toBeTruthy();
+    expect((await call(admin, 'put', KEY, { value: 'aen' })).status).toBe(400); // no reason
+    ok(await call(admin, 'put', KEY, { value: 'aen', office: KST, reason: 'e2e' }));
+    const groups = ok(await call<Groups>(admin, 'get', '/settings/'));
+    const row = groups.flatMap((g) => g.rows).find((r) => r.code === 'subdivision_approver')!;
+    expect(row.settings[0]).toMatchObject({ value: 'saen', stores: [{ office: KST }] });
+    const ssae = await as(browser, 'ssae.kst', '/br/dashboard');
+    expect((await call(ssae, 'put', KEY, { value: 'aen', reason: 'x' })).status).toBe(403);
+  } finally {
+    await call(admin, 'put', KEY, { value: null, office: KST, reason: 'e2e' });
+    await call(admin, 'put', KEY, { value: null, reason: 'e2e' });
   }
 });
 

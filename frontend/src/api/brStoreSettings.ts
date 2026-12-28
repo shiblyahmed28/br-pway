@@ -116,7 +116,7 @@ export const useSaveDefaults = () =>
         incharge: Record<string, boolean>;
         inspection_transfer: boolean;
         inspection_min_value: number;
-      }>,
+      }> & { reason: string },
     ) => apiFetch<EnforcementDefaults>(`${BASE}/defaults/`, { method: 'PUT', body }),
   );
 
@@ -127,7 +127,7 @@ export const useSaveOverride = () =>
       txn_type: string;
       incharge_required?: boolean | null;
       inspection_required?: boolean | null;
-      reason?: string;
+      reason: string;
     }) => apiFetch<Override[]>(`${BASE}/overrides/`, { method: 'PUT', body }),
   );
 
@@ -150,13 +150,13 @@ export const useCopyLimits = () =>
   );
 
 export const useSaveChain = () =>
-  useWrite((body: { doc_type: string; chain: string[] }) =>
+  useWrite((body: { doc_type: string; chain: string[]; reason: string }) =>
     apiFetch<ChainRow[]>(`${BASE}/chains/`, { method: 'PUT', body }),
   );
 
 export const useSaveApprover = () =>
-  useWrite((mode: string) =>
-    apiFetch<{ approver_subdiv: string }>(`${BASE}/approver/`, { method: 'PUT', body: { mode } }),
+  useWrite((body: { mode: string; reason: string }) =>
+    apiFetch<{ approver_subdiv: string }>(`${BASE}/approver/`, { method: 'PUT', body }),
   );
 
 export const useSaveWorkType = () =>

@@ -2,7 +2,7 @@
 
     from core.settings_registry.registry import Level, SettingDef, SettingType, register
 
-    register(SettingDef("workflow.allow_self_approval", SettingType.BOOL, False,
+    register(SettingDef("workflow.allow_delegation", SettingType.BOOL, False,
                         "Allow approving your own request", "নিজের অনুরোধ নিজে অনুমোদন"))
 
 Values are stored in `SettingValue` and read with `core.settings_registry.selectors.get`.
@@ -32,6 +32,8 @@ class SettingType(StrEnum):
     CHOICE = "choice"
     MULTI_CHOICE = "multi_choice"
 
+
+PER_STORE = frozenset({Level.SYSTEM, Level.ORGANIZATION, Level.WAREHOUSE})  # one store may differ from the rest
 
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$")  # module.name, or module.kind.name (9.1)
 
@@ -98,6 +100,26 @@ class SettingDef:
 
 
 @dataclass(frozen=True)
+class MasterRow:
+    """One row of the table "Master settings" in docs/WORKFLOW.md: what the Admin sees. `keys` are the settings behind
+    it. A row without keys is kept in tables of its own, and `place` names its screen or API. `built_in` names the step
+    that makes the row work; empty when it works now."""
+
+    code: str
+    group: str
+    name_en: str
+    name_bn: str
+    default_en: str
+    default_bn: str
+    per_store: bool
+    says_en: str  # one plain sentence: what will happen
+    says_bn: str
+    keys: tuple[str, ...] = ()
+    place: str = ""
+    built_in: str = ""
+
+
+@dataclass(frozen=True)
 class ModuleDef:
     key: str
     name_en: str
@@ -107,6 +129,7 @@ class ModuleDef:
 
 _settings: dict[str, SettingDef] = {}
 _modules: dict[str, ModuleDef] = {}
+_master: dict[str, MasterRow] = {}
 _guards: dict[str, Callable[[uuid.UUID], None]] = {}
 
 
@@ -133,6 +156,21 @@ def register(*definitions: SettingDef) -> None:
         else:
             definition.clean(definition.default)
         _settings[definition.key] = definition
+
+
+def register_master(*rows: MasterRow) -> None:
+    for row in rows:
+        existing = _master.get(row.code)
+        if existing is not None and existing != row:
+            raise ValueError(f"Master row {row.code!r} is already registered differently")
+        if bool(row.keys) == bool(row.place):
+            raise ValueError(f"Master row {row.code!r} needs its settings or the place where it is kept, not both")
+        _master[row.code] = row
+
+
+def master_rows() -> list[MasterRow]:
+    """In the order of the table."""
+    return list(_master.values())
 
 
 def register_module(*modules: ModuleDef) -> None:

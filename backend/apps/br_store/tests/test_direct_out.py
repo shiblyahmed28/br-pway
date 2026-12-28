@@ -411,6 +411,7 @@ def test_a_code_for_another_document_does_not_post_this_one(org, w):
     assert res.status_code == 400 and w.get(second["id"])["stage"] == "READY"
 
 
+@pytest.mark.setting("br.otp.direct_out_enabled")
 def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
     w.incharge_off()
     w.set("br.otp.direct_out_enabled", False)
@@ -420,6 +421,7 @@ def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
     assert w.go(doc["id"], "confirm").json()["stage"] == "POSTED"
 
 
+@pytest.mark.setting("br.otp.direct_out_recipient")
 def test_both_codes_are_needed_when_the_receiver_must_confirm_too(org, w):
     w.incharge_off()
     w.set("br.otp.direct_out_recipient", "both")

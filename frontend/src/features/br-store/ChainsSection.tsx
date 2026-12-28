@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSaveApprover, useSaveChain } from '@/api/brStoreSettings';
 import type { ChainRow } from '@/api/brStoreSettings';
 import { errorText } from '@/api/errors';
+import { useReason } from '@/components/useReason';
 import { BR_STORE_NS } from './i18n';
 
 const UP = '↑';
@@ -24,9 +25,12 @@ export function ChainsSection({
   const { message } = AntApp.useApp();
   const save = useSaveChain();
   const approver = useSaveApprover();
+  const { ask, prompt } = useReason();
   const fail = (e: unknown) => void message.error(errorText(e));
   const write = (row: ChainRow, chain: string[]) =>
-    save.mutate({ doc_type: row.doc_type, chain }, { onError: fail });
+    ask(t(`settings.chain.doc.${row.doc_type}`), (reason) =>
+      save.mutate({ doc_type: row.doc_type, chain, reason }, { onError: fail }),
+    );
 
   return (
     <div className="br-set-card" id="s-wf">
@@ -97,10 +101,15 @@ export function ChainsSection({
             { value: 'saen', label: t('settings.chain.saen') },
             { value: 'either', label: t('settings.chain.either') },
           ]}
-          onChange={(v) => approver.mutate(String(v), { onError: fail })}
+          onChange={(v) =>
+            ask(t('settings.chain.subdiv'), (reason) =>
+              approver.mutate({ mode: String(v), reason }, { onError: fail }),
+            )
+          }
         />
       </div>
       <p className="br-set-note">{t('settings.chain.inchargeNote')}</p>
+      {prompt}
     </div>
   );
 }

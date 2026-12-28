@@ -4,6 +4,17 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 11.3 Master settings
+- Every row of the table "Master settings" in `docs/WORKFLOW.md` is a registered setting with one sentence in Bangla and English. A test compares the API with the table.
+- `setting(key, office, at)` reads every rule: the store's own value, the general value, the default. The answers of single stores moved into the settings; nothing was lost.
+- Each change needs a reason and is kept with old value, new value, person and time. Both settings pages ask for it.
+- Only the Admin changes settings, limits and chains. A DEN no longer can.
+- A paper in progress keeps the rules it started with.
+- New API: `GET /br/settings/`, `GET` and `PUT /br/settings/{key}/`. `PUT /settings/{key}/` now needs a `reason`.
+- Removed: the switches for approving your own paper, stock below zero and a month without lock, and a theme setting that nothing read.
+- A test fails when a setting has no test that turns it both ways. Settings built later are CO-226 to CO-239.
+- Fixed BUG-208 (the store settings page kept loading for a person the server refuses).
+
 ### 11.2 Own name, unused parts removed
 - The old product name is gone from compose, image names, settings, e-mails, the web app, Keycloak texts and documents. New installs use the database `br_pway` and the realm `br-pway`; a running install keeps the names in its `.env`.
 - One page table (`frontend/src/routes/pageRoutes.tsx`) holds every page with its permission. The edition switch and `BrOutlet` are gone.

@@ -9,13 +9,15 @@ import pytest
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import as_, error_code, manager_of, send
 from apps.br_org.tests.test_scope import holder
-from apps.br_store.models import IssueLimit, OfficeEnforcement, WorkType
+from apps.br_store.models import IssueLimit, WorkType
 from core.audit.models import AuditLog
+from core.settings_registry.models import SettingChange
 
 pytestmark = pytest.mark.django_db
 
 CML, LKM = "SSAE/WAY-CML", "SSAE/WAY-LKM"
 BASE = "/store-settings/"
+WHY = {"reason": "BR asked for it"}
 
 
 @pytest.fixture
@@ -42,17 +44,28 @@ def test_defaults_are_saved_and_audited_with_old_and_new_values(org, admin, stor
         admin,
         "put",
         BASE + "defaults/",
-        {"incharge": {"direct_out": False, "return": True}, "inspection_transfer": True, "inspection_min_value": 0},
+        {
+            **WHY,
+            "incharge": {"direct_out": False, "return": True},
+            "inspection_transfer": True,
+            "inspection_min_value": 0,
+        },
     )
     assert res.status_code == 200
     body = send(admin, "get", BASE).json()["enforcement"]["defaults"]
     assert body["incharge"]["direct_out"]["on"] is False and body["incharge"]["return"]["on"] is True
     assert body["inspection_transfer"] is True and body["inspection_min_value"] == 0
     changes = [e.changes for e in audited("settings.value.changed")]  # the key itself is masked in the audit log
-    assert {"key": "***", "level": "ORGANIZATION", "before": None, "after": False} in changes
-    assert {"key": "***", "level": "ORGANIZATION", "before": None, "after": True} in changes  # return switched on
-    assert send(admin, "put", BASE + "defaults/", {"incharge": {"nonsense": True}}).status_code == 400
-    assert send(admin, "put", BASE + "defaults/", {"inspection_min_value": -1}).status_code == 400
+    assert {"key": "***", "level": "ORGANIZATION", "before": None, "after": False, **WHY} in changes
+    assert {
+        "key": "***",
+        "level": "ORGANIZATION",
+        "before": None,
+        "after": True,
+        **WHY,
+    } in changes  # return switched on
+    assert send(admin, "put", BASE + "defaults/", {**WHY, "incharge": {"nonsense": True}}).status_code == 400
+    assert send(admin, "put", BASE + "defaults/", {**WHY, "inspection_min_value": -1}).status_code == 400
 
 
 def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
@@ -68,24 +81,37 @@ def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
             "reason": "one person",
         }
     ]
-    send(admin, "put", BASE + "overrides/", {**put, "incharge_required": True})
-    saved = audited("br_store.override.saved")
-    assert len(saved) == 2 and (saved[1].changes["before"]["incharge"], saved[1].changes["after"]["incharge"]) == (
-        False,
-        True,
-    )
-    send(admin, "put", BASE + "overrides/", {"office": CML, "txn_type": "direct_out"})  # both null: back to the default
-    assert OfficeEnforcement.objects.count() == 0 and len(audited("br_store.override.removed")) == 1
+    send(admin, "put", BASE + "overrides/", {**put, "incharge_required": True, "reason": "two again"})
+    send(
+        admin, "put", BASE + "overrides/", {**WHY, "office": CML, "txn_type": "direct_out"}
+    )  # both null: the general rule
+    assert send(admin, "get", BASE).json()["enforcement"]["overrides"] == []
+    kept = SettingChange.objects.filter(key="br.enforce.incharge_direct_out").order_by("created_at", "id")
+    assert [(c.old_value, c.new_value, c.reason) for c in kept] == [
+        (None, False, "one person"), (False, True, "two again"), (True, None, WHY["reason"]),
+    ]  # fmt: skip
+
+
+def test_every_change_of_a_rule_needs_a_reason(org, admin, store):
+    for path, body in (
+        ("defaults/", {"inspection_transfer": True}),
+        ("overrides/", {"office": CML, "txn_type": "direct_out", "incharge_required": False}),
+        ("chains/", {"doc_type": "damage", "chain": ["division"]}),
+        ("approver/", {"mode": "aen"}),
+    ):
+        res = send(admin, "put", BASE + path, body)
+        assert res.status_code == 400 and res.json()["error"]["details"][0]["field"] == "reason", path
+        assert send(admin, "put", BASE + path, {**body, **WHY}).status_code == 200, path
 
 
 def test_an_override_checks_the_type_and_the_kind_of_answer(org, admin, store):
     bad = [
-        {"office": CML, "txn_type": "nonsense", "incharge_required": True},
-        {"office": CML, "txn_type": "transfer_receive", "incharge_required": True},
-        {"office": CML, "txn_type": "direct_out", "inspection_required": True},
+        {**WHY, "office": CML, "txn_type": "nonsense", "incharge_required": True},
+        {**WHY, "office": CML, "txn_type": "transfer_receive", "incharge_required": True},
+        {**WHY, "office": CML, "txn_type": "direct_out", "inspection_required": True},
     ]
     assert [send(admin, "put", BASE + "overrides/", b).status_code for b in bad] == [400, 400, 400]
-    ok = {"office": CML, "txn_type": "transfer_receive", "inspection_required": True}
+    ok = {**WHY, "office": CML, "txn_type": "transfer_receive", "inspection_required": True}
     assert send(admin, "put", BASE + "overrides/", ok).status_code == 200
 
 
@@ -186,7 +212,7 @@ def test_a_chain_is_saved_with_known_steps_only(org, admin, store):
         admin,
         "put",
         BASE + "chains/",
-        {"doc_type": "damage", "chain": ["office_in_charge", "sub_division", "division"]},
+        {**WHY, "doc_type": "damage", "chain": ["office_in_charge", "sub_division", "division"]},
     )
     assert ok.status_code == 200 and {c["doc_type"]: c["chain"] for c in ok.json()}["damage"] == [
         "office_in_charge",
@@ -195,20 +221,22 @@ def test_a_chain_is_saved_with_known_steps_only(org, admin, store):
     ]
     assert audited("settings.value.changed")[-1].changes["after"] == "office_in_charge,sub_division,division"
     for body in (
-        {"doc_type": "damage", "chain": ["boss"]},
-        {"doc_type": "damage", "chain": ["division", "division"]},
-        {"doc_type": "damage", "chain": []},
+        {**WHY, "doc_type": "damage", "chain": ["boss"]},
+        {**WHY, "doc_type": "damage", "chain": ["division", "division"]},
+        {**WHY, "doc_type": "damage", "chain": []},
     ):
         assert send(admin, "put", BASE + "chains/", body).status_code == 400, body
-    assert send(admin, "put", BASE + "chains/", {"doc_type": "nonsense", "chain": ["division"]}).status_code == 404
     assert (
-        send(admin, "put", BASE + "chains/", {"doc_type": "over_limit", "chain": []}).status_code == 200
+        send(admin, "put", BASE + "chains/", {**WHY, "doc_type": "nonsense", "chain": ["division"]}).status_code == 404
+    )
+    assert (
+        send(admin, "put", BASE + "chains/", {**WHY, "doc_type": "over_limit", "chain": []}).status_code == 200
     )  # empty: the tiers decide
 
 
 def test_the_subdivision_approver_is_aen_saen_or_either(org, admin, store):
     for mode in ("aen", "saen", "either"):
-        assert send(admin, "put", BASE + "approver/", {"mode": mode}).json() == {"approver_subdiv": mode}
+        assert send(admin, "put", BASE + "approver/", {**WHY, "mode": mode}).json() == {"approver_subdiv": mode}
     assert send(admin, "put", BASE + "approver/", {"mode": "both"}).status_code == 400
 
 
@@ -222,7 +250,7 @@ def test_the_chain_resolver_names_one_or_either_of_the_two_posts(org, admin, sto
     ctx = ResolveContext(org, "br_opening", None, store.office.warehouse_id, None, None)
     sizes = {}
     for mode in ("aen", "saen", "either"):
-        send(admin, "put", BASE + "approver/", {"mode": mode})
+        send(admin, "put", BASE + "approver/", {**WHY, "mode": mode})
         sizes[mode] = set(approvals.sub_division(ctx))
     assert sizes["aen"] and sizes["saen"] and not sizes["aen"] & sizes["saen"]
     assert sizes["either"] == sizes["aen"] | sizes["saen"]
@@ -266,48 +294,27 @@ def test_people_without_the_right_get_403(org, store):
         assert send(sk, method, path).status_code == 403, path
 
 
-def test_an_office_outside_the_reach_is_a_404_and_organization_wide_changes_need_a_wide_role(org, store):
+def test_a_right_that_covers_some_offices_only_is_refused(org, admin, store):
+    """docs/WORKFLOW.md: only the Admin changes settings. Until 11.3 a DEN could for the own stores."""
+    item = str(store.item.pk)
+    made = send(admin, "post", BASE + "limits/", {"office": LKM, "item": item, "per_issue_qty": "5"}).json()
     narrow = manager_of(org, LKM, "br.settings.manage")  # the Laksam store only
-    assert send(narrow, "get", BASE).status_code == 200
-    assert [o["key"] for o in send(narrow, "get", BASE).json()["offices"]] == [LKM]
-    assert send(narrow, "get", BASE + f"limits/?office={CML}").status_code == 404
-    assert (
-        send(
-            narrow, "post", BASE + "limits/", {"office": CML, "item": str(store.item.pk), "per_issue_qty": "1"}
-        ).status_code
-        == 404
-    )
-    assert (
-        send(
-            narrow, "put", BASE + "overrides/", {"office": CML, "txn_type": "opening", "incharge_required": False}
-        ).status_code
-        == 404
-    )
-    assert (
-        send(
-            narrow, "put", BASE + "overrides/", {"office": LKM, "txn_type": "opening", "incharge_required": False}
-        ).status_code
-        == 200
-    )
-    mine = send(narrow, "get", BASE + f"limits/?office={LKM}")
-    assert mine.status_code == 200
     for method, path, body in (
-        ("put", "defaults/", {"inspection_transfer": True}),
-        ("put", "chains/", {"doc_type": "damage", "chain": ["division"]}),
-        ("put", "approver/", {"mode": "aen"}),
+        ("get", "", {}),
+        ("get", f"limits/?office={LKM}", {}),
+        ("post", "limits/", {"office": LKM, "item": item, "per_issue_qty": "1"}),
+        ("patch", f"limits/{made['id']}/", {"per_issue_qty": "9"}),
+        ("delete", f"limits/{made['id']}/", {}),
+        ("post", "limits/copy/", {"from_office": LKM, "to_offices": [CML]}),
+        ("put", "overrides/", {**WHY, "office": LKM, "txn_type": "opening", "incharge_required": False}),
+        ("put", "defaults/", {**WHY, "inspection_transfer": True}),
+        ("put", "chains/", {**WHY, "doc_type": "damage", "chain": ["division"]}),
+        ("put", "approver/", {**WHY, "mode": "aen"}),
+        ("get", "work-types/", {}),
         ("post", "work-types/", {"code": "X", "name_bn": "x"}),
     ):
         res = send(narrow, method, BASE + path, body)
         assert res.status_code == 403 and error_code(res) == "scope_too_narrow", path
-
-
-def test_a_limit_of_another_office_cannot_be_changed_by_id(org, admin, store):
-    made = send(
-        admin, "post", BASE + "limits/", {"office": CML, "item": str(store.item.pk), "per_issue_qty": "5"}
-    ).json()
-    narrow = manager_of(org, LKM, "br.settings.manage")
-    assert send(narrow, "patch", BASE + f"limits/{made['id']}/", {"per_issue_qty": "9"}).status_code == 404
-    assert send(narrow, "delete", BASE + f"limits/{made['id']}/").status_code == 404
     assert IssueLimit.objects.get(pk=made["id"]).per_issue_qty == 5
 
 

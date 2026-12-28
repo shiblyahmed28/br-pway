@@ -62,5 +62,9 @@
   "no": "No",
   "qtyInput": {
     "ftInHint": "Feet and inches, e.g. 712'-6\", 712-6 or 712.5"
+  },
+  "reasonPrompt": {
+    "text": "The change counts for new papers only. The reason is kept in the history.",
+    "label": "Reason for the change"
   }
 }

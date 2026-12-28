@@ -104,6 +104,7 @@ test('2. the admin turns the In-Charge step on; the ERC limit is 500', async ({ 
   await choose(bar, 'SSAE/WAY', /Rajbari/, 'Rajbari');
   await choose(bar, 'Transaction', /Direct stock out/i);
   await choose(bar, 'Answer', /^On$/);
+  await bar.getByLabel('Reason').fill('two people work here');
   await bar.getByRole('button', { name: 'Save override' }).click();
   await expect(admin.getByText('Saved').first()).toBeVisible();
   await choose(admin, 'SSAE/WAY', /Rajbari/, 'Rajbari'); // the issue limits, further down the page

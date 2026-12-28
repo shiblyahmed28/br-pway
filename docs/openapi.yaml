@@ -4717,6 +4717,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Section'
           description: ''
+  /api/v1/br/settings/:
+    get:
+      operationId: v1_br_settings_retrieve
+      tags:
+      - v1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/settings/{key}/:
+    get:
+      operationId: br_settings_history
+      description: The history of one setting, newest first.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: v1_br_settings_update
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MasterChangeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/stock/:
     get:
       operationId: v1_br_stock_retrieve
@@ -16073,6 +16136,10 @@ components:
             minLength: 1
             maxLength: 30
           maxItems: 6
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
       required:
       - chain
       - doc_type
@@ -16579,6 +16646,10 @@ components:
           maximum: 1000000000000
           minimum: 0
           format: int64
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
     Delivery:
       type: object
       properties:
@@ -19591,6 +19662,21 @@ components:
       - name_bn
       - name_en
       - updated_at
+    MasterChangeRequest:
+      type: object
+      properties:
+        value:
+          nullable: true
+        office:
+          type: string
+          default: ''
+          maxLength: 100
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - value
     MasterCreateRequest:
       type: object
       properties:
@@ -25468,6 +25554,10 @@ components:
           default: ORGANIZATION
         value:
           nullable: true
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
       required:
       - value
     ShortageWriteRequest:
@@ -26118,6 +26208,10 @@ components:
           type: string
           minLength: 1
           maxLength: 10
+        reason:
+          type: string
+          default: ''
+          maxLength: 300
       required:
       - mode
     SubmitRequest:

@@ -19,21 +19,6 @@ pytestmark = pytest.mark.django_db
 
 # ---------------------------------------------------------------- pure: enforcement and chains
 @pytest.mark.parametrize(
-    ("override", "default", "expected"),
-    [
-        (None, True, True),
-        (None, False, False),
-        (True, False, True),
-        (False, True, False),
-        (True, True, True),
-        (False, False, False),
-    ],
-)
-def test_an_override_wins_and_none_follows_the_default(override, default, expected):
-    assert policy.pick(override, default) is expected
-
-
-@pytest.mark.parametrize(
     ("chain", "incharge", "expected"),
     [
         (["office_in_charge", "sub_division"], True, ["office_in_charge", "sub_division"]),
@@ -172,6 +157,7 @@ def test_an_unknown_transaction_type_is_refused(org, store):
         policy.incharge_required(store.office, "nonsense")
 
 
+@pytest.mark.setting("br.enforce.inspection_transfer", "br.inspection.min_value")
 def test_inspection_follows_default_override_and_minimum_value(org, store):
     office = store.office
     assert policy.inspection_required(office, 10**9) is False  # off by default

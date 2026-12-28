@@ -23,7 +23,8 @@ class SettingValue(BaseModel):
     warehouse_id = models.UUIDField(null=True, blank=True)  # a plain id on purpose (D-050)
     # Plain ids (D-050): the registry stays free of app tables, and warehouses and items are never deleted, so no value
     # can point at a missing row. (The warehouse lists of roles and assignments are real FKs: D-051.)
-    # TODO(CO-210): no API sets a value per store or per item yet.
+    # `item_id` is used by no setting: what differs per item (limits, reorder level) has a table of its own. The column
+    # stays because it is part of the unique key of the rows (D-BR-119).
     item_id = models.UUIDField(null=True, blank=True)
     value = models.JSONField(null=True, blank=True)
     secret_value = EncryptedTextField(null=True, blank=True)  # only for definitions with secret=True
@@ -49,6 +50,30 @@ class SettingValue(BaseModel):
                 ),
                 name="setting_value_target_matches_level",
             ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.key} @ {self.level}"
+
+
+class SettingChange(BaseModel):
+    """The history of a setting: who changed what, when and why. Rows are only added. The value at a moment is the
+    `new_value` of the last change before it."""
+
+    key = models.CharField(max_length=150)
+    level = models.CharField(max_length=20, choices=[(level.value, level.value) for level in Level])
+    organization = models.ForeignKey(
+        "organizations.Organization", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    warehouse_id = models.UUIDField(null=True, blank=True)
+    old_value = models.JSONField(null=True, blank=True)  # null: there was no value at this level
+    new_value = models.JSONField(null=True, blank=True)  # null: the value was removed. A secret is stored as "***"
+    reason = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["key", "organization", "warehouse_id", "-created_at"], name="setting_change_idx")
         ]
 
     def __str__(self) -> str:

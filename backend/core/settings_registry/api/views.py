@@ -61,7 +61,9 @@ class SettingViewSet(OrgScopedViewSet):
         if not registry.is_registered(key):
             raise NotFoundError()
         data = _validated(s.SettingChangeSerializer, request)
-        services.change_setting(_actor(request), self.organization(), key, data["level"], data["value"])
+        services.change_setting(
+            _actor(request), self.organization(), key, data["level"], data["value"], reason=data["reason"]
+        )
         return self._describe(key)
 
 

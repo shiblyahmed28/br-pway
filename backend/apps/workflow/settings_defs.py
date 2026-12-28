@@ -7,16 +7,6 @@ ORGANIZATION = frozenset({Level.SYSTEM, Level.ORGANIZATION})
 
 register(
     SettingDef(
-        "workflow.allow_self_approval",
-        SettingType.BOOL,
-        False,
-        "People may approve what they wrote or asked for",
-        "যিনি লিখেছেন বা চেয়েছেন তিনি নিজেই অনুমোদন করতে পারবেন",
-        levels=ORGANIZATION,
-    ),
-)
-register(
-    SettingDef(
         "workflow.allow_delegation",
         SettingType.BOOL,
         False,

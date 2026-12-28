@@ -109,6 +109,15 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-MAP-11 | Edit a track, add a km range that overlaps another, Save | The drawer shows "Two ranges overlap." and nothing changes | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. auto: `test_bad_jurisdiction_ranges_are_refused_and_change_nothing`, `edits the km ranges…` |
 | TC-MAP-12 | As `sk.cml` open a station | No Edit button; a PATCH is refused 403 | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. auto: `test_only_br_map_edit_may_change_anything` |
 
+### Master settings (11.3), as the Admin (`br.admin`)
+| # | Step | Expected | Evidence |
+|---|---|---|---|
+| TC-SET-1 | Administration > Store settings, Approval chains: choose "SAEN" for the AEN/SAEN office | A box asks for the reason; "Save" works only after typing one; "Cancel" changes nothing | `e2e/br-rows-admin.spec.ts` |
+| TC-SET-2 | Save with a reason, read the history of the setting | Old value, new value, person, time and reason | `e2e/br-rows-admin.spec.ts` |
+| TC-SET-3 | Give one store its own value | The list names the store; the others follow the general value | `e2e/br-rows-admin.spec.ts` |
+| TC-SET-4 | The same change as an SSAE | 403 | `e2e/br-rows-admin.spec.ts`, `test_nobody_but_the_admin_changes_a_setting` |
+| TC-SET-5 | Administration > Master settings: change a value and save | The same box; the row then says where the value is set | `settings.test.tsx`, by hand |
+
 ### Store settings (4.1), as the Admin (`sysadmin`)
 | # | Step | Expected | Evidence |
 |---|---|---|---|
@@ -119,7 +128,7 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | TC-STORE-5 | Copy Cumilla's limits to Laksam; copy again | First time 1 created; second time 1 kept (replace off) | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_limits_are_copied_to_other_stores_and_existing_ones_are_kept_unless_replaced` |
 | TC-STORE-6 | Damage chain: remove AEN/SAEN, add DEN; choose "SAEN" for the AEN/SAEN office | Saved; chips change | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_a_chain_is_saved_with_known_steps_only`, `test_the_chain_resolver_names_one_or_either_of_the_two_posts` |
 | TC-STORE-7 | Add a work type, switch it off | Listed, kept after switching off | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_work_types_are_added_changed_and_switched_off` |
-| TC-STORE-8 | As a manager of Laksam only, open Cumilla's limits | 404; changing the defaults gives 403 | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-admin.spec.ts`. `test_an_office_outside_the_reach_is_a_404_and_organization_wide_changes_need_a_wide_role` |
+| TC-STORE-8 | As a person with the settings right for one store only, open the limits and change a default | 403 each time: only the Admin changes settings (since 11.3) | Browser test `e2e/br-rows-admin.spec.ts`; `test_a_right_that_covers_some_offices_only_is_refused` |
 | TC-STORE-9 | As SK-CML, make a direct out of 100 clips for a gang member, send it (In-Charge off for Cumilla) | READY at once; ask for the code, enter it from the e-mail: POSTED with a challan number; stock down by 100 | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. `test_within_limit_goes_straight_to_the_code_and_posts` |
 | TC-STORE-10 | Same with 700 clips (limit 500 per issue) | Waits for AEN/SAEN; after approval the keeper asks for the code and posts | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. `test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer` |
 | TC-STORE-11 | One document with 700 clips and 40 of another item | Split: the 40 are READY and can post while the 700 wait in a child document | PASS 2026-12-26 in Chrome by the browser test `e2e/br-rows-store.spec.ts`. `test_a_mixed_document_splits_and_the_within_part_is_not_held_back` |
@@ -216,3 +225,4 @@ Each prompt adds its rows. IDs: `TC-<MOD>-NN`.
 | 2026-12-28 | 11.2, working tree before its commit | Claude Code (automated) | `make ci`: 4,658 backend tests passed, 29 skipped, 387 frontend tests passed. `make e2e`: 42 of 42 passed | Fewer tests than in 11.1 because the parts they tested are gone. No timing test is left |
 | 2026-12-28 | same, empty volume, `.env` from `.env.example` | Claude Code (automated) | PASS | `make up`, `make migrate`, `make seed-br` in 7 min; the backup was restored under its new and under an older file name. `smoke.sh` stopped at the base map file, which is not part of the repo |
 | 2026-12-28 | same, normal stack with its old `.env` | Claude Code (Chrome) | PASS, one page not seen | `br.admin`: sign-in with code, audit log, settings, imports, notifications, old links, phone home; no console errors. `/inventory/stock` could not be looked at (CO-225) |
+| 2026-12-28 | step 11.3 | Claude Code (gates and walk in Chrome) | TC-SET-1, 2, 5 by hand: PASS. TC-SET-1 to 4 and TC-STORE-1 to 8 in the browser tests: PASS. `make ci`: 4,726 backend and 388 screen tests; `make e2e`: 43 of 43 | The reason box was used in Bangla and English, a cancelled change saved nothing, the console had no errors. All values were put back |

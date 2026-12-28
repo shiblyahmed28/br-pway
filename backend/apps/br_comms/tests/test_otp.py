@@ -53,6 +53,7 @@ def test_the_code_is_six_digits_and_only_its_hash_is_stored(org):
     assert EmailOutbox.objects.get().text == ""  # the outbox does not keep the code either
 
 
+@pytest.mark.setting("br.otp.channel")
 def test_sms_channel_writes_the_mock_outbox(org, settings):
     settings.BR_DEMO_MODE = True  # the demo shows the code in the outbox page; otherwise it is masked (next tests)
     user = make_person(org, mobile=MOBILE)
@@ -104,6 +105,7 @@ def test_a_bare_target_needs_no_login(org):
     assert (challenge.user, challenge.ref_type, challenge.ref_id) == (None, "requisition", "R-1")
 
 
+@pytest.mark.setting("br.otp.login_enabled")
 def test_a_switched_off_purpose_is_refused(org):
     set_setting(org, "br.otp.direct_out_enabled", False)
     with pytest.raises(ValidationFailed):

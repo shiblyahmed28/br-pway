@@ -113,6 +113,7 @@ def test_refused_content_is_400_and_nothing_is_stored(two_orgs, employee, data, 
     assert not Attachment.objects.exists() and not MockFileStorage.files
 
 
+@pytest.mark.setting("files.max_upload_mb")
 def test_a_file_over_the_limit_is_400(two_orgs, employee):
     set_value(None, "files.max_upload_mb", 1, organization=two_orgs.a.organization)
     response = post(two_orgs.a.client, employee, data=PDF + b" " * (1024 * 1024))
@@ -120,6 +121,7 @@ def test_a_file_over_the_limit_is_400(two_orgs, employee):
     assert response.json()["error"]["details"][0]["code"] == "too_large"
 
 
+@pytest.mark.setting("files.allowed_types")
 def test_the_allowed_types_are_a_setting(two_orgs, employee):
     set_value(None, "files.allowed_types", ["image/png"], organization=two_orgs.a.organization)
     assert post(two_orgs.a.client, employee).status_code == 400

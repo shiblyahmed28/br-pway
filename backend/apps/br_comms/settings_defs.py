@@ -1,6 +1,6 @@
 """br_comms settings (docs/modules/br_comms.md)."""
 
-from core.settings_registry.registry import SettingDef, SettingType, register
+from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 register(
     SettingDef("br.otp.login_enabled", SettingType.BOOL, True, "Ask for an OTP at sign-in", "সাইন-ইনে ওটিপি চাওয়া"),
@@ -25,7 +25,8 @@ register(
         "issuer",
         "Who receives the direct stock out OTP",
         "সরাসরি স্টক আউটের ওটিপি কে পাবেন",
-        choices=("issuer", "receiver", "both"),
+        choices=("issuer", "receiver", "both", "incharge"),
+        levels=PER_STORE,
     ),
     SettingDef(
         "br.otp.req_collect_enabled",

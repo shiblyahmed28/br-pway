@@ -69,7 +69,7 @@ flowchart LR
 | `br.recovery.remind_days` | 3 | remind the keeper about expected recovered material after this many days |
 
 ## Built in 4.1 (store settings)
-- **Tables** (`docs/DATABASE.md`): `OfficeEnforcement`, `IssueLimit`, `WorkType`.
+- **Tables** (`docs/DATABASE.md`): `IssueLimit`, `WorkType`. A store's own answer is a value of the setting itself since 11.3 (`docs/modules/settings.md`); `OfficeEnforcement` is no longer read.
 - **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`, `chain_for(doc_type, office)`.
   - An office's answer wins; a null answer follows the system default (`br.enforce.incharge_<txn>`). Inspection is the row `transfer_receive`; it applies only above `br.inspection.min_value` (0: every transfer; an unknown value is inspected).
   - The item's own limit beats its pool's limit. The factor is the worst of per-issue and per-month, by quantity and value. A tier applies when the factor is above its `over_factor`, so the chain grows with the excess (x1.5: AEN/SAEN; x4: AEN/SAEN then DEN). A limit of 0 allows nothing. A line within its limit is never held by another line.
@@ -77,7 +77,7 @@ flowchart LR
   - `br.approver.subdiv` (`aen`/`saen`/`either`) is read by the `sub_division` resolver (`br_org/approvals.py`): one post or any of the two.
 - **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, issue limits per store (add, edit, remove, copy to other stores), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
 - **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
-- Every change writes an audit entry with old and new values (`br_store.override.*`, `br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, chains and the approver).
+- Every change writes an audit entry with old and new values (`br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, the answers of single stores, chains and the approver). Changes of a rule need a reason, and only the Admin makes them (11.3).
 
 ## Built in 4.2 (direct stock out, backend)
 - **Tables**: `BrIssueInfo` (one to one with a core `StockDocument` of kind STOCK_OUT), `ReceiverParty` (core party of a BR employee). Migration `br_store.0002`.

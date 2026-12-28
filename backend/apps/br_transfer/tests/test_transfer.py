@@ -407,6 +407,7 @@ def test_a_partly_accepted_consignment_returns_the_refused_part_and_writes_off_o
     assert lab.on_hand(lab.lkm) == before - 100 + 30
 
 
+@pytest.mark.setting("br.transfer.inspect_approver_posts")
 def test_who_approves_an_inspection_report_comes_from_master_settings(org, lab):
     lab.incharge_off()
     lab.set("br.enforce.inspection_transfer", True)
@@ -598,6 +599,7 @@ def test_the_order_tells_each_store_only_its_own_steps(org, lab):
     assert "cancel" in actions("aen")
 
 
+@pytest.mark.setting("br.transfer.order_text_bn")
 def test_the_finder_hands_out_the_order_wording_of_master_settings(org, lab):
     lab.set("br.transfer.order_text_bn", "{qty} {item}: {source} হতে {destination}")
     found = send(lab.c["aen"], "get", f"/availability/?item={lab.cml.item.pk}&grade=NEW&qty=1").json()

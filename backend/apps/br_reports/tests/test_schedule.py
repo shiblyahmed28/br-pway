@@ -163,6 +163,7 @@ def test_a_den_may_set_a_schedule_for_another_person_and_an_aen_may_not(org, lab
     assert make(lab.c["aen"], owner=str(lab.den.pk)).status_code == 403  # D-BR-048 (13)
 
 
+@pytest.mark.setting("br.jobs.report_hour", "br.jobs.return_hour")
 def test_the_daily_jobs_wake_every_hour_but_work_only_in_the_hour_of_the_setting(org, monkeypatch):
     """6.6: `br.jobs.report_hour` and `br.jobs.return_hour` decide the hour (D-BR-053)."""
     import datetime as dt

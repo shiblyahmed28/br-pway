@@ -24,6 +24,7 @@ from apps.br_comms import otp as otp_service
 from apps.br_comms.notify.services import emit
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
+from apps.br_org.rules import setting
 from apps.inventory import selectors as inventory_selectors
 from apps.inventory.models import (
     DocumentState,
@@ -50,7 +51,6 @@ from core.common.digits import bangla_digits
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
-from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
 
 from . import chains, policy, selectors
@@ -727,10 +727,10 @@ def register() -> None:
 
 
 # ---------------------------------------------------------------- OTP and posting
-def _otp_roles(organization: Organization, info: BrIssueInfo) -> list[str]:
-    """Whose code is needed: `issuer`, `receiver` or both, by the setting. A receiver with no person (office use) falls
-    back to the issuer."""
-    mode = str(settings_selectors.get("br.otp.direct_out_recipient", org=organization))
+def _otp_roles(info: BrIssueInfo) -> list[str]:
+    """Whose code is needed: `issuer`, `receiver` or both, by the setting of this store. A receiver with no person
+    (office use) falls back to the issuer. `incharge` is built with the stock-out steps, TODO(CO-228)."""
+    mode = str(setting("br.otp.direct_out_recipient", info.office))
     receiver_ok = info.employee is not None
     if mode == "receiver":
         return ["receiver"] if receiver_ok else ["issuer"]
@@ -751,7 +751,7 @@ def request_otp(actor: User, organization: Organization, pk: uuid.UUID, *, ip: s
     ref = ("br_store.directout", str(pk))
     sent: dict[str, Any] = {}
     challenges: dict[str, str] = {}
-    for role in _otp_roles(organization, info):
+    for role in _otp_roles(info):
         if role == "issuer":
             result = service.send("DIRECT_OUT", user=actor, ref=ref, ip=ip, identity_key=f"direct-out:{pk}:issuer")
         else:
@@ -778,7 +778,7 @@ def _check_codes(actor: User, organization: Organization, info: BrIssueInfo, cod
     (`verified`), so a wrong second code does not make the first person ask again. Every needed code must be present
     before any is checked: a missing one burns nothing."""
     service = otp_service.OtpService()
-    roles = _otp_roles(organization, info)
+    roles = _otp_roles(info)
     done = set(info.otp_challenges.get("verified", []))
     if info.otp_challenges.get("verified_by", {}).get("issuer") != str(actor.pk):
         done.discard("issuer")  # a code verified by another keeper does not stand for this one

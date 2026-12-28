@@ -113,7 +113,7 @@ def test_min_two_of_three_completes_on_the_second_person_and_one_person_counts_o
         site.act(site.three, instance)
 
 
-def test_nobody_approves_their_own_unless_the_organization_allows_it(site):
+def test_nobody_approves_their_own(site):
     site.chain({"users": [site.writer.pk, site.one.pk]})
     transfer = site.transfer()
     instance = site.submit(transfer)
@@ -123,9 +123,6 @@ def test_nobody_approves_their_own_unless_the_organization_allows_it(site):
     assert refused.value.code == "second_person_required"
     with pytest.raises(UnprocessableError):
         transfers.approve(site.writer, site.world.org, transfer.pk)
-    site.set("workflow.allow_self_approval", True)
-    other = site.transfer()
-    assert transfers.approve(site.writer, site.world.org, other.pk).state == TransferState.APPROVED
 
 
 def test_outside_the_warehouse_is_not_found_and_outside_the_list_is_refused(site):
@@ -193,6 +190,7 @@ def test_conditions_and_priority_choose_the_chain(site):
     assert site.submit(site.transfer(1)).waiting_on == [site.one.pk]
 
 
+@pytest.mark.setting("workflow.*.auto_approve_if_no_rule")
 def test_without_a_matching_chain_it_is_refused_unless_told_to_approve(site):
     made = site.chain({"users": [site.one.pk]}, conditions={"warehouse_ids": [str(site.other.pk)]})
     assert made.priority == 1
@@ -221,12 +219,13 @@ def test_a_step_nobody_can_take_is_refused(site):
     assert refused.value.code == "no_approver"
 
 
+@pytest.mark.setting("workflow.allow_delegation")
 def test_delegation_needs_the_setting_and_a_person_who_may_approve(site):
     site.chain({"users": [site.one.pk]})
-    instance = site.submit(site.transfer())
     with pytest.raises(UnprocessableError):
-        site.act(site.one, instance, "DELEGATE", delegate_to=site.two.pk)
+        site.act(site.one, site.submit(site.transfer()), "DELEGATE", delegate_to=site.two.pk)
     site.set("workflow.allow_delegation", True)
+    instance = site.submit(site.transfer())
     for bad in (site.writer.pk, site.person(site.other).pk, uuid.uuid4(), None):
         with pytest.raises(ValidationFailed):
             site.act(site.one, instance, "DELEGATE", delegate_to=bad)
@@ -235,6 +234,19 @@ def test_delegation_needs_the_setting_and_a_person_who_may_approve(site):
     with pytest.raises(PermissionDeniedError):
         site.act(site.one, instance)
     assert site.act(site.two, instance).status == InstanceStatus.APPROVED
+
+
+def test_a_paper_sent_before_a_change_keeps_the_rule_it_started_with(site):
+    """docs/WORKFLOW.md, "How settings behave": a change applies to new papers only."""
+    site.chain({"users": [site.one.pk]})
+    site.set("workflow.allow_delegation", True)
+    before = site.submit(site.transfer())
+    site.set("workflow.allow_delegation", False)
+    after = site.submit(site.transfer())
+    assert before.rules["workflow.allow_delegation"] is True and after.rules["workflow.allow_delegation"] is False
+    assert site.act(site.one, before, "DELEGATE", delegate_to=site.two.pk).waiting_on == [site.two.pk]
+    with pytest.raises(UnprocessableError):
+        site.act(site.one, after, "DELEGATE", delegate_to=site.two.pk)
 
 
 def test_the_org_unit_head_and_later_role_changes(site):
@@ -247,6 +259,7 @@ def test_the_org_unit_head_and_later_role_changes(site):
     assert site.submit(site.transfer()).waiting_on == [site.one.pk]
 
 
+@pytest.mark.setting("workflow.reminder_hours")
 def test_reminders_after_the_hours_set(site, django_capture_on_commit_callbacks):
     site.chain({"users": [site.one.pk]})
     instance = site.submit(site.transfer())
@@ -255,7 +268,10 @@ def test_reminders_after_the_hours_set(site, django_capture_on_commit_callbacks)
     assert engine.remind(later) == 1
     assert engine.remind(later) == 0  # not again until another day has passed
     site.set("workflow.reminder_hours", 0)
-    assert engine.remind(later + timedelta(days=9)) == 0
+    assert engine.remind(later + timedelta(days=9)) == 1  # this one keeps the rule it started with
+    assert site.act(site.one, instance).status == InstanceStatus.APPROVED
+    instance = site.submit(site.transfer())
+    assert engine.remind(later + timedelta(days=9)) == 0  # sent after the change: no reminders
     instance.refresh_from_db()
     assert instance.status == InstanceStatus.PENDING
 
@@ -274,6 +290,7 @@ def test_the_approver_is_told_and_later_the_requester(site, django_capture_on_co
 
 
 # ---------------------------------------------------------------- added by the phase 9 audit
+@pytest.mark.setting("workflow.reresolve_approvers")
 @pytest.mark.parametrize("setting", [False, True])
 def test_waiting_approvals_follow_role_changes_only_when_told_to(site, setting):
     site.set("workflow.reresolve_approvers", setting)

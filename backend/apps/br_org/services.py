@@ -23,9 +23,7 @@ from core.rbac import selectors as rbac_selectors
 from core.rbac import services as rbac_services
 from core.rbac.models import ScopeType
 from core.settings_registry import registry as settings_registry
-from core.settings_registry import services as settings_services
-from core.settings_registry.models import FeatureFlag, SettingValue, TerminologyOverride
-from core.settings_registry.registry import Level
+from core.settings_registry.models import FeatureFlag, TerminologyOverride
 
 from . import br_profile, selectors, settings_index
 from .models import (
@@ -144,18 +142,6 @@ def _modules(organization: Organization, report: SetupReport) -> None:
             report.add("module", key, CONFLICT, "turned on by an admin")
 
 
-def _theme(organization: Organization, report: SetupReport) -> None:
-    key, wanted = br_profile.THEME_KEY, br_profile.THEME_VALUE
-    row = SettingValue.objects.filter(key=key, level=Level.ORGANIZATION.value, organization=organization).first()
-    if row is None:
-        settings_services.set_value(None, key, wanted, organization=organization)
-        report.add("setting", key, CREATED, wanted)
-    elif row.value == wanted:
-        report.add("setting", key, UNCHANGED, wanted)
-    else:
-        report.add("setting", key, CONFLICT, f"set by an admin to {row.value!r}")
-
-
 def _permissions(report: SetupReport) -> None:
     created, updated, deactivated = rbac_services.sync_permissions()
     for label, count in (("created", created), ("updated", updated), ("deactivated", deactivated)):
@@ -178,7 +164,6 @@ def apply_br_defaults() -> SetupReport:
     organization = _organization(report)
     _terminology(organization, report)
     _modules(organization, report)
-    _theme(organization, report)
     return report
 
 

@@ -183,7 +183,7 @@
       "add": "Add work type"
     },
     "ret": {
-      "note": "The draft day, due day, reminder days, the lock on submit, sending when late, and who approves a re-open are in the master settings (group \"Monthly return\").",
+      "note": "The draft day, due day, reminder days, sending when late, and who approves a re-open are in the master settings (group \"Monthly return\").",
       "link": "Open the master settings"
     },
     "otp": {

@@ -9,7 +9,6 @@ ORG_FIELDS = {
     "base_currency": "BDT",
     "brand_color": "#006A4E",
 }
-THEME_KEY, THEME_VALUE = "br.ui.default_theme", "br-gov"
 
 # Modules of the base that BR does not use. Off for the BR organization. Not listed (left at their default):
 # gate_pass, condemnation (BR builds its own gate pass and damage flows on them), sms (BR uses the SMS adapter).

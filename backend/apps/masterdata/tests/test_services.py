@@ -228,10 +228,11 @@ class TestCategories:
         leaf.refresh_from_db()
         assert leaf.path == f"/{child.pk}/{leaf.pk}/"
 
+    @pytest.mark.setting("masterdata.category_max_depth")
     def test_the_depth_limit_is_a_setting(self, actor, org):
         from core.settings_registry import services as settings_services
 
-        settings_services.change_setting(actor, org, "masterdata.category_max_depth", "ORGANIZATION", 2)
+        settings_services.change_setting(actor, org, "masterdata.category_max_depth", "ORGANIZATION", 2, "test")
         top = self.make(actor, org, "A")
         mid = self.make(actor, org, "B", top)
         with pytest.raises(ValidationFailed) as error:

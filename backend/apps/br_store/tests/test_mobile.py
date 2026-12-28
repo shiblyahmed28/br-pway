@@ -76,6 +76,7 @@ def test_a_collected_requisition_is_finished_and_the_store_does_not_see_it_as_it
     assert read(w.sk, "/requisitions/?mine=1")["results"] == [] and read(w.sk, "/requisitions/")["count"] == 1
 
 
+@pytest.mark.setting("br.mobile.show_qty")
 def test_a_requester_reads_a_level_and_never_a_quantity_unless_the_setting_allows_it(org, w):  # noqa: F811
     from apps.inventory.models import InventoryBalance
 

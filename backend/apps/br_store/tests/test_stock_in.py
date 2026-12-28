@@ -96,6 +96,7 @@ def test_a_direct_receipt_posts_with_its_value(org, w):
     assert [t["action"] for t in done["timeline"]] == ["created", "submitted", "posted"]
 
 
+@pytest.mark.setting("br.stock_in.rate_required")
 def test_the_rate_is_required_when_the_setting_is_on_and_may_be_blank_when_off(org, w):
     res = send(w.sk, "post", IN, body(w, rate=""))
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "rate_required"
@@ -271,6 +272,7 @@ def test_the_reminder_goes_once_after_the_set_days_and_not_for_closed_ones(org, 
     assert issue
 
 
+@pytest.mark.setting("br.recovery.remind_days")
 def test_the_reminder_days_follow_the_setting(org, w):
     _issue_expecting(w)
     w.set("br.recovery.remind_days", 10)

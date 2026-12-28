@@ -291,7 +291,7 @@ flowchart TD
 | Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a set-password link is sent. Row actions: lock login, unlock code entry, send the link again, roles. People are never deleted, only made inactive. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
-| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. |
+| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
 | Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
 | Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
@@ -344,7 +344,7 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
 | 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; set-password mail in Mailpit (offices are never deleted: use another code next time) |
-| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
+| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
 | 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |

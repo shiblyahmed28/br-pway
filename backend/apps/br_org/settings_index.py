@@ -23,8 +23,27 @@ TXN_TYPES = (
 )
 
 SETTING_KEYS: tuple[str, ...] = (
-    # br_org
-    "br.ui.default_theme",
+    # br_org, and the settings of modules that are built in a later step
+    *(f"br.approval.{kind}" for kind in ("in_against_pr", "in_project", "in_contract", "in_section_rehab")),
+    "br.approval.in_recovered",
+    "br.approval.direct_in",
+    "br.approval.direct_out",
+    "br.approval.den_large_excess",
+    "br.approval.reminder_days",
+    "br.approval.den_after_days",
+    "br.sanction.new",
+    "br.sanction.sh",
+    "br.sanction.us",
+    "br.login.phone_days",
+    "br.login.web_otp",
+    "br.login.browser_days",
+    "br.entry.late_reason_days",
+    "br.return.recipients",
+    "br.store.name_format",
+    "br.challan.qr",
+    "br.app.oldest_version",
+    "br.summary.enabled",
+    "br.summary.day",
     # br_comms
     "br.otp.login_enabled",
     "br.otp.channel",
@@ -64,7 +83,6 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.return.due_day",
     "br.return.reminder_days_before",
     "br.return.send_not_submitted",
-    "br.return.lock_on_submit",
     "br.chain.return_reopen",
     # br_dash (and the mobile app)
     "br.dead_stock.months",

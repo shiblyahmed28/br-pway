@@ -326,7 +326,9 @@ class TestItemTypesEndpoint:
 def test_the_depth_limit_comes_from_the_settings_registry(two_orgs):
     client = two_orgs.a.client
     saved = client.put(
-        f"{API}/settings/masterdata.category_max_depth/", {"value": 1, "level": "ORGANIZATION"}, format="json"
+        f"{API}/settings/masterdata.category_max_depth/",
+        {"value": 1, "level": "ORGANIZATION", "reason": "test"},
+        format="json",
     )
     assert saved.status_code == 200, saved.content
     root = client.post(url("categories"), {"code": "A", "name_en": "A"}, format="json").json()

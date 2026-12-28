@@ -441,6 +441,7 @@ def test_a_posting_or_a_return_change_drops_the_cached_dashboard(org, lab):  # n
     assert selectors.dashboard(lab.aen, org, "SUBDIV", [])["trend"] != first["trend"]
 
 
+@pytest.mark.setting("br.value.grade_factor")
 def test_the_master_setting_rules_the_grade_factor_and_the_grade_is_the_fallback(org, lab):  # noqa: F811
     from types import SimpleNamespace as NS
 

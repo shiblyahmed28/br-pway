@@ -1,7 +1,7 @@
 """br_dash settings (docs/modules/br_dash.md). The mobile app's setting lives here too: it only shows the mini dashboard
 (docs/modules/br_mobile.md; there is no `br_mobile` backend app)."""
 
-from core.settings_registry.registry import SettingDef, SettingType, register
+from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 register(
     SettingDef(
@@ -28,5 +28,6 @@ register(
         False,
         "Show stock quantity to requesters on mobile",
         "মোবাইলে চাহিদাকারীকে মজুদের পরিমাণ দেখানো",
+        levels=PER_STORE,
     ),
 )

@@ -89,11 +89,6 @@ class World:
         organizations.update_organization(self.actor, self.org, {"valuation_method": method})
         settings_services.set_value(self.actor, "valuation.average_scope", scope, organization=self.org)
 
-    def allow_negative(self, value: bool = True) -> None:
-        settings_services.set_value(
-            self.actor, "inventory.allow_negative_stock", value, organization=self.org, warehouse_id=self.warehouse.pk
-        )
-
 
 def build_world(actor: Any, org: Any) -> World:
     defaults.ensure_defaults(org)

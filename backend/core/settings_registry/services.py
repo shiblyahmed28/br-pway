@@ -29,7 +29,15 @@ from core.organizations.models import FiscalYear, Organization
 from core.rbac import selectors as rbac_selectors
 
 from . import registry, selectors
-from .models import FeatureFlag, NumberDigits, NumberReset, NumberSeries, SettingValue, TerminologyOverride
+from .models import (
+    FeatureFlag,
+    NumberDigits,
+    NumberReset,
+    NumberSeries,
+    SettingChange,
+    SettingValue,
+    TerminologyOverride,
+)
 from .registry import Level
 
 MANAGE = "settings.config.manage"
@@ -59,11 +67,18 @@ def _guard_level(actor: User, organization: Organization, level: str) -> None:
     elif level == Level.ORGANIZATION:
         _guard_organization_wide(actor, organization)
     else:
-        # FUTURE(3.2, 4.2): item and warehouse overrides through the API, once the row can be checked against
-        # the organization and the caller's warehouse scope.
-        raise _invalid(
-            "level", "This level cannot be set yet.", "এই স্তরে এখনও সেট করা যায় না।", "level_not_available"
-        )
+        # A store's own value is set where the store is known (br_org.services_settings).
+        raise _invalid("level", "Set it for the store.", "স্টোরের জন্য আলাদা করে ঠিক করুন।", "level_not_available")
+
+
+def need_reason(reason: str) -> str:
+    """The reason of a change. Every change of a rule has one."""
+    text = reason.strip()
+    if not text:
+        raise _invalid("reason", "Say why you change this.", "কেন পরিবর্তন করছেন তা লিখুন।", "required")
+    if len(text) > 300:
+        raise _invalid("reason", "Use up to 300 characters.", "সর্বোচ্চ ৩০০ অক্ষর লিখুন।", "too_long")
+    return text
 
 
 def _changed() -> None:
@@ -81,6 +96,7 @@ def set_value(
     organization: Organization | None = None,
     warehouse_id: uuid.UUID | None = None,
     item_id: uuid.UUID | None = None,
+    reason: str = "",
 ) -> None:
     """Store `value` for `key` at the level the target arguments name (none: system). `value=None` removes the
     override, so the key resolves from the level above again. No permission check: see `change_setting`."""
@@ -113,6 +129,12 @@ def set_value(
     }
     row = SettingValue.objects.select_for_update().filter(**target).defer("secret_value").first()
 
+    def remember(old: Any, new: Any) -> None:
+        SettingChange.objects.create(
+            key=key, level=level.value, organization=organization, warehouse_id=warehouse_id,
+            old_value=old, new_value=new, reason=reason, created_by=actor, updated_by=actor,
+        )  # fmt: skip
+
     def visible(raw: Any) -> Any:  # what the audit entry may show
         return audit_mask if definition.secret and raw is not None else raw
 
@@ -126,8 +148,9 @@ def set_value(
             return
         audit.record(
             actor, "settings.value.cleared", row,
-            {"key": key, "level": level.value, "before": before, "after": None},
+            {"key": key, "level": level.value, "before": before, "after": None, "reason": reason},
         )  # fmt: skip
+        remember(before, None)
         SettingValue.objects.filter(pk=row.pk).delete()
         _changed()
         return
@@ -150,6 +173,8 @@ def set_value(
     else:
         columns = {"value": value, "secret_value": None}
 
+    if row is not None and not definition.secret and row.value == value:
+        return  # nothing changes, so nothing is written
     if row is None:
         row = SettingValue.objects.create(**target, **columns, created_by=actor, updated_by=actor)
     else:
@@ -159,17 +184,19 @@ def set_value(
         row.save()
     audit.record(
         actor, "settings.value.changed", row,
-        {"key": key, "level": level.value, "before": before, "after": visible(value)},
+        {"key": key, "level": level.value, "before": before, "after": visible(value), "reason": reason},
     )  # fmt: skip
+    remember(before, visible(value))
     _changed()
 
 
-def change_setting(actor: User, organization: Organization, key: str, level: str, value: Any) -> None:
-    """`PUT /settings/{key}/`: who may set what, then `set_value`."""
+def change_setting(actor: User, organization: Organization, key: str, level: str, value: Any, reason: str = "") -> None:
+    """`PUT /settings/{key}/`: who may set what and why, then `set_value`."""
     if not registry.is_registered(key):
         raise NotFoundError()
     _guard_level(actor, organization, level)
-    set_value(actor, key, value, organization=organization if level == Level.ORGANIZATION else None)
+    why = need_reason(reason)
+    set_value(actor, key, value, organization=organization if level == Level.ORGANIZATION else None, reason=why)
 
 
 # ---------------------------------------------------------------- module flags

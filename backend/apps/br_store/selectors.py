@@ -14,9 +14,11 @@ from apps.br_org.models import Office
 from apps.inventory.models import StockPool
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
+from core.settings_registry.models import SettingChange, SettingValue
+from core.settings_registry.registry import Level
 
 from . import policy
-from .models import BrIssueInfo, IssueLimit, IssueStage, OfficeEnforcement, WorkType
+from .models import BrIssueInfo, IssueLimit, IssueStage, WorkType
 from .settings_defs import TXN_TYPES
 
 
@@ -40,15 +42,29 @@ def defaults(organization: Organization) -> dict[str, Any]:
 
 
 def overrides(organization: Organization, offices: list[Office]) -> list[dict[str, Any]]:
-    keys = {o.pk: o for o in offices}
-    rows = OfficeEnforcement.objects.filter(organization=organization, office_id__in=list(keys)).order_by(
-        "office__key", "txn_type"
-    )
-    return [
-        {"office": keys[r.office_id].key, "txn_type": r.txn_type, "incharge_required": r.incharge_required,
-         "inspection_required": r.inspection_required, "reason": r.reason}
+    """The stores that differ from the general rule, with the reason of their last change."""
+    keys = {f"br.enforce.incharge_{txn}": txn for txn in TXN_TYPES}
+    keys["br.enforce.inspection_transfer"] = policy.INSPECTION_TXN
+    stores_by_warehouse = {o.warehouse_id: o for o in offices}
+    rows = SettingValue.objects.filter(
+        organization=organization, level=Level.WAREHOUSE.value, key__in=list(keys),
+        warehouse_id__in=[w for w in stores_by_warehouse if w is not None],
+    )  # fmt: skip
+    reasons: dict[Any, str] = {}
+    for change in SettingChange.objects.filter(
+        organization=organization, key__in=list(keys), warehouse_id__isnull=False
+    ).order_by("created_at", "id"):
+        reasons[(change.key, change.warehouse_id)] = change.reason
+    out = [
+        {
+            "office": stores_by_warehouse[r.warehouse_id].key, "txn_type": keys[r.key],
+            "incharge_required": None if keys[r.key] == policy.INSPECTION_TXN else r.value,
+            "inspection_required": r.value if keys[r.key] == policy.INSPECTION_TXN else None,
+            "reason": reasons.get((r.key, r.warehouse_id), ""),
+        }
         for r in rows
     ]  # fmt: skip
+    return sorted(out, key=lambda x: (str(x["office"]), str(x["txn_type"])))
 
 
 def chains(organization: Organization) -> list[dict[str, Any]]:

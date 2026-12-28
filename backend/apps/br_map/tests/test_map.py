@@ -383,6 +383,7 @@ def test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope(org,
     assert send(lab.c["sk_lkm"], "get", f"/map/offices/{uuid.uuid4()}/").status_code == 404
 
 
+@pytest.mark.setting("br.map.label_min_zoom")
 def test_the_config_reads_the_label_zoom_setting_and_falls_back_on_a_bad_value(org, lab):  # noqa: F811
     from core.settings_registry import services as settings_services
 

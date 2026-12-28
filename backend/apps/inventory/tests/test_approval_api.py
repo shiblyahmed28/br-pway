@@ -266,7 +266,9 @@ def test_who_may_take_an_approval_over_is_listed_to_its_approvers_only(site):
     instance = site.submit(site.transfer())
     url = f"{APPROVALS}{instance.pk}/delegates/"
     assert call(site.one, site, "get", url).json()["results"] == []  # delegation is off
-    site.set("workflow.allow_delegation", True)
+    site.set("workflow.allow_delegation", True)  # for papers sent from now on
+    instance = site.submit(site.transfer())
+    url = f"{APPROVALS}{instance.pk}/delegates/"
     found = {x["id"] for x in call(site.one, site, "get", url).json()["results"]}
     assert str(site.two.pk) in found and not found & {str(site.one.pk), str(site.writer.pk)}
     assert call(site.two, site, "get", url).status_code == 403  # may approve, but it does not wait for them

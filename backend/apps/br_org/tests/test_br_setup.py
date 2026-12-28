@@ -62,11 +62,6 @@ def test_unused_modules_are_off_for_br_and_other_orgs_are_untouched():
         assert not FeatureFlag.objects.filter(key=key, organization=org()).exists()
 
 
-def test_default_theme_is_br_gov_for_the_organization():
-    services.apply_br_defaults()
-    assert selectors.get("br.ui.default_theme", org=org()) == "br-gov"
-
-
 def test_a_changed_terminology_is_not_overwritten_and_is_reported():
     services.apply_br_defaults()
     TerminologyOverride.objects.for_org(org()).filter(key="settings:numbering.warehouse").update(text_bn="অনুরোধ")
@@ -92,13 +87,11 @@ def test_a_module_an_admin_turned_on_stays_on():
     assert selectors.module_enabled("custody", org()) is True
 
 
-def test_an_admin_chosen_theme_and_organization_language_are_kept():
+def test_an_admin_chosen_language_is_kept():
     services.apply_br_defaults()
-    SettingValue.objects.filter(key="br.ui.default_theme", organization=org()).update(value="classic")
     Organization.objects.filter(code="BR").update(default_language="en")
     report = services.apply_br_defaults()
-    assert {i.name for i in report.conflicts} == {"br.ui.default_theme", "default_language"}
-    assert selectors.get("br.ui.default_theme", org=org()) == "classic"
+    assert {i.name for i in report.conflicts} == {"default_language"}
     assert org().default_language == "en"
 
 

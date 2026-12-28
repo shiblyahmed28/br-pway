@@ -135,7 +135,7 @@ ROLE_TEMPLATES = (
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, *_READ_PAPERS,
          "br.return.reopen_approve",
          "br.opening.approve",  # used when `br.chain.opening` names the division (D-BR-080)
-         "br.issue.approve", "br.settings.manage", "br.reports.schedule_others"),
+         "br.issue.approve", "br.reports.schedule_others"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",

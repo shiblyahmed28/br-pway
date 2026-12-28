@@ -290,6 +290,7 @@ def test_collecting_needs_an_issue_and_cannot_be_done_twice(org, w):
     assert step(w.sk, pk, "collect", code="1", challenge_id="x").status_code == 409
 
 
+@pytest.mark.setting("br.otp.req_collect_enabled")
 def test_with_the_collection_code_switched_off_collect_needs_none(org, w):
     w.set("br.otp.req_collect_enabled", False)
     pk = approved(w)

@@ -54,6 +54,7 @@ def sent(code):
     return {found(d.recipient).username for d in mails}
 
 
+@pytest.mark.setting("br.return.draft_day")
 def test_the_draft_is_made_for_last_month_on_the_draft_day_and_only_once(org, w):  # noqa: F811
     w.set("br.return.draft_day", 3)
     assert services.draft_all(date(2026, 12, 2)) == 0
@@ -83,13 +84,6 @@ def test_the_keeper_checks_the_in_charge_submits_and_the_month_locks(org, w):  #
     done = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()
     assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by"]
     assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409
-
-
-def test_with_the_lock_switched_off_a_submitted_return_stays_submitted(org, w):  # noqa: F811
-    w.set("br.return.lock_on_submit", False)
-    ret = run(w)
-    assert send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/").json()["status"] == "SUBMITTED"
-    lock.assert_open(w.store.office, today())  # nothing is locked
 
 
 def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, w):  # noqa: F811
@@ -137,6 +131,7 @@ def test_an_unsubmitted_return_is_flagged_after_the_due_date_and_still_sent(org,
     assert late["was_late"] and late["status"] == "LOCKED"
 
 
+@pytest.mark.setting("br.return.send_not_submitted")
 def test_with_send_not_submitted_off_only_the_flag_is_raised(org, w):  # noqa: F811
     w.set("br.return.send_not_submitted", False)
     ret = make(w, due=today() - timedelta(days=1))
@@ -213,16 +208,6 @@ def test_the_list_detail_and_files_are_scoped_to_the_office(org, w):  # noqa: F8
         assert send(stranger, "get", f"{BASE}{ret.pk}/{path}").status_code == 404
     assert send(stranger, "post", f"{BASE}{ret.pk}/check/").status_code == 404
     assert Office.objects.filter(pk=ret.office_id).exists()
-
-
-def test_a_reopen_request_does_not_lock_a_month_when_locking_is_off(org, w):  # noqa: F811
-    w.set("br.return.lock_on_submit", False)
-    ret = run(w)
-    ssae = client_for(w.incharge, org)
-    send(ssae, "post", f"{BASE}{ret.pk}/submit/")
-    asked = send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "A challan was missed."}).json()
-    assert asked["status"] == "REOPEN_REQUESTED"
-    assert lock.locked_months(w.store.office) == set()  # it was never locked
 
 
 def test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default(org, w):  # noqa: F811

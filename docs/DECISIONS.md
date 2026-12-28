@@ -48,3 +48,23 @@ Consequences: the search box in the header is gone. It opened only old pages, an
 ### D-BR-118: Old message links are turned into the new page  (2026-12-28) · Status: accepted
 Context: messages already sent point at `/requisitions/<id>` and `/transfers/<id>`, pages that no longer exist.
 Decision: the page table sends these two on to `/br/requisitions?id=<id>` and `/br/transfer`. New messages carry the BR address.
+
+### D-BR-119: One table for settings, with a history  (2026-12-28) · Status: accepted
+Context: 11.3 asks for a reason, the old and new value, the person and the time of each change, and for the rules of a past moment.
+Decision: `SettingChange` keeps one row per change beside `SettingValue`. `setting(key, office, at)` reads the value of the store, then the general value, then the default; with `at` it follows the history. The approval instance keeps the rules it started with as JSON. The column `item_id` of `SettingValue` stays unused: limits and reorder levels per item have tables of their own, which can be searched and checked.
+Why: the audit log is made for reading by people; asking it for the value on a day would be slow and unsafe.
+
+### D-BR-120: `OfficeEnforcement` is copied and kept  (2026-12-28) · Status: accepted
+Context: the answers of single stores had a table of their own.
+Decision: migration `br_store.0014` copies each answer, with its reason, to the value of the same setting for that store. The table and its rows stay, and no code reads them.
+Why: nothing is lost if the copy ever has to be checked; dropping a table with data is Shibly's word.
+
+### D-BR-121: Rules that never bend are not settings, and only the Admin changes the rest  (2026-12-28) · Status: accepted
+Context: docs/WORKFLOW.md lists what can never change, but three of these had a switch.
+Decision: removed `workflow.allow_self_approval`, `inventory.allow_negative_stock` and `br.return.lock_on_submit`; the code always refuses. Removed `br.ui.default_theme`, which nothing read. The DEN template no longer holds `br.settings.manage`, and the server refuses a right that covers only some offices.
+Consequences: a stored value of a removed setting is ignored. An install that runs may still have the right on its DEN roles; it opens nothing any more.
+
+### D-BR-122: Two defaults wait for the step that builds them  (2026-12-28) · Status: accepted
+Context: docs/WORKFLOW.md sends codes by SMS, and the stock-out code to the SSAE.
+Decision: `br.otp.channel` stays `email` until 12.1 (CO-227) and `br.otp.direct_out_recipient` stays `issuer` until 13.3 (CO-228).
+Why: SMS is a mock here and there is no real key, so nobody could sign in; the SSAE step of stock out is built in 13.3.

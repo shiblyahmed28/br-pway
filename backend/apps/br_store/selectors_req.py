@@ -10,6 +10,7 @@ from typing import Any
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet, prefetch_related_objects
 
 from apps.br_org import selectors as org_selectors
+from apps.br_org.rules import setting
 from apps.inventory.models import ReservationState, StockReservation
 from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
@@ -17,7 +18,6 @@ from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionSt
 from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
-from core.settings_registry import selectors as settings_selectors
 
 from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
 
@@ -163,7 +163,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         org_selectors.office_qs(actor, organization, code).filter(pk=info.office_id).exists()
         for code in (services_req.ISSUE, services_req.APPROVE)
     )
-    see_qty = works or bool(settings_selectors.get("br.mobile.show_qty", org=organization))
+    see_qty = works or bool(setting("br.mobile.show_qty", info.office))
     pending = (
         ApprovalInstance.objects.for_org(organization)
         .filter(document_type="requisition", document_id=r.pk, status=InstanceStatus.PENDING)

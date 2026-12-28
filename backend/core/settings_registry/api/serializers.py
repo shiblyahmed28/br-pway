@@ -29,6 +29,7 @@ class SettingSerializer(serializers.Serializer[Any]):
 class SettingChangeSerializer(serializers.Serializer[Any]):
     level = serializers.ChoiceField(choices=WRITABLE_LEVELS, default="ORGANIZATION")
     value = serializers.JSONField(allow_null=True)  # null removes the override
+    reason = serializers.CharField(max_length=300, allow_blank=True, required=False, default="")
 
 
 class FeatureFlagSerializer(serializers.Serializer[Any]):

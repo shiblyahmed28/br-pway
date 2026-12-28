@@ -4,7 +4,7 @@ app (D-080)."""
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -47,6 +47,7 @@ class ResolveContext:
     warehouse_id: uuid.UUID
     requester_id: uuid.UUID | None
     org_unit_id: uuid.UUID | None
+    rules: Mapping[str, Any] = field(default_factory=dict)  # the settings the approval started with
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,7 @@ class DocumentType:
     required: Callable[[Organization, uuid.UUID], bool] = always
     by_org_unit: bool = False  # the approve permission may reach the document by its org unit, not only its store
     announces_outcome: bool = True  # False: the document app tells the requester itself
+    rule_keys: tuple[str, ...] = ()  # settings read again after the start: the approval keeps their values
     default_step: bool = False  # create a one-step "whoever may approve it" chain the first time it is needed
 
     @property
@@ -110,6 +112,16 @@ class DocumentType:
 
 
 _types: dict[str, DocumentType] = {}
+_rule_keys: set[str] = set()
+
+
+def keep_rules(*keys: str) -> None:
+    """Settings a resolver reads: each approval keeps the values it started with (`ResolveContext.rules`)."""
+    _rule_keys.update(keys)
+
+
+def rule_keys() -> frozenset[str]:
+    return frozenset(_rule_keys)
 
 
 def register(definition: DocumentType) -> None:
