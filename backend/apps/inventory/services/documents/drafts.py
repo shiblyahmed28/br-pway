@@ -36,6 +36,7 @@ from ...models import (
     StockDocumentLine,
     TransactionType,
 )
+from .. import door
 from ..dimensions import Resolver
 from ..posting import Identification, PostingLine, PostingRequest, PostingResult, post_transaction
 
@@ -126,6 +127,7 @@ def check_scope(kind: Kind, actor: User, organization: Organization, warehouse_i
         raise PermissionDeniedError()
     if not warehouse_selectors.warehouses_in_scope(organization, scope).filter(pk=warehouse_id).exists():
         raise NotFoundError()
+    door.check([warehouse_id])
 
 
 def _require_reason(organization: Organization, kind: Kind, code: str) -> None:

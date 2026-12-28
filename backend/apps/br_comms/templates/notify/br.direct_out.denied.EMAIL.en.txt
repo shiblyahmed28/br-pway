@@ -1,0 +1,5 @@
+Subject: Stock out cancelled: not the SSAE's instruction
+
+{{ actor_name }} says this stock out at {{ office_name }} is not their instruction. Receiver {{ who }}, {{ items }}. The paper is cancelled and no stock has left.
+
+— BR P-Way MMS

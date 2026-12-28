@@ -38,6 +38,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("direct-out/<uuid:pk>/submit/", views_out.DirectOutSubmitView.as_view(), name="br-direct-out-submit"),
     path("direct-out/<uuid:pk>/otp/", views_out.DirectOutOtpView.as_view(), name="br-direct-out-otp"),
     path("direct-out/<uuid:pk>/confirm/", views_out.DirectOutConfirmView.as_view(), name="br-direct-out-confirm"),
+    path("direct-out/<uuid:pk>/deny/", views_out.DirectOutDenyView.as_view(), name="br-direct-out-deny"),
     path("direct-out/<uuid:pk>/cancel/", views_out.DirectOutCancelView.as_view(), name="br-direct-out-cancel"),
     path(
         "direct-out/<uuid:pk>/close-recovery/",

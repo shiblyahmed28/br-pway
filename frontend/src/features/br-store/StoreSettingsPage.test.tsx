@@ -14,7 +14,7 @@ const SETTINGS = {
   enforcement: {
     defaults: {
       incharge: {
-        direct_out: { on: true, name_en: 'direct stock out', name_bn: 'সরাসরি স্টক আউট' },
+        direct_in: { on: true, name_en: 'direct stock in', name_bn: 'সরাসরি স্টক ইন' },
         return: { on: false, name_en: 'return', name_bn: 'ফেরত' },
       },
       inspection_transfer: false,
@@ -23,7 +23,7 @@ const SETTINGS = {
     overrides: [
       {
         office: 'SSAE/WAY-LKM',
-        txn_type: 'direct_out',
+        txn_type: 'direct_in',
         incharge_required: false,
         inspection_required: null,
         reason: 'one person',
@@ -208,7 +208,7 @@ describe('StoreSettingsPage', () => {
   it('shows the sections, the defaults, the overrides and the work types', async () => {
     setup();
     expect(await screen.findByText('Store settings')).toBeInTheDocument();
-    expect(screen.getByLabelText('direct stock out')).toBeChecked();
+    expect(screen.getByLabelText('direct stock in')).toBeChecked();
     expect(screen.getByLabelText('return')).not.toBeChecked();
     expect(screen.getByText('one person')).toBeInTheDocument();
     expect(screen.getByText('OFFICE_USE')).toBeInTheDocument();
@@ -219,24 +219,24 @@ describe('StoreSettingsPage', () => {
 
   it('writes a default switch after the reason is given, and nothing when it is cancelled', async () => {
     const calls = setup();
-    await userEvent.click(await screen.findByLabelText('direct stock out'));
+    await userEvent.click(await screen.findByLabelText('direct stock in'));
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(calls.defaults).toEqual([]);
-    await userEvent.click(await screen.findByLabelText('direct stock out'));
+    await userEvent.click(await screen.findByLabelText('direct stock in'));
     await because();
     await waitFor(() =>
-      expect(calls.defaults).toEqual([{ incharge: { direct_out: false }, reason }]),
+      expect(calls.defaults).toEqual([{ incharge: { direct_in: false }, reason }]),
     );
   });
 
   it('removes an override and adds one', async () => {
     const calls = setup();
-    await userEvent.click(await screen.findByLabelText('Remove SSAE/WAY-LKM direct_out'));
+    await userEvent.click(await screen.findByLabelText('Remove SSAE/WAY-LKM direct_in'));
     await because();
     await waitFor(() =>
       expect(calls.override).toContainEqual({
         office: 'SSAE/WAY-LKM',
-        txn_type: 'direct_out',
+        txn_type: 'direct_in',
         incharge_required: null,
         inspection_required: null,
         reason,

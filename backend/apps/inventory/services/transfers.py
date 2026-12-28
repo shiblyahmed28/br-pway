@@ -48,7 +48,7 @@ from ..models import (
     TransferEventKind,
     TransferState,
 )
-from . import reservations
+from . import door, reservations
 from .dimensions import Resolver
 from .documents.stock_in import default_location
 from .posting import Identification, PostingLine, PostingRequest, PostingResult, on_reversal, post_transaction
@@ -130,6 +130,7 @@ def _locked(organization: Organization, pk: uuid.UUID) -> StockTransfer:
     )
     if transfer is None:
         raise NotFoundError()
+    door.check([transfer.source_warehouse_id, transfer.destination_warehouse_id])
     return transfer
 
 
@@ -208,6 +209,7 @@ def _warehouses(organization: Organization, source_id: uuid.UUID, destination_id
         )
     if source_id not in found or destination_id not in found:
         raise NotFoundError()
+    door.check([source_id, destination_id])
     if not found[destination_id].is_active:
         raise _invalid("destination_warehouse", "This warehouse is deactivated.", "গুদামটি নিষ্ক্রিয়।", "inactive")
     return found[source_id], found[destination_id]

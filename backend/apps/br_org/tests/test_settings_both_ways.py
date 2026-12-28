@@ -41,7 +41,7 @@ def asked(code, of_store, **about):
 
 
 @pytest.mark.setting(
-    "br.enforce.incharge_direct_out", "br.enforce.incharge_direct_in", "br.enforce.incharge_pool_move",
+    "br.enforce.incharge_direct_in", "br.enforce.incharge_pool_move",
     "br.enforce.incharge_damage", "br.enforce.incharge_audit_adj", "br.enforce.incharge_opening",
     "br.enforce.incharge_return", "br.enforce.incharge_transfer_dispatch", "br.enforce.incharge_in_*",
 )  # fmt: skip

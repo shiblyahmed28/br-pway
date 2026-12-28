@@ -19,7 +19,7 @@ from core.organizations.tests.fixtures import client_for
 
 pytestmark = pytest.mark.django_db
 
-# Direct stock out within the limit and unused returns ask nobody of their own kind yet: see CO-248, CO-249 and CO-250.
+# A direct stock out within the limit asks nobody (13.3). Unused returns do not yet: see CO-249 and CO-250.
 PAPERS = sorted(code for code, paper in rulebook.PAPERS.items() if paper.types)
 
 
@@ -41,14 +41,7 @@ def stock_in(org, w):
     return pk, w.keeper
 
 
-def direct_out(org, w):
-    pk = w.create(10)["id"]
-    w.go(pk, "submit")
-    return pk, w.keeper
-
-
 def direct_out_over(org, w):
-    w.incharge_off()
     w.limit(per_issue=5)
     pk = w.create(6)["id"]
     w.go(pk, "submit")
@@ -154,7 +147,6 @@ MAKE = {
     f.__name__: f
     for f in (
         stock_in,
-        direct_out,
         direct_out_over,
         requisition,
         purchase,
@@ -193,8 +185,6 @@ def test_the_sender_hears_the_answer(org, code, action, comment, django_capture_
     with django_capture_on_commit_callbacks(execute=True):
         answer(org, pk, action, comment)
     said = Delivery.objects.filter(recipient=sender, channel="IN_APP").exclude(pk__in=before)
-    if code == "direct_out" and action == "APPROVE":  # the next word comes when it is ready or posted
-        said = said or Delivery.objects.filter(event_code__startswith="br.direct_out")
     assert said, f"{code}: {action} told nobody"
     if comment:
         assert any(comment in d.body for d in said), [d.body for d in said]
@@ -259,13 +249,12 @@ def test_a_count_is_corrected_and_sent_again(org, w):
     assert test_audit.on_hand(w) == 995
 
 
-@pytest.mark.parametrize("make", [stock_in, direct_out, direct_out_over, requisition, purchase, opening])
+@pytest.mark.parametrize("make", [stock_in, direct_out_over, requisition, purchase, opening])
 def test_the_other_papers_go_back_to_their_writer_as_a_draft(org, w, make):
     pk, sender = make(org, w)
     answer(org, pk, "RETURN", "ঠিক করুন")
     path = {
         "stock_in": f"/stock-in/{pk}/submit/",
-        "direct_out": f"/direct-out/{pk}/submit/",
         "direct_out_over": f"/direct-out/{pk}/submit/",
         "requisition": f"/requisitions/{pk}/submit/",
         "purchase": f"/purchase-requisitions/{pk}/submit/",

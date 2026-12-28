@@ -31,7 +31,7 @@ registerBrStoreStrings();
 const CameraScanner = lazy(() => import('@/components/scan/CameraScanner'));
 
 type Row = LineState & { of: StockItem };
-type Done = { id: string; challan: string; waiting: 'incharge' | 'tier' | null; split: boolean };
+type Done = { id: string; challan: string; waiting: 'tier' | null; split: boolean };
 
 /** Quick stock out: who and for what, then the items, then the code. The same service as the desktop page. */
 export default function QuickOutPage() {
@@ -204,7 +204,8 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   };
   const edit = (key: string, part: Partial<Row>) =>
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...part } : r)));
-  const over = rows.some((r) => limitOf(r)?.over);
+  const rule = data?.approval;
+  const over = rule === 'above_limit' && rows.some((r) => limitOf(r)?.over);
   const ready =
     rows.length > 0 && rows.every((r) => (r.of.ft_in ? r.qty.trim() !== '' : Number(r.qty) > 0));
   const finish = (d: DirectOutDoc, waiting: Done['waiting']) =>
@@ -235,7 +236,6 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         setDoc(sent);
         setSentAs(text);
       }
-      if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
       const asked = await askOtp.mutateAsync(sent.id);
       if (asked.otp_required) return setAsk(asked);
@@ -352,6 +352,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         </ul>
         {rows.length === 0 && q.trim() === '' && <p className="br-m-state">{t('out.pickItems')}</p>}
         {over && <Note>{t('out.over')}</Note>}
+        {rule === 'always' && <Note>{t('out.always')}</Note>}
         <button
           type="button"
           className="br-m-btn"
@@ -380,6 +381,13 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
           error={error}
           busy={confirm.isPending}
           onConfirm={(c) => void submitCodes(c)}
+          onLater={() => {
+            // the paper waits in the list of the first step
+            setAsk(null);
+            setDoc(null);
+            setRows([]);
+            setStep(1);
+          }}
           onCancel={() => {
             if (doc) cancel.mutate(doc.id);
             setAsk(null);

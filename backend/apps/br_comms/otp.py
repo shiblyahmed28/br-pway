@@ -15,6 +15,7 @@ import logging
 import secrets
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -266,9 +267,11 @@ class OtpService:
         channel: str | None = None,
         ip: str | None = None,
         identity_key: str | None = None,
+        about: Mapping[str, str] | None = None,
     ) -> SendResult:
         """Make a code and send it. The person is a `user`, an `employee` (their login), or a bare `target` (a
-        requisition receiver who has no login). `channel` forces `email`, `sms` or `both`; else the setting decides.
+        requisition receiver who has no login). `about` says in each language what the code
+        confirms. `channel` forces `email`, `sms` or `both`; else the setting decides.
         Raises `OtpLocked`, `OtpCooldown`, `OtpRateLimited`, `OtpUnreachable`."""
         purpose = str(OtpPurpose(purpose))
         if user is None and employee is not None:
@@ -299,7 +302,18 @@ class OtpService:
         mask = masked_target(contacts, channels)
         with transaction.atomic():  # a code that could not be sent leaves no challenge behind
             challenge = self._create_and_deliver(
-                challenge_id, purpose, code, user, contacts, channels, language, mask, key, ref, ip
+                challenge_id,
+                purpose,
+                code,
+                user,
+                contacts,
+                channels,
+                language,
+                mask,
+                key,
+                ref,
+                ip,
+                (about or {}).get(language, ""),
             )
         return SendResult(str(challenge.pk), challenge.channel, mask)
 
@@ -316,6 +330,7 @@ class OtpService:
         key: str,
         ref: tuple[str, str] | None,
         ip: str | None,
+        about: str = "",
     ) -> OtpChallenge:
         challenge = OtpChallenge.objects.create(
             id=challenge_id, purpose=purpose, user=user, channel="+".join(channels), target_mask=mask,
@@ -323,7 +338,7 @@ class OtpService:
             expires_at=timezone.now() + timedelta(seconds=TTL_SECONDS),
             ref_type=ref[0] if ref else "", ref_id=ref[1] if ref else "", ip=ip,
         )  # fmt: skip
-        if not self._deliver(purpose, code, contacts, channels, language):
+        if not self._deliver(purpose, code, contacts, channels, language, about):
             raise OtpUnreachable(
                 "The code could not be sent. Try again in a moment.",
                 message_bn="কোড পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।",
@@ -350,11 +365,13 @@ class OtpService:
             raise OtpRateLimited()
 
     @staticmethod
-    def _deliver(purpose: str, code: str, contacts: Contacts, channels: list[str], language: str) -> bool:
+    def _deliver(
+        purpose: str, code: str, contacts: Contacts, channels: list[str], language: str, about: str = ""
+    ) -> bool:
         minutes = TTL_SECONDS // 60
         delivered = False
         if "email" in channels:
-            subject, body = otp_messages.email_text(purpose, code, minutes, language)
+            subject, body = otp_messages.email_text(purpose, code, minutes, language, about)
             delivered |= (
                 services.send_email(contacts.email, subject, body, urgent=True, sensitive=True).status
                 == EmailStatus.SENT
@@ -362,7 +379,7 @@ class OtpService:
         if "sms" in channels:
             try:
                 result = services.send_sms(
-                    contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language), sensitive=True
+                    contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language, about), sensitive=True
                 )
                 delivered |= result.status in (SmsStatus.MOCKED, SmsStatus.SENT)
             except NotConfigured as error:

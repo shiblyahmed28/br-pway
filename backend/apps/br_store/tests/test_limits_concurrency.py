@@ -44,7 +44,6 @@ def together(*jobs):
 def test_two_stock_outs_at_once_share_what_is_left_of_the_month(org):  # noqa: F811
     world = World(org, build_store(org))
     world.stock(1000)
-    world.incharge_off()
     world.limit(100, 150)
     ids = [uuid.UUID(send(world.sk, "post", URL, world.body(100)).json()["id"]) for _ in range(4)]
     together(*(lambda pk=pk: services_out.submit(world.keeper, org, pk) for pk in ids))
@@ -57,7 +56,6 @@ def test_a_requisition_and_a_stock_out_at_once_share_it_too(org):  # noqa: F811
 
     world = World(org, build_store(org))
     world.stock(1000)
-    world.incharge_off()
     world.limit(100, 150)
     asked = make(world, client=world.sk, qty="100", via="OFFICE", requester=str(world.man.pk))["id"]
     services_req.submit(world.keeper, org, uuid.UUID(asked))

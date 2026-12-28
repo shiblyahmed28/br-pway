@@ -113,7 +113,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
 | CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
 | CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
-| CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | open |
+| CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | done |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | done |
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | open |
@@ -133,7 +133,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
 | CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | open |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
-| CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | open |
+| CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
 | CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | open |
 | CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | open |
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | open |
@@ -143,7 +143,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 |----|-------|---------------------------|--------|--------|
 | BUG-201 | Requisitions ignore issue limits | ask for more than the limit / AEN/SAEN decides / it passes | 13.2 | done |
 | BUG-202 | In-Charge approval switch does nothing for requisitions | switch it off / goes straight to the store / still waits | 13.4 | open |
-| BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | open |
+| BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | done |
 | BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | open |
 | BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails (the docs had them, the list in the code did not; two others were the other way round) | 11.1 | done |
 | BUG-206 | A link to a requisition that does not exist keeps loading | open `/requisitions/<unknown id>` / "Not found" / loading lines that never end | 11.2 | done |
@@ -203,6 +203,15 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.2 (D-BR-129): a request does not say from which category the items come. If the item may come from several, the smallest limit counts.
 - 13.2 (D-BR-129): a request above the limit goes to the AEN or SAEN after the SSAE. If the SSAE cuts it down to the limit, nobody else is asked.
 - 13.2 (D-BR-129): "Copy to other stores" copies the limits of posts; the limit of a named person stays where it is. An Excel file never removes a limit.
+- 13.3 (D-BR-130): every store now needs an SSAE, or a person who acts for them, with a mobile number or e-mail. Without one nobody can issue there, and the message says so.
+- 13.3 (D-BR-130): whoever may issue at the store may type the code. The right code counts, not who types it.
+- 13.3 (D-BR-130): wrong codes count for the SSAE, because the code is theirs. After three failed codes in a row the SSAE's code entry is locked until the Admin opens it, also when the keeper typed them.
+- 13.3 (D-BR-130): closing the code box with "Later" keeps the paper and its stock on hold. Only "Cancel this issue" gives it up.
+- 13.3 (D-BR-130): "Not my instruction" cancels the whole paper, also the part that waits for the AEN or SAEN.
+- 13.3 (D-BR-130): the message names the first line as the main item, and how many items there are.
+- 13.3 (D-BR-130): the daily list goes to the AEN and SAEN at 07:30, for the day before, on the bell and by e-mail. It holds direct stock out and issues on requisitions, not transfers, because the AEN orders those.
+- 13.3 (D-BR-130): the challan shows the SSAE who gave the code, with their stored signature.
+- 13.3 (D-BR-130): the page now asks for the day the material left the store. Stock, limits and reports use that day from 13.5 on (CO-251).
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

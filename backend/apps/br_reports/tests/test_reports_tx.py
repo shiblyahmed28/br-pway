@@ -42,7 +42,6 @@ def test_every_report_named_in_the_requirements_is_in_the_catalogue():
 
 
 def issue_100(w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")

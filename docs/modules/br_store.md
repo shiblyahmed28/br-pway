@@ -25,16 +25,17 @@ PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, Audit
 ## Workflow
 ```mermaid
 flowchart LR
-  A[SK builds direct out] --> B{In-Charge enforced for DIRECT_OUT at this office?}
-  B -- yes, and the SSAE did not write it --> C[SSAE approves / sends back / rejects]
-  B -- no --> D
-  C --> D{each line within limit?}
-  D -- within --> E[OTP to issuer] --> F[post now, challan no]
-  D -- over --> G[split into child doc] --> H[AEN/SAEN, and the DEN for a large excess when that is switched on] --> E2[OTP] --> F2[post, same challan series]
+  A[Keeper or SSAE writes it] --> B{br.approval.direct_out}
+  B -- never --> E
+  B -- always --> H
+  B -- above_limit --> D{each line within limit?}
+  D -- within --> E[Code to the SSAE] --> F[post now, challan no]
+  D -- over --> G[split into child doc] --> H[AEN/SAEN, and the DEN for a large excess when that is switched on] --> E2[Code to the SSAE] --> F2[post, same challan series]
+  E -. not my instruction .-> X[cancelled, the writer is told]
 ```
 
 ## Business rules
-1. Enforcement resolution: office override for the transaction type, then the system default `br.enforce.incharge_<txn>`. TXN types: `REQ_ISSUE`, `DIRECT_OUT`, `DIRECT_IN`, `IN_AGAINST_PR`, `IN_PROJECT`, `IN_CONTRACT`, `IN_SECTION_REHAB`, `IN_RECOVERED` (one per stock-in kind, D-BR-048 (9)), `OPENING`, `DAMAGE`, `AUDIT_ADJ`, `RETURN`, `TRANSFER_DISPATCH`, `POOL_MOVE`.
+1. Enforcement resolution: office override for the transaction type, then the system default `br.enforce.incharge_<txn>`. TXN types: `REQ_ISSUE`, `DIRECT_IN`, `IN_AGAINST_PR`, `IN_PROJECT`, `IN_CONTRACT`, `IN_SECTION_REHAB`, `IN_RECOVERED` (one per stock-in kind, D-BR-048 (9)), `OPENING`, `DAMAGE`, `AUDIT_ADJ`, `RETURN`, `TRANSFER_DISPATCH`, `POOL_MOVE`.
 2. Limit check per line by `check_lines` (see "Limits"). Lines within the limit never wait for lines above it; in a direct stock out those move to a child document (`split_parent_id`).
 3. Posting is through core posting only. No negative stock. Reserved quantity is held while a document waits for approval.
 4. Every issue gets a challan number (`br.challan` series) at posting. Over-limit child documents get their own challan number when posted.
@@ -104,19 +105,30 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 ## Built in 4.2 (direct stock out, backend)
 - **Tables**: `BrIssueInfo` (one to one with a core `StockDocument` of kind STOCK_OUT), `ReceiverParty` (core party of a BR employee). Migration `br_store.0002`.
 - **Code**: `services_out.py` (all rules), `chains.py` (one engine workflow per store and chain), `views_out.py`.
-- **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> [Store In-Charge approves when `policy.incharge_required(office, "direct_out")` and the actor is not the In-Charge] -> lines over their limit (`services_limits.check_lines`) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
-- **Open issues** (D-BR-090): the page lists what waits or is approved (`?stage=READY,WAITING_INCHARGE,WAITING_TIER`); an approved one is handed over from there. In a split only the parent expects recovered material.
+- **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> lines that need an answer (`br.approval.direct_out`; as delivered those over their limit, `services_limits.check_lines`) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
+- **Open issues** (D-BR-090): the page lists what waits or is approved (`?stage=DRAFT,READY,WAITING_TIER`); an approved one is handed over from there. In a split only the parent expects recovered material.
 - **Over-limit chain**: `rulebook.above_limit`, that is `br.chain.over_limit` (AEN/SAEN when it is empty, as delivered) and the DEN for a large excess when `br.approval.den_large_excess` is on. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at either step reopens the draft with the comment and tells the issuer (`br.direct_out.sent_back`). The hold stays. "Issues in progress" shows it with the reason; "Correct and send again" fills the form and sends the same paper (PATCH, then submit). The phone page opens `/br/out?office=&paper=` for it.
-- **OTP**: purpose `DIRECT_OUT`, recipients by `br.otp.direct_out_recipient` (issuer, receiver or both; an office-use document has only the issuer). A code is asked per document (cooldown per document, not per person). A right code stays accepted if the other one is wrong. With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
+- **OTP**: see "Built in 13.3". With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
 - **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, one counter for the railway; the demo seed counts per store, `{PREFIX}/{WH}/{YYYY}/{SEQ:4}`, D-BR-099), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
 - **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
-- **Audit** (`br_store.direct_out.*` on the stock document): created, updated, submitted, split, incharge_approved, over_limit, tier_approved, ready, otp_sent, rejected, sent_back, cancelled, posted. They are the timeline in the detail answer.
+- **Audit** (`br_store.direct_out.*` on the stock document): created, updated, submitted, split, over_limit, tier_approved, ready, otp_sent, denied, rejected, sent_back, cancelled, posted (`incharge_approved` only on papers of before 13.3). They are the timeline in the detail answer.
 
 ## Built in 4.3 (direct stock out screen)
 - **Screen** `/br/out` (menu: Daily work > Direct stock out; permission `br.store.issue`): `DirectOutPage` with `direct-out/` parts `ReceiverSection`, `LineEditor`, `LimitBanner`, `WorkSection`, `ReviewSection`, `OtpModal`, `DoneModal`. Four numbered steps on one page like the mockup; the step bar follows what is filled.
 - **Lookups** (`/br/direct-out/stores|lookup|stock`): the item box searches code and both names and lists only items with free stock; category and grade lists hold only what the store has; the live chip shows on hand less held; the limit banner and the "Needs approval" chip come from `POST /br/limits/check/` while the keeper types (the server decides again at submit).
-- **Send**: the page makes the draft and submits in one click. Within limit and no In-Charge step: the code box opens (one box per person asked), then the challan number. With the In-Charge step on for that store the button says "Send for approval" and the end box says who it waits for.
+- **Send**: the page makes the draft and submits in one click. The code box opens (one box per person asked), then the challan number. "Later" closes the box and leaves the paper in "Issues in progress"; "Cancel this issue" gives it up. When every line waits for the AEN/SAEN the button says "Send for approval".
 - **Autosave**: the form and the chosen item rows are kept in `localStorage` (`br-direct-out-draft:<store>`) as the keeper types; nothing is held in stock until it is sent.
+
+## Built in 13.3 (the code of the SSAE)
+- **Whose code** (`br.otp.direct_out_recipient`): `incharge` as delivered: the SSAE of the store, or the person who acts for them (`services_out.in_charge`, from `holders`). Also when the SSAE wrote the paper. `issuer`, `receiver` and `both` (SSAE and receiver) are the other choices; an office-use paper has no receiver. A store without an SSAE: 422 `no_in_charge`.
+- **The message** names the receiver, the number of items and the first line, in Bangla, in at most three SMS parts. The SSAE also gets it on the bell with the link to the page (`br.direct_out.code_sent`), unless they wrote the paper.
+- **The code** belongs to one paper, holds 5 minutes, 5 tries, one use; a new one after a minute. A right code stands for 5 minutes, for the case that the other one was wrong. When the SSAE changed since the code was sent, a new one is needed. Three failed codes in a row lock code entry of the person it was sent to.
+- **Not my instruction** (`deny`, `POST /br/direct-out/{id}/deny/`): only the SSAE of the moment; the paper and what was split off it are cancelled, the hold is given back, the writer is told.
+- **Posting** happens in the same transaction as the last check of the stock. When there is not enough, nothing is posted and the message names the item.
+- **Receiver**: with a login the message goes to the bell, without one as SMS to the number in the staff list, in Bangla, with challan number and items.
+- **Daily list** (`services_daily.py`, 07:30, Celery beat): yesterday's direct stock outs and requisition issues to every AEN and SAEN over the store, on the bell and by e-mail, at most 40 lines. A second run sends nothing twice.
+- **Real date** (`BrIssueInfo.real_date`): the day the material left the store, today when left out, never in the future. Stock, limits and reports still use the day of entry; 13.5 changes that (CO-251).
+- **One door for stock** (BUG-203, `inventory/services/door.py`): the stock services refuse a BR store for every route outside `/api/v1/br/` and `/api/v1/approvals/` with 403 `br_store_only`. A new route starts closed. `test_stock_door.py` walks through every route of the system.
 
 ## Built in 4.4 (stock in)
 - **Variants** (`services_in.py`, `br_receipt_info`): `AGAINST_PR` (PR number and papers; `hooks.on_receipt` is called inside the posting transaction, a no-op until 5.3), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (pool forced to S A Return, a `SourceBatch` made or reused, papers required), `RECOVERED` (S/H or U/S, linked to a posted issue of the store; posting makes a `RecoveryLink`), `DIRECT`.
@@ -159,7 +171,10 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 |---|---|
 | `br.direct_out.submitted` | approver |
 | `br.direct_out.approval_needed` | approver |
-| `br.direct_out.posted` | requester (SMS), SSAE |
+| `br.direct_out.posted` | receiver (bell, or SMS without a login), SSAE |
+| `br.direct_out.code_sent` | the SSAE (in-app): what the code is for |
+| `br.direct_out.denied` | the writer (in-app): the SSAE said "not my instruction" |
+| `br.stock_out.daily` | AEN, SAEN (in-app, e-mail): what left their stores yesterday |
 | `br.direct_out.ready` | the issuer (in-app): an over-limit document was approved |
 | `br.direct_out.rejected` | the issuer (in-app) |
 | `br.direct_out.sent_back` | the issuer (in-app), with the reason |

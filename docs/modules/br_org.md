@@ -63,7 +63,7 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 | `br.approval.in_section_rehab` | true | does this source of stock in need approval (used from 13.5) |
 | `br.approval.in_recovered` | true | does this source of stock in need approval (used from 13.5) |
 | `br.approval.direct_in` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.direct_out` | `above_limit` | when does direct stock out need approval (used from 13.3) |
+| `br.approval.direct_out` | `above_limit` | when does direct stock out need the AEN/SAEN: never / above_limit / always (used since 13.3) |
 | `br.approval.den_large_excess` | false | the DEN too when far above a limit (used since 13.2) |
 | `br.approval.large_excess_times` | 3 | above how many times the limit that is (used since 13.2) |
 | `br.approval.reminder_days` | 1 | days before the approver is reminded (used from 13.1) |

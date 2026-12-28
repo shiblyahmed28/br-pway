@@ -7,7 +7,6 @@ index matches the docs. Setting keys have at most three parts, so three doc name
 
 TXN_TYPES = (
     "req_issue",
-    "direct_out",
     "direct_in",
     "in_against_pr",
     "in_project",

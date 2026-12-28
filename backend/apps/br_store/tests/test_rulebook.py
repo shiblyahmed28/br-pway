@@ -10,7 +10,7 @@ import pytest
 from django.conf import settings
 
 from apps.br_items.tests.world import build_store
-from apps.br_store import policy, rulebook
+from apps.br_store import policy, rulebook, services_out
 from apps.br_store.rulebook import DIVISION, INCHARGE, SUBDIV, ZONE
 
 pytestmark = pytest.mark.django_db
@@ -56,7 +56,9 @@ def test_every_approval_type_of_br_is_in_the_rule_book():
     from apps.workflow import registry
 
     ours = {t.code for t in registry.all_types() if t.code.startswith("br_")} | {"requisition"}
-    assert ours == set(rulebook.BY_TYPE)
+    # nobody is asked this way any more; papers that were waiting when 13.3 came can still be answered
+    old = {services_out.INCHARGE_TYPE}
+    assert ours - old == set(rulebook.BY_TYPE) and old <= ours
 
 
 @pytest.mark.parametrize(

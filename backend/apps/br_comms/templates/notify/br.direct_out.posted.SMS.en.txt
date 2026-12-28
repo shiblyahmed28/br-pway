@@ -1,1 +1,1 @@
-BR P-Way: Challan {{ challan_no }} was issued from {{ office_name }}.
+BR P-Way: Challan {{ challan_no }} was issued from {{ office_name }}: {{ items }}.

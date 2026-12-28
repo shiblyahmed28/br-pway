@@ -295,7 +295,8 @@
       "description": "Description (goes to \"To what work issued\" in the return)",
       "recovery": "Old material will be recovered and returned to the store",
       "recoveryHint": "A recovered receipt will be linked to this issue.",
-      "recoveryQty": "Expected qty"
+      "recoveryQty": "Expected qty",
+      "realDate": "Day the material left the store"
     },
     "review": {
       "title": "Check and issue",
@@ -308,24 +309,27 @@
       "issueOtp": "Issue with OTP",
       "issue": "Issue",
       "autosaved": "The form is saved in this browser as you type.",
-      "incharge": "Store In-Charge approval is on: this goes to the In-Charge first.",
-      "inchargeOver": "Store In-Charge approval is on: this goes to the In-Charge, then the over-limit lines go up the approval chain.",
-      "otp": "An OTP goes to your mobile or e-mail before the stock is issued.",
-      "otpOver": "An OTP is sent before issue. The over-limit lines are issued after approval; the rest now.",
-      "direct": "The stock is issued as soon as you confirm."
+      "otp": "A code is sent before the stock is issued. Type it here to issue.",
+      "otpOver": "The lines within the limit are issued now, with a code. The lines over the limit go to the AEN/SAEN.",
+      "direct": "The stock is issued as soon as you confirm.",
+      "always": "The AEN/SAEN approves every direct stock out of this store. You are told when you can issue it.",
+      "allOver": "Every line is over the limit: the AEN/SAEN is asked first. You are told when you can issue them."
     },
     "otp": {
       "title": "Enter the code",
       "sent": {
+        "incharge": "A 6-digit code was sent to the SSAE of the store ({{target}}). Ask them for it and type it here.",
         "issuer": "A 6-digit code was sent to {{target}} (you).",
         "receiver": "A 6-digit code was sent to {{target}} (the receiver)."
       },
       "code": {
+        "incharge": "Code of the SSAE",
         "issuer": "Issuer's code",
         "receiver": "Receiver's code"
       },
-      "cancel": "Cancel",
-      "confirm": "Confirm"
+      "cancel": "Cancel this issue",
+      "confirm": "Confirm",
+      "later": "Later"
     },
     "done": {
       "title": "Issue completed",
@@ -334,7 +338,6 @@
       "print": "Print",
       "done": "Done",
       "waiting": {
-        "incharge": "Waiting for the Store In-Charge. You will be told when it is approved.",
         "tier": "The over-limit lines are waiting for approval. You will be told when you can issue them."
       },
       "split": "The lines over the limit were separated and wait for approval; the rest are issued."
@@ -342,7 +345,7 @@
     "open": {
       "title": "Issues in progress",
       "office": "Office use",
-      "READY": "Approved, ready to hand over",
+      "READY": "Ready, waiting for the code",
       "WAITING_INCHARGE": "Waiting for the Store In-Charge",
       "WAITING_TIER": "Over the limit: waiting for approval",
       "issue": "Issue with OTP",
@@ -351,7 +354,9 @@
       "DRAFT": "Sent back or not sent yet",
       "reason": "Reason: {{reason}}",
       "correct": "Correct and send again",
-      "replace": "Replace what is typed in the form now?"
+      "replace": "Replace what is typed in the form now?",
+      "deny": "Not my instruction",
+      "denySure": "Say that this was not your instruction? The issue is cancelled and its writer is told."
     },
     "correcting": {
       "title": "You are correcting a paper that was sent back.",

@@ -601,7 +601,8 @@ test('a code that could not be sent does not hold the stock twice', async () => 
         gangs: [],
         employees: [person],
         work_types: [{ id: 'w1', code: 'R', name_bn: 'রুটিন', name_en: 'Routine' }],
-        needs_incharge: false,
+        approval: 'above_limit',
+        in_charge: false,
         otp_required: true,
       }),
     ),
@@ -618,7 +619,7 @@ test('a code that could not be sent does not hold the stock twice', async () => 
       return sms
         ? HttpResponse.json({
             otp_required: true,
-            challenges: { issuer: { challenge_id: 'c', channel: 'sms', masked_target: '***' } },
+            challenges: { incharge: { challenge_id: 'c', channel: 'sms', masked_target: '***' } },
           })
         : HttpResponse.json({}, { status: 503 });
     }),

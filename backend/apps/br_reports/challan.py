@@ -23,6 +23,7 @@ from django.utils.safestring import mark_safe
 from apps.br_org import holders
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
+from apps.br_store.services_out import confirmed_by
 from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
@@ -133,11 +134,12 @@ def _incharge(office: Office, approver_user: Any) -> Employee | None:
     return _staff(office, "SSAE/WAY")
 
 
-def _incharge_signed(office: Office, document_id: Any) -> dict[str, str]:
-    """The In-Charge's place on the paper. Who acted for the In-Charge signs, and the paper shows both names."""
-    action = _approval(document_id)
-    user = action.actor if action else None
-    stood_in = _acted_for(office, user, action.created_at) if action else None
+def _incharge_signed(office: Office, document_id: Any, confirmed: tuple[Any, Any] | None = None) -> dict[str, str]:
+    """The In-Charge's place on the paper. Who acted for the In-Charge signs, and the paper shows both names.
+    `confirmed`: who let a stock out go with their code, and when (13.3); else who approved it counts."""
+    action = None if confirmed else _approval(document_id)
+    user, at = confirmed or ((action.actor, action.created_at) if action else (None, None))
+    stood_in = _acted_for(office, user, at)
     if stood_in is not None and stood_in["post"] == "SSAE":
         person = _signed(Employee.objects.filter(user=user).select_related("designation").first(), user)
         person["acting"] = f"ভারপ্রাপ্ত, {stood_in['name_bn']} এর পক্ষে" if stood_in["name_bn"] else "ভারপ্রাপ্ত"
@@ -189,7 +191,7 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "signers": [
             ("গ্রহণকারী", receiver),
             ("স্টোর কিপার", _signed(_keeper(info.office, info.created_by), info.created_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id, confirmed_by(info))),
         ],
     }
 

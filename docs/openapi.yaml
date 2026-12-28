@@ -1819,6 +1819,31 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/direct-out/{id}/deny/:
+    post:
+      operationId: v1_br_direct_out_deny_create
+      description: The In-Charge answers "not my instruction"; the service checks
+        that it is them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/direct-out/{id}/otp/:
     post:
       operationId: v1_br_direct_out_otp_create
@@ -18079,6 +18104,8 @@ components:
         request_via:
           type: string
           minLength: 1
+        real_date:
+          type: string
         lines:
           type: array
           items:
@@ -23942,6 +23969,8 @@ components:
         request_via:
           type: string
           minLength: 1
+        real_date:
+          type: string
         lines:
           type: array
           items:

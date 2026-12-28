@@ -118,7 +118,6 @@ def test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer(org
 
 
 def test_the_inbox_shows_the_over_limit_child_of_a_split_issue(org, w):
-    w.incharge_off()
     w.limit()
     other = build_store(org, name="Other item")
     other.receive(300)

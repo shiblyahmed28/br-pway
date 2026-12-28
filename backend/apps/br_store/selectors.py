@@ -27,6 +27,11 @@ def stores(offices: QuerySet[Office]) -> list[Office]:
     return list(offices.filter(warehouse__isnull=False).exclude(status="CLOSED").order_by("key"))
 
 
+def keeps_stock_of(warehouse_ids: set[Any]) -> bool:
+    """Is one of these the warehouse of a BR store? Then the older stock endpoints are closed (BUG-203)."""
+    return Office.objects.filter(warehouse_id__in=warehouse_ids).exists()
+
+
 def defaults(organization: Organization) -> dict[str, Any]:
     return {
         "incharge": {
@@ -135,7 +140,7 @@ def direct_out_row(info: Any) -> dict[str, Any]:
         "receiver_kind": info.receiver_kind, "receiver_name_bn": employee.name_bn if employee else "",
         "receiver_name_en": employee.name_en if employee else "", "work_type": info.work_type.code,
         "split_parent": str(info.split_parent.document_id) if info.split_parent_id else None,
-        "created_at": info.created_at, "note": info.note,
+        "created_at": info.created_at, "real_date": info.real_date, "note": info.note,
         "items": [
             {"code": x.item.code, "name_bn": x.item.name_bn, "name_en": x.item.name_en, "qty": x.qty, "uom": x.uom.code}
             for x in info.document.lines.all()

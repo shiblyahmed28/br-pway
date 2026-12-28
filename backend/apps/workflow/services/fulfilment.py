@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from apps.inventory import selectors as inventory
-from apps.inventory.services import reservations
+from apps.inventory.services import door, reservations
 from apps.inventory.services.posting import (
     Identification,
     PostingLine,
@@ -195,6 +195,7 @@ def _locked(actor: User, organization: Organization, pk: uuid.UUID) -> Requisiti
         raise PermissionDeniedError()
     if not scope.includes_warehouse(requisition.warehouse_id):
         raise NotFoundError()
+    door.check([requisition.warehouse_id])
     return requisition
 
 
@@ -529,6 +530,7 @@ def choose_slot(actor: User, organization: Organization, pk: uuid.UUID, slot_id:
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.requester_id != actor.pk:
         _locked(actor, organization, pk)
+    door.check([requisition.warehouse_id])
     if requisition.state not in OPEN:
         raise InvalidState()
     slot = (

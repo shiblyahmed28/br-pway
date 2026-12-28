@@ -7,7 +7,7 @@ import { BR_STORE_NS } from '../i18n';
 interface Props {
   id: string;
   challan: string;
-  waiting: 'incharge' | 'tier' | null;
+  waiting: 'tier' | null;
   split: boolean;
   onDone: () => void;
 }

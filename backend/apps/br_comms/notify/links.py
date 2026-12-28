@@ -9,6 +9,7 @@ PAGES = {
     "br_transfer.request": "/br/transfer",
     "br_purchase.pr": "/br/pr/{id}",
     "br_store.directout": "/br/out",
+    "br_store.dailyout": "/br/reports",
     "br_store.stockin": "/br/in/list",
     "br_store.damage": "/br/returns",
     "br_store.audit": "/br/audit",

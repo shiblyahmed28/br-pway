@@ -41,7 +41,6 @@ NEW = {"line_no": 1, "grade": "NEW"}
 def world(org):
     made = World(org, build_store(org))
     made.stock(5000)
-    made.incharge_off()
     return made
 
 
@@ -150,7 +149,6 @@ def test_a_requisition_names_no_category_and_the_strictest_one_counts(world):
 
 # ---------------------------------------------------------------- what the month has used
 def test_both_routes_add_to_one_figure_and_unused_material_is_given_back(org, w):  # noqa: F811
-    w.incharge_off()
     mate = asker(w)
     w.limit(200, 800, post="MATE")
     pk = make(w, qty="150")["id"]
@@ -270,7 +268,6 @@ def test_a_requisition_above_the_limit_of_the_month_also_needs_the_aen(org, mate
 
 
 def test_direct_stock_out_uses_the_same_month(org, mate):
-    mate.incharge_off()
     mate.finish(issue(mate, Employee.objects.get(user=mate.req), 20))
     assert step(mate.ic, sent(mate, "11"), "approve").json()["state"] == "PENDING_APPROVAL"
 

@@ -43,7 +43,10 @@ export interface Lookup {
   gangs: GangRef[];
   employees: Person[];
   work_types: WorkTypeRef[];
-  needs_incharge: boolean;
+  /** Who answers before the issue: nobody, the AEN/SAEN above the limit, or the AEN/SAEN always. */
+  approval: 'never' | 'above_limit' | 'always';
+  /** The caller is the In-Charge of the store now (or acts for them). */
+  in_charge: boolean;
   otp_required: boolean;
 }
 
@@ -67,6 +70,8 @@ export interface DirectOutInput {
   office: string;
   receiver: { kind: string; employee?: string };
   request_via: string;
+  /** The day the material left the store; left out: today. */
+  real_date?: string;
   work: {
     work_type: string;
     line_side: string[];
@@ -200,6 +205,7 @@ export interface DirectOutFull extends DirectOutDoc {
   work_desc_bn: string;
   expects_recovery: boolean;
   expected_recovery_qty: string | null;
+  real_date: string;
   lines: (DirectOutDoc['lines'][number] & {
     item_name_bn: string;
     item_name_en: string;
@@ -252,6 +258,15 @@ export function useCancelOut() {
   return useMutation({
     mutationFn: (id: string) => apiFetch(`${BASE}/${id}/cancel/`, { method: 'POST' }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
+  });
+}
+
+/** The In-Charge says "not my instruction": the paper is cancelled and its writer is told. */
+export function useDenyOut() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`${BASE}/${id}/deny/`, { method: 'POST' }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
   });
 }
 

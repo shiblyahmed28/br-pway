@@ -207,7 +207,8 @@
     "pickItems": "Add items by name or by scanning.",
     "over": "Items over the limit go for approval first.",
     "sendCode": "Send code and issue",
-    "issue": "Issue"
+    "issue": "Issue",
+    "always": "The AEN/SAEN approves every stock out of this store first."
   },
   "start": {
     "railway": "Bangladesh Railway",

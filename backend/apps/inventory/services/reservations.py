@@ -23,6 +23,7 @@ from core.organizations.models import Organization
 
 from .. import selectors
 from ..models import ReservationState, StockReservation
+from . import door
 from .dimensions import Resolver
 from .posting import change_reserved, key_of
 
@@ -60,6 +61,7 @@ def reserve(
     locations = {
         x.pk: x for x in warehouse_selectors.locations(organization).filter(pk__in={h.location_id for h in holds})
     }
+    door.check(x.warehouse_id for x in locations.values())
     items = {x.pk: x for x in Item.objects.filter(organization=organization, pk__in={h.item_id for h in holds})}
     lots = dict(
         selectors.lots(organization).filter(pk__in={h.lot_id for h in holds if h.lot_id}).values_list("pk", "item_id")
@@ -110,6 +112,7 @@ def reserve(
 
 def _end(actor: User | None, row: StockReservation, state: str) -> None:
     """Give back what is left of a locked ACTIVE reservation."""
+    door.check([row.location.warehouse_id])
     left = row.qty - row.used
     change_reserved(row.organization, {key_of(row): -left}, actor)
     row.state, row.updated_by = state, actor

@@ -72,7 +72,7 @@ from ..models import (
     TransactionState,
     TransactionType,
 )
-from . import tracking
+from . import door, tracking
 from .defaults import default_dimension_ids
 from .valuation import Valuation, money
 
@@ -798,6 +798,8 @@ def _write(
     units: dict[uuid.UUID, Any],
     original: InventoryTransaction | None = None,
 ) -> PostingResult:
+    places = [x for line in lines for x in (line.source, line.target) if x is not None]
+    door.check([request.warehouse_id, *(x.warehouse_id for x in places)])
     organization = request.organization
     reversing = original is not None
     txn_type = TransactionType.REVERSAL if reversing else request.txn_type

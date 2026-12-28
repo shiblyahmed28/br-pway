@@ -153,7 +153,31 @@ def register_all() -> None:
         "সরাসরি ইস্যু সম্পন্ন",
         "Direct out posted",
         ("REQUESTER", "OFFICE_POST:SSAE"),
-        variables=("challan_no",),
+        variables=("challan_no", "who", "items"),
+    )
+    r(
+        "br.direct_out.code_sent",
+        "br_store",
+        "স্টক আউটের কোড পাঠানো হয়েছে",
+        "Stock out code sent",
+        ("SUBJECT",),
+        variables=("who", "items"),
+    )
+    r(
+        "br.direct_out.denied",
+        "br_store",
+        "স্টক আউট: এসএসএই-এর নির্দেশ নয়",
+        "Stock out: not the SSAE's instruction",
+        ("SUBJECT",),
+        variables=("who", "items"),
+    )
+    r(
+        "br.stock_out.daily",
+        "br_store",
+        "দৈনিক স্টক আউটের তালিকা",
+        "Daily list of stock out",
+        ("OFFICE_POST:AEN", "OFFICE_POST:SAEN"),
+        variables=("day", "count", "list"),
     )
     r(
         "br.direct_out.ready",

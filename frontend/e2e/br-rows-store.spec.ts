@@ -3,11 +3,13 @@ import type { Browser } from '@playwright/test';
 import {
   as,
   call,
+  choose,
   codeFor,
   facts,
   freshCodeLimit,
   inBackend,
   leave,
+  pickItem,
   shot,
   upload,
 } from './br-helpers';
@@ -51,16 +53,10 @@ test.beforeAll(() => {
   f = facts<Facts>(`
 import json
 from apps.br_org.models import Employee
-from apps.br_store import services
 from apps.br_store.models import WorkType
 from apps.br_org import services as org_services
-from apps.br_org.models import Office
 from apps.masterdata.models import Item
-from core.accounts.models import User
 org = org_services.br_organization()
-boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
-office = Office.objects.get(organization=org, key="${RB}")
-services.save_override(boss, org, office, "direct_out", incharge=False, inspection=None)
 man = Employee.objects.get(organization=org, user__username="01730000228")
 print("E2E " + json.dumps({
   "items": {i.name_bn: str(i.pk) for i in Item.objects.filter(organization=org)},
@@ -126,7 +122,7 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
       `/direct-out/${id}/otp/`,
     );
     expect(sent.status, sent.text).toBe(200);
-    const real = await codeFor(keeper, 'sk.rb', asked);
+    const real = await codeFor(keeper, 'ssae.rb', asked);
     const codes = (code: string) =>
       Object.fromEntries(
         Object.entries(sent.body.challenges).map(([role, c]) => [
@@ -180,19 +176,19 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.rb").update(created_at=F("created_at") - timedelta(minutes=15))`);
+OtpChallenge.objects.filter(user__username="ssae.rb").update(created_at=F("created_at") - timedelta(minutes=15))`);
   const sent = await call<{ challenges: Record<string, { challenge_id: string }> }>(
     keeper,
     'post',
     `/direct-out/${late.id}/otp/`,
   );
   expect(sent.status, sent.text).toBe(200);
-  const code = await codeFor(keeper, 'sk.rb', asked);
+  const code = await codeFor(keeper, 'ssae.rb', asked);
   inBackend(`
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.rb").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
+OtpChallenge.objects.filter(user__username="ssae.rb").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
   const codes = Object.fromEntries(
     Object.entries(sent.body.challenges).map(([r, c]) => [
       r,
@@ -635,9 +631,9 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   expect(open()).toBe(holds + 1);
   const asked = Date.now() - 1000;
   await send.click();
-  const code = await codeFor(keeper, 'sk.rb', asked);
+  const code = await codeFor(keeper, 'ssae.rb', asked);
   expect(open()).toBe(holds + 1); // still one open issue
-  await keeper.getByLabel("Issuer's code").fill(code);
+  await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
   await expect(keeper.getByText(/CH\//).first()).toBeVisible();
   await shot(keeper, 'rows-quick-out-done');
@@ -659,7 +655,7 @@ test('TC-STORE-31: a paper that was sent back is corrected on the page and sent 
   await expect(keeper.getByLabel('Quantity')).toHaveValue('700');
   await keeper.getByLabel('Quantity').fill('20');
   await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
-  await expect(keeper.getByLabel("Issuer's code")).toBeVisible();
+  await expect(keeper.getByLabel('Code of the SSAE')).toBeVisible();
   const now = (await call<Doc>(keeper, 'get', `/direct-out/${made.id}/`)).body;
   expect(now.stage).toBe('READY'); // the same paper, within the limit now
   expect(Number(now.lines[0]!.qty)).toBe(20);
@@ -814,4 +810,107 @@ test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the l
   } finally {
     await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
   }
+});
+
+/** Turns a setting for the whole organization; `null` gives back what the system ships with. */
+const rule = (key: string, value: string | null) =>
+  inBackend(`
+from apps.br_org import services as org_services
+from core.accounts.models import User
+from core.settings_registry import registry, services
+org = org_services.br_organization()
+boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
+value = ${value === null ? 'None' : `"${value}"`}
+services.set_value(boss, "${key}", registry.definition("${key}").default if value is None else value, organization=org)`);
+
+test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(await call<Doc>(keeper, 'post', '/direct-out/', issue([[CHAIR, 'PET', 3]])));
+  ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`));
+  await keeper.goto('/br/out');
+  const open = keeper.getByRole('region', { name: 'Issues in progress' });
+  await expect(open.getByRole('row', { name: /· 3 / }).first()).toBeVisible();
+  await expect(keeper.getByRole('button', { name: 'Not my instruction' })).toHaveCount(0);
+  expect((await call(keeper, 'post', `/direct-out/${made.id}/deny/`)).status).toBe(403);
+
+  const incharge = await people.incharge(browser);
+  await incharge.goto('/br/out');
+  const row = incharge.getByRole('row', { name: /· 3 / }).first();
+  await shot(incharge, 'out-not-mine');
+  await row.getByRole('button', { name: 'Not my instruction' }).click();
+  await incharge.locator('.ant-popconfirm .ant-btn-primary').click();
+  await expect(row).toHaveCount(0);
+  expect((await call<Doc>(keeper, 'get', `/direct-out/${made.id}/`)).body.stage).toBe('CANCELLED');
+  expect(held(CHAIR, 'PET')).toBe(before);
+  const told = facts<number>(`
+from apps.br_comms.models import Delivery
+print("E2E", Delivery.objects.filter(event_code="br.direct_out.denied", recipient__username="sk.rb").count())`);
+  expect(told).toBeGreaterThan(0);
+});
+
+test('TC-OUT-2: the setting says who answers first: never, or always the AEN/SAEN', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const send = async (qty: number) => {
+    const made = ok(await call<Doc>(keeper, 'post', '/direct-out/', issue([[CLIP, 'PET', qty]])));
+    const sent = ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`));
+    await call(keeper, 'post', `/direct-out/${made.id}/cancel/`);
+    return sent.stage;
+  };
+  try {
+    rule('br.approval.direct_out', 'never');
+    expect(await send(700)).toBe('READY');
+    rule('br.approval.direct_out', 'always');
+    expect(await send(2)).toBe('WAITING_TIER');
+    await keeper.goto('/br/out');
+    await expect(keeper.getByText(/approves every direct stock out/)).toHaveCount(0); // nothing chosen yet
+    await pickItem(keeper, CHAIR);
+    await expect(keeper.getByText(/approves every direct stock out/)).toBeVisible();
+    await expect(keeper.getByRole('button', { name: 'Send for approval' })).toBeVisible();
+    await shot(keeper, 'out-always');
+    await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  } finally {
+    rule('br.approval.direct_out', null);
+  }
+  expect(await send(700)).toBe('WAITING_TIER');
+});
+
+test('TC-OUT-3: the code can come later, and the day the material left is kept', async ({
+  browser,
+}) => {
+  freshCodeLimit();
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/out');
+  await keeper.waitForLoadState('networkidle');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  await choose(keeper, 'Gang', /74/);
+  await choose(keeper, 'Person', /Karim/);
+  await pickItem(keeper, CHAIR);
+  await keeper.getByLabel('Quantity').fill('4');
+  await choose(keeper, 'Work type', /./);
+  await keeper.getByLabel(/Description/).fill('Told on the phone yesterday');
+  const day = new Date(Date.now() + 6 * 3600_000 - 24 * 3600_000).toISOString().slice(0, 10); // yesterday in Dhaka
+  await keeper.getByLabel('Day the material left the store').fill(day);
+  await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
+  await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
+  await keeper.getByRole('button', { name: 'Later' }).click();
+  await expect(keeper.getByLabel('Quantity')).toHaveValue('');
+  const row = keeper.getByRole('row', { name: /· 4 / }).first();
+  await expect(row).toContainText('Ready, waiting for the code');
+  freshCodeLimit(); // the minute between two codes
+  const asked = Date.now() - 1000;
+  await row.getByRole('button', { name: 'Issue with OTP' }).click();
+  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  const challan = await keeper.getByTestId('challan-no').textContent();
+  const kept = facts<string>(`
+import json
+from apps.br_store.models import BrIssueInfo
+print("E2E " + json.dumps(BrIssueInfo.objects.get(challan_no="${challan}").real_date.isoformat()))`);
+  expect(kept).toBe(day);
+  await keeper.getByRole('button', { name: 'Done' }).click();
 });

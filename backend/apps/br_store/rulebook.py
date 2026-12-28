@@ -64,8 +64,7 @@ PAPERS: dict[str, Paper] = {
     p.code: p
     for p in (
         Paper("stock_in", ("br_stock_in_incharge",), "স্টক ইন", (INCHARGE, SUBDIV), "br.chain.stock_in", "direct_in", den_after=True),
-        # The In-Charge step of a stock out ends when the code goes to the In-Charge, CO-248.
-        Paper("direct_out", ("br_direct_out_incharge",), "সরাসরি ইস্যু: স্টোর ইনচার্জ", (INCHARGE,), "", "direct_out", must=False),
+        # Within the limit nobody is asked: the In-Charge confirms a stock out with the code (13.3).
         Paper("direct_out_over", ("br_direct_out_tier",), "সরাসরি ইস্যু: সীমা অতিক্রম", (SUBDIV,), "br.chain.over_limit"),
         Paper("requisition", ("requisition",), "চাহিদাপত্র", (INCHARGE,), den_after=True, less=True),
         Paper("purchase", ("br_pr",), "ক্রয় চাহিদা", (SUBDIV, DIVISION), "br.chain.pr", less=True),

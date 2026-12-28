@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from apps.br_comms import otp as otp_service
 from apps.br_org import selectors as org_selectors
+from apps.br_org.rules import setting
 from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
@@ -34,6 +35,7 @@ class DirectOutWriteSerializer(serializers.Serializer[Any]):
     receiver = serializers.DictField(required=False)
     work = serializers.DictField(required=False)
     request_via = serializers.CharField(required=False)
+    real_date = serializers.CharField(required=False, allow_blank=True)
     lines = serializers.ListField(child=serializers.DictField(), required=False)
 
 
@@ -136,7 +138,8 @@ class DirectOutLookupView(_Base):
             {
                 **selectors.receiver_lookup(organization, office),
                 "work_types": [w for w in selectors.work_types(organization) if w["is_active"]],
-                "needs_incharge": services_out.waits_for_incharge(_actor(request), organization, office),
+                "approval": str(setting(services_out.APPROVAL_RULE, office)),
+                "in_charge": _actor(request) in services_out.in_charge(office),
                 "otp_required": otp_service.enabled("DIRECT_OUT"),
             }
         )
@@ -191,6 +194,15 @@ class DirectOutSubmitView(_Step):
 class DirectOutCancelView(_Step):
     def run(self, request: Request, pk: uuid.UUID) -> None:
         services_out.cancel(_actor(request), current_organization(request), pk)
+
+
+class DirectOutDenyView(_Step):
+    """The In-Charge answers "not my instruction"; the service checks that it is them."""
+
+    required_permission = {"post": services_out.INCHARGE_APPROVE}
+
+    def run(self, request: Request, pk: uuid.UUID) -> None:
+        services_out.deny(_actor(request), current_organization(request), pk)
 
 
 class DirectOutOtpView(_Base):

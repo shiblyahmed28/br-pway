@@ -91,7 +91,7 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
   const [typed, setTyped] = useState(0); // a cancelled amount goes back to the saved one
   const fail = (e: unknown) => void message.error(errorText(e));
   const [office, setOffice] = useState<string | undefined>(undefined);
-  const [txn, setTxn] = useState<string>('direct_out');
+  const [txn, setTxn] = useState<string>('direct_in');
   const [answer, setAnswer] = useState<Answer>('off');
   const [reason, setReason] = useState('');
 

@@ -38,7 +38,7 @@ register_master(
         "Only above the limit", "শুধু সীমার বেশি হলে", True,
         "Decides whether a direct stock out goes to the AEN/SAEN never, only above the limit, or every time.",
         "সরাসরি স্টক আউট এইএন/এসএইএন-এর কাছে কখনও যাবে না, শুধু সীমার বেশি হলে যাবে, নাকি প্রতিবার যাবে তা ঠিক করে।",
-        ("br.approval.direct_out",), built_in="13.3",
+        ("br.approval.direct_out",),
     ),
     MasterRow(
         "stock_in_approval", APPROVALS,
@@ -132,7 +132,7 @@ register_master(
         "otp_receiver", OTP, "Who gets the stock-out OTP", "স্টক আউটের ওটিপি কে পাবেন", "SSAE", "এসএসএই", True,
         "Decides whose phone gets the code that confirms a stock out.",
         "স্টক আউট নিশ্চিত করার কোড কার ফোনে যাবে তা ঠিক করে।",
-        ("br.otp.direct_out_recipient",), built_in="13.3",
+        ("br.otp.direct_out_recipient",),
     ),
     MasterRow(
         "otp_channel", OTP, "OTP by SMS or email", "ওটিপি এসএমএস নাকি ইমেইলে", "SMS", "এসএমএস", False,

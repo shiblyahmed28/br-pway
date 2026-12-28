@@ -44,7 +44,6 @@ def test_two_parallel_confirms_post_once_with_one_challan(org):
     store = build_store(org)
     world = World(org, store)
     world.stock(100)
-    world.incharge_off()
     world.set("br.otp.direct_out_enabled", False)
     made = send(world.sk, "post", URL, world.body(10)).json()
     pk = made["id"]
@@ -78,7 +77,6 @@ def test_two_different_documents_confirmed_together_get_two_different_challan_nu
     store = build_store(org)
     world = World(org, store)
     world.stock(100)
-    world.incharge_off()
     world.set("br.otp.direct_out_enabled", False)
     ids = []
     for _ in range(2):

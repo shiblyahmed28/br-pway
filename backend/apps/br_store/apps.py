@@ -7,9 +7,12 @@ class BrStoreConfig(AppConfig):
     verbose_name = "BR: Store stock flows: direct out, stock in, requisitions, returns, audit"
 
     def ready(self) -> None:
+        from apps.inventory.services import door
+
         from . import (
             approval_notices,
             rulebook,
+            selectors,
             services_audit,
             services_in,
             services_limits,
@@ -28,5 +31,6 @@ class BrStoreConfig(AppConfig):
         services_reverse.register()
         services_waiting.register()
         services_limits.register()
+        door.close_for(selectors.keeps_stock_of)
         rulebook.register()
         approval_notices.connect()

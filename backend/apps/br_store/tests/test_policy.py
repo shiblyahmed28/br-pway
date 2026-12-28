@@ -19,16 +19,14 @@ def store(org):
 
 def test_incharge_follows_the_default_then_the_office_override(org, store):
     office = store.office
-    assert (
-        policy.incharge_required(office, "direct_out") is True and policy.incharge_required(office, "return") is False
-    )
-    services.save_override(store.actor, org, office, "direct_out", incharge=False, inspection=None, reason="one person")
-    assert policy.incharge_required(office, "direct_out") is False
+    assert policy.incharge_required(office, "direct_in") is True and policy.incharge_required(office, "return") is False
+    services.save_override(store.actor, org, office, "direct_in", incharge=False, inspection=None, reason="one person")
+    assert policy.incharge_required(office, "direct_in") is False
     assert policy.incharge_required(office, "audit_adj") is True  # other types keep the default
     settings_services.set_value(store.actor, "br.enforce.incharge_return", True, organization=org)
     assert policy.incharge_required(office, "return") is True  # the default moved, no override here
-    services.save_override(store.actor, org, office, "direct_out", incharge=None, inspection=None)  # both None: removed
-    assert policy.incharge_required(office, "direct_out") is True
+    services.save_override(store.actor, org, office, "direct_in", incharge=None, inspection=None)  # both None: removed
+    assert policy.incharge_required(office, "direct_in") is True
 
 
 def test_an_override_is_for_one_office_only(org, store):

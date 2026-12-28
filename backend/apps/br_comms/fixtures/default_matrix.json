@@ -36,6 +36,16 @@
    "SMS"
   ]
  },
+ "br.direct_out.code_sent": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.direct_out.denied": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
  "br.direct_out.posted": {
   "OFFICE_POST:SSAE": [
    "IN_APP"
@@ -326,6 +336,16 @@
  "br.stock_in.submitted": {
   "APPROVER": [
    "IN_APP"
+  ]
+ },
+ "br.stock_out.daily": {
+  "OFFICE_POST:AEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "OFFICE_POST:SAEN": [
+   "IN_APP",
+   "EMAIL"
   ]
  },
  "br.transfer.dispatch_waiting": {

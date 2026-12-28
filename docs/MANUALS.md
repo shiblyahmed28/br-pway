@@ -122,7 +122,7 @@ Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Sto
 
 | Task | Where | Short steps |
 |---|---|---|
-| Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Send for approval; later "Issues in progress" → Issue with OTP |
+| Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Issue with OTP → type the code the SSAE got; lines over the limit later from "Issues in progress" |
 | Receive material | Stock In | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
 | Hand over an approved requisition | Requisitions → To issue | Open → Issue now → Send collection code → Confirm collected |
 | Take back material | Returns | Return unused / Recovered / Damage / Category move |
@@ -156,21 +156,27 @@ flowchart TD
   A[Keeper: Direct stock out] --> B[Step 1 Receiver: gang member, other employee or office use]
   B --> C[Step 2 Items and quantity]
   C --> D[Step 3 Work: type, section, km from-to, recovered material]
-  D --> E[Step 4 Check and Send for approval]
-  E --> F[Store In-Charge approves]
-  F --> G{Lines over the limit?}
-  G -- no --> H[Ready to hand over]
+  D --> E[Step 4 Check and send]
+  E --> G{Lines over the limit?}
+  G -- no --> J[Code sent to the SSAE, with receiver and items]
   G -- yes --> I[AEN / SAEN approves the over-limit lines]
-  I --> H
-  H --> J[Keeper: Issues in progress, Issue with OTP]
-  J --> K[Code sent to the keeper's e-mail or phone]
-  K --> L[Enter code, Confirm]
+  I --> H[Keeper: Issues in progress, Issue with OTP]
+  H --> J
+  J --> K{SSAE}
+  K -- tells the code --> L[Enter code, Confirm]
+  K -- not my instruction --> X[Cancelled, the keeper is told]
   L --> M[Challan number, print challan in Bangla]
-  M --> N[Stock goes down]
+  M --> N[Stock goes down, the receiver gets a message]
 ```
 
 Notes
 - The warning "Above the limit. Limit 500 per issue, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
+- The code goes to the SSAE, or to the person who acts for them, also when the SSAE writes the paper. The keeper asks for it (by phone) and types it.
+- SSAE not reachable: press **Later**. The paper stays under "Issues in progress"; ask for a new code there with **Issue with OTP**.
+- SSAE did not order it: open Direct stock out (on the phone: Quick stock out) → "Issues in progress" → **Not my instruction**.
+- "Day the material left the store" is today unless you change it.
+- Each morning the AEN and SAEN get the list of everything that left their stores the day before.
+- The Admin decides under Master settings whether the AEN/SAEN is asked never, above the limit or always.
 - A part can be **Cancelled** in "Issues in progress" before it is handed over.
 - Work types fill a Bangla description by themselves; km can be typed as decimals (a `298/1` notation is awaiting a decision from Bangladesh Railway).
 
@@ -370,10 +376,10 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
 | 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; login message in Mailpit (offices are never deleted: use another code next time) |
-| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Limits (choose Cumilla) | Override in the list; ERC limit 500 per issue and 4,000 per month for each post; above it the AEN/SAEN decides |
+| 2 | `br.admin` | Store settings → Limits (choose Cumilla) | ERC limit 500 per issue and 4,000 per month for each post; above it the AEN/SAEN decides |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
-| 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
-| 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
+| 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Issue with OTP** | Warning that 800 is over the limit of 500; the code goes to `ssae.cml` |
+| 5 | `ssae.cml`, `sk.cml`, `aen.cml` | SSAE reads the code in Mailpit, sees the issue on the phone under Quick stock out; keeper types the code → Confirm → Print; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** → new code of the SSAE → Confirm → Print | Liners go out at once, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
 | 6 | `sk.cml`, `ssae.cml`, `aen.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve; AEN Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
 | 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Dispatch → print challan and gate pass; Cumilla: Receive | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
 | 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge and AEN approve | "In approval", "Awaiting supply", then "Closed" |

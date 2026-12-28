@@ -41,7 +41,6 @@ def ledger_closing(office):
 
 
 def test_closing_is_opening_plus_receipts_minus_issues_and_matches_the_ledger(org, w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")

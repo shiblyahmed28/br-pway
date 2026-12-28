@@ -1,0 +1,5 @@
+Subject: A stock out code was sent to you
+
+{{ actor_name }} is issuing from {{ office_name }}. Receiver {{ who }}, {{ items }}. If this is not your instruction, do not give the code: press “Not my instruction”.
+
+— BR P-Way MMS

@@ -63,6 +63,11 @@ CELERY_BEAT_SCHEDULE["br-remind-recovery"] = {  # type: ignore[has-type]
     "schedule": crontab(hour=8, minute=0),  # recovered material not yet back in the store
 }
 
+CELERY_BEAT_SCHEDULE["br-daily-stock-out"] = {  # type: ignore[has-type]
+    "task": "br_store.send_daily_out",
+    "schedule": crontab(hour=7, minute=30),  # yesterday's stock out for the AEN/SAEN
+}
+
 CELERY_BEAT_SCHEDULE["br-waiting-papers"] = {  # type: ignore[has-type]
     "task": "br_store.remind_and_escalate",
     "schedule": crontab(minute=20),  # hourly; reminds approvers and lets the DEN in after the days of the settings

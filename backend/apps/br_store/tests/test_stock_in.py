@@ -35,7 +35,6 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 @pytest.fixture
 def w(org):
     world = World(org, build_store(org))
-    world.incharge_off()  # the AEN is the only approver unless a test turns the In-Charge step on
     from apps.br_store import services
 
     for txn in ("direct_in", "in_against_pr", "in_project", "in_contract", "in_section_rehab", "in_recovered"):

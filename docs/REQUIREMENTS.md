@@ -13,10 +13,10 @@ This repo is its own project, built for a real pilot (see `docs/WORKFLOW.md` and
 
 ## 2. Demo story (drives `seed_br_demo` and the demo script in MANUALS.md)
 1. **Admin** opens the organogram and shows HQ → CE East/West → DEN → AEN/SAEN → 49 SSAE/WAY. Admin adds a new office, *SSAE/WAY Test (TST)*, under AEN/SAEN Cumilla. The roles `SSAE-TST` and `SK-TST` are created automatically. Admin creates a user, assigns the user to `SK-TST`, and the user gets a message with the page of the first login.
-2. Admin opens **Master settings**. Admin turns on *Store In-Charge approval* for direct stock out, sets the issue limit at Cumilla for Elastic Rail Clip 90 lb A to 500 per issue, and chooses OTP by **email** (SMS is mocked).
+2. Admin opens **Master settings**. Admin sets the issue limit at Cumilla for Elastic Rail Clip 90 lb A to 500 per issue, and chooses OTP by **email** (SMS is mocked).
 3. **Store Keeper SK-CML** logs in (password + emailed OTP). The dashboard shows 4 pending tasks, the reorder list and a monthly-return reminder.
 4. SK-CML does a **direct stock out** for Mate Abdul Karim of Gang 74: 800 ERCs and 350 GFN liners for "replace unserviceable, Up & Down line, km 298/1–301/9", with recovered material expected.
-5. **SSAE-CML** (In-Charge) approves on the phone (mobile PWA). The GFN line is issued after OTP. The ERC line (over the limit) goes to **AEN/SAEN Cumilla**, who approves it. The challan prints in Bangla.
+5. **SSAE-CML** (In-Charge) gets the code with receiver and items and tells it to the keeper. The GFN line is issued. The ERC line (over the limit) goes to **AEN/SAEN Cumilla**, who approves it. The challan prints in Bangla.
 6. Two days later, SK-CML records the **recovered** 285 U/S ERCs against that issue. They go into S A Return stock as U/S.
 7. **Mate Abdul Karim** opens the mobile app and requests 20 fish plates and 80 fish bolts. Only 12 fish plates are in stock. SSAE-CML approves 12 and sends a **store-to-store request**. AEN-CML uses "Where is it in stock?", sees Laksam has 184, and orders a transfer. Laksam dispatches with challan, gate pass and carrier. Cumilla receives it and the mate is notified.
 8. SSAE-CML raises a **purchase requisition**. It goes to AEN/SAEN Cumilla, then to DEN-1 Chattogram. When it is approved it shows "awaiting supply". Later a stock in against that requisition closes it.
@@ -65,7 +65,7 @@ Roles are created **per office** with the name `{POST}-{OFFICE_CODE}`. Each role
 | br_mobile | Mobile PWA for requesters, SSAE and officers | `modules/br_mobile.md` |
 
 ## 6. Main workflows (details in module docs)
-- **Direct stock out:** receiver (gang member / employee / office use) → lines (item, pool, grade, qty) → work details (work type, line Up/Down/Yard, km from–to, description, recovered material expected) → limit check per line → [In-Charge approval if enforced] → [over-limit lines: AEN/SAEN → DEN tiers] → OTP to the issuing user (channel from settings) → posted, challan number → notification. Lines within the limit post without waiting for over-limit lines.
+- **Direct stock out:** receiver (gang member / employee / office use) → lines (item, pool, grade, qty) → work details (work type, line Up/Down/Yard, km from–to, description, recovered material expected) → limit check per line → [over-limit lines: AEN/SAEN, DEN for a large excess when switched on] → OTP to the SSAE of the store (channel from settings) → posted, challan number → notification. Lines within the limit post without waiting for over-limit lines.
 - **Requisition (mobile or office):** requester → [In-Charge approve / send back / forward up / reject, partial quantities] → Store Keeper issues (partial/full; nominated collector) → collected (OTP confirmation) → requester tracking.
 - **Store-to-store transfer:** SSAE request → AEN/SAEN finder (offices in their scope) → order (goes to DEN when source and destination are under different AEN/SAEN offices) → source dispatches (challan + gate pass + carrier) → in transit → [inspection, if enforced] → destination receives (shortage recorded) → both notified.
 - **Purchase requisition:** SSAE → AEN/SAEN → DEN (chain configurable; e.g. CE above an amount) → approved, awaiting supply → stock in against the PR (partial receipts) → closed.

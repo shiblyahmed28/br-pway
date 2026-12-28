@@ -3,6 +3,7 @@
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from core.common.models import BaseModel, OrgOwnedModel
 
@@ -177,6 +178,7 @@ class BrIssueInfo(BaseModel, OrgOwnedModel):
     request_via = models.CharField(max_length=10, choices=RequestVia.choices, default=RequestVia.PHONE)
     work_type = models.ForeignKey(WorkType, on_delete=models.PROTECT, related_name="+")
     line_side = ArrayField(models.CharField(max_length=4), default=list, blank=True)  # Up, Down, Yard
+    real_date = models.DateField(default=timezone.localdate)  # the day the items left, not the day of the entry
     km_from = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     km_to = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     work_desc_bn = models.TextField(blank=True)  # goes to "To what work issued" of the B.R.E/1730

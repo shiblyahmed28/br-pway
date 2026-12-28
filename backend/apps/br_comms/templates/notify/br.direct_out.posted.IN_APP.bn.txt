@@ -1,3 +1,3 @@
 Subject: ইস্যু সম্পন্ন
 
-{{ office_name }} থেকে চালান {{ challan_no }} ইস্যু হয়েছে।
+{{ office_name }} থেকে চালান {{ challan_no }} ইস্যু হয়েছে। গ্রহীতা {{ who }}: {{ items }}।

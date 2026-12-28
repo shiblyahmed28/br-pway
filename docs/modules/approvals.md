@@ -14,7 +14,6 @@ The steps are those with the settings as delivered. `→` is one step after the 
 | Paper | Code | Keeper or requester entered | SSAE entered | May approve less | DEN after some days |
 |---|---|---|---|---|---|
 | Stock in (all kinds, recovered too) | `stock_in` | SSAE → AEN/SAEN | AEN/SAEN | no | yes |
-| Direct stock out, within the limit | `direct_out` | SSAE | - | no | no |
 | Direct stock out, above the limit | `direct_out_over` | AEN/SAEN | AEN/SAEN | no | no |
 | Requisition | `requisition` | SSAE | AEN/SAEN | yes | yes |
 | Purchase requisition | `purchase` | AEN/SAEN → DEN | AEN/SAEN → DEN | yes | no |
@@ -31,14 +30,15 @@ The steps are those with the settings as delivered. `→` is one step after the 
 
 Notes
 - **Purchase requisition:** above `br.pr.ce_threshold` (20 lakh) the CE is asked after the DEN.
-- **Direct stock out:** the SSAE's step stays until the code goes to the SSAE (13.3, CO-248). The same for the release of a transfer (13.6, CO-250).
+- **Direct stock out:** within the limit nobody approves; the SSAE confirms it with the code (13.3). `br.approval.direct_out` moves the border: `never` asks nobody, `above_limit` asks the AEN/SAEN for the lines above the limit, `always` asks them for every line. With an answer or without, the code is always needed. A paper that still waited for the SSAE when 13.3 came can be answered as before.
+- **Transfer release:** the SSAE's step stays until 13.6 (CO-250).
 - **Unused return:** the rule is here; the return itself asks from 13.7 on (CO-249).
 - **Above the limit** (`rulebook.above_limit`): the chain of `br.chain.over_limit`, the AEN/SAEN as delivered. With `br.approval.den_large_excess` on, the DEN too when the quantity is more than `br.approval.large_excess_times` (3) times the limit.
 - **Requisition above the limit:** the table shows the steps of a paper within the limit. When the last approver answers and a line is still above it, the AEN/SAEN are asked too, unless one of them has answered already (13.2).
 
 ## Rules
 1. **Nobody answers their own entry.** Everybody who wrote on a paper is an author: who made it, who changed it, who sent it, who counted. An author is never asked, not as acting person and not as DEN.
-2. **Entered by the SSAE:** the SSAE step goes, the next step stays. A paper is never left without a step, except the two releases above.
+2. **Entered by the SSAE:** the SSAE step goes, the next step stays. A paper is never left without a step, except the release of a transfer.
 3. **One answer is enough** where two posts share a step (`br.approver.subdiv`: AEN, SAEN or either).
 4. **Send back and reject need a reason.** A paper that was sent back is corrected by its writer and sent again. A refused paper is closed.
 5. **A smaller quantity** can be approved only where the table says so.

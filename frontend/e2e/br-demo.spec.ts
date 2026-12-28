@@ -142,26 +142,23 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await keeper.getByLabel('To km').fill('301/9');
   await expect(keeper.getByText(/500/).first()).toBeVisible(); // the limit, before anything is sent
   await shot(keeper, '4-form');
-  await keeper.getByRole('button', { name: 'Send for approval' }).click();
-  await expect(keeper.getByText(/Waiting for the Store In-Charge/).first()).toBeVisible();
-  await keeper.getByRole('button', { name: 'Done' }).click();
+  // the liners go out now with the code of the SSAE, while the clips wait for the AEN
+  let asked = Date.now() - 1000;
+  await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
+  await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
+  await shot(keeper, '5-code');
 
-  const incharge = await as(browser, 'ssae.rb', '/m/approvals', PHONE);
-  const paper = incharge.getByRole('link', { name: /800/ }).first();
-  await expect(paper).toBeVisible();
+  const incharge = await as(browser, 'ssae.rb', '/m/out', PHONE);
+  await expect(incharge.getByRole('row', { name: /350/ }).first()).toBeVisible();
+  await expect(incharge.getByRole('button', { name: 'Not my instruction' }).first()).toBeVisible();
   await shot(incharge, '5-phone');
-  await paper.click();
-  await incharge.getByRole('button', { name: 'Approve' }).click();
-  await expect(incharge.getByText('Your answer was saved.').first()).toBeVisible();
 
-  // the liners can go out now, while the clips wait for the AEN
-  await keeper.goto('/br/out');
-  await expect(
-    keeper
-      .getByRole('row', { name: /350/ })
-      .first()
-      .getByRole('button', { name: 'Issue with OTP' }),
-  ).toBeVisible();
+  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByText(/were separated and wait for approval/)).toBeVisible();
+  await shot(keeper, '5-challan-350');
+  await keeper.getByRole('button', { name: 'Done' }).click();
   await expect(
     keeper
       .getByRole('row', { name: /800/ })
@@ -182,16 +179,15 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
     .click();
 
   await keeper.goto('/br/out');
-  for (const part of ['350', '800']) {
-    const row = keeper.getByRole('row', { name: new RegExp(part) }).first();
-    const asked = Date.now() - 1000;
-    await row.getByRole('button', { name: 'Issue with OTP' }).click();
-    await keeper.getByLabel("Issuer's code").fill(await codeFor(keeper, 'sk.rb', asked));
-    await keeper.getByRole('button', { name: 'Confirm' }).click();
-    await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
-    await shot(keeper, `5-challan-${part}`);
-    await keeper.getByRole('button', { name: 'Done' }).click();
-  }
+  const row = keeper.getByRole('row', { name: /800/ }).first();
+  freshCodeLimit(); // the minute between two codes
+  asked = Date.now() - 1000;
+  await row.getByRole('button', { name: 'Issue with OTP' }).click();
+  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await shot(keeper, '5-challan-800');
+  await keeper.getByRole('button', { name: 'Done' }).click();
 });
 
 test('6. old clips come back against the issue; in stock once the AEN agrees', async ({

@@ -4,6 +4,17 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.3 Direct stock out
+- The code of a stock out goes to the SSAE of the store, or to who acts for them, with the receiver, the number of items and the main item. It replaces the approval of the SSAE (CO-228, CO-248).
+- The setting `br.approval.direct_out` works: the AEN/SAEN is asked never, above the limit, or always. Lines within the limit leave the store while the others wait.
+- "Not my instruction": the SSAE cancels an issue they did not order, and the writer is told.
+- When the stock changed before the code was typed, nothing is issued and the message names the item.
+- The receiver gets a message with challan number and items; without a login as SMS. The AEN and SAEN get a list of all stock out of the day before every morning.
+- New field: the day the material left the store. The code box has "Later", which keeps the paper.
+- The older stock, transfer and requisition addresses no longer change the stock of a BR store (BUG-203).
+- Gone: the switch "In-Charge approval" of a direct stock out.
+- After the update: `migrate`, and restart `beat` and `worker`.
+
 ### 13.2 Limits per post and person
 - A limit is now for a post (mate, keyman, wayman, other) or one person, for an item or a category, for one store or every store; per issue and per month. The first one found counts, and without one the SSAE decides alone.
 - Requisitions follow the limits too (BUG-201), and both ways out of the store use up one monthly figure. Approved and not yet collected counts, unused items that came back do not.

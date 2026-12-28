@@ -1,14 +1,14 @@
 """br_store settings (docs/modules/br_store.md). One store's own answer is a value of the
 same setting for that store (11.3). Setting keys allow at most three dot-separated parts, so the
-transaction type is joined with an underscore: `br.enforce.incharge_direct_out`."""
+transaction type is joined with an underscore: `br.enforce.incharge_direct_in`."""
 
 from apps.br_items.settings_defs import CHAIN_PATTERN
 from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 # txn type -> (English, Bangla); order as in the module doc. In-Charge approval is on for all but RETURN.
+# A direct stock out is not here: the In-Charge confirms it with the code instead (13.3).
 TXN_TYPES = {
     "req_issue": ("requisition issue", "চাহিদাপত্র অনুযায়ী ইস্যু"),
-    "direct_out": ("direct stock out", "সরাসরি স্টক আউট"),
     "direct_in": ("direct stock in", "সরাসরি স্টক ইন"),
     "in_against_pr": ("stock in against a purchase requisition", "ক্রয় চাহিদা অনুযায়ী স্টক ইন"),
     "in_project": ("stock in from a project", "প্রকল্প থেকে স্টক ইন"),

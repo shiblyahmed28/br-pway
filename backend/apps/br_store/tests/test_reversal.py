@@ -61,7 +61,6 @@ def receipt(w, qty="10"):
 
 
 def posted_out(w, qty=30):
-    w.incharge_off()
     pk = w.create(qty)["id"]
     w.go(pk, "submit")
     assert w.finish(pk).json()["stage"] == "POSTED"

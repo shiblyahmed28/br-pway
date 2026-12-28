@@ -140,6 +140,11 @@ The owner fills in the VM.
 ## Updating an install made before 11.2
 The database got a new name. It is written into the data at the first start, so **a running install keeps its own**: leave the lines `COMPOSE_PROJECT_NAME`, `POSTGRES_*` and `DATABASE_URL` of its `.env` as they are, and do not copy the new ones from `.env.example`. If one of these lines is missing, add it with the value the install was started with **before** the update. Then `make up`, `make migrate` and `make br-setup` (it switches off the permissions of the removed parts).
 
+## Updating an install made before 13.3
+1. `make migrate`, then restart `beat` and `worker`: `beat` sends the daily list of all stock out at 07:30.
+2. From now on the code of a stock out goes to the SSAE of the store. Every store needs an SSAE with a mobile number or an e-mail address, or a person who acts for them. If the setting `br.otp.direct_out_recipient` was changed by hand before, look at it under Master settings.
+3. The switch "In-Charge approval" of a direct stock out is gone; an old value stays in the table, unread. Papers that wait for the SSAE can still be answered.
+
 ## Updating an install made before 13.2
 `make migrate`. It copies the old limits to the new table and prints how many: every limit of a store becomes four, one per post, with the same quantities. If it says that some had an amount in taka, those amounts are not used any more. No command after it.
 

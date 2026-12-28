@@ -64,8 +64,8 @@ class Store:
             )  # fmt: skip
         return post_transaction(request, self.actor, str(uuid.uuid4()))
 
-    def receive(self, qty: Any, pool: str = "IMP") -> PostingResult:
-        return self.post("RECEIPT", self.line(qty, pool))
+    def receive(self, qty: Any, pool: str = "IMP", item: Any = None) -> PostingResult:
+        return self.post("RECEIPT", self.line(qty, pool, item=item))
 
     def issue(self, qty: Any, pool: str = "IMP") -> PostingResult:
         return self.post("ISSUE", self.line(qty, pool, issue=True))

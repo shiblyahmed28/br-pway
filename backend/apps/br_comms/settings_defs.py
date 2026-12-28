@@ -21,10 +21,10 @@ register(
     SettingDef(
         "br.otp.direct_out_recipient",
         SettingType.CHOICE,
-        "issuer",
+        "incharge",
         "Who receives the direct stock out OTP",
         "সরাসরি স্টক আউটের ওটিপি কে পাবেন",
-        choices=("issuer", "receiver", "both", "incharge"),
+        choices=("incharge", "issuer", "receiver", "both"),
         levels=PER_STORE,
     ),
     SettingDef(

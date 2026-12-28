@@ -1,0 +1,4 @@
+Subject: {{ day }}: list of stock out ({{ count }})
+
+What left your stores on {{ day }}:
+{{ list }}

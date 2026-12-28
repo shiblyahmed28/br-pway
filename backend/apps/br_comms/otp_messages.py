@@ -1,5 +1,6 @@
 """The wording of the code messages (bn and en). 2.3 moves these into the notification templates; until then they live
-here. An SMS stays within one UCS-2 part (70 characters)."""
+here. An SMS stays within one UCS-2 part (70 characters); the code of a stock out also says what it confirms (`about`)
+and may take three."""
 
 from __future__ import annotations
 
@@ -19,9 +20,13 @@ SMS_LABEL = {  # shorter, for the 70-character limit
 }
 
 
-def email_text(purpose: str, code: str, minutes: int, language: str) -> tuple[str, str]:
+def email_text(purpose: str, code: str, minutes: int, language: str, about: str = "") -> tuple[str, str]:
     """(subject, body)."""
     en, bn = LABEL[purpose]
+    if about:
+        subject, body = email_text(purpose, code, minutes, language)
+        first, _, rest = body.partition("\n")
+        return subject, f"{first}\n{about}\n{rest}"
     if language == "bn":
         return (
             f"বিআর পি-ওয়ে এমএমএস: আপনার কোড {code}",
@@ -35,7 +40,13 @@ def email_text(purpose: str, code: str, minutes: int, language: str) -> tuple[st
     )
 
 
-def sms_text(purpose: str, code: str, minutes: int, language: str) -> str:
+ABOUT_MAX = 130  # with the rest of the text three UCS-2 parts
+
+
+def sms_text(purpose: str, code: str, minutes: int, language: str, about: str = "") -> str:
+    if about:
+        short = about if len(about) <= ABOUT_MAX else f"{about[: ABOUT_MAX - 1]}…"
+        return f"{sms_text(purpose, code, minutes, language)} {short}"
     if language == "bn":
         return f"BR P-Way: {SMS_LABEL[purpose]} কোড {code}। {minutes} মিনিট বৈধ।"
     return f"BR P-Way code {code} ({LABEL[purpose][0]}). Valid {minutes} min."

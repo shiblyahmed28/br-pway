@@ -133,3 +133,19 @@ Decision:
 - Excel never removes a limit, and one wrong row stops the file.
 Why: one rule for every way out of the store, and a figure nobody can get around by taking the other route.
 Consequences: after the update the migration prints how many limits moved.
+
+### D-BR-130: The code of the SSAE replaces their approval of a direct stock out  (2026-12-29) · Status: accepted
+Context: 13.3. In the first build the SSAE approved a keeper's stock out, and then the keeper got the code on their own phone. `docs/WORKFLOW.md` wants one step: the code goes to the SSAE. These details were not written there.
+Decision:
+- `br.otp.direct_out_recipient` is `incharge` as delivered; `both` means SSAE and receiver. The switch `br.enforce.incharge_direct_out` is gone. The approval type stays known, so papers that were waiting can be answered. Closes CO-228 and CO-248 for the stock out.
+- Whoever may issue at the store may type the code. The right code counts, not who types it.
+- A code is worthless when another person became SSAE (or acts for them) after it was sent.
+- "Later" keeps the paper and its hold; only "Cancel this issue" gives it up. Before, closing the box cancelled the paper, which does not fit when the code comes from somebody else.
+- "Not my instruction" cancels the whole paper, with the part that waits for the AEN/SAEN.
+- The "main item" in the message is the first line.
+- On the challan the SSAE whose code let the stock go stands at "Store In-Charge", with their stored signature, as the approver did before (D-BR-093).
+- The daily list covers direct stock out and requisition issues. Transfers are left out: the AEN orders them.
+- `real_date` is stored and shown from now on; it counts for stock, limits and reports from 13.5 (CO-251).
+- BUG-203: the check sits in the stock services, not in the single endpoints, and asks which route the request came by. Closing endpoints one by one would leave a new one open.
+Why: the SSAE confirms with one call, and nobody can take stock out without them knowing.
+Consequences: a store without an SSAE cannot issue; the message says so. Wrong codes typed by a keeper count for the SSAE's code entry: three failed codes in a row lock it until the Admin opens it.

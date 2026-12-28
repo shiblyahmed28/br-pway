@@ -83,7 +83,7 @@ async function loadPaper(id: string, office: string, types: WorkTypeRef[]): Prom
   return fromPaper(paper, stock.flat(), types);
 }
 
-type Waiting = 'incharge' | 'tier' | null;
+type Waiting = 'tier' | null;
 
 function Wizard({ office }: { office: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
@@ -193,7 +193,6 @@ function Wizard({ office }: { office: string }) {
         ...(form.paper ? { paper: form.paper } : {}),
       });
       setDoc(sent);
-      if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
       const asked = await askOtp.mutateAsync(sent.id);
       if (!asked.otp_required)
@@ -218,6 +217,12 @@ function Wizard({ office }: { office: string }) {
     if (doc) cancel.mutate(doc.id);
     setAsk(null);
     setDoc(null);
+  };
+  /** The code comes later: the paper waits in the list above, so the form starts new. */
+  const later = () => {
+    setAsk(null);
+    setDoc(null);
+    reset();
   };
   const reset = () => {
     forget();
@@ -270,7 +275,7 @@ function Wizard({ office }: { office: string }) {
           }
           onChange={(lines) => change({ lines })}
         />
-        <LimitBanner over={over} />
+        <LimitBanner over={over} asks={data.approval === 'above_limit'} />
       </Card>
       <Card n={3} title={t('out.work.title')}>
         <WorkSection form={form} lookup={data} onChange={change} />
@@ -280,7 +285,7 @@ function Wizard({ office }: { office: string }) {
           form={form}
           items={items}
           isOver={(l) => Boolean(limitOf(l)?.over)}
-          needsIncharge={data.needs_incharge}
+          approval={data.approval}
           otpRequired={data.otp_required}
           ready={ready}
           busy={send.isPending || askOtp.isPending}
@@ -294,6 +299,7 @@ function Wizard({ office }: { office: string }) {
           error={otpError}
           busy={confirm.isPending}
           onConfirm={(c) => void submitCodes(c)}
+          onLater={later}
           onCancel={abandon}
         />
       )}

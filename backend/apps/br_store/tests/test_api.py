@@ -31,7 +31,7 @@ def audited(action):
 
 def test_the_overview_has_every_section(org, admin, store):
     data = send(admin, "get", BASE).json()
-    assert data["enforcement"]["defaults"]["incharge"]["direct_out"]["on"] is True
+    assert data["enforcement"]["defaults"]["incharge"]["direct_in"]["on"] is True
     assert data["enforcement"]["defaults"]["incharge"]["return"]["on"] is False
     assert data["enforcement"]["defaults"]["inspection_min_value"] == 500000
     assert {c["doc_type"] for c in data["chains"]} == {
@@ -48,14 +48,14 @@ def test_defaults_are_saved_and_audited_with_old_and_new_values(org, admin, stor
         BASE + "defaults/",
         {
             **WHY,
-            "incharge": {"direct_out": False, "return": True},
+            "incharge": {"direct_in": False, "return": True},
             "inspection_transfer": True,
             "inspection_min_value": 0,
         },
     )
     assert res.status_code == 200
     body = send(admin, "get", BASE).json()["enforcement"]["defaults"]
-    assert body["incharge"]["direct_out"]["on"] is False and body["incharge"]["return"]["on"] is True
+    assert body["incharge"]["direct_in"]["on"] is False and body["incharge"]["return"]["on"] is True
     assert body["inspection_transfer"] is True and body["inspection_min_value"] == 0
     changes = [e.changes for e in audited("settings.value.changed")]  # the key itself is masked in the audit log
     assert {"key": "***", "level": "ORGANIZATION", "before": None, "after": False, **WHY} in changes
@@ -71,13 +71,13 @@ def test_defaults_are_saved_and_audited_with_old_and_new_values(org, admin, stor
 
 
 def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
-    put = {"office": CML, "txn_type": "direct_out", "incharge_required": False, "reason": "one person"}
+    put = {"office": CML, "txn_type": "direct_in", "incharge_required": False, "reason": "one person"}
     assert send(admin, "put", BASE + "overrides/", put).status_code == 200
     listed = send(admin, "get", BASE).json()["enforcement"]["overrides"]
     assert listed == [
         {
             "office": CML,
-            "txn_type": "direct_out",
+            "txn_type": "direct_in",
             "incharge_required": False,
             "inspection_required": None,
             "reason": "one person",
@@ -85,10 +85,10 @@ def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
     ]
     send(admin, "put", BASE + "overrides/", {**put, "incharge_required": True, "reason": "two again"})
     send(
-        admin, "put", BASE + "overrides/", {**WHY, "office": CML, "txn_type": "direct_out"}
+        admin, "put", BASE + "overrides/", {**WHY, "office": CML, "txn_type": "direct_in"}
     )  # both null: the general rule
     assert send(admin, "get", BASE).json()["enforcement"]["overrides"] == []
-    kept = SettingChange.objects.filter(key="br.enforce.incharge_direct_out").order_by("created_at", "id")
+    kept = SettingChange.objects.filter(key="br.enforce.incharge_direct_in").order_by("created_at", "id")
     assert [(c.old_value, c.new_value, c.reason) for c in kept] == [
         (None, False, "one person"), (False, True, "two again"), (True, None, WHY["reason"]),
     ]  # fmt: skip
@@ -97,7 +97,7 @@ def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
 def test_every_change_of_a_rule_needs_a_reason(org, admin, store):
     for path, body in (
         ("defaults/", {"inspection_transfer": True}),
-        ("overrides/", {"office": CML, "txn_type": "direct_out", "incharge_required": False}),
+        ("overrides/", {"office": CML, "txn_type": "direct_in", "incharge_required": False}),
         ("chains/", {"doc_type": "damage", "chain": ["division"]}),
         ("approver/", {"mode": "aen"}),
     ):
@@ -110,7 +110,7 @@ def test_an_override_checks_the_type_and_the_kind_of_answer(org, admin, store):
     bad = [
         {**WHY, "office": CML, "txn_type": "nonsense", "incharge_required": True},
         {**WHY, "office": CML, "txn_type": "transfer_receive", "incharge_required": True},
-        {**WHY, "office": CML, "txn_type": "direct_out", "inspection_required": True},
+        {**WHY, "office": CML, "txn_type": "direct_in", "inspection_required": True},
     ]
     assert [send(admin, "put", BASE + "overrides/", b).status_code for b in bad] == [400, 400, 400]
     ok = {**WHY, "office": CML, "txn_type": "transfer_receive", "inspection_required": True}

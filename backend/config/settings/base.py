@@ -59,6 +59,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",  # sets the cookie; `br_login.authentication` checks it for API calls
     "core.rbac.middleware.RbacRequestCacheMiddleware",
     "core.audit.middleware.AuditContextMiddleware",
+    "apps.inventory.middleware.StockDoorMiddleware",  # which route a stock change came by (BUG-203)
 ]
 
 AUTH_USER_MODEL = "accounts.User"

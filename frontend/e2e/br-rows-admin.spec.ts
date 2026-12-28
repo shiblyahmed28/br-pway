@@ -258,10 +258,10 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
   const read = async () => ok(await call<Settings>(admin, 'get', S));
   const start = await read();
   try {
-    ok(await call(admin, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_out: false } }));
+    ok(await call(admin, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_in: false } }));
     await admin.reload();
     await expect(nav).toBeVisible();
-    expect((await read()).enforcement.defaults.incharge.direct_out!.on).toBe(false);
+    expect((await read()).enforcement.defaults.incharge.direct_in!.on).toBe(false);
     const change = lastAudit('settings.value.changed');
     expect(change?.after).toBe(false);
     expect(change).toHaveProperty('before');
@@ -332,7 +332,7 @@ print("E2E " + json.dumps([[s.resolver for s in rulebook.steps("opening", Office
     await call(admin, 'put', `${S}overrides/`, { ...WHY, office: KST, txn_type: 'opening' });
     await call(admin, 'put', `${S}defaults/`, {
       ...WHY,
-      incharge: { direct_out: start.enforcement.defaults.incharge.direct_out!.on },
+      incharge: { direct_in: start.enforcement.defaults.incharge.direct_in!.on },
     });
     await call(admin, 'put', `${S}chains/`, {
       ...WHY,
@@ -353,7 +353,7 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
     expect((await call(narrow, 'get', `${S}limits/?office=${KST}`)).status).toBe(403);
     expect((await call(narrow, 'get', `${S}limits/?office=${RB}`)).status).toBe(403);
     expect(
-      (await call(narrow, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_out: true } }))
+      (await call(narrow, 'put', `${S}defaults/`, { ...WHY, incharge: { direct_in: true } }))
         .status,
     ).toBe(403);
   } finally {

@@ -20,7 +20,7 @@ flowchart TB
     B10[br_mobile UI only] --> B4
   end
 ```
-BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`.
+BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`, and for a BR store only on the routes `/api/v1/br/` and `/api/v1/approvals/` (`inventory/services/door.py`).
 
 ## Runtime
 ```mermaid

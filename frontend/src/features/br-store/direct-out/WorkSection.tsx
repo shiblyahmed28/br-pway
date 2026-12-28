@@ -1,6 +1,7 @@
 import { Input, Select, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { Lookup } from '@/api/brDirectOut';
+import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS } from '../i18n';
 import { SIDES } from './state';
 import type { FormState } from './state';
@@ -82,6 +83,16 @@ export function WorkSection({ form, lookup, onChange }: Props) {
           />
         </label>
       </div>
+      <label className="br-out-field" style={{ maxWidth: 220 }}>
+        <span>{t('out.work.realDate')}</span>
+        <Input
+          type="date"
+          aria-label={t('out.work.realDate')}
+          max={todayInDhaka()}
+          value={form.realDate || todayInDhaka()}
+          onChange={(e) => onChange({ realDate: e.target.value })}
+        />
+      </label>
       <label className="br-out-field">
         <span>{t('out.work.description')}</span>
         <Input.TextArea

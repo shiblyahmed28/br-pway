@@ -43,7 +43,6 @@ def test_current_stock_totals_match_the_stock_view(org, w):  # noqa: F811
 
 
 def test_the_register_balances_and_splits_receipts_and_issues(org, w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -157,7 +156,6 @@ def test_another_store_sees_none_of_this_stores_figures(org, lab):  # noqa: F811
 
 
 def test_every_report_downloads_in_the_three_formats(org, w):  # noqa: F811
-    w.incharge_off()
     for code in CODES:
         pdf = send(w.sk, "get", f"/reports/{code}/?fmt=pdf")
         assert pdf["Content-Type"] == "application/pdf" and pdf.content.startswith(b"%PDF")

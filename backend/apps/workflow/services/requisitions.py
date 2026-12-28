@@ -13,6 +13,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from apps.inventory.services import door
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata import services as masterdata
 from apps.warehouses import selectors as warehouses
@@ -123,6 +124,7 @@ def _store(organization: Organization, warehouse_id: uuid.UUID) -> Any:
         raise NotFoundError()
     if not store.is_active:
         raise invalid("warehouse", "This warehouse is deactivated.", "গুদামটি নিষ্ক্রিয়।", "inactive")
+    door.check([warehouse_id])
     return store
 
 
@@ -161,6 +163,7 @@ def _own(actor: User, organization: Organization, pk: uuid.UUID, if_match: str |
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.requester_id != actor.pk or not rbac.effective_scope(actor, organization, CREATE).granted:
         raise PermissionDeniedError()
+    door.check([requisition.warehouse_id])
     requisition.check_if_match(if_match)
     return requisition
 
