@@ -5,10 +5,12 @@ import {
   call,
   choose,
   codeFor,
+  enterCode,
   facts,
   freshCodeLimit,
   inBackend,
   leave,
+  loginInEnglish,
   shot,
   upload,
 } from './br-helpers';
@@ -677,16 +679,16 @@ services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-KST")], a
     ok(await call(admin, 'put', '/notify/matrix/', { cells: [cell(false)] }));
   }
   const person = await (await browser.newContext({ locale: 'en-US' })).newPage();
-  await person.goto('/br/set-password');
-  await person.evaluate(() => localStorage.setItem('br-lang', 'en'));
-  await person.reload();
-  await person.getByLabel('E-mail address or mobile number').fill(mobile);
+  await person.goto('/login/first');
+  await loginInEnglish(person);
+  await person.getByLabel('Mobile number').fill(mobile);
   const asked = Date.now() - 1000;
   await person.getByRole('button', { name: 'Send the code' }).click();
-  await person.getByLabel('Code').fill(await codeFor(person, mobile, asked));
+  await person.locator('.ant-otp input').first().waitFor();
+  await enterCode(person, await codeFor(person, mobile, asked));
   await person.getByLabel('New password').fill(`Pway${mobile}Test`);
-  await person.getByLabel('Repeat the password').fill(`Pway${mobile}Test`);
-  await person.getByRole('button', { name: 'Save the password' }).click();
+  await person.getByLabel('The same again').fill(`Pway${mobile}Test`);
+  await person.getByRole('button', { name: 'Save and log in' }).click();
   await expect(person.getByText('Your password is set')).toBeVisible();
   await shot(person, 'rows-mobile-password');
   await person.context().close();

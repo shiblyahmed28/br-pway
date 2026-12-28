@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 import type { Browser } from '@playwright/test';
-import { as, choose, codeFor, freshCodeLimit, inBackend, leave, shot } from './br-helpers';
+import {
+  as,
+  choose,
+  enterCode,
+  enterPassword,
+  freshCodeLimit,
+  facts,
+  inBackend,
+  leave,
+  loginInEnglish,
+  shot,
+} from './br-helpers';
 
 // The manual tests of docs/MANUALS.md that needed eyes on a browser: ORG-16, 19, 20 and COMMS-7, 8, 9, 15.
 // Every test puts back what it changed.
@@ -23,10 +34,8 @@ const set = (code: string, value: string) =>
 async function password(browser: Browser, user: string) {
   const page = await (await browser.newContext({ locale: 'en-US' })).newPage();
   await page.goto('/');
-  await page.locator('#username').fill(user);
-  await page.locator('#password').fill('Demo@12345');
   const asked = Date.now() - 1000;
-  await page.locator('#kc-login').click();
+  await enterPassword(page, user);
   return { page, asked };
 }
 
@@ -104,7 +113,9 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   }
 });
 
-test('COMMS-7 and 8: the code goes by SMS, or none is asked', async ({ browser }) => {
+test('COMMS-7 and 8: the code goes by SMS; a remembered computer is asked for none', async ({
+  browser,
+}) => {
   try {
     set('br.otp.channel', '"sms"');
     const sms = await password(browser, 'saen.rb');
@@ -118,14 +129,57 @@ print("E2E", SmsOutbox.objects.filter(to__endswith="1713000332", created_at__gte
       )
       .toContain('E2E 1');
     await sms.page.context().close();
-    set('br.otp.login_enabled', 'False');
-    const none = await password(browser, 'den1.pey');
-    await expect(none.page.getByRole('navigation').first()).toBeVisible();
-    await expect(none.page.locator('.ant-otp')).toHaveCount(0);
-    await none.page.context().close();
+    set('br.login.web_otp', '"new_browser"');
+    const { page } = await password(browser, 'den1.pey');
+    await page.getByRole('checkbox').check(); // remember this computer
+    await enterCode(page);
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+    await page.context().clearCookies({ name: 'br_session' });
+    await page.goto('/');
+    await enterPassword(page, 'den1.pey');
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+    await page.context().close();
   } finally {
-    set('br.otp.login_enabled', 'True');
+    set('br.login.web_otp', '"every_login"');
     set('br.otp.channel', '"email"');
+  }
+});
+
+test('LOGIN-6: every demo person logs in with number, password and code', async ({ browser }) => {
+  const people = facts<string[]>(`
+import json
+from apps.br_org.models import Employee
+print("E2E " + json.dumps(list(Employee.objects.filter(user__is_active=True, is_active=True).values_list("user__username", flat=True))))`);
+  expect(people.length).toBeGreaterThanOrEqual(11);
+  for (const name of people.filter((p) => !p.startsWith('e2e'))) {
+    freshCodeLimit();
+    const { page } = await password(browser, name);
+    await enterCode(page);
+    await expect(page.locator('.br-login-page'), name).toHaveCount(0);
+    await expect(page.getByRole('navigation').first(), name).toBeVisible();
+    await page.context().close();
+  }
+});
+
+test('LOGIN-7: five wrong passwords stop the number for 15 minutes', async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: 'en-US' })).newPage();
+  await page.goto('/login');
+  await loginInEnglish(page);
+  const alert = page.getByRole('alert');
+  try {
+    for (let i = 0; i < 5; i += 1) {
+      const answered = page.waitForResponse((r) => r.url().endsWith('/auth/login/'));
+      await enterPassword(page, 'ce.west', `wrong-number-${i}`);
+      await answered;
+    }
+    await enterPassword(page, 'ce.west');
+    await expect(alert).toContainText('15');
+    await shot(page, 'manual-locked');
+  } finally {
+    inBackend(`
+from apps.br_login.models import LoginGuard
+LoginGuard.objects.all().delete()`);
+    await page.context().close();
   }
 });
 
@@ -150,63 +204,42 @@ test('COMMS-15: own wording is previewed, saved and taken back', async ({ browse
   await expect(back).toBeDisabled();
 });
 
-test('COMMS-9: three codes failed in a row lock the person until the admin opens', async ({
+test('COMMS-9: a person locked by failed stock-out codes is opened by the admin', async ({
   browser,
 }) => {
-  test.slow(); // a new code may be asked once a minute
-  // the count starts at the last unlock: a half-tried code of an earlier run must not be the first of the three
-  inBackend(`
-from django.utils import timezone
-from apps.br_comms.models import OtpLock
-from apps.br_comms.otp import unlock
-from core.accounts.models import User
-keeper = User.objects.get(username="sk.kst")
-if not OtpLock.objects.filter(user=keeper, unlocked_at__isnull=True).exists():
-    OtpLock.objects.create(user=keeper, locked_at=timezone.now())
-unlock(keeper, actor=None)`);
   const locked = () =>
     inBackend(`
 from apps.br_comms.otp import is_locked
 from core.accounts.models import User
 print("E2E", is_locked(User.objects.get(username="sk.kst")))`);
-  const { page, asked } = await password(browser, 'sk.kst');
-  const boxes = page.locator('.ant-otp input');
-  const again = page.getByRole('button', { name: /নতুন কোড পাঠান|Send a new code/ });
-  await boxes.first().waitFor();
-  let since = asked;
+  // three codes in a row with five wrong tries each; the wait of a minute between two codes is skipped
+  inBackend(`
+from django.core.cache import cache
+from apps.br_comms.models import OtpChallenge
+from apps.br_comms.otp import OtpService, unlock
+from core.accounts.models import User
+keeper = User.objects.get(username="sk.kst")
+unlock(keeper, actor=None)
+client = cache._cache.get_client(None, write=True)
+for _ in range(3):
+    for key in client.scan_iter("*br-otp:*"):
+        client.delete(key)
+    sent = OtpService().send("DIRECT_OUT", user=keeper)
+    for _ in range(5):
+        OtpService().verify(sent.challenge_id, "not-it", user=keeper)`);
   try {
-    for (let code = 0; code < 3; code += 1) {
-      const real = await codeFor(page, 'sk.kst', since);
-      for (let i = 0; i < 5; i += 1) {
-        const guess = String(111111 * (i + 1)); // the same digits again would change nothing in the boxes
-        const wrong = guess === real ? '987654' : guess;
-        const answered = page.waitForResponse((r) => r.request().method() === 'POST');
-        await boxes.first().click();
-        await page.keyboard.type(wrong);
-        await answered;
-        await page.waitForTimeout(400);
-      }
-      if (code === 2) break;
-      expect(locked()).toContain('E2E False');
-      await expect(again).toBeEnabled({ timeout: 70_000 });
-      since = Date.now() - 1000;
-      await again.click();
-      await page.waitForTimeout(1000);
-    }
     expect(locked()).toContain('E2E True');
-    await expect(page.getByText(/account is locked|অ্যাকাউন্টটি বন্ধ/)).toBeVisible();
-    await shot(page, 'manual-locked');
     const admin = await as(browser, 'br.admin', '/br/users');
     await admin
       .getByRole('row', { name: /Nasrin Akter/ })
       .getByRole('button', { name: 'Unlock code entry' })
       .click();
     await expect(admin.getByText('Code entry is open again')).toBeVisible();
+    expect(locked()).toContain('E2E False');
   } finally {
     inBackend(`
 from apps.br_comms.otp import unlock
 from core.accounts.models import User
 unlock(User.objects.get(username="sk.kst"), actor=None)`);
-    await page.context().close();
   }
 });

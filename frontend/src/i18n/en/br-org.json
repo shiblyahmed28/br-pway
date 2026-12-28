@@ -84,10 +84,10 @@
     "title": "Assign user to {{role}}",
     "employee": "Employee",
     "search": "Search by name or mobile",
-    "hint": "Only employees of this office who have no login yet. The person gets a set-password link.",
+    "hint": "Only employees of this office who have no login yet. The person gets a message about the first login.",
     "submit": "Create login",
     "done": "Login created for {{name}}",
-    "linkFailed": "Login created, but the set-password link could not be sent. Send it again from Users."
+    "linkFailed": "Login created, but the login message could not be sent. Send it again from Users."
   },
   "role": {
     "created": "Role created",
@@ -115,7 +115,7 @@
     "locked": "Locked",
     "noLogin": "No login",
     "resetLink": "Send link again",
-    "linkSent": "Set-password link sent",
+    "linkSent": "Login message sent",
     "deactivate": "Lock login",
     "deactivateAsk": "Lock this login? The person can no longer sign in.",
     "deactivated": "Login locked",
@@ -128,7 +128,7 @@
   },
   "userForm": {
     "title": "New user",
-    "subtitle": "The set-password link goes to the person by SMS or e-mail",
+    "subtitle": "The mobile number is the login. The person gets a message about the first login",
     "employeeNo": "Employee ID",
     "designation": "Designation",
     "mobile": "Mobile",
@@ -136,7 +136,7 @@
     "roles": "Role",
     "rolesHint": "Only roles of the chosen office are listed. Leave empty to add the person without a login.",
     "created": "Employee added",
-    "createdWithLink": "User created and set-password link sent",
+    "createdWithLink": "User created and login message sent",
     "editTitle": "Edit user",
     "editSubtitle": "For a new post, choose the new office and the role there",
     "saved": "Saved",

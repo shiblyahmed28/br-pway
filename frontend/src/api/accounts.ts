@@ -26,7 +26,6 @@ export interface UserInput {
   phone?: string;
   org_unit?: string | null;
   employee?: string | null;
-  send_invite?: boolean;
 }
 
 export interface Employee {
@@ -106,7 +105,7 @@ export function useUserActions() {
   return {
     create: useMutation({
       mutationFn: (body: UserInput) =>
-        apiFetch<UserRow & { invite_sent: boolean }>('/api/v1/users/', { method: 'POST', body }),
+        apiFetch<UserRow>('/api/v1/users/', { method: 'POST', body }),
       onSuccess: done,
     }),
     update: useMutation({
@@ -123,10 +122,6 @@ export function useUserActions() {
       mutationFn: (id: string) =>
         apiFetch<UserRow>(`/api/v1/users/${id}/reactivate/`, { method: 'POST', body: {} }),
       onSuccess: done,
-    }),
-    resetPassword: useMutation({
-      mutationFn: (id: string) =>
-        apiFetch<null>(`/api/v1/users/${id}/reset-password/`, { method: 'POST', body: {} }),
     }),
   };
 }

@@ -1,7 +1,17 @@
 import { randomInt } from 'node:crypto';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { as, choose, codeFor, inBackend, leave, freshCodeLimit, shot } from './br-helpers';
+import {
+  as,
+  choose,
+  codeFor,
+  enterCode,
+  inBackend,
+  leave,
+  loginInEnglish,
+  freshCodeLimit,
+  shot,
+} from './br-helpers';
 
 // The administrator's checks that needed a person in a browser (prompts 1.6, 1.7, 2.2, 3.2), on the seeded local stack.
 // Each run adds one person; the clean-up batch stays a draft, so no item is made.
@@ -10,7 +20,9 @@ test.setTimeout(240_000);
 test.beforeAll(freshCodeLimit);
 test.afterAll(leave);
 
-test('a new user chooses a password that Keycloak accepts and signs in', async ({ browser }) => {
+test('a new user chooses a password at the first login, forgets it and chooses another', async ({
+  browser,
+}) => {
   const run = String(randomInt(1_000_000, 9_999_999));
   const user = `e2e${run}`;
   const admin = await as(browser, 'br.admin', '/br/users');
@@ -28,7 +40,7 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
     .click();
   await admin.keyboard.press('Escape');
   await form.getByRole('button', { name: 'Save' }).click();
-  await expect(admin.getByText('User created and set-password link sent')).toBeVisible();
+  await expect(admin.getByText('User created and login message sent')).toBeVisible();
   await admin
     .getByLabel('Search by name, mobile or ID')
     .or(admin.getByRole('searchbox'))
@@ -41,52 +53,63 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
   const person = await (
     await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' })
   ).newPage();
-  await person.goto('/br/set-password');
-  await person.evaluate(() => localStorage.setItem('br-lang', 'en'));
-  await person.reload();
-  await person.getByLabel('E-mail address or mobile number').fill(`${user}@pway.example`);
-  const asked = Date.now() - 1000;
-  await person.getByRole('button', { name: 'Send the code' }).click();
-  await person.getByLabel('Code').fill(await codeFor(person, user, asked));
+  const boxes = person.locator('.ant-otp input');
   const save = async (password: string) => {
     await person.getByLabel('New password').fill(password);
-    await person.getByLabel('Repeat the password').fill(password);
-    await person.getByRole('button', { name: 'Save the password' }).click();
+    await person.getByLabel('The same again').fill(password);
+    await person.getByRole('button', { name: 'Save and log in' }).click();
   };
-  await save('short1A'); // under ten characters: the real Keycloak policy
-  await expect(person.locator('.br-otp-error')).toBeVisible();
-  await expect(person.getByText('Your password is set')).toBeHidden();
+  /** Number, the code that really came, then the page for the new password. */
+  const byCode = async (path: string) => {
+    freshCodeLimit(); // the second code within a minute
+    await person.goto(path);
+    await loginInEnglish(person);
+    await person.getByLabel('Mobile number').fill(`0181${run}`);
+    const asked = Date.now() - 1000;
+    await person.getByRole('button', { name: 'Send the code' }).click();
+    await boxes.first().waitFor();
+    await enterCode(person, await codeFor(person, user, asked));
+    await person.getByLabel('New password').waitFor();
+  };
+  const login = async (page: typeof person, password: string) => {
+    await page.goto('/');
+    await page.locator('#mobile').fill(`0181${run}`);
+    await page.locator('#password').fill(password);
+    await page.locator('button[type=submit]').click();
+  };
+
+  await byCode('/login/first');
+  await save(`x0181${run}`); // the own number in it
+  await expect(person.getByRole('alert')).toContainText('mobile number');
   await shot(person, 'admin-weak-password');
-  const password = `Pway${run}Test`;
-  await save(password);
-  await expect(person.getByText('Your password is set')).toBeVisible();
-
-  await person.goto('/');
-  await person.locator('#username').fill(user);
-  await person.locator('#password').fill(password);
-  const signing = Date.now() - 1000;
-  await person.locator('#kc-login').click();
-  await person.locator('.ant-otp input').first().waitFor();
-  const code = await codeFor(person, user, signing);
-  await person.locator('.ant-otp input').first().click();
-  await person.keyboard.type(code);
-  await expect(person.getByRole('navigation').first()).toBeVisible();
+  await save(`Pway${run}Test`);
+  await expect(person.getByRole('navigation').first()).toBeVisible(); // signed in at once
   await shot(person, 'admin-signed-in');
-  await person.context().close();
 
-  // ORG-21: a locked login is refused by Keycloak
+  await person.context().clearCookies();
+  await byCode('/login/forgot');
+  const password = `Rail${run}Next`;
+  await save(password);
+  await expect(person.getByRole('navigation').first()).toBeVisible();
+
+  await person.context().clearCookies();
+  freshCodeLimit();
+  await login(person, `Pway${run}Test`);
+  await expect(person.getByRole('alert')).toBeVisible(); // the forgotten one is over
+  await login(person, password);
+  await boxes.first().waitFor();
+  await enterCode(person);
+  await expect(person.getByRole('navigation').first()).toBeVisible();
+
+  // ORG-21: a locked login ends the session and is refused
   const row = admin.getByRole('row', { name: new RegExp(run) }).first();
   await row.getByRole('button', { name: 'Lock login' }).click();
   await admin.locator('.ant-popconfirm .ant-btn-primary').click();
   await expect(row.getByText('Locked')).toBeVisible();
-  const again = await (await browser.newContext()).newPage();
-  await again.goto('/');
-  await again.locator('#username').fill(user);
-  await again.locator('#password').fill(password);
-  await again.locator('#kc-login').click();
-  await expect(again.locator('#username')).toBeVisible();
-  await expect(again.locator('.ant-otp')).toHaveCount(0);
-  await again.context().close();
+  await login(person, password);
+  await expect(person.getByRole('alert')).toBeVisible();
+  await expect(boxes).toHaveCount(0);
+  await person.context().close();
   // a person is never deleted: the one this test made is made inactive, so that the lists show nobody of the test
   inBackend(`
 from apps.br_org import services_hrm

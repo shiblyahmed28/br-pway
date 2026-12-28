@@ -79,7 +79,7 @@ flowchart TD
 A new user gets a **set-password link** by e-mail or SMS. The page asks for the code that was sent, then a password (at least 10 characters with an upper-case letter, a lower-case letter and a digit).
 
 ### Demo users
-Password for all: `Demo@12345`.
+Password for all: `Demo@BR-12345`.
 
 | Role | User name | Office | What this person can do |
 |---|---|---|---|
