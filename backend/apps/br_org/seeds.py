@@ -21,6 +21,7 @@ from core.rbac import services as rbac_services
 from core.rbac.models import Role, RoleAssignment
 
 from . import services, services_hrm
+from .demo_cast import MATE, Cast, cast
 from .models import BrRoleProfile, Designation, Employee, Gang, Office, OfficeLevel, OfficeRoleTemplate, Section
 from .phone import normalise_mobile
 from .seeding import SeedContext, br_seed
@@ -89,7 +90,7 @@ def _record_roles(ctx: SeedContext, profiles: Iterable[BrRoleProfile]) -> None:
 
 
 # Map flags: every role sees the map (`br.map.view`); only the admin edits it. Requisition codes (`br.req.*`) arrive
-# with the requisition prompts and are added to REQ then (TBD (ask): what a requester holds in the office app).
+# with the requisition prompts and are added to REQ then. A requester has no office pages (docs/WORKFLOW.md).
 _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
 _MONITOR = (*_VIEW, "br.reports.schedule", "br.transfer.view")  # read-only transfer list for the monitoring posts
 _STORE_WORK = (
@@ -134,7 +135,7 @@ ROLE_TEMPLATES = (
         (*_MONITOR, *_REQ_APPROVE, "br.pr.approve", "br.pr.close", *_TRANSFER_ORDER, *_READ_PAPERS,
          "br.return.reopen_approve",
          "br.opening.approve",  # used when `br.chain.opening` names the division (D-BR-080)
-         "br.issue.approve", "br.settings.manage", "br.reports.schedule_others"),
+         "br.issue.approve", "br.reports.schedule_others"),
     ),
     RoleTemplateSeed(
         "AEN", "SUBDIV", "Assistant Engineer", "সহকারী প্রকৌশলী", "SUBDIV",
@@ -236,7 +237,7 @@ DESIGNATIONS = (
     ("WAYMAN", "ওয়েম্যান", "Wayman", "WAYMAN"),
 )
 
-# office key, section names (bn, en), km from, km to. Km values: the mockup writes "298/1"; read as 298.1 (TBD (ask)).
+# office key, section names (bn, en), km from, km to. Km values: the mockup writes "298/1"; read as 298.1.
 CUMILLA_SECTIONS = (
     ("লাকসাম – কুমিল্লা", "Laksam – Cumilla", "298.1", "305.4"),
     ("কুমিল্লা – ময়নামতি", "Cumilla – Mainamati", "305.4", "313.1"),
@@ -297,8 +298,54 @@ DEMO_PEOPLE = (
         None,
     ),
     ("sk.lkm", ("SK-LKM",), "OPERATOR", "SSAE/WAY-LKM", "Nasrin Akter", "নাসরিন আক্তার", "01819000457", None),
-    ("01730000228", ("REQ-CML",), "MATE", "SSAE/WAY-CML", "Abdul Karim", "আব্দুল করিম", "01730000228", "74"),
+    (MATE, ("REQ-CML",), "MATE", "SSAE/WAY-CML", "Abdul Karim", "আব্দুল করিম", MATE, "74"),
 )
+
+
+# The browser tests play the same people at Rajbari and Kushtia, and have a keeper and an In-Charge at Kashiani.
+_E2E_OFFICES = (
+    ("SSAE/WAY-CML", "SSAE/WAY-RB"), ("SSAE/WAY-LKM", "SSAE/WAY-KST"), ("SUBDIV-CML", "SUBDIV-RB"),
+    ("DEN1-CTG", "DEN1-PEY"), ("CE-E", "CE-W"), ("CML", "RB"), ("LKM", "KST"),
+)  # fmt: skip
+_E2E_USERS = (("ce.east", "ce.west"), (".cml", ".rb"), (".lkm", ".kst"), (".ctg", ".pey"))
+_KASHIANI = (
+    ("ssae.ksni", ("SSAE-KSNI",), "SSAE/WAY", "SSAE/WAY-KSNI", "Md. Selim Reza", "মোঃ সেলিম রেজা", "01711000123", None),
+    ("sk.ksni", ("SK-KSNI",), "OPERATOR", "SSAE/WAY-KSNI", "Rokeya Begum", "রোকেয়া বেগম", "01819000458", None),
+)
+
+
+def _renamed(text: str, pairs: tuple[tuple[str, str], ...]) -> str:
+    for old, new in pairs:
+        if old in text:
+            return text.replace(old, new)
+    return text
+
+
+def demo_people(who: Cast) -> tuple[Any, ...]:
+    if who.name != "e2e":
+        return DEMO_PEOPLE
+    moved = tuple(
+        (
+            _renamed(user, _E2E_USERS),
+            tuple(_renamed(role, _E2E_OFFICES) for role in roles),
+            post,
+            _renamed(office, _E2E_OFFICES),
+            *rest,
+        )
+        for user, roles, post, office, *rest in DEMO_PEOPLE
+    )
+    return (*moved, *_KASHIANI)
+
+
+def demo_gangs(who: Cast) -> dict[str, tuple[Any, Any]]:
+    """Office code -> (its sections, its gangs)."""
+    if who.name == "demo":
+        return {who.main: (CUMILLA_SECTIONS, CUMILLA_GANGS)}
+    one = (("প্রধান লাইন", "Main line", "298.1", "305.4"),)
+    return {
+        code: (one, ((number, 0, "298.1", "301.9", 9),))
+        for code, number in ((who.main, "74"), (who.helper, "81"), ("KSNI", "91"))
+    }
 
 
 _DEV_DEMO_PASSWORD = "Demo@12345"  # noqa: S105  # demo-only, published in docs/MANUALS.md
@@ -327,17 +374,23 @@ def seed_designations(ctx: SeedContext) -> None:
 
 @br_seed(order=50, name="sections_gangs")
 def seed_sections_gangs(ctx: SeedContext) -> None:
-    """The Cumilla sections and gangs 74 to 77 (the Daily Note, as drawn in the mockup)."""
+    """The Cumilla sections and gangs 74 to 77 (the Daily Note, as drawn in the mockup), or those of the cast."""
     organization = services.br_organization()
-    office = Office.objects.get(organization=organization, key="SSAE/WAY-CML")
+    for code, (sections, gangs) in demo_gangs(cast()).items():
+        office = Office.objects.get(organization=organization, key=cast().store(code))
+        _gangs_of(ctx, office, sections, gangs)
+
+
+def _gangs_of(ctx: SeedContext, office: Office, spec: Any, gangs: Any) -> None:
+    organization = office.organization
     sections = []
-    for name_bn, name_en, km_from, km_to in CUMILLA_SECTIONS:
+    for name_bn, name_en, km_from, km_to in spec:
         section, _ = ctx.get_or_create(
             Section, organization=organization, office=office, name_en=name_en,
             defaults={"name_bn": name_bn, "km_from": Decimal(km_from), "km_to": Decimal(km_to)},
         )  # fmt: skip
         sections.append(section)
-    for number, index, km_from, km_to, waymen in CUMILLA_GANGS:
+    for number, index, km_from, km_to, waymen in gangs:
         ctx.get_or_create(
             Gang, organization=organization, office=office, number=number,
             defaults={"section": sections[index], "km_from": Decimal(km_from), "km_to": Decimal(km_to),
@@ -357,7 +410,7 @@ def seed_demo_users(ctx: SeedContext) -> None:
     organization = services.br_organization()
     password = demo_password()
     admin_role = _ensure_admin_role(ctx, organization)
-    for username, role_codes, designation, office_key, name_en, name_bn, mobile, gang_no in DEMO_PEOPLE:
+    for username, role_codes, designation, office_key, name_en, name_bn, mobile, gang_no in demo_people(cast()):
         office = Office.objects.get(organization=organization, key=office_key)
         employee, _ = ctx.get_or_create(
             Employee, organization=organization, mobile=normalise_mobile(mobile),

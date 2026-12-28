@@ -16,6 +16,7 @@ recorded in `SeedRecord`.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -78,6 +79,7 @@ class StepResult:
     name: str
     created: int = 0
     existing: int = 0
+    seconds: float = 0
 
 
 @dataclass
@@ -121,8 +123,10 @@ def run(only: str | None = None) -> list[StepResult]:
     results = []
     for step in selected:
         ctx = SeedContext(step.name)
+        started = time.monotonic()
         with nullcontext() if step.own_transactions else transaction.atomic():
             step.func(ctx)
+        ctx.result.seconds = time.monotonic() - started
         results.append(ctx.result)
     return results
 

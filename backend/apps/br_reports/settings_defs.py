@@ -57,9 +57,6 @@ register(
         "জমা না দিলে খসড়া স্বয়ংক্রিয়ভাবে পাঠানো",
     ),
     SettingDef(
-        "br.return.lock_on_submit", SettingType.BOOL, True, "Lock the month when submitted", "জমা দিলে মাস লক করা"
-    ),
-    SettingDef(
         "br.chain.return_reopen",
         SettingType.TEXT,
         "division",

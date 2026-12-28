@@ -43,7 +43,7 @@ export function plainStyle(): StyleSpecification {
 }
 
 /** Hand-written style for the Protomaps basemap tiles (source layers earth, landuse, water, roads, boundaries).
- *  No text layers: labels need glyph files (see Left TBD 8.2); the station layer of 8.3 carries the names. */
+ *  No text layers: labels need glyph files (none are bundled); the station layer of 8.3 carries the names. */
 export function baseStyle(url: string = BASEMAP_PATH): StyleSpecification {
   return {
     version: 8,

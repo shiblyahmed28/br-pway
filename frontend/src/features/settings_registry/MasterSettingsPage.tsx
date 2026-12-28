@@ -7,6 +7,7 @@ import { useMe } from '@/api/me';
 import { useChangeSetting, useSettings } from '@/api/settings';
 import type { Setting, SettingLevel } from '@/api/settings';
 import { useCan } from '@/auth/useCan';
+import { useReason } from '@/components/useReason';
 import { PageHead } from '@/components/PageHead';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 
@@ -82,6 +83,7 @@ function SettingRow({ setting, level }: { setting: Setting; level: SettingLevel 
   const { t, i18n } = useTranslation('settings');
   const can = useCan();
   const change = useChangeSetting();
+  const { ask, prompt } = useReason();
   const [draft, setDraft] = useState<unknown>(setting.is_secret ? '' : setting.value);
   const [problem, setProblem] = useState<string | null>(null);
   const bn = i18n.language === 'bn';
@@ -94,16 +96,18 @@ function SettingRow({ setting, level }: { setting: Setting; level: SettingLevel 
 
   const save = (value: unknown) => {
     setProblem(null);
-    change.mutate(
-      { key: setting.key, level, value },
-      {
-        onError: (error) =>
-          setProblem(
-            error instanceof ApiError && error.details[0]
-              ? error.details[0].message
-              : errorText(error),
-          ),
-      },
+    ask(name, (reason) =>
+      change.mutate(
+        { key: setting.key, level, value, reason },
+        {
+          onError: (error) =>
+            setProblem(
+              error instanceof ApiError && error.details[0]
+                ? error.details[0].message
+                : errorText(error),
+            ),
+        },
+      ),
     );
   };
 
@@ -195,6 +199,7 @@ function SettingRow({ setting, level }: { setting: Setting; level: SettingLevel 
           </div>
         )}
         {problem && <Alert type="error" showIcon title={problem} />}
+        {prompt}
       </div>
     </div>
   );

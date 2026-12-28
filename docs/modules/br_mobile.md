@@ -3,7 +3,7 @@
 Backend app: `backend/apps/(no backend app; mobile endpoints live in each module under /br/m/)/` · Frontend: `frontend/src/features/br-mobile/` · Built in: Phase 9 · Status: see TODO.md
 
 ## Purpose
-An installable mobile web app under `/m/`. Requesters (Mate, Keyman, Wayman) ask for items, track requests like a parcel, return unused items and get alerts. The SSAE approves and does quick stock outs. Officers see a mini dashboard. Layout follows `docs/mockup/mobile.html`.
+An installable mobile web app under `/m/`. Requesters (Mate, Keyman, Wayman) ask for items, track requests like a parcel, return unused items and get alerts. The SSAE approves and does quick stock outs. Officers see a mini dashboard. Layout follows `docs/mockup/theme.html`.
 
 ## Users and permissions
 | Permission / role | Can |
@@ -58,5 +58,5 @@ flowchart LR
 - Audit of phase 9 (D-BR-098): one-step sending with a key, a sent-back request is corrected at `/m/requests/<id>/edit`, messages open their request, open issues are handed over from the first step of quick stock out, the store home shows the monthly return reminder and the officer home a six-month chart.
 
 ## Open points
-- The app language is not passed to the sign-in page (UPSTREAM-011).
+- The app language is not passed to the sign-in page.
 - Push messages need a push service (none chosen): the API to register a phone exists, but the app does not call it yet.

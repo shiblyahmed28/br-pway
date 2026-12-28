@@ -20,11 +20,10 @@ from core.accounts.models import User
 from core.organizations.models import Organization
 from core.organizations.tests.fixtures import client_for
 from core.rbac import registry
+from tests.authz import br_matrix
 
 pytestmark = pytest.mark.django_db
 
-SNV = "analytics.snapshot.view"
-SEARCH = ("masterdata.item.view", "inventory.stock.view", "warehouses.warehouse.view")
 AUTH, MEMBER, SUPER = "auth", "member", "super"  # signed in / any member of the organization / super admin only
 UNIT, ORG = "orgs.unit.manage", "orgs.organization.manage"
 UV, UC, UE, UD, UR = (f"users.user.{a}" for a in ("view", "create", "edit", "deactivate", "reset_password"))
@@ -50,11 +49,6 @@ ADJ = "inventory.adjustment.post"
 STC = "inventory.status.change"
 PMV, PLM = "inventory.pool.move", "inventory.pool.manage"
 IDM = "identification.identifier.manage"
-LBL = "identification.label.print"
-LTM = "identification.template.manage"
-IPM = "identification.policy.manage"
-MSI = "inventory.mass_stock_in.post"
-MSO = "inventory.mass_stock_out.post"
 REV = "inventory.transaction.reverse"
 TRC = "inventory.transfer.create"
 TRA = "inventory.transfer.approve"
@@ -62,16 +56,10 @@ TRD = "inventory.transfer.dispatch"
 TRR = "inventory.transfer.receive"
 RSV = "inventory.reservation.manage"
 RAK = "inventory.reorder.acknowledge"
-DBV = "analytics.dashboard.view"
-DBM = "analytics.dashboard.management_view"
-DBA = "analytics.dashboard.manage"
-RPV, RPX, RPM = "analytics.report.view", "analytics.report.export", "analytics.report.manage"
 
 WFM = "workflow.approval.manage"
 RQV, RQC, ENT = "workflow.requisition.view", "workflow.requisition.create", "workflow.entitlement.manage"
 RQI = "workflow.requisition.issue"
-CM = "workflow.custody.manage"
-CC = "workflow.custody.clearance"
 RQA = "workflow.requisition.approve"
 
 REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
@@ -84,12 +72,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/collection-slots/", "get"): RQV,
     ("api/v1/collection-slots/", "post"): RQI,
     ("api/v1/collection-slots/<uuid:pk>/", "delete"): RQI,
-    ("api/v1/custody/", "get"): CM,
-    ("api/v1/custody/clearance/", "get"): CC,
-    ("api/v1/custody/mine/", "get"): MEMBER,
-    ("api/v1/custody/<uuid:pk>/", "get"): CM,
-    ("api/v1/custody/<uuid:pk>/transfer/", "post"): CM,
-    ("api/v1/custody/<uuid:pk>/write-off/", "post"): CM,
     ("api/v1/requisitions/", "get"): RQV,
     ("api/v1/requisitions/stores/", "get"): RQV,
     ("api/v1/requisitions/<uuid:pk>/quantities/", "post"): RQA,
@@ -363,40 +345,7 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/units/<uuid:pk>/history/", "get"): STV,
     ("api/v1/units/<uuid:pk>/attach/", "post"): STI,
     ("api/v1/units/<uuid:pk>/detach/", "post"): STI,
-    ("api/v1/label-templates/", "get"): LBL,
-    ("api/v1/label-templates/", "post"): LTM,
-    ("api/v1/label-templates/<uuid:pk>/", "get"): LBL,
-    ("api/v1/label-templates/<uuid:pk>/", "patch"): LTM,
-    ("api/v1/labels/print/", "post"): LBL,
-    ("api/v1/scan/resolve/", "post"): STV,
-    ("api/v1/mass-stock-in/", "get"): MSI,
-    ("api/v1/mass-stock-in/", "post"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/", "get"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/", "patch"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/", "delete"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/scans/", "post"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/lines/<uuid:line_id>/", "delete"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/post/", "post"): MSI,
-    ("api/v1/mass-stock-in/<uuid:pk>/lines/<uuid:line_id>/", "patch"): MSI,
-    ("api/v1/mass-stock-out/", "get"): MSO,
-    ("api/v1/mass-stock-out/", "post"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/", "get"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/", "patch"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/", "delete"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/scans/", "post"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/lines/<uuid:line_id>/", "delete"): MSO,
-    ("api/v1/mass-stock-out/<uuid:pk>/post/", "post"): MSO,
-    ("api/v1/identification-policies/", "get"): IPM,
-    ("api/v1/identification-policies/", "post"): IPM,
-    ("api/v1/identification-policies/<uuid:pk>/", "delete"): IPM,
-    ("api/v1/labels/preview/", "post"): LBL,
-    ("api/v1/dashboards/", "get"): DBV,
     # an unknown dashboard or widget code is a 404 for any member; the known ones are in apps/analytics/tests
-    ("api/v1/dashboards/<str:code>/layout/", "patch"): MEMBER,
-    ("api/v1/dashboards/<str:code>/layout/", "delete"): MEMBER,
-    ("api/v1/dashboards/<str:code>/role-layout/", "patch"): DBA,
-    ("api/v1/dashboard-widgets/<str:code>/data/", "get"): MEMBER,
-    ("api/v1/labels/jobs/", "get"): LBL,
     ("api/v1/identifiers/", "get"): STV,
     ("api/v1/identifiers/", "post"): IDM,
     ("api/v1/identifiers/<uuid:pk>/", "get"): STV,
@@ -460,29 +409,9 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/role-assignments/<uuid:pk>/", "get"): RV,
     ("api/v1/role-assignments/<uuid:pk>/", "patch"): RA,
     ("api/v1/role-assignments/<uuid:pk>/", "delete"): RA,
-    ("api/v1/reports/", "get"): RPV,
-    ("api/v1/reports/<str:code>/data/", "post"): RPV,
-    ("api/v1/reports/<str:code>/export/", "post"): RPX,
-    ("api/v1/reports/<str:code>/access/", "get"): RPM,
-    ("api/v1/reports/<str:code>/access/", "patch"): RPM,
-    ("api/v1/report-executions/", "get"): RPV,
-    ("api/v1/snapshots/", "get"): SNV,
-    ("api/v1/snapshots/<uuid:pk>/lines/", "get"): SNV,
-    ("api/v1/snapshots/<uuid:pk>/statement/", "get"): SNV,
-    ("api/v1/search/", "get"): SEARCH,
-    ("api/v1/report-executions/<uuid:pk>/", "get"): RPV,
-    ("api/v1/report-executions/<uuid:pk>/download-url/", "post"): RPX,
-    ("api/v1/saved-reports/", "get"): RPV,
-    ("api/v1/saved-reports/", "post"): RPV,
-    ("api/v1/saved-reports/<uuid:pk>/", "delete"): RPV,
 }  # fmt: skip
 
-# CR-107: an edition (e.g. BR) adds its routes in tests/authz/edition_matrix.py (REQUIRES). Absent in plain SI.
-try:
-    from tests.authz.edition_matrix import REQUIRES as _EDITION_REQUIRES
-except ImportError:
-    _EDITION_REQUIRES = {}
-REQUIRES.update(_EDITION_REQUIRES)
+REQUIRES.update(br_matrix.REQUIRES)
 
 EVERY = "every permission"
 # username -> (organization, permissions held there). The warehouse lists of the scopes are in test_warehouse_scope.
@@ -492,10 +421,6 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
     "nazrul": (
         "SPECTRUM-DEMO",
         {
-            SNV,
-            DBV,
-            RPV,
-            RPX,
             UV,
             EV,
             MV,
@@ -512,7 +437,6 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             FV,
             FU,
             IDM,
-            LBL,
             REV,
             TRC,
             TRD,
@@ -522,30 +446,28 @@ HELD: dict[str, tuple[str, set[str] | str]] = {
             RAK,
             RQV,
             RQI,
-            CM,
             RQA,
-        }
-        | {MSI, MSO},
+        },
     ),
     "abul": (
         "SPECTRUM-DEMO",
-        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, TRC, TRD, TRR},
     ),
     "moinal": (
         "SPECTRUM-DEMO",
-        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, TRC, TRD, TRR},
     ),
     "hossain": (
         "SPECTRUM-DEMO",
-        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, TRC, TRD, TRR},
     ),
     "kamrul": (
         "SPECTRUM-DEMO",
-        {RQV, RQI, DBV, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, LBL, TRC, TRD, TRR, MSI, MSO},
+        {RQV, RQI, EV, MV, WV, STV, STI, STO, RTN, STC, PMV, FV, FU, IDM, TRC, TRD, TRR},
     ),
-    "sumi": ("SPECTRUM-DEMO", {RQV, RQA, DBV, RPV, RPX, EV, MV, WV, STV}),
-    "rahima": ("SPECTRUM-DEMO", {RQV, RQC, DBV, MV, FV, FU}),
-    "mgmt": ("SPECTRUM-DEMO", {SNV, DBV, RPV, RPX, DBM, WV, VV, STV}),
+    "sumi": ("SPECTRUM-DEMO", {RQV, RQA, EV, MV, WV, STV}),
+    "rahima": ("SPECTRUM-DEMO", {RQV, RQC, MV, FV, FU}),
+    "mgmt": ("SPECTRUM-DEMO", {WV, VV, STV}),
     "guard": ("SPECTRUM-DEMO", set()),
 }
 

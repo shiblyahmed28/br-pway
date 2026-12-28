@@ -13,13 +13,13 @@ from apps.br_items import selectors as item_selectors
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Office
+from apps.br_org.rules import setting
 from apps.inventory import selectors as inventory_selectors
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Category, Item, Tracking
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
-from core.settings_registry import selectors as settings_selectors
 
 from . import selectors_req
 from .models import BrReqInfo, BrReqIssue, BrReturnRequest, ReturnRequestState
@@ -30,8 +30,8 @@ PAGE = 30
 ZERO = Decimal(0)
 
 
-def show_qty(organization: Organization) -> bool:
-    return bool(settings_selectors.get("br.mobile.show_qty", org=organization))
+def show_qty(office: Office) -> bool:
+    return bool(setting("br.mobile.show_qty", office))
 
 
 def person_of(user: User, organization: Organization) -> Employee | None:
@@ -134,7 +134,7 @@ def items(organization: Organization, office: Office, q: str = "", group: str = 
         pools[balance.pool_id] = pools.get(balance.pool_id, ZERO) + balance.qty
     level_of = item_selectors.level_lookup({i.pk for i in found})
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
-    with_qty = show_qty(organization)
+    with_qty = show_qty(office)
     out = []
     for item in found:
         pools = free.get(item.pk, {})

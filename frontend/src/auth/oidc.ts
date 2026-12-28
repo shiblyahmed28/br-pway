@@ -4,8 +4,8 @@ import type { UserManagerSettings } from 'oidc-client-ts';
 /** Same-origin Keycloak realm (nginx serves it under /auth/). */
 export function oidcSettings(origin = window.location.origin): UserManagerSettings {
   return {
-    authority: import.meta.env.VITE_OIDC_AUTHORITY ?? `${origin}/auth/realms/smart-inventory`,
-    client_id: import.meta.env.VITE_OIDC_CLIENT_ID ?? 'si-web',
+    authority: `${origin}/auth/realms/${import.meta.env.VITE_OIDC_REALM || 'br-pway'}`,
+    client_id: import.meta.env.VITE_OIDC_CLIENT_ID || 'br-web',
     redirect_uri: `${origin}/signin-callback`,
     post_logout_redirect_uri: `${origin}/`,
     response_type: 'code', // Authorization Code + PKCE (S256); no implicit flow, no password grant

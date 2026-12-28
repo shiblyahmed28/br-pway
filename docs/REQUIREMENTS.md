@@ -9,7 +9,7 @@ Each P-Way store office (**SSAE/WAY**) keeps track materials (rails, sleepers, f
 
 The system digitises store work in **49 SSAE/WAY offices** (45 existing and 4 proposed; admin can add more) across the East and West zones. It gives every monitoring office, from AEN/SAEN up to the DG, a live view of exactly the stores it supervises. The first rollout target is the **West Zone**. The system is built for the whole railway.
 
-This repo is a **PoC built on Smart Inventory** (see `docs/STRUCTURE.md`). It is also a learning project, and it has no deadline.
+This repo is its own project, built for a real pilot (see `docs/WORKFLOW.md` and `docs/STRUCTURE.md`).
 
 ## 2. Demo story (drives `seed_br_demo` and the demo script in MANUALS.md)
 1. **Admin** opens the organogram and shows HQ → CE East/West → DEN → AEN/SAEN → 49 SSAE/WAY. Admin adds a new office, *SSAE/WAY Test (TST)*, under AEN/SAEN Cumilla. The roles `SSAE-TST` and `SK-TST` are created automatically. Admin creates a user, assigns the user to `SK-TST`, and the user gets a set-password link by email.
@@ -78,7 +78,7 @@ Roles are created **per office** with the name `{POST}-{OFFICE_CODE}`. Each role
 |---|---|---|---|---|
 | Email | OTP, notifications, monthly returns | Mailpit; Gmail SMTP with `EMAIL_MODE=gmail` | BR mail server | Gmail sending limits apply |
 | SMS | OTP, alerts | Mock outbox page | CloudXino (chosen); BulkSMSBD / MiM SMS / SendMySMS stubs | BTRC: local licensed A2P routes; Bangla content |
-| Keycloak | Authentication | Smart Inventory realm | BR SSO if any | OTP handled by our OTP gate (D-BR-006) |
+| Keycloak | Authentication | own Keycloak realm (until 12.2) | BR SSO if any | OTP handled by our OTP gate (D-BR-006) |
 | OpenStreetMap | Rail lines and stations | Approximate demo file (`docs/data/stations-demo.json`) | HDX/Geofabrik OSM export import | ODbL attribution |
 | Protomaps PMTiles | Offline base map | Bangladesh extract | — | Self-hosted, no API key |
 

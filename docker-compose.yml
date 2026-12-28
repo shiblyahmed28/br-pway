@@ -1,6 +1,6 @@
-# Smart Inventory: dev stack (sub-phase 0.1). Production overrides: docker-compose.prod.yml.
+# BR P-Way MMS: dev stack. Production overrides: docker-compose.prod.yml.
 # Secrets come only from .env. Host ports are bound to 127.0.0.1 and can be moved with *_HOST_PORT variables.
-name: smart-inventory
+name: br-pway-mms
 
 x-backend: &backend
   build:
@@ -9,7 +9,7 @@ x-backend: &backend
   env_file: .env
   environment:
     DJANGO_SETTINGS_MODULE: config.settings.dev
-    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_inventory}
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-br_pway}
     REDIS_URL: redis://redis:6379/0
     KEYCLOAK_URL: http://keycloak:8080/auth
     KEYCLOAK_PUBLIC_URL: http://localhost:${NGINX_HOST_PORT:-8080}/auth
@@ -19,6 +19,7 @@ x-backend: &backend
     MAILPIT_API_URL: http://mailpit:8025
   volumes:
     - ./backend:/app
+    - ./docs:/docs:ro  # tests compare the code with docs/ (never in production)
   restart: unless-stopped
   networks: [internal]
 
@@ -27,7 +28,7 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-smart_inventory}
+      POSTGRES_DB: ${POSTGRES_DB:-br_pway}
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       KC_DB_PASSWORD: ${KC_DB_PASSWORD:?set KC_DB_PASSWORD in .env}
@@ -58,13 +59,18 @@ services:
 
   keycloak:
     build: ./deploy/keycloak
-    image: smart-inventory-keycloak:26.8.2
+    image: br-pway-mms-keycloak:26.8.2
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     volumes:
       - ./deploy/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     environment:
       APP_PUBLIC_URL: http://localhost:${NGINX_HOST_PORT:-8080}
+      # the names in the realm file and in the web app; an older install keeps those of its own .env
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-br-pway}
+      KEYCLOAK_FRONTEND_CLIENT_ID: ${KEYCLOAK_FRONTEND_CLIENT_ID:-br-web}
+      KEYCLOAK_API_AUDIENCE: ${KEYCLOAK_API_AUDIENCE:-br-api}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-br-admin}
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set in .env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set in .env}
@@ -93,7 +99,7 @@ services:
           printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
           grep -q '"status": "UP"' <&3 &&
           exec 3<>/dev/tcp/127.0.0.1/8080 &&
-          printf 'GET /auth/realms/smart-inventory HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          printf 'GET /auth/realms/%s HTTP/1.0\r\nHost: localhost\r\n\r\n' "$$KEYCLOAK_REALM" >&3 &&
           head -n 1 <&3 | grep -q ' 200 '
       interval: 10s
       timeout: 5s
@@ -143,6 +149,8 @@ services:
       context: ./frontend
       args:
         VITE_DEFAULT_LANG: ${VITE_DEFAULT_LANG:-en}
+        VITE_OIDC_REALM: ${KEYCLOAK_REALM:-br-pway}
+        VITE_OIDC_CLIENT_ID: ${KEYCLOAK_FRONTEND_CLIENT_ID:-br-web}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]

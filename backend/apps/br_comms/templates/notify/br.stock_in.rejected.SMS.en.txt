@@ -1,0 +1,1 @@
+BR P-Way: A stock in at {{ office_name }} was rejected. Reason: {{ reason }}

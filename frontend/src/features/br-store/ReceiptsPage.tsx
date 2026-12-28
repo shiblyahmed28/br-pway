@@ -1,8 +1,14 @@
-import { App as AntApp, Button, Drawer, Select, Table, Tag } from 'antd';
+import { App as AntApp, Button, Drawer, Popconfirm, Select, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { printReceipt, useReceipt, useReceipts, type ReceiptRow } from '@/api/brStockIn';
+import {
+  printReceipt,
+  useCancelReceipt,
+  useReceipt,
+  useReceipts,
+  type ReceiptRow,
+} from '@/api/brStockIn';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { PaperList } from '@/features/br-common/PaperList';
@@ -22,6 +28,7 @@ export default function ReceiptsPage() {
   const [open, setOpen] = useState<string | undefined>();
   const list = useReceipts(stage);
   const one = useReceipt(open);
+  const cancel = useCancelReceipt();
   const bn = i18n.language === 'bn';
   const print = async (row: { id: string; number: string }) => {
     try {
@@ -62,7 +69,14 @@ export default function ReceiptsPage() {
           {
             title: t('in.list.status'),
             dataIndex: 'stage',
-            render: (v: string) => <Tag>{t(`in.stage.${v}`)}</Tag>,
+            render: (v: string, row) => (
+              <>
+                <Tag>{t(`in.stage.${v}`)}</Tag>
+                {v === 'DRAFT' && row.note && (
+                  <div>{t('out.open.reason', { reason: row.note })}</div>
+                )}
+              </>
+            ),
           },
           {
             title: '',
@@ -71,6 +85,16 @@ export default function ReceiptsPage() {
                 <Button type="link" onClick={() => setOpen(row.id)}>
                   {t('in.list.open')}
                 </Button>
+                {row.stage === 'DRAFT' && (
+                  <>
+                    <Link to={`/br/in?paper=${row.id}`}>{t('out.open.correct')}</Link>
+                    <Popconfirm title={t('in.list.sure')} onConfirm={() => cancel.mutate(row.id)}>
+                      <Button type="link" danger disabled={cancel.isPending}>
+                        {t('out.open.cancel')}
+                      </Button>
+                    </Popconfirm>
+                  </>
+                )}
                 {row.stage === 'POSTED' && (
                   <Button type="link" onClick={() => void print(row)}>
                     {t('in.list.print')}

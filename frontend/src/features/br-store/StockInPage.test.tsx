@@ -16,7 +16,7 @@ const ITEM = {
   ft_in: false,
 };
 
-function setup(rateRequired = true) {
+function setup(rateRequired = true, route = '/br/in') {
   const seen: { created: unknown[]; submitted: number } = { created: [], submitted: 0 };
   const doc = { id: 'd1', stage: 'POSTED', kind: 'DIRECT', number: 'SI/2026/0001' };
   server.use(
@@ -39,7 +39,7 @@ function setup(rateRequired = true) {
       return HttpResponse.json(doc);
     }),
   );
-  renderApp(<StockInPage />);
+  renderApp(<StockInPage />, route);
   return seen;
 }
 
@@ -69,6 +69,63 @@ describe('StockInPage', () => {
     await user.type(screen.getByLabelText(/Unit rate/), '2100');
     expect(screen.getByTestId('in-value-0')).toHaveTextContent('2,52,000.00');
     expect(screen.getByTestId('in-total')).toHaveTextContent('2,52,000.00');
+  });
+
+  it('corrects a receipt that was sent back and sends the same one again (BUG-210)', async () => {
+    const user = userEvent.setup();
+    const changed: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/stock-in/d1/', () =>
+        HttpResponse.json({
+          id: 'd1',
+          stage: changed.length ? 'WAITING_INCHARGE' : 'DRAFT', // it is read again after the send
+          kind: 'PROJECT',
+          office: STORE.key,
+          number: '',
+          note: 'wrong rate',
+          received_on: '2026-12-20',
+          from_whom: 'Supplier',
+          voucher_no: 'V-9',
+          pr_ref: '',
+          source: { id: 'b1', title_bn: 'প্রকল্প' },
+          issue: null,
+          lines: [
+            {
+              line_no: 1,
+              item: 'i1',
+              item_code: 'PW-ERC-1',
+              item_name_bn: 'ক্লিপ',
+              item_name_en: 'Elastic rail clip',
+              pool: 'SAR',
+              grade: 'NEW',
+              qty: '10.000000',
+              uom: 'NOS',
+              rate: '25.000000',
+            },
+          ],
+          attachments: [{ id: 'a1', name: 'challan.pdf', size: 10 }],
+        }),
+      ),
+      http.patch('*/api/v1/br/stock-in/d1/', async ({ request }) => {
+        changed.push(await request.json());
+        return HttpResponse.json({ id: 'd1' });
+      }),
+    );
+    const seen = setup(true, '/br/in?paper=d1');
+    expect(await screen.findByText('Reason: wrong rate')).toBeInTheDocument();
+    const rate = await screen.findByDisplayValue('25');
+    await user.clear(rate);
+    await user.type(rate, '30');
+    await user.click(screen.getByRole('button', { name: 'Submit' })); // the paper it has is enough
+    expect(await screen.findByTestId('receipt-no')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.getByTestId('receipt-no')).toBeInTheDocument(); // and the answer stays on the page
+    expect(changed[0]).toMatchObject({
+      header: { voucher_no: 'V-9', source: { id: 'b1' } },
+      lines: [{ item: 'i1', pool: 'SAR', qty: '10', rate: '30' }],
+    });
+    expect(seen.created).toHaveLength(0);
+    expect(seen.submitted).toBe(1);
   });
 
   it('asks for the rate while the setting is on and sends a direct receipt', async () => {

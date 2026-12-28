@@ -18,7 +18,7 @@ Day-to-day store work in an SSAE/WAY: direct stock out (the main real-life flow)
 | `br.stock.view` | current stock (all roles, scoped) |
 
 ## Entities
-OfficeEnforcement, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
+IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet/Line. Postings use core stock documents. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -66,9 +66,10 @@ flowchart LR
 | `br.chain.damage` | `[office_in_charge, sub_division]` |  |
 | `br.chain.audit_adj` | `[office_in_charge, sub_division]` |  |
 | `br.stock_in.rate_required` | true | unit rate mandatory |
+| `br.recovery.remind_days` | 3 | remind the keeper about expected recovered material after this many days |
 
 ## Built in 4.1 (store settings)
-- **Tables** (`docs/DATABASE.md`): `OfficeEnforcement`, `IssueLimit`, `WorkType`.
+- **Tables** (`docs/DATABASE.md`): `IssueLimit`, `WorkType`. A store's own answer is a value of the setting itself since 11.3 (`docs/modules/settings.md`); `OfficeEnforcement` is no longer read.
 - **`br_store/policy.py`** (pure decisions plus thin fetchers): `incharge_required(office, txn)`, `inspection_required(office, value)`, `limit_for(office, item, pool)`, `check_line(office, item, pool, qty, value, month_used)` -> `{status: within|over, factor, tier_resolvers}`, `chain_for(doc_type, office)`.
   - An office's answer wins; a null answer follows the system default (`br.enforce.incharge_<txn>`). Inspection is the row `transfer_receive`; it applies only above `br.inspection.min_value` (0: every transfer; an unknown value is inspected).
   - The item's own limit beats its pool's limit. The factor is the worst of per-issue and per-month, by quantity and value. A tier applies when the factor is above its `over_factor`, so the chain grows with the excess (x1.5: AEN/SAEN; x4: AEN/SAEN then DEN). A limit of 0 allows nothing. A line within its limit is never held by another line.
@@ -76,7 +77,7 @@ flowchart LR
   - `br.approver.subdiv` (`aen`/`saen`/`either`) is read by the `sub_division` resolver (`br_org/approvals.py`): one post or any of the two.
 - **Screen** `/br/settings/store` (menu: Administration > Store settings): enforcement switches with a per-store overrides table, issue limits per store (add, edit, remove, copy to other stores), approval chains (add, remove, reorder steps; AEN/SAEN/either), work types (add, switch off). The monthly return, OTP and number series sections point to their own settings.
 - **Seeds**: six work types (configuration, kept on reset); the Cumilla demo limit on the elastic rail clip: 500 per issue, 4000 per month, tiers x1 AEN/SAEN and x3 DEN.
-- Every change writes an audit entry with old and new values (`br_store.override.*`, `br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, chains and the approver).
+- Every change writes an audit entry with old and new values (`br_store.limit.*`, `br_store.work_type.saved`, and core's `settings.value.changed` for switches, the answers of single stores, chains and the approver). Changes of a rule need a reason, and only the Admin makes them (11.3).
 
 ## Built in 4.2 (direct stock out, backend)
 - **Tables**: `BrIssueInfo` (one to one with a core `StockDocument` of kind STOCK_OUT), `ReceiverParty` (core party of a BR employee). Migration `br_store.0002`.
@@ -84,7 +85,7 @@ flowchart LR
 - **Flow**: draft (stock held by core reservations, one per line; a shortage is a 400 `insufficient_stock` and nothing is made) -> submit -> [Store In-Charge approves when `policy.incharge_required(office, "direct_out")` and the actor is not the In-Charge] -> lines over their limit (`policy.check_line` with the month's posted issues) move to a **child document** (`split_parent`), the parent keeps the lines within their limit and is READY at once -> OTP -> confirm posts through core (`inventory.stock_out`-style document, permission `br.store.issue`, source type `br.direct_out`, the reservation of each line consumed) and sets the challan number.
 - **Open issues** (D-BR-090): the page lists what waits or is approved (`?stage=READY,WAITING_INCHARGE,WAITING_TIER`); an approved one is handed over from there. In a split only the parent expects recovered material.
 - **No cost under a value limit** (D-BR-078): the check is `over` with `reason: cost_unknown`, to the first tier; quantity-only limits are not affected.
-- **Over-limit chain**: the tiers of the limits reached, in the order sub-division (AEN/SAEN), division (DEN), zone (CE/ACE); a limit with no tiers uses `br.chain.over_limit`. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at the In-Charge step reopens the draft with the comment.
+- **Over-limit chain**: the tiers of the limits reached, in the order sub-division (AEN/SAEN), division (DEN), zone (CE/ACE); a limit with no tiers uses `br.chain.over_limit`. The approvers need `br.issue.approve` (new; held by AEN, SAEN, DEN, ACE, CE). When the last approver says yes the document becomes READY and the issuer hears (`br.direct_out.ready`); the issuer then asks for the code and posts. A rejection releases the hold and cancels the document (`br.direct_out.rejected`); "send back" at either step reopens the draft with the comment and tells the issuer (`br.direct_out.sent_back`). The hold stays. "Issues in progress" shows it with the reason; "Correct and send again" fills the form and sends the same paper (PATCH, then submit). The phone page opens `/br/out?office=&paper=` for it.
 - **OTP**: purpose `DIRECT_OUT`, recipients by `br.otp.direct_out_recipient` (issuer, receiver or both; an office-use document has only the issuer). A code is asked per document (cooldown per document, not per person). A right code stays accepted if the other one is wrong. With `br.otp.direct_out_enabled` off, `otp` answers `{otp_required: false}` and confirm posts without a code. Nothing posts without a code while the switch is on.
 - **Challan**: `next_number` of the series `br.challan` (default prefix `CH`, one counter for the railway; the demo seed counts per store, `{PREFIX}/{WH}/{YYYY}/{SEQ:4}`, D-BR-099), taken inside the posting transaction, written to `StockDocument.reference_no` and `BrIssueInfo.challan_no` (unique). Two confirms at once: one posts, the other gets 409.
 - **Receiver party**: office use maps to the store's org unit party; gang member and employee map to an external-person party made on first use.
@@ -100,7 +101,7 @@ flowchart LR
 - **Variants** (`services_in.py`, `br_receipt_info`): `AGAINST_PR` (PR number and papers; `hooks.on_receipt` is called inside the posting transaction, a no-op until 5.3), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (pool forced to S A Return, a `SourceBatch` made or reused, papers required), `RECOVERED` (S/H or U/S, linked to a posted issue of the store; posting makes a `RecoveryLink`), `DIRECT`.
 - **Value**: each line has a unit rate; value = quantity x rate (the posting carries `unit_cost`). `br.stock_in.rate_required` (default on) makes the rate mandatory.
 - **Papers**: attached through core's files service with owner type `br_store.stockin` (screen sends them after the draft is made). Required for the PR and sourced kinds before submit.
-- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft.
+- **Store In-Charge**: the store's `DIRECT_IN` switch (for every kind) decides; the In-Charge posting their own receipt skips it. Engine type `br_stock_in_incharge`; reject cancels, send back returns to draft; the keeper is told each answer (`br.stock_in.approved`, `br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
 - **Recovery badge**: `recovery` on an issue = `{expected, received, closed, due}`; due until received (posted receipts only) reaches expected or the In-Charge closes it (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
 - **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
 - **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
@@ -140,6 +141,9 @@ flowchart LR
 | `br.direct_out.posted` | requester (SMS), SSAE |
 | `br.direct_out.ready` | the issuer (in-app): an over-limit document was approved |
 | `br.direct_out.rejected` | the issuer (in-app) |
+| `br.direct_out.sent_back` | the issuer (in-app), with the reason |
+| `br.stock_in.approved` | the keeper who wrote the receipt (in-app), with the receipt number |
+| `br.stock_in.sent_back` / `br.stock_in.rejected` | the keeper who wrote the receipt (in-app), with the reason |
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |
 | `br.req.stock_arrived` | requester (in-app, SMS): the transfer asked for the requisition reached the store (audit 10.2) |

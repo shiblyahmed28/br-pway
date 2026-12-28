@@ -14,6 +14,7 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from django.core.cache import cache
@@ -22,7 +23,7 @@ from django.db.models import Q, QuerySet
 from core.organizations.models import Organization
 
 from . import registry
-from .models import FeatureFlag, NumberDigits, NumberSeries, SettingValue, TerminologyOverride
+from .models import FeatureFlag, NumberDigits, NumberSeries, SettingChange, SettingValue, TerminologyOverride
 from .registry import Level
 
 VERSION_KEY = "settings_registry:version"
@@ -106,6 +107,44 @@ def resolve(key: str, *, org: Any = None, warehouse: Any = None, item: Any = Non
 
 def get(key: str, *, org: Any = None, warehouse: Any = None, item: Any = None) -> Any:
     return resolve(key, org=org, warehouse=warehouse, item=item).value
+
+
+def value_at(key: str, at: datetime, *, org: Any = None, warehouse: Any = None) -> Any:
+    """The value that counted at `at`, from the history. Where the history does not reach back that far, the old value
+    of the first change after it; without any change, the value of today."""
+    definition = registry.definition(key)
+    if definition.secret:
+        raise ValueError("a secret has no readable history")
+    org_id = _id(org)
+    stored = _stored(org_id)
+    for level, o, w, i in _chain(definition, org_id, _id(warehouse), None):
+        rows = SettingChange.objects.filter(key=key, level=level, warehouse_id=w)
+        rows = rows.filter(organization__isnull=True) if o is None else rows.filter(organization_id=o)
+        before = rows.filter(created_at__lte=at).order_by("-created_at", "-id").first()
+        after = None if before else rows.filter(created_at__gt=at).order_by("created_at", "id").first()
+        if before is not None:
+            value = before.new_value
+        elif after is not None:
+            value = after.old_value
+        else:
+            value = stored.get(_target(key, level, o, w, i))
+        if value is not None:
+            return value
+    return definition.default
+
+
+def history(key: str, organization: Any) -> QuerySet[SettingChange]:
+    """The changes of one setting for the whole organization and for its stores, newest first."""
+    org_id = _id(organization)
+    mine = Q(organization__isnull=True) if org_id is None else Q(organization__isnull=True) | Q(organization_id=org_id)
+    rows = SettingChange.objects.filter(mine, key=key)
+    return rows.select_related("created_by")
+
+
+def store_values(key: str, organization: Any) -> dict[uuid.UUID, Any]:
+    """The stores that have their own value of `key`: warehouse id -> value."""
+    rows = SettingValue.objects.filter(key=key, level=Level.WAREHOUSE.value, organization=organization)
+    return {w: value for w, value in rows.values_list("warehouse_id", "value") if w is not None}
 
 
 def describe(definition: registry.SettingDef, organization: Organization) -> dict[str, Any]:

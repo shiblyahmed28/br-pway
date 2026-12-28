@@ -1,10 +1,13 @@
-import { App as AntApp, Select } from 'antd';
+import { App as AntApp, Button, Select } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import {
   useAskOtp,
   deleteFormDraft,
+  fetchDirectOut,
   fetchFormDraft,
+  fetchStock,
   putFormDraft,
   useCancelOut,
   useConfirmOut,
@@ -12,7 +15,7 @@ import {
   useSendDirectOut,
   useStores,
 } from '@/api/brDirectOut';
-import type { Codes, DirectOutDoc, OtpAsk, StockItem } from '@/api/brDirectOut';
+import type { Codes, DirectOutDoc, OtpAsk, StockItem, WorkTypeRef } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
@@ -27,6 +30,7 @@ import { WorkSection } from './direct-out/WorkSection';
 import {
   clearDraft,
   emptyForm,
+  fromPaper,
   itemsReady,
   costUnknown,
   lineStatus,
@@ -45,7 +49,8 @@ registerBrStoreStrings();
 export default function DirectOutPage() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const stores = useStores();
-  const [picked, setPicked] = useState<string | undefined>();
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState<string | undefined>(params.get('office') ?? undefined);
   const office = picked ?? stores.data?.[0]?.key;
   if (stores.isLoading) return <LoadingState />;
   if (!office) return <p className="br-cleanup-empty">{t('out.noStore')}</p>;
@@ -68,6 +73,14 @@ export default function DirectOutPage() {
       <Wizard key={office} office={office} />
     </div>
   );
+}
+
+/** The form for a paper that was sent back, with the stock there is now. */
+async function loadPaper(id: string, office: string, types: WorkTypeRef[]): Promise<Saved> {
+  const paper = await fetchDirectOut(id);
+  const codes = [...new Set(paper.lines.map((l) => l.item_code))];
+  const stock = await Promise.all(codes.map((code) => fetchStock(office, code)));
+  return fromPaper(paper, stock.flat(), types);
 }
 
 type Waiting = 'incharge' | 'tier' | null;
@@ -128,6 +141,24 @@ function Wizard({ office }: { office: string }) {
     return () => clearTimeout(timer);
   }, [saved, serverKey]);
 
+  const workTypes = lookup.data?.work_types;
+  const correct = (id: string, types: WorkTypeRef[]) =>
+    loadPaper(id, office, types)
+      .then((paper) => {
+        untouched.current = false; // an older saved form must not come over it
+        setSaved(paper);
+      })
+      .catch((error: unknown) => void message.error(errorText(error)));
+  // the phone page sends a paper here to be corrected
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('paper');
+  useEffect(() => {
+    if (!asked || !workTypes) return;
+    setParams({}, { replace: true });
+    void correct(asked, workTypes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each paper asked for
+  }, [asked, workTypes]);
+
   if (lookup.isLoading || !lookup.data) return <LoadingState />;
   const data = lookup.data;
   const change = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
@@ -160,7 +191,10 @@ function Wizard({ office }: { office: string }) {
   };
   const run = async () => {
     try {
-      const sent = await send.mutateAsync(toInput(form));
+      const sent = await send.mutateAsync({
+        input: toInput(form),
+        ...(form.paper ? { paper: form.paper } : {}),
+      });
       setDoc(sent);
       if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
@@ -197,10 +231,24 @@ function Wizard({ office }: { office: string }) {
     <>
       <OpenIssues
         office={office}
+        editing={form.paper}
+        typed={picked.length > 0 || Boolean(form.person)}
+        onCorrect={(id) => void correct(id, data.work_types)}
         onPosted={(d) =>
           setDone({ id: d.id, challan: d.challan, waiting: null, split: false, keep: true })
         }
       />
+      {form.paper && (
+        <div className="br-out-alert info" role="status">
+          <div>
+            <b>{t('out.correcting.title')}</b>{' '}
+            {form.paperNote && t('out.open.reason', { reason: form.paperNote })}
+          </div>
+          <Button size="small" onClick={reset}>
+            {t('out.correcting.stop')}
+          </Button>
+        </div>
+      )}
       <ol className="br-steps" aria-label={t('out.steps')}>
         {steps.map((s, i) => (
           <li

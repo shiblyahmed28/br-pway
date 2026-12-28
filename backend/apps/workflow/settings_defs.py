@@ -7,16 +7,6 @@ ORGANIZATION = frozenset({Level.SYSTEM, Level.ORGANIZATION})
 
 register(
     SettingDef(
-        "workflow.allow_self_approval",
-        SettingType.BOOL,
-        False,
-        "People may approve what they wrote or asked for",
-        "যিনি লিখেছেন বা চেয়েছেন তিনি নিজেই অনুমোদন করতে পারবেন",
-        levels=ORGANIZATION,
-    ),
-)
-register(
-    SettingDef(
         "workflow.allow_delegation",
         SettingType.BOOL,
         False,
@@ -83,18 +73,5 @@ register(
         levels=STORE,
         minimum=0,
         maximum=168,
-    ),
-)
-
-register(
-    SettingDef(
-        "workflow.custody_default_days",
-        SettingType.INT,
-        30,
-        "Days a returnable item may be kept when its item type names none (0: no due date)",
-        "পণ্যের ধরনে উল্লেখ না থাকলে ফেরতযোগ্য পণ্য কত দিন রাখা যাবে (০: সীমাহীন)",  # noqa: RUF001
-        levels=STORE,
-        minimum=0,
-        maximum=3650,
     ),
 )

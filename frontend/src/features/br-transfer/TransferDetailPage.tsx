@@ -15,6 +15,7 @@ import {
   type TransferOrder,
 } from '@/api/brTransfer';
 import { errorText } from '@/api/errors';
+import { ErrorState, LoadingState } from '@/components/states';
 import { useUploadAttachment } from '@/api/files';
 import { PaperList } from '@/features/br-common/PaperList';
 import { useMe } from '@/api/me';
@@ -54,7 +55,8 @@ export default function TransferDetailPage() {
   const [result, setResult] = useState('OK');
   const [text, setText] = useState('');
   const [accepted, setAccepted] = useState('');
-  if (!o) return null;
+  if (order.isError) return <ErrorState title={errorText(order.error)} />;
+  if (!o) return <LoadingState />;
   const run = async (work: Promise<unknown>, ok: string) => {
     try {
       await work;

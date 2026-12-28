@@ -29,7 +29,7 @@ export function useWords() {
 
 export type ChipTone = 'green' | 'gold' | 'blue' | 'red' | 'grey';
 
-/** How a request stands, for the coloured word on the lists (docs/mockup/mobile.html, screen 6). */
+/** How a request stands, for the coloured word on the lists. */
 export function statusOf(r: Pick<MobileReq, 'state' | 'handing'>): { key: string; tone: ChipTone } {
   if (r.handing === 'READY') return { key: 'ready', tone: 'green' };
   if (r.state === 'PENDING_APPROVAL') return { key: 'waiting', tone: 'gold' };

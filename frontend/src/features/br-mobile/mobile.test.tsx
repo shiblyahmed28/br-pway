@@ -1,12 +1,11 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import i18n from '@/i18n';
-import { BrOutlet } from '@/layouts/br/BrOutlet';
 import { isPhonePath, MobileShell } from '@/layouts/br/MobileShell';
 import { meFixture, perm } from '@/test/fixtures';
-import { renderApp } from '@/test/render';
+import { renderPages } from '@/test/render';
 import { server } from '@/test/server';
 import { phoneLink, statusOf } from './words';
 
@@ -164,14 +163,7 @@ function phone(path: string, type: string, permissions: string[], more: object =
       return HttpResponse.json(doc);
     }),
   );
-  renderApp(
-    <Routes>
-      <Route element={<Shell />}>
-        <Route path="*" element={null} />
-      </Route>
-    </Routes>,
-    path,
-  );
+  renderPages(path, <Shell />);
   return seen;
 }
 
@@ -184,7 +176,7 @@ beforeEach(async () => {
 
 /** As BrShell does it: one shell for the phone paths, the desktop pages for the rest. */
 function Shell() {
-  return isPhonePath(useLocation().pathname) ? <MobileShell /> : <BrOutlet />;
+  return isPhonePath(useLocation().pathname) ? <MobileShell /> : <Outlet />;
 }
 
 const REQ = ['workflow.requisition.create'];

@@ -85,8 +85,7 @@ def test_a_second_import_changes_nothing(org, demo):
 
 
 def test_the_app_data_copies_equal_the_docs(org):
-    if not DOCS.exists():
-        pytest.skip("docs/data is not mounted")
+    assert DOCS.exists(), "mount docs/ beside the backend (docker-compose.yml does)"
     for name in ("stations-demo.json", "lines-define.json"):
         assert (services.DATA / name).read_bytes() == (DOCS / name).read_bytes()
 
@@ -384,6 +383,7 @@ def test_the_office_popup_has_people_for_everyone_and_numbers_only_in_scope(org,
     assert send(lab.c["sk_lkm"], "get", f"/map/offices/{uuid.uuid4()}/").status_code == 404
 
 
+@pytest.mark.setting("br.map.label_min_zoom")
 def test_the_config_reads_the_label_zoom_setting_and_falls_back_on_a_bad_value(org, lab):  # noqa: F811
     from core.settings_registry import services as settings_services
 

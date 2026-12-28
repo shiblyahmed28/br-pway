@@ -13,7 +13,6 @@ from django.utils import timezone
 from apps.inventory import selectors as inventory
 from apps.warehouses import selectors as warehouses
 from apps.warehouses.models import Warehouse
-from core.accounts import selectors as accounts
 from core.accounts.models import User
 from core.files.owners import OwnerRecord
 from core.organizations.models import Organization
@@ -24,8 +23,6 @@ from .models import (
     ApprovalInstance,
     ApprovalWorkflow,
     CollectionSlot,
-    CustodyRecord,
-    CustodyState,
     EntitlementRule,
     InstanceStatus,
     Requisition,
@@ -202,40 +199,3 @@ def waiting_count(organization: Organization, warehouse_ids: Collection[uuid.UUI
         .filter(state=RequisitionState.PENDING_APPROVAL, warehouse_id__in=warehouse_ids)
         .count()
     )
-
-
-def custody(user: User, organization: Organization) -> QuerySet[CustodyRecord]:
-    """The register, for the warehouses the reader manages custody of."""
-    scope = effective_scope(user, organization, "workflow.custody.manage")
-    rows = _custody_rows(organization)
-    if not scope.granted:
-        return rows.none()
-    return rows if scope.everything else rows.filter(warehouse_id__in=scope.warehouse_ids)
-
-
-def _custody_rows(organization: Organization) -> QuerySet[CustodyRecord]:
-    return CustodyRecord.objects.for_org(organization).select_related(
-        "warehouse", "item__base_uom", "lot", "unit", "issued_txn", "party__user", "party__employee",
-        "party__org_unit",
-    ).prefetch_related("write_offs")  # fmt: skip
-
-
-def _held_by(user_id: uuid.UUID | None, employee_id: uuid.UUID | None) -> Q:
-    """Records of a person, however the issue named them: as a user or as an employee."""
-    found = Q(pk__in=[])
-    if user_id:
-        found |= Q(party__user_id=user_id) | Q(party__employee__user_id=user_id)
-    if employee_id:
-        found |= Q(party__employee_id=employee_id)
-    return found
-
-
-def my_custody(user: User, organization: Organization) -> QuerySet[CustodyRecord]:
-    own = accounts.employees_of(organization).filter(user=user).first()
-    return _custody_rows(organization).filter(_held_by(user.pk, own.pk if own else None), state=CustodyState.OPEN)
-
-
-def clearance(organization: Organization, employee: Any) -> QuerySet[CustodyRecord]:
-    """Everything an employee still holds, anywhere."""
-    # FUTURE(13.2): the HR exit integration asks this.
-    return _custody_rows(organization).filter(_held_by(employee.user_id, employee.pk), state=CustodyState.OPEN)

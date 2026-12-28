@@ -10,7 +10,7 @@ pool, so what leaves a pool is exactly what the movements say and the pool is ne
 * Negative stock: units issued beyond the pool leave at zero, and the incoming units that later cover them carry none.
 * A move inside one pool (another shelf, another status) carries its cost but changes neither the pool nor a layer.
 
-# FUTURE(TBD): landed cost and revaluation (a documented procedure, out of scope; no sub-phase has it yet).
+Not part of this system: landed cost and revaluation.
 """
 
 from __future__ import annotations

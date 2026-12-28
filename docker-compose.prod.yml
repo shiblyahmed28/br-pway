@@ -10,7 +10,7 @@ x-backend-env: &backend-env
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
   FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY in .env (see .env.example)}
   ALLOWED_HOSTS: ${APP_HOSTNAME:?set APP_HOSTNAME, the public host name}
-  CSRF_TRUSTED_ORIGINS: ${APP_PUBLIC_URL:?set APP_PUBLIC_URL, e.g. https://inventory.example.com}
+  CSRF_TRUSTED_ORIGINS: ${APP_PUBLIC_URL:?set APP_PUBLIC_URL, e.g. https://pway.example.org}
   KEYCLOAK_PUBLIC_URL: ${APP_PUBLIC_URL}/auth
   KEYCLOAK_ADMIN_ADAPTER: http
   EMAIL_HOST: ${EMAIL_HOST:?set EMAIL_HOST}
@@ -22,7 +22,7 @@ x-backend-prod: &backend-prod
   build:
     context: ./backend
     target: prod
-  image: smart-inventory-backend:prod
+  image: br-pway-mms-backend:prod
   environment: *backend-env
   volumes: !override
     - attachments:/app/var/attachments  # one volume: the worker writes the report files the backend serves

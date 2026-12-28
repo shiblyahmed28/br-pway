@@ -14,9 +14,11 @@ from apps.br_org.models import Office
 from apps.inventory.models import StockPool
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
+from core.settings_registry.models import SettingChange, SettingValue
+from core.settings_registry.registry import Level
 
 from . import policy
-from .models import BrIssueInfo, IssueLimit, IssueStage, OfficeEnforcement, WorkType
+from .models import BrIssueInfo, IssueLimit, IssueStage, WorkType
 from .settings_defs import TXN_TYPES
 
 
@@ -40,15 +42,29 @@ def defaults(organization: Organization) -> dict[str, Any]:
 
 
 def overrides(organization: Organization, offices: list[Office]) -> list[dict[str, Any]]:
-    keys = {o.pk: o for o in offices}
-    rows = OfficeEnforcement.objects.filter(organization=organization, office_id__in=list(keys)).order_by(
-        "office__key", "txn_type"
-    )
-    return [
-        {"office": keys[r.office_id].key, "txn_type": r.txn_type, "incharge_required": r.incharge_required,
-         "inspection_required": r.inspection_required, "reason": r.reason}
+    """The stores that differ from the general rule, with the reason of their last change."""
+    keys = {f"br.enforce.incharge_{txn}": txn for txn in TXN_TYPES}
+    keys["br.enforce.inspection_transfer"] = policy.INSPECTION_TXN
+    stores_by_warehouse = {o.warehouse_id: o for o in offices}
+    rows = SettingValue.objects.filter(
+        organization=organization, level=Level.WAREHOUSE.value, key__in=list(keys),
+        warehouse_id__in=[w for w in stores_by_warehouse if w is not None],
+    )  # fmt: skip
+    reasons: dict[Any, str] = {}
+    for change in SettingChange.objects.filter(
+        organization=organization, key__in=list(keys), warehouse_id__isnull=False
+    ).order_by("created_at", "id"):
+        reasons[(change.key, change.warehouse_id)] = change.reason
+    out = [
+        {
+            "office": stores_by_warehouse[r.warehouse_id].key, "txn_type": keys[r.key],
+            "incharge_required": None if keys[r.key] == policy.INSPECTION_TXN else r.value,
+            "inspection_required": r.value if keys[r.key] == policy.INSPECTION_TXN else None,
+            "reason": reasons.get((r.key, r.warehouse_id), ""),
+        }
         for r in rows
     ]  # fmt: skip
+    return sorted(out, key=lambda x: (str(x["office"]), str(x["txn_type"])))
 
 
 def chains(organization: Organization) -> list[dict[str, Any]]:
@@ -215,7 +231,7 @@ def direct_out_detail(organization: Organization, info: Any) -> dict[str, Any]:
     trail = (
         AuditLog.objects.for_org(organization)
         .filter(object_type__endswith="stockdocument", object_id=document.pk, action__startswith="br_store.direct_out.")
-        .order_by("at")
+        .order_by("at", "id")
     )
     return {
         **direct_out_row(info),
@@ -349,7 +365,7 @@ def receipt_row(info: Any) -> dict[str, Any]:
     return {
         "id": str(info.document_id), "stage": info.stage, "kind": info.kind, "office": info.office.key,
         "number": info.document.number, "received_on": info.received_on, "from_whom": info.from_whom,
-        "voucher_no": info.voucher_no, "created_at": info.created_at,
+        "voucher_no": info.voucher_no, "created_at": info.created_at, "note": info.note,
     }  # fmt: skip
 
 
@@ -381,11 +397,11 @@ def receipt_detail(organization: Organization, info: Any) -> dict[str, Any]:
         .filter(
             object_type__endswith="stockdocument", object_id=info.document_id, action__startswith="br_store.stock_in."
         )
-        .order_by("at")
+        .order_by("at", "id")
     )
     return {
         **receipt_row(info),
-        "pr_ref": info.pr_ref, "note": info.note, "version": info.document.version,
+        "pr_ref": info.pr_ref, "version": info.document.version,
         "source": {"id": str(info.source_batch_id), "kind": info.source_batch.kind, "title_bn": info.source_batch.title_bn, "reference_no": info.source_batch.reference_no} if info.source_batch_id else None,
         "issue": {"id": str(info.issue.document_id), "challan_no": info.issue.challan_no} if info.issue_id else None,
         "lines": lines, "total": total,

@@ -55,8 +55,7 @@ SMALL = (
 
 
 def test_the_packaged_raw_file_equals_docs_data():
-    if not DOCS_FILE.is_file():
-        pytest.skip("docs are not mounted in this environment")
+    assert DOCS_FILE.exists(), "mount docs/ beside the backend (docker-compose.yml does)"
     assert DOCS_FILE.read_bytes() == DATA.read_bytes()
 
 
@@ -165,7 +164,7 @@ def test_skip_leaves_a_group_out_and_merge_adds_pools_to_an_existing_item(org, a
 def test_group_edits_are_checked(org, actor):
     batch = cleanup.build_batch(actor, org, rows_of(SMALL), "small.tsv")
     group = batch.groups.get(key="রেল ৯০ পাঃ এ")
-    for bad in ({"pool_codes": ["XXX"]}, {"unit_code": "NOPE"}, {"name_bn": " "}, {"decision": "MERGE"}):
+    for bad in ({"pool_codes": ["ZZZ"]}, {"unit_code": "NOPE"}, {"name_bn": " "}, {"decision": "MERGE"}):
         with pytest.raises(ValidationFailed):
             cleanup.update_group(actor, org, batch.pk, group.pk, bad)
     import uuid

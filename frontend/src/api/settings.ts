@@ -79,8 +79,15 @@ export function useSettings() {
 export function useChangeSetting() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ key, level, value }: { key: string; level: SettingLevel; value: unknown }) =>
-      apiFetch<Setting>(`/api/v1/settings/${key}/`, { method: 'PUT', body: { level, value } }),
+    mutationFn: ({
+      key,
+      ...body
+    }: {
+      key: string;
+      level: SettingLevel;
+      value: unknown;
+      reason: string;
+    }) => apiFetch<Setting>(`/api/v1/settings/${key}/`, { method: 'PUT', body }),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ['settings'] }),

@@ -346,6 +346,29 @@ def test_a_rejection_releases_the_hold_and_cancels(org, w):
     assert w.go(doc["id"], "otp").status_code == 409
 
 
+def test_a_paper_sent_back_is_corrected_and_sent_again(org, w):
+    """BUG-210: the issuer hears it, finds the paper with the reason, changes the same paper and sends it again."""
+    from apps.br_comms.models import Delivery
+
+    w.incharge_off()
+    w.limit()
+    doc = w.create(700)
+    w.go(doc["id"], "submit")
+    w.approve(doc["id"], w.aen, "RETURN", "check the quantity")
+    told = Delivery.objects.get(event_code="br.direct_out.sent_back", channel="IN_APP")
+    assert (
+        told.recipient == BrIssueInfo.objects.get(document_id=doc["id"]).created_by
+        and "check the quantity" in told.body
+        and told.link == "/br/out"
+    )
+    row = send(w.sk, "get", f"{URL}?stage=DRAFT").json()["results"][0]
+    assert (row["id"], row["note"]) == (doc["id"], "check the quantity")
+    changed = send(w.sk, "patch", f"{URL}{doc['id']}/", {"lines": w.body(100)["lines"]})
+    assert changed.status_code == 200, changed.json()
+    assert [h.qty for h in holds(doc["id"])] == [D(100)]
+    assert w.go(doc["id"], "submit").json()["stage"] == "READY"
+
+
 # ---------------------------------------------------------------- the code
 def test_a_wrong_code_posts_nothing(org, w):
     w.incharge_off()
@@ -411,6 +434,7 @@ def test_a_code_for_another_document_does_not_post_this_one(org, w):
     assert res.status_code == 400 and w.get(second["id"])["stage"] == "READY"
 
 
+@pytest.mark.setting("br.otp.direct_out_enabled")
 def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
     w.incharge_off()
     w.set("br.otp.direct_out_enabled", False)
@@ -420,6 +444,7 @@ def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
     assert w.go(doc["id"], "confirm").json()["stage"] == "POSTED"
 
 
+@pytest.mark.setting("br.otp.direct_out_recipient")
 def test_both_codes_are_needed_when_the_receiver_must_confirm_too(org, w):
     w.incharge_off()
     w.set("br.otp.direct_out_recipient", "both")
@@ -504,8 +529,8 @@ def test_a_changed_draft_holds_the_new_quantity_only(org, w):
         ({"qty": "0"}, "qty_positive"),
         ({"qty": "abc"}, "number"),
         ({"qty": "1" + "0" * 12}, "too_big"),
-        ({"pool": "XXX"}, "pool"),
-        ({"grade": "XXX"}, "grade"),
+        ({"pool": "ZZZ"}, "pool"),
+        ({"grade": "ZZZ"}, "grade"),
         ({"item": "00000000-0000-0000-0000-000000000000"}, "no_item"),
     ],
 )

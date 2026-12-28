@@ -1,8 +1,8 @@
 {
-  "name": "Smart Inventory",
-  "short_name": "Inventory",
-  "description": "Inventory and warehouse management: scanning screens for phones and handhelds.",
-  "start_url": "/scan/out",
+  "name": "P-Way Material Management System",
+  "short_name": "P-Way MMS",
+  "description": "Materials of the permanent way stores of Bangladesh Railway.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F4F6F9",
@@ -11,9 +11,5 @@
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "Mass stock out", "url": "/scan/out" },
-    { "name": "Mass stock in", "url": "/scan/in" }
   ]
 }

@@ -98,7 +98,7 @@ Password for all: `Demo@12345`.
 
 ## 3. Screen basics
 
-- **Header:** search (items, documents, offices), **বাংলা / EN** switch (every label, number and date changes; Bangla digits in Bangla), text size **A- A A+**, the bell (notification inbox), your name and the sign-out menu.
+- **Header:** **বাংলা / EN** switch (every label, number and date changes; Bangla digits in Bangla), text size **A- A A+**, the bell (notification inbox), your name and the sign-out menu.
 - **Left menu:** shows only what your role may use. Daily work first, then Stock and reports, then Monitoring, then Help.
 - **Approvals page:** one inbox for everything that waits for your answer. Each row has **View**, **Approve**, **Send back** and **Reject**. A comment typed above the list is kept with your answer.
 - **Help** (`/br/help`) has a short guide for each task inside the system.
@@ -291,7 +291,7 @@ flowchart TD
 | Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a set-password link is sent. Row actions: lock login, unlock code entry, send the link again, roles. People are never deleted, only made inactive. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
-| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. |
+| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
 | Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
 | Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
@@ -314,7 +314,7 @@ flowchart LR
 ## 7. Resetting and loading the demo
 
 - After a code update that adds a permission, `make seed-br` is enough: the step `later_template_codes` gives the new code to existing roles (today `br.items.view`). A role you edited by hand is left alone.
-- Browser tests (`make e2e`, Playwright) sign in with the password printed under "Demo users"; if a user is locked by Keycloak after wrong passwords, wait about 15 minutes before running them again.
+- The browser tests (`make e2e`) have a stack and a small demo of their own (Rajbari, Kushtia, Kashiani). They never change the demo described here.
 - `make seed-br` loads the demo data (safe to run again). On a fresh install run `make br-setup` first (the seed also runs it). `make seed-br` works on an empty database.
 - `make seed-br-reset` starts the demo over: it clears every business record of the BR organisation (stock movements, issues, receipts, requisitions, transfers, purchase requisitions, monthly returns, counts, messages, limits, the "E2E" test items) and makes the "Test Keeper …" and "Manual Test …" test people inactive. It keeps offices, people, roles, items, settings, the map and the audit log, then tells the demo story again. It refuses when `BR_DEMO_MODE` is not `true`.
 - One step only: `make seed-br a="--only NAME"`.
@@ -339,12 +339,12 @@ Open work at Cumilla after a reset: a requisition of the mate waiting for the In
 
 ## 8. Demo script (12 steps)
 
-Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (`http://localhost:38080`) and Mailpit (`http://localhost:38025`); give each person of the story a private window. A person gets at most three codes in ten minutes. These steps are also a browser test: `cd frontend && E2E_BASE_URL=http://localhost:38080 npx playwright test e2e/br-demo.spec.ts`.
+Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (`http://localhost:38080`) and Mailpit (`http://localhost:38025`); give each person of the story a private window. A person gets at most three codes in ten minutes. `make e2e` clicks the same steps on its own small demo.
 
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
 | 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; set-password mail in Mailpit (offices are never deleted: use another code next time) |
-| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
+| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
 | 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |

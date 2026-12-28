@@ -3,15 +3,15 @@ import type { Browser, Page } from '@playwright/test';
 import { as, call, facts, freshCodeLimit, inBackend, leave, shot, upload } from './br-helpers';
 
 // The rows of docs/MANUALS.md on transfers (TC-TRANSFER) and purchase requisitions (TC-PR), by the signed-in demo people.
-// After `make seed-br-reset` and the story of br-demo.spec.ts. Settings that a test changes are put back.
+// On the stack of `make e2e`, after the story of br-demo.spec.ts. Settings that a test changes are put back.
 test.use({ actionTimeout: 15_000 });
 const expect = check.configure({ timeout: 20_000 });
 test.setTimeout(240_000);
 test.beforeEach(freshCodeLimit);
 test.afterAll(leave);
 
-const CML = 'SSAE/WAY-CML';
-const LKM = 'SSAE/WAY-LKM';
+const RB = 'SSAE/WAY-RB';
+const KST = 'SSAE/WAY-KST';
 const CLIP = 'ইলাস্টিক রেল ক্লিপ ৯০ পাঃ এ';
 type Order = {
   id: string;
@@ -39,7 +39,7 @@ import json
 from apps.br_org.models import Employee
 from apps.masterdata.models import Item
 of = lambda code: str(Employee.objects.filter(office__key=code, is_active=True).exclude(name_en__startswith="Test Keeper").first().pk)
-print("E2E " + json.dumps({"clip": str(Item.objects.get(name_bn="${CLIP}").pk), "carrier": of("${LKM}"), "checker": of("${CML}")}))`);
+print("E2E " + json.dumps({"clip": str(Item.objects.get(name_bn="${CLIP}").pk), "carrier": of("${KST}"), "checker": of("${RB}")}))`);
 });
 const BOSS = `
 from apps.br_org import services
@@ -73,7 +73,7 @@ const answer = async (who: Page, document: string, action = 'APPROVE') => {
 const ask = async (who: Page, qty: number) =>
   ok(
     await call<Asked>(who, 'post', '/transfer-requests/', {
-      office: CML,
+      office: RB,
       reason: 'Rows of the manual tests',
       lines: [{ item: f.clip, pool: 'PET', grade: 'NEW', qty: String(qty) }],
     }),
@@ -85,36 +85,36 @@ const order = (who: Page, request: Asked, source: string, qty: number, more = {}
     qty: String(qty),
     ...more,
   });
-/** Dispatched by the keeper of Laksam and released by its In-Charge when the switch asks for it. */
+/** Dispatched by the keeper of Kushtia and released by its In-Charge when the switch asks for it. */
 async function send(browser: Browser, id: string) {
-  const keeper = await at(browser, 'sk.lkm');
+  const keeper = await at(browser, 'sk.kst');
   const sent = ok(
     await call<Order>(keeper, 'post', `/transfer-orders/${id}/dispatch/`, { carrier: f.carrier }),
   );
-  if (sent.stage === 'WAITING_DISPATCH') await answer(await at(browser, 'ssae.lkm'), id);
+  if (sent.stage === 'WAITING_DISPATCH') await answer(await at(browser, 'ssae.kst'), id);
   expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${id}/`)).stage).toMatch(
     /IN_TRANSIT|INSPECTION/,
   );
 }
 
-test('TC-TRANSFER-3 and 7: the order of an AEN, Feni only by the DEN, and who sees it', async ({
+test('TC-TRANSFER-3 and 7: the order of an AEN, Jashore only by the DEN, and who sees it', async ({
   browser,
 }) => {
-  const store = await at(browser, 'ssae.cml');
-  const officer = await at(browser, 'aen.cml');
+  const store = await at(browser, 'ssae.rb');
+  const officer = await at(browser, 'aen.rb');
   const request = await ask(store, 20);
   expect(request.no).toMatch(/^TRQ/);
-  const own = ok(await order(officer, request, LKM, 10));
+  const own = ok(await order(officer, request, KST, 10));
   expect(own.order_text_bn).toContain('১০');
   expect(own.order_text_bn).not.toMatch(/[0-9]/);
-  const feni = await order(officer, request, 'SSAE/WAY-FNI', 5);
-  expect(feni.status).toBeGreaterThanOrEqual(400);
-  expect(feni.text).toMatch(/DEN/);
-  const den = await at(browser, 'den1.ctg');
-  const across = await order(den, request, 'SSAE/WAY-FNI', 5);
+  const away = await order(officer, request, 'SSAE/WAY-JS', 5);
+  expect(away.status).toBeGreaterThanOrEqual(400);
+  expect(away.text).toMatch(/DEN/);
+  const den = await at(browser, 'den1.pey');
+  const across = await order(den, request, 'SSAE/WAY-JS', 5);
   if (across.status === 422 || across.status === 400) expect(across.text).toMatch(/stock|enough/i);
-  // the keeper of Laksam has no part in Feni to Cumilla
-  const other = await at(browser, 'sk.lkm');
+  // the keeper of Kushtia has no part in Jashore to Rajbari
+  const other = await at(browser, 'sk.kst');
   if (across.status < 300) {
     expect((await call(other, 'get', `/transfer-orders/${across.body.id}/`)).status).toBe(404);
     ok(await call(den, 'post', `/transfer-orders/${across.body.id}/cancel/`));
@@ -126,17 +126,17 @@ test('TC-TRANSFER-3 and 7: the order of an AEN, Feni only by the DEN, and who se
 test('TC-TRANSFER-5 and 9: 170 of 200 arrive, the rest is written off by both; core is closed', async ({
   browser,
 }) => {
-  const officer = await at(browser, 'aen.cml');
-  const keeper = await at(browser, 'sk.cml');
-  const made = ok(await order(officer, await ask(await at(browser, 'ssae.cml'), 200), LKM, 200));
+  const officer = await at(browser, 'aen.rb');
+  const keeper = await at(browser, 'sk.rb');
+  const made = ok(await order(officer, await ask(await at(browser, 'ssae.rb'), 200), KST, 200));
   const core = facts<string>(`
 import json
 from apps.br_transfer.models import TransferOrderInfo
 print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").transfer_id)))`);
   for (const [user, step] of [
-    ['sk.lkm', 'dispatch'],
-    ['ssae.lkm', 'dispatch'],
-    ['sk.cml', 'receive'],
+    ['sk.kst', 'dispatch'],
+    ['ssae.kst', 'dispatch'],
+    ['sk.rb', 'receive'],
   ] as const) {
     const res = await call(
       await at(browser, user),
@@ -146,7 +146,7 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
     );
     expect(res.status, `${user} ${step}`).toBe(403);
   }
-  const before = held('CML');
+  const before = held('RB');
   await send(browser, made.id);
   const got = ok(
     await call<Order>(keeper, 'post', `/transfer-orders/${made.id}/receive/`, {
@@ -155,8 +155,8 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
     }),
   );
   expect([got.stage, Number(got.shortage_qty)]).toEqual(['SHORTAGE', 30]);
-  expect(held('CML')).toBe(before + 170);
-  await answer(await at(browser, 'ssae.lkm'), made.id);
+  expect(held('RB')).toBe(before + 170);
+  await answer(await at(browser, 'ssae.kst'), made.id);
   await answer(officer, made.id);
   expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${made.id}/`)).stage).toBe('CLOSED');
 });
@@ -164,13 +164,13 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
 test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the goods back', async ({
   browser,
 }) => {
-  const officer = await at(browser, 'aen.cml');
-  const incharge = await at(browser, 'ssae.cml');
-  const keeper = await at(browser, 'sk.cml');
+  const officer = await at(browser, 'aen.rb');
+  const incharge = await at(browser, 'ssae.rb');
+  const keeper = await at(browser, 'sk.rb');
   const step = (who: Page, id: string, name: string, body: object) =>
     call<Order>(who, 'post', `/transfer-orders/${id}/${name}/`, body);
   const inspected = async (qty: number) => {
-    const made = ok(await order(officer, await ask(incharge, qty), LKM, qty, { inspection: true }));
+    const made = ok(await order(officer, await ask(incharge, qty), KST, qty, { inspection: true }));
     expect(made.inspection_required).toBe(true);
     await send(browser, made.id);
     expect((await step(keeper, made.id, 'receive', { qty_received: String(qty) })).status).toBe(
@@ -200,7 +200,7 @@ test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the g
   const part = ok(await step(keeper, partial, 'receive', { qty_received: '70' }));
   expect([part.stage, Number(part.qty_returned)]).toEqual(['RECEIVED', 30]);
 
-  const source = held('LKM');
+  const source = held('KST');
   const refused = await inspected(40);
   ok(await step(incharge, refused, 'inspection/report', { result: 'REJECTED', report: 'All bad' }));
   ok(await step(officer, refused, 'inspection/approve', {}));
@@ -210,7 +210,7 @@ test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the g
     40,
     0,
   ]);
-  expect(held('LKM')).toBe(source);
+  expect(held('KST')).toBe(source);
   await keeper.goto(`/br/transfer/${refused}`);
   await expect(keeper.getByText(/sent back to the source/).first()).toBeVisible();
   await shot(keeper, 'rows-refused');
@@ -219,13 +219,13 @@ test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the g
 test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent back, closed', async ({
   browser,
 }) => {
-  const keeper = await at(browser, 'sk.cml');
-  const officer = await at(browser, 'aen.cml');
-  const den = await at(browser, 'den1.ctg');
+  const keeper = await at(browser, 'sk.rb');
+  const officer = await at(browser, 'aen.rb');
+  const den = await at(browser, 'den1.pey');
   const draft = async () =>
     ok(
       await call<Pr>(keeper, 'post', '/purchase-requisitions/', {
-        office: CML,
+        office: RB,
         justification: `Rows ${Date.now()}`,
         lines: [{ item: f.clip, pool: 'PET', qty: '100', est_rate: '50' }],
       }),
@@ -245,7 +245,7 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
 
   const receive = async (qty: number) => {
     const made = await call<{ id: string }>(keeper, 'post', '/stock-in/', {
-      office: CML,
+      office: RB,
       kind: 'AGAINST_PR',
       header: {
         received_on: new Date().toISOString().slice(0, 10),
@@ -264,7 +264,7 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
     );
     expect(paper.status).toBe(201);
     const sent = await call<{ id: string }>(keeper, 'post', `/stock-in/${made.body.id}/submit/`);
-    if (sent.status < 300) await answer(await at(browser, 'ssae.cml'), made.body.id);
+    if (sent.status < 300) await answer(await at(browser, 'ssae.rb'), made.body.id);
     return sent;
   };
   ok(await receive(50));
@@ -292,7 +292,7 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
   expect((await act(officer, second.id, 'close', { reason: 'x' })).status).toBe(403);
   expect(ok(await act(den, second.id, 'close', { reason: 'Not needed' })).status).toBe('CANCELLED');
 
-  const other = await at(browser, 'sk.lkm'); // the keeper of another store
+  const other = await at(browser, 'sk.kst'); // the keeper of another store
   expect((await call(other, 'get', `/purchase-requisitions/${pr.id}/`)).status).toBe(404);
   expect((await call(other, 'get', '/purchase-requisitions/')).text).not.toContain(pr.no);
 });

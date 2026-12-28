@@ -137,6 +137,14 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage('en'));
 });
 
+/** Answers the box that asks why. */
+const because = async (reason = 'asked by BR') => {
+  await userEvent.type(await screen.findByLabelText('Reason for the change'), reason);
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+};
+const reason = 'asked by BR';
+
 describe('StoreSettingsPage', () => {
   it('shows the sections, the defaults, the overrides and the work types', async () => {
     setup();
@@ -149,21 +157,29 @@ describe('StoreSettingsPage', () => {
     expect(screen.getByText('above ×3: DEN')).toBeInTheDocument();
   });
 
-  it('writes a default switch straight away', async () => {
+  it('writes a default switch after the reason is given, and nothing when it is cancelled', async () => {
     const calls = setup();
     await userEvent.click(await screen.findByLabelText('direct stock out'));
-    await waitFor(() => expect(calls.defaults).toContainEqual({ incharge: { direct_out: false } }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(calls.defaults).toEqual([]);
+    await userEvent.click(await screen.findByLabelText('direct stock out'));
+    await because();
+    await waitFor(() =>
+      expect(calls.defaults).toEqual([{ incharge: { direct_out: false }, reason }]),
+    );
   });
 
   it('removes an override and adds one', async () => {
     const calls = setup();
     await userEvent.click(await screen.findByLabelText('Remove SSAE/WAY-LKM direct_out'));
+    await because();
     await waitFor(() =>
       expect(calls.override).toContainEqual({
         office: 'SSAE/WAY-LKM',
         txn_type: 'direct_out',
         incharge_required: null,
         inspection_required: null,
+        reason,
       }),
     );
   });
@@ -171,14 +187,21 @@ describe('StoreSettingsPage', () => {
   it('edits the chain: removes a step and adds one', async () => {
     const calls = setup();
     await userEvent.click(await screen.findByLabelText('Remove AEN/SAEN'));
+    await because();
     await waitFor(() =>
-      expect(calls.chain).toContainEqual({ doc_type: 'damage', chain: ['office_in_charge'] }),
+      expect(calls.chain).toContainEqual({
+        doc_type: 'damage',
+        chain: ['office_in_charge'],
+        reason,
+      }),
     );
     await userEvent.click(screen.getByLabelText('Move up AEN/SAEN'));
+    await because();
     await waitFor(() =>
       expect(calls.chain).toContainEqual({
         doc_type: 'damage',
         chain: ['sub_division', 'office_in_charge'],
+        reason,
       }),
     );
   });
@@ -186,7 +209,8 @@ describe('StoreSettingsPage', () => {
   it('chooses who approves at an AEN/SAEN office', async () => {
     const calls = setup();
     await userEvent.click(await screen.findByText('AEN'));
-    await waitFor(() => expect(calls.approver).toContainEqual({ mode: 'aen' }));
+    await because();
+    await waitFor(() => expect(calls.approver).toContainEqual({ mode: 'aen', reason }));
   });
 
   it('changes a limit and removes one', async () => {
@@ -222,6 +246,15 @@ describe('StoreSettingsPage', () => {
         replace: false,
       }),
     );
+  });
+
+  it('says so when the server refuses the page, and does not load for ever', async () => {
+    server.use(
+      http.get('*/api/v1/br/store-settings/', () => new HttpResponse(null, { status: 403 })),
+    );
+    renderApp(<StoreSettingsPage />);
+    expect(await screen.findByText('The settings could not be loaded')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry|try again/i })).toBeInTheDocument();
   });
 
   it('adds a work type', async () => {

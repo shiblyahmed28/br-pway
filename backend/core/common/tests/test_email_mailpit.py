@@ -36,14 +36,14 @@ def test_default_email_settings_come_from_the_environment(settings):
 
 
 def test_sent_mail_is_visible_in_mailpit(settings):
-    subject = f"Smart Inventory smoke test {uuid.uuid4()}"
+    subject = f"P-Way MMS smoke test {uuid.uuid4()}"
     with override_settings(
         EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
         EMAIL_HOST=os.environ.get("EMAIL_HOST", "mailpit"),
         EMAIL_PORT=int(os.environ.get("EMAIL_PORT", "1025")),
     ):
         sent = mail.send_mail(
-            subject, "Hello from the smoke test.", "Smart Inventory <noreply@localhost>", ["store@demo.invalid"]
+            subject, "Hello from the smoke test.", "P-Way MMS <noreply@localhost>", ["store@demo.invalid"]
         )
     assert sent == 1
     query = urllib.parse.quote(f'subject:"{subject}"')

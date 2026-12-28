@@ -41,23 +41,27 @@ class TestSettings:
         assert rows["org.date_format"]["choices"]
 
     def test_put_for_the_organization(self, two_orgs):
-        response = two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD"}, format="json")
+        response = two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD", "reason": "why"}, format="json")
         assert response.status_code == 200
         assert (response.json()["value"], response.json()["source"]) == ("YYYY-MM-DD", "ORGANIZATION")
         assert AuditLog.objects.filter(action="settings.value.changed", actor_id=two_orgs.a.user.pk).count() == 1
 
+    def test_a_change_without_a_reason_is_400(self, two_orgs):
+        response = two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD"}, format="json")
+        assert response.status_code == 400 and response.json()["error"]["details"][0]["field"] == "reason"
+
     def test_another_organization_keeps_its_own_value(self, two_orgs):
-        two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD"}, format="json")
+        two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD", "reason": "why"}, format="json")
         assert two_orgs.b.client.get(DATE_KEY).json()["source"] == "DEFAULT"
 
     def test_null_removes_the_override(self, two_orgs):
-        two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD"}, format="json")
-        response = two_orgs.a.client.put(DATE_KEY, {"value": None}, format="json")
+        two_orgs.a.client.put(DATE_KEY, {"value": "YYYY-MM-DD", "reason": "why"}, format="json")
+        response = two_orgs.a.client.put(DATE_KEY, {"value": None, "reason": "why"}, format="json")
         assert response.json()["source"] == "DEFAULT"
         assert not SettingValue.objects.exists()
 
     def test_system_level_is_for_a_super_admin(self, two_orgs):
-        body = {"level": "SYSTEM", "value": "DD-MM-YYYY"}
+        body = {"level": "SYSTEM", "value": "DD-MM-YYYY", "reason": "why"}
         assert two_orgs.a.client.put(DATE_KEY, body, format="json").status_code == 403
         assert two_orgs.super_client(two_orgs.a.organization).put(DATE_KEY, body, format="json").status_code == 200
         assert two_orgs.b.client.get(DATE_KEY).json()["source"] == "SYSTEM"
@@ -67,23 +71,30 @@ class TestSettings:
         response = two_orgs.a.client.put(DATE_KEY, {"level": level, "value": "DD-MM-YYYY"}, format="json")
         assert response.status_code == 400
 
-    @pytest.mark.parametrize("body", [{"value": "tomorrow"}, {"value": 7}, {}])
+    @pytest.mark.parametrize("body", [{"value": "tomorrow", "reason": "why"}, {"value": 7, "reason": "why"}, {}])
     def test_invalid_value_is_400(self, two_orgs, body):
         assert two_orgs.a.client.put(DATE_KEY, body, format="json").status_code == 400
         assert not SettingValue.objects.exists()
 
     def test_unknown_key_is_404(self, two_orgs):
         assert two_orgs.a.client.get(f"{API}/settings/no.such_key/").status_code == 404
-        assert two_orgs.a.client.put(f"{API}/settings/no.such_key/", {"value": 1}, format="json").status_code == 404
+        assert (
+            two_orgs.a.client.put(
+                f"{API}/settings/no.such_key/", {"value": 1, "reason": "why"}, format="json"
+            ).status_code
+            == 404
+        )
 
     def test_no_permission_is_403(self, two_orgs):
         nobody = two_orgs.nobody(two_orgs.a.organization)
         assert nobody.get(f"{API}/settings/").status_code == 403
         assert nobody.get(DATE_KEY).status_code == 403
-        assert viewer(two_orgs).put(DATE_KEY, {"value": "DD-MM-YYYY"}, format="json").status_code == 403
+        assert (
+            viewer(two_orgs).put(DATE_KEY, {"value": "DD-MM-YYYY", "reason": "why"}, format="json").status_code == 403
+        )
 
     def test_a_unit_scoped_manager_cannot_change_the_organization(self, unit_manager):
-        response = unit_manager.put(DATE_KEY, {"value": "DD-MM-YYYY"}, format="json")
+        response = unit_manager.put(DATE_KEY, {"value": "DD-MM-YYYY", "reason": "why"}, format="json")
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "scope_too_narrow"
 

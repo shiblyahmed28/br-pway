@@ -24,7 +24,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const REJECTED_KEY = 'si-token-rejected-at';
+const REJECTED_KEY = 'br-token-rejected-at';
 // A second rejection this soon after signing in again is not an ended session; redirecting again would loop.
 const REJECTED_LOOP_MS = 15_000;
 

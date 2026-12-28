@@ -64,7 +64,7 @@ describe('AuthProvider and a token the API rejects', () => {
   });
 
   it('shows the error state when the new token is rejected straight away, instead of looping', async () => {
-    window.sessionStorage.setItem('si-token-rejected-at', String(Date.now() - 2_000));
+    window.sessionStorage.setItem('br-token-rejected-at', String(Date.now() - 2_000));
     await renderSignedIn();
     await act(rejected);
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
@@ -72,7 +72,7 @@ describe('AuthProvider and a token the API rejects', () => {
   });
 
   it('sends a rejection older than the loop window back to signing in', async () => {
-    window.sessionStorage.setItem('si-token-rejected-at', String(Date.now() - 60_000));
+    window.sessionStorage.setItem('br-token-rejected-at', String(Date.now() - 60_000));
     await renderSignedIn();
     await act(rejected);
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));

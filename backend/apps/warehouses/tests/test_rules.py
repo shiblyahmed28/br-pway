@@ -47,6 +47,7 @@ class TestCanPostTo:
         with pytest.raises(UnprocessableError):
             sel.ensure_can_post_to(row, IN)
 
+    @pytest.mark.setting("warehouses.maintenance_receipts")
     def test_the_setting_lets_receipts_into_a_location_under_maintenance(self, actor, org, warehouse, make_location):
         row = make_location(warehouse, "A")
         wh.set_location_status(actor, row, "MAINTENANCE")

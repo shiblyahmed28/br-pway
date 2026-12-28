@@ -1,9 +1,9 @@
-"""br_store settings (docs/modules/br_store.md). Per-office overrides live in the OfficeEnforcement table (4.1); these
-are the system defaults. Setting keys allow at most three dot-separated parts, so the transaction type is joined with
-an underscore: `br.enforce.incharge_direct_out`."""
+"""br_store settings (docs/modules/br_store.md). One store's own answer is a value of the
+same setting for that store (11.3). Setting keys allow at most three dot-separated parts, so the
+transaction type is joined with an underscore: `br.enforce.incharge_direct_out`."""
 
 from apps.br_items.settings_defs import CHAIN_PATTERN
-from core.settings_registry.registry import SettingDef, SettingType, register
+from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 # txn type -> (English, Bangla); order as in the module doc. In-Charge approval is on for all but RETURN.
 TXN_TYPES = {
@@ -31,6 +31,7 @@ for _txn, (_en, _bn) in TXN_TYPES.items():
             _txn != "return",
             f"Store In-Charge approval for {_en}",
             f"{_bn}: স্টোর ইনচার্জের অনুমোদন",
+            levels=PER_STORE,
         )
     )
 
@@ -41,6 +42,7 @@ register(
         False,
         "Inspect received transfers",
         "গৃহীত স্থানান্তর পরিদর্শন",
+        levels=PER_STORE,
     ),
     SettingDef(
         "br.inspection.min_value",
@@ -58,6 +60,7 @@ register(
         "Sub-division approver",
         "উপ-বিভাগীয় অনুমোদনকারী",
         choices=("aen", "saen", "either"),
+        levels=PER_STORE,
     ),
     SettingDef(
         "br.chain.over_limit",

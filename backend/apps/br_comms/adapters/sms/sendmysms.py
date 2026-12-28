@@ -8,5 +8,5 @@ class SendMySmsAdapter(KeyedSmsAdapter):
     label = "SendMySMS"
     required = ("SMS_API_KEY", "SMS_USERNAME", "SMS_SENDER_ID")
 
-    # TODO(real call): the SendMySMS HTTP API takes the account user name, API key, sender id, number and text.
+    # TODO(CO-209): the SendMySMS HTTP API takes the account user name, API key, sender id, number and text.
     # Vendor documentation: https://sendmysms.net (API page). Confirm the endpoint there.

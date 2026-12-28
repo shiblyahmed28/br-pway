@@ -1,3 +1,3 @@
 Subject: Direct out needs your approval
 
-Direct out {{ challan_no }} at {{ office_name }} is over the limit and needs your approval.
+A direct out at {{ office_name }} is over the limit and needs your approval.

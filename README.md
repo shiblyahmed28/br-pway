@@ -1,45 +1,101 @@
-# BR P-Way MMS — Permanent Way Material Management System
+# BR P-Way MMS: Permanent Way Material Management System
 
-> Proof of concept for **Bangladesh Railway (Infrastructure)** by Shibly Ahmed. Built as an edition of **Smart Inventory**. Current version: see `CHANGELOG.md`.
+The material system of **Bangladesh Railway** for its 49 permanent way stores (SSAE/WAY), made by Shibly Ahmed for a real pilot.
 
-## What it is
-SSAE/WAY store offices (49 now, more later) record P-Way materials: opening stock, direct stock out to gangs, stock in, requisitions from a mobile app, returns, recovered material, damage, store-to-store transfers, purchase requisitions and physical audits. The system prints Bangla challans and the official **B.R.E/1730** monthly return, which it sends automatically. Every monitoring office (AEN/SAEN, DEN, CE, HQ) sees live dashboards, reports and an interactive rail map for exactly the stores it supervises. The UI is Bangla first, with OTP login and configurable approvals, limits and notifications.
+## What it does
+Stores record what they receive, issue, transfer, count and send back. Gangs ask for material on the phone. The AEN/SAEN, DEN, CE and headquarters approve, and see stock, reports and a rail map for the stores under their own office. The system prints Bangla challans, gate passes and the monthly return **B.R.E/1730**. Every screen is in Bangla and English, Bangla first.
 
-## Modules
-| Module | Purpose | Status |
-|--------|---------|--------|
-| br_org | Offices, organogram, office roles and scope, mini HRM, gangs | see TODO.md |
-| br_comms | Email/SMS adapters, OTP, notification matrix | see TODO.md |
-| br_items | Item attributes, pools/grades, clean-up, opening stock | see TODO.md |
-| br_store | Direct out/in, requisitions, returns, recovered, damage, audit, store settings | see TODO.md |
-| br_transfer | Store-to-store transfer | see TODO.md |
-| br_purchase | Purchase requisition | see TODO.md |
-| br_reports | Challan, gate pass, B.R.E/1730, monthly return, 20+ reports | see TODO.md |
-| br_dash | 8 dashboards | see TODO.md |
-| br_map | Interactive rail map | see TODO.md |
-| br_mobile | Mobile PWA | see TODO.md |
-
-## Quick start (localhost, after prompt 0.4)
+## Quick start on a local machine
+Needs Docker with Compose, `uv`, Node 26 and pnpm.
 ```bash
-cp .env.example .env
+cp .env.example .env        # works as it is
 make up && make migrate && make seed-br
 ```
-App http://localhost:8080 · Mobile http://localhost:8080/m/ · Mailpit (OTP emails) http://localhost:8025 · Demo logins: `docs/MANUALS.md`
+App: http://localhost:8080 · mail inbox for sign-in codes: http://localhost:8025 · demo logins: `docs/MANUALS.md`
 
-## Where to start
-| You want to… | Read |
+```bash
+make ci      # gate 1: lint, types, tests, migrations, build
+make e2e     # gate 2: browser tests on a stack of their own
+make help    # everything else
+```
+
+## Start here
+| You want to | Read |
 |---|---|
-| Understand the system | `docs/REQUIREMENTS.md`, then `docs/STRUCTURE.md` |
-| See the UI | `docs/mockup/theme.html`, `docs/mockup/mobile.html` |
-| Know what's done and what's next | `TODO.md` |
-| Work on it with an AI agent | `AGENTS.md` (all agents) / `CLAUDE.md` (Claude Code) |
-| Continue the build | `docs/prompts/README.md` |
-| Core (Smart Inventory) changes BR needs | `docs/upstream-cr/README.md` |
-| See the database / API | `docs/DATABASE.md`, `docs/API.md` |
-| Use the system, demo logins, flowcharts | `docs/MANUALS.md` |
-| Test cases and test run log | `docs/TEST-CASES.md` |
-| Handle a client change | `docs/change-requests/_TEMPLATE.md` |
+| Know the rules of the system | `docs/WORKFLOW.md` (it wins over everything else) |
+| See what is done and what is next | `STATUS.md`, `TODO.md` |
+| Work on it, as a person or an AI agent | `AGENTS.md` |
+| Build the next step | `docs/prompts/README.md` |
+| See how a screen must look | `docs/mockup/theme.html` |
+| Understand the code | `docs/STRUCTURE.md`, `docs/modules/`, `docs/DATABASE.md`, `docs/API.md` |
+| Use the system or show the demo | `docs/MANUALS.md` |
+| Test it by hand | `docs/TEST-CASES.md` |
+| Install it | `docs/DEPLOY.md` |
+| Know what it does not do | `docs/KNOWN-LIMITS.md` |
 | Know why something was done | `docs/DECISIONS.md` |
-| Smart Inventory's own docs | `docs/upstream/` |
 
-Created: 2026-12-17
+## Which model to use
+<!-- models:start -->
+**Next: 12.1 Login by mobile number, password and OTP: backend: run `/model opus`**
+
+| Sub-phase | Task | Recommended | Built with | Done |
+|---|---|---|---|---|
+| 11.1 | Rules, tracking and quality gates | opus | opus | yes |
+| 11.2 | Remove the old product name, link and unused parts | sonnet | opus | yes |
+| 11.3 | Master settings: every rule in one place, proven by tests | opus | opus | yes |
+| 11.99 | Phase audit | opus | opus | yes |
+| 12.1 | Login by mobile number, password and OTP: backend | opus | - | no |
+| 12.2 | Remove Keycloak and connect the web app | opus | - | no |
+| 12.3 | Store names, acting persons and stores going live | opus | - | no |
+| 12.99 | Phase audit | opus | - | no |
+| 13.1 | One approval rule book | opus | - | no |
+| 13.2 | Limits per post and item, per issue and per month | opus | - | no |
+| 13.3 | Direct stock out | opus | - | no |
+| 13.4 | Requisition from request to stock out | opus | - | no |
+| 13.5 | Stock in, real date and late entry | opus | - | no |
+| 13.6 | Store-to-store transfer with several items | opus | - | no |
+| 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | - | no |
+| 13.8 | Purchase requisition with CE step | sonnet | - | no |
+| 13.99 | Phase audit | opus | - | no |
+| 14.1 | Memo number management | opus | - | no |
+| 14.2 | Challan, gate pass and genuineness check | sonnet | - | no |
+| 14.3 | B.R.E/1730 as BR prints it | opus | - | no |
+| 14.4 | Draft, check, submit, lock, re-open | sonnet | - | no |
+| 14.5 | SMS, push, bell and e-mail | sonnet | - | no |
+| 14.99 | Phase audit | opus | - | no |
+| 15.1 | Theme, shell and shared parts | opus | - | no |
+| 15.2 | Public home page and login | sonnet | - | no |
+| 15.3 | Home of SSAE and Store Keeper | opus | - | no |
+| 15.4 | Stock out and requisition screens | sonnet | - | no |
+| 15.5 | Stock in and transfer screens | sonnet | - | no |
+| 15.6 | Stock, returns, damage, count, purchase | sonnet | - | no |
+| 15.7 | Monthly return and reports | sonnet | - | no |
+| 15.8 | Home of AEN/SAEN and DEN, approvals | sonnet | - | no |
+| 15.9 | Admin: settings, limits, memo numbers, people, offices, items | sonnet | - | no |
+| 15.10 | Remove the old web app parts | sonnet | - | no |
+| 15.99 | Phase audit | opus | - | no |
+| 16.1 | Real track, stations and sections | opus | - | no |
+| 16.2 | Interactive map screen | opus | - | no |
+| 16.3 | Station pages and corrections by the Admin | sonnet | - | no |
+| 16.99 | Phase audit | opus | - | no |
+| 17.1 | KPI data per store and month | opus | - | no |
+| 17.2 | API for the management pages | opus | - | no |
+| 17.3 | DG, ADG and CE pages | sonnet | - | no |
+| 17.4 | Monthly summary by e-mail | sonnet | - | no |
+| 17.99 | Phase audit | opus | - | no |
+| 18.1 | Flutter project, gates and theme | opus | - | no |
+| 18.2 | Login, PIN and push | opus | - | no |
+| 18.3 | Work without internet and safe sending | opus | - | no |
+| 18.4 | Screens for mate, keyman and wayman | sonnet | - | no |
+| 18.5 | Screens for Store Keeper and SSAE | sonnet | - | no |
+| 18.6 | Screens for AEN/SAEN and DEN | sonnet | - | no |
+| 18.7 | DG, ADG, CE pages and the map | sonnet | - | no |
+| 18.8 | APK, versions and end of the mobile web pages | opus | - | no |
+| 18.99 | Phase audit | opus | - | no |
+| 19.1 | Demo data for the new flows | sonnet | - | no |
+| 19.2 | Whole workflow and every setting | opus | - | no |
+| 19.3 | Production server, backup and watch | sonnet | - | no |
+| 19.4 | User guides in Bangla | sonnet | - | no |
+| 19.5 | Real offices, people and items | sonnet | - | no |
+| 19.99 | Phase audit | opus | - | no |
+<!-- models:end -->

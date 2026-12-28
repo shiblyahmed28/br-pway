@@ -19,6 +19,9 @@ ZONE_POSTS = ("CE", "ACE")
 SUBDIV_POSTS = {"aen": ("AEN",), "saen": ("SAEN",), "either": ("AEN", "SAEN")}
 
 
+SUBDIV_RULE = "br.approver.subdiv"
+
+
 def store_office(ctx: registry.ResolveContext) -> Office | None:
     return Office.objects.filter(organization=ctx.organization, warehouse_id=ctx.warehouse_id).first()
 
@@ -49,7 +52,10 @@ def office_in_charge(ctx: registry.ResolveContext) -> list[uuid.UUID]:
 
 
 def sub_division(ctx: registry.ResolveContext) -> list[uuid.UUID]:
-    mode = str(settings_selectors.get("br.approver.subdiv", org=ctx.organization))
+    mode = str(
+        ctx.rules.get(SUBDIV_RULE)
+        or settings_selectors.get(SUBDIV_RULE, org=ctx.organization, warehouse=ctx.warehouse_id)
+    )
     return holders(ctx, ancestor(store_office(ctx), "SUBDIV"), SUBDIV_POSTS.get(mode, SUBDIV_POSTS["either"]))
 
 
@@ -70,5 +76,6 @@ RESOLVERS = (
 
 
 def register() -> None:
+    registry.keep_rules(SUBDIV_RULE)
     for resolver in RESOLVERS:
         registry.register_resolver(resolver)

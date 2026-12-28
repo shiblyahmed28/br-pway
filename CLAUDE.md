@@ -3,9 +3,14 @@
 @AGENTS.md
 
 ## Claude Code notes
-- All project rules are in AGENTS.md (imported above) and `docs/upstream/SI-AGENTS.md`. Don't duplicate them here.
-- Before a task, read `TODO.md` and the prompt or CR for the task.
-- Commands: `/start-task <id>`, `/where`, `/fix-bug <text>`, `/change-request <text>`, `/update-docs`.
+- All project rules are in AGENTS.md (imported above). Don't duplicate them here.
+- Before starting a task, read `docs/WORKFLOW.md`, `TODO.md` and the prompt of the step.
+- Project slash commands (in `.claude/commands/`):
+  - `/start-task <X.Y>`: one sub-phase, end to end, completion protocol included
+  - `/phase-audit <NN>`: the audit that closes a phase
+  - `/auto-mode`: phase after phase, without waiting for approval
+  - `/model-review <NN>`: Opus re-checks a phase built with another model
+  - `/fix-bug`, `/change-request`, `/update-docs`
+- Browser manual tests need `claude --chrome` (or `/chrome`).
 - Use plan mode for any task that touches more than one module.
-- Before finishing: `make test`, `make lint`, check that no core file changed, follow the doc-update matrix, print the report.
-- When the context gets long: finish the current step, write an exact resume point under "In progress" in TODO.md, and ask the human to start a fresh session with `/where`.
+- Never finish a sub-phase without the **sub-phase completion protocol** in AGENTS.md: `make ci` → `make e2e` → Chrome manual test → check against the prompt → TODO and docs → commit + push. Never finish a phase without `/phase-audit`.

@@ -1,4 +1,4 @@
-# Dependencies: Smart Inventory
+# Dependencies
 
 Third-party components, pinned versions and licences. Updated whenever a dependency is added (needs a D-entry).
 Application packages (Python, npm) are added from 0.2 / 0.4 onward.

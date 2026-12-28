@@ -1,7 +1,7 @@
 [project]
-name = "smart-inventory-backend"
+name = "br-pway-backend"
 version = "0.1.0"
-description = "Smart Inventory backend (Django modular monolith)"
+description = "BR P-Way MMS backend (Django modular monolith)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "django>=6.1,<6.2",
@@ -83,6 +83,7 @@ testpaths = ["core", "apps", "tests"]
 cache_dir = "/tmp/pytest_cache"
 addopts = "-ra --strict-markers --ds=config.settings.test"
 markers = [
+    "setting(*keys): the test turns these settings both ways and sees the result (test_master_settings checks it)",
     "slow: takes more than a few seconds (volume tests)",
     "timing: asserts how long something takes, so it runs on its own, never beside other workers",
 ]

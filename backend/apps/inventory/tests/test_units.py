@@ -72,6 +72,7 @@ def test_a_serialized_receipt_of_three_creates_three_oids_of_one_each(world, lap
     assert selectors.ledger_mismatches() == []
 
 
+@pytest.mark.setting("inventory.oid_prefix")
 def test_the_oid_prefix_is_a_setting(world, laptop):
     settings_services.set_value(world.actor, "inventory.oid_prefix", "SPEC", organization=world.org)
     assert re.fullmatch(r"SPEC-\d{4}-000001", receive_unit(world, laptop).oid)

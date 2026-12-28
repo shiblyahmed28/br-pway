@@ -1,4 +1,4 @@
-"""BR edition settings. `base.py` ends with `from .br import *`, which adds the BR apps to INSTALLED_APPS."""
+"""BR settings. `base.py` ends with `from .br import *`, which adds the BR apps to INSTALLED_APPS."""
 
 import os
 

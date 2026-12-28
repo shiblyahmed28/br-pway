@@ -1,13 +1,13 @@
 # Structure and architecture: BR P-Way MMS
 
-## How BR sits on Smart Inventory
+## How the parts fit
 ```mermaid
 flowchart TB
-  subgraph SI[Smart Inventory core — do not edit here]
-    C1[core: orgs, org units, accounts, rbac + scope, audit, settings registry, notifications, files]
-    C2[apps: masterdata, warehouses, inventory ledger + posting, identification, analytics, workflow approvals + requisitions]
+  subgraph BASE[Base apps]
+    C1[core: organisation, offices, accounts, roles and scope, audit, settings, notifications, files]
+    C2[apps: masterdata, warehouses, inventory ledger + posting, imports, workflow]
   end
-  subgraph BR[BR edition — this repo adds]
+  subgraph BR[BR apps]
     B1[br_org] --> C1
     B2[br_comms] --> C1
     B3[br_items] --> C2
@@ -20,13 +20,13 @@ flowchart TB
     B10[br_mobile UI only] --> B4
   end
 ```
-BR apps call core **services and selectors**, register **hooks** (settings, permissions, events, approver resolvers, report templates, menu items) and add **one-to-one profile models**. They never change core tables or code. Core changes go through `docs/change-requests/UPSTREAM-NNN.md`.
+BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`.
 
 ## Runtime
 ```mermaid
 flowchart LR
   U[Browser / phone PWA] --> N[Nginx]
-  N --> F[React build: core + br features]
+  N --> F[React build]
   N --> A[Django + DRF API]
   N --> K[Keycloak]
   N --> T[/maps/bangladesh.pmtiles static, range requests/]
@@ -36,7 +36,7 @@ flowchart LR
 ```
 Login: Keycloak (password) → the API checks the **BR OTP gate** (D-BR-006) → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
 
-## Folder map (BR parts only; core folders as in `docs/upstream/SI-STRUCTURE.md`)
+## Folder map (BR parts)
 ```
 backend/apps/
   br_org/        models (OfficeLevel, Office, OfficeRoleTemplate, BrRoleProfile, Designation, Employee, Section, Gang)
@@ -53,15 +53,18 @@ backend/apps/
   br_dash/       selectors (kpis by scope), snapshot job, dashboard API per type
   br_map/        Station, RailLine, TrackSegment, Jurisdiction, Place (attachments via core files), `import_osm` and `import_demo_map` commands
   (every app: tests/, fixtures/, urls.py, apps.py registering hooks)
-backend/config/settings/br.py   BR defaults included by base settings (env-driven)
+backend/config/settings/br.py   BR apps and settings, included by base.py (env-driven)
 frontend/src/
   features/br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
   theme/br/      tokens.ts (from docs/mockup/README.md), antd theme, fonts (Hind Siliguri, bundled)
-  layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell
+  routes/        router.tsx (public pages, sign-in, the shell), pageRoutes.tsx (every page of a signed-in person, with its permission)
+  layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell (the frame of /m)
   api/br*.ts     typed clients
   i18n/{bn,en}/br-*.json
-deploy/br/       br.mk (make targets seed-br, seed-br-reset, sync-upstream-docs), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
-docs/            this documentation set; docs/data/ seed data; docs/upstream/ copied SI docs
+deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh, keycloak realm notes
+deploy/e2e/      settings and the helper service of the browser-test stack
+scripts/         status.py (plan and status), e2e.sh (gate 2)
+docs/            this documentation set; docs/data/ seed data
 ```
 
 ## Modules
@@ -73,7 +76,7 @@ docs/            this documentation set; docs/data/ seed data; docs/upstream/ co
 | Store work | `br_store` | `br-store` | core inventory/workflow, br_items, br_comms | `modules/br_store.md` |
 | Transfers | `br_transfer` | `br-transfer` | br_store | `modules/br_transfer.md` |
 | Purchase | `br_purchase` | `br-purchase` | br_store | `modules/br_purchase.md` |
-| Reports | `br_reports` | `br-reports` | all above, core analytics | `modules/br_reports.md` |
+| Reports | `br_reports` | `br-reports` | all above | `modules/br_reports.md` |
 | Dashboards | `br_dash` | `br-dash` | br_reports selectors | `modules/br_dash.md` |
 | Rail map | `br_map` | `br-map` | br_org | `modules/br_map.md` |
 | Mobile | (uses APIs above) | `br-mobile` | br_store, br_comms | `modules/br_mobile.md` |
@@ -81,16 +84,39 @@ docs/            this documentation set; docs/data/ seed data; docs/upstream/ co
 ## Request flow
 `React page → api/br<Module>.ts → DRF view (thin, scope-checked) → br_<module>/services.py → core services (posting, approvals, notifications) → models`
 
+## Parts of the old base that are left
+The project began on another product. Step 11.2 removed what no BR page, service or test used. This is what is still there and why:
+
+| Part | State |
+|---|---|
+| `apps/identification`, `apps/analytics` | **Tables only** (`models.py` and migrations). Labels, scan sessions, base dashboards, reports, snapshots and search had no BR user. The apps stay because migrations are never deleted |
+| Custody tables in `apps/workflow` (`CustodyRecord`, `CustodyEvent`, `CustodyWriteOff`) | **Tables only**, for the same reason |
+| `apps/workflow` entitlements | Kept: step 13.2 builds the issue limits on them |
+| `apps/imports` | Kept: the item master page uses it (`/admin/imports`) |
+| Base API under `/api/v1/` (items, warehouses, stock documents, transfers, requisitions, approvals, users, roles, offices…) | Kept: BR services call the services behind it, and its tests guard the posting rules. The web app calls only a few of these routes. Each checks its own permission |
+| `seed_demo` and the `seed.py` files of the base apps | Kept for the base tests. BR's demo data is `seed_br_demo` only |
+| Base pages in `frontend/src/features/` | Six areas are left: audit log, master settings, number series, e-mail settings, imports, messages and own sessions. The others are removed |
+
 ## Extension points
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).
 - Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
 - Native mobile app: the same `/api/br/m/` endpoints.
-- AI forecasting: core phase 15 (upstream) reads the same ledger.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.
 
 ## Cross-cutting
 - **Scope:** `br_org.selectors.office_qs(user)` everywhere. Tests in every app check cross-office denial.
 - **Audit:** core audit log on every change (settings changes included).
-- **Settings:** core settings registry, keys `br.*` (listed in each module doc).
+- **Settings:** core settings registry, keys `br.*` (listed in each module doc). How they are read, changed and kept: `docs/modules/settings.md`.
 - **Numbers:** core number series; BR series keys `br.challan`, `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
+
+## Tests and gates
+| Gate | Command | What runs |
+|---|---|---|
+| 1 | `make ci` | status check, lint, types, import rules, backend and frontend tests, missing migrations, production build |
+| 2 | `make e2e` | `frontend/e2e/br-*.spec.ts` on the stack `br-pway-e2e` (`docker-compose.e2e.yml`), seeded with `seed_br_demo --profile e2e` |
+
+Who plays the demo story, and how large it is, is in `backend/apps/br_org/demo_cast.py`. Backend tests copy a migrated template database (`backend/core/common/testing_db.py`).
+
+## First build
+The documents of phases 0 to 10 are in `docs/archive/v1/`. They are history; never take a rule from them. `OPEN-NOTES.md` there says what became of each open note.

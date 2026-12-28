@@ -1,4 +1,4 @@
-import type { DirectOutInput, StockItem } from '@/api/brDirectOut';
+import type { DirectOutFull, DirectOutInput, StockItem, WorkTypeRef } from '@/api/brDirectOut';
 import { parseKm } from '@/features/br-org/kmNotation';
 
 export type ReceiverKind = 'GANG_MEMBER' | 'EMPLOYEE' | 'OFFICE_USE';
@@ -27,6 +27,9 @@ export interface FormState {
   description: string;
   recovery: boolean;
   recoveryQty: string;
+  /** The paper being corrected after a send back, and why it came back; empty for a new issue. */
+  paper: string;
+  paperNote: string;
 }
 
 let counter = 0;
@@ -52,7 +55,66 @@ export const emptyForm = (office: string): FormState => ({
   description: '',
   recovery: false,
   recoveryQty: '',
+  paper: '',
+  paperNote: '',
 });
+
+const plain = (v: string | null): string => (v === null || v === '' ? '' : String(Number(v)));
+
+/** The form filled from a paper that was sent back. `stock` holds the item rows found now; what the paper itself
+ *  holds back counts as free, because the hold is made again when it is changed. */
+export function fromPaper(doc: DirectOutFull, stock: StockItem[], workTypes: WorkTypeRef[]): Saved {
+  const items: Record<string, StockItem> = {};
+  for (const line of doc.lines) {
+    const row = items[line.item] ??
+      stock.find((s) => s.id === line.item) ?? {
+        id: line.item,
+        code: line.item_code,
+        name_bn: line.item_name_bn,
+        name_en: line.item_name_en,
+        uom: line.uom,
+        ft_in: false,
+        stock: [],
+        limits: [],
+      };
+    const same = (s: { pool: string; grade: string }) =>
+      s.pool === line.pool && s.grade === line.grade;
+    const free = num(row.stock.find(same)?.available) + num(line.qty);
+    items[line.item] = {
+      ...row,
+      stock: [
+        ...row.stock.filter((s) => !same(s)),
+        { pool: line.pool, grade: line.grade, available: String(free) },
+      ],
+    };
+  }
+  return {
+    items,
+    form: {
+      office: doc.office,
+      kind: doc.receiver_kind,
+      gang: doc.gang ?? '',
+      person: doc.employee ?? '',
+      via: doc.request_via,
+      lines: doc.lines.map((l) => ({
+        ...newLine(),
+        item: l.item,
+        pool: l.pool,
+        grade: l.grade,
+        qty: plain(l.qty),
+      })),
+      workType: workTypes.find((w) => w.code === doc.work_type)?.id ?? '',
+      sides: doc.line_side,
+      kmFrom: plain(doc.km_from),
+      kmTo: plain(doc.km_to),
+      description: doc.work_desc_bn,
+      recovery: doc.expects_recovery,
+      recoveryQty: plain(doc.expected_recovery_qty),
+      paper: doc.id,
+      paperNote: doc.note,
+    },
+  };
+}
 
 const draftKey = (office: string) => `br-direct-out-draft:${office}`;
 

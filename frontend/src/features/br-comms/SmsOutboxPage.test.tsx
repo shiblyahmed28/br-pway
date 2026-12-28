@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes } from 'react-router';
-import { BrOutlet } from '@/layouts/br/BrOutlet';
-import { renderApp } from '@/test/render';
+import { renderPages } from '@/test/render';
 import { server } from '@/test/server';
 
 const me = (permissions: string[]) => ({
@@ -49,14 +47,7 @@ function at(permissions: string[], demo: boolean, seen: string[] = []) {
       return HttpResponse.json({ count: 1, results: [ROW] });
     }),
   );
-  return renderApp(
-    <Routes>
-      <Route element={<BrOutlet />}>
-        <Route path="*" element={<p>core page</p>} />
-      </Route>
-    </Routes>,
-    '/br/dev/sms-outbox',
-  );
+  return renderPages('/br/dev/sms-outbox');
 }
 
 describe('SmsOutboxPage', () => {

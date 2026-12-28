@@ -95,12 +95,12 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 
 ## Built in 2.2 (OTP service and gate)
 - `otp.py` `OtpService.send / verify`, channel resolution, masks, limits (cache), lock and unlock, `OtpSession` bookkeeping; `authentication.py` the gate; `set_password.py` and `notifier.py`; endpoints in docs/API.md.
-- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted (UPSTREAM-002).
+- Screens: the code step is drawn by `BrShell` itself when `/me` answers `otp_required` (`features/br-comms/OtpStep.tsx`); `/br/otp-preference`; `SetPasswordPage` is built but not mounted.
 - Wording of the code messages lives in `otp_messages.py` until 2.3 moves it to the template editor.
 - A sign-in code e-mail is `urgent`: it is sent even over the daily cap.
 - Decisions: D-BR-019.
 
-Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` are public on purpose (listed in `PUBLIC` of `tests/authz/edition_matrix.py`); the one-time code and the rate limits are the guard. The page is `/br/set-password[/<token>]`, mounted through `publicRoutes` in `frontend/src/editions/index.ts`. The password is set through core's `KeycloakAdminAdapter.set_password`.
+Set password (CR-108): `POST /api/v1/br/auth/set-password/{request,confirm}/` are public on purpose (listed in `PUBLIC` of `tests/authz/br_matrix.py`); the one-time code and the rate limits are the guard. The page is `/br/set-password[/<token>]`, one of `PUBLIC_ROUTES` in `frontend/src/routes/router.tsx`. The password is set through core's `KeycloakAdminAdapter.set_password`.
 ## Built in 2.3 (notification catalogue, matrix, wording, log; backend)
 - **Catalogue:** `notify/catalogue.py::register_event(code, module, name_bn, name_en, recipient_kinds, variables=, admin_copy=)`; the events of all module docs are in `notify/events.py`, a module with a new event adds it there or in its `apps.py`.
 - **Entry point:** `notify.services.emit(code, *, office, actor, ref=(type, id), context)`. Call it inside the transaction of the change: deliveries are saved with it and e-mail/SMS leave after commit. It never raises into the caller (a failure is logged) and an unregistered code raises `UnknownEvent`.

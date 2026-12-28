@@ -66,7 +66,7 @@ def register() -> None:
             on_approved=requisitions.approved,
             on_rejected=requisitions.rejected,
             on_returned=requisitions.returned,
-            link=lambda pk: f"/requisitions/{pk}",
+            link=lambda pk: f"/br/requisitions?id={pk}",
             by_org_unit=True,
             announces_outcome=False,
             default_step=True,

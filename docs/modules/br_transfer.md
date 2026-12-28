@@ -51,7 +51,8 @@ stateDiagram-v2
 | Key | Default | Meaning |
 |---|---|---|
 | `br.gatepass.on_dispatch` | true |  |
-| `br.transfer.order_text_bn` | (sample wording) | template |
+| `br.transfer.order_text_bn` | empty | own wording of the order; empty prints the built-in Bangla sentence |
+| `br.transfer.inspect_approver_posts` | `AEN,SAEN` | posts who approve a transfer inspection report |
 
 ## Events (notification catalogue)
 | Event code | Default recipients |

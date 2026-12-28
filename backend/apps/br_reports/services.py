@@ -259,7 +259,7 @@ def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRetu
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyReturn:
-    """The Store In-Charge's submit of a checked return: locks the month (when `br.return.lock_on_submit`) and mails the
+    """The Store In-Charge's submit of a checked return: locks the month and mails the
     PDF and Excel to everyone the matrix names, recording who was sent it."""
     ret = _own(actor, organization, pk, SUBMIT)
     if ret.status != ReturnStatus.CHECKED:
@@ -267,12 +267,9 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRet
     now = timezone.now()
     ret.was_late = ret.was_late or timezone.localdate() > ret.due_on
     ret.submitted_by, ret.submitted_at = actor, now
-    if bool(_setting(organization, "br.return.lock_on_submit")):
-        ret.status, ret.locked_at = ReturnStatus.LOCKED, now
-    else:
-        ret.status = ReturnStatus.SUBMITTED
+    ret.status, ret.locked_at = ReturnStatus.LOCKED, now
     ret.save()
-    _record(actor, "submitted", ret, locked=ret.status == ReturnStatus.LOCKED, late=ret.was_late)
+    _record(actor, "submitted", ret, locked=True, late=ret.was_late)
     _send(ret, "br.return.submitted", actor)
     return ret
 

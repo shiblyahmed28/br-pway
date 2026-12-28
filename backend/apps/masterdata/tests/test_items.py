@@ -52,8 +52,9 @@ class TestSku:
             make_item("B", sku="X-1")
         assert error.value.code == "duplicate_code"
 
+    @pytest.mark.setting("masterdata.sku_mode")
     def test_manual_mode_asks_for_the_sku(self, actor, org, make_item):
-        settings_services.change_setting(actor, org, "masterdata.sku_mode", "ORGANIZATION", "MANUAL")
+        settings_services.change_setting(actor, org, "masterdata.sku_mode", "ORGANIZATION", "MANUAL", "test")
         with pytest.raises(ValidationFailed) as error:
             make_item("No sku")
         assert code_of(error.value) == "required"

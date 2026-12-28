@@ -1,9 +1,11 @@
 from django.urls import URLPattern, URLResolver, path
 
-from . import views, views_hrm
+from . import views, views_hrm, views_settings
 
 # Office keys can hold a `/` (`SSAE/WAY-CML`), so they are matched with the path converter. Longer patterns first.
 urlpatterns: list[URLPattern | URLResolver] = [
+    path("settings/", views_settings.MasterSettingsView.as_view(), name="br-master-settings"),
+    path("settings/<str:key>/", views_settings.MasterSettingView.as_view(), name="br-master-setting"),
     path("config/", views.BrConfigView.as_view(), name="br-config"),
     path("me/scope/", views.MyScopeView.as_view(), name="br-me-scope"),
     path("role-templates/", views.RoleTemplatePostsView.as_view(), name="br-role-templates"),

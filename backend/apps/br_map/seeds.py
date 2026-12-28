@@ -4,6 +4,7 @@ records nothing for `--reset`, and an OSM import can replace the positions later
 from decimal import Decimal
 
 from apps.br_org import services as org_services
+from apps.br_org.demo_cast import cast
 from apps.br_org.models import Office
 from apps.br_org.seeding import SeedContext, br_seed
 
@@ -19,6 +20,8 @@ KM_RANGES = (("L04", "SSAE/WAY-CML", "45.277", "71.300"), ("L04", "SSAE/WAY-LKM"
 def seed_demo_map(ctx: SeedContext) -> None:
     report = services.import_demo_map()
     ctx.result.created += report.stations_created + report.lines
+    if cast().name != "demo":
+        return  # the ranges below are Cumilla's; elsewhere the nearest-store rule is right
     organization = org_services.br_organization()
     line = RailLine.objects.filter(organization=organization, code=KM_RANGES[0][0]).first()
     if line is None or Jurisdiction.objects.filter(line=line, office__key=KM_RANGES[0][1]).exists():

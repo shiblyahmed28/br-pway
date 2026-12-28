@@ -60,17 +60,17 @@ test('ORG-19: a store taken out of a role is gone for its holder, and comes back
   const reach = () =>
     inBackend(`${SETUP}
 from apps.br_org import selectors
-u = User.objects.get(username="aen.cml")
-print("E2E", "SSAE/WAY-LKM" in {o.key for o in selectors.offices_in_scope(org, selectors.user_scope(u, org, "br.stock.view"))})`);
+u = User.objects.get(username="aen.rb")
+print("E2E", "SSAE/WAY-KST" in {o.key for o in selectors.offices_in_scope(org, selectors.user_scope(u, org, "br.stock.view"))})`);
   await admin.getByRole('tab', { name: 'Roles' }).click();
-  await choose(admin, 'Office', /Cumilla \(CML\) · AEN/, 'Cumilla');
+  await choose(admin, 'Office', /Rajbari \(RB\) · AEN/, 'Rajbari');
   const tick = async () => {
     await admin
-      .getByRole('row', { name: /^AEN-CML/ })
+      .getByRole('row', { name: /^AEN-RB/ })
       .getByRole('button')
       .click();
     const drawer = admin.getByRole('dialog');
-    await drawer.getByRole('tree').getByText('Laksam (LKM)', { exact: true }).click();
+    await drawer.getByRole('tree').getByText('Kushtia (KST)', { exact: true }).click();
     await drawer.getByRole('button', { name: 'Save' }).click();
     await expect(drawer).toBeHidden();
   };
@@ -88,15 +88,16 @@ test('ORG-20: an In-Charge with the right to manage staff sees only the own gang
     inBackend(`${SETUP}
 from apps.br_org.models import BrRoleProfile
 from core.rbac import services as rbac
-role = BrRoleProfile.objects.get(role__code="SSAE-CML").role
+role = BrRoleProfile.objects.get(role__code="SSAE-RB").role
 codes = {p.code for p in role.permissions.all()} ${on ? '|' : '-'} {"br.hrm.manage_own"}
 rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
   grant(true);
   try {
-    const incharge = await as(browser, 'ssae.cml', '/br/gangs');
-    for (const gang of ['74', '75', '76', '77'])
-      await expect(incharge.getByRole('cell', { name: gang, exact: true }).first()).toBeVisible();
-    await expect(incharge.getByText('Laksam (LKM)')).toHaveCount(0);
+    const incharge = await as(browser, 'ssae.rb', '/br/gangs');
+    await expect(incharge.getByRole('cell', { name: '74', exact: true }).first()).toBeVisible();
+    for (const gang of ['81', '91'])
+      await expect(incharge.getByRole('cell', { name: gang, exact: true })).toHaveCount(0);
+    await expect(incharge.getByText('Kushtia (KST)')).toHaveCount(0);
     await shot(incharge, 'manual-gangs');
   } finally {
     grant(false);
@@ -106,7 +107,7 @@ rbac.update_role(boss, role, {"permissions": sorted(codes)})`);
 test('COMMS-7 and 8: the code goes by SMS, or none is asked', async ({ browser }) => {
   try {
     set('br.otp.channel', '"sms"');
-    const sms = await password(browser, 'saen.cml');
+    const sms = await password(browser, 'saen.rb');
     await expect(sms.page.locator('.ant-otp input').first()).toBeVisible();
     await expect
       .poll(() =>
@@ -118,7 +119,7 @@ print("E2E", SmsOutbox.objects.filter(to__endswith="1713000332", created_at__gte
       .toContain('E2E 1');
     await sms.page.context().close();
     set('br.otp.login_enabled', 'False');
-    const none = await password(browser, 'den1.ctg');
+    const none = await password(browser, 'den1.pey');
     await expect(none.page.getByRole('navigation').first()).toBeVisible();
     await expect(none.page.locator('.ant-otp')).toHaveCount(0);
     await none.page.context().close();
@@ -159,7 +160,7 @@ from django.utils import timezone
 from apps.br_comms.models import OtpLock
 from apps.br_comms.otp import unlock
 from core.accounts.models import User
-keeper = User.objects.get(username="sk.lkm")
+keeper = User.objects.get(username="sk.kst")
 if not OtpLock.objects.filter(user=keeper, unlocked_at__isnull=True).exists():
     OtpLock.objects.create(user=keeper, locked_at=timezone.now())
 unlock(keeper, actor=None)`);
@@ -167,15 +168,15 @@ unlock(keeper, actor=None)`);
     inBackend(`
 from apps.br_comms.otp import is_locked
 from core.accounts.models import User
-print("E2E", is_locked(User.objects.get(username="sk.lkm")))`);
-  const { page, asked } = await password(browser, 'sk.lkm');
+print("E2E", is_locked(User.objects.get(username="sk.kst")))`);
+  const { page, asked } = await password(browser, 'sk.kst');
   const boxes = page.locator('.ant-otp input');
   const again = page.getByRole('button', { name: /নতুন কোড পাঠান|Send a new code/ });
   await boxes.first().waitFor();
   let since = asked;
   try {
     for (let code = 0; code < 3; code += 1) {
-      const real = await codeFor(page, 'sk.lkm', since);
+      const real = await codeFor(page, 'sk.kst', since);
       for (let i = 0; i < 5; i += 1) {
         const guess = String(111111 * (i + 1)); // the same digits again would change nothing in the boxes
         const wrong = guess === real ? '987654' : guess;
@@ -205,7 +206,7 @@ print("E2E", is_locked(User.objects.get(username="sk.lkm")))`);
     inBackend(`
 from apps.br_comms.otp import unlock
 from core.accounts.models import User
-unlock(User.objects.get(username="sk.lkm"), actor=None)`);
+unlock(User.objects.get(username="sk.kst"), actor=None)`);
     await page.context().close();
   }
 });

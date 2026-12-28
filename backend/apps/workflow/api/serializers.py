@@ -3,7 +3,6 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -18,8 +17,6 @@ from ..models import (
     ApprovalStep,
     ApprovalWorkflow,
     CollectionSlot,
-    CustodyRecord,
-    CustodyWriteOff,
     EntitlementMode,
     EntitlementPeriod,
     EntitlementRule,
@@ -427,66 +424,3 @@ class EntitlementInputSerializer(serializers.Serializer[dict[str, Any]]):
     period = serializers.ChoiceField(choices=EntitlementPeriod.choices)
     mode = serializers.ChoiceField(choices=EntitlementMode.choices)
     extra_role = serializers.UUIDField(required=False, allow_null=True)
-
-
-class WriteOffSummarySerializer(serializers.ModelSerializer[CustodyWriteOff]):
-    class Meta:
-        model = CustodyWriteOff
-        fields = ("number", "qty", "reason")
-
-
-class CustodySerializer(serializers.ModelSerializer[CustodyRecord]):
-    warehouse_code = serializers.CharField(source="warehouse.code")
-    holder_name_en = serializers.CharField(source="party.display_name_en")
-    holder_name_bn = serializers.CharField(source="party.display_name_bn")
-    item_code = serializers.CharField(source="item.code")
-    item_name_en = serializers.CharField(source="item.name_en")
-    item_name_bn = serializers.CharField(source="item.name_bn")
-    unit_code = serializers.CharField(source="item.base_uom.code")
-    lot_no = serializers.CharField(source="lot.lot_no", default=None)
-    oid = serializers.CharField(source="unit.oid", default=None)
-    issue_number = serializers.CharField(source="issued_txn.number")
-    outstanding = serializers.DecimalField(max_digits=18, decimal_places=6)
-    received_at = UTCDateTimeField()
-    closed_at = UTCDateTimeField(allow_null=True)
-    overdue = serializers.SerializerMethodField()
-    waiting_write_offs = serializers.SerializerMethodField()
-
-    class Meta:
-        model = CustodyRecord
-        fields = (
-            "id", "warehouse", "warehouse_code", "party", "holder_name_en", "holder_name_bn", "item", "item_code",
-            "item_name_en", "item_name_bn", "unit_code", "lot_no", "oid", "qty", "outstanding", "state",
-            "issued_txn", "issue_number", "received_at", "due_date", "closed_at", "overdue", "waiting_write_offs",
-        )  # fmt: skip
-
-    def get_overdue(self, record: CustodyRecord) -> bool:
-        return bool(record.state == "OPEN" and record.due_date and record.due_date < timezone.localdate())
-
-    @extend_schema_field(WriteOffSummarySerializer(many=True))
-    def get_waiting_write_offs(self, record: CustodyRecord) -> Any:
-        waiting = [x for x in record.write_offs.all() if x.state == "PENDING"]
-        return WriteOffSummarySerializer(waiting, many=True).data
-
-
-class HandOverSerializer(serializers.Serializer[dict[str, Any]]):
-    employee = serializers.UUIDField(required=False, allow_null=True)
-    party = serializers.UUIDField(required=False, allow_null=True)
-    qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
-
-
-class WriteOffInputSerializer(serializers.Serializer[dict[str, Any]]):
-    reason = serializers.CharField(max_length=500)
-    qty = serializers.DecimalField(max_digits=18, decimal_places=6, required=False, allow_null=True)
-
-
-class WriteOffSerializer(serializers.ModelSerializer[CustodyWriteOff]):
-    class Meta:
-        model = CustodyWriteOff
-        fields = ("id", "number", "record", "qty", "reason", "state")
-
-
-class ClearanceSerializer(serializers.Serializer[Any]):
-    employee = serializers.UUIDField()
-    clear = serializers.BooleanField()
-    items = CustodySerializer(many=True)

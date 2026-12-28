@@ -35,7 +35,6 @@ backups/*
 *.dump
 
 # reference copy of the old system (read-only, outside git)
-smart-inventory-legacy/
 
 # OS / editors
 .DS_Store
@@ -45,6 +44,8 @@ smart-inventory-legacy/
 .venv/
 frontend/tsconfig.tsbuildinfo
 
-# BR edition
 deploy/br/maps/*.pmtiles
 deploy/br/maps/bin/
+
+# files a script may make again
+.cache/

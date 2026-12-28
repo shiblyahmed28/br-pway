@@ -183,7 +183,7 @@
       "add": "Add work type"
     },
     "ret": {
-      "note": "The draft day, due day, reminder days, the lock on submit, sending when late, and who approves a re-open are in the master settings (group \"Monthly return\").",
+      "note": "The draft day, due day, reminder days, sending when late, and who approves a re-open are in the master settings (group \"Monthly return\").",
       "link": "Open the master settings"
     },
     "otp": {
@@ -328,7 +328,15 @@
       "WAITING_TIER": "Over the limit: waiting for approval",
       "issue": "Issue with OTP",
       "cancel": "Cancel",
-      "sure": "Cancel this issue?"
+      "sure": "Cancel this issue?",
+      "DRAFT": "Sent back or not sent yet",
+      "reason": "Reason: {{reason}}",
+      "correct": "Correct and send again",
+      "replace": "Replace what is typed in the form now?"
+    },
+    "correcting": {
+      "title": "You are correcting a paper that was sent back.",
+      "stop": "Stop correcting"
     }
   },
   "in": {
@@ -429,7 +437,8 @@
       "pool": "Category / condition",
       "papers": "Papers",
       "link": "See the receipts of this store",
-      "status": "Status"
+      "status": "Status",
+      "sure": "Cancel this receipt?"
     },
     "stage": {
       "DRAFT": "Draft",

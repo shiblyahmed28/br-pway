@@ -150,6 +150,7 @@ def test_a_reason_of_the_wrong_direction_and_missing_stock_are_refused(world):
     assert world.counts() == before
 
 
+@pytest.mark.setting("inventory.adjustment_approval")
 def test_with_approval_on_another_person_posts(two_orgs, world):
     settings_services.set_value(world.actor, "inventory.adjustment_approval", True, organization=world.org)
     document = make(adjustment, world, line(world, direction="IN"))

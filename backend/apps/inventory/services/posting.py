@@ -53,7 +53,6 @@ from core.common.exceptions import (
     ValidationFailed,
 )
 from core.organizations.models import Organization
-from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
 
 from .. import selectors
@@ -77,7 +76,6 @@ from . import tracking
 from .defaults import default_dimension_ids
 from .valuation import Valuation, money
 
-ALLOW_NEGATIVE_SETTING = "inventory.allow_negative_stock"
 ZERO = Decimal(0)
 QUANTITY_STEP = Decimal("0.000001")
 QUANTITY_LIMIT = Decimal(10) ** 12  # NUMERIC(18,6)
@@ -633,12 +631,15 @@ def _lock_balances(organization: Organization, keys: list[Key], actor: User | No
         ],
         ignore_conflicts=True,
     )  # fmt: skip
-    match = Q()
-    for w, loc, i, lot, unit, status, pool, grade in keys:
-        match |= Q(
+    # one OR of all keys: joining them one by one compares every pair, which a mass issue of 500 units feels
+    wanted = [
+        Q(
             warehouse_id=w, location_id=loc, item_id=i, lot_id=lot, unit_id=unit, status_id=status, pool_id=pool,
             grade_id=grade,
-        )  # fmt: skip
+        )
+        for w, loc, i, lot, unit, status, pool, grade in keys
+    ]  # fmt: skip
+    match = Q(*wanted, _connector=Q.OR) if wanted else Q()
     rows = (
         InventoryBalance.objects.select_for_update()
         .filter(match, organization=organization)
@@ -715,17 +716,16 @@ def _check_availability(
     lines: list[_Line],
     net: dict[Key, Decimal],
     rows: dict[Key, InventoryBalance],
-    allowed: dict[Key, bool],
     consumed: dict[Key, Decimal],
 ) -> None:
-    """A balance that goes down must not end below what is reserved, unless the warehouse allows negative stock (and
-    then nothing may be reserved)."""
+    """A balance that goes down must not end below what is reserved. Stock never goes below zero (AGENTS.md
+    rule 1); no setting changes this."""
     short: list[dict[str, object]] = []
     for key, change in net.items():
         row = rows[key]
         after = row.on_hand + change
         reserved = row.reserved - consumed.get(key, ZERO)
-        if change >= 0 or after >= reserved or (allowed[key] and reserved == 0):
+        if change >= 0 or after >= reserved:
             continue
         number, line = next(
             (n, x) for n, x in enumerate(lines) if x.source is not None and x.from_status is not None
@@ -811,15 +811,9 @@ def _write(
             net[balance_key] += side.change
             if line.unit_id is not None or line.item.tracking_mode == Tracking.SERIALIZED:
                 serialized.add(balance_key)
-    setting = {
-        w: bool(settings_selectors.get(ALLOW_NEGATIVE_SETTING, org=organization, warehouse=w))
-        for w in {k[0] for k in net}
-    }
-    # A reversal never takes a balance below zero, and a serialized item never goes below zero.
-    allowed = {k: setting[k[0]] and k not in serialized and not reversing for k in net}
     consumed = _consume(organization, lines, actor)
     rows = _lock_balances(organization, list(net), actor)
-    _check_availability(lines, net, rows, allowed, consumed)
+    _check_availability(lines, net, rows, consumed)
 
     now: datetime = timezone.now()
     warehouse = Warehouse.objects.for_org(organization).get(pk=request.warehouse_id)
@@ -883,7 +877,7 @@ def _write(
         after = running[balance_key]
         # stays set while the row is below zero, so switching the setting off does not block the receipts that
         # bring it back
-        negative = balance_key not in serialized and (setting[balance_key[0]] or after < 0)
+        negative = balance_key not in serialized and after < 0  # an old row on its way up
         change_of_row = (net[balance_key], after, consumed.get(balance_key, ZERO), worth[balance_key], negative)
         alike[change_of_row].append(row.pk)
     for (_, after, used, value_change, negative), pks in sorted(alike.items(), key=lambda pair: pair[0][0]):

@@ -50,7 +50,6 @@ def test_chains_are_designed_by_one_who_may_for_the_whole_organization(site):
     listed = call(admin, site, "get", CHAINS).json()["results"]
     assert {x["document_type"] for x in listed} == {
         "adjustment",
-        "custody_writeoff",
         "requisition",
         "transfer",
     }  # with the built-in ones
@@ -110,7 +109,7 @@ def test_submit_wait_answer_and_replay(site):
     url = f"{APPROVALS}{made.json()['id']}/"
 
     (row,) = call(site.one, site, "get", f"{APPROVALS}inbox/").json()["results"]
-    assert row["document_number"] == transfer.number and row["link"] == f"/transfers/{transfer.pk}"
+    assert row["document_number"] == transfer.number and row["link"] == "/br/transfer"
     assert call(site.writer, site, "get", f"{APPROVALS}inbox/").json()["results"] == []
     assert call(site.writer, site, "get", url).json()["mine"] is False  # their own request: readable
     assert call(site.one, site, "get", url).json()["mine"] is True
@@ -267,7 +266,9 @@ def test_who_may_take_an_approval_over_is_listed_to_its_approvers_only(site):
     instance = site.submit(site.transfer())
     url = f"{APPROVALS}{instance.pk}/delegates/"
     assert call(site.one, site, "get", url).json()["results"] == []  # delegation is off
-    site.set("workflow.allow_delegation", True)
+    site.set("workflow.allow_delegation", True)  # for papers sent from now on
+    instance = site.submit(site.transfer())
+    url = f"{APPROVALS}{instance.pk}/delegates/"
     found = {x["id"] for x in call(site.one, site, "get", url).json()["results"]}
     assert str(site.two.pk) in found and not found & {str(site.one.pk), str(site.writer.pk)}
     assert call(site.two, site, "get", url).status_code == 403  # may approve, but it does not wait for them

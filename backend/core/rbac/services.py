@@ -142,8 +142,10 @@ def _changed(name: str, actor: User | None, organization_id: uuid.UUID, **payloa
 @transaction.atomic
 def sync_permissions() -> tuple[int, int, int]:
     """Copy the code registry into the table. Returns (created, updated, deactivated)."""
-    created = updated = 0
+    updated = 0
     seen = set()
+    known = {p.code: p for p in Permission.objects.all()}
+    missing: list[Permission] = []
     for module, definition in registry.definitions():
         seen.add(definition.code)
         values = {
@@ -155,9 +157,9 @@ def sync_permissions() -> tuple[int, int, int]:
             "is_sensitive": definition.sensitive,
             "is_active": True,
         }
-        permission, was_created = Permission.objects.get_or_create(code=definition.code, defaults=values)
-        if was_created:
-            created += 1
+        permission = known.get(definition.code)
+        if permission is None:
+            missing.append(Permission(code=definition.code, **values))
         elif any(getattr(permission, name) != value for name, value in values.items()):
             for name, value in values.items():
                 setattr(permission, name, value)
@@ -166,7 +168,8 @@ def sync_permissions() -> tuple[int, int, int]:
     gone = Permission.objects.filter(is_active=True).exclude(code__in=seen)
     deactivated = gone.count()
     gone.update(is_active=False)
-    return created, updated, deactivated
+    Permission.objects.bulk_create(missing, ignore_conflicts=True)  # another process may add them at the same moment
+    return len(missing), updated, deactivated
 
 
 # ---------------------------------------------------------------- roles

@@ -33,6 +33,7 @@ from apps.br_comms.notify.services import quiet
 from apps.br_items import services_opening
 from apps.br_items.models import BrItemProfile, OpeningSession, ReorderLevel
 from apps.br_org import services as org_services
+from apps.br_org.demo_cast import MATE, cast
 from apps.br_org.models import Employee, Office, OfficeLevel, OfficeStatus
 from apps.br_org.seeds import load_organogram_file
 from apps.br_purchase import services as purchase
@@ -52,8 +53,6 @@ from .services import snapshot_office
 logger = logging.getLogger(__name__)
 DHAKA = ZoneInfo("Asia/Dhaka")
 SEED = 101
-MONTHS = 3  # full months of history before the current one
-CML, LKM, FNI = "SSAE/WAY-CML", "SSAE/WAY-LKM", "SSAE/WAY-FNI"
 RETRY = ("40P01", "40001")  # a deadlock or a serialization failure: two stores posted the same item at once
 
 # The story's items by Bangla name: (short name, demo rate, issued per month at Cumilla)
@@ -64,17 +63,24 @@ ERC, LINER, PLATE, BOLT = (
     "ফিস বোল্টস ৭৫ পাঃ এ",
 )
 STORY_RATES = {ERC: 95, LINER: 42, PLATE: 1450, BOLT: 85}
-# store -> item -> (quantity today, issued in a month, reorder level): docs/REQUIREMENTS.md section 2, step 7
+# part in the story -> item -> (quantity today, issued in a month, reorder level): docs/REQUIREMENTS.md section 2, step 7
+MAIN, HELPER, OUTSIDER = "main", "helper", "outsider"
 FIXED: dict[str, dict[str, tuple[int, int, int]]] = {
-    CML: {ERC: (1850, 900, 3000), LINER: (1620, 700, 2000), PLATE: (12, 14, 40), BOLT: (460, 120, 200)},
-    LKM: {ERC: (9400, 800, 3000), LINER: (7100, 600, 2000), PLATE: (184, 10, 60), BOLT: (900, 90, 200)},
-    FNI: {ERC: (5200, 500, 3000), LINER: (3900, 400, 2000), PLATE: (75, 8, 40), BOLT: (300, 60, 200)},
+    MAIN: {ERC: (1850, 900, 3000), LINER: (1620, 700, 2000), PLATE: (12, 14, 40), BOLT: (460, 120, 200)},
+    HELPER: {ERC: (9400, 800, 3000), LINER: (7100, 600, 2000), PLATE: (184, 10, 60), BOLT: (900, 90, 200)},
+    OUTSIDER: {ERC: (5200, 500, 3000), LINER: (3900, 400, 2000), PLATE: (75, 8, 40), BOLT: (300, 60, 200)},
 }
-VOLUME = {CML: 170, LKM: 150, FNI: 110}  # issue lines a month; the other stores draw theirs from 40 to 220
+VOLUME = {MAIN: 170, HELPER: 150, OUTSIDER: 110}  # issue lines a month; the other stores draw theirs from 40 to 220
 # demo rate range and usual issue quantity by category
 RATES = {"PW-FAST": (15, 140, 60), "PW-FISH": (60, 1500, 12), "PW-MISC": (40, 900, 10), "PW-PNC": (900, 18000, 2),
          "PW-RAIL": (90, 420, 20), "PW-SLPR": (900, 3400, 8)}  # fmt: skip
 WORK_TEXT = ("অকেজো মালামাল বদলী", "মিসিং ফিটিংস পূরণ", "নিয়মিত লাইন রক্ষণাবেক্ষণ", "জয়েন্ট মেরামত")
+
+
+def part(office_key: str) -> str:
+    """The part an office plays in the story, or an empty text."""
+    who = cast()
+    return {who.main_key: MAIN, who.helper_key: HELPER, who.outsider_key: OUTSIDER}.get(office_key, "")
 
 
 def _stamp(sender: Any, instance: Any, **_: Any) -> None:
@@ -113,7 +119,7 @@ class Plan:
     moves: list[Move] = field(default_factory=list)
 
 
-def month_starts(today: date, months: int = MONTHS) -> list[date]:
+def month_starts(today: date, months: int = 3) -> list[date]:
     """The first day of each month of the history, the current month last."""
     index = today.year * 12 + today.month - 1
     return [date(n // 12, n % 12 + 1, 1) for n in range(index - months, index + 1)]
@@ -132,11 +138,11 @@ class Story:
     def __init__(self, today: date | None = None, months: int | None = None) -> None:
         self.organization: Organization = org_services.br_organization()
         self.today = today or timezone.localdate()
-        self.starts = month_starts(self.today, MONTHS if months is None else months)
+        self.starts = month_starts(self.today, cast().months if months is None else months)
         boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
         assert boss is not None
         self.boss = boss
-        self.users = {u.username: u for u in User.objects.filter(username__in=("sk.cml", "ssae.cml", "sk.lkm", "ssae.lkm", "aen.cml", "den1.ctg", "01730000228"))}  # fmt: skip
+        self.users = {u.username: u for u in User.objects.filter(username__in=self._names())}
         self.work_types = list(WorkType.objects.filter(organization=self.organization, is_active=True).order_by("sort"))
         self.ft_in = set(masterdata.ft_in_unit_codes(self.organization))
         pools = {p.pk: p.code for p in StockPool.objects.for_org(self.organization)}
@@ -149,6 +155,11 @@ class Story:
             Item.objects.filter(organization=self.organization, is_active=True, category__code__in=list(RATES))
             .exclude(name_en__startswith="E2E").select_related("base_uom", "category").order_by("code")
         )  # fmt: skip
+
+    @staticmethod
+    def _names() -> list[str]:
+        who = cast()
+        return [*who.players, *(who.user(post, code) for code in who.stores for post in ("sk", "ssae"))]
 
     # ------------------------------------------------------------ who, how much, at what rate
     def actor(self, office: Office, post: str) -> User:
@@ -173,11 +184,15 @@ class Story:
         """What the store receives and issues, day by day. The opening stock is worked out backwards, so that no issue
         is ever short and today's quantity is the wanted one."""
         rng = random.Random(f"{SEED}-{office.key}")  # noqa: S311
-        fixed = FIXED.get(office.key, {})
+        fixed = FIXED.get(part(office.key), {})
         story = {i.name_bn: i for i in self.items if i.name_bn in STORY_RATES}
         others = [i for i in self.items if i.name_bn not in STORY_RATES]
         chosen = rng.sample(others, min(len(others), rng.randint(26, 44)))
-        lines_a_month = VOLUME.get(office.key) or min(220, max(40, int(rng.lognormvariate(3.95, 0.5))))
+        lines_a_month = (
+            cast().lines_a_month
+            or VOLUME.get(part(office.key))
+            or min(220, max(40, int(rng.lognormvariate(3.95, 0.5))))
+        )
 
         plan = Plan({}, {}, {})
         wanted: dict[tuple[Any, str], int] = {}
@@ -337,7 +352,7 @@ class Story:
             returns.draft_all(following, office=office)
         ret = returns.MonthlyReturn.objects.get(organization=self.organization, office=office, year=year, month=month)
         rng = random.Random(f"{SEED}-return-{office.key}-{month}")  # noqa: S311
-        if newest and office.key == CML:
+        if newest and part(office.key) == MAIN:
             return
         when = _moment(following + timedelta(days=rng.randint(1, 14)), 11)
         if (newest and rng.random() < 0.15) or when >= _moment(self.today, 0):
@@ -354,9 +369,9 @@ class Story:
     def scenes(self) -> None:
         """Cumilla's open work for the demo: requisitions of the mate, transfers from Laksam, purchase requisitions, a
         recovery still expected. All in the last days, in the month that no return has locked."""
-        need = {"sk.cml", "ssae.cml", "sk.lkm", "ssae.lkm", "aen.cml", "den1.ctg", "01730000228"}
-        cml = Office.objects.filter(organization=self.organization, key=CML).first()
-        lkm = Office.objects.filter(organization=self.organization, key=LKM).first()
+        need = set(cast().players)
+        cml = Office.objects.filter(organization=self.organization, key=cast().main_key).first()
+        lkm = Office.objects.filter(organization=self.organization, key=cast().helper_key).first()
         if cml is None or lkm is None or not need <= set(self.users):
             return
         spare, asked = self._common_item(cml, lkm)
@@ -390,7 +405,12 @@ class Story:
         return rows[0], rows[1]
 
     def _requisitions(self, cml: Office) -> None:
-        mate, keeper, incharge = self.users["01730000228"], self.users["sk.cml"], self.users["ssae.cml"]
+        who = cast()
+        mate, keeper, incharge = (
+            self.users[MATE],
+            self.users[who.user("sk", who.main)],
+            self.users[who.user("ssae", who.main)],
+        )
         person = Employee.objects.get(user=mate)
         items = [i for i, _ in self._held(cml, least=20)]
         org = self.organization
@@ -415,9 +435,10 @@ class Story:
             ask(items[2], 6, WORK_TEXT[1])  # waits for the In-Charge
 
     def _transfers(self, cml: Office, first: tuple[Item, str], second: tuple[Item, str]) -> None:
-        org, aen = self.organization, self.users["aen.cml"]
-        sender, taker = self.users["ssae.lkm"], self.users["ssae.cml"]
-        carrier = str(Employee.objects.get(user=self.users["sk.lkm"]).pk)
+        who = cast()
+        org, aen = self.organization, self.users[who.aen]
+        sender, taker = self.users[who.user("ssae", who.helper)], self.users[who.user("ssae", who.main)]
+        carrier = str(Employee.objects.get(user=self.users[who.user("sk", who.helper)]).pk)
 
         def send(row: tuple[Item, str], qty: int, days: int) -> Any:
             item, pool = row
@@ -425,7 +446,7 @@ class Story:
                 request = transfer.create_request(taker, org, cml, {"reason": "মজুদ কম", "lines": [{"item": str(item.pk), "pool": pool, "grade": "NEW", "qty": str(qty)}]})  # fmt: skip
             with past(self._ago(days - 1)):
                 order = transfer.order(
-                    aen, org, request.lines.get().pk, {"source": LKM, "qty": str(qty), "carrier": carrier}
+                    aen, org, request.lines.get().pk, {"source": who.helper_key, "qty": str(qty), "carrier": carrier}
                 )
                 return transfer.dispatch(sender, org, order.pk, {"carrier": carrier})
 
@@ -436,7 +457,8 @@ class Story:
         send(second, 15, 3)  # on the road to Cumilla
 
     def _purchases(self, cml: Office) -> None:
-        org, incharge = self.organization, self.users["ssae.cml"]
+        who = cast()
+        org, incharge = self.organization, self.users[who.user("ssae", who.main)]
         rows = self._held(cml, least=1)
 
         def raise_pr(row: tuple[Item, str], qty: int, why: str) -> Any:
@@ -447,19 +469,25 @@ class Story:
         with past(self._ago(14)):
             waiting = raise_pr(rows[-1], 40, "আগামী তিন মাসের রক্ষণাবেক্ষণ")
         with past(self._ago(13)):
-            purchase.approve(self.users["aen.cml"], org, waiting.pk)
+            purchase.approve(self.users[who.aen], org, waiting.pk)
         with past(self._ago(12)):
-            purchase.approve(self.users["den1.ctg"], org, waiting.pk)  # approved: awaiting supply
+            purchase.approve(self.users[who.den], org, waiting.pk)  # approved: awaiting supply
         with past(self._ago(2)):
             raise_pr(rows[-2], 25, "মজুদ পুনঃআদেশ সীমার নিচে")  # with the AEN/SAEN
 
     def _recovery(self, cml: Office) -> None:
+        who = cast()
         item, pool = self._held(cml, least=20)[3]
         rng = random.Random(f"{SEED}-recovery")  # noqa: S311
         with past(self._ago(6)), transaction.atomic():
             line = {"item": str(item.pk), "pool": pool, "grade": "NEW", "qty": "12"}
             out = self.hand_out(
-                cml, self.users["sk.cml"], [line], rng, expects_recovery=True, expected_recovery_qty="12"
+                cml,
+                self.users[who.user("sk", who.main)],
+                [line],
+                rng,
+                expects_recovery=True,
+                expected_recovery_qty="12",
             )
         with past(self._ago(4)), transaction.atomic():
             back = {"item": str(item.pk), "pool": "SAR", "grade": "US", "qty": "7", "rate": "1"}
@@ -478,7 +506,7 @@ class Story:
 
 def fixed_default(name: str) -> tuple[int, int]:
     """What a store other than the three of the story issues in a month, and its reorder level."""
-    _, monthly, level = FIXED[FNI][name]
+    _, monthly, level = FIXED[OUTSIDER][name]
     return monthly, level
 
 
@@ -497,6 +525,8 @@ def stores(organization: Organization) -> list[Office]:
     does an office somebody added by hand, such as the one of step 1."""
     levels = {level.code: level for level in OfficeLevel.objects.all()}
     keys = [spec.key for spec in org_services.parse_organogram(load_organogram_file(), levels)]
+    if cast().stores:
+        keys = [cast().store(code) for code in cast().stores]
     return list(
         Office.objects.filter(
             organization=organization, key__in=keys, warehouse__isnull=False, status__in=(OfficeStatus.ACTIVE, OfficeStatus.PILOTED)
@@ -513,7 +543,7 @@ def sanction(story: Story) -> None:
     for item in story.items:
         if item.name_bn in STORY_RATES:
             BrItemProfile.objects.filter(item=item, sanction_scale_default__isnull=True).update(
-                sanction_scale_default=Decimal(FIXED[LKM][item.name_bn][2] * 4)
+                sanction_scale_default=Decimal(FIXED[HELPER][item.name_bn][2] * 4)
             )
 
 

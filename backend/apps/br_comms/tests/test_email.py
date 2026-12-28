@@ -23,7 +23,7 @@ def set_cap(org, value: int) -> None:
     from core.accounts.models import User
 
     boss = User.objects.create(keycloak_sub="sub-cap-boss", username="cap-boss", is_super_admin=True)
-    settings_services.change_setting(boss, org, "br.email.daily_cap", Level.ORGANIZATION, value)
+    settings_services.change_setting(boss, org, "br.email.daily_cap", Level.ORGANIZATION, value, "test")
 
 
 def test_mailpit_mode_uses_host_mailpit_1025_without_tls():

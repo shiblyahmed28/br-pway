@@ -44,7 +44,7 @@ def set_setting(org, key: str, value) -> None:
     boss, _ = User.objects.get_or_create(
         keycloak_sub="sub-otp-boss", defaults={"username": "otp-boss", "is_super_admin": True}
     )
-    settings_services.change_setting(boss, org, key, Level.ORGANIZATION, value)
+    settings_services.change_setting(boss, org, key, Level.ORGANIZATION, value, "test")
 
 
 def last_code() -> str:

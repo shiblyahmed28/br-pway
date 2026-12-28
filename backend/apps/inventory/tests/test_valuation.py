@@ -160,19 +160,6 @@ def test_the_price_is_per_entered_unit(world):
     assert (movement_cost.qty, movement_cost.value, movement_cost.avg_cost) == (24, 240, 10)
 
 
-# ---------------------------------------------------------------- never negative
-@pytest.mark.parametrize("method", ["WEIGHTED_AVERAGE", "FIFO"])
-def test_negative_stock_has_no_value_and_the_covering_receipt_loses_it(world, method):
-    world.use(method)
-    world.allow_negative()
-    receive(world, 2, "10")
-    assert money(world.issue(5).transaction) == 20
-    assert (pool(world).qty, pool(world).value) == (-3, 0)
-    assert money(receive(world, 5, "10")) == 20  # three of the five only cover the deficit
-    assert (pool(world).qty, pool(world).value) == (2, 20)
-    healthy(world)
-
-
 # ---------------------------------------------------------------- reversal
 @pytest.mark.parametrize("method", ["WEIGHTED_AVERAGE", "FIFO"])
 def test_reversing_an_issue_restores_value_and_layers(world, method):
@@ -268,6 +255,7 @@ def test_ledger_verify_checks_values(world, capsys):
 
 
 # ---------------------------------------------------------------- the choices are fixed by the first posting
+@pytest.mark.setting("valuation.average_scope")
 def test_the_method_and_scope_change_until_the_first_posting_only(world):
     organizations.update_organization(world.actor, world.org, {"valuation_method": "FIFO"})
     settings_services.set_value(world.actor, "valuation.average_scope", "WAREHOUSE", organization=world.org)

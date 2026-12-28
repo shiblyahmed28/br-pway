@@ -81,7 +81,7 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": env_str("POSTGRES_DB", "smart_inventory"),
+            "NAME": env_str("POSTGRES_DB", "br_pway"),
             "USER": env_str("POSTGRES_USER"),
             "PASSWORD": env_str("POSTGRES_PASSWORD"),
             "HOST": env_str("POSTGRES_HOST", "postgres"),
@@ -95,7 +95,7 @@ REDIS_URL = env_str("REDIS_URL", "redis://redis:6379/0")
 # Shared by every worker: the RBAC scope cache and its version (core/rbac/selectors.py) live here, so a role change
 # made through one process is seen by all of them on the next request.
 CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL, "KEY_PREFIX": "si"},
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL, "KEY_PREFIX": "br"},
 }
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
@@ -129,14 +129,6 @@ CELERY_BEAT_SCHEDULE = {
         "task": "inventory.announce_expiring",
         "schedule": crontab(hour=7, minute=0),  # every morning
     },
-    "monthly-snapshots": {
-        "task": "analytics.monthly_snapshots",
-        "schedule": crontab(hour=0, minute=30),  # nightly; it acts from `analytics.monthly_snapshot_day` on
-    },
-    "abandoned-reports": {
-        "task": "analytics.close_abandoned_reports",
-        "schedule": crontab(minute=40),  # hourly
-    },
     "approval-reminders": {
         "task": "workflow.remind_approvers",
         "schedule": crontab(minute=25),  # hourly
@@ -152,10 +144,6 @@ CELERY_BEAT_SCHEDULE = {
     "collection-reminders": {
         "task": "workflow.remind_collections",
         "schedule": crontab(minute="5,35"),
-    },
-    "custody-overdue": {
-        "task": "workflow.notify_overdue_custody",
-        "schedule": crontab(hour=8, minute=15),
     },
     # FUTURE(5.x+): each module adds its own entries (notification digests).
 }
@@ -178,7 +166,7 @@ EMAIL_HOST_USER = env_str("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env_str("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_str("EMAIL_USE_TLS", "false").lower() in {"1", "true", "yes"}
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "Smart Inventory <noreply@localhost>")
+DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "P-Way MMS <noreply@localhost>")
 # Notification e-mails (2.3): used for every organization that has not saved its own SMTP settings.
 SMTP_FALLBACK = {
     "host": EMAIL_HOST,
@@ -217,11 +205,11 @@ ATTACHMENT_URL_SECONDS = 300
 # Keycloak (JWKS); KEYCLOAK_PUBLIC_URL is the browser-facing URL that appears as `iss` in tokens.
 KEYCLOAK_URL = env_str("KEYCLOAK_URL", "http://keycloak:8080/auth").rstrip("/")
 KEYCLOAK_PUBLIC_URL = env_str("KEYCLOAK_PUBLIC_URL", "http://localhost:8080/auth").rstrip("/")
-KEYCLOAK_REALM = env_str("KEYCLOAK_REALM", "smart-inventory")
-KEYCLOAK_API_AUDIENCE = env_str("KEYCLOAK_API_AUDIENCE", "si-api")
+KEYCLOAK_REALM = env_str("KEYCLOAK_REALM", "br-pway")
+KEYCLOAK_API_AUDIENCE = env_str("KEYCLOAK_API_AUDIENCE", "br-api")
 KEYCLOAK_ISSUER = f"{KEYCLOAK_PUBLIC_URL}/realms/{KEYCLOAK_REALM}"
 KEYCLOAK_JWKS_URL = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}/protocol/openid-connect/certs"
-KEYCLOAK_ADMIN_CLIENT_ID = env_str("KEYCLOAK_ADMIN_CLIENT_ID", "si-admin")
+KEYCLOAK_ADMIN_CLIENT_ID = env_str("KEYCLOAK_ADMIN_CLIENT_ID", "br-admin")
 KEYCLOAK_ADMIN_CLIENT_SECRET = env_str("KEYCLOAK_ADMIN_CLIENT_SECRET")  # write-only: never logged or returned
 JWT_LEEWAY_SECONDS = 30
 JWKS_CACHE_SECONDS = 600
@@ -249,7 +237,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Smart Inventory API",
+    "TITLE": "P-Way MMS API",
     "DESCRIPTION": "Ledger-driven inventory and warehouse management. Conventions: docs/API.md.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
@@ -272,4 +260,4 @@ LOGGING = {
     },
 }
 
-from .br import *  # noqa: E402, F403  # BR edition
+from .br import *  # noqa: E402, F403

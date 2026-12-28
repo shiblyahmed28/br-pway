@@ -8,7 +8,9 @@ from core.common.models import BaseModel, OrgOwnedModel
 
 
 class OfficeEnforcement(BaseModel, OrgOwnedModel):
-    """One office's answer for one transaction type. A null column means "use the system default" (BR rule 4).
+    """Not used since 11.3: a store's own answer is a value of the setting itself (`core.settings_registry`), and
+    migration 0014 copied every row there. The table stays, with its rows (D-BR-120).
+    Before: one office's answer for one transaction type. A null column meant "use the general rule".
     `txn_type` is a transaction type of `br_store.policy.TXN_TYPES` or `transfer_receive` (inspection only)."""
 
     office = models.ForeignKey("br_org.Office", on_delete=models.CASCADE, related_name="enforcement")

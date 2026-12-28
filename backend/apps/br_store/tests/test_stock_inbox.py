@@ -136,6 +136,7 @@ def test_a_rejection_through_the_inbox_closes_the_document(org, w):
     assert send(w.sk, "post", f"/approvals/{row['id']}/act/", {"action": "NOPE"}).status_code == 400
 
 
+@pytest.mark.setting("br.stock.over_sanction_warn")
 def test_a_line_above_its_sanctioned_scale_is_flagged_unless_the_warning_is_off(org, w):
     from apps.br_items.models import BrItemProfile
 

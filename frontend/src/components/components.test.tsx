@@ -6,31 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/errors';
 import i18n from '@/i18n';
 import { renderApp } from '@/test/render';
-import { meFixture, perm, serveMe } from '@/test/fixtures';
 import { ConfirmDangerous } from './ConfirmDangerous';
 import { DataTable, initialTable } from './DataTable';
 import { applyServerErrors, contrastRule, hexRule } from './formHelpers';
-import { PermissionGate } from './PermissionGate';
 import { StatusTag } from './StatusTag';
-
-describe('PermissionGate', () => {
-  it('shows its children only to users who hold the permission', async () => {
-    serveMe(meFixture({ permissions: [perm('users.user.view')] }));
-    renderApp(
-      <>
-        <PermissionGate permission="users.user.view">
-          <p>can view</p>
-        </PermissionGate>
-        <PermissionGate permission="users.user.create" fallback={<p>cannot create</p>}>
-          <p>can create</p>
-        </PermissionGate>
-      </>,
-    );
-    expect(await screen.findByText('can view')).toBeInTheDocument();
-    expect(screen.getByText('cannot create')).toBeInTheDocument();
-    expect(screen.queryByText('can create')).not.toBeInTheDocument();
-  });
-});
 
 describe('ConfirmDangerous', () => {
   it('enables the confirm button only after the word is typed, and starts empty every time', async () => {
@@ -196,5 +175,46 @@ describe('DataTable in Bangla (BUG-008)', () => {
     expect(await screen.findByText('মোট ৬০টি সারি')).toBeInTheDocument();
     expect(await screen.findByText('২৫ / পৃষ্ঠা')).toBeInTheDocument();
     await i18n.changeLanguage('en');
+  });
+});
+
+describe('applyServerErrors', () => {
+  it('maps custom_fields.<code> to the nested form field', () => {
+    let seen: unknown;
+    function Probe() {
+      const [form] = Form.useForm();
+      return (
+        <Form form={form}>
+          <Form.Item name={['custom_fields', 'ram']}>
+            <input aria-label="ram" />
+          </Form.Item>
+          <button
+            type="button"
+            onClick={() => {
+              seen = applyServerErrors(
+                form,
+                new ApiError(
+                  400,
+                  'x',
+                  'm',
+                  'm',
+                  'm',
+                  [{ field: 'custom_fields.ram', code: 'c', message: 'Too big' }],
+                  '',
+                ),
+              );
+            }}
+          >
+            go
+          </button>
+        </Form>
+      );
+    }
+    renderApp(<Probe />);
+    screen.getByRole('button', { name: 'go' }).click();
+    return waitFor(() => {
+      expect(screen.getByText('Too big')).toBeInTheDocument();
+      expect(seen).toBeNull(); // nothing left over for a general alert
+    });
   });
 });

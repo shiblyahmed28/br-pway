@@ -1,6 +1,6 @@
 from celery import shared_task
 
-from .services import custody, engine, fulfilment
+from .services import engine, fulfilment
 
 
 @shared_task(name="workflow.remind_approvers")
@@ -21,8 +21,3 @@ def hold_waiting_requisitions() -> int:
 @shared_task(name="workflow.remind_collections")
 def remind_collections() -> int:
     return fulfilment.remind_collections()
-
-
-@shared_task(name="workflow.notify_overdue_custody")
-def notify_overdue_custody() -> int:
-    return custody.notify_overdue()

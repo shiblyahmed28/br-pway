@@ -105,6 +105,7 @@ def test_only_the_first_step_can_be_optional(site):
         site.chain(users(site.one), {**users(site.two), "optional": True})
 
 
+@pytest.mark.setting("workflow.*.optional_first_step")
 @pytest.mark.parametrize(("on", "steps"), [(True, 2), (False, 1)])
 def test_the_optional_first_step_follows_the_warehouses_setting(site, on, steps):
     w = site.world

@@ -108,6 +108,7 @@ class ApprovalInstance(BaseModel, OrgOwnedModel, VersionedModel):
     status = models.CharField(max_length=10, choices=InstanceStatus.choices, default=InstanceStatus.PENDING)
     completed_at = models.DateTimeField(null=True, blank=True)
     reminded_at = models.DateTimeField(null=True, blank=True)  # or when the current step began
+    rules = models.JSONField(default=dict, blank=True)  # setting key -> value when it started; these go on counting
 
     class Meta:
         ordering = ["-id"]

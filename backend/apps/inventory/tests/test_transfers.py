@@ -142,6 +142,7 @@ def test_sending_or_receiving_too_much_writes_nothing(road):
     verified()
 
 
+@pytest.mark.setting("inventory.transfer_approval")
 def test_approval_reserves_cancel_releases_and_dispatch_consumes(road, two_orgs):
     w = road.world
     approver = two_orgs.new_user()  # nobody approves what they wrote themselves (9.1)

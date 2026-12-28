@@ -8,15 +8,20 @@ COMPOSE=${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.y
 source_dir=${1:?usage: restore.sh <backup directory> --yes}
 [ "${2:-}" = "--yes" ] || { echo "This replaces all data. Add --yes to go on." >&2; exit 1; }
 (cd "$source_dir" && sha256sum -c SHA256SUMS)
+# the app's dump is the one that is not Keycloak's: its name is the database name of the install it came from
+app_dump=$(find "$source_dir" -maxdepth 1 -name '*.dump' ! -name keycloak.dump)
+[ -f "$app_dump" ] || { echo "expected one app dump in $source_dir, found: ${app_dump:-none}" >&2; exit 1; }
 $COMPOSE up -d --wait postgres redis
 $COMPOSE stop nginx backend worker beat keycloak
-for database in smart_inventory keycloak; do
+app=$($COMPOSE exec -T postgres printenv POSTGRES_DB)
+for database in "${app:?no database name}" keycloak; do
     owner=keycloak
-    [ "$database" = keycloak ] || owner='$POSTGRES_USER'
+    dump=$source_dir/keycloak.dump
+    [ "$database" = keycloak ] || { owner='$POSTGRES_USER'; dump=$app_dump; }
     $COMPOSE exec -T postgres sh -c "
         dropdb -U \"\$POSTGRES_USER\" --force --if-exists $database &&
         createdb -U \"\$POSTGRES_USER\" -O \"$owner\" $database &&
-        pg_restore -U \"\$POSTGRES_USER\" -d $database --exit-on-error" <"$source_dir/$database.dump"
+        pg_restore -U \"\$POSTGRES_USER\" -d $database --exit-on-error" <"$dump"
 done
 $COMPOSE run --rm -T --no-deps backend sh -c 'find /app/var/attachments -mindepth 1 -delete; tar -C /app/var/attachments -xzf -' \
     <"$source_dir/attachments.tar.gz"

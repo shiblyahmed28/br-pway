@@ -163,7 +163,7 @@ class OtpPreferenceView(APIView):
 
 class PublicFlowView(APIView):
     """A page people reach before they can sign in: no token, no permission. The route is listed in `PUBLIC` of
-    `tests/authz/edition_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
+    `tests/authz/br_matrix.py` (core's authorization matrix accepts it, UPSTREAM-002); the one-time code and the
     rate limits are the guard."""
 
     authentication_classes: list[Any] = []

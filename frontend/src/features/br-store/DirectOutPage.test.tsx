@@ -153,6 +153,76 @@ describe('DirectOutPage', () => {
     expect(seen.confirmed).toHaveLength(1);
   });
 
+  it('corrects a paper that was sent back and sends the same one again (BUG-210)', async () => {
+    const user = userEvent.setup();
+    const seen = setup({}, 'WAITING_INCHARGE', { ...ITEM, stock: [] }, [
+      {
+        id: 'd1',
+        stage: 'DRAFT',
+        note: 'check the quantity',
+        receiver_name_bn: 'করিম',
+        receiver_name_en: 'Karim',
+        created_at: '2026-12-25T02:00:00Z',
+        items: [],
+      },
+    ]);
+    const changed: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/br/direct-out/d1/', () =>
+        HttpResponse.json({
+          id: 'd1',
+          stage: 'DRAFT',
+          office: STORE.key,
+          note: 'check the quantity',
+          receiver_kind: 'GANG_MEMBER',
+          request_via: 'PHONE',
+          employee: 'e1',
+          gang: 'g1',
+          work_type: 'ROUTINE',
+          line_side: ['Up'],
+          km_from: '10.500',
+          km_to: null,
+          work_desc_bn: 'রেল মেরামত',
+          expects_recovery: false,
+          expected_recovery_qty: null,
+          lines: [
+            {
+              line_no: 1,
+              item: 'i1',
+              item_code: 'PW-ERC-1',
+              item_name_bn: 'ক্লিপ',
+              item_name_en: 'Elastic rail clip',
+              pool: 'PET',
+              grade: 'NEW',
+              qty: '600.000000',
+              uom: 'NOS',
+            },
+          ],
+        }),
+      ),
+      http.patch('*/api/v1/br/direct-out/d1/', async ({ request }) => {
+        changed.push(await request.json());
+        return HttpResponse.json({ id: 'd1' });
+      }),
+    );
+    expect(await screen.findByText('Reason: check the quantity')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Correct and send again' }));
+    const qty = await screen.findByDisplayValue('600');
+    expect(screen.getByTestId('avail-0')).toHaveTextContent('600 NOS'); // its own hold counts as free
+    expect(screen.getByText('You are correcting a paper that was sent back.')).toBeInTheDocument();
+    await user.clear(qty);
+    await user.type(qty, '400');
+    await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
+    expect(await screen.findByText(/Waiting for the Store In-Charge/)).toBeInTheDocument();
+    expect(changed[0]).toMatchObject({
+      receiver: { kind: 'GANG_MEMBER', employee: 'e1' },
+      work: { work_type: 'w1', km_from: '10.5', description: 'রেল মেরামত' },
+      lines: [{ item: 'i1', pool: 'PET', grade: 'NEW', qty: '400' }],
+    });
+    expect(seen.created).toHaveLength(0);
+    expect(seen.submitted).toBe(1);
+  });
+
   it('takes the item that was searched for, not the one chosen before', async () => {
     const user = userEvent.setup();
     setup();

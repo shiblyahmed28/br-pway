@@ -47,16 +47,8 @@ def test_second_run_reports_zero_changes():
 
 def test_terminology_is_set_in_both_languages():
     services.apply_br_defaults()
-    term = TerminologyOverride.objects.for_org(org()).get(key="menu:item.warehouses")
+    term = TerminologyOverride.objects.for_org(org()).get(key="settings:numbering.warehouse")
     assert (term.text_en, term.text_bn) == ("SSAE/WAY", "SSAE/WAY")
-    req = TerminologyOverride.objects.for_org(org()).get(key="menu:item.requisitions")
-    assert req.text_bn == "চাহিদাপত্র"
-    pool = TerminologyOverride.objects.for_org(org()).get(key="inventory:columns.pool")
-    assert pool.text_bn == "স্টক ক্যাটাগরি"
-    grade = TerminologyOverride.objects.for_org(org()).get(key="inventory:columns.grade")
-    assert grade.text_bn == "অবস্থা (ধরণ)"
-    cat = TerminologyOverride.objects.for_org(org()).get(key="menu:item.categories")
-    assert cat.text_bn == "আইটেম গ্রুপ"
     assert TerminologyOverride.objects.for_org(org()).count() == len(br_profile.TERM_KEYS)
 
 
@@ -65,31 +57,26 @@ def test_unused_modules_are_off_for_br_and_other_orgs_are_untouched():
     for key in br_profile.MODULES_OFF:
         assert selectors.module_enabled(key, org()) is False
         assert FeatureFlag.objects.filter(key=key, organization=org(), enabled=False).count() == 1
-    # kept as SI has them: nothing written for these
+    # left at their default: nothing written for these
     for key in ("gate_pass", "condemnation", "sms"):
         assert not FeatureFlag.objects.filter(key=key, organization=org()).exists()
 
 
-def test_default_theme_is_br_gov_for_the_organization():
-    services.apply_br_defaults()
-    assert selectors.get("br.ui.default_theme", org=org()) == "br-gov"
-
-
 def test_a_changed_terminology_is_not_overwritten_and_is_reported():
     services.apply_br_defaults()
-    TerminologyOverride.objects.for_org(org()).filter(key="menu:item.requisitions").update(text_bn="অনুরোধ")
+    TerminologyOverride.objects.for_org(org()).filter(key="settings:numbering.warehouse").update(text_bn="অনুরোধ")
     report = services.apply_br_defaults()
-    assert [i.name for i in report.conflicts] == ["menu:item.requisitions"]
+    assert [i.name for i in report.conflicts] == ["settings:numbering.warehouse"]
     assert report.changes == 0
-    assert TerminologyOverride.objects.for_org(org()).get(key="menu:item.requisitions").text_bn == "অনুরোধ"
+    assert TerminologyOverride.objects.for_org(org()).get(key="settings:numbering.warehouse").text_bn == "অনুরোধ"
 
 
 def test_a_removed_terminology_is_not_brought_back():
     services.apply_br_defaults()
-    TerminologyOverride.objects.for_org(org()).filter(key="menu:item.requisitions").update(is_active=False)
+    TerminologyOverride.objects.for_org(org()).filter(key="settings:numbering.warehouse").update(is_active=False)
     report = services.apply_br_defaults()
     assert [i.detail for i in report.conflicts] == ["removed by an admin"]
-    assert not TerminologyOverride.objects.for_org(org()).get(key="menu:item.requisitions").is_active
+    assert not TerminologyOverride.objects.for_org(org()).get(key="settings:numbering.warehouse").is_active
 
 
 def test_a_module_an_admin_turned_on_stays_on():
@@ -100,13 +87,11 @@ def test_a_module_an_admin_turned_on_stays_on():
     assert selectors.module_enabled("custody", org()) is True
 
 
-def test_an_admin_chosen_theme_and_organization_language_are_kept():
+def test_an_admin_chosen_language_is_kept():
     services.apply_br_defaults()
-    SettingValue.objects.filter(key="br.ui.default_theme", organization=org()).update(value="classic")
     Organization.objects.filter(code="BR").update(default_language="en")
     report = services.apply_br_defaults()
-    assert {i.name for i in report.conflicts} == {"br.ui.default_theme", "default_language"}
-    assert selectors.get("br.ui.default_theme", org=org()) == "classic"
+    assert {i.name for i in report.conflicts} == {"default_language"}
     assert org().default_language == "en"
 
 
@@ -164,8 +149,7 @@ def _normalize(key: str) -> str:
 
 
 def test_index_matches_the_module_docs():
-    if not DOCS.is_dir():
-        pytest.skip("docs are not mounted in this environment")
+    assert DOCS.is_dir(), "mount docs/ beside the backend (docker-compose.yml does)"
     doc_settings, doc_codes = set(), set()
     for path in DOCS.glob("br_*.md"):
         text = path.read_text(encoding="utf-8")
@@ -176,6 +160,11 @@ def test_index_matches_the_module_docs():
     missing_settings = {_normalize(k) for k in doc_settings} - set(settings_index.SETTING_KEYS)
     missing_codes = {k for k in doc_codes if not wildcard(k)} - set(settings_index.PERMISSION_CODES)
     assert not missing_settings, missing_settings
+    registered = {d.key for d in registry.definitions() if d.module == "br"}
+    assert registered == set(settings_index.SETTING_KEYS)
+    undocumented = set(settings_index.SETTING_KEYS) - {_normalize(k) for k in doc_settings}
+    undocumented -= {f"br.enforce.incharge_{t}" for t in settings_index.TXN_TYPES}  # one row for all of them
+    assert not undocumented, undocumented
     assert not missing_codes, missing_codes
 
 

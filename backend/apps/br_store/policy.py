@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """br_store policy: the questions every store flow asks (docs/modules/br_store.md, BR domain rules 4 and 5).
 
-The decisions are small pure functions (`pick`, `evaluate`, `adjust_chain`) so they can be tested to the last case; the
+The decisions are small pure functions (`evaluate`, `adjust_chain`) so they can be tested to the last case; the
 public functions (`incharge_required`, `inspection_required`, `limit_for`, `check_line`, `chain_for`) only fetch the
 rows and call them. Nothing here writes."""
 
@@ -13,9 +13,9 @@ from decimal import Decimal
 from typing import Any
 
 from apps.br_org.models import Office
-from core.settings_registry import selectors as settings_selectors
+from apps.br_org.rules import setting
 
-from .models import IssueLimit, OfficeEnforcement
+from .models import IssueLimit
 from .settings_defs import TXN_TYPES as _TXN_NAMES
 
 TXN_TYPES: tuple[str, ...] = tuple(_TXN_NAMES)
@@ -36,11 +36,6 @@ COST_UNKNOWN = "cost_unknown"
 
 
 # ---------------------------------------------------------------- pure decisions
-def pick(override: bool | None, default: bool) -> bool:
-    """An office's own answer wins; a missing one (None) means the system default."""
-    return default if override is None else override
-
-
 def adjust_chain(chain: Sequence[str], incharge: bool | None) -> list[str]:
     """With Store In-Charge approval on, `office_in_charge` is the first step (added when missing); off, it is dropped.
     `incharge=None`: this document has no In-Charge switch, the chain is kept as set."""
@@ -121,27 +116,19 @@ def evaluate(
 
 
 # ---------------------------------------------------------------- fetching
-def _override(office: Office, txn: str) -> OfficeEnforcement | None:
-    return OfficeEnforcement.objects.filter(office=office, txn_type=txn).first()
-
-
 def incharge_required(office: Office, txn: str) -> bool:
-    """Does `txn` need Store In-Charge approval at this office? Office override, else `br.enforce.incharge_<txn>`."""
+    """Does `txn` need Store In-Charge approval at this office? `br.enforce.incharge_<txn>`, its own value first."""
     if txn not in TXN_TYPES:
         raise ValueError(f"unknown transaction type {txn}")
-    row = _override(office, txn)
-    default = bool(settings_selectors.get(f"br.enforce.incharge_{txn}", org=office.organization))
-    return pick(row.incharge_required if row else None, default)
+    return bool(setting(f"br.enforce.incharge_{txn}", office))
 
 
 def inspection_required(office: Office, value: Decimal | int | None = None) -> bool:
-    """Is a received transfer inspected at this office? Office override, else `br.enforce.inspection_transfer`. When
-    on, only transfers above `br.inspection.min_value` (0: every transfer); an unknown value is inspected."""
-    row = _override(office, INSPECTION_TXN)
-    default = bool(settings_selectors.get("br.enforce.inspection_transfer", org=office.organization))
-    if not pick(row.inspection_required if row else None, default):
+    """Is a received transfer inspected at this office? `br.enforce.inspection_transfer`, its own value first. When on,
+    only transfers above `br.inspection.min_value` (0: every transfer); an unknown value is inspected."""
+    if not setting("br.enforce.inspection_transfer", office):
         return False
-    minimum = Decimal(int(settings_selectors.get("br.inspection.min_value", org=office.organization)))
+    minimum = Decimal(int(setting("br.inspection.min_value", office)))
     return value is None or minimum <= 0 or Decimal(value) > minimum
 
 
@@ -181,6 +168,6 @@ def chain_for(doc_type: str, office: Office, *, by_incharge: bool = False) -> li
     first or taken out by this office's In-Charge switch. Unknown resolver codes are dropped by the caller's engine.
     `by_incharge`: the Store In-Charge wrote it, which counts as that step's approval, so it is left out (D-BR-088)."""
     key, txn = CHAINS[doc_type]
-    chain = [c.strip() for c in str(settings_selectors.get(key, org=office.organization)).split(",") if c.strip()]
+    chain = [c.strip() for c in str(setting(key, office)).split(",") if c.strip()]
     steps = adjust_chain(chain, None if txn is None else incharge_required(office, txn))
     return [c for c in steps if c != INCHARGE] if by_incharge else steps

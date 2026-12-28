@@ -21,10 +21,10 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
   await choose(form, 'Designation', /./);
   await form.getByLabel('Mobile').fill(`0181${run}`);
   await form.getByLabel('E-mail').fill(`${user}@pway.example`);
-  await choose(form, 'Office', /\(LKM\)/, 'LKM');
+  await choose(form, 'Office', /\(KST\)/, 'KST');
   await form.getByRole('combobox', { name: /Role$/ }).click(); // a multiple select stays open
   await admin
-    .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: /^SK-LKM/ })
+    .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: /^SK-KST/ })
     .click();
   await admin.keyboard.press('Escape');
   await form.getByRole('button', { name: 'Save' }).click();
@@ -42,7 +42,7 @@ test('a new user chooses a password that Keycloak accepts and signs in', async (
     await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' })
   ).newPage();
   await person.goto('/br/set-password');
-  await person.evaluate(() => localStorage.setItem('si-lang', 'en'));
+  await person.evaluate(() => localStorage.setItem('br-lang', 'en'));
   await person.reload();
   await person.getByLabel('E-mail address or mobile number').fill(`${user}@pway.example`);
   const asked = Date.now() - 1000;
@@ -119,19 +119,19 @@ test('the organogram shows the railway and a DEN reads only their own part', asy
   await expect(admin.getByText(/Piloted: 1/)).toBeVisible();
   await admin.getByRole('button', { name: 'Fit to screen' }).click();
   await shot(admin, 'admin-organogram');
-  await admin.locator('.ant-segmented-item', { hasText: 'East' }).click();
+  await admin.locator('.ant-segmented-item', { hasText: 'West' }).click();
   await expect.poll(() => offices.count()).toBeLessThan(all);
   await admin
-    .getByRole('button', { name: /\(CML\)/ })
+    .getByRole('button', { name: /\(RB\)/ })
     .last()
     .dispatchEvent('click');
-  await expect(admin.getByText('SSAE-CML').first()).toBeVisible();
-  await expect(admin.getByText('SK-CML').first()).toBeVisible();
+  await expect(admin.getByText('SSAE-RB').first()).toBeVisible();
+  await expect(admin.getByText('SK-RB').first()).toBeVisible();
   await expect(admin.getByText('Md. Rafiqul Islam').first()).toBeVisible();
   await expect(admin.getByText('Shahana Parvin').first()).toBeVisible();
   await shot(admin, 'admin-office');
 
-  const den = await as(browser, 'den1.ctg', '/br/org');
+  const den = await as(browser, 'den1.pey', '/br/org');
   await expect(den.locator('.br-org-node').first()).toBeVisible();
   expect(await den.locator('.br-org-node').count()).toBeLessThan(all / 2);
   await expect(den.getByRole('button', { name: 'New office' })).toHaveCount(0);
@@ -163,7 +163,7 @@ test('messages: matrix, wording, delivery log, SMS outbox and the bell', async (
   await expect(admin.getByRole('row', { name: /8801730000228/ }).first()).toBeVisible();
   await shot(admin, 'admin-sms-outbox');
 
-  const officer = await as(browser, 'aen.cml', '/');
+  const officer = await as(browser, 'aen.rb', '/');
   await officer.getByRole('button', { name: 'Notifications' }).click();
   await expect(officer.locator('.notification').first()).toBeVisible();
   await officer.waitForTimeout(600); // the drawer slides in
@@ -183,7 +183,7 @@ test('messages: matrix, wording, delivery log, SMS outbox and the bell', async (
   await officer.locator('.notification.unread').first().click();
   expect(await counted).toBe(before - 1);
   await expect(officer.getByRole('dialog', { name: 'Notifications' })).toBeHidden();
-  await expect(officer).not.toHaveURL(/\/dashboard|38080\/$/); // the page of the message
+  await expect(officer).not.toHaveURL(/\/dashboard|localhost\/$/); // the page of the message
   await officer.goto('/'); // its document may lie open over the bell
   await officer.getByRole('button', { name: 'Notifications' }).click();
   counted = unread();

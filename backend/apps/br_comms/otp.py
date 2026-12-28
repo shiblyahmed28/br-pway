@@ -98,7 +98,7 @@ def enabled(purpose: str) -> bool:
 def channel_mode() -> str:
     try:
         return str(settings_selectors.get("br.otp.channel", org=org_services.br_organization()))
-    except ImproperlyConfigured:  # no BR organization (a plain Smart Inventory database): the default
+    except ImproperlyConfigured:  # no BR organization (`br_setup` has not run): the default
         return "email"
 
 

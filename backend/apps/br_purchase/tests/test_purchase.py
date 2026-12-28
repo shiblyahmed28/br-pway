@@ -191,6 +191,7 @@ def test_send_back_returns_a_draft_and_reject_ends_it(org, w):
     assert act(w.sk, made["id"], "submit").status_code == 409
 
 
+@pytest.mark.setting("br.pr.ce_threshold")
 def test_above_the_threshold_the_zone_signs_too(org, w):
     settings_services.set_value(w.admin, "br.pr.ce_threshold", 1000, organization=org)
     settings_selectors.bump_version()

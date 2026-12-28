@@ -33,7 +33,7 @@ def _assignment_context(payload: Mapping[str, Any]) -> EventContext | None:
         },
         subject_user_id=user.pk,
         org_unit_id=account_selectors.unit_id_of(user),
-        link=f"/admin/users/{user.pk}",
+        link="/br/users",
     )
 
 

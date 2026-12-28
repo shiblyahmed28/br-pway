@@ -123,35 +123,25 @@ def test_two_lines_of_one_balance_are_added_up(world):
 def test_reserved_stock_cannot_be_issued(world):
     world.receive(5)
     InventoryBalance.objects.filter(organization=world.org).update(reserved=4)  # FUTURE(6.5): the reservation service
-    world.allow_negative()
     with pytest.raises(UnprocessableError) as error:
         world.issue(2)
     assert error.value.code == "insufficient_stock"
     world.issue(1)
 
 
-# ---------------------------------------------------------------- negative stock
-def test_negative_stock_only_when_the_warehouse_allows_it(world):
+def test_stock_never_goes_below_zero(world):
+    """AGENTS.md rule 1. Until 11.3 a setting could allow it."""
     with pytest.raises(UnprocessableError):
         world.issue(2)
-    world.allow_negative()
-    result = world.issue(2)
-    assert world.on_hand() == -2 and result.warnings == ("negative_stock",)
-    assert AuditLog.objects.filter(action="inventory.transaction.negative_stock").count() == 1
-
-    world.allow_negative(False)
-    world.receive(1)  # still below zero: stock coming back is never blocked
-    assert world.on_hand() == -1
-    with pytest.raises(UnprocessableError):
-        world.issue(1)
-    world.receive(3)
+    world.receive(1)
+    with pytest.raises(UnprocessableError) as error:
+        world.issue(2)
+    assert error.value.code == "insufficient_stock" and world.on_hand() == 1
     assert InventoryBalance.objects.get(organization=world.org).allow_negative is False
-    assert selectors.ledger_mismatches() == []
 
 
 def test_a_serialized_item_never_goes_negative(world):
     camera = world.new_item("Camera", tracking_mode="SERIALIZED")
-    world.allow_negative()
     with pytest.raises(ValidationFailed):  # no line without saying which unit
         world.post("ISSUE", world.line(1, item=camera, source=world.a))
     unit = world.receive(1, item=camera).transaction.lines.get().unit_id
@@ -265,6 +255,7 @@ def test_an_item_the_warehouse_may_not_hold_or_a_deactivated_one_is_refused(worl
     assert error.value.code == "item_inactive"
 
 
+@pytest.mark.setting("inventory.capacity_check")
 def test_capacity_soft_warns_and_hard_refuses(world):
     place = wh.create_location(
         world.actor, world.warehouse, {"code": "C", "capacity_qty": "10", "capacity_uom": world.each.pk}
@@ -348,10 +339,9 @@ def test_a_reversal_is_done_once_and_is_not_itself_reversed(world):
     assert InventoryTransaction.objects.for_org(world.org).count() == 2
 
 
-def test_a_reversal_that_would_go_negative_is_refused_even_where_negative_is_allowed(world):
+def test_a_reversal_that_would_go_negative_is_refused(world):
     txn = world.receive(5).transaction
     world.issue(1)
-    world.allow_negative()
     before = world.counts()
     with pytest.raises(UnprocessableError) as error:
         reverse_transaction(txn, world.actor, "mistake")
@@ -407,4 +397,4 @@ def test_ledger_verify_passes_then_fails_on_a_tampered_balance(world, capsys):
 def test_a_notification_about_a_transaction_links_to_its_page(world):
     txn = world.receive(1).transaction
     context = events_of_inventory._transaction_context({"organization_id": world.org.pk, "transaction_id": txn.pk})
-    assert context is not None and context.link == f"/stock/transactions/{txn.pk}"
+    assert context is not None and context.link == "/br/stock"

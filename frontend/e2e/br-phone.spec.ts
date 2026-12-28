@@ -41,7 +41,7 @@ test('a request is asked, sent back, corrected, forwarded and approved for less'
   const link = new URL(asker.url()).pathname;
   const id = link.split('/').at(-1) ?? '';
 
-  const store = await as(browser, 'ssae.cml', `/m/approve/${id}`, PHONE);
+  const store = await as(browser, 'ssae.rb', `/m/approve/${id}`, PHONE);
   await store.getByLabel('Comment').fill('Give the other kilometre');
   await shot(store, '5-approve');
   await store.getByRole('button', { name: 'Send back' }).click();
@@ -78,7 +78,7 @@ test('a request is asked, sent back, corrected, forwarded and approved for less'
   await store.getByRole('button', { name: 'Forward up' }).click();
   await expect(store.getByRole('button', { name: 'Forward up' })).toBeHidden();
 
-  const officer = await as(browser, 'aen.cml', '/m', PHONE);
+  const officer = await as(browser, 'aen.rb', '/m', PHONE);
   await expect(officer.locator('.br-m-stats')).toBeVisible();
   await fits(officer);
   await shot(officer, '8-officer');

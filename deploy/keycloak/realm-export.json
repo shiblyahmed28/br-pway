@@ -1,6 +1,6 @@
 {
-  "realm": "smart-inventory",
-  "displayName": "Smart Inventory",
+  "realm": "${KEYCLOAK_REALM:br-pway}",
+  "displayName": "P-Way MMS",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -67,14 +67,14 @@
     "totpAppGoogleName",
     "totpAppMicrosoftAuthenticatorName"
   ],
-  "webAuthnPolicyRpEntityName": "Smart Inventory",
+  "webAuthnPolicyRpEntityName": "P-Way MMS",
   "webAuthnPolicyUserVerificationRequirement": "preferred",
   "webAuthnPolicyRequireResidentKey": "not specified",
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",
-    "from": "no-reply@smart-inventory.local",
-    "fromDisplayName": "Smart Inventory",
+    "from": "no-reply@br-pway.local",
+    "fromDisplayName": "P-Way MMS",
     "auth": "false",
     "ssl": "false",
     "starttls": "false"
@@ -143,8 +143,8 @@
       "fullScopeAllowed": false
     },
     {
-      "clientId": "si-web",
-      "name": "Smart Inventory web app",
+      "clientId": "${KEYCLOAK_FRONTEND_CLIENT_ID:br-web}",
+      "name": "P-Way MMS web app",
       "enabled": true,
       "publicClient": true,
       "protocol": "openid-connect",
@@ -182,12 +182,12 @@
       "optionalClientScopes": [],
       "protocolMappers": [
         {
-          "name": "si-api-audience",
+          "name": "br-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "si-api",
+            "included.client.audience": "${KEYCLOAK_API_AUDIENCE:br-api}",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -196,8 +196,8 @@
       ]
     },
     {
-      "clientId": "si-api",
-      "name": "Smart Inventory API (audience only)",
+      "clientId": "${KEYCLOAK_API_AUDIENCE:br-api}",
+      "name": "P-Way MMS API (audience only)",
       "enabled": true,
       "bearerOnly": true,
       "protocol": "openid-connect",
@@ -207,8 +207,8 @@
       "serviceAccountsEnabled": false
     },
     {
-      "clientId": "si-admin",
-      "name": "Smart Inventory admin service account",
+      "clientId": "${KEYCLOAK_ADMIN_CLIENT_ID:br-admin}",
+      "name": "P-Way MMS admin service account",
       "enabled": true,
       "publicClient": false,
       "protocol": "openid-connect",
@@ -229,9 +229,9 @@
   ],
   "users": [
     {
-      "username": "service-account-si-admin",
+      "username": "service-account-${KEYCLOAK_ADMIN_CLIENT_ID:br-admin}",
       "enabled": true,
-      "serviceAccountClientId": "si-admin",
+      "serviceAccountClientId": "${KEYCLOAK_ADMIN_CLIENT_ID:br-admin}",
       "clientRoles": {
         "realm-management": [
           "manage-users",
