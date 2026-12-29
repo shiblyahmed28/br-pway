@@ -152,7 +152,7 @@ describe('formatShellDate', () => {
       ),
     );
     shell();
-    const badge = await screen.findByText('3', { selector: '.br-nav-badge' });
+    const badge = await screen.findByText('৩', { selector: '.br-nav-badge' });
     expect(badge.closest('a')).toHaveAttribute('data-nav', 'approvals');
   });
 });

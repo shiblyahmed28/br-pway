@@ -27,7 +27,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.6 Store-to-store transfer with several items {opus} (ci ok e2e ok manual ok model:opus c821ee6)
 - [x] 13.7 Returns, recovery, damage, category move, count, opening stock {opus} (ci ok e2e ok manual ok model:opus ac9aab5)
 - [x] 13.8 Purchase requisition with CE step {sonnet} (ci ok e2e ok manual ok model:opus 0ae6271)
-- [ ] 13.99 Phase audit {opus}
+- [~] 13.99 Phase audit {opus}
 
 ### Phase 14: Official papers and messages
 - [ ] 14.1 Memo number management {opus}
@@ -139,6 +139,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
 | CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
+| CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -159,6 +160,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
 | BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | done |
 | BUG-216 | After an update of the system a page that was still open ends in an error when the user goes on | keep a page open, install a new version, open another menu item / the page loads itself again with the new version / an error page until the user reloads | 13.99 | done |
+| BUG-217 | The number beside Approvals in the menu is in English digits on the Bangla screen | sign in as an AEN with a paper waiting, in Bangla / Bangla digits / "1" | 13.99 | done |
 
 ## Blocked (waiting for a decision)
 - none

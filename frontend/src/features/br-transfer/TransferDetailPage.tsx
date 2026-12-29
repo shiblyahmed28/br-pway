@@ -198,7 +198,7 @@ export default function TransferDetailPage() {
       {SENDING.includes(o.stage) && may('dispatch') && (
         <section className="br-out-card">
           <Select
-            style={{ minWidth: 240 }}
+            style={{ minWidth: 240, marginInlineEnd: 8 }}
             aria-label={t('detail.carrier')}
             placeholder={t('detail.carrier')}
             value={carrier ?? o.carrier?.id}

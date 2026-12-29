@@ -56,7 +56,7 @@ stateDiagram-v2
 3. The order text defaults to the BR wording (see the challan sample) and is editable. It is printed in the challan remarks.
 4. A carrier (employee) is named before the code is asked for. The code goes to the SSAE of the sending store, always: no setting turns it off. A gate pass number is generated if `br.gatepass.on_dispatch`.
 5. In transit, stock sits in the core in-transfer state. Each line is counted: good, damaged; short is the rest. The good quantity is stock at once. Short and damaged wait for the AEN/SAEN of the **receiving** store (`docs/modules/approvals.md`) and are written off when they agree. Refused: the store counts again and says why.
-6. A store that is not live cannot receive here: the sending store attaches the signed challan and closes the transfer. The items leave the books; the new store counts them in its opening stock.
+6. A store that is not live cannot receive here: the sending store attaches the signed challan and closes the transfer. The items leave the books; the new store counts them in its opening stock. Not built yet: a request for a store that has no users of its own (CO-254).
 7. Inspection enforcement (off by default): office override, then `br.enforce.inspection_transfer`, plus the value threshold.
 
 ## Screens

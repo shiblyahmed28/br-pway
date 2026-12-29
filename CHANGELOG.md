@@ -8,6 +8,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - The login page takes no code while the last one belongs to an earlier try; it says to wait and ask for a new one (BUG-215).
 - A page that was still open during an update loads itself again instead of ending in an error (BUG-216).
 - Unused items that came back before 13.7 become free stock when a physical count finds them and it is approved (CO-253).
+- The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
 
 ### 13.8 Purchase requisition with CE step
 - The SSAE starts it. The page offers every item below its reorder level with stock, level, monthly use, what is asked already and a suggested quantity, which can be changed.
