@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 13.5 Stock in, real date and late entry: run `/model opus`**
+**Next: 13.6 Store-to-store transfer with several items: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ make help    # everything else
 | 13.2 | Limits per post and item, per issue and per month | opus | opus | yes |
 | 13.3 | Direct stock out | opus | opus | yes |
 | 13.4 | Requisition from request to stock out | opus | opus | yes |
-| 13.5 | Stock in, real date and late entry | opus | - | no |
+| 13.5 | Stock in, real date and late entry | opus | opus | yes |
 | 13.6 | Store-to-store transfer with several items | opus | - | no |
 | 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | - | no |
 | 13.8 | Purchase requisition with CE step | sonnet | - | no |

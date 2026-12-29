@@ -23,7 +23,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.2 Limits per post and item, per issue and per month {opus} (ci ok e2e ok manual ok model:opus c63ad44)
 - [x] 13.3 Direct stock out {opus} (ci ok e2e ok manual ok model:opus c0a1fc9)
 - [x] 13.4 Requisition from request to stock out {opus} (ci ok e2e ok manual ok model:opus 06c1915)
-- [ ] 13.5 Stock in, real date and late entry {opus}
+- [x] 13.5 Stock in, real date and late entry {opus} (ci ok e2e ok manual ok model:opus abcb47e)
 - [ ] 13.6 Store-to-store transfer with several items {opus}
 - [ ] 13.7 Returns, recovery, damage, category move, count, opening stock {opus}
 - [ ] 13.8 Purchase requisition with CE step {sonnet}
@@ -99,7 +99,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
 | CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | done |
 | CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | done |
-| CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | open |
+| CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | done |
 | CO-215 | gap | first build | 13.6 | Ordering a transfer does not take the lock that an issue takes at the same store, so both may promise the same stock | a test orders and issues the last piece at the same moment and only one succeeds | open |
 | CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | open |
 | CO-217 | gap | first build | 15.8 | The approval list has no box for a comment or a smaller quantity, though a reason is always needed to send back or reject | send back and reject ask for the reason in the list for every kind of paper | open |
@@ -116,7 +116,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | done |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | done |
-| CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | open |
+| CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | done |
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | done |
 | CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
 | CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
@@ -136,7 +136,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
 | CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | open |
 | CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | open |
-| CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | open |
+| CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
+| CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -144,7 +145,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-201 | Requisitions ignore issue limits | ask for more than the limit / AEN/SAEN decides / it passes | 13.2 | done |
 | BUG-202 | In-Charge approval switch does nothing for requisitions | switch it off / goes straight to the store / still waits | 13.4 | done |
 | BUG-203 | Issue without BR challan through the older stock API | keeper posts a stock document / refused / stock drops | 13.3 | done |
-| BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | open |
+| BUG-204 | Late receipt lands in the wrong month | received 29 November, entered 2 December / November / December | 13.5 | done |
 | BUG-205 | Five settings are missing from the module docs | run test_index_matches_the_module_docs / passes / fails (the docs had them, the list in the code did not; two others were the other way round) | 11.1 | done |
 | BUG-206 | A link to a requisition that does not exist keeps loading | open `/requisitions/<unknown id>` / "Not found" / loading lines that never end | 11.2 | done |
 | BUG-207 | A role that holds a permission the code no longer has cannot be saved | open such a role, change its name, save / saved / refused as an unknown permission | 11.2 | done |
