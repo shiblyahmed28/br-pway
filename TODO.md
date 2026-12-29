@@ -26,7 +26,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.5 Stock in, real date and late entry {opus} (ci ok e2e ok manual ok model:opus abcb47e)
 - [x] 13.6 Store-to-store transfer with several items {opus} (ci ok e2e ok manual ok model:opus c821ee6)
 - [x] 13.7 Returns, recovery, damage, category move, count, opening stock {opus} (ci ok e2e ok manual ok model:opus ac9aab5)
-- [ ] 13.8 Purchase requisition with CE step {sonnet}
+- [x] 13.8 Purchase requisition with CE step {sonnet} (ci ok e2e ok manual ok model:opus 0ae6271)
 - [ ] 13.99 Phase audit {opus}
 
 ### Phase 14: Official papers and messages

@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 13.8 Purchase requisition with CE step: run `/model sonnet`**
+**Next: 13.99 Phase audit: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ make help    # everything else
 | 13.5 | Stock in, real date and late entry | opus | opus | yes |
 | 13.6 | Store-to-store transfer with several items | opus | opus | yes |
 | 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | opus | yes |
-| 13.8 | Purchase requisition with CE step | sonnet | - | no |
+| 13.8 | Purchase requisition with CE step | sonnet | opus | yes |
 | 13.99 | Phase audit | opus | - | no |
 | 14.1 | Memo number management | opus | - | no |
 | 14.2 | Challan, gate pass and genuineness check | sonnet | - | no |
