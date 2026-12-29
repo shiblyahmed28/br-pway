@@ -372,7 +372,8 @@ def stock_in_lookup(actor: User, organization: Organization, office: Office) -> 
             expects_recovery=True,
             recovery_closed_at__isnull=True,
         )
-        .select_related("employee", "document")
+        .select_related("employee", "gang", "document")
+        .prefetch_related("document__lines__item__base_uom")
         .order_by("-created_at")[:100]
     ):
         state = services_in.recovery_state(info)
@@ -383,6 +384,17 @@ def stock_in_lookup(actor: User, organization: Organization, office: Office) -> 
                     "challan_no": info.challan_no,
                     "receiver_name_bn": info.employee.name_bn if info.employee else "",
                     "receiver_name_en": info.employee.name_en if info.employee else "",
+                    "gang": info.gang.number if info.gang else None,
+                    "lines": [
+                        {
+                            "item_code": x.item.code,
+                            "item_name_bn": x.item.name_bn,
+                            "item_name_en": x.item.name_en,
+                            "qty": x.qty,
+                            "uom": x.item.base_uom.code,
+                        }
+                        for x in info.document.lines.all()
+                    ],
                     **state,
                 }
             )
@@ -433,5 +445,11 @@ def filter_direct_outs(
 
 
 def standing(returns: Any) -> Any:
-    """Of these returns, the ones that were not reversed."""
-    return returns.filter(document__transaction__reversed_by__isnull=True)
+    """Of these returns, the ones that were taken into stock and not reversed."""
+    return returns.filter(stage="POSTED", document__transaction__reversed_by__isnull=True)
+
+
+def live_returns(returns: Any) -> Any:
+    """`standing`, and those that still wait for an answer or a correction: the same items do not come back twice."""
+    posted = Q(stage="POSTED", document__transaction__reversed_by__isnull=True)
+    return returns.filter(posted | Q(stage__in=("WAITING", "SENT_BACK")))

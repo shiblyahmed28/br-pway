@@ -19,7 +19,7 @@ from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 
-from . import selectors_req, services_req
+from . import selectors_req, services_req, services_return
 from .views import _actor, _Base
 
 CREATE, APPROVE, ISSUE = "workflow.requisition.create", services_req.APPROVE, services_req.ISSUE
@@ -48,8 +48,7 @@ class ActSerializer(serializers.Serializer[Any]):
 
 class ReturnSerializer(serializers.Serializer[Any]):
     line_no = serializers.IntegerField(min_value=1)
-    qty = serializers.CharField()
-    grade = serializers.CharField()
+    qty = serializers.CharField(max_length=30)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
 
@@ -239,7 +238,7 @@ class ReqReturnView(_Base):
         body = ReturnSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         v = body.validated_data
-        services_req.create_return(
-            _actor(request), current_organization(request), pk, v["line_no"], v["qty"], v["grade"], v.get("reason", "")
+        services_return.return_line(
+            _actor(request), current_organization(request), pk, v["line_no"], v["qty"], v.get("reason", "")
         )
         return _answer(request, pk, 201)

@@ -66,7 +66,6 @@ const DOC = {
   lines: [LINE],
   issues: [],
   returns: [],
-  return_requests: [],
   office_phone: '01700-000000',
   work: {
     work_type_bn: 'রুটিন',
@@ -124,7 +123,6 @@ function phone(path: string, type: string, permissions: string[], more: object =
     http.get('*/api/v1/br/approvals/inbox/', () =>
       HttpResponse.json({ ...none, counts: { requisition: 1 } }),
     ),
-    http.get('*/api/v1/br/return-requests/', () => HttpResponse.json(none)),
     http.get('*/api/v1/br/m/home/', () =>
       HttpResponse.json({
         person: {
@@ -560,42 +558,41 @@ test('unused items are asked back from the phone', async () => {
   });
 });
 
-test('the store takes returned items in, or says why not', async () => {
+test('a return that was sent back is corrected on the phone', async () => {
   const user = userEvent.setup();
-  phone('/m', 'INCHARGE', [...REQ, 'br.store.receive']);
+  phone('/m/return', 'MOBILE', REQ);
   const sent: unknown[] = [];
+  const paper = {
+    id: 'b1',
+    stage: 'SENT_BACK',
+    note: 'only 3 came',
+    number: 'REQ/0001',
+    item_name_bn: 'ফিস প্লেট',
+    item_name_en: 'Fish plate',
+    uom: 'NOS',
+    qty: '5',
+    mine: true,
+  };
   server.use(
-    http.get('*/api/v1/br/return-requests/', () =>
+    http.get('*/api/v1/br/m/returnable/', () =>
       HttpResponse.json({
-        count: 1,
-        next: null,
-        previous: null,
-        results: [
-          {
-            id: 'b1',
-            number: 'REQ/0001',
-            line_no: 1,
-            item_name_bn: 'ফিস প্লেট',
-            item_name_en: 'Fish plate',
-            uom: 'NOS',
-            qty: '5',
-            reason: 'left over',
-            state: 'WAITING',
-          },
-        ],
+        results: [],
+        asked: [paper, { ...paper, id: 'b2', stage: 'POSTED', note: '' }],
       }),
     ),
-    http.post('*/api/v1/br/return-requests/b1/accept/', async ({ request }) => {
+    http.post('*/api/v1/br/returns/b1/submit/', async ({ request }) => {
       sent.push(await request.json());
-      return HttpResponse.json({});
+      return HttpResponse.json({ ...paper, stage: 'WAITING' });
     }),
   );
-  await user.click(await screen.findByRole('button', { name: /Open Fish plate/ }));
-  expect(screen.getByRole('button', { name: 'Take into stock' })).toBeDisabled(); // needs a condition
-  expect(screen.getByRole('button', { name: 'Do not take' })).toBeDisabled(); // needs a reason
-  await user.click(screen.getByRole('button', { name: 'S/H' }));
-  await user.click(screen.getByRole('button', { name: 'Take into stock' }));
-  await waitFor(() => expect(sent).toEqual([{ grade: 'SH' }]));
+  expect(await screen.findByText(/sent back for correction — only 3 came/)).toBeInTheDocument();
+  expect(screen.getByText(/taken into stock/)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Take back' })).toHaveLength(1); // not a posted one
+  const amount = screen.getByLabelText('Quantity to return Fish plate');
+  await user.clear(amount);
+  await user.type(amount, '3');
+  await user.click(screen.getByRole('button', { name: 'Send again' }));
+  await waitFor(() => expect(sent).toEqual([{ qty: '3' }]));
 });
 
 test('a tap on a message marks it read at once and opens its request', async () => {

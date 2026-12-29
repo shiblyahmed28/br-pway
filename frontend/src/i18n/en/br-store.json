@@ -632,17 +632,16 @@
   },
   "ret": {
     "title": "Returns",
-    "subtitle": "Unused items come back against the requisition they were issued on.",
+    "subtitle": "Unused items, recovered material, damage and moves between categories.",
     "unused": "Return unused items",
     "req": "Issued requisition",
     "line": "Item",
     "qty": "Quantity",
-    "grade": "Condition",
     "reason": "Reason",
-    "submit": "Return",
+    "submit": "Send to the In-Charge",
     "max": "At most {{n}} can still be returned.",
     "none": "Nothing issued yet that can be returned.",
-    "done": "Returned. The items wait in the returned state until checked.",
+    "done": "Sent to the Store In-Charge. The items are stock again after the approval.",
     "tabs": {
       "unused": "Return unused",
       "recovered": "Recovered",
@@ -665,19 +664,24 @@
       "openHint": "If no more will come back, stop waiting and give the reason.",
       "receiver": "Receiver",
       "expected": "Expected",
-      "back": "Came back",
       "close": "Stop waiting",
       "closeReason": "Reason",
-      "closed": "No longer waiting."
+      "closed": "No longer waiting.",
+      "given": "Given",
+      "unused": "Unused",
+      "sh": "Recovered S/H",
+      "us": "Recovered U/S",
+      "left": "Still open",
+      "gang": "Gang {{no}}"
     },
     "dmg": {
-      "title": "Report damage",
+      "title": "Report damage or loss",
       "hint": "The quantity is blocked at once. It is written off when the approvers agree; if they refuse it comes back to stock.",
       "item": "Item",
       "pool": "Category",
       "grade": "Condition",
       "qty": "Quantity",
-      "reason": "What damaged it",
+      "reason": "What happened",
       "submit": "Report",
       "list": "Reports",
       "cancel": "Cancel report",
@@ -689,11 +693,15 @@
         "CANCELLED": "Cancelled, stock released",
         "SENT_BACK": "Sent back for correction",
         "REVERSED": "Reversed"
-      }
+      },
+      "photos": "Photos or papers",
+      "addPhotos": "Add photos",
+      "photoCount": "{{n}} file(s)",
+      "photosFailed": "The report was sent, but a photo was not saved: {{why}}"
     },
     "mv": {
       "title": "Move between categories",
-      "hint": "Moves stock of this store from one category to another with a challan number.",
+      "hint": "Moves stock of this store from one category to another, under one number.",
       "item": "Item",
       "grade": "Condition",
       "from": "From category",
@@ -722,7 +730,24 @@
     "note": "Answer: {{note}}",
     "correct": "Correct",
     "again": "Send again",
-    "notNow": "Not now"
+    "notNow": "Not now",
+    "saved": "Saved.",
+    "cancel": "Take back",
+    "addLine": "Add an item",
+    "removeLine": "Remove this item",
+    "stage": {
+      "WAITING": "Waiting for approval",
+      "SENT_BACK": "Sent back for correction",
+      "POSTED": "Back in stock",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Taken back"
+    },
+    "list": {
+      "title": "Unused items that came back",
+      "none": "Nothing came back yet.",
+      "number": "Requisition or challan",
+      "stage": "Status"
+    }
   },
   "audit": {
     "title": "Physical audit",
@@ -779,6 +804,15 @@
       "counted": "Found quantity",
       "reason": "Found reason",
       "add": "Add to the count"
+    },
+    "released": {
+      "title": "Stock that was held for other papers",
+      "hint": "Less was found than was held. These papers lost their hold; they get what is free when the items go out.",
+      "of": {
+        "requisition": "Requisition {{no}}",
+        "out": "Stock out {{no}}",
+        "other": "Category move or other paper"
+      }
     }
   },
   "stock": {
@@ -871,7 +905,8 @@
       "late_reason": "Reason for the late entry",
       "real_date": "Day the material left the store",
       "short": "Short",
-      "damaged": "Damaged"
+      "damaged": "Damaged",
+      "left_on": "Left on"
     },
     "line": {
       "item": "Item",

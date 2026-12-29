@@ -278,3 +278,50 @@ def test_the_database_allows_one_open_count_per_store_and_category(org, w):
             ref_no="DUP-1",
             started_at=first.started_at,
         )
+
+
+# ---------------------------------------------------------------- CO-216: less is found than is free
+def posted_count(w, counted):
+    pk = start(w).json()["id"]
+    assert count(w, pk, counted, "পাওয়া যায়নি").status_code == 200
+    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 200
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    return send(w.sk, "get", f"{AUD}{pk}/").json()
+
+
+def test_a_shortage_larger_than_the_free_stock_ends_the_newest_holds(org, w):
+    """1000 lie in the store, 600 and then 300 are held for two moves: only 100 are free, 250 are missing."""
+    from apps.br_store.tests.test_move import move
+    from apps.inventory.models import StockReservation
+
+    first, second = move(w, "600").json()["id"], move(w, "300").json()["id"]
+    done = posted_count(w, "750")
+    assert done["stage"] == "POSTED" and on_hand(w) == D(750)
+    assert [(x["id"], x["type"]) for x in done["released"]] == [(second, "br.pool_move")]
+    held = StockReservation.objects.filter(state="ACTIVE").values_list("source_doc_id", flat=True)
+    assert {str(x) for x in held} == {first}  # the older paper keeps its stock
+    w.approve(first, w.aen)
+    assert on_hand(w) == D(150) and on_hand(w, "SAR") == D(600)
+
+
+def test_a_shortage_inside_the_free_stock_leaves_the_holds_alone(org, w):
+    from apps.br_store.tests.test_move import move
+
+    pk = move(w, "600").json()["id"]
+    done = posted_count(w, "900")
+    assert done["released"] == [] and on_hand(w) == D(900)
+    w.approve(pk, w.aen)
+    assert on_hand(w, "SAR") == D(600)
+
+
+def test_rails_are_printed_in_feet_and_inches(org, w):
+    from apps.br_store.audit_print import html
+
+    unit = w.store.item.base_uom
+    unit.display_format = "ft-in"
+    unit.save()
+    pk = start(w).json()["id"]
+    assert count(w, pk, "712′-6″").status_code == 200
+    text = html(AuditSheet.objects.get(pk=pk))
+    assert "১০০০′-০″" in text and "৭১২′-৬″" in text and "-২৮৭′-৬″" in text and "712′" not in text

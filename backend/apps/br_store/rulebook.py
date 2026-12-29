@@ -69,7 +69,7 @@ PAPERS: dict[str, Paper] = {
         Paper("direct_out_over", ("br_direct_out_tier",), "সরাসরি ইস্যু: সীমা অতিক্রম", (SUBDIV,), "br.chain.over_limit"),
         Paper("requisition", ("requisition",), "চাহিদাপত্র", (INCHARGE,), "", "req_issue", den_after=True, less=True, free=True),
         Paper("purchase", ("br_pr",), "ক্রয় চাহিদা", (SUBDIV, DIVISION), "br.chain.pr", less=True),
-        Paper("unused_return", (), "অব্যবহৃত মাল ফেরত", (INCHARGE,)),  # wired in 13.7, CO-249
+        Paper("unused_return", ("br_unused_return",), "অব্যবহৃত মাল ফেরত", (INCHARGE,)),
         Paper("damage", ("br_damage",), "ক্ষতি বাতিল", (SUBDIV,), "br.chain.damage", "damage", den_after=True),
         Paper("category_move", ("br_pool_move",), "ক্যাটাগরি স্থানান্তর", (SUBDIV,), "br.chain.pool_move", "pool_move", den_after=True),
         Paper("count", ("br_audit",), "মজুদ যাচাই সমন্বয়", (INCHARGE, SUBDIV), "br.chain.audit_adj", "audit_adj", den_after=True),

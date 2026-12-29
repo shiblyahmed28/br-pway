@@ -208,9 +208,11 @@ Partial issues are allowed (put 5 of 8 ready, the rest later). Unused material c
 
 ```mermaid
 flowchart TD
-  R[Returns] --> U[Return unused: against a requisition]
+  R[Returns] --> U[Return unused: against a requisition or a challan]
+  U --> UI[Store In-Charge agrees]
+  UI --> UB[Free stock again, in the category it left from]
   R --> V[Recovered: against a challan, condition S/H or U/S]
-  R --> D[Damage: quantity blocked at once]
+  R --> D[Damage or loss, with photos: quantity blocked at once]
   R --> M[Category move: between categories with a challan]
   V --> IC[Store In-Charge checks]
   IC --> IA[AEN / SAEN approves]
@@ -222,7 +224,13 @@ flowchart TD
   A -- refused --> B[Comes back to stock]
 ```
 
-**Sent back:** the paper shows the answer. A damage report or a category move is corrected in the same tab with **Correct** and **Send again**; its stock stays blocked meanwhile.
+**Unused items:** the requester asks on the phone or the keeper writes it. They count as stock, and no longer in the monthly limit, once the SSAE agrees; when the SSAE wrote it the AEN/SAEN answers. The list under the form shows how far each one is.
+
+**Old material:** the tab **Recovered** shows for each issue what was given and expected, what came back unused, as S/H and as U/S, and what is still open. If no more will come, the SSAE presses **Stop waiting** and gives the reason.
+
+**Several items:** a damage report or a category move takes as many items as needed (**Add an item**) under one paper and one answer.
+
+**Sent back:** the paper shows the answer. An unused return is corrected in its row of the list. A damage report or a category move is corrected in the same tab with **Correct** and **Send again**; its stock stays blocked meanwhile.
 
 **A posted paper was wrong:** open its list (receipts, challans, damage reports, moves, counts) and press **Ask for reversal**, with a reason. The AEN/SAEN answers under Approvals. After the yes the opposite entry is posted; the paper and its reversal both stay in the list. The requests of the store are under **Returns → Reversal**.
 
@@ -286,6 +294,10 @@ flowchart TD
   F --> G[AEN / SAEN step 2]
   G --> H[Differences are posted as stock adjustments]
 ```
+
+**Less found than is free:** some of the stock may be held for a requisition or a stock out. The approval writes the loss down all the same and ends that hold, the newest first. The sheet names those papers: look at them again, the items are not there.
+
+Rails are printed in feet and inches.
 
 ### 5.7 Monthly return (B.R.E/1730)
 

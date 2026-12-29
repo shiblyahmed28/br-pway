@@ -21,7 +21,7 @@ from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer, ReversalRequest
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, BrReturn, PoolTransfer, ReversalRequest
 
 Text = tuple[str, str]  # Bangla, English
 
@@ -73,6 +73,14 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         ):
             if text := _lines_text(list(row.document.lines.all()), row.reason_bn):
                 out[row.document_id] = text
+    for unused in BrReturn.objects.filter(
+        organization=organization, pk__in=ids.get("br_unused_return", [])
+    ).select_related("line__item__base_uom", "item__base_uom"):
+        qty, uom = f"{unused.qty.normalize():f}", unused.what.base_uom.code
+        out[unused.pk] = (
+            " · ".join(x for x in (unused.what.code, f"{bn_digits(qty)} {uom}", unused.reason) if x),
+            " · ".join(x for x in (unused.what.code, f"{qty} {uom}", unused.reason) if x),
+        )
     for back in ReversalRequest.objects.filter(organization=organization, pk__in=ids.get("br_reversal", [])):
         name_bn, name_en = REVERSED_KIND[back.kind]
         out[back.pk] = (f"{name_bn} · {back.reason}", f"{name_en} · {back.reason}")

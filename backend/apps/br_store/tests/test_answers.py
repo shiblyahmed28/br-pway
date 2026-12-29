@@ -19,7 +19,7 @@ from core.organizations.tests.fixtures import client_for
 
 pytestmark = pytest.mark.django_db
 
-# A direct stock out within the limit asks nobody (13.3). Unused returns do not yet: see CO-249 and CO-250.
+# A direct stock out within the limit asks nobody (13.3).
 PAPERS = sorted(code for code, paper in rulebook.PAPERS.items() if paper.types)
 
 
@@ -119,6 +119,15 @@ def transfer_shortage(org, w=None):
     return pk, lab.sk_cml
 
 
+def unused_return(org, w):
+    pk = w.create(6)["id"]
+    w.go(pk, "submit")
+    w.finish(pk)
+    res = send(w.sk, "post", f"/direct-out/{pk}/return/", {"item": str(w.store.item.pk), "qty": "2"})
+    assert res.status_code == 201, res.json()
+    return res.json()["id"], w.keeper
+
+
 def return_reopen(org, w):
     from apps.br_reports.tests.test_monthly_return import BASE, run
 
@@ -148,6 +157,7 @@ MAKE = {
         count,
         opening,
         transfer_shortage,
+        unused_return,
         return_reopen,
         reversal,
     )
@@ -189,7 +199,8 @@ def test_a_damage_report_is_corrected_and_sent_again(org, w):
     back = send(w.sk, "get", f"/damage/{pk}/").json()
     assert back["stage"] == "SENT_BACK" and back["note"] == "২০টি মাত্র" and back["mine"]
     assert test_move.qty(w, "DAMAGED") == 50  # nobody can issue it meanwhile
-    body = {"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "20", "reason": "ভেঙে গেছে"}
+    line = {"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "20"}
+    body = {"lines": [line], "reason": "ভেঙে গেছে"}
     ssae = client_for(w.incharge, org)
     assert send(ssae, "post", f"/damage/{pk}/submit/", body).status_code == 403  # only its writer
     assert send(client_for(holder(org, "SK-LKM"), org), "post", f"/damage/{pk}/submit/", body).status_code == 404
@@ -204,21 +215,15 @@ def test_a_damage_report_is_corrected_and_sent_again(org, w):
 def test_a_category_move_is_corrected_and_sent_again(org, w):
     pk, _ = category_move(org, w)
     answer(org, pk, "RETURN", "SAR নয়")
-    body = {
-        "item": str(w.store.item.pk),
-        "grade": "NEW",
-        "from_pool": "IMP",
-        "to_pool": "CON",
-        "qty": "1000",
-        "reason": "ঠিক করা হলো",
-    }
+    line = {"item": str(w.store.item.pk), "grade": "NEW", "from_pool": "IMP", "to_pool": "CON", "qty": "1000"}
+    body = {"lines": [line], "reason": "ঠিক করা হলো"}
     ssae = client_for(w.incharge, org)
     assert send(ssae, "post", f"/pool-moves/{pk}/submit/", body).status_code == 403
     again = send(w.sk, "post", f"/pool-moves/{pk}/submit/", body)  # its own hold does not stand in its way
     assert again.status_code == 200 and again.json()["stage"] == "WAITING_INCHARGE", again.json()
     answer(org, pk, "APPROVE")
     done = send(w.sk, "get", f"/pool-moves/{pk}/").json()
-    assert done["stage"] == "POSTED" and done["to_pool"] == "CON" and test_move.qty(w, pool="CON") == 1000
+    assert done["stage"] == "POSTED" and done["lines"][0]["to_pool"] == "CON" and test_move.qty(w, pool="CON") == 1000
 
 
 @pytest.mark.parametrize(("make", "url"), [(damage, "damage"), (category_move, "pool-moves")])

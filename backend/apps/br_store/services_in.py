@@ -23,7 +23,7 @@ from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
-from apps.inventory.models import DocumentState, StockDocument, StockGrade, StockPool
+from apps.inventory.models import DocumentState, StockDocument, StockDocumentLine, StockGrade, StockPool
 from apps.inventory.services.documents import drafts, stock_in
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import InstanceStatus
@@ -39,6 +39,7 @@ from . import hooks, rulebook, services_dates
 from .models import (
     BrIssueInfo,
     BrReceiptInfo,
+    BrReturn,
     IssueStage,
     ReceiptKind,
     ReceiptStage,
@@ -46,6 +47,7 @@ from .models import (
     SourceBatch,
     SourceKind,
 )
+from .selectors import standing
 from .services_out import _invalid, _read_lines, _uuid, _version, _wh
 
 RECEIVE = "br.store.receive"
@@ -133,16 +135,29 @@ def _issue_of(organization: Organization, office: Office, raw: Any) -> BrIssueIn
 
 
 def recovery_state(info: BrIssueInfo) -> dict[str, Any] | None:
-    """`None` when no recovery was expected; else expected, received, and `due` (the badge)."""
+    """`None` when no recovery was expected; else what is expected (nothing entered: as much old as new was handed out,
+    or unknown when the items are measured in different units),
+    what came back unused and as S/H and U/S, what is still open, and `due` (the badge). Items that come back unused
+    replaced nothing, so no old piece is expected for them."""
     if not info.expects_recovery:
         return None
-    received = (
-        RecoveryLink.objects.filter(issue=info, receipt__stage=ReceiptStage.POSTED).aggregate(t=Sum("qty"))["t"] or ZERO
-    )
-    expected = info.expected_recovery_qty
-    closed = info.recovery_closed_at is not None or (expected is not None and received >= expected and expected > 0)
+    came = StockDocumentLine.objects.filter(document__br_receipt__issue=info, document__br_receipt__stage=ReceiptStage.POSTED)  # fmt: skip
+    by_grade = dict(came.values_list("grade__code").annotate(t=Sum("qty")).order_by())
+    received = sum(by_grade.values(), ZERO)
+    out = list(info.document.lines.values_list("item__base_uom", "qty"))
+    issued = sum((q for _, q in out), ZERO) if len({uom for uom, _ in out}) == 1 else None
+    unused = standing(BrReturn.objects.filter(issue=info)).aggregate(t=Sum("qty"))["t"] or ZERO
+    given = info.expected_recovery_qty
+    whole = issued if given is None else given
+    expected = None if whole is None else max(whole - unused, ZERO)
+    closed = info.recovery_closed_at is not None or (expected is not None and received >= expected)
     return {
-        "expected": expected,
+        "expected": given,
+        "issued": issued,
+        "unused": unused,
+        "sh": by_grade.get("SH", ZERO),
+        "us": by_grade.get("US", ZERO),
+        "open": ZERO if closed else None if expected is None else expected - received,
         "received": received,
         "closed": closed,
         "due": info.stage == IssueStage.POSTED and not closed,
@@ -516,6 +531,10 @@ def close_recovery(
         raise NotFoundError()
     if not info.expects_recovery or info.stage != IssueStage.POSTED or info.recovery_closed_at is not None:
         raise InvalidState()
+    if not reason.strip():
+        raise _invalid(
+            "reason", "Say why the rest is not coming back.", "বাকি মাল কেন ফেরত আসবে না তা লিখুন।", "required"
+        )
     info.recovery_closed_at, info.recovery_closed_by, info.updated_by = timezone.now(), actor, actor
     info.save()
     audit.record(

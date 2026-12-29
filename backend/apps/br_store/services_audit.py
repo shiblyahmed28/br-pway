@@ -15,12 +15,20 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
-from apps.inventory.models import InventoryBalance, StockGrade, StockPool, TransactionType
+from apps.inventory.models import (
+    InventoryBalance,
+    ReservationState,
+    StockGrade,
+    StockPool,
+    StockReservation,
+    TransactionType,
+)
+from apps.inventory.services import reservations
 from apps.inventory.services.documents import adjustment, drafts
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
@@ -34,8 +42,8 @@ from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
 from . import rulebook
-from .models import AuditLine, AuditSheet, AuditStage
-from .services_out import Line, _allocate, _invalid, _version, _wh
+from .models import AuditLine, AuditSheet, AuditStage, BrIssueInfo
+from .services_out import SOURCE_TYPE, Line, _allocate, _invalid, _version, _wh
 
 AUDIT_TYPE = "br_audit"
 RUN_PERM = "br.audit.run"
@@ -319,6 +327,38 @@ def _in_place(organization: Organization, office: Office, line: AuditLine) -> uu
     return uuid.UUID(str(place.pk))
 
 
+def _free_up(
+    actor: Any, organization: Organization, sheet: AuditSheet, line: AuditLine, need: Decimal
+) -> list[dict[str, str]]:
+    """The team found less than is even free: the difference lies in what is held for papers that wait. Their hold ends,
+    the newest first, until the loss can be written down. The papers stay open: a requisition holds stock again as soon
+    as there is some, a stock out takes what is free when it goes out. Returns the papers, for the sheet."""
+    stock = {
+        "organization": organization, "warehouse_id": _wh(sheet.office), "item_id": line.item_id, "pool_id": line.pool_id,
+        "grade_id": line.grade_id, "status__code": "AVAILABLE", "lot": None, "unit": None,
+    }  # fmt: skip
+    have = InventoryBalance.objects.filter(**stock).aggregate(t=Sum(F("on_hand") - F("reserved")))["t"] or ZERO
+    ended = []
+    for hold in StockReservation.objects.filter(**stock, state=ReservationState.ACTIVE).order_by("-created_at", "-pk"):
+        if have >= need:
+            break
+        reservations.release(actor, organization, hold.pk)
+        have += hold.qty - hold.used
+        ended.append({"type": hold.source_doc_type, "id": str(hold.source_doc_id or ""), "item_code": line.item.code,
+                      "number": _held_for(organization, hold)})  # fmt: skip
+    return ended
+
+
+def _held_for(organization: Organization, hold: StockReservation) -> str:
+    """What people call the paper: the number of a requisition, or who gets the items of a stock out."""
+    if hold.source_doc_type == "workflow.requisition":
+        return str(hold.remarks)
+    if hold.source_doc_type == SOURCE_TYPE:
+        info = BrIssueInfo.objects.filter(organization=organization, document_id=hold.source_doc_id).select_related("employee").first()  # fmt: skip
+        return info.employee.name_bn if info is not None and info.employee is not None else ""
+    return ""
+
+
 def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     sheet = _sheet(organization, pk, lock=True)
     if sheet.stage != AuditStage.WAITING:
@@ -327,6 +367,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
     statuses = drafts.Statuses(organization)
     available = statuses.get(None, "AVAILABLE").pk
     doc_lines: list[drafts.DocumentLine] = []
+    released: list[dict[str, str]] = []
     for line in differences(sheet):
         assert line.counted_qty is not None
         gap = line.counted_qty - line.system_qty
@@ -345,6 +386,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
                 )
             )
         else:
+            released += _free_up(actor, organization, sheet, line, -gap)
             for place, qty, _cost in _allocate(
                 organization, sheet.office, Line(line.item, line.pool, line.grade, -gap)
             ):
@@ -364,9 +406,9 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         POST_KIND, owner, organization, _wh(sheet.office), {"reason_code": "COUNT_CORRECTION", "reference_no": sheet.ref_no, "remarks": f"Physical audit {sheet.ref_no}"}, doc_lines
     )  # fmt: skip
     drafts.post(POST_KIND, owner, organization, document.pk, _version(document.pk), f"br-audit-{pk.hex}")
-    sheet.adjustment, sheet.stage, sheet.updated_by = document, AuditStage.POSTED, actor
+    sheet.adjustment, sheet.stage, sheet.updated_by, sheet.released = document, AuditStage.POSTED, actor, released
     sheet.save()
-    _record(actor, "audit.adjusted", sheet, organization, comment=comment, lines=len(doc_lines))
+    _record(actor, "audit.adjusted", sheet, organization, comment=comment, lines=len(doc_lines), holds_ended=released)
 
 
 def _closed(stage: str, action: str) -> Any:

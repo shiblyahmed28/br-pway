@@ -2,6 +2,7 @@ import type { LimitCheck } from './brLimits';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { downloadFile } from './imports';
 import { apiFetch } from './client';
+import type { ReturnPaper } from './brUnused';
 import type { PaperReversal } from './brReversal';
 
 /** Typed client for the BR direct stock out endpoints (docs/API.md, prompts 4.2 and 4.3). */
@@ -103,14 +104,7 @@ export interface LineCheck extends LimitCheck {
 }
 
 export interface DirectOutDoc {
-  returns?: {
-    id: string;
-    item_code: string;
-    qty: string;
-    grade: string;
-    reason: string;
-    reversal: PaperReversal | null;
-  }[];
+  returns?: ReturnPaper[];
   id: string;
   stage: Stage;
   office: string;
@@ -299,17 +293,12 @@ export const useReturnToIssue = () => {
   const client = useQueryClient();
   return useMutation({
     meta: { silent: true }, // the page shows the reason itself
-    mutationFn: ({
-      id,
-      ...body
-    }: {
-      id: string;
-      item: string;
-      qty: string;
-      grade: string;
-      reason: string;
-    }) => apiFetch(`${BASE}/${id}/return/`, { method: 'POST', body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['br-out'] }),
+    mutationFn: ({ id, ...body }: { id: string; item: string; qty: string; reason: string }) =>
+      apiFetch(`${BASE}/${id}/return/`, { method: 'POST', body }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['br-out'] });
+      await client.invalidateQueries({ queryKey: ['br-unused'] });
+    },
   });
 };
 

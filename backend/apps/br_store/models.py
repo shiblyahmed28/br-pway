@@ -1,5 +1,7 @@
 """br_store: store settings tables (docs/DATABASE.md §br_store). Later prompts add the stock-flow tables here."""
 
+from typing import Any
+
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
@@ -373,11 +375,23 @@ class BrReqIssue(BaseModel, OrgOwnedModel):
         constraints = [models.UniqueConstraint(fields=["organization", "challan_no"], name="br_reqissue_challan_uniq")]
 
 
-class BrReturn(BaseModel, OrgOwnedModel):
-    """Unused items brought back against an issued requisition line (base unit). The core return document holds the
-    stock in RETURNED until the keeper checks it."""
+class ReturnStage(models.TextChoices):
+    WAITING = "WAITING", "Waiting for approval"
+    SENT_BACK = "SENT_BACK", "Sent back for correction"
+    POSTED = "POSTED", "Taken into stock"
+    REJECTED = "REJECTED", "Rejected"
+    CANCELLED = "CANCELLED", "Cancelled"
 
-    document = models.OneToOneField("inventory.StockDocument", on_delete=models.PROTECT, related_name="br_return")
+
+class BrReturn(BaseModel, OrgOwnedModel):
+    """Unused items that come back (13.7): asked on the phone by who has them, or written by the store. The In-Charge
+    answers; `document` is the core return that then took them into stock, in the category and condition in which they
+    were handed out (`parts`: `[{pool, grade, qty}]`, base unit)."""
+
+    document = models.OneToOneField(
+        "inventory.StockDocument", null=True, blank=True, on_delete=models.PROTECT, related_name="br_return"
+    )
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
     # either a requisition line, or (D-BR-054) an item of a direct stock out (`issue` and `item`)
     requisition = models.ForeignKey(
         "workflow.Requisition", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -390,10 +404,14 @@ class BrReturn(BaseModel, OrgOwnedModel):
     )
     item = models.ForeignKey("masterdata.Item", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     qty = models.DecimalField(max_digits=14, decimal_places=3)
-    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    parts = models.JSONField(default=list)
     reason = models.CharField(max_length=300, blank=True)
+    stage = models.CharField(max_length=10, choices=ReturnStage.choices, default=ReturnStage.WAITING)
+    note = models.CharField(max_length=500, blank=True)  # the approver's words
+    client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send on the phone
 
     class Meta:
+        indexes = [models.Index(fields=["office", "stage"], name="br_return_office_stage_idx")]
         constraints = [
             models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_qty_gt_0"),
             models.CheckConstraint(
@@ -401,7 +419,25 @@ class BrReturn(BaseModel, OrgOwnedModel):
                 | (Q(line__isnull=True, requisition__isnull=True, issue__isnull=False, item__isnull=False)),
                 name="br_return_one_source",
             ),
+            models.CheckConstraint(
+                condition=~Q(stage="POSTED") | Q(document__isnull=False), name="br_return_posted_has_document"
+            ),
+            models.UniqueConstraint(
+                fields=["created_by", "client_key"], condition=~Q(client_key=""), name="br_return_key_uniq"
+            ),
         ]
+
+    @property
+    def what(self) -> Any:
+        """The item, wherever it is named."""
+        return self.line.item if self.line is not None else self.item
+
+    @property
+    def number(self) -> str:
+        """The paper the items left on."""
+        if self.requisition is not None:
+            return str(self.requisition.number)
+        return self.issue.challan_no if self.issue is not None else ""
 
 
 class DamageStage(models.TextChoices):
@@ -484,6 +520,8 @@ class AuditSheet(BaseModel, OrgOwnedModel):
     adjustment = models.OneToOneField(
         "inventory.StockDocument", null=True, blank=True, on_delete=models.PROTECT, related_name="br_audit"
     )
+    # papers whose hold ended because the count found less than was held for them: `[{type, id, number, item_code}]`
+    released = models.JSONField(default=list, blank=True)
 
     class Meta:
         constraints = [
@@ -532,36 +570,6 @@ class BrFormDraft(BaseModel, OrgOwnedModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "key"], name="uniq_br_form_draft_user_key")]
-
-
-class ReturnRequestState(models.TextChoices):
-    WAITING = "WAITING", "Waiting for the store"
-    ACCEPTED = "ACCEPTED", "Accepted"
-    REFUSED = "REFUSED", "Refused"
-
-
-class BrReturnRequest(BaseModel, OrgOwnedModel):
-    """A requester says on the phone that unused items will come back (9.2). No stock moves until the store accepts;
-    `made` is then the return that was booked."""
-
-    requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
-    line = models.ForeignKey("workflow.RequisitionLine", on_delete=models.PROTECT, related_name="+")
-    qty = models.DecimalField(max_digits=14, decimal_places=3)
-    reason = models.CharField(max_length=300, blank=True)
-    state = models.CharField(max_length=10, choices=ReturnRequestState.choices, default=ReturnRequestState.WAITING)
-    comment = models.CharField(max_length=300, blank=True)  # why the store refused
-    made = models.OneToOneField(BrReturn, null=True, blank=True, on_delete=models.PROTECT, related_name="request")
-    client_key = models.CharField(max_length=40, blank=True, default="")  # one per press of Send
-
-    class Meta:
-        ordering = ["-created_at"]
-        constraints = [
-            models.CheckConstraint(condition=Q(qty__gt=0), name="br_return_request_qty_gt_0"),
-            models.UniqueConstraint(
-                fields=["created_by", "client_key"], condition=~Q(client_key=""), name="br_return_request_key_uniq"
-            ),
-        ]
-        indexes = [models.Index(fields=["requisition", "state"])]
 
 
 class ReversalStage(models.TextChoices):

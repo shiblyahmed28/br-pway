@@ -42,8 +42,8 @@ flowchart LR
 5. Direct out needs: receiver (gang member / employee / office use), work type, line side, km from–to (optional for office use), description (goes to B.R.E/1730 "To what work issued").
 6. When recovered material is expected, the issue shows a "recovery due" badge until a recovered receipt (grade S/H or U/S, pool SAR by default) is linked or the SSAE closes it.
 7. Stock-in variants: `AGAINST_PR` (links PR lines), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (creates or uses a SourceBatch, pool SAR), `RECOVERED` (links an issue), `DIRECT`. Unit rate is required when `br.stock_in.rate_required` is on. Attachments use core files.
-8. Return of unused items references the original issue line. The return quantity is at most issued minus already returned.
-9. Damage is blocked at once and written off after the approval; a count changes the stock only after the approval.
+8. Unused items go back against the original issue line, at most issued minus what came back or waits. The SSAE agrees (the AEN/SAEN when the SSAE wrote it); then they are free stock again in the category and condition they left from, and no longer count in the monthly limit.
+9. Damage is blocked at once and written off after the approval; a count changes the stock only after the approval. A count that finds less than is free ends what is held, the newest first, and names those papers.
 10. Category move posts out of one category and into another in the same office after the approval, with its own challan number.
 11. **Who approves what is in one place: `docs/modules/approvals.md` (the rule book, 13.1).** It also holds the reminder, the DEN after some days, the messages to the sender and the reversal. Where a section below says something else about approvals, that page wins.
 
@@ -135,7 +135,7 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 - **Value**: each line has a unit rate; value = quantity x rate (the posting carries `unit_cost`). `br.stock_in.rate_required` (default on) makes the rate mandatory for what was bought (`AGAINST_PR`, `CONTRACT`, `DIRECT`); for a project, a section and recovered material it is optional (13.5).
 - **Papers**: attached through core's files service with owner type `br_store.stockin` (screen sends them after the draft is made). At least one before submit for every kind except `RECOVERED` (13.5, CO-214).
 - **Approval** (13.1, 13.5): the SSAE (`br.enforce.incharge_<kind>`), then the AEN/SAEN (`br.approval.<kind>`), whose yes posts it. Both can be switched per store and kind; with both off the keeper's receipt is posted at once; what the SSAE writes goes to the AEN/SAEN. Engine type `br_stock_in_incharge` (the old name stays, papers point at it); reject cancels, send back returns to draft; the keeper is told each answer (`br.stock_in.approved`, `br.stock_in.rejected`, `br.stock_in.sent_back`). The list of receipts shows the reason and opens `/br/in?paper=<id>` to correct the same receipt; its kind stays and its papers stay attached.
-- **Recovery badge**: `recovery` on an issue = `{expected, received, closed, due}`; due until received (posted receipts only) reaches expected or the In-Charge closes it (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
+- **Recovery** (`recovery_state`, 13.7): on an issue `{expected, issued, unused, sh, us, received, open, closed, due}`; expected is what the keeper wrote, else the quantity issued; open = expected less unused less received (posted papers only). Due until open is zero or the In-Charge closes the rest with a reason (`close-recovery`). Daily beat `br_store.remind_recovery` (08:00 Asia/Dhaka) emits `br.recovery.due` once per issue after `br.recovery.remind_days` (default 3).
 - **Screen** `/br/in` (Daily work > Stock In; permission `br.store.receive`): `StockInPage`, six source radios, header fields per kind, lines with qty / rate / value, three paper slots.
 - **Permissions / settings / events**: `br.store.receive`, `br.store.approve` (close recovery), `files.attachment.view|upload` given to the store roles; setting `br.recovery.remind_days`; event `br.stock_in.submitted` (to the approvers, in-app).
 
@@ -151,8 +151,8 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 - **On core**: the requisition, its lines, approval (engine type `requisition`, chain from the rule book at submit), stock hold at approval and the issue are core's (`apps.workflow`). BR adds `BrReqInfo` (via, gang, work, collector), `BrReqIssue` (challan number, ready, collected) and `BrReturn`. Services in `services_req.py`: `create_requisition`, `submit`, `approve` (quantities per line, never above asked), `send_back`, `reject`, `forward` (engine delegation to the sub-division), `issue` (all or per-line quantities), `mark_ready`, `request_collect_code` / `collect` (all three changed in 13.4), `create_return`.
 - **Permissions**: BR roles now hold core's `workflow.requisition.create` (requester, keeper, In-Charge), `.issue` (keeper, In-Charge) and `.approve` (In-Charge, AEN, SAEN, DEN). Setting `workflow.allow_delegation` is on in the seed (forwarding).
 - **Stock place**: core holds only from pickable places; the first requisition sent from a store makes its receiving place pickable (D-BR-030).
-- **Return**: posts a core return document into RETURNED (the keeper checks it later); the pool is the one it was issued from; limit = issued less returned (counted from `BrReturn`).
-- **Return from a direct stock out** (`create_issue_return`, `POST /br/direct-out/{id}/return/`): same rules, capped per item by the challan; D-BR-054.
+- **Return** (`services_return.py`, 13.7; before it went into RETURNED without a question): `return_line` (keeper or requester) and `return_issue` (direct stock out) write a `BrReturn` that waits; engine type `br_unused_return`, who answers says the rule book. The yes posts the core return document straight into AVAILABLE, in the category and condition of the issue (`parts`, for several categories). Send back: only the writer corrects (`correct`) or takes it back (`cancel`). `handed_out` is the one place that counts what may still come back.
+- **Return from a direct stock out** (`return_issue`, `POST /br/direct-out/{id}/return/`): same way, capped per item by the challan; D-BR-054. An issue with a return that lives cannot be reversed.
 - **Screens**: `/br/requisitions` (tabs with counts, list, detail with quantity inputs, approve / send back / reject / forward, ready, issue with the code, "not my instruction", challan, status line, shortage hint) and `/br/returns` (return unused items). Events used: `br.req.created|approved|rejected|sent_back|ready`.
 
 ## Requisition from request to stock out (13.4, D-BR-131)
@@ -172,16 +172,18 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 ## Built in 4.7 (physical audit)
 - `services_audit.py`, models `AuditSheet` and `AuditLine`. `start` freezes the free-stock quantity of every item, category and condition (one open sheet per store and category). The team enters counted quantities; a difference needs a reason. `submit` sends it up `br.chain.audit_adj` (engine type `br_audit`, permissions `br.audit.run` to work and `br.audit.approve` to approve; In-Charge, AEN, SAEN and DEN hold the latter). Approval posts ONE core adjustment (reason COUNT_CORRECTION): in for a surplus (at the store's average cost, into the place that holds the item, else the receiving place), out for a shortage. Lines not counted or equal post nothing; a sheet with no difference closes without approval.
 - The sheet is judged against its own snapshot; `moved` per line (and `moved_count`) warns when the stock changed after the start, so the team recounts.
+- **Held stock** (13.7, CO-216): when a shortage is bigger than the free stock, the approval ends holds of the same item, category and condition, the newest first (`_free_up`), and writes them into `released`. The papers stay open; the page names them. A requisition holds stock again as soon as there is some.
+- Rails on the printed sheet are in feet and inches (`uom.display_format`).
 - Screen `/br/audit` (`AuditPage.tsx`), Bangla count sheet PDF through WeasyPrint (`audit_print.py`).
 - Permissions: `br.audit.run`, `br.audit.approve`. Audit entries `br_store.audit.*`.
 
 ## Built in 4.6 (damage and pool move)
-- **Damage** (`services_move.propose_damage`, `BrDamage`): blocks the quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection or cancel releases the stock (DAMAGED to AVAILABLE). After a send back it stays blocked, and the writer corrects the report (13.1); the corrected quantity is blocked with a new document. Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.
-- **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document (out of one pool, into another, same grade, same places), challan number from `br.challan` set before posting. It waits for the chain `br.chain.pool_move` (engine type `br_pool_move`) and holds the stock while it waits or is corrected (13.1).
+- **Damage** (`services_move.propose_damage`, `BrDamage`): one report with one or more items (13.7) blocks each quantity at once with a core status change AVAILABLE to DAMAGED (in the places it was taken from), then the chain `br.chain.damage` (engine type `br_damage`, permission `br.damage.approve`, held by In-Charge, AEN, SAEN, DEN) decides. Approval posts a core adjustment out of DAMAGED (reason DAMAGE); rejection or cancel releases the stock. After a send back it stays blocked, and the writer corrects the report (13.1); the corrected lines are blocked with a new document and the photos move to it. Photos are files of owner type `br_store.damage`, added only while the report is not answered. Event `br.damage.submitted`. The core documents are posted as the keeper who reported it, so approvers need no stock right.
+- **Pool move** (`pool_move_stock`, `PoolTransfer`): one core POOL_MOVE document with one or more items (out of one pool, into another, same places), one challan number from `br.challan` set before posting. It waits for the chain `br.chain.pool_move` (engine type `br_pool_move`) and holds the stock while it waits or is corrected (13.1).
 - **Screens**: `/br/returns` now has tabs Return unused, Recovered (uses the 4.4 receipt), Damage, Pool move. The pool move form is a tab for now: the current stock page (4.8) gets the row action.
 
 ## Built in 9.2 (phone app of a requester)
-- `selectors_mobile.py` holds the small answers for the phone; `services_return_request.py` holds ask, accept and refuse. The store answers on its phone home or on top of `/br/returns`.
+- `selectors_mobile.py` holds the small answers for the phone. A return asked on the phone is the same paper as one the keeper writes (13.7); the SSAE answers it under Approvals.
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -202,7 +204,7 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 | `br.req.stock_arrived` | requester (in-app, SMS): the transfer asked for the requisition reached the store (audit 10.2) |
 | `br.req.ready` | requester |
 | `br.req.raised_for` | requester (a keeper raised a requisition for them) |
-| `br.req.return_requested` | SSAE, SK (in-app) |
+| `br.req.return_requested` | who answers it: the SSAE, or the AEN/SAEN (in-app) |
 | `br.req.return_accepted` | requester (in-app) |
 | `br.req.return_refused` | requester (in-app, SMS) |
 | `br.recovery.due` | SK (after N days) |

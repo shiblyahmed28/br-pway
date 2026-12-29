@@ -4,6 +4,14 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.7 Returns, old material, damage, category move, count
+- Unused items are stock again only when the SSAE agrees, or the AEN/SAEN when the SSAE wrote it (CO-249). They go back to the category and condition they left from and no longer count in the monthly limit.
+- A return asked on the phone is the same paper. The person sees the answer there, corrects or takes it back.
+- Old material: for each issue the page shows given, expected, unused, S/H, U/S and what is open. The SSAE closes the rest with a reason.
+- A damage report and a category move take several items in one paper. A damage report takes photos, which the approver sees.
+- A count can write down stock that is held for a requisition or a stock out. The hold ends and the sheet names the papers. Rails are printed in feet and inches (CO-216).
+- After the update: `migrate`. Return requests from the phone that nobody had answered go back to their writer.
+
 ### 13.6 Store-to-store transfer with several items
 - One request, order, challan and gate pass can carry several items (CO-201). Older orders became orders with one item.
 - The officer over both stores orders: AEN/SAEN, DEN, CE, or between East and West the CE of the zone that sends. A request can be sent on to the next officer. All their names are on the challan.

@@ -8,20 +8,19 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { StorePicker } from './StorePicker';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
-import { ReturnRequests } from '@/features/br-mobile/ReturnRequests';
 import { DamageTab } from './returns/DamageTab';
 import { IssueTab } from './returns/IssueTab';
 import { MoveTab } from './returns/MoveTab';
 import { OpenRecoveries } from './returns/OpenRecoveries';
+import { ReturnPapers } from './returns/ReturnPapers';
 import { RecoveredTab } from './returns/RecoveredTab';
 import { ReversalTab } from './returns/ReversalTab';
 import './br-store.css';
 
 registerBrStoreStrings();
 
-const GRADES = ['NEW', 'SH', 'US'];
-
-/** Returns, tab 1 (docs/mockup/theme.html#returns): unused items come back against the requisition they left on. */
+/** Returns (docs/mockup/theme.html, ফেরত ও উদ্ধার and ক্ষতি). Unused items come back against the paper they left on;
+ *  the In-Charge answers, then they are stock again in the same category and condition. */
 export default function ReturnsPage() {
   const { t } = useTranslation(BR_STORE_NS);
   const stores = useStores();
@@ -34,7 +33,6 @@ export default function ReturnsPage() {
     <div className="br-page br-out">
       <h1>{t('ret.title')}</h1>
       <p>{t('ret.subtitle')}</p>
-      <ReturnRequests />
       {['recovered', 'damage', 'move', 'reversal'].includes(wanted) && (
         <StorePicker
           value={office}
@@ -105,7 +103,6 @@ function UnusedTab() {
   const [id, setId] = useState<string | undefined>();
   const [line, setLine] = useState<number | undefined>();
   const [qty, setQty] = useState('');
-  const [grade, setGrade] = useState('NEW');
   const [reason, setReason] = useState('');
   const doc = useReq(id);
   const send = useReturnUnused();
@@ -115,7 +112,7 @@ function UnusedTab() {
   const submit = async () => {
     if (!id || !line) return;
     try {
-      await send.mutateAsync({ id, line_no: line, qty, grade, reason });
+      await send.mutateAsync({ id, line_no: line, qty, reason });
       setQty('');
       setReason('');
       void message.success(t('ret.done'));
@@ -168,15 +165,6 @@ function UnusedTab() {
               </span>
             )}
           </label>
-          <label className="br-out-field">
-            <span>{t('ret.grade')}</span>
-            <Select
-              aria-label={t('ret.grade')}
-              value={grade}
-              onChange={setGrade}
-              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-            />
-          </label>
           <label className="br-out-field grow">
             <span>{t('ret.reason')}</span>
             <Input
@@ -197,6 +185,7 @@ function UnusedTab() {
           </Button>
         </div>
       </section>
+      <ReturnPapers />
     </div>
   );
 }

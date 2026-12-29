@@ -79,15 +79,15 @@ export default function TrackPage() {
             {t('track.split', { no: digits(x.number) })}
           </Link>
         ))}
-        {d.return_requests.map((r) => (
+        {d.returns.map((r) => (
           <Note key={r.id}>
             <MIcon name="ret" size={16} />{' '}
             {pick(
               d.lines.find((l) => l.line_no === r.line_no)?.item_name_bn,
               d.lines.find((l) => l.line_no === r.line_no)?.item_name_en,
             )}{' '}
-            {qty(r.qty)}: {t(`returnState.${r.state}`)}
-            {r.comment && ` — ${r.comment}`}
+            {qty(r.qty)}: {t(`returnState.${r.stage}`)}
+            {r.note && ` — ${r.note}`}
           </Note>
         ))}
         {d.state === 'DRAFT' && d.is_writer && (

@@ -10,10 +10,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Q, Sum
+from django.db.models import Q
 
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo, RecoveryLink
+from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo
+from apps.br_store.services_in import recovery_state
 from apps.br_transfer.models import TransferOrderLine
 from apps.inventory import selectors as inventory
 from core.accounts.models import User
@@ -433,28 +434,29 @@ def return_recovered(user: User, organization: Organization, params: Params) -> 
         BrIssueInfo.objects.filter(
             organization=organization, office_id__in=list(offices), expects_recovery=True, stage="POSTED"
         )
-        .select_related("employee", "gang")
+        .select_related("employee", "gang", "document")
         .order_by("office__key", "challan_no")
     )
     issues = _within(issues, "created_at", params)
-    got = dict(RecoveryLink.objects.filter(issue__in=issues).values_list("issue_id").annotate(q=Sum("qty")))
     rows = []
     for i in issues:
-        back = got.get(i.pk, ZERO)
-        expected = i.expected_recovery_qty or ZERO
+        state = recovery_state(i) or {}
+        expected = state["issued"] if state["expected"] is None else state["expected"]  # as the page of returns
         who = i.employee.name_bn if i.employee else (f"গ্যাং {i.gang.number}" if i.gang else "")
-        rows.append({"office_name_bn": offices[i.office_id].name_bn, "challan": i.challan_no, "party": who, "work": i.work_desc_bn, "expected": expected, "back": back, "open": max(expected - back, ZERO), "closed": "হ্যাঁ" if i.recovery_closed_at else "না", "ft_in": False})  # fmt: skip
+        rows.append({"office_name_bn": offices[i.office_id].name_bn, "challan": i.challan_no, "party": who, "work": i.work_desc_bn, "expected": expected, "unused": state["unused"], "sh": state["sh"], "us": state["us"], "open": state["open"], "closed": "হ্যাঁ" if i.recovery_closed_at else "না", "ft_in": False})  # fmt: skip
     cols = [
         OFFICE,
         C("challan", "চালান", "Challan"),
         C("party", "গ্রহীতা", "Receiver"),
         C("work", "কোন কাজে", "Work"),
         C("expected", "প্রত্যাশিত", "Expected", "qty"),
-        C("back", "ফেরত", "Recovered", "qty"),
+        C("unused", "অব্যবহৃত ফেরত", "Unused", "qty"),
+        C("sh", "এস/এইচ", "S/H", "qty"),
+        C("us", "ইউ/এস", "U/S", "qty"),
         C("open", "বাকি", "Still out", "qty"),
         C("closed", "বন্ধ", "Closed"),
     ]
-    return _table("ফেরত ও উদ্ধার", "Return and recovered", cols, rows, ("expected", "back", "open"), "")
+    return _table("ফেরত ও উদ্ধার", "Return and recovered", cols, rows, ("expected", "unused", "sh", "us", "open"), "")
 
 
 def transfer_report(user: User, organization: Organization, params: Params) -> Table:

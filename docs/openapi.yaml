@@ -1870,7 +1870,7 @@ paths:
   /api/v1/br/direct-out/{id}/return/:
     post:
       operationId: v1_br_direct_out_return_create
-      description: Unused material back from a direct stock out (D-BR-054).
+      description: Unused items back from a direct stock out (D-BR-054).
       parameters:
       - in: path
         name: id
@@ -5089,9 +5089,11 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/return-requests/:
+  /api/v1/br/returns/:
     get:
-      operationId: v1_br_return_requests_retrieve
+      operationId: v1_br_returns_retrieve
+      description: What comes back to the stores the person works in, newest first;
+        `?stage=` picks one stage.
       tags:
       - v1
       security:
@@ -5105,9 +5107,9 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/return-requests/{id}/accept/:
+  /api/v1/br/returns/{id}/cancel/:
     post:
-      operationId: v1_br_return_requests_accept_create
+      operationId: v1_br_returns_cancel_create
       parameters:
       - in: path
         name: id
@@ -5117,11 +5119,6 @@ paths:
         required: true
       tags:
       - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AnswerReturnRequest'
       security:
       - webSession: []
         appToken: []
@@ -5133,9 +5130,10 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/return-requests/{id}/refuse/:
+  /api/v1/br/returns/{id}/submit/:
     post:
-      operationId: v1_br_return_requests_refuse_create
+      operationId: v1_br_returns_submit_create
+      description: The writer corrects one that was sent back.
       parameters:
       - in: path
         name: id
@@ -5149,7 +5147,8 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AnswerReturnRequest'
+              $ref: '#/components/schemas/CorrectReturnRequest'
+        required: true
       security:
       - webSession: []
         appToken: []
@@ -16808,15 +16807,6 @@ components:
         * `USER` - User
         * `SYSTEM` - System
         * `API_CLIENT` - API client
-    AnswerReturnRequest:
-      type: object
-      properties:
-        grade:
-          type: string
-          maxLength: 20
-        comment:
-          type: string
-          maxLength: 300
     ApiSession:
       type: object
       properties:
@@ -17665,6 +17655,18 @@ components:
       - item
       - to_code
       - to_uom
+    CorrectReturnRequest:
+      type: object
+      properties:
+        qty:
+          type: string
+          minLength: 1
+          maxLength: 30
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - qty
     CostCentre:
       type: object
       properties:
@@ -17865,12 +17867,9 @@ components:
         * `WAREHOUSE` - Warehouse
         * `LOT` - Lot
         * `UNIT` - Organization unit
-    DamageRequest:
+    DamageLineRequest:
       type: object
       properties:
-        office:
-          type: string
-          minLength: 1
         item:
           type: string
           minLength: 1
@@ -17883,16 +17882,29 @@ components:
         qty:
           type: string
           minLength: 1
+          maxLength: 30
+      required:
+      - grade
+      - item
+      - pool
+      - qty
+    DamageRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DamageLineRequest'
         reason:
           type: string
           minLength: 1
           maxLength: 300
       required:
-      - grade
-      - item
+      - lines
       - office
-      - pool
-      - qty
       - reason
     DashboardTypeEnum:
       enum:
@@ -20026,14 +20038,11 @@ components:
         qty:
           type: string
           minLength: 1
-        grade:
-          type: string
-          minLength: 1
+          maxLength: 30
         reason:
           type: string
           maxLength: 300
       required:
-      - grade
       - item
       - qty
     Item:
@@ -21409,12 +21418,9 @@ components:
         * `WARN` - Warn
         * `BLOCK` - Block
         * `EXTRA_APPROVAL` - Needs one more approval
-    MoveRequest:
+    MoveLineRequest:
       type: object
       properties:
-        office:
-          type: string
-          minLength: 1
         item:
           type: string
           minLength: 1
@@ -21432,18 +21438,31 @@ components:
         qty:
           type: string
           minLength: 1
+          maxLength: 30
+      required:
+      - from_pool
+      - grade
+      - item
+      - qty
+      - to_pool
+    MoveRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveLineRequest'
         reason:
           type: string
           minLength: 1
           maxLength: 300
       required:
-      - from_pool
-      - grade
-      - item
+      - lines
       - office
-      - qty
       - reason
-      - to_pool
     Movement:
       type: object
       properties:
@@ -26476,14 +26495,11 @@ components:
         qty:
           type: string
           minLength: 1
-        grade:
-          type: string
-          minLength: 1
+          maxLength: 30
         reason:
           type: string
           maxLength: 300
       required:
-      - grade
       - line_no
       - qty
     ReversalKindEnum:

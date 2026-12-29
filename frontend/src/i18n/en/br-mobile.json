@@ -125,12 +125,14 @@
     "split": "The other items are in {{no}}"
   },
   "returnState": {
-    "WAITING": "waiting for the store",
-    "ACCEPTED": "taken back by the store",
-    "REFUSED": "not taken back by the store"
+    "WAITING": "waiting for the In-Charge",
+    "SENT_BACK": "sent back for correction",
+    "POSTED": "taken into stock",
+    "REJECTED": "not taken",
+    "CANCELLED": "taken back by you"
   },
   "return": {
-    "how": "Say what you are bringing back, then take it to the store. The store checks it and takes it in.",
+    "how": "Say what you are bringing back, then take it to the store. It is taken in when the In-Charge agrees.",
     "none": "There is nothing to return.",
     "left": "{{n}} {{uom}} can be returned",
     "open": "Return",
@@ -138,18 +140,11 @@
     "qty": "Quantity to return",
     "reason": "Reason (optional)",
     "send": "Tell the store",
-    "sent": "The store was told."
-  },
-  "back": {
-    "title": "Items being returned",
-    "open": "Open",
-    "openItem": "Open {{what}}",
-    "grade": "Condition",
-    "take": "Take into stock",
-    "why": "Reason, if you do not take it",
-    "refuse": "Do not take",
-    "taken": "The items are in stock.",
-    "refused": "The person was told."
+    "sent": "The store was told.",
+    "asked": "What you asked to return",
+    "again": "Send again",
+    "cancel": "Take back",
+    "cancelled": "The request was taken back."
   },
   "approve": {
     "list": "Waiting for approval",

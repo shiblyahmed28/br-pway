@@ -96,6 +96,8 @@ Rules of the review: a name that already exists as an item is suggested as MERGE
 
 ## Built in 3.4: opening stock
 `/br/opening` (Stock > Opening stock; `br.opening.enter` writes, `br.opening.approve` approves). Stepper Draft, In-Charge/AEN approval, Locked. Two tabs: the grid (one row per item and pool; New, S/H, U/S quantities and one unit rate per row; pool filter, search, progress) and Excel (template, upload with row errors, "check only"). `save_lines` checks the item is enabled for the store, the pool is allowed (core `ItemPool`), the grade exists, quantity >= 0 (feet-inches for `ft-in` units: `712'-6"`, `712-6`, `712.5`), unit rate >= 0 and required only when `br.opening.rate_required` is on; a wrong row saves nothing. Submit needs at least one line and a chain; approval runs through core's engine (D-BR-025): each approver acts once, the last yes posts one core opening document and locks the session; a send-back returns the draft with the reason. After the lock every change is 409 `session_locked`.
+After the lock nothing in it changes; a mistake found later is corrected by a physical count (13.7, `test_other_store_work.py`). A locked opening stock is one of the conditions to go live.
+
 Events: `br.opening.submitted` (to the approvers of the first step), `br.opening.locked`. Audit: started, lines saved, submitted, sent back, locked.
 Not built: papers on the session or on each line (TODO), an approver's own read-only line view beyond the same grid, per-store override of the In-Charge switch (4.1).
 

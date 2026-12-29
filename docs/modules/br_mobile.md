@@ -13,7 +13,7 @@ An installable mobile web app under `/m/`. Requesters (Mate, Keyman, Wayman) ask
 | monitoring roles | mini dashboard (scoped) |
 
 ## Entities
-`BrReturnRequest` (br_store) and `PushDevice` (br_comms). Otherwise Employee (gang), Requisition (core workflow + BR info) and OTP. Full columns: `docs/DATABASE.md`.
+`PushDevice` (br_comms). Returns are the `BrReturn` of br_store (13.7). Otherwise Employee (gang), Requisition (core workflow + BR info) and OTP. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -44,7 +44,7 @@ flowchart LR
 | Event code | Default recipients |
 |---|---|
 | `br.req.ready` | requester (SMS + in-app) |
-| `br.req.return_requested` | SSAE, SK (in-app) |
+| `br.req.return_requested` | who answers it: the SSAE, or the AEN/SAEN (in-app) |
 | `br.req.return_accepted`, `br.req.return_refused` | requester |
 
 ## Built in phase 9
@@ -55,6 +55,7 @@ flowchart LR
 - Install: `usePhoneApp` swaps in `/br/manifest.json` and BR's icons while a phone page is open.
 - Decisions: D-BR-095.
 
+- 13.7: `/m/return` lists what the person asked to return with its answer; one that was sent back is corrected or taken back there. The store no longer takes a return in on its phone home: the SSAE answers it under Approvals.
 - Audit of phase 9 (D-BR-098): one-step sending with a key, a sent-back request is corrected at `/m/requests/<id>/edit`, messages open their request, open issues are handed over from the first step of quick stock out, the store home shows the monthly return reminder and the officer home a six-month chart.
 
 ## Open points

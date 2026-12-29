@@ -18,6 +18,7 @@ from apps.workflow.models import RequisitionIssue, RequisitionLine, RequisitionS
 from core.organizations.models import Organization
 
 from .models import BrIssueInfo, BrReqInfo, BrReturn, IssueStage, LimitPost, PostLimit
+from .selectors import standing
 from .services_dates import counts_on
 
 ZERO = Decimal(0)
@@ -173,14 +174,14 @@ def drawn(
         add((store_of[r], item, None, approved - issued) for r, item, approved, issued in waiting)
 
     # what came back unused is given back to the month it was drawn in
-    back = BrReturn.objects.filter(organization=organization, document__transaction__reversed_by__isnull=True)
+    back = standing(BrReturn.objects.filter(organization=organization))
     from_direct = back.filter(
         issue__in=issues, issue__document__transaction__counts_on__gte=start.date(),
         issue__document__transaction__counts_on__lt=end.date(),
     )  # fmt: skip
-    add(from_direct.values_list("issue__office", "item", "document__lines__pool", "qty"), -1)
+    add(from_direct.values_list("issue__office", "item", "document__lines__pool", "document__lines__qty"), -1)
     from_orders = back.filter(
         requisition_id__in=list(store_of), line__last_issued_at__gte=start, line__last_issued_at__lt=end
-    ).values_list("requisition_id", "line__item", "document__lines__pool", "qty")
+    ).values_list("requisition_id", "line__item", "document__lines__pool", "document__lines__qty")
     add(((store_of[r], item, pool, qty) for r, item, pool, qty in from_orders), -1)
     return out

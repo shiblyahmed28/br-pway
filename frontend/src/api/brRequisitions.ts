@@ -3,6 +3,7 @@ import { apiFetch } from './client';
 import { downloadFile } from './imports';
 import type { OtpAsk } from './brDirectOut';
 import type { LimitCheck } from './brLimits';
+import type { ReturnPaper } from './brUnused';
 import type { PaperReversal } from './brReversal';
 import type { Page } from './paged';
 
@@ -96,15 +97,7 @@ export interface ReqDoc extends Omit<ReqRow, 'lines'> {
   };
   lines: ReqLine[];
   issues: ReqIssueRow[];
-  returns: {
-    id: string;
-    item_code: string;
-    line_no: number;
-    qty: number;
-    grade: string;
-    reason: string;
-    reversal: PaperReversal | null;
-  }[];
+  returns: ReturnPaper[];
   can_approve: boolean;
   status: ReqStatus[];
   /** What the keeper has put ready, by line number; it waits for the code. */
@@ -197,11 +190,14 @@ export function useReturnUnused() {
   const client = useQueryClient();
   return useMutation({
     meta: { silent: true }, // the page shows the reason itself
-    mutationFn: (v: { id: string; line_no: number; qty: string; grade: string; reason: string }) =>
+    mutationFn: (v: { id: string; line_no: number; qty: string; reason: string }) =>
       apiFetch<ReqDoc>(`${BASE}/${v.id}/return/`, {
         method: 'POST',
-        body: { line_no: v.line_no, qty: v.qty, grade: v.grade, reason: v.reason },
+        body: { line_no: v.line_no, qty: v.qty, reason: v.reason },
       }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['br-req'] }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['br-req'] });
+      await client.invalidateQueries({ queryKey: ['br-unused'] });
+    },
   });
 }

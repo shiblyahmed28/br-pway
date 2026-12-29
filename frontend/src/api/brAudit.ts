@@ -17,6 +17,8 @@ export interface AuditHead {
   note: string;
   /** The count changed the stock (a count without a difference does not). */
   adjusted: boolean;
+  /** Papers whose hold ended: less was found than was held for them. */
+  released: { type: string; id: string; number: string; item_code: string }[];
   reversal?: PaperReversal | null;
   lines_count: number;
   difference_count: number;

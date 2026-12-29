@@ -138,6 +138,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | done |
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
+| CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -228,6 +229,10 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.6 (D-BR-133): damaged items that arrive are written off like missing ones once the AEN/SAEN agrees. They do not go into the U/S stock.
 - 13.6 (D-BR-133): items sent to a store that is not live yet leave the books when the signed challan is attached. The new store counts them in its opening stock.
 - 13.6 (D-BR-133): the code of the SSAE for a transfer has no off switch.
+- 13.7 (D-BR-134): unused items go back to the category and condition they left from; nobody chooses a condition any more. If they came back damaged, report damage afterwards.
+- 13.7 (D-BR-134): photos of damage are offered, not required. The expected quantity of old material is the issued quantity when the keeper wrote none.
+- 13.7 (D-BR-134): when a count finds less than is free, the newest hold for a requisition or stock out ends first, and the sheet names it.
+- 13.7 (D-BR-134): requests from the phone to return items that nobody had answered go back to the person who wrote them, with a note.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

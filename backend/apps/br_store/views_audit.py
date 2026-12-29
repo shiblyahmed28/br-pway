@@ -48,7 +48,7 @@ class CountsSerializer(serializers.Serializer[Any]):
 def _head(sheet: AuditSheet) -> dict[str, Any]:
     return {
         "id": str(sheet.pk), "ref_no": sheet.ref_no, "office": sheet.office.key, "pool": sheet.pool.code if sheet.pool else "",
-        "team": sheet.team_bn, "stage": sheet.stage, "started_at": sheet.started_at, "submitted_at": sheet.submitted_at, "note": sheet.note, "adjusted": sheet.adjustment_id is not None,
+        "team": sheet.team_bn, "stage": sheet.stage, "started_at": sheet.started_at, "submitted_at": sheet.submitted_at, "note": sheet.note, "released": sheet.released, "adjusted": sheet.adjustment_id is not None,
         "lines_count": sheet.lines.count(), "difference_count": len(services_audit.differences(sheet)),
     }  # fmt: skip
 

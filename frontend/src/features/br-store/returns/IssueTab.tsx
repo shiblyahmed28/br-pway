@@ -7,8 +7,6 @@ import { BR_STORE_NS } from '../i18n';
 import { ReturnRows } from './ReturnRows';
 import { ReversalButton } from './ReversalButton';
 
-const GRADES = ['NEW', 'SH', 'US'];
-
 /** Returns: unused material back from a direct stock out, named by its challan (D-BR-054). */
 export function IssueTab() {
   const { t, i18n } = useTranslation(BR_STORE_NS);
@@ -17,7 +15,6 @@ export function IssueTab() {
   const [id, setId] = useState<string | undefined>();
   const [item, setItem] = useState<string | undefined>();
   const [qty, setQty] = useState('');
-  const [grade, setGrade] = useState('NEW');
   const [reason, setReason] = useState('');
   const doc = useDirectOut(id);
   const send = useReturnToIssue();
@@ -27,7 +24,7 @@ export function IssueTab() {
   const submit = async () => {
     if (!id || !item) return;
     try {
-      await send.mutateAsync({ id, item, qty, grade, reason });
+      await send.mutateAsync({ id, item, qty, reason });
       setQty('');
       setReason('');
       void message.success(t('ret.done'));
@@ -68,15 +65,6 @@ export function IssueTab() {
         <label className="br-out-field">
           <span>{t('ret.qty')}</span>
           <Input aria-label={t('ret.qty')} value={qty} onChange={(e) => setQty(e.target.value)} />
-        </label>
-        <label className="br-out-field">
-          <span>{t('ret.grade')}</span>
-          <Select
-            aria-label={t('ret.grade')}
-            value={grade}
-            onChange={setGrade}
-            options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-          />
         </label>
         <label className="br-out-field grow">
           <span>{t('ret.reason')}</span>

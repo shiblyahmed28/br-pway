@@ -163,10 +163,11 @@ def test_both_routes_add_to_one_figure_and_unused_material_is_given_back(org, w)
     w.finish(out)
     assert check(w, mate, 1)[0].used == 350
     item = str(w.store.item.pk)
-    assert (
-        send(w.sk, "post", f"/direct-out/{out}/return/", {"item": item, "qty": "20", "grade": "NEW"}).status_code == 201
-    )
-    assert step(w.sk, pk, "return", line_no=1, qty="5", grade="NEW").status_code == 201
+    one = send(w.sk, "post", f"/direct-out/{out}/return/", {"item": item, "qty": "20"}).json()
+    two = step(w.sk, pk, "return", line_no=1, qty="5").json()["returns"][0]
+    assert check(w, mate, 1)[0].used == 350  # the In-Charge has not agreed yet
+    for paper in (one, two):
+        w.approve(paper["id"], w.incharge)
     assert check(w, mate, 1)[0].used == 325
     assert check(w, person(w, "MATE", "01711000011"), 1)[0].used == 0  # each person has their own month
     assert check(w, None, 1)[0].used == 0

@@ -13,7 +13,7 @@ from apps.br_items import selectors as item_selectors
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.br_org.rules import setting
-from apps.inventory.models import ReservationState, StockReservation
+from apps.inventory.models import ReservationState, StockGrade, StockPool, StockReservation
 from apps.masterdata import selectors as masterdata_selectors
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus, RequisitionState
@@ -21,7 +21,7 @@ from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
-from .models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
+from .models import BrReqInfo, BrReqIssue, BrReturn
 from .selectors_reverse import with_reversals
 
 _OPEN = (RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)
@@ -146,20 +146,26 @@ def row(info: BrReqInfo, issues: list[BrReqIssue] | None = None) -> dict[str, An
     }  # fmt: skip
 
 
-def return_rows(organization: Organization, returns: QuerySet[BrReturn]) -> list[dict[str, Any]]:
-    """What came back on one paper. A return that was reversed stays in the list and says so."""
-    found = returns.select_related("line__item", "item", "grade").order_by("created_at")
-
-    def code(x: BrReturn) -> str:
-        item = x.line.item if x.line is not None else x.item
-        return item.code if item is not None else ""
-
+def return_rows(
+    organization: Organization, returns: QuerySet[BrReturn], actor: User | None = None
+) -> list[dict[str, Any]]:
+    """Unused items that come back: how far each paper is. One that was reversed stays in the list and says so.
+    `mine`: the person who looks wrote it, so only they may correct or withdraw it."""
+    found = list(
+        returns.select_related("line__item__base_uom", "item__base_uom", "requisition", "issue__employee", "office")
+        .order_by("created_at")
+    )  # fmt: skip
+    grades = {str(g.pk): g.code for g in StockGrade.objects.for_org(organization)}
+    pools = {str(p.pk): p.code for p in StockPool.objects.for_org(organization)}
     return with_reversals(
         organization,
         "return",
         [
-            {"id": str(x.document_id), "line_no": x.line.line_no if x.line else None, "item_code": code(x), "qty": x.qty,
-             "grade": x.grade.code, "reason": x.reason, "at": x.created_at}
+            {"id": str(x.pk), "stage": x.stage, "note": x.note, "office": x.office.key, "number": x.number,
+             "line_no": x.line.line_no if x.line else None, "item_code": x.what.code, "item_name_bn": x.what.name_bn,
+             "item_name_en": x.what.name_en, "uom": x.what.base_uom.code, "qty": x.qty,
+             "pool": pools.get(x.parts[0]["pool"], "") if x.parts else "", "grade": grades.get(x.parts[0]["grade"], "") if x.parts else "",
+             "reason": x.reason, "at": x.created_at, "mine": actor is not None and x.created_by_id == actor.pk}
             for x in found
         ],
     )  # fmt: skip
@@ -246,10 +252,6 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
             for x in BrReqInfo.objects.filter(Q(pk=info.split_from_id) | Q(split_from=info)).select_related("requisition")
         ],
         "office_name_bn": info.office.name_bn, "office_name_en": info.office.name_en, "office_phone": info.office.phone,
-        "return_requests": [
-            {"id": str(x.pk), "line_no": x.line.line_no, "qty": x.qty, "reason": x.reason, "state": x.state, "comment": x.comment, "at": x.created_at}
-            for x in BrReturnRequest.objects.filter(requisition=r).select_related("line")
-        ],
         "version": r.version, "purpose": r.purpose, "decision_comment": r.decision_comment, "required_by": r.required_by,
         "collector": {"id": str(info.collector_id), "name_bn": info.collector.name_bn, "name_en": info.collector.name_en} if info.collector else None,
         "work": {"work_type": str(info.work_type_id) if info.work_type_id else None, "work_type_en": info.work_type.name_en if info.work_type else "", "work_type_bn": info.work_type.name_bn if info.work_type else "", "line_side": info.line_side, "km_from": info.km_from, "km_to": info.km_to, "description": info.work_desc_bn},
@@ -270,6 +272,6 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
         "is_writer": r.requester_id == actor.pk,
         "can_approve": bool(pending and workflow_selectors.waits_for(actor, organization, r.pk)),
         "waiting_on": [str(u) for u in pending.waiting_on] if pending else [],
-        "returns": return_rows(organization, BrReturn.objects.filter(requisition=r, line__isnull=False)),
+        "returns": return_rows(organization, BrReturn.objects.filter(requisition=r, line__isnull=False), actor),
         "timeline": [{"at": x.at, "action": x.action.rsplit(".", 1)[-1], "actor": str(x.actor_id) if x.actor_id else None} for x in trail],
     }  # fmt: skip

@@ -483,3 +483,10 @@
   display: grid;
   gap: 14px;
 }
+
+/* one item of a damage report or a category move */
+.br-paper-line {
+  align-items: end;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}

@@ -44,7 +44,7 @@ from .models import (
     ReversalRequest,
     ReversalStage,
 )
-from .selectors import standing
+from .selectors import live_returns, standing
 from .services_out import _invalid
 
 APPROVAL_TYPE = "br_reversal"
@@ -93,7 +93,7 @@ def _issue(organization: Organization, pk: uuid.UUID) -> Target | None:
     )
     if row is None:
         return None
-    back = standing(BrReturn.objects.filter(issue=row)).exists()
+    back = live_returns(BrReturn.objects.filter(issue=row)).exists()
     if back or row.receipts.filter(stage=ReceiptStage.POSTED).exists():
         raise _came_back()
     return Target(row, row.office, row.challan_no, [_of(row.document)])
@@ -117,7 +117,7 @@ def _requisition_issue(organization: Organization, pk: uuid.UUID) -> Target | No
     )
     if row is None:
         return None
-    if standing(BrReturn.objects.filter(requisition=row.requisition)).exists():
+    if live_returns(BrReturn.objects.filter(requisition=row.requisition)).exists():
         raise _came_back()
     return Target(row, row.requisition.br_req.office, row.challan_no, [row.issue.transaction])
 
@@ -157,15 +157,14 @@ def _count(organization: Organization, pk: uuid.UUID) -> Target | None:
 
 def _return(organization: Organization, pk: uuid.UUID) -> Target | None:
     row = (
-        standing(BrReturn.objects.filter(organization=organization, document_id=pk))
+        standing(BrReturn.objects.filter(organization=organization, pk=pk))
         .select_for_update(of=("self",))
-        .select_related("document__transaction", "issue__office", "requisition__br_req__office")
+        .select_related("document__transaction", "office")
         .first()
     )
     if row is None:
         return None
-    office = row.issue.office if row.issue is not None else row.requisition.br_req.office
-    return Target(row, office, row.document.number, [_of(row.document)])
+    return Target(row, row.office, row.document.number, [_of(row.document)])
 
 
 def _staged(stage: str) -> Callable[[User, Target], None]:

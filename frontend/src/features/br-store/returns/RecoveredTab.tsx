@@ -60,7 +60,7 @@ export function RecoveredTab({ office }: { office: string }) {
             notFoundContent={t('ret.rec.none')}
             options={lookup.data?.issues.map((i) => ({
               value: i.id,
-              label: `${localizeDigits(i.challan_no, i18n.language)} · ${bn ? i.receiver_name_bn : i.receiver_name_en} · ${localizeDigits(Number(i.received), i18n.language)}/${localizeDigits(Number(i.expected ?? 0), i18n.language)}`,
+              label: `${localizeDigits(i.challan_no, i18n.language)} · ${bn ? i.receiver_name_bn : i.receiver_name_en} · ${localizeDigits(Number(i.received), i18n.language)}/${localizeDigits(Number(i.expected ?? i.issued ?? 0), i18n.language)}`,
             }))}
           />
         </label>

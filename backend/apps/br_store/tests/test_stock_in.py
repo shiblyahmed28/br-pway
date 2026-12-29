@@ -255,6 +255,7 @@ def test_the_incharge_can_close_the_badge_and_only_once(org, w):
     issue = _issue_expecting(w)
     boss = client_for(w.incharge, org)
     assert send(w.sk, "post", f"{OUT}{issue}/close-recovery/", {"reason": "lost"}).status_code == 403
+    assert send(boss, "post", f"{OUT}{issue}/close-recovery/", {"reason": " "}).status_code == 400  # say why
     done = send(boss, "post", f"{OUT}{issue}/close-recovery/", {"reason": "lost"})
     assert done.status_code == 200 and done.json()["recovery"]["due"] is False
     assert send(boss, "post", f"{OUT}{issue}/close-recovery/", {}).status_code == 409
@@ -266,6 +267,26 @@ def test_an_issue_that_expects_nothing_cannot_be_closed(org, w):
     made = send(w.sk, "post", OUT, w.body(5)).json()["id"]
     boss = client_for(w.incharge, org)
     assert send(boss, "post", f"{OUT}{made}/close-recovery/", {}).status_code == 409
+
+
+def test_the_open_quantity_is_what_neither_came_back_unused_nor_as_old_material(org, w):
+    """13.7: 350 given, 285 old pieces expected. 50 came back unused, 100 as S/H, 35 as U/S."""
+    issue = _issue_expecting(w)
+    back = send(w.sk, "post", f"{OUT}{issue}/return/", {"item": str(w.store.item.pk), "qty": "50"}).json()
+    assert float(badge(w, issue)["unused"]) == 0  # the In-Charge has not agreed yet
+    w.approve(back["id"], w.incharge)
+    post(w, recovered(w, issue, 100, grade="SH")["id"])
+    post(w, recovered(w, issue, 35)["id"])
+    row = send(w.sk, "get", IN + f"lookup/?office={CML}").json()["issues"][0]
+    assert [float(row[k]) for k in ("issued", "expected", "unused", "sh", "us", "open")] == [350, 285, 50, 100, 35, 100]
+    assert row["lines"][0]["item_code"] == w.store.item.code
+
+
+def test_without_a_number_as_much_old_as_new_is_expected(org, w):
+    issue = _issue_expecting(w, expected="")
+    assert badge(w, issue)["expected"] is None and float(badge(w, issue)["open"]) == 350
+    post(w, recovered(w, issue, 350)["id"])
+    assert badge(w, issue)["closed"] is True
 
 
 # ---------------------------------------------------------------- the reminder

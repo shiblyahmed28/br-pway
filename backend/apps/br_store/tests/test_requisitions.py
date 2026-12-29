@@ -156,9 +156,11 @@ def test_requester_asks_20_incharge_approves_12_the_code_lets_them_go_and_2_come
     assert issued["state"] == "COMPLETED" and float(issued["lines"][0]["issued"]) == 12
     assert issued["made"]["challan_no"] == issued["issues"][0]["challan_no"] and on_hand(w) == D(2000 - 12)
     assert issued["handing"] == "COLLECTED" and issued["ready"] is None
-    back = step(w.sk, pk, "return", line_no=1, qty="2", grade="SH", reason="বেশি ছিল")
-    assert back.status_code == 201 and float(back.json()["lines"][0]["returned"]) == 2
-    assert on_hand(w, "RETURNED") == D(2) and BrReturn.objects.get().qty == D(2)
+    back = step(w.sk, pk, "return", line_no=1, qty="2", reason="বেশি ছিল")
+    assert back.status_code == 201 and float(back.json()["lines"][0]["returned"]) == 0
+    w.approve(back.json()["returns"][0]["id"], w.incharge)
+    assert float(send(w.sk, "get", f"{R}{pk}/").json()["lines"][0]["returned"]) == 2
+    assert on_hand(w) == D(2000 - 10) and BrReturn.objects.get().qty == D(2)
 
 
 # ---------------------------------------------------------------- draft and approval
@@ -292,23 +294,18 @@ def test_putting_more_ready_than_is_held_or_unknown_lines_is_refused(org, w):
     assert BrReqInfo.objects.get(requisition=pk).ready_at is None and on_hand(w) == D(2000)
 
 
-# ---------------------------------------------------------------- returns
-def test_returns_are_limited_to_what_was_issued_less_what_came_back(org, w):
-    pk = approved(w, ask="10")
-    hand_out(w, pk)
-    assert step(w.sk, pk, "return", line_no=1, qty="11", grade="SH").status_code == 400
-    assert step(w.sk, pk, "return", line_no=1, qty="6", grade="NEW").status_code == 201
-    over = step(w.sk, pk, "return", line_no=1, qty="5", grade="NEW")
-    assert over.status_code == 400 and over.json()["error"]["details"][0]["code"] == "over_returned"
-    assert step(w.sk, pk, "return", line_no=1, qty="4", grade="US").status_code == 201
-    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="US").status_code == 400
-    assert step(w.sk, pk, "return", line_no=9, qty="1", grade="US").status_code == 404
-    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="ZZ").status_code == 400
+# ---------------------------------------------------------------- the stock held for it
+def test_a_count_that_finds_nothing_ends_the_hold_and_names_the_requisition(org, w):
+    """CO-216: the items of an approved requisition are not there. The count says so; the requisition stays open."""
+    from apps.br_store.tests.test_audit import posted_count
 
-
-def test_nothing_can_be_returned_before_an_issue(org, w):
     pk = approved(w)
-    assert step(w.sk, pk, "return", line_no=1, qty="1", grade="NEW").status_code == 400
+    done = posted_count(w, "0")
+    number = send(w.sk, "get", f"{R}{pk}/").json()["number"]
+    assert on_hand(w) == 0 and [(x["type"], x["number"]) for x in done["released"]] == [
+        ("workflow.requisition", number)
+    ]
+    assert send(w.sk, "get", f"{R}{pk}/").json()["state"] == "APPROVED"
 
 
 # ---------------------------------------------------------------- scope and lists
@@ -318,7 +315,7 @@ def test_another_store_sees_nothing_of_it(org, w):
     for method, url, data in (
         ("get", f"{R}{pk}/", None),
         ("post", f"{R}{pk}/confirm/", None),
-        ("post", f"{R}{pk}/return/", {"line_no": 1, "qty": "1", "grade": "NEW"}),
+        ("post", f"{R}{pk}/return/", {"line_no": 1, "qty": "1"}),
         ("post", f"{R}{pk}/ready/", None),
         ("post", f"{R}{pk}/otp/", None),
     ):

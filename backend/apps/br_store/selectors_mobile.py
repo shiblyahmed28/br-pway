@@ -6,7 +6,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, cast
 
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, Sum
 
 from apps.br_items.models import ItemOfficeSetting
 from apps.br_org import selectors as org_selectors
@@ -20,7 +20,8 @@ from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
 from . import selectors_req
-from .models import BrReqInfo, BrReqIssue, BrReturnRequest, ReturnRequestState
+from .models import BrReqInfo, BrReqIssue, BrReturn
+from .selectors import live_returns
 from .services_out import SIDES
 
 CREATE = "workflow.requisition.create"
@@ -174,7 +175,7 @@ def form(user: User, organization: Organization, office: Office) -> dict[str, An
 
 def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
     """The person's lines that were handed out and of which something may still come back, newest first."""
-    from . import services_return_request
+    from . import services_return
 
     mine = own(user, organization)
     collected = BrReqIssue.objects.filter(
@@ -188,7 +189,9 @@ def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
         .order_by("-requisition__created_at")[:50]
     )
     ids = [x.requisition_id for x in found]
-    had, back = services_return_request.collected_qty(ids), services_return_request.gone_back(ids)
+    had = {line: sum(parts.values(), ZERO) for line, parts in services_return.handed_out(ids).items()}
+    live = live_returns(BrReturn.objects.filter(line__requisition__in=ids))
+    back = dict(live.values_list("line").annotate(t=Sum("qty")).order_by())
     for info in found:
         for line in info.requisition.lines.all():
             room = had.get(str(line.pk), ZERO) - back.get(line.pk, ZERO)
@@ -204,23 +207,8 @@ def returnable(user: User, organization: Organization) -> list[dict[str, Any]]:
     return out
 
 
-def return_requests(user: User, organization: Organization, state: str = "") -> QuerySet[BrReturnRequest]:
-    """The return requests of the stores where the person takes items in."""
-    from .services_req import RECEIVE
-
-    offices = org_selectors.office_qs(user, organization, RECEIVE).values("pk")
-    seen = selectors_req.requisitions(user, organization).values("requisition")
-    rows = BrReturnRequest.objects.filter(
-        organization=organization, requisition__in=seen, requisition__br_req__office__in=offices
-    ).select_related("requisition", "line__item__base_uom", "created_by")
-    return rows.filter(state=state) if state in ReturnRequestState.values else rows
-
-
-def return_request_row(row: BrReturnRequest) -> dict[str, Any]:
-    item = row.line.item
-    return {
-        "id": str(row.pk), "requisition": str(row.requisition_id), "number": row.requisition.number,
-        "line_no": row.line.line_no, "item_name_bn": item.name_bn, "item_name_en": item.name_en,
-        "uom": item.base_uom.code, "qty": row.qty, "reason": row.reason, "state": row.state, "comment": row.comment,
-        "at": row.created_at,
-    }  # fmt: skip
+def my_returns(user: User, organization: Organization) -> list[dict[str, Any]]:
+    """What this person said comes back, newest first: whether the store took it, or why not."""
+    rows = BrReturn.objects.filter(organization=organization, created_by=user, requisition__isnull=False)
+    newest = rows.order_by("-created_at").values_list("pk", flat=True)[:30]
+    return selectors_req.return_rows(organization, rows.filter(pk__in=list(newest)), user)[::-1]

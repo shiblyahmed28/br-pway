@@ -18,6 +18,8 @@ const head = {
   note: '',
   lines_count: 1,
   difference_count: 0,
+  adjusted: false,
+  released: [] as unknown[],
 };
 const sheet = {
   ...head,
@@ -46,6 +48,31 @@ beforeEach(async () => {
 });
 
 describe('AuditPage', () => {
+  it('names the papers that lost the stock held for them', async () => {
+    const user = userEvent.setup();
+    const done = {
+      ...sheet,
+      stage: 'POSTED',
+      released: [
+        { type: 'workflow.requisition', id: 'r1', number: 'REQ-7', item_code: 'PW-1' },
+        { type: 'br.pool_move', id: 'm1', number: '', item_code: 'PW-1' },
+      ],
+    };
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () =>
+        HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
+      ),
+      http.get('*/api/v1/br/audits/', () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [done] }),
+      ),
+      http.get('*/api/v1/br/audits/a1/', () => HttpResponse.json(done)),
+    );
+    renderApp(<AuditPage />);
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    expect(await screen.findByText('PW-1 · Requisition REQ-7')).toBeInTheDocument();
+    expect(screen.getByText('PW-1 · Category move or other paper')).toBeInTheDocument();
+  });
+
   it('counts the store that was chosen, for a person who has more than one', async () => {
     const user = userEvent.setup();
     let started: unknown;

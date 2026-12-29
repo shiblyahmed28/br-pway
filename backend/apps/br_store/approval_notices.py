@@ -19,7 +19,7 @@ from core.accounts.models import User
 from core.common import events
 
 CODE = "br.approval.next_step"
-NO_FIRST_MESSAGE = {"br_pool_move", "br_reversal"}  # nothing else tells their first approver
+NO_FIRST_MESSAGE = {"br_pool_move", "br_reversal", "br_unused_return"}  # nothing else tells their first approver
 ANSWERS = {
     InstanceStatus.APPROVED: "br.paper.approved",
     InstanceStatus.RETURNED: "br.paper.sent_back",
@@ -112,10 +112,22 @@ def on_answered(*, organization_id: Any, instance_id: Any, actor_id: Any, commen
         context={
             "subject_user_id": str(instance.requester_id),
             "reason": comment,
-            "link": MINE.get(instance.document_type, "/br/approvals"),
+            "link": _back_to(instance),
             **words(instance),
         },
     )
+
+
+def _back_to(instance: ApprovalInstance) -> str:
+    """Where the writer finds the paper again. Who asked on the phone opens the requisition; the store its page."""
+    if instance.document_type == "br_unused_return":
+        from .models import BrReturn
+
+        row = BrReturn.objects.filter(pk=instance.document_id).select_related("requisition").first()
+        if row is not None and row.requisition is not None and row.requisition.requester_id == instance.requester_id:
+            return f"/br/requisitions?id={row.requisition_id}"
+        return "/br/returns"
+    return MINE.get(instance.document_type, "/br/approvals")
 
 
 MINE = {  # where the writer finds the paper again

@@ -11,9 +11,9 @@ from apps.br_items.models import ItemOfficeSetting, ReorderLevel
 from apps.br_items.tests.world import build_store
 from apps.br_org.models import Employee
 from apps.br_org.tests.found import found
-from apps.br_org.tests.test_api import error_code, send
+from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import give, holder, person
-from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn, BrReturnRequest
+from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn
 from apps.br_store.tests.test_direct_out import CML
 from apps.br_store.tests.test_requisitions import (
     R,
@@ -21,7 +21,6 @@ from apps.br_store.tests.test_requisitions import (
     body,
     hand_out,
     make,
-    on_hand,
     sent,
     step,
     w,  # noqa: F401
@@ -130,44 +129,12 @@ def test_the_person_a_requisition_was_written_for_can_follow_it(org, w):  # noqa
     assert step(w.rc, doc["id"], "cancel").status_code in (403, 404)  # following is not changing
 
 
-def test_unused_items_are_asked_back_and_booked_when_the_store_accepts(
-    org, w, django_capture_on_commit_callbacks  # noqa: F811
-):
-    pk = collected(w)
-    assert float(read(w.rc, "/m/returnable/")["results"][0]["can_return"]) == 12
-    with django_capture_on_commit_callbacks(execute=True):
-        res = step(w.rc, pk, "return-request", line_no=1, qty="5", reason="বেশি ছিল")
-    assert res.status_code == 201 and res.json()["state"] == "WAITING" and not BrReturn.objects.exists()
-    assert Delivery.objects.filter(event_code="br.req.return_requested").exists()
-    assert float(read(w.rc, "/m/returnable/")["results"][0]["can_return"]) == 7
-    assert error_code(step(w.rc, pk, "return-request", line_no=1, qty="8")) == "validation_error"
-    row = read(w.sk, "/return-requests/?state=WAITING")["results"][0]
-    done = send(w.sk, "post", f"/return-requests/{row['id']}/accept/", {"grade": "SH"})
-    assert done.status_code == 200 and done.json()["state"] == "ACCEPTED"
-    assert BrReturn.objects.get().qty == D(5) and on_hand(w, "RETURNED") == D(5)
-    assert send(w.sk, "post", f"/return-requests/{row['id']}/accept/", {"grade": "SH"}).status_code == 409
-    assert float(read(w.rc, "/m/returnable/")["results"][0]["can_return"]) == 7
-
-
-def test_the_store_may_refuse_and_only_the_store_answers(org, w):  # noqa: F811
-    pk = collected(w)
-    asked = step(w.rc, pk, "return-request", line_no=1, qty="2").json()["id"]
-    assert send(w.rc, "post", f"/return-requests/{asked}/accept/", {"grade": "SH"}).status_code == 403
-    away = client_for(holder(org, "SK-LKM"), org)
-    assert send(away, "post", f"/return-requests/{asked}/accept/", {"grade": "SH"}).status_code == 404
-    assert read(away, "/return-requests/")["results"] == []
-    assert send(w.sk, "post", f"/return-requests/{asked}/refuse/", {}).status_code == 400
-    done = send(w.sk, "post", f"/return-requests/{asked}/refuse/", {"comment": "ব্যবহৃত মাল"})
-    assert done.json()["state"] == "REFUSED" and not BrReturn.objects.exists()
-    assert read(w.rc, f"{R}{pk}/")["return_requests"][0]["comment"] == "ব্যবহৃত মাল"
-
-
 def test_nothing_can_be_asked_back_before_it_was_collected_or_by_somebody_else(org, w):  # noqa: F811
     pk = approved(w)
     step(w.sk, pk, "ready")
     assert step(w.rc, pk, "return-request", line_no=1, qty="1").status_code == 409
     assert step(w.sk, pk, "return-request", line_no=1, qty="1").status_code == 403
-    assert BrReturnRequest.objects.count() == 0
+    assert BrReturn.objects.count() == 0
 
 
 def test_a_phone_is_registered_moved_and_forgotten(org, w):  # noqa: F811
@@ -282,7 +249,7 @@ def test_an_officer_opens_the_requisition_that_was_forwarded_to_them(org, w):  #
 def test_a_return_is_asked_once_however_often_the_button_is_pressed(org, w):  # noqa: F811
     pk = collected(w)
     asked = [step(w.rc, pk, "return-request", line_no=1, qty="5", client_key="r1").json()["id"] for _ in range(2)]
-    assert asked[0] == asked[1] and BrReturnRequest.objects.count() == 1
+    assert asked[0] == asked[1] and BrReturn.objects.count() == 1
 
 
 def test_only_what_was_collected_can_be_asked_back(org, w):  # noqa: F811
@@ -295,14 +262,6 @@ def test_only_what_was_collected_can_be_asked_back(org, w):  # noqa: F811
     assert float(row["issued"]) == 5 and float(row["can_return"]) == 5
     assert step(w.rc, pk, "return-request", line_no=1, qty="6").status_code == 400
     assert step(w.rc, pk, "return-request", line_no=1, qty="5").status_code == 201
-
-
-def test_the_desktop_does_not_book_what_already_waits_from_the_phone(org, w):  # noqa: F811
-    pk = collected(w)
-    asked = step(w.rc, pk, "return-request", line_no=1, qty="5").json()["id"]
-    assert step(w.sk, pk, "return", line_no=1, qty="12", grade="SH").status_code == 400
-    assert step(w.sk, pk, "return", line_no=1, qty="7", grade="SH").status_code in (200, 201)
-    assert send(w.sk, "post", f"/return-requests/{asked}/accept/", {"grade": "SH"}).status_code == 200
 
 
 def test_another_requester_of_the_same_store_sees_nothing_of_it(org, w):  # noqa: F811
@@ -353,9 +312,9 @@ def test_a_store_person_of_another_office_who_collects_reads_no_stock_and_no_ret
     assert line["free"] is None and line["short"] is False
     assert read(w.sk, f"{R}{pk}/")["lines"][0]["free"] is not None
     hand_out(w, pk)
-    assert step(w.sk, pk, "return-request", line_no=1, qty="1").status_code == 201
-    assert read(away, "/return-requests/")["results"] == []
-    assert len(read(w.sk, "/return-requests/")["results"]) == 1
+    assert step(w.sk, pk, "return", line_no=1, qty="1").status_code == 201
+    assert read(away, "/returns/")["results"] == []
+    assert len(read(w.sk, "/returns/")["results"]) == 1
 
 
 def test_a_late_repeat_of_the_first_send_makes_no_second_request_after_a_correction(org, w):  # noqa: F811

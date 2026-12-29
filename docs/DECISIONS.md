@@ -190,3 +190,16 @@ Decision:
 - An order that waited for the old release step can still be answered, or the keeper asks for the code instead.
 Why: one function decides who orders, and the same code step protects every way out of a store.
 Consequences: orders from before 13.6 became orders with one line. The address `shortage-resubmit` is replaced by `recount`; the event `br.transfer.dispatch_waiting` and the setting `br.enforce.incharge_transfer_dispatch` are gone.
+
+### D-BR-134: An unused return waits for the SSAE; damage and moves take several items; a count ends what is held  (2026-12-29) · Status: accepted
+Context: 13.7. The table "Other store work" in `docs/WORKFLOW.md` says who starts, who approves and what comes out. These details were not written there.
+Decision:
+- Unused items go back to the category and condition they left from. Nobody chooses a condition any more; items that came back damaged are reported as damage afterwards.
+- A return asked on the phone and one the keeper writes are the same paper, with the same answer. Requests from the phone that nobody had answered before this step went back to their writer with a note.
+- Until the SSAE agrees the items count as handed out, also in the monthly limit.
+- The expected quantity of old material is what the keeper wrote, else the quantity issued. Unused items lower what is open.
+- Photos of damage are offered, not required. After the answer none can be added.
+- A count that finds less than is free ends held stock, the newest hold first, and names the papers. A hold is ended whole; a requisition holds again by itself what is still there.
+- The writer of a count may be the keeper or the SSAE; opening stock stays as it was built, and a mistake after the lock is corrected by a count.
+Why: one paper for one thing, and the stock figure is never higher than what the team found.
+Consequences: the addresses `/br/return-requests/…` and the table behind them are gone. Items that came back before this step lie in the state "returned"; see CO-253.

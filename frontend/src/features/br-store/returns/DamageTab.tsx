@@ -1,47 +1,56 @@
-import { App as AntApp, Button, Input, Select } from 'antd';
-import { useState } from 'react';
+import { App as AntApp, Button, Input } from 'antd';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  useAddPhotos,
   useCancelDamage,
-  useCorrectDamage,
   useDamageList,
-  useProposeDamage,
+  useSendDamage,
   type MoveRow,
 } from '@/api/brMove';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
-import { ItemSelect } from './ItemSelect';
+import { PaperLines, isFilled, paperLine } from './PaperLines';
 import { ReversalButton } from './ReversalButton';
+import { RowLines } from './RowLines';
 
-const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
-const GRADES = ['NEW', 'SH', 'US'];
-
-/** Damage tab: report a quantity as damaged (it is blocked at once) and follow the reports. */
+/** Damage tab: report items as damaged or lost (blocked at once), with photos, and follow the reports. */
 export function DamageTab({ office }: { office: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
   const list = useDamageList();
-  const send = useProposeDamage();
-  const resend = useCorrectDamage();
+  const send = useSendDamage();
+  const addPhotos = useAddPhotos();
   const cancel = useCancelDamage();
+  const picker = useRef<HTMLInputElement>(null);
   const [fixing, setFixing] = useState<string>(); // the report that was sent back and is in the form now
-  const [code, setCode] = useState('');
-  const [item, setItem] = useState<string>();
-  const [pool, setPool] = useState('IMP');
-  const [grade, setGrade] = useState('NEW');
-  const [qty, setQty] = useState('');
+  const [lines, setLines] = useState(() => [paperLine()]);
   const [reason, setReason] = useState('');
-  const bn = i18n.language === 'bn';
+  const [photos, setPhotos] = useState<File[]>([]);
+  const reset = () => {
+    setFixing(undefined);
+    setLines([paperLine()]);
+    setReason('');
+    setPhotos([]);
+  };
   const submit = async () => {
-    if (!item) return;
+    const body = {
+      office,
+      lines: lines.map((l) => ({ item: l.item ?? '', pool: l.pool, grade: l.grade, qty: l.qty })),
+      reason,
+    };
     try {
-      const body = { office, item, pool, grade, qty, reason };
-      if (fixing) await resend.mutateAsync({ id: fixing, body });
-      else await send.mutateAsync(body);
-      setFixing(undefined);
-      setQty('');
-      setReason('');
+      const made = await send.mutateAsync({ id: fixing, body });
+      reset(); // the report stands, whatever happens to the photos
+      if (photos.length > 0) {
+        try {
+          await addPhotos.mutateAsync({ id: made.id, files: photos });
+        } catch (error) {
+          void message.error(t('ret.dmg.photosFailed', { why: errorText(error) }));
+          return;
+        }
+      }
       void message.success(t('ret.dmg.done'));
     } catch (error) {
       void message.error(errorText(error));
@@ -49,17 +58,23 @@ export function DamageTab({ office }: { office: string }) {
   };
   const correct = (r: MoveRow) => {
     setFixing(r.id);
-    setItem(r.item ?? undefined);
-    setCode(r.item_code);
-    setPool(r.pool);
-    setGrade(r.grade);
-    setQty(String(Number(r.qty)));
+    setLines(
+      r.lines.map((l) =>
+        paperLine({
+          item: l.item,
+          code: l.item_code,
+          pool: l.pool,
+          grade: l.grade,
+          qty: String(Number(l.qty)),
+        }),
+      ),
+    );
     setReason(r.reason);
   };
   const drop = async (id: string) => {
     try {
       await cancel.mutateAsync(id);
-      if (fixing === id) setFixing(undefined);
+      if (fixing === id) reset();
     } catch (error) {
       void message.error(errorText(error));
     }
@@ -69,63 +84,49 @@ export function DamageTab({ office }: { office: string }) {
       <section className="br-out-card">
         <h2>{t('ret.dmg.title')}</h2>
         <p className="br-out-hint">{t('ret.dmg.hint')}</p>
+        <PaperLines office={office} lines={lines} onChange={setLines} />
         <div className="br-out-grid">
-          <label className="br-out-field">
-            <span>{t('ret.dmg.item')}</span>
-            <ItemSelect
-              key={code}
-              office={office}
-              label={t('ret.dmg.item')}
-              value={item}
-              onChange={setItem}
-              code={code}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.dmg.pool')}</span>
-            <Select
-              aria-label={t('ret.dmg.pool')}
-              value={pool}
-              onChange={setPool}
-              options={POOLS.map((p) => ({ value: p, label: t(`pool.${p}`) }))}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.dmg.grade')}</span>
-            <Select
-              aria-label={t('ret.dmg.grade')}
-              value={grade}
-              onChange={setGrade}
-              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.dmg.qty')}</span>
-            <Input
-              aria-label={t('ret.dmg.qty')}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-            />
-          </label>
           <label className="br-out-field grow">
             <span>{t('ret.dmg.reason')}</span>
             <Input
               aria-label={t('ret.dmg.reason')}
+              maxLength={300}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
+          <div className="br-out-field">
+            <span>{t('ret.dmg.photos')}</span>
+            <input
+              ref={picker}
+              type="file"
+              hidden
+              multiple
+              accept="image/*,application/pdf"
+              aria-label={t('ret.dmg.photos')}
+              onChange={(e) => {
+                const picked = [...(e.target.files ?? [])]; // before the box is emptied
+                setPhotos((now) => [...now, ...picked]);
+                e.target.value = '';
+              }}
+            />
+            <Button onClick={() => picker.current?.click()}>
+              {photos.length > 0
+                ? t('ret.dmg.photoCount', { n: localizeDigits(photos.length, i18n.language) })
+                : t('ret.dmg.addPhotos')}
+            </Button>
+          </div>
         </div>
         <div className="br-out-actions">
           <Button
             type="primary"
-            disabled={!item || !qty || !reason}
-            loading={send.isPending || resend.isPending}
+            disabled={!lines.every(isFilled) || !reason.trim()}
+            loading={send.isPending || addPhotos.isPending}
             onClick={() => void submit()}
           >
             {t(fixing ? 'ret.again' : 'ret.dmg.submit')}
           </Button>
-          {fixing && <Button onClick={() => setFixing(undefined)}>{t('ret.notNow')}</Button>}
+          {fixing && <Button onClick={reset}>{t('ret.notNow')}</Button>}
         </div>
       </section>
       <section className="br-out-card">
@@ -135,10 +136,13 @@ export function DamageTab({ office }: { office: string }) {
             {list.data?.results.map((r) => (
               <tr key={r.id}>
                 <td>
-                  {`${r.item_code} · ${bn ? r.item_name_bn : r.item_name_en}`}
+                  <RowLines lines={r.lines} />
                   <div className="br-out-hint">{r.reason}</div>
                 </td>
-                <td className="num">{localizeDigits(Number(r.qty), i18n.language)}</td>
+                <td>
+                  {r.photos > 0 &&
+                    t('ret.dmg.photoCount', { n: localizeDigits(r.photos, i18n.language) })}
+                </td>
                 <td>
                   {t(`ret.dmg.stage.${r.stage}`)}
                   {r.note && <div className="br-out-hint">{t('ret.note', { note: r.note })}</div>}
@@ -158,7 +162,7 @@ export function DamageTab({ office }: { office: string }) {
                     <ReversalButton
                       kind="damage"
                       paper={r.id}
-                      number={r.item_code}
+                      number={r.lines[0]?.item_code ?? ''}
                       reversal={r.reversal}
                     />
                   )}

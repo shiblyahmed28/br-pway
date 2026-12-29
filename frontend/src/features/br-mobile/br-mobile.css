@@ -168,12 +168,10 @@
 .br-m .orange {
   --c: var(--orange-600);
 }
-.br-m .blue,
-.br-m-returns .blue {
+.br-m .blue {
   --c: var(--blue-600);
 }
-.br-m .teal,
-.br-m-returns .teal {
+.br-m .teal {
   --c: var(--pool-imp);
 }
 .br-m .violet {
@@ -276,14 +274,12 @@
 .br-m-inline .br-m-stepper {
   justify-self: start;
 }
-.br-m .br-m-btn.out,
-.br-m-returns .br-m-btn.out {
+.br-m .br-m-btn.out {
   border-color: var(--g-100);
   background: var(--card);
   color: var(--g-700);
 }
-.br-m .br-m-btn.red,
-.br-m-returns .br-m-btn.red {
+.br-m .br-m-btn.red {
   border-color: color-mix(in srgb, var(--red-600) 30%, var(--card));
   background: var(--card);
   color: var(--red-600);

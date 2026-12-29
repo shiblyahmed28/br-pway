@@ -13,6 +13,7 @@ from typing import Any
 from django.db.models import Q
 
 from apps.br_reports.numwords import bn_digits, money
+from apps.inventory.models import StockGrade, StockPool
 from apps.masterdata.models import Item
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import RequisitionState
@@ -21,7 +22,7 @@ from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
 from . import selectors, selectors_inbox, services_limits
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer, ReversalRequest
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, BrReturn, PoolTransfer, ReversalRequest
 from .services_limits import Check
 from .services_out import line_checks
 
@@ -246,7 +247,24 @@ def _reversal(organization: Organization, pk: uuid.UUID) -> Found | None:
     return [*_fact("reversal_of", bn_digits(row.number), row.number), *_fact("reason", row.reason)], lines
 
 
+def _unused(organization: Organization, pk: uuid.UUID) -> Found | None:
+    row = (
+        BrReturn.objects.filter(organization=organization, pk=pk)
+        .select_related("requisition", "issue__employee", "line__item__base_uom", "item__base_uom")
+        .first()
+    )
+    if row is None:
+        return None
+    pools = {str(p.pk): p for p in StockPool.objects.for_org(organization)}
+    grades = {str(g.pk): g for g in StockGrade.objects.for_org(organization)}
+    facts = [*_fact("left_on", bn_digits(row.number), row.number), *_fact("reason", row.reason)]
+    return facts, [
+        _line(row.what, Decimal(p["qty"]), pool=pools.get(p["pool"]), grade=grades.get(p["grade"])) for p in row.parts
+    ]
+
+
 _READERS = {
+    "br_unused_return": _unused,
     "br_reversal": _reversal,
     "br_return_reopen": _reopen,
     "br_direct_out_incharge": _direct_out, "br_direct_out_tier": _direct_out,

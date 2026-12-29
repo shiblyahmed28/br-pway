@@ -33,35 +33,14 @@ def qty(w, status="AVAILABLE", pool="IMP", grade="NEW"):
     return sum((r.on_hand for r in rows), D(0))
 
 
-def damage(w, n="50", client=None, **more):
-    return send(
-        client or w.sk,
-        "post",
-        DMG,
-        {
-            "office": CML,
-            "item": str(w.store.item.pk),
-            "pool": "IMP",
-            "grade": "NEW",
-            "qty": n,
-            "reason": "ভেঙে গেছে",
-            **more,
-        },
-    )
+def damage(w, n="50", client=None, reason="ভেঙে গেছে", **more):
+    line = {"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": n, **more}
+    return send(client or w.sk, "post", DMG, {"office": CML, "lines": [line], "reason": reason})
 
 
-def move(w, n="100", client=None, **more):
-    body = {
-        "office": CML,
-        "item": str(w.store.item.pk),
-        "grade": "NEW",
-        "from_pool": "IMP",
-        "to_pool": "SAR",
-        "qty": n,
-        "reason": "ক্যাটাগরি বদল",
-        **more,
-    }
-    return send(client or w.sk, "post", MOVE, body)
+def move(w, n="100", client=None, reason="ক্যাটাগরি বদল", **more):
+    line = {"item": str(w.store.item.pk), "grade": "NEW", "from_pool": "IMP", "to_pool": "SAR", "qty": n, **more}
+    return send(client or w.sk, "post", MOVE, {"office": CML, "lines": [line], "reason": reason})
 
 
 # ---------------------------------------------------------------- damage
@@ -130,7 +109,7 @@ def moved(w, **kw):
 
 def test_a_pool_move_is_out_and_in_in_one_transaction_with_one_challan(org, w):
     body = moved(w)
-    assert body["stage"] == "POSTED" and body["challan_no"] and body["to_pool"] == "SAR"
+    assert body["stage"] == "POSTED" and body["challan_no"] and body["lines"][0]["to_pool"] == "SAR"
     assert qty(w) == D(900) and qty(w, pool="SAR") == D(100)
     doc = PoolTransfer.objects.get().document
     moves = InventoryMovement.objects.filter(txn=doc.transaction)
@@ -209,5 +188,76 @@ def test_a_move_may_change_the_grade_too(org, w):
     """4.6 / D-BR-064: `to_grade` moves New stock into S/H (same pool is fine when the grade differs)."""
     assert move(w, to_pool="IMP", to_grade="NEW").status_code == 400  # nothing changes
     assert move(w, to_pool="IMP", to_grade="ZZ").status_code == 400
-    assert moved(w, n="100", to_pool="IMP", to_grade="SH")["to_grade"] == "SH"
+    assert moved(w, n="100", to_pool="IMP", to_grade="SH")["lines"][0]["to_grade"] == "SH"
     assert qty(w) == D(900)
+
+
+# ---------------------------------------------------------------- several items on one paper (13.7)
+@pytest.fixture
+def two(org, w):
+    """A second item of the same store, 300 on hand."""
+    other = build_store(org, name="Other item")
+    other.receive(300)
+    return other.item
+
+
+def held(w, item, status="AVAILABLE", pool="IMP"):
+    rows = InventoryBalance.objects.filter(
+        warehouse=w.store.office.warehouse, item=item, status__code=status, pool__code=pool
+    )
+    return sum((r.on_hand for r in rows), D(0))
+
+
+def test_a_damage_report_holds_several_items(org, w, two):
+    rows = [
+        {"item": str(i), "pool": "IMP", "grade": "NEW", "qty": q} for i, q in ((w.store.item.pk, "5"), (two.pk, "7"))
+    ]
+    res = send(w.sk, "post", DMG, {"office": CML, "lines": rows, "reason": "বন্যা"})
+    assert res.status_code == 201, res.json()
+    assert [float(x["qty"]) for x in res.json()["lines"]] == [5, 7]
+    assert held(w, two, "DAMAGED") == 7 and qty(w, "DAMAGED") == 5
+    w.approve(res.json()["id"], w.aen)
+    assert held(w, two) == 293 and held(w, two, "DAMAGED") == 0 and qty(w) == 995
+
+
+def test_a_wrong_line_keeps_the_whole_paper_back(org, w, two):
+    rows = [
+        {"item": str(i), "pool": "IMP", "grade": "NEW", "qty": q} for i, q in ((w.store.item.pk, "5"), (two.pk, "301"))
+    ]
+    assert send(w.sk, "post", DMG, {"office": CML, "lines": rows, "reason": "বন্যা"}).status_code == 400
+    assert send(w.sk, "post", DMG, {"office": CML, "lines": [rows[0], rows[0]], "reason": "x"}).status_code == 400
+    assert send(w.sk, "post", DMG, {"office": CML, "lines": [], "reason": "x"}).status_code == 400
+    assert qty(w) == 1000 and held(w, two) == 300 and not BrDamage.objects.exists()
+
+
+def test_a_move_holds_several_items_under_one_number(org, w, two):
+    rows = [
+        {"item": str(w.store.item.pk), "grade": "NEW", "from_pool": "IMP", "to_pool": "SAR", "qty": "10"},
+        {"item": str(two.pk), "grade": "NEW", "from_pool": "IMP", "to_pool": "CON", "qty": "20"},
+    ]
+    res = send(w.sk, "post", MOVE, {"office": CML, "lines": rows, "reason": "ভুল ক্যাটাগরি"})
+    assert res.status_code == 201, res.json()
+    w.approve(res.json()["id"], w.aen)
+    done = send(w.sk, "get", f"{MOVE}{res.json()['id']}/").json()
+    assert done["challan_no"] and [x["to_pool"] for x in done["lines"]] == ["SAR", "CON"]
+    assert qty(w, pool="SAR") == 10 and held(w, two, pool="CON") == 20 and held(w, two) == 280
+
+
+def test_the_photos_of_a_damage_report_reach_the_approver_and_stay_when_it_is_corrected(org, w):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from core.files.tests.test_attachments import PNG
+
+    pk = damage(w).json()["id"]
+    form = {"owner_type": "br_store.damage", "owner_id": pk, "file": SimpleUploadedFile("broken.png", PNG)}
+    away = client_for(holder(org, "SK-LKM"), org)
+    assert away.post("/api/v1/attachments/", form, format="multipart").status_code == 404
+    form["file"] = SimpleUploadedFile("broken.png", PNG)
+    assert w.sk.post("/api/v1/attachments/", form, format="multipart").status_code == 201
+    aen = client_for(w.aen, org)
+    row = next(x for x in send(aen, "get", "/approvals/inbox/").json()["results"] if x["document_id"] == pk)
+    assert [p["name"] for p in send(aen, "get", f"/approvals/{row['id']}/").json()["papers"]] == ["broken.png"]
+    w.approve(pk, w.aen, "RETURN", "সংখ্যা ঠিক করুন")
+    line = {"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "20"}
+    again = send(w.sk, "post", f"{DMG}{pk}/submit/", {"lines": [line], "reason": "ভেঙে গেছে"}).json()
+    assert again["id"] != pk and again["photos"] == 1

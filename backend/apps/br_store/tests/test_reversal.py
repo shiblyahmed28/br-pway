@@ -12,7 +12,7 @@ from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import selectors_limits, services_reverse
-from apps.br_store.models import AuditSheet, BrReqIssue, BrReturn, ReversalRequest
+from apps.br_store.models import AuditSheet, BrReqIssue, ReversalRequest
 from apps.br_store.tests import test_audit, test_move, test_stock_in
 from apps.br_store.tests import test_requisitions as req_tests
 from apps.br_store.tests.test_direct_out import World
@@ -98,13 +98,16 @@ def test_an_issue_with_a_return_is_refused_until_the_return_is_reversed(org, w):
     pk = posted_out(w)
 
     def back(qty):
-        body = {"item": str(w.store.item.pk), "qty": qty, "grade": "NEW", "reason": "বাড়তি"}
+        body = {"item": str(w.store.item.pk), "qty": qty, "reason": "বাড়তি"}
         return send(w.sk, "post", f"/direct-out/{pk}/return/", body)
 
-    assert back("5").status_code == 201
+    first = back("5")
+    assert first.status_code == 201
+    assert ask(w, "direct_out", pk).status_code == 400  # it waits for the In-Charge: the items are on their way back
+    w.approve(first.json()["id"], w.incharge)
     refused = ask(w, "direct_out", pk)
     assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "came_back"
-    reverse(w, "return", BrReturn.objects.get().document_id)
+    reverse(w, "return", first.json()["id"])
     assert w.get(pk)["returns"][0]["reversal"]["stage"] == "DONE"  # it stays in the list
     assert back("30").status_code == 201  # the whole quantity may come back again
 

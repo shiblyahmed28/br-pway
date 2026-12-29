@@ -126,6 +126,11 @@ export default function AuditPage() {
   );
 }
 
+const HELD_FOR: Record<string, string> = {
+  'workflow.requisition': 'requisition',
+  'br.direct_out': 'out',
+};
+
 function Sheet({ id }: { id: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
@@ -179,6 +184,22 @@ function Sheet({ id }: { id: string }) {
         <p role="alert" className="br-out-hint">
           {t('audit.movedAny', { n: localizeDigits(doc.moved_count, i18n.language) })}
         </p>
+      )}
+      {doc.released.length > 0 && (
+        <div role="status">
+          <h3>{t('audit.released.title')}</h3>
+          <p className="br-out-hint">{t('audit.released.hint')}</p>
+          <ul>
+            {doc.released.map((r, i) => (
+              <li key={i}>
+                {`${r.item_code} · `}
+                {t(`audit.released.of.${HELD_FOR[r.type] ?? 'other'}`, {
+                  no: localizeDigits(r.number, i18n.language),
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <table className="br-out-table">
         <thead>

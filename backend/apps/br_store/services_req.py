@@ -12,7 +12,6 @@ store's In-Charge; "forward up" hands the approval to the sub-division approver 
 from __future__ import annotations
 
 import uuid
-from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -28,10 +27,7 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.inventory import selectors as inventory_selectors
-from apps.inventory.models import StockGrade, TransactionLine
-from apps.inventory.services.documents import drafts, returns
 from apps.masterdata import selectors as masterdata_selectors
-from apps.masterdata import services as masterdata_services
 from apps.masterdata.models import Item, Tracking
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus, Requisition, RequisitionLine, RequisitionState
@@ -44,21 +40,16 @@ from core.common.exceptions import (
     NotFoundError,
     PermissionDeniedError,
     UnprocessableError,
-    ValidationFailed,
 )
 from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
 from . import rulebook, selectors, services_code, services_limits
 from .models import (
-    BrIssueInfo,
     BrReqInfo,
     BrReqIssue,
     BrReturn,
-    BrReturnRequest,
-    IssueStage,
     ReqVia,
-    ReturnRequestState,
     WorkType,
 )
 from .services_out import _invalid, _quantity, _uuid, _work, engine_challan, item_words
@@ -66,7 +57,6 @@ from .services_out import _invalid, _quantity, _uuid, _work, engine_challan, ite
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
 ISSUE = "workflow.requisition.issue"
-RETURN_KIND = replace(returns.KIND, permission=RECEIVE, source_doc_type="br.return")
 ZERO = Decimal(0)
 
 
@@ -781,127 +771,6 @@ def issue_of_the_past(actor: User, organization: Organization, pk: uuid.UUID) ->
 # ---------------------------------------------------------------- return of unused items
 def returned_qty(line: RequisitionLine) -> Decimal:
     return selectors.standing(BrReturn.objects.filter(line=line)).aggregate(t=Sum("qty"))["t"] or ZERO
-
-
-def asked_back_qty(line: RequisitionLine) -> Decimal:
-    """What a requester said on the phone will come back and the store has not answered yet."""
-    waiting = BrReturnRequest.objects.filter(line=line, state=ReturnRequestState.WAITING)
-    return waiting.aggregate(t=Sum("qty"))["t"] or ZERO
-
-
-@transaction.atomic
-def create_return(
-    actor: User, organization: Organization, pk: uuid.UUID, line_no: int, qty: Any, grade_back: str, reason: str = ""
-) -> BrReturn:
-    """Unused items come back against one line: not more than was issued less what already came back. The stock goes
-    to RETURNED (the keeper checks it); the grade says what condition it is in."""
-    visible(actor, organization, pk)
-    requisition = Requisition.objects.select_for_update().get(pk=pk)
-    line = _line_map(requisition).get(int(line_no))
-    if line is None:
-        raise NotFoundError()
-    grade = StockGrade.objects.for_org(organization).filter(code=str(grade_back).upper(), is_active=True).first()
-    if grade is None:
-        raise _invalid("grade", "Choose the condition.", "অবস্থা বেছে নিন।", "grade")
-    try:
-        quantity = _quantity(line.item, qty, _ft_in(organization))
-    except ValueError as error:
-        raise _invalid("qty", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", str(error)) from None
-    # a request from the phone is answered as one: what waits there is not booked a second time here
-    room = line.issued_base_qty - returned_qty(line) - asked_back_qty(line)
-    if quantity > room:
-        raise ValidationFailed(
-            f"At most {room} can still be returned.", message_bn="এর বেশি ফেরত দেওয়া যাবে না।",
-            details=[{"field": "qty", "code": "over_returned", "message": f"At most {room}."}],
-        )  # fmt: skip
-    pool_id = (
-        TransactionLine.objects.filter(txn__in=requisition.issues.values("transaction_id"), item=line.item)
-        .order_by("-id")
-        .values_list("pool_id", flat=True)
-        .first()
-    )  # back to the category it was issued from
-    who = masterdata_services.party_for(
-        requisition.employee or requisition.requester, organization=organization, actor=actor
-    )
-    document = drafts.create(
-        RETURN_KIND, actor, organization, requisition.warehouse_id,
-        {"counterparty_id": who.pk, "reference_no": requisition.number, "remarks": reason[:500]},
-        [drafts.DocumentLine(item_id=line.item_id, qty=quantity, pool_id=pool_id, grade_id=grade.pk, remarks=reason[:500])],
-    )  # fmt: skip
-    version = str(document.version)
-    document, _ = drafts.post(RETURN_KIND, actor, organization, document.pk, version, f"br-return-{document.pk.hex}")
-    made = BrReturn.objects.create(
-        organization=organization,
-        document=document,
-        requisition=requisition,
-        line=line,
-        qty=quantity,
-        grade=grade,
-        reason=reason[:300],
-        created_by=actor,
-        updated_by=actor,
-    )
-    _record(actor, "returned", requisition, organization, line=line.line_no, qty=str(quantity), grade=grade.code)
-    return made
-
-
-def issue_returned_qty(issue: Any, item_id: uuid.UUID) -> Decimal:
-    rows = selectors.standing(BrReturn.objects.filter(issue=issue, item_id=item_id))
-    return rows.aggregate(t=Sum("qty"))["t"] or ZERO
-
-
-@transaction.atomic
-def create_issue_return(
-    actor: User, organization: Organization, issue_document_id: uuid.UUID, item_id: Any, qty: Any, grade_back: str,
-    reason: str = "",
-) -> BrReturn:  # fmt: skip
-    """D-BR-054: unused material comes back from a direct stock out (named by its document). Not more than was issued
-    less what already came back; the stock goes to RETURNED in the category it left. Store people of that office only.
-    """
-    info = (
-        BrIssueInfo.objects.select_for_update(of=("self",))
-        .select_related("office", "employee", "document")
-        .filter(organization=organization, document_id=issue_document_id, stage=IssueStage.POSTED)
-        .first()
-    )
-    if info is None or not org_selectors.office_qs(actor, organization, RECEIVE).filter(pk=info.office_id).exists():
-        raise NotFoundError()
-    lines = list(info.document.lines.filter(item_id=_uuid(item_id)).select_related("item"))
-    if not lines:
-        raise _invalid(
-            "item", "This item was not issued on that challan.", "এই চালানে আইটেমটি ইস্যু হয়নি।", "not_issued"
-        )
-    item = lines[0].item
-    grade = StockGrade.objects.for_org(organization).filter(code=str(grade_back).upper(), is_active=True).first()
-    if grade is None:
-        raise _invalid("grade", "Choose the condition.", "অবস্থা বেছে নিন।", "grade")
-    try:
-        quantity = _quantity(item, qty, _ft_in(organization))
-    except ValueError as error:
-        raise _invalid("qty", "The quantity is not valid.", "পরিমাণ সঠিক নয়।", str(error)) from None
-    room = sum((x.qty for x in lines), ZERO) - issue_returned_qty(info, item.pk)
-    if quantity > room:
-        raise ValidationFailed(
-            f"At most {room} can still be returned.", message_bn="এর বেশি ফেরত দেওয়া যাবে না।",
-            details=[{"field": "qty", "code": "over_returned", "message": f"At most {room}."}],
-        )  # fmt: skip
-    document = drafts.create(
-        RETURN_KIND, actor, organization, info.document.warehouse_id,
-        {"counterparty_id": info.document.counterparty_id, "reference_no": info.challan_no, "remarks": reason[:500]},
-        [drafts.DocumentLine(item_id=item.pk, qty=quantity, pool_id=lines[0].pool_id, grade_id=grade.pk, remarks=reason[:500])],
-    )  # fmt: skip
-    document, _ = drafts.post(
-        RETURN_KIND, actor, organization, document.pk, str(document.version), f"br-return-{document.pk.hex}"
-    )
-    made = BrReturn.objects.create(
-        organization=organization, document=document, issue=info, item=item, qty=quantity, grade=grade,
-        reason=reason[:300], created_by=actor, updated_by=actor,
-    )  # fmt: skip
-    audit.record(
-        actor, "br_store.direct_out.returned", info.document,
-        {"after": {"item": str(item.pk), "qty": str(quantity), "grade": grade.code}}, organization=organization,
-    )  # fmt: skip
-    return made
 
 
 _ = (inventory_selectors, WorkType)

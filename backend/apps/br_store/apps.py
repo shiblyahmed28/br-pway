@@ -19,6 +19,7 @@ class BrStoreConfig(AppConfig):
             services_move,
             services_out,
             services_req,
+            services_return,
             services_reverse,
             services_waiting,
         )
@@ -28,6 +29,7 @@ class BrStoreConfig(AppConfig):
         services_move.register()
         services_audit.register()
         services_req.register()
+        services_return.register()
         services_reverse.register()
         services_waiting.register()
         services_limits.register()

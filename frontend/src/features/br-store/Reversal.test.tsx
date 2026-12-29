@@ -10,14 +10,21 @@ import ReturnsPage from './ReturnsPage';
 
 const page = (results: unknown[]) =>
   HttpResponse.json({ count: results.length, next: null, previous: null, results });
-const row = {
+const line = {
   item: 'i1',
   item_code: 'PW-1',
   item_name_bn: 'ফিস প্লেট',
   item_name_en: 'Fish plate',
+  uom: 'NOS',
   pool: 'IMP',
   grade: 'NEW',
   qty: '50.000',
+  to_pool: '',
+  to_grade: '',
+};
+const row = {
+  lines: [line],
+  photos: 0,
   office: 'SSAE/WAY-CML',
   created_at: '2026-12-28T00:00:00Z',
   reversal: null,
@@ -31,6 +38,7 @@ beforeEach(async () => {
       HttpResponse.json([{ key: 'SSAE/WAY-CML', name_bn: 'কুমিল্লা', name_en: 'Cumilla' }]),
     ),
     http.get('*/api/v1/br/requisitions/', () => page([])),
+    http.get('*/api/v1/br/returns/', () => page([])),
     http.get('*/api/v1/br/stock-in/items/', () =>
       HttpResponse.json([
         {
@@ -159,7 +167,10 @@ describe('Reversal', () => {
     await user.type(qty, '20');
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     await waitFor(() =>
-      expect(body).toMatchObject({ item: 'i1', qty: '20', pool: 'IMP', reason: 'broken' }),
+      expect(body).toMatchObject({
+        lines: [{ item: 'i1', qty: '20', pool: 'IMP' }],
+        reason: 'broken',
+      }),
     );
   });
 
@@ -176,8 +187,7 @@ describe('Reversal', () => {
             reason: 'moved',
             note: 'not SAR',
             mine: true,
-            to_pool: 'CON',
-            to_grade: 'SH',
+            lines: [{ ...line, to_pool: 'CON', to_grade: 'SH' }],
           },
         ]),
       ),
@@ -190,7 +200,9 @@ describe('Reversal', () => {
     await user.click(await screen.findByRole('button', { name: 'Correct' }));
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     await waitFor(() =>
-      expect(body).toMatchObject({ from_pool: 'IMP', to_pool: 'CON', to_grade: 'SH', qty: '50' }),
+      expect(body).toMatchObject({
+        lines: [{ from_pool: 'IMP', to_pool: 'CON', to_grade: 'SH', qty: '50' }],
+      }),
     );
   });
 });

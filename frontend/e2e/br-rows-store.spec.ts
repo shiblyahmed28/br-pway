@@ -331,43 +331,157 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   const before = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
   expect((await call(keeper, 'post', `${path}confirm/`)).status).toBe(409); // nothing is ready yet
   expect((await call(keeper, 'post', `${path}ready/`)).status).toBe(200);
-  await handOut(keeper, made.body.id);
+  const { number } = await handOut(keeper, made.body.id);
   expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(before - 12);
-  const waiting = held(CHAIR, 'PET', 'SH', 'RETURNED') + held(CHAIR, 'PET', 'NEW', 'RETURNED');
+  const stock = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
   const back = (qty: string) =>
-    call<Doc>(keeper, 'post', `${path}return/`, {
-      line_no: 1,
-      qty,
-      grade: 'SH',
-      reason: 'left over',
-    });
-  expect((await back('2')).status).toBe(201);
-  expect(held(CHAIR, 'PET', 'SH', 'RETURNED') + held(CHAIR, 'PET', 'NEW', 'RETURNED')).toBe(
-    waiting + 2,
-  );
-  expect((await back('11')).status).toBe(400);
+    call<Doc>(keeper, 'post', `${path}return/`, { line_no: 1, qty, reason: 'left over' });
+  const two = ok(await back('2'));
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock); // it waits for the SSAE
+  expect((await back('11')).status).toBe(400); // 10 are left to bring back
+  await answer(incharge, two.id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock + 2);
 
-  // TC-MOBILE-4: one more piece, asked on the phone and taken in by the store
+  // TC-MOBILE-4: one more piece, asked on the phone; the SSAE sends it back, the asker corrects, the SSAE agrees
   await asker.goto('/m/return');
   await asker
     .getByRole('button', { name: /^Return / })
     .first()
     .click();
-  await asker.getByRole('textbox', { name: 'Quantity to return' }).fill('1');
+  await asker.getByRole('textbox', { name: 'Quantity to return' }).fill('2');
   await asker.getByRole('button', { name: 'Tell the store' }).click();
   await expect(asker.getByText('The store was told.').first()).toBeVisible();
   await shot(asker, 'rows-return-asked');
-  await keeper.goto('/m');
-  await keeper
-    .locator('.br-m-returns')
-    .getByRole('button', { name: /^Open / })
+  const rows = ok(await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING')).results;
+  const phone = rows.find((x) => x.number === number && Number(x.qty) === 2)!;
+  await answer(incharge, phone.id, 'RETURN');
+  await asker.goto('/m/return');
+  await expect(asker.getByText(/sent back for correction — ok/).first()).toBeVisible();
+  await asker
+    .getByRole('textbox', { name: /^Quantity to return / })
     .first()
-    .click();
-  await keeper.getByRole('button', { name: 'S/H', exact: true }).click();
-  await keeper.getByRole('button', { name: 'Take into stock' }).click();
-  await expect(keeper.getByText('The items are in stock.').first()).toBeVisible();
-  await asker.goto('/m/alerts');
-  await expect(asker.getByText(/return|back/i).first()).toBeVisible();
+    .fill('1');
+  await asker.getByRole('button', { name: 'Send again' }).first().click();
+  await expect(asker.getByRole('button', { name: 'Send again' })).toHaveCount(0);
+  await answer(incharge, phone.id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock + 3);
+  await keeper.goto('/br/returns');
+  await expect(
+    keeper.getByRole('row', { name: new RegExp(number) }).filter({ hasText: 'Back in stock' }),
+  ).toHaveCount(2);
+  await shot(keeper, 'rows-returns');
+});
+
+test('TC-STORE-36: a direct stock out: unused items back, old material in, the rest is closed', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(
+    await call<Doc>(
+      keeper,
+      'post',
+      '/direct-out/',
+      issue([[CHAIR, 'PET', 10]], { expects_recovery: true, expected_recovery_qty: '10' }),
+    ),
+  );
+  expect(ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`)).stage).toBe('READY');
+  const asked = Date.now() - 1000;
+  const sent = ok(
+    await call<{ challenges: { incharge: { challenge_id: string } } }>(
+      keeper,
+      'post',
+      `/direct-out/${made.id}/otp/`,
+    ),
+  );
+  const { challenge_id } = sent.challenges.incharge;
+  const code = await codeFor(keeper, 'ssae.rb', asked);
+  const { challan_no } = ok(
+    await call<Doc>(keeper, 'post', `/direct-out/${made.id}/confirm/`, {
+      codes: { incharge: { challenge_id, code } },
+    }),
+  );
+  expect(held(CHAIR, 'PET')).toBe(before - 10);
+
+  // 2 were not used: the keeper writes it on the page, the SSAE agrees
+  await keeper.goto('/br/returns?tab=issue');
+  await keeper.getByRole('combobox', { name: 'Challan' }).click();
+  await keeper.locator('.ant-select-item-option-content', { hasText: challan_no }).first().click();
+  await keeper.getByRole('combobox', { name: 'Item' }).click();
+  await keeper.locator('.ant-select-item-option-content:visible').first().click();
+  await keeper.getByRole('textbox', { name: 'Quantity', exact: true }).fill('2');
+  await keeper.getByRole('button', { name: 'Send to the In-Charge' }).click();
+  await expect(keeper.getByText(/^Sent to the Store In-Charge/)).toBeVisible();
+  const paper = ok(
+    await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING'),
+  ).results.find((x) => x.number === challan_no)!;
+  await answer(incharge, paper.id);
+  expect(held(CHAIR, 'PET')).toBe(before - 8);
+
+  // 6 old ones came back from the line
+  const old = held(CHAIR, 'SAR', 'US');
+  const receipt = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'RECOVERED',
+      header: { issue: made.id },
+      lines: [{ item: f.items[CHAIR], pool: 'SAR', grade: 'US', qty: '6', rate: '' }],
+    }),
+  );
+  ok(await call(keeper, 'post', `/stock-in/${receipt.id}/submit/`));
+  await answer(incharge, receipt.id);
+  await answer(officer, receipt.id);
+  expect(held(CHAIR, 'SAR', 'US')).toBe(old + 6);
+
+  // 2 are still open; the SSAE says why nobody will bring them
+  await incharge.goto('/br/returns?tab=recovered');
+  const row = incharge.getByRole('row', { name: new RegExp(challan_no) });
+  for (const [cell, text] of [
+    [5, '2'],
+    [7, '6'],
+    [8, '2'],
+  ] as const)
+    await expect(row.getByRole('cell').nth(cell)).toHaveText(new RegExp(`^${text}\\b`));
+  await shot(incharge, 'rows-recovery');
+  await row.getByRole('button', { name: 'Stop waiting' }).click();
+  const dialog = incharge.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Stop waiting' })).toBeDisabled();
+  await dialog.getByLabel('Reason').fill('Lost in the river');
+  await dialog.getByRole('button', { name: 'Stop waiting' }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test('TC-STORE-37: two broken items with a photo in one report, written off by the AEN', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const officer = await people.aen(browser);
+  const reason = `Fell off the wagon ${Date.now()}`;
+  const before = [held(CHAIR, 'PET'), held(PAD, 'PET')];
+  await keeper.goto('/br/returns?tab=damage');
+  await keeper.getByRole('button', { name: 'Add an item' }).click();
+  for (const [i, item] of [CHAIR, PAD].entries()) {
+    const line = keeper.locator('.br-paper-line').nth(i);
+    await pickItem(line, item);
+    await choose(line, 'Category', 'Petty Stock');
+    await line.getByRole('textbox', { name: 'Quantity' }).fill('1');
+  }
+  await keeper.getByRole('textbox', { name: 'What happened' }).fill(reason);
+  await keeper.getByLabel('Photos or papers').setInputFiles(PDF);
+  await shot(keeper, 'rows-damage-two');
+  await keeper.getByRole('button', { name: 'Report', exact: true }).click();
+  const row = keeper.getByRole('row', { name: new RegExp(reason) });
+  await expect(row).toContainText('Waiting for approval');
+  await expect(row).toContainText('1 file(s)');
+  expect([held(CHAIR, 'PET'), held(PAD, 'PET')]).toEqual(before.map((x) => x - 1));
+  const paper = ok(await call<{ results: Doc[] }>(keeper, 'get', '/damage/')).results.find(
+    (x) => x.reason === reason,
+  )!;
+  await answer(officer, paper.id);
+  await keeper.reload();
+  await expect(row).toContainText('Written off');
 });
 
 test('TC-STORE-23 and 24: damage is blocked and written off or given back; a category move', async ({
@@ -379,10 +493,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const report = async () => {
     const res = await call<Doc>(keeper, 'post', '/damage/', {
       office: RB,
-      item: f.items[PAD],
-      pool: 'PET',
-      grade: 'NEW',
-      qty: '50',
+      lines: [{ item: f.items[PAD], pool: 'PET', grade: 'NEW', qty: '50' }],
       reason: 'Broken in the yard',
     });
     expect(res.status, res.text).toBe(201);
@@ -403,11 +514,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const imp = held(CHAIR, 'PET');
   const moved = await call<Doc>(keeper, 'post', '/pool-moves/', {
     office: RB,
-    item: f.items[CHAIR],
-    grade: 'NEW',
-    from_pool: 'PET',
-    to_pool: 'SAR',
-    qty: '100',
+    lines: [{ item: f.items[CHAIR], grade: 'NEW', from_pool: 'PET', to_pool: 'SAR', qty: '100' }],
     reason: 'Rows of the manual tests',
   });
   expect(moved.status, moved.text).toBe(201);
@@ -683,10 +790,7 @@ test('TC-STORE-33: a damage report that was sent back is corrected on the page a
   const made = ok(
     await call<Doc>(keeper, 'post', '/damage/', {
       office: RB,
-      item: f.items[CHAIR],
-      pool: 'PET',
-      grade: 'NEW',
-      qty: '4',
+      lines: [{ item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: '4' }],
       reason,
     }),
   );
