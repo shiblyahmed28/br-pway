@@ -25,7 +25,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.4 Requisition from request to stock out {opus} (ci ok e2e ok manual ok model:opus 06c1915)
 - [x] 13.5 Stock in, real date and late entry {opus} (ci ok e2e ok manual ok model:opus abcb47e)
 - [x] 13.6 Store-to-store transfer with several items {opus} (ci ok e2e ok manual ok model:opus c821ee6)
-- [ ] 13.7 Returns, recovery, damage, category move, count, opening stock {opus}
+- [x] 13.7 Returns, recovery, damage, category move, count, opening stock {opus} (ci ok e2e ok manual ok model:opus ac9aab5)
 - [ ] 13.8 Purchase requisition with CE step {sonnet}
 - [ ] 13.99 Phase audit {opus}
 
@@ -101,7 +101,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-213 | gap | first build | 12.1 | At most 20 codes per network address in ten minutes: a big office behind one address is held up now that every login needs a code | the limit protects against misuse without stopping 50 people of one office in a test | done |
 | CO-214 | gap | first build | 13.5 | Papers are asked for only with a purchase requisition or a project; docs/WORKFLOW.md asks for one with every stock in except recovered material | a test for each kind of stock in | done |
 | CO-215 | gap | first build | 13.6 | Ordering a transfer does not take the lock that an issue takes at the same store, so both may promise the same stock | a test orders and issues the last piece at the same moment and only one succeeds | done |
-| CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | open |
+| CO-216 | gap | first build | 13.7 | A count cannot write down stock that is held for a requisition, and rails are printed as decimals on the count sheet | a shortage bigger than the free stock can be approved and frees the hold; the sheet prints feet and inches | done |
 | CO-217 | gap | first build | 15.8 | The approval list has no box for a comment or a smaller quantity, though a reason is always needed to send back or reject | send back and reject ask for the reason in the list for every kind of paper | open |
 | CO-218 | gap | first build | 15.8 | An approver cannot open some papers they approve, for example a count sheet | every row of the approval list opens its paper, read only | open |
 | CO-219 | gap | first build | 15.6 | The stock list is put together in memory and leaves out items that were never received | a query for all 49 stores answers within 2 seconds on full demo data, and out of stock includes items with a reorder level and no receipt | open |
@@ -134,7 +134,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | done |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 | CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
-| CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | open |
+| CO-249 | gap | 13.1 | 13.7 | An unused return does not ask the rule book yet: the store takes it in alone | the return waits for the SSAE, or the AEN/SAEN when the SSAE wrote it, with tests of approve, send back and reject | done |
 | CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | done |
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
