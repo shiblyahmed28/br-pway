@@ -65,7 +65,8 @@
     "add": "Add item",
     "send": "Send request",
     "sent": "Request sent to the AEN/SAEN.",
-    "required": "Fill the reason and at least one item."
+    "required": "Fill the reason and at least one item.",
+    "remove": "Remove this item"
   },
   "order": {
     "title": "Order a transfer",

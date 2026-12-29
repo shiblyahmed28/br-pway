@@ -99,7 +99,7 @@ export function OrderDrawer({ source, search, template = '', requests, onClose }
   return (
     <Drawer open={source !== null} onClose={onClose} title={t('order.title')} width={520}>
       {source && (
-        <div className="br-out-grid">
+        <div className="br-transfer-order">
           <div>
             {t('order.from')}: <b>{bn ? source.office_name_bn : source.office_name_en}</b>
           </div>
@@ -116,7 +116,7 @@ export function OrderDrawer({ source, search, template = '', requests, onClose }
               }}
               options={options.map((r) => ({
                 value: r.id,
-                label: `${r.no} · ${bn ? r.office.name_bn : r.office.name_en}`,
+                label: `${localizeDigits(r.no, i18n.language)} · ${bn ? r.office.name_bn : r.office.name_en}`,
               }))}
             />
           </label>

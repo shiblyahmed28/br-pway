@@ -140,7 +140,7 @@ export default function TransferPage() {
             <tbody>
               {requests.data?.results.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.no}</td>
+                  <td>{localizeDigits(r.no, i18n.language)}</td>
                   <td>{bn ? r.office.name_bn : r.office.name_en}</td>
                   <td>
                     {r.lines.map((l) => (

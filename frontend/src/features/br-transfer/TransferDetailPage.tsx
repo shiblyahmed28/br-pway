@@ -112,7 +112,8 @@ export default function TransferDetailPage() {
         <Link to="/br/transfer">{t('detail.back')}</Link>
       </p>
       <h1>
-        {t('detail.title')} {o.number} <Tag>{t(`stage.${o.stage}`)}</Tag>
+        {t('detail.title')} {localizeDigits(o.number, i18n.language)}{' '}
+        <Tag>{t(`stage.${o.stage}`)}</Tag>
       </h1>
       <p>
         {t('detail.route', {
@@ -161,8 +162,8 @@ export default function TransferDetailPage() {
           </tbody>
         </table>
         <div>
-          {t('detail.challan')}: {o.challan_no || '—'} · {t('detail.gatePass')}:{' '}
-          {o.gate_pass_no || '—'}
+          {t('detail.challan')}: {localizeDigits(o.challan_no || '—', i18n.language)} ·{' '}
+          {t('detail.gatePass')}: {localizeDigits(o.gate_pass_no || '—', i18n.language)}
         </div>
         {o.challan_no && (
           <div className="br-out-actions">
@@ -415,7 +416,7 @@ function CountBox({ order: o }: { order: TransferOrder }) {
           line: r.line.id,
           qty_good: r.good,
           qty_damaged: r.damaged,
-          reason: r.reason,
+          reason: Number(r.good) < r.cap ? r.reason : '',
         })),
       });
       void message.success(t('detail.received_ok'));
@@ -466,13 +467,13 @@ function CountBox({ order: o }: { order: TransferOrder }) {
                 </td>
                 <td className="num">{r.missing > 0 ? num(r.missing) : '—'}</td>
                 <td>
-                  {off && (
-                    <Input
-                      aria-label={t('detail.reasonOf', { item })}
-                      value={r.reason}
-                      onChange={(e) => set(r.line, { reason: e.target.value })}
-                    />
-                  )}
+                  {/* always there: a box that appears would push the others aside while somebody types */}
+                  <Input
+                    aria-label={t('detail.reasonOf', { item })}
+                    disabled={waiting || !off}
+                    value={off ? r.reason : ''}
+                    onChange={(e) => set(r.line, { reason: e.target.value })}
+                  />
                 </td>
               </tr>
             );
@@ -543,7 +544,12 @@ function RecountBox({ order: o }: { order: TransferOrder }) {
           onChange={(e) => setReason(e.target.value)}
         />
       </label>
-      <Button type="primary" loading={recount.isPending} onClick={() => void send()}>
+      <Button
+        type="primary"
+        disabled={!reason.trim()}
+        loading={recount.isPending}
+        onClick={() => void send()}
+      >
         {t('detail.recount')}
       </Button>
     </section>

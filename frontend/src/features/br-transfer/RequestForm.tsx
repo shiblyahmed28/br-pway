@@ -66,7 +66,14 @@ export function RequestForm({
     }
   };
   return (
-    <Modal open={open} onCancel={onClose} title={t('form.title')} footer={null} destroyOnHidden>
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title={t('form.title')}
+      footer={null}
+      width={720}
+      destroyOnHidden
+    >
       <div className="br-out-grid">
         <label className="br-out-field">
           <span>{t('form.office')}</span>
@@ -94,8 +101,10 @@ export function RequestForm({
             onChange={(e) => setNeeded(e.target.value)}
           />
         </label>
+      </div>
+      <div className="br-transfer-ask">
         {rows.map((row, i) => (
-          <div key={i} className="br-out-grid">
+          <div key={i} className="br-transfer-ask-row">
             <ItemSelect
               label={t('form.item')}
               value={row.item || undefined}
@@ -113,8 +122,17 @@ export function RequestForm({
               value={row.qty}
               onChange={(e) => patch(i, { qty: e.target.value })}
             />
+            <Button
+              aria-label={t('form.remove')}
+              disabled={rows.length === 1}
+              onClick={() => setRows(rows.filter((_, n) => n !== i))}
+            >
+              {'✕'}
+            </Button>
           </div>
         ))}
+      </div>
+      <div className="br-out-actions">
         <Button onClick={() => setRows([...rows, { item: '', grade: 'NEW', qty: '' }])}>
           {t('form.add')}
         </Button>

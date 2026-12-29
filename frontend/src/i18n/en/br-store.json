@@ -869,7 +869,9 @@
       "pr": "Purchase requisition",
       "reversal_of": "Paper to reverse",
       "late_reason": "Reason for the late entry",
-      "real_date": "Day the material left the store"
+      "real_date": "Day the material left the store",
+      "short": "Short",
+      "damaged": "Damaged"
     },
     "line": {
       "item": "Item",

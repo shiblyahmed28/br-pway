@@ -317,12 +317,22 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(request_id="${reques
   const last = keeper.getByLabel(/: received good$/).nth(2);
   await expect(last).toHaveValue('6'); // what was sent is filled in
   await last.fill('4');
-  await keeper.getByLabel(/: reason$/).fill('Two missing');
+  await keeper
+    .getByLabel(/: reason$/)
+    .nth(2)
+    .fill('Two missing');
   await keeper.getByRole('button', { name: 'Received', exact: true }).click();
   await expect(keeper.getByText(/Short or damaged: waiting/).first()).toBeVisible();
+  const short = ok(await call<Order>(keeper, 'get', `/transfer-orders/${id}/`));
 
   await officer.goto('/br/approvals');
-  await answer(officer, id);
+  const waiting = officer.getByRole('row', { name: new RegExp(short.challan_no) });
+  await waiting.getByRole('button', { name: 'View' }).click();
+  const paper = officer.locator('.ant-drawer').last();
+  await expect(paper.getByText('Short', { exact: true })).toBeVisible();
+  await expect(paper.getByText(/Two missing/)).toBeVisible();
+  await paper.getByRole('button', { name: 'Approve' }).click();
+  await expect(officer.getByText('Answered.').first()).toBeVisible();
   await keeper.reload();
   await expect(keeper.getByText('Closed', { exact: true }).first()).toBeVisible();
   const end = ok(await call<Order>(keeper, 'get', `/transfer-orders/${id}/`));

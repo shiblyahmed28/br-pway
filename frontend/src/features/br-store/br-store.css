@@ -463,3 +463,23 @@
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
+
+.br-transfer-ask {
+  margin: 14px 0;
+}
+.br-transfer-ask-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 110px auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .br-transfer-ask-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.br-transfer-order {
+  display: grid;
+  gap: 14px;
+}

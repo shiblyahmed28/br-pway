@@ -189,6 +189,31 @@ describe('Transfer pages', () => {
     expect(sent[0]).toMatchObject({ order_text: '২০০ NOS ফিস প্লেট: লাকসাম হতে Cumilla' });
   });
 
+  it('asks for several items in one request and leaves out a row that was removed', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    serveMe(meFixture({ permissions: [perm('br.transfer.request')] }));
+    server.use(
+      http.get('*/api/v1/br/transfer-requests/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-orders/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-items/', () => HttpResponse.json({ results: [] })),
+      http.post('*/api/v1/br/transfer-requests/', async ({ request: r }) => {
+        seen.push(await r.json());
+        return HttpResponse.json(request, { status: 201 });
+      }),
+    );
+    renderApp(<TransferPage />, '/br/transfer?item=i1&qty=8&office=SSAE/WAY-CML&reason=repair');
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Remove this item' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
+    expect(within(dialog).getAllByLabelText('Quantity')).toHaveLength(2);
+    await user.type(within(dialog).getAllByLabelText('Quantity')[1]!, '5');
+    await user.click(within(dialog).getAllByRole('button', { name: 'Remove this item' })[1]!);
+    await user.click(within(dialog).getByRole('button', { name: 'Send request' }));
+    await screen.findByText('Request sent to the AEN/SAEN.');
+    expect(seen[0]).toMatchObject({ lines: [{ item: 'i1', grade: 'NEW', qty: '8' }] });
+  });
+
   it('opens the request form filled in from a short requisition line', async () => {
     serveMe(meFixture({ permissions: [perm('br.transfer.request')] }));
     server.use(
@@ -299,7 +324,7 @@ describe('Transfer pages', () => {
     ]);
     const good = await screen.findByLabelText('Bolt: received good');
     expect(good).toHaveValue('50');
-    expect(screen.queryByLabelText('Bolt: reason')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Bolt: reason')).toBeDisabled();
     await user.clear(good);
     await user.type(good, '40');
     await user.clear(screen.getByLabelText('Bolt: damaged'));
@@ -327,6 +352,7 @@ describe('Transfer pages', () => {
       }),
     ]);
     await user.type(await screen.findByLabelText('Fish plate: found now'), '30');
+    expect(screen.getByRole('button', { name: 'Send again' })).toBeDisabled();
     await user.type(screen.getByLabelText('What happened'), 'found in the wagon');
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     await screen.findByText('Done.');

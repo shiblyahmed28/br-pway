@@ -157,6 +157,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-213 | Steps of the same moment are listed in the wrong order | open a demo requisition / "written", then "sent for approval" / the other way round | 11.99 | done |
 | BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
 | BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | open |
+| BUG-216 | After an update of the system a page that was still open ends in an error when the user goes on | keep a page open, install a new version, open another menu item / the page loads itself again with the new version / an error page until the user reloads | 13.99 | open |
 
 ## Blocked (waiting for a decision)
 - none

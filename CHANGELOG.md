@@ -12,6 +12,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - A transfer to a store that is not live yet is closed with the signed challan.
 - An order and a stock out can no longer promise the same last piece (CO-215).
 - After the update: `migrate`.
+- Seen in the walk and fixed: several items can be asked for in one form, the officer reads what is short or damaged under its own label, numbers in Bangla on the transfer pages, and the boxes of the arrival no longer move while somebody types.
 
 ### 13.5 Stock in, real date and late entry
 - A receipt or a direct stock out counts on the day it happened, in the monthly return, the reports, the monthly limit and the dashboards (BUG-204, CO-251). The day of entry is kept beside it.
