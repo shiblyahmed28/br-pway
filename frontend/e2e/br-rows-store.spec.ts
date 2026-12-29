@@ -96,8 +96,7 @@ const issue = (lines: [string, string, number][], recovery?: object) => ({
     grade: 'NEW',
     qty: String(qty),
   })),
-  work: work(),
-  ...(recovery ?? {}),
+  work: { ...work(), ...recovery },
 });
 const people = {
   keeper: (b: Browser) => as(b, 'sk.rb', '/br/dashboard'),
@@ -336,10 +335,14 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   const stock = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
   const back = (qty: string) =>
     call<Doc>(keeper, 'post', `${path}return/`, { line_no: 1, qty, reason: 'left over' });
-  const two = ok(await back('2'));
+  ok(await back('2'));
+  const waits = async () =>
+    ok(await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING')).results.find(
+      (x) => x.number === number && Number(x.qty) === 2,
+    )!;
   expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock); // it waits for the SSAE
   expect((await back('11')).status).toBe(400); // 10 are left to bring back
-  await answer(incharge, two.id);
+  await answer(incharge, (await waits()).id);
   expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock + 2);
 
   // TC-MOBILE-4: one more piece, asked on the phone; the SSAE sends it back, the asker corrects, the SSAE agrees
@@ -352,8 +355,7 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   await asker.getByRole('button', { name: 'Tell the store' }).click();
   await expect(asker.getByText('The store was told.').first()).toBeVisible();
   await shot(asker, 'rows-return-asked');
-  const rows = ok(await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING')).results;
-  const phone = rows.find((x) => x.number === number && Number(x.qty) === 2)!;
+  const phone = await waits();
   await answer(incharge, phone.id, 'RETURN');
   await asker.goto('/m/return');
   await expect(asker.getByText(/sent back for correction — ok/).first()).toBeVisible();
@@ -407,10 +409,8 @@ test('TC-STORE-36: a direct stock out: unused items back, old material in, the r
 
   // 2 were not used: the keeper writes it on the page, the SSAE agrees
   await keeper.goto('/br/returns?tab=issue');
-  await keeper.getByRole('combobox', { name: 'Challan' }).click();
-  await keeper.locator('.ant-select-item-option-content', { hasText: challan_no }).first().click();
-  await keeper.getByRole('combobox', { name: 'Item' }).click();
-  await keeper.locator('.ant-select-item-option-content:visible').first().click();
+  await choose(keeper, 'Challan', challan_no);
+  await choose(keeper, 'Item', /./);
   await keeper.getByRole('textbox', { name: 'Quantity', exact: true }).fill('2');
   await keeper.getByRole('button', { name: 'Send to the In-Charge' }).click();
   await expect(keeper.getByText(/^Sent to the Store In-Charge/)).toBeVisible();
