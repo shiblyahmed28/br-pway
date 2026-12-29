@@ -902,7 +902,8 @@ test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the l
     // the phone says it while the request is written
     await asker.goto('/m/new');
     await asker.getByRole('searchbox').fill(PAD);
-    await asker.getByRole('button', { name: /^Add / }).first().click();
+    // by its name: the first button may still be of the list before the search
+    await asker.getByRole('button', { name: `Add ${PAD}` }).click();
     await expect(asker.getByTestId('limit').first()).toContainText('Own limit: 5 per issue');
     await shot(asker, 'limit-phone');
 

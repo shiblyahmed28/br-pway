@@ -428,14 +428,25 @@ test('TC-PR-8 to 10: what runs short is offered, a missing rate goes to the CE, 
   browser,
 }) => {
   const store = await as(browser, 'ssae.rb', '/br/pr');
-  const code = facts<string>(`
-from apps.masterdata.models import Item
-import json
-print("E2E", json.dumps(Item.objects.get(pk="${f.clip}").code))`);
+  const lowItems = async () =>
+    ok(
+      await call<{ results: { item: string; pool: string; item_code: string; asked: number }[] }>(
+        store,
+        'get',
+        `/purchase-requisitions/low-items/?office=${encodeURIComponent(RB)}`,
+      ),
+    ).results;
+  // whichever runs short now: the tests before this one bring some items in
+  const all = await lowItems();
+  const {
+    item,
+    pool,
+    item_code: code,
+  } = all.find((x) => all.filter((y) => y.item === x.item).length === 1)!;
   const wanted = store.getByLabel(`Ask for ${code}`);
   await expect(wanted).not.toHaveValue('');
   await shot(store, 'rows-pr-low');
-  // only the clips: every other box is emptied
+  // only this item: every other box is emptied
   const boxes = store.getByLabel(/^Ask for /);
   await expect(boxes.first()).toBeVisible();
   for (let n = 0; n < (await boxes.count()); n++) await boxes.nth(n).fill('');
@@ -465,13 +476,7 @@ print("E2E", json.dumps(Item.objects.get(pk="${f.clip}").code))`);
   await row.getByText('Open').click();
   await expect(store.getByText('CE approved')).toBeVisible();
   await shot(store, 'rows-pr-steps');
-  // the clips that were asked for are taken off the next suggestion
-  const low = ok(
-    await call<{ results: { item: string; asked: number }[] }>(
-      store,
-      'get',
-      `/purchase-requisitions/low-items/?office=${encodeURIComponent(RB)}`,
-    ),
-  );
-  expect(low.results.find((x) => x.item === f.clip)?.asked).toBeGreaterThanOrEqual(25);
+  // what was asked for is taken off the next suggestion
+  const after = (await lowItems()).find((x) => x.item === item && x.pool === pool);
+  expect(after?.asked).toBeGreaterThanOrEqual(25);
 });
