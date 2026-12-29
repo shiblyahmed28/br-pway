@@ -115,6 +115,15 @@ describe('the login page', () => {
     expect(asked.at(-1)).toEqual({ path: 'code/resend', ticket: 't1', channel: 'email' });
   });
 
+  it('takes no code while the last one belongs to an earlier login (BUG-215)', async () => {
+    answer('login', () => HttpResponse.json({ ...sent, sent: false, resend_after: 40 }));
+    open('/login');
+    await numberAndPassword();
+    expect(await screen.findByText(/was for the earlier try/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeDisabled();
+  });
+
   it('starts again when the login took too long', async () => {
     answer('login', () => HttpResponse.json(sent));
     answer('code/confirm', () => failure('login_restart', 'Start again.'));

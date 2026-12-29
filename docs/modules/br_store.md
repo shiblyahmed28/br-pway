@@ -43,7 +43,7 @@ flowchart LR
 6. When recovered material is expected, the issue shows a "recovery due" badge until a recovered receipt (grade S/H or U/S, pool SAR by default) is linked or the SSAE closes it.
 7. Stock-in variants: `AGAINST_PR` (links PR lines), `PROJECT` / `CONTRACT` / `SECTION_REHAB` (creates or uses a SourceBatch, pool SAR), `RECOVERED` (links an issue), `DIRECT`. Unit rate is required when `br.stock_in.rate_required` is on. Attachments use core files.
 8. Unused items go back against the original issue line, at most issued minus what came back or waits. The SSAE agrees (the AEN/SAEN when the SSAE wrote it); then they are free stock again in the category and condition they left from, and no longer count in the monthly limit.
-9. Damage is blocked at once and written off after the approval; a count changes the stock only after the approval. A count that finds less than is free ends what is held, the newest first, and names those papers.
+9. Damage is blocked at once and written off after the approval; a count changes the stock only after the approval. A count that finds less than is free ends what is held, the newest first, and names those papers. Items that came back before 13.7 (state "returned") lie on the shelf as surplus: the count moves them to free stock instead of adding them twice (CO-253).
 10. Category move posts out of one category and into another in the same office after the approval, with its own challan number.
 11. **Who approves what is in one place: `docs/modules/approvals.md` (the rule book, 13.1).** It also holds the reminder, the DEN after some days, the messages to the sender and the reversal. Where a section below says something else about approvals, that page wins.
 

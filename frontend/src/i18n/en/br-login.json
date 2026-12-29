@@ -23,7 +23,7 @@
     "title": "Enter the code",
     "sent": "We sent a 6-digit code to {{target}}.",
     "maybe": "If {{target}} is registered, a 6-digit code goes there.",
-    "wait": "A code was sent a moment ago. If it does not arrive, ask for a new one.",
+    "wait": "The code we sent a moment ago was for the earlier try and no longer works. Wait a little and ask for a new one.",
     "failed": "The code could not be sent. Try again, or get it by e-mail.",
     "label": "One-time code",
     "go": "Continue",

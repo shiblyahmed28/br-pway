@@ -138,7 +138,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-250 | gap | 13.1 | 13.6 | The SSAE still approves the release of a transfer that a keeper writes, before the code | the code goes to the SSAE and the step is gone from the rule book, with a test | done |
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
-| CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | open |
+| CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -157,8 +157,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-212 | A transfer, purchase requisition or count sheet of another office leaves an empty page | as the AEN open the address of a transfer of another sub-division / "Not found" on the page / an empty page and a short pop-up | 11.99 | done |
 | BUG-213 | Steps of the same moment are listed in the wrong order | open a demo requisition / "written", then "sent for approval" / the other way round | 11.99 | done |
 | BUG-214 | While somebody acts for them, an absent SSAE still counts as In-Charge for papers they write themselves | name an acting SSAE, let the absent one send an opening stock or stock out / it waits for the acting person / it skips the In-Charge step | 12.99 | done |
-| BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | open |
-| BUG-216 | After an update of the system a page that was still open ends in an error when the user goes on | keep a page open, install a new version, open another menu item / the page loads itself again with the new version / an error page until the user reloads | 13.99 | open |
+| BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | done |
+| BUG-216 | After an update of the system a page that was still open ends in an error when the user goes on | keep a page open, install a new version, open another menu item / the page loads itself again with the new version / an error page until the user reloads | 13.99 | done |
 
 ## Blocked (waiting for a decision)
 - none
@@ -237,6 +237,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.8 (D-BR-135): a rate of 0 is treated as a missing rate, so the CE decides too. If the AEN or DEN cuts a large requisition below 20 lakh, the CE is still asked.
 - 13.8 (D-BR-135): one reason is written for the whole purchase requisition; the mockup has one per item.
 - 13.8 (D-BR-135): the keeper can no longer start a purchase requisition, only the SSAE.
+- 13.99 (CO-253): unused items that came back before 13.7 become free stock through a physical count. The count finds them as surplus, the SSAE and AEN/SAEN approve, and they leave the old state. There is no separate page for it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

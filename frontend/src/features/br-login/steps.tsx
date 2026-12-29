@@ -88,36 +88,41 @@ export function CodeStep({
         <p>{step.sent ? t(known ? 'code.sent' : 'code.maybe', { target }) : t('code.wait')}</p>
       )}
       <Problem error={error} />
-      <div className="br-login-boxes">
-        <Input.OTP
-          length={6}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          aria-label={t('code.label')}
-          value={code}
-          disabled={confirm.isPending}
-          onChange={(value) => {
-            setCode(value);
-            submit(value);
-          }}
-        />
-      </div>
-      {first.can_remember ? (
-        <p>
-          <Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)}>
-            {t('code.remember')}
-          </Checkbox>
-        </p>
-      ) : null}
-      <Button
-        type="primary"
-        block
-        loading={confirm.isPending}
-        disabled={code.length !== 6}
-        onClick={() => submit(code)}
-      >
-        {t('code.go')}
-      </Button>
+      {/* no code belongs to this login yet: one typed now would count as a wrong try (BUG-215) */}
+      {step.sent && (
+        <>
+          <div className="br-login-boxes">
+            <Input.OTP
+              length={6}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-label={t('code.label')}
+              value={code}
+              disabled={confirm.isPending}
+              onChange={(value) => {
+                setCode(value);
+                submit(value);
+              }}
+            />
+          </div>
+          {first.can_remember ? (
+            <p>
+              <Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)}>
+                {t('code.remember')}
+              </Checkbox>
+            </p>
+          ) : null}
+          <Button
+            type="primary"
+            block
+            loading={confirm.isPending}
+            disabled={code.length !== 6}
+            onClick={() => submit(code)}
+          >
+            {t('code.go')}
+          </Button>
+        </>
+      )}
       <div className="br-login-links">
         <Button disabled={wait > 0 || again.isPending} onClick={() => again.mutate(false)}>
           {t('code.again')}

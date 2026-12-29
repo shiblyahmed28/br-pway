@@ -3,9 +3,11 @@ differences."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal as D
 
 import pytest
+from django.db.models import Sum
 
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import send
@@ -325,3 +327,24 @@ def test_rails_are_printed_in_feet_and_inches(org, w):
     assert count(w, pk, "712′-6″").status_code == 200
     text = html(AuditSheet.objects.get(pk=pk))
     assert "১০০০′-০″" in text and "৭১২′-৬″" in text and "-২৮৭′-৬″" in text and "712′" not in text
+
+
+def held_from_before(w, qty):
+    """Unused items as they came back before 13.7."""
+    line = replace(w.store.line(qty), to_status_id=w.store.statuses["RETURNED"].pk)
+    w.store.post("RECEIPT", line)
+
+
+def returned(w):
+    rows = InventoryBalance.objects.filter(warehouse=w.store.office.warehouse, status__code="RETURNED")
+    return rows.aggregate(t=Sum("on_hand"))["t"] or 0
+
+
+@pytest.mark.parametrize(("found", "left"), [(3, 2), (5, 0), (8, 0)])
+def test_items_that_came_back_before_13_7_become_free_when_a_count_finds_them(org, w, found, left):
+    """CO-253: they lay in the state "returned", from which nobody could issue."""
+    held_from_before(w, 5)
+    before = on_hand(w)
+    posted_count(w, int(before) + found)
+    assert on_hand(w) == before + found
+    assert returned(w) == left  # in the book once, not twice

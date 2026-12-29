@@ -359,6 +359,31 @@ def _held_for(organization: Organization, hold: StockReservation) -> str:
     return ""
 
 
+def _came_back(
+    organization: Organization, office: Office, line: AuditLine, gap: Decimal, statuses: drafts.Statuses
+) -> list[drafts.DocumentLine]:
+    """Before 13.7 unused items came back into the state "returned", which nobody could issue from (CO-253). They lie on
+    the shelf, so a count finds them as surplus: they leave that state as they become free stock, and are not in the
+    book twice."""
+    out: list[drafts.DocumentLine] = []
+    rows = InventoryBalance.objects.select_for_update().filter(
+        organization=organization, warehouse_id=_wh(office), status__code="RETURNED", item_id=line.item_id,
+        pool_id=line.pool_id, grade_id=line.grade_id, on_hand__gt=0, lot__isnull=True, unit__isnull=True,
+    )  # fmt: skip
+    for row in rows.order_by("id"):
+        take = min(row.on_hand, gap)
+        if take <= 0:
+            break
+        gap -= take
+        out.append(
+            drafts.DocumentLine(
+                item_id=line.item_id, qty=take, location_id=row.location_id, status_id=statuses.get(None, "RETURNED").pk,
+                direction="OUT", pool_id=line.pool_id, grade_id=line.grade_id, remarks=line.reason_bn[:200],
+            )
+        )  # fmt: skip
+    return out
+
+
 def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     sheet = _sheet(organization, pk, lock=True)
     if sheet.stage != AuditStage.WAITING:
@@ -372,6 +397,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         assert line.counted_qty is not None
         gap = line.counted_qty - line.system_qty
         if gap > 0:
+            doc_lines += _came_back(organization, sheet.office, line, gap, statuses)
             doc_lines.append(
                 drafts.DocumentLine(
                     item_id=line.item_id,
