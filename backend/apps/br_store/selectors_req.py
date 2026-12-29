@@ -259,7 +259,7 @@ def detail(actor: User, organization: Organization, info: BrReqInfo) -> dict[str
             {
                 "line_no": x.line_no, "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
                 "uom": x.item.base_uom.code, "asked": x.base_qty, "approved": x.approved_base_qty, "issued": x.issued_base_qty,
-                "returned": services_req.returned_qty(x), "ft_in": x.item.base_uom.code in ft_in,
+                "returned": services_req.returned_qty(x), "can_return": services_req.can_return(x), "ft_in": x.item.base_uom.code in ft_in,
                 "free": free[x.item_id] if see_qty else None, "level": levels[x.item_id][1] if undecided else "",
                 # said only with the quantity: asking with different numbers would tell how much there is
                 "short": see_qty and lacking[x.pk] > 0, "short_qty": lacking[x.pk] if see_qty else None,

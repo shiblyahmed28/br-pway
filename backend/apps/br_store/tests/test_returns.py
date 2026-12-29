@@ -56,6 +56,8 @@ def test_what_a_requester_brings_back_is_stock_again_when_the_incharge_agrees(
     assert paper["stage"] == "WAITING" and on_hand(w) == 1988  # nothing moved yet
     assert told("br.req.return_requested", w.keeper) and told("br.approval.next_step", w.incharge)
     assert can_return(w) == 7
+    line = send(w.rc, "get", f"{R}{pk}/").json()["lines"][0]
+    assert (float(line["can_return"]), float(line["returned"])) == (7, 0)  # what waits is not offered again
     with django_capture_on_commit_callbacks(execute=True):
         w.approve(paper["id"], w.incharge)
     row = BrReturn.objects.get()

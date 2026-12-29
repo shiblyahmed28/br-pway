@@ -53,6 +53,8 @@ export interface ReqLine {
   approved: number;
   issued: number;
   returned: number;
+  /** Issued, less what came back and what waits for an answer. */
+  can_return: number;
   free: number | null;
   /** The word for who may not see the figure, while somebody still decides. */
   level?: '' | 'IN' | 'LOW' | 'OUT';

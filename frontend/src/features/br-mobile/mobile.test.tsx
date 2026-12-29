@@ -51,6 +51,7 @@ const LINE = {
   approved: 20,
   issued: 0,
   returned: 0,
+  can_return: 0,
   ft_in: false,
   free: 12,
   short: true,

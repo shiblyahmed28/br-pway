@@ -107,7 +107,7 @@ function UnusedTab() {
   const doc = useReq(id);
   const send = useReturnUnused();
   const bn = i18n.language === 'bn';
-  const lines = doc.data?.lines.filter((l) => l.issued - l.returned > 0) ?? [];
+  const lines = doc.data?.lines.filter((l) => Number(l.can_return) > 0) ?? [];
   const chosen = lines.find((l) => l.line_no === line);
   const submit = async () => {
     if (!id || !line) return;
@@ -160,7 +160,7 @@ function UnusedTab() {
             {chosen && (
               <span className="br-out-hint">
                 {t('ret.max', {
-                  n: localizeDigits(chosen.issued - chosen.returned, i18n.language),
+                  n: localizeDigits(Number(chosen.can_return), i18n.language),
                 })}
               </span>
             )}

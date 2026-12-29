@@ -773,4 +773,10 @@ def returned_qty(line: RequisitionLine) -> Decimal:
     return selectors.standing(BrReturn.objects.filter(line=line)).aggregate(t=Sum("qty"))["t"] or ZERO
 
 
+def can_return(line: RequisitionLine) -> Decimal:
+    """What may still be brought back: collected, less what came back and what waits for an answer."""
+    back = selectors.live_returns(BrReturn.objects.filter(line=line)).aggregate(t=Sum("qty"))["t"] or ZERO
+    return max(line.issued_base_qty - back, ZERO)
+
+
 _ = (inventory_selectors, WorkType)

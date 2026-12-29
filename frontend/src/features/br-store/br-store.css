@@ -490,3 +490,6 @@
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
+.br-paper-line > .ant-btn {
+  justify-self: start;
+}
